@@ -5554,11 +5554,12 @@ async function main() {
           /Day memory 8/u,
           "soup/vault-timeline: a linked memory is selected and its details show",
         );
-        assert.equal(
-          await datelessPage.evaluate(() => document.activeElement?.hasAttribute("data-ltm-timeline-selected")),
-          true,
-          "soup/vault-timeline: picking from the dock keeps keyboard focus in it",
-        );
+        // Focus moves on the next frame after the pick, so wait for it rather than reading it at once.
+        await datelessPage
+          .waitForFunction(() => document.activeElement?.hasAttribute("data-ltm-timeline-selected"))
+          .catch(() => {
+            throw new Error("soup/vault-timeline: picking from the dock keeps keyboard focus in it");
+          });
         await datelessPage.keyboard.press("Escape");
         assert.equal(await dock.count(), 0, "soup/vault-timeline: Escape closes the dock after a pick from it");
         // Zoom buttons change the scale, and the canvas stays inside the page.
