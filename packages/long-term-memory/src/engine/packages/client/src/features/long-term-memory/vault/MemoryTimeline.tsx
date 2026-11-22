@@ -9,6 +9,7 @@ import {
   ExternalLink,
   Minus,
   Plus,
+  X,
 } from "lucide-react";
 import type { LtmNote } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
 import { labelKeys, localizedLabel } from "../display-labels";
@@ -29,16 +30,19 @@ import { familyColour, FamilyFilterChips, MemoryNodeDisc, NODE_ICONS } from "./m
 import { StoryDateLine } from "./StoryDateLine";
 import {
   bandAtFraction,
+  bandAtScrollFraction,
   bandsByAdded,
   bandsByStory,
   centreOnNode,
   clampView,
   edgeView,
   initialView,
+  layoutPhone,
   layoutRiver,
   neighbourId,
   overviewWindow,
   panView,
+  PHONE,
   pinchTimelineView,
   timelineNodes,
   timelineOrder,
@@ -46,6 +50,7 @@ import {
   visibleBands,
   zoomRange,
   zoomView,
+  type PhoneLayout,
   type StoryPosition,
 } from "./timeline-layout";
 
@@ -60,6 +65,25 @@ const ZOOM_STEP = 1.25;
 /** Where a title box puts its disc: a fixed distance from the box's inner edge, the same at every importance. */
 const DISC_X = 24;
 const TITLE_X = 50;
+/** Under 640 px the Timeline is the upright phone layout (the Graph's phone CSS breakpoint is the same width). */
+const PHONE_QUERY = "(max-width: 639px)";
+/** The scrubber's thumb height, and how far a swipe down on the sheet must go to close it. */
+const THUMB = 48;
+const SWIPE_CLOSE = 64;
+
+function usePhoneWidth() {
+  const has = typeof window !== "undefined" && typeof window.matchMedia === "function";
+  const [phone, setPhone] = useState(() => has && window.matchMedia(PHONE_QUERY).matches);
+  useEffect(() => {
+    if (!has) return;
+    const query = window.matchMedia(PHONE_QUERY);
+    const update = () => setPhone(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, [has]);
+  return phone;
+}
 
 /**
  * The Timeline's colours are the Graph's `--ltm-graph-*` properties (the shared node disc and family chips read them),
@@ -410,6 +434,205 @@ const TIMELINE_STYLE = `
   stroke-width: 2;
   pointer-events: none;
 }
+[data-ltm-timeline-phone] {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  height: clamp(20rem, calc(100vh - 15rem), 46rem);
+  height: clamp(20rem, calc(100dvh - 15rem), 46rem);
+}
+[data-ltm-timeline-phone-list] {
+  position: relative;
+  flex: 1;
+  min-height: 6rem;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--ltm-graph-canvas);
+}
+[data-ltm-timeline-rows] {
+  position: absolute;
+  inset: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+[data-ltm-timeline-rows]:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+[data-ltm-timeline-phone-heading],
+[data-ltm-timeline-phone-chat] {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  box-sizing: border-box;
+  height: 40px;
+  padding: 0 2.75rem 0 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+[data-ltm-timeline-phone-heading] {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  border-bottom: 1px solid var(--ltm-graph-divider);
+  background: color-mix(in srgb, var(--foreground) 5%, var(--ltm-graph-canvas));
+}
+[data-ltm-timeline-phone-band][data-undated] [data-ltm-timeline-phone-heading] {
+  border-bottom-style: dashed;
+}
+[data-ltm-timeline-phone-chat] {
+  font-weight: 400;
+  color: var(--muted-foreground);
+}
+[data-ltm-timeline-phone-heading] [data-ltm-timeline-find-dates] {
+  position: relative;
+  margin-left: auto;
+  height: 1.75rem;
+  padding: 0 0.625rem;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  background: var(--card);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--foreground);
+}
+/* A 44 px touch target inside a 40 px heading. */
+[data-ltm-timeline-phone-heading] [data-ltm-timeline-find-dates]::after {
+  content: "";
+  position: absolute;
+  inset: -0.5rem -0.25rem;
+}
+[data-ltm-timeline-phone-row] {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  box-sizing: border-box;
+  width: 100%;
+  height: 76px;
+  padding: 0 2.75rem 0 0.5rem;
+  border: 0;
+  border-bottom: 1px solid var(--ltm-graph-divider);
+  background: transparent;
+  text-align: left;
+}
+[data-ltm-timeline-phone-row][aria-pressed="true"] {
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+[data-ltm-timeline-phone-row]:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 3px var(--primary);
+}
+[data-ltm-timeline-phone-row] svg {
+  flex: none;
+  overflow: visible;
+}
+[data-ltm-timeline-phone-row] [data-ltm-timeline-title] {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.8125rem;
+}
+[data-ltm-timeline-scrubber] {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  width: 2.75rem;
+  touch-action: none;
+  user-select: none;
+}
+[data-ltm-timeline-scrubber]:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+[data-ltm-timeline-scrub-thumb] {
+  position: absolute;
+  right: 0.5rem;
+  width: 0.375rem;
+  height: 48px;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--primary) 60%, transparent);
+}
+[data-ltm-timeline-scrubber][data-active] [data-ltm-timeline-scrub-thumb] {
+  width: 0.625rem;
+  background: var(--primary);
+}
+[data-ltm-timeline-scrub-bubble] {
+  position: absolute;
+  right: 2rem;
+  max-width: 12rem;
+  height: 2rem;
+  padding: 0 0.75rem;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  background: var(--card);
+  box-shadow: var(--ltm-graph-overlay-shadow);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 2rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+[data-ltm-timeline-sheet] {
+  flex: none;
+  max-height: 60%;
+  gap: 0.75rem;
+  padding-top: 0;
+  border-bottom-width: 0;
+  border-radius: 1rem 1rem 0 0;
+  box-shadow: var(--ltm-graph-overlay-shadow);
+  overscroll-behavior: contain;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-ltm-timeline-sheet] {
+    animation: ltm-timeline-sheet-in 0.18s ease-out;
+  }
+}
+@keyframes ltm-timeline-sheet-in {
+  from {
+    transform: translateY(1.5rem);
+    opacity: 0.4;
+  }
+}
+[data-ltm-timeline-sheet-head] {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: var(--card);
+}
+[data-ltm-timeline-sheet-grip] {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  height: 2.75rem;
+  touch-action: none;
+}
+[data-ltm-timeline-sheet-grip] span {
+  width: 2.5rem;
+  height: 0.25rem;
+  border-radius: 9999px;
+  background: var(--ltm-graph-edge);
+}
+[data-ltm-timeline-sheet] button {
+  min-height: 2.75rem;
+}
+[data-ltm-timeline-sheet] [data-ltm-graph-link-row] {
+  min-height: 2.75rem;
+}
+@media (max-width: 39.9375rem) {
+  [data-ltm-timeline-divider] {
+    display: none;
+  }
+}
 `;
 
 type FamilyCounts = Map<GraphFamily, number>;
@@ -441,6 +664,110 @@ export type MemoryTimelineProps = {
 
 type Order = "added" | "story";
 
+type PhoneScrubberProps = {
+  /** The phone list's scroller; the scrubber moves it and follows it. */
+  scroller: HTMLDivElement | null;
+  layout: PhoneLayout;
+  /** The name of the band at an index in `layout.bands`. */
+  nameAt: (index: number | null) => string;
+  label: string;
+};
+
+/**
+ * The phone's right-edge scrubber: a thumb that follows the list's scroll and, dragged, scrolls it, with a bubble that
+ * names the band the list is at.
+ */
+function PhoneScrubber({ scroller, layout, nameAt, label }: PhoneScrubberProps) {
+  const track = useRef<HTMLDivElement | null>(null);
+  const dragging = useRef(false);
+  const [fraction, setFraction] = useState(0);
+  const [scrollable, setScrollable] = useState(false);
+  const [active, setActive] = useState(false);
+
+  useEffect(() => {
+    if (!scroller) return;
+    const follow = () => {
+      const room = scroller.scrollHeight - scroller.clientHeight;
+      setScrollable(room > 1);
+      setFraction(room > 1 ? Math.min(1, Math.max(0, scroller.scrollTop / room)) : 0);
+    };
+    follow();
+    scroller.addEventListener("scroll", follow, { passive: true });
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(follow);
+    observer?.observe(scroller);
+    return () => {
+      scroller.removeEventListener("scroll", follow);
+      observer?.disconnect();
+    };
+  }, [scroller, layout]);
+
+  const moveTo = (clientY: number) => {
+    const rect = track.current?.getBoundingClientRect();
+    if (!rect || !scroller) return;
+    const span = rect.height - THUMB;
+    const next = span > 0 ? Math.min(1, Math.max(0, (clientY - rect.top - THUMB / 2) / span)) : 0;
+    scroller.scrollTop = next * (scroller.scrollHeight - scroller.clientHeight);
+    setFraction(next);
+  };
+  const release = () => {
+    dragging.current = false;
+    setActive(false);
+  };
+  if (!scroller || !scrollable) return null;
+
+  const name = nameAt(bandAtScrollFraction(layout, fraction, scroller.clientHeight));
+  const thumbTop = `calc(${fraction} * (100% - ${THUMB}px))`;
+  return (
+    <div
+      ref={track}
+      role="slider"
+      tabIndex={0}
+      aria-label={label}
+      aria-orientation="vertical"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(fraction * 100)}
+      aria-valuetext={name}
+      data-ltm-timeline-scrubber
+      data-active={active ? "" : undefined}
+      onPointerDown={(event) => {
+        if (event.pointerType === "mouse" && event.button !== 0) return;
+        dragging.current = true;
+        setActive(true);
+        event.currentTarget.setPointerCapture?.(event.pointerId);
+        moveTo(event.clientY);
+      }}
+      onPointerMove={(event) => {
+        if (dragging.current) moveTo(event.clientY);
+      }}
+      onPointerUp={release}
+      onPointerCancel={release}
+      onLostPointerCapture={release}
+      onKeyDown={(event) => {
+        const page = scroller.clientHeight * 0.8;
+        const act: Record<string, () => void> = {
+          ArrowUp: () => scroller.scrollBy({ top: -page }),
+          ArrowDown: () => scroller.scrollBy({ top: page }),
+          Home: () => scroller.scrollTo({ top: 0 }),
+          End: () => scroller.scrollTo({ top: scroller.scrollHeight }),
+        };
+        const run = act[event.key];
+        if (run) {
+          event.preventDefault();
+          run();
+        }
+      }}
+    >
+      <span aria-hidden="true" data-ltm-timeline-scrub-thumb style={{ top: thumbTop }} />
+      {active ? (
+        <span aria-hidden="true" data-ltm-timeline-scrub-bubble style={{ top: thumbTop, marginTop: THUMB / 2 - 16 }}>
+          {name}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
 export function MemoryTimeline({
   chatId,
   notes: storedNotes,
@@ -469,6 +796,12 @@ export function MemoryTimeline({
   const svgRef = useRef<SVGSVGElement | null>(null);
   const pointers = useRef(new Map<number, GraphPoint>());
   const press = useRef({ start: { x: 0, y: 0 }, moved: false });
+  const phone = usePhoneWidth();
+  const [rowsEl, setRowsEl] = useState<HTMLDivElement | null>(null);
+  const [rowsHeight, setRowsHeight] = useState(0);
+  // Where a swipe down on the sheet has dragged it, in pixels; null while it is not held.
+  const [sheetDrag, setSheetDrag] = useState<number | null>(null);
+  const gripStart = useRef<number | null>(null);
 
   const withPeople = useMemo(() => subjectPeopleLinker(lookupNotes), [lookupNotes]);
   const notes = useMemo(() => storedNotes.map(withPeople), [storedNotes, withPeople]);
@@ -532,6 +865,7 @@ export function MemoryTimeline({
     [effectiveOrder, nodes, positions],
   );
   const river = useMemo(() => layoutRiver(bands), [bands]);
+  const phoneLayout = useMemo(() => layoutPhone(bands), [bands]);
   const canvas = useMemo(() => ({ width: size.w, height: size.h }), [size.w, size.h]);
   const bandById = useMemo(() => new Map(bands.map((band) => [band.id, band])), [bands]);
 
@@ -564,6 +898,32 @@ export function MemoryTimeline({
   useEffect(() => {
     if (pickId && !nodesById.has(pickId)) setPickId(null);
   }, [pickId, nodesById]);
+
+  // The phone list's height changes when the sheet opens or resizes; the picked row is then kept in the part of the
+  // list the sticky heading and the sheet leave free.
+  useLayoutEffect(() => {
+    if (!rowsEl) return;
+    const measure = () => setRowsHeight(rowsEl.clientHeight);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(rowsEl);
+    return () => observer.disconnect();
+  }, [rowsEl]);
+  useLayoutEffect(() => {
+    const row = pickId ? phoneLayout.rows.get(pickId) : undefined;
+    if (!rowsEl || !row) return;
+    const above = row.top - PHONE.headingHeight;
+    const below = row.top + row.height - rowsEl.clientHeight;
+    if (above < rowsEl.scrollTop) rowsEl.scrollTop = above;
+    else if (below > rowsEl.scrollTop) rowsEl.scrollTop = below;
+  }, [pickId, rowsEl, rowsHeight, phoneLayout]);
+  useEffect(() => {
+    if (!pickId) {
+      gripStart.current = null;
+      setSheetDrag(null);
+    }
+  }, [pickId]);
 
   const shown = clampView(view, river, canvas);
   const range = zoomRange(river, canvas);
@@ -634,7 +994,9 @@ export function MemoryTimeline({
 
   const focusNode = (id: string) =>
     requestAnimationFrame(() =>
-      svgRef.current?.querySelector<SVGElement>(`[data-ltm-timeline-node="${CSS.escape(id)}"]`)?.focus(),
+      document
+        .querySelector<HTMLElement | SVGElement>(`[data-ltm-timeline] [data-ltm-timeline-node="${CSS.escape(id)}"]`)
+        ?.focus(),
     );
 
   const onRootKeyDown = (event: React.KeyboardEvent) => {
@@ -648,13 +1010,13 @@ export function MemoryTimeline({
       if (target.closest("[data-ltm-timeline-node], [data-ltm-timeline-details]")) focusNode(was);
       return;
     }
-    const nodeEl = target.closest<SVGElement>("[data-ltm-timeline-node]");
+    const nodeEl = target.closest<SVGElement | HTMLElement>("[data-ltm-timeline-node]");
     if (nodeEl) {
       const id = nodeEl.getAttribute("data-ltm-timeline-node") ?? "";
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
         setPickId(id);
-      } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      } else if (!phone && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
         event.preventDefault();
         const next = neighbourId(bands, id, event.key === "ArrowRight" ? 1 : -1);
         if (next) {
@@ -664,7 +1026,7 @@ export function MemoryTimeline({
       }
       return;
     }
-    if (target !== svgRef.current) return;
+    if (phone || target !== svgRef.current) return;
     const keys: Record<string, () => void> = {
       ArrowLeft: () => panBy(KEY_PAN, 0),
       ArrowRight: () => panBy(-KEY_PAN, 0),
@@ -802,6 +1164,88 @@ export function MemoryTimeline({
         .find(Boolean) ?? "")
     : "";
 
+  // The memory's details, shown in the dock under the canvas and, on the phone, in the bottom sheet.
+  const detailsBody =
+    pickedNote && pickedNode ? (
+      <>
+        <section>
+          <h3 tabIndex={-1} data-ltm-timeline-selected aria-live="polite">
+            {titleOf(pickedNote)}
+          </h3>
+          <div className="flex flex-wrap gap-1" data-ltm-timeline-details-chips>
+            <Chip tone="neutral" className="inline-flex items-center gap-1 text-xs">
+              {kindIcon(pickedNote)}
+              {typeLabel(pickedNote.type)}
+            </Chip>
+            {pickedNote.status !== "active" ? (
+              <Chip tone="neutral" className="text-xs">
+                {localizedLabel(pickedNote.status, localizeUi, labelKeys.status)}
+              </Chip>
+            ) : null}
+            {pickedNote.type !== "source" ? (
+              <Chip tone="neutral" className="text-xs">
+                {localizedLabel(pickedNode.importance, localizeUi, labelKeys.importance)}
+              </Chip>
+            ) : null}
+            {recalledOn && recalledIds.has(pickedNote.id) ? (
+              <Chip tone="neutral" className="text-xs">
+                {localizeUi("ui.longTermMemory.memorygraph.recalled")}
+              </Chip>
+            ) : null}
+          </div>
+          {pickedExcerpt ? (
+            <p data-ltm-timeline-details-text>
+              {pickedExcerpt.length > 600 ? `${pickedExcerpt.slice(0, 600).trimEnd()}…` : pickedExcerpt}
+            </p>
+          ) : null}
+          <p data-ltm-timeline-details-meta data-ltm-timeline-added>
+            {localizeUi("ui.longTermMemory.memorygraph.timelineAdded", {
+              when: new Date(pickedNote.createdAt).toLocaleString(locale),
+            })}
+          </p>
+          <div className="text-sm" data-ltm-timeline-story-date>
+            <StoryDateLine key={pickedNote.id} noteId={pickedNote.id} vaultBusy={busy} onSaved={onStoryDateSaved} />
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              chip
+              disabled={!previousId}
+              onClick={() => previousId && selectFromDock(previousId)}
+              data-ltm-timeline-previous
+            >
+              <ChevronLeft aria-hidden="true" size={12} />
+              {localizeUi("ui.longTermMemory.memorygraph.timelinePrevious")}
+            </Button>
+            <Button chip disabled={!nextId} onClick={() => nextId && selectFromDock(nextId)} data-ltm-timeline-next>
+              {localizeUi("ui.longTermMemory.memorygraph.timelineNext")}
+              <ChevronRight aria-hidden="true" size={12} />
+            </Button>
+            <Button chip onClick={() => onOpenInEditor(pickedNote.id)} data-ltm-timeline-open-editor>
+              <ExternalLink aria-hidden="true" size={12} />
+              {localizeUi("ui.longTermMemory.memorygraph.openInEditor")}
+            </Button>
+          </div>
+        </section>
+        <section data-ltm-timeline-links>
+          <LinkedMemories
+            outgoing={pickedNote.links.filter((link) => link.relation !== "extracted_from")}
+            extractedFrom={pickedNote.links.filter((link) => link.relation === "extracted_from")}
+            incoming={lookupNotes.filter((note) => note.links.some((link) => link.target === pickedNote.id))}
+            notesById={lookupById}
+            memoryLabel={memoryLabel}
+            relationLabel={relationLabel}
+            onOpen={openLinked}
+            rows={{
+              selfId: pickedNote.id,
+              limit: DETAIL_LINK_ROWS,
+              icon: kindIcon,
+              onMore: () => onOpenLinks(pickedNote.id),
+            }}
+          />
+        </section>
+      </>
+    ) : null;
+
   return (
     <div className="grid min-w-0 gap-3" data-ltm-timeline onKeyDown={onRootKeyDown}>
       <style>{TIMELINE_STYLE}</style>
@@ -925,6 +1369,143 @@ export function MemoryTimeline({
         <p className="py-8 text-center text-sm text-[var(--muted-foreground)]" data-ltm-timeline-empty>
           {localizeUi("ui.longTermMemory.memorygraph.emptyFiltered")}
         </p>
+      ) : phone ? (
+        <div data-ltm-timeline-phone>
+          <div data-ltm-timeline-phone-list>
+            <div
+              ref={setRowsEl}
+              role="group"
+              tabIndex={0}
+              aria-label={localizeUi("ui.longTermMemory.memorygraph.timelineList")}
+              data-ltm-timeline-rows
+              // Tapping off a memory closes the sheet; a scroll or a swipe is not a click.
+              onClick={(event) => {
+                if (!(event.target as Element).closest("[data-ltm-timeline-node], [data-ltm-timeline-find-dates]"))
+                  setPickId(null);
+              }}
+            >
+              {bands.map((band) => (
+                <section
+                  key={band.id}
+                  data-ltm-timeline-phone-band={band.id}
+                  data-undated={band.kind === "undated" ? "" : undefined}
+                >
+                  {band.chatStart ? (
+                    <div data-ltm-timeline-phone-chat>
+                      {(band.chatId ? chatNames.get(band.chatId) : undefined) ??
+                        localizeUi("ui.longTermMemory.memorygraph.unknownChat")}
+                    </div>
+                  ) : null}
+                  <div data-ltm-timeline-phone-heading>
+                    <span>{bandName(band)}</span>
+                    <span data-ltm-timeline-count>{band.nodeIds.length}</span>
+                    {band.kind === "undated" ? (
+                      <button type="button" data-ltm-timeline-find-dates onClick={onFindStoryDates}>
+                        {localizeUi("ui.longTermMemory.storyDates.title")}
+                      </button>
+                    ) : null}
+                  </div>
+                  {band.nodeIds.map((id) => {
+                    const node = nodesById.get(id);
+                    if (!node) return null;
+                    const note = notesById.get(id);
+                    const title = titleOf(note);
+                    const recalled = recalledOn && recalledIds.has(id);
+                    const picked = pickId === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        aria-pressed={picked}
+                        aria-label={localizeUi(
+                          recalled
+                            ? "ui.longTermMemory.memorygraph.nodeLabelRecalled"
+                            : "ui.longTermMemory.memorygraph.nodeLabel",
+                          { title, type: typeLabel(node.type) },
+                        )}
+                        data-ltm-timeline-node={id}
+                        data-ltm-timeline-phone-row
+                        data-ltm-graph-used={recalled || undefined}
+                        style={{ opacity: matchIds && !matchIds.has(id) ? 0.28 : 1 }}
+                        onClick={() => setPickId(id)}
+                      >
+                        <svg width={52} height={52} viewBox="-26 -26 52 52" aria-hidden="true">
+                          <MemoryNodeDisc
+                            node={node}
+                            conflict={note?.conflicts?.some((conflict) => conflict.resolution === "pending") ?? false}
+                            recalled={recalled}
+                            ringed={picked}
+                            keyed={false}
+                          />
+                        </svg>
+                        <span data-ltm-timeline-title>{title}</span>
+                      </button>
+                    );
+                  })}
+                </section>
+              ))}
+            </div>
+            <PhoneScrubber
+              scroller={rowsEl}
+              layout={phoneLayout}
+              nameAt={(index) => (index === null ? "" : bandName(bands[index]))}
+              label={localizeUi("ui.longTermMemory.memorygraph.timelineScrubber")}
+            />
+          </div>
+          {pickedNote && pickedNode ? (
+            <div
+              data-ltm-timeline-details
+              data-ltm-timeline-sheet
+              role="region"
+              aria-label={localizeUi("ui.longTermMemory.memorygraph.timelineDetails")}
+              style={sheetDrag === null ? undefined : { transform: `translateY(${sheetDrag}px)`, transition: "none" }}
+            >
+              <div data-ltm-timeline-sheet-head>
+                <div
+                  data-ltm-timeline-sheet-grip
+                  onPointerDown={(event) => {
+                    if (event.pointerType === "mouse" && event.button !== 0) return;
+                    gripStart.current = event.clientY;
+                    event.currentTarget.setPointerCapture?.(event.pointerId);
+                    setSheetDrag(0);
+                  }}
+                  onPointerMove={(event) => {
+                    if (gripStart.current !== null) setSheetDrag(Math.max(0, event.clientY - gripStart.current));
+                  }}
+                  onPointerUp={(event) => {
+                    const dragged = gripStart.current === null ? 0 : event.clientY - gripStart.current;
+                    gripStart.current = null;
+                    setSheetDrag(null);
+                    if (dragged > SWIPE_CLOSE) setPickId(null);
+                  }}
+                  onPointerCancel={() => {
+                    gripStart.current = null;
+                    setSheetDrag(null);
+                  }}
+                  onLostPointerCapture={() => {
+                    gripStart.current = null;
+                    setSheetDrag(null);
+                  }}
+                >
+                  <span aria-hidden="true" />
+                </div>
+                <Button
+                  chip
+                  onClick={() => {
+                    const was = pickId;
+                    setPickId(null);
+                    if (was) focusNode(was);
+                  }}
+                  data-ltm-timeline-sheet-close
+                >
+                  <X aria-hidden="true" size={14} />
+                  {localizeUi("ui.longTermMemory.memorygraph.closeCard")}
+                </Button>
+              </div>
+              {detailsBody}
+            </div>
+          ) : null}
+        </div>
       ) : (
         <>
           <div ref={setWrap} data-ltm-timeline-canvas>
@@ -1207,87 +1788,13 @@ export function MemoryTimeline({
           </div>
         </>
       )}
-      {pickedNote && pickedNode ? (
+      {pickedNote && pickedNode && !phone ? (
         <div
           data-ltm-timeline-details
           role="region"
           aria-label={localizeUi("ui.longTermMemory.memorygraph.timelineDetails")}
         >
-          <section>
-            <h3 tabIndex={-1} data-ltm-timeline-selected aria-live="polite">
-              {titleOf(pickedNote)}
-            </h3>
-            <div className="flex flex-wrap gap-1" data-ltm-timeline-details-chips>
-              <Chip tone="neutral" className="inline-flex items-center gap-1 text-xs">
-                {kindIcon(pickedNote)}
-                {typeLabel(pickedNote.type)}
-              </Chip>
-              {pickedNote.status !== "active" ? (
-                <Chip tone="neutral" className="text-xs">
-                  {localizedLabel(pickedNote.status, localizeUi, labelKeys.status)}
-                </Chip>
-              ) : null}
-              {pickedNote.type !== "source" ? (
-                <Chip tone="neutral" className="text-xs">
-                  {localizedLabel(pickedNode.importance, localizeUi, labelKeys.importance)}
-                </Chip>
-              ) : null}
-              {recalledOn && recalledIds.has(pickedNote.id) ? (
-                <Chip tone="neutral" className="text-xs">
-                  {localizeUi("ui.longTermMemory.memorygraph.recalled")}
-                </Chip>
-              ) : null}
-            </div>
-            {pickedExcerpt ? (
-              <p data-ltm-timeline-details-text>
-                {pickedExcerpt.length > 600 ? `${pickedExcerpt.slice(0, 600).trimEnd()}…` : pickedExcerpt}
-              </p>
-            ) : null}
-            <p data-ltm-timeline-details-meta data-ltm-timeline-added>
-              {localizeUi("ui.longTermMemory.memorygraph.timelineAdded", {
-                when: new Date(pickedNote.createdAt).toLocaleString(locale),
-              })}
-            </p>
-            <div className="text-sm" data-ltm-timeline-story-date>
-              <StoryDateLine key={pickedNote.id} noteId={pickedNote.id} vaultBusy={busy} onSaved={onStoryDateSaved} />
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                chip
-                disabled={!previousId}
-                onClick={() => previousId && selectFromDock(previousId)}
-                data-ltm-timeline-previous
-              >
-                <ChevronLeft aria-hidden="true" size={12} />
-                {localizeUi("ui.longTermMemory.memorygraph.timelinePrevious")}
-              </Button>
-              <Button chip disabled={!nextId} onClick={() => nextId && selectFromDock(nextId)} data-ltm-timeline-next>
-                {localizeUi("ui.longTermMemory.memorygraph.timelineNext")}
-                <ChevronRight aria-hidden="true" size={12} />
-              </Button>
-              <Button chip onClick={() => onOpenInEditor(pickedNote.id)} data-ltm-timeline-open-editor>
-                <ExternalLink aria-hidden="true" size={12} />
-                {localizeUi("ui.longTermMemory.memorygraph.openInEditor")}
-              </Button>
-            </div>
-          </section>
-          <section data-ltm-timeline-links>
-            <LinkedMemories
-              outgoing={pickedNote.links.filter((link) => link.relation !== "extracted_from")}
-              extractedFrom={pickedNote.links.filter((link) => link.relation === "extracted_from")}
-              incoming={lookupNotes.filter((note) => note.links.some((link) => link.target === pickedNote.id))}
-              notesById={lookupById}
-              memoryLabel={memoryLabel}
-              relationLabel={relationLabel}
-              onOpen={openLinked}
-              rows={{
-                selfId: pickedNote.id,
-                limit: DETAIL_LINK_ROWS,
-                icon: kindIcon,
-                onMore: () => onOpenLinks(pickedNote.id),
-              }}
-            />
-          </section>
+          {detailsBody}
         </div>
       ) : null}
       <p data-ltm-timeline-hint>
@@ -1297,7 +1804,9 @@ export function MemoryTimeline({
           "ui.longTermMemory.memorygraph.memoriesCountOther",
         )}
         {" · "}
-        {localizeUi("ui.longTermMemory.memorygraph.timelineHint")}
+        {localizeUi(
+          phone ? "ui.longTermMemory.memorygraph.timelinePhoneHint" : "ui.longTermMemory.memorygraph.timelineHint",
+        )}
       </p>
     </div>
   );

@@ -5701,6 +5701,124 @@ async function main() {
         await datedPage.locator("[data-ltm-story-dates-focus]").waitFor();
         await datedPage.close();
       }
+      // soup/vault-timeline-phone: under 640px the Timeline is an upright list with native scrolling. The page never
+      // scrolls sideways, a tap opens the bottom sheet (Close, a tap off a memory and a swipe down close it, Next moves
+      // on, the picked row stays above it) and the right-edge scrubber moves the scroll position.
+      {
+        const phonePage = await openTimeline([]);
+        await phonePage.setViewportSize({ width: 390, height: 844 });
+        const phoneRows = phonePage.locator("[data-ltm-timeline-phone] [data-ltm-timeline-node]");
+        await phoneRows.first().waitFor();
+        const phoneSheet = phonePage.locator("[data-ltm-timeline-sheet]");
+        const phoneScroller = phonePage.locator("[data-ltm-timeline-rows]");
+        assert.equal(
+          await phonePage.locator('[data-ltm-timeline] svg[role="group"]').count(),
+          0,
+          "soup/vault-timeline-phone: the pan-and-zoom canvas is not drawn at 390px",
+        );
+        assert.deepEqual(
+          await phonePage.evaluate(() => ({
+            page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+            timeline:
+              document.querySelector("[data-ltm-timeline]")!.scrollWidth -
+              document.querySelector("[data-ltm-timeline]")!.clientWidth,
+          })),
+          { page: 0, timeline: 0 },
+          "soup/vault-timeline-phone: the toolbar wraps and the page does not scroll sideways at 390px",
+        );
+        const rowBox = await phoneRows.first().boundingBox();
+        assert.ok(
+          (rowBox?.height ?? 0) >= 44,
+          `soup/vault-timeline-phone: a row is a 44px touch target (${rowBox?.height})`,
+        );
+
+        await phoneRows.nth(2).click();
+        await phoneSheet.waitFor();
+        assert.equal(
+          await phoneRows.nth(2).getAttribute("aria-pressed"),
+          "true",
+          "soup/vault-timeline-phone: a tap selects the row",
+        );
+        assert.equal(
+          (await phoneSheet.locator("[data-ltm-timeline-selected]").textContent())?.trim(),
+          (await phoneRows.nth(2).locator("[data-ltm-timeline-title]").textContent())?.trim(),
+          "soup/vault-timeline-phone: the sheet shows the tapped memory",
+        );
+        await phoneSheet.locator("[data-ltm-timeline-sheet-close]").click();
+        assert.equal(await phoneSheet.count(), 0, "soup/vault-timeline-phone: Close closes the sheet");
+
+        await phoneRows.nth(2).click();
+        await phoneSheet.waitFor();
+        await phonePage
+          .locator("[data-ltm-timeline-phone-heading]")
+          .first()
+          .click({ position: { x: 20, y: 20 } });
+        assert.equal(await phoneSheet.count(), 0, "soup/vault-timeline-phone: a tap off a memory closes the sheet");
+
+        await phoneRows.nth(2).click();
+        await phoneSheet.waitFor();
+        const grip = await phoneSheet.locator("[data-ltm-timeline-sheet-grip]").boundingBox();
+        assert.ok(grip, "soup/vault-timeline-phone: the sheet has a grip");
+        await phonePage.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+        await phonePage.mouse.down();
+        await phonePage.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2 + 140, { steps: 6 });
+        await phonePage.mouse.up();
+        assert.equal(await phoneSheet.count(), 0, "soup/vault-timeline-phone: a swipe down closes the sheet");
+
+        const pickedTitle = async () =>
+          (await phoneSheet.locator("[data-ltm-timeline-selected]").textContent())?.trim();
+        await phoneRows.nth(2).click();
+        await phoneSheet.waitFor();
+        const before = await pickedTitle();
+        await phoneSheet.locator("[data-ltm-timeline-next]").click();
+        assert.notEqual(await pickedTitle(), before, "soup/vault-timeline-phone: Next moves to the next memory");
+        assert.equal(
+          await phoneRows.nth(3).getAttribute("aria-pressed"),
+          "true",
+          "soup/vault-timeline-phone: Next selects the row after",
+        );
+        await phoneSheet.locator("[data-ltm-timeline-sheet-close]").click();
+
+        // The last row, scrolled to the bottom: opening the sheet shrinks the list, and the row stays above the sheet.
+        await phoneScroller.evaluate((element) => {
+          element.scrollTop = element.scrollHeight;
+        });
+        await phoneRows.last().click();
+        await phoneSheet.waitFor();
+        await phonePage.waitForTimeout(300);
+        const lastBox = await phoneRows.last().boundingBox();
+        const sheetBox = await phoneSheet.boundingBox();
+        assert.ok(
+          lastBox && sheetBox && lastBox.y + lastBox.height <= sheetBox.y + 1,
+          `soup/vault-timeline-phone: the picked row sits above the sheet (${JSON.stringify({ lastBox, sheetBox })})`,
+        );
+        await phoneSheet.locator("[data-ltm-timeline-sheet-close]").click();
+
+        await phoneScroller.evaluate((element) => {
+          element.scrollTop = 0;
+        });
+        const scrubber = await phonePage.locator("[data-ltm-timeline-scrubber]").boundingBox();
+        assert.ok(scrubber, "soup/vault-timeline-phone: the scrubber is on the right edge");
+        await phonePage.mouse.move(scrubber.x + scrubber.width / 2, scrubber.y + 12);
+        await phonePage.mouse.down();
+        await phonePage.mouse.move(scrubber.x + scrubber.width / 2, scrubber.y + scrubber.height - 12, { steps: 6 });
+        assert.notEqual(
+          ((await phonePage.locator("[data-ltm-timeline-scrub-bubble]").textContent()) ?? "").trim(),
+          "",
+          "soup/vault-timeline-phone: the bubble names the band under the thumb",
+        );
+        await phonePage.mouse.up();
+        assert.ok(
+          (await phoneScroller.evaluate((element) => element.scrollTop)) > 100,
+          "soup/vault-timeline-phone: dragging the scrubber scrolls the list",
+        );
+        assert.equal(
+          await phonePage.locator("[data-ltm-timeline-scrub-bubble]").count(),
+          0,
+          "soup/vault-timeline-phone: the bubble goes away when the thumb is released",
+        );
+        await phonePage.close();
+      }
       // soup/vault-graph-widths: the Graph at phone, tablet and desktop width in both themes. The page never
       // scrolls sideways, the canvas fills its pane, the filter row is one swipeable line on a phone and wraps wider,
       // and the zoom buttons sit on the canvas. With MARINARA_VISUAL_OUTPUT_DIR set, each combination is saved as
