@@ -5468,6 +5468,8 @@ async function main() {
         assert.equal(await datelessPage.locator("[data-ltm-timeline-order]").inputValue(), "added");
         // Panning stops at the first and last band: more key presses than the canvas is wide change nothing.
         const canvas = datelessPage.locator('[data-ltm-timeline] svg[role="group"]');
+        // The timeline opens zoomed out to fit, where a short timeline has nothing to pan, so zoom in first.
+        for (let click = 0; click < 3; click += 1) await datelessPage.locator("[data-ltm-timeline-zoom-in]").click();
         await canvas.focus();
         const startX = await viewX(datelessPage);
         // Press an arrow until the view stops moving, then confirm more presses change nothing.
@@ -5571,6 +5573,8 @@ async function main() {
               )![1],
             ),
           );
+        await canvas.focus();
+        for (let press = 0; press < 8; press += 1) await datelessPage.keyboard.press("-");
         const before = await scaleOf();
         await datelessPage.locator("[data-ltm-timeline-zoom-in]").click();
         assert.ok((await scaleOf()) > before, "soup/vault-timeline: zoom in enlarges the timeline");
@@ -5581,6 +5585,9 @@ async function main() {
         const jumpPage = await openTimeline([]);
         const jumpCanvas = jumpPage.locator('[data-ltm-timeline] svg[role="group"]');
         await jumpPage.locator("[data-ltm-timeline-strip]").waitFor();
+        // Zoomed out to fit, the whole timeline is in view and the ends are the same place, so zoom in first.
+        for (let click = 0; click < 3; click += 1) await jumpPage.locator("[data-ltm-timeline-zoom-in]").click();
+        await jumpPage.locator("[data-ltm-timeline-first]").click();
         const firstX = await viewX(jumpPage);
         await jumpPage.locator("[data-ltm-timeline-last]").click();
         const lastX = await viewX(jumpPage);
