@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Archive, ChevronLeft, ChevronRight, ExternalLink, Minus, Plus } from "lucide-react";
+import {
+  Archive,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  ExternalLink,
+  Minus,
+  Plus,
+} from "lucide-react";
 import type { LtmNote } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
 import { labelKeys, localizedLabel } from "../display-labels";
 import { lastInjectionQueryOptions, scopeTargetsQueryOptions, storyTimelineQueryOptions } from "../api";
@@ -19,16 +28,21 @@ import { LinkedMemories } from "./LinkedMemories";
 import { familyColour, FamilyFilterChips, MemoryNodeDisc, NODE_ICONS } from "./memory-node";
 import { StoryDateLine } from "./StoryDateLine";
 import {
+  bandAtFraction,
   bandsByAdded,
   bandsByStory,
   centreOnNode,
   clampView,
+  edgeView,
   initialView,
   layoutRiver,
   neighbourId,
+  overviewWindow,
   panView,
   pinchTimelineView,
   timelineNodes,
+  timelineOrder,
+  viewForOverviewFraction,
   visibleBands,
   zoomRange,
   zoomView,
@@ -79,8 +93,8 @@ const TIMELINE_STYLE = `
 }
 [data-ltm-timeline-canvas] {
   position: relative;
-  /* The details dock below takes the rest of the page, so the two together fit one screen. */
-  height: clamp(13rem, calc(100vh - 36rem), 40rem);
+  /* The overview strip and the details dock below take the rest of the page, so they fit one screen together. */
+  height: clamp(13rem, calc(100vh - 40rem), 40rem);
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 0.5rem;
@@ -113,6 +127,96 @@ const TIMELINE_STYLE = `
 }
 [data-ltm-timeline-zoom] > * {
   box-shadow: var(--ltm-graph-overlay-shadow);
+}
+[data-ltm-timeline-matches] {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: auto;
+  font-size: 0.75rem;
+}
+[data-ltm-timeline-match-count] {
+  min-width: 5rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+[data-ltm-timeline-jump] {
+  display: flex;
+  align-items: stretch;
+  gap: 0.375rem;
+}
+[data-ltm-timeline-jump] > button {
+  min-height: 2.5rem;
+}
+[data-ltm-timeline-strip] {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 2.5rem;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--ltm-graph-canvas);
+  cursor: pointer;
+  touch-action: pan-y;
+  user-select: none;
+}
+[data-ltm-timeline-strip]:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+[data-ltm-timeline-strip-track] {
+  position: absolute;
+  inset: 0 0.5rem;
+}
+[data-ltm-timeline-strip-band] {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  padding: 0.125rem 0.25rem 0;
+  overflow: hidden;
+  border-left: 1px solid var(--ltm-graph-edge);
+  font-size: 0.625rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-ltm-timeline-strip-band][data-first] {
+  border-left: 0;
+}
+[data-ltm-timeline-strip-band][data-undated] {
+  border-left-style: dashed;
+}
+[data-ltm-timeline-strip-tick] {
+  position: absolute;
+  bottom: 0.375rem;
+  width: 4px;
+  height: 0.75rem;
+  margin-left: -2px;
+  border-radius: 2px;
+}
+[data-ltm-timeline-strip-tick][data-dim] {
+  opacity: 0.25;
+}
+[data-ltm-timeline-strip-tick][data-on] {
+  height: 1.125rem;
+  box-shadow: 0 0 0 1.5px var(--primary);
+}
+[data-ltm-timeline-strip-window] {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  min-width: 6px;
+  border: 1.5px solid var(--primary);
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  pointer-events: none;
+}
+@media (max-width: 40rem) {
+  [data-ltm-timeline-end-label] {
+    display: none;
+  }
 }
 [data-ltm-timeline-details] {
   display: grid;
@@ -474,6 +578,36 @@ export function MemoryTimeline({
     [river, canvas],
   );
 
+  // The ends: the first band's left edge or the last band's right edge at the canvas edge, zoom unchanged. In story
+  // order "Latest" stops where the "No story date" band begins, since that band is not a later date.
+  const datedEnd = useMemo(() => {
+    const last = river.bands[river.bands.length - 1];
+    return effectiveOrder === "story" && river.bands.length > 1 && bands[bands.length - 1]?.kind === "undated"
+      ? (last?.x ?? null)
+      : null;
+  }, [effectiveOrder, river, bands]);
+  const goEdge = (edge: "start" | "end") =>
+    setView((current) => {
+      const base = clampView(current, river, canvas);
+      return edge === "end" && datedEnd !== null
+        ? clampView({ ...base, x: canvas.width - datedEnd * base.k }, river, canvas)
+        : edgeView(base, river, canvas, edge);
+    });
+
+  // The overview strip: a press or drag on it puts that part of the timeline in the middle of the canvas. A press that
+  // starts inside the frame keeps the frame under the pointer instead of jumping it to the middle.
+  const stripTrack = useRef<HTMLDivElement | null>(null);
+  const strip = useRef<{ offset: number } | null>(null);
+  const stripFraction = (clientX: number) => {
+    const rect = stripTrack.current?.getBoundingClientRect();
+    return rect && rect.width > 0 ? (clientX - rect.left) / rect.width : 0;
+  };
+  const stripTo = (fraction: number) => {
+    // Read the grab offset now: the updater may run after the pointer is released.
+    const target = fraction - (strip.current?.offset ?? 0);
+    setView((current) => viewForOverviewFraction(target, clampView(current, river, canvas), river, canvas));
+  };
+
   // React's wheel listener is passive. Ctrl or Cmd with the wheel zooms; a sideways wheel pans along time; a plain
   // up-and-down wheel is left to scroll the page.
   useEffect(() => {
@@ -563,6 +697,23 @@ export function MemoryTimeline({
   // A linked memory the timeline shows is selected here; one it does not show (a filter hides it) opens in the editor.
   const openLinked = (id: string) => (river.nodes.has(id) ? selectFromDock(id) : onOpenInEditor(id));
 
+  // With a search active, the matches the timeline shows in timeline order; the stepper selects and centres each.
+  const matches = useMemo(
+    () => (matchIds ? timelineOrder(bands).filter((id) => matchIds.has(id)) : []),
+    [bands, matchIds],
+  );
+  const matchAt = pickId ? matches.indexOf(pickId) : -1;
+  const stepMatch = (direction: 1 | -1) => {
+    if (matches.length === 0) return;
+    const at =
+      matchAt < 0
+        ? direction === 1
+          ? 0
+          : matches.length - 1
+        : (matchAt + direction + matches.length) % matches.length;
+    selectAndCentre(matches[at]!);
+  };
+
   const toggleFamily = (family: GraphFamily) =>
     setHiddenFamilies((current) => {
       const next = new Set(current);
@@ -588,6 +739,50 @@ export function MemoryTimeline({
 
   const plural = (count: number, one: string, other: string) =>
     localizeUi(selectLtmPluralForm(locale, count) === "one" ? one : other, { count });
+  const bandName = (band: { kind: string; label: string } | undefined) =>
+    !band ? "" : band.kind === "undated" ? localizeUi("ui.longTermMemory.memorygraph.noStoryDate") : band.label;
+  const viewWindow = overviewWindow(shown, river, canvas);
+  const windowMiddle = (viewWindow.start + viewWindow.end) / 2;
+  const middleBand = bandAtFraction(river, windowMiddle);
+  // The strip's bands and ticks depend on the memories and the pick, not on the pan, so a pan does not rebuild them.
+  const stripMarks = useMemo(() => {
+    const width = river.width || 1;
+    const percent = (value: number) => `${(value / width) * 100}%`;
+    return (
+      <>
+        {river.bands.map((placed, index) => {
+          const band = bandById.get(placed.id);
+          return (
+            <span
+              key={placed.id}
+              data-ltm-timeline-strip-band
+              data-first={index === 0 ? "" : undefined}
+              data-undated={band?.kind === "undated" ? "" : undefined}
+              style={{ left: percent(placed.x), width: percent(placed.width) }}
+            >
+              {band?.kind === "undated" ? localizeUi("ui.longTermMemory.memorygraph.noStoryDate") : band?.label}
+            </span>
+          );
+        })}
+        {nodes.map((node) => {
+          const placedNode = river.nodes.get(node.id);
+          return placedNode ? (
+            <span
+              key={node.id}
+              data-ltm-timeline-strip-tick={node.id}
+              data-dim={matchIds && !matchIds.has(node.id) ? "" : undefined}
+              data-on={pickId === node.id ? "" : undefined}
+              style={{ left: percent(placedNode.x), background: familyColour(node.family) }}
+            />
+          ) : null;
+        })}
+      </>
+    );
+  }, [river, bandById, nodes, matchIds, pickId, localizeUi]);
+  const endLabels =
+    effectiveOrder === "story"
+      ? (["ui.longTermMemory.memorygraph.timelineStart", "ui.longTermMemory.memorygraph.timelineLatest"] as const)
+      : (["ui.longTermMemory.memorygraph.timelineOldest", "ui.longTermMemory.memorygraph.timelineNewest"] as const);
   const visible = visibleBands(river, shown, canvas, DRAW_MARGIN);
   const top = -river.height / 2;
   const pickedNote = pickId ? notesById.get(pickId) : undefined;
@@ -675,6 +870,50 @@ export function MemoryTimeline({
           <span aria-hidden="true" data-ltm-timeline-ring-mark />
           {localizeUi("ui.longTermMemory.memorygraph.recalled")}
         </Button>
+        {matchIds ? (
+          <div
+            role="group"
+            aria-label={localizeUi("ui.longTermMemory.memorygraph.timelineMatches")}
+            data-ltm-timeline-matches
+          >
+            <Button
+              chip
+              icon
+              aria-label={localizeUi("ui.longTermMemory.memorygraph.timelinePreviousMatch")}
+              title={localizeUi("ui.longTermMemory.memorygraph.timelinePreviousMatch")}
+              disabled={matches.length === 0}
+              onClick={() => stepMatch(-1)}
+              data-ltm-timeline-match-previous
+            >
+              <ChevronLeft aria-hidden="true" size={14} />
+            </Button>
+            <span aria-live="polite" data-ltm-timeline-match-count>
+              {matches.length === 0
+                ? localizeUi("ui.longTermMemory.memorygraph.timelineNoMatches")
+                : matchAt >= 0
+                  ? localizeUi("ui.longTermMemory.memorygraph.timelineMatchAt", {
+                      at: matchAt + 1,
+                      count: matches.length,
+                    })
+                  : plural(
+                      matches.length,
+                      "ui.longTermMemory.memorygraph.timelineMatchesOne",
+                      "ui.longTermMemory.memorygraph.timelineMatchesOther",
+                    )}
+            </span>
+            <Button
+              chip
+              icon
+              aria-label={localizeUi("ui.longTermMemory.memorygraph.timelineNextMatch")}
+              title={localizeUi("ui.longTermMemory.memorygraph.timelineNextMatch")}
+              disabled={matches.length === 0}
+              onClick={() => stepMatch(1)}
+              data-ltm-timeline-match-next
+            >
+              <ChevronRight aria-hidden="true" size={14} />
+            </Button>
+          </div>
+        ) : null}
       </div>
       {showOrderHint ? (
         <p id="ltm-timeline-order-hint" data-ltm-timeline-hint data-ltm-timeline-order-hint>
@@ -687,220 +926,286 @@ export function MemoryTimeline({
           {localizeUi("ui.longTermMemory.memorygraph.emptyFiltered")}
         </p>
       ) : (
-        <div ref={setWrap} data-ltm-timeline-canvas>
-          <svg
-            ref={svgRef}
-            width={size.w}
-            height={size.h}
-            viewBox={`0 0 ${size.w} ${size.h}`}
-            role="group"
-            tabIndex={0}
-            aria-label={localizeUi("ui.longTermMemory.memorygraph.timelineCanvas")}
-            style={{
-              display: "block",
-              touchAction: "none",
-              cursor: press.current.moved && pointers.current.size ? "grabbing" : "grab",
-            }}
-            onPointerDown={(event) => {
-              if (event.pointerType === "mouse" && event.button !== 0) return;
-              const point = screenPoint(event);
-              pointers.current.set(event.pointerId, point);
-              if (pointers.current.size === 1) press.current = { start: point, moved: false };
-              else press.current.moved = true;
-            }}
-            onPointerMove={(event) => {
-              const last = pointers.current.get(event.pointerId);
-              if (!last) return;
-              const point = screenPoint(event);
-              if (pointers.current.size === 1) {
-                if (!press.current.moved) {
-                  const start = press.current.start;
-                  if (Math.hypot(point.x - start.x, point.y - start.y) < TAP_SLOP) return;
-                  press.current.moved = true;
-                  event.currentTarget.setPointerCapture?.(event.pointerId);
-                }
+        <>
+          <div ref={setWrap} data-ltm-timeline-canvas>
+            <svg
+              ref={svgRef}
+              width={size.w}
+              height={size.h}
+              viewBox={`0 0 ${size.w} ${size.h}`}
+              role="group"
+              tabIndex={0}
+              aria-label={localizeUi("ui.longTermMemory.memorygraph.timelineCanvas")}
+              style={{
+                display: "block",
+                touchAction: "none",
+                cursor: press.current.moved && pointers.current.size ? "grabbing" : "grab",
+              }}
+              onPointerDown={(event) => {
+                if (event.pointerType === "mouse" && event.button !== 0) return;
+                const point = screenPoint(event);
                 pointers.current.set(event.pointerId, point);
-                panBy(point.x - last.x, point.y - last.y);
-                return;
-              }
-              const other = [...pointers.current].find(([id]) => id !== event.pointerId)?.[1];
-              pointers.current.set(event.pointerId, point);
-              if (other && pointers.current.size === 2)
-                setView((current) =>
-                  pinchTimelineView(clampView(current, river, canvas), [last, other], [point, other], river, canvas),
-                );
-            }}
-            onPointerUp={(event) => pointers.current.delete(event.pointerId)}
-            onPointerCancel={(event) => pointers.current.delete(event.pointerId)}
-            // A press that panned or pinched is not a click on what it started on.
-            onClickCapture={(event) => {
-              if (press.current.moved) event.stopPropagation();
-            }}
-            onClick={(event) => {
-              if ((event.target as Element).closest("[data-ltm-timeline-node], [data-ltm-timeline-find-dates]")) return;
-              setPickId(null);
-            }}
-          >
-            <g transform={`translate(${shown.x} ${shown.y}) scale(${shown.k})`}>
-              {visible.map((placed) => {
-                const band = bandById.get(placed.id);
-                if (!band) return null;
-                const undated = band.kind === "undated";
-                const label =
-                  band.kind === "undated" ? localizeUi("ui.longTermMemory.memorygraph.noStoryDate") : band.label;
-                return (
-                  <g key={band.id} data-ltm-timeline-band-group={band.id}>
-                    <rect
-                      data-ltm-timeline-band
-                      data-alt={placed.index % 2 ? "" : undefined}
-                      data-undated={undated ? "" : undefined}
-                      x={placed.x + 3}
-                      y={top}
-                      width={placed.width - 6}
-                      height={river.height}
-                      rx={10}
-                    />
-                    {band.chatStart ? (
-                      <text data-ltm-timeline-chat x={placed.x + 12} y={-24}>
-                        {(band.chatId ? chatNames.get(band.chatId) : undefined) ??
-                          localizeUi("ui.longTermMemory.memorygraph.unknownChat")}
-                      </text>
-                    ) : null}
-                    <text data-ltm-timeline-heading x={placed.x + 12} y={-11}>
-                      {label}
-                      <tspan dx={6} fontWeight={400} opacity={0.7}>
-                        {band.nodeIds.length}
-                      </tspan>
-                    </text>
-                    {undated ? (
-                      <g
-                        data-ltm-timeline-find-dates
-                        role="button"
-                        tabIndex={0}
-                        transform={`translate(${placed.x + 12} 8)`}
-                        onClick={onFindStoryDates}
-                        onKeyDown={(event) => {
-                          if (event.key === "Enter" || event.key === " ") {
-                            event.preventDefault();
-                            event.stopPropagation();
-                            onFindStoryDates();
-                          }
-                        }}
-                      >
-                        <rect width={Math.min(placed.width - 24, 112)} height={18} rx={9} />
-                        <text x={9} y={12}>
-                          {localizeUi("ui.longTermMemory.storyDates.title")}
-                        </text>
-                      </g>
-                    ) : null}
-                  </g>
-                );
-              })}
-              <line data-ltm-timeline-axis x1={0} x2={river.width} y1={0} y2={0} />
-              {visible.flatMap((placed) =>
-                (bandById.get(placed.id)?.nodeIds ?? []).map((id) => {
-                  const point = discAt(id);
-                  return point ? (
-                    <line key={id} data-ltm-timeline-stem x1={point.x} x2={point.x} y1={0} y2={point.y} />
-                  ) : null;
-                }),
-              )}
-              {pickedEdges.map((edge) => {
-                const from = discAt(edge.source);
-                const to = discAt(edge.target);
-                if (!from || !to) return null;
-                const lift = Math.min(Math.abs(from.x - to.x) * 0.12, 46);
-                return (
-                  <path
-                    key={`${edge.source}>${edge.target}`}
-                    data-ltm-timeline-edge
-                    d={`M${from.x} ${from.y} Q${(from.x + to.x) / 2} ${(from.y + to.y) / 2 - lift} ${to.x} ${to.y}`}
-                  />
-                );
-              })}
-              {visible.flatMap((placed) =>
-                (bandById.get(placed.id)?.nodeIds ?? []).map((id) => {
-                  const placedNode = river.nodes.get(id);
-                  const node = nodesById.get(id);
-                  if (!placedNode || !node) return null;
-                  const note = notesById.get(id);
-                  const title = titleOf(note);
-                  const recalled = recalledOn && recalledIds.has(id);
-                  const picked = pickId === id;
-                  const { box } = placedNode;
+                if (pointers.current.size === 1) press.current = { start: point, moved: false };
+                else press.current.moved = true;
+              }}
+              onPointerMove={(event) => {
+                const last = pointers.current.get(event.pointerId);
+                if (!last) return;
+                const point = screenPoint(event);
+                if (pointers.current.size === 1) {
+                  if (!press.current.moved) {
+                    const start = press.current.start;
+                    if (Math.hypot(point.x - start.x, point.y - start.y) < TAP_SLOP) return;
+                    press.current.moved = true;
+                    event.currentTarget.setPointerCapture?.(event.pointerId);
+                  }
+                  pointers.current.set(event.pointerId, point);
+                  panBy(point.x - last.x, point.y - last.y);
+                  return;
+                }
+                const other = [...pointers.current].find(([id]) => id !== event.pointerId)?.[1];
+                pointers.current.set(event.pointerId, point);
+                if (other && pointers.current.size === 2)
+                  setView((current) =>
+                    pinchTimelineView(clampView(current, river, canvas), [last, other], [point, other], river, canvas),
+                  );
+              }}
+              onPointerUp={(event) => pointers.current.delete(event.pointerId)}
+              onPointerCancel={(event) => pointers.current.delete(event.pointerId)}
+              // A press that panned or pinched is not a click on what it started on.
+              onClickCapture={(event) => {
+                if (press.current.moved) event.stopPropagation();
+              }}
+              onClick={(event) => {
+                if ((event.target as Element).closest("[data-ltm-timeline-node], [data-ltm-timeline-find-dates]"))
+                  return;
+                setPickId(null);
+              }}
+            >
+              <g transform={`translate(${shown.x} ${shown.y}) scale(${shown.k})`}>
+                {visible.map((placed) => {
+                  const band = bandById.get(placed.id);
+                  if (!band) return null;
+                  const undated = band.kind === "undated";
+                  const label =
+                    band.kind === "undated" ? localizeUi("ui.longTermMemory.memorygraph.noStoryDate") : band.label;
                   return (
-                    <g
-                      key={id}
-                      role="button"
-                      tabIndex={0}
-                      aria-pressed={picked}
-                      aria-label={localizeUi(
-                        recalled
-                          ? "ui.longTermMemory.memorygraph.nodeLabelRecalled"
-                          : "ui.longTermMemory.memorygraph.nodeLabel",
-                        { title, type: typeLabel(node.type) },
-                      )}
-                      data-ltm-timeline-node={id}
-                      data-ltm-graph-used={recalled || undefined}
-                      transform={`translate(${box.x} ${box.y})`}
-                      opacity={matchIds && !matchIds.has(id) ? 0.28 : 1}
-                      onClick={() => setPickId(id)}
-                      onFocus={(event) => {
-                        // A memory reached with Tab is brought into view.
-                        if (!event.currentTarget.matches(":focus-visible")) return;
-                        const screenX = shown.x + placedNode.x * shown.k;
-                        if (screenX < 60 || screenX > size.w - 60)
-                          setView((current) => centreOnNode(river, id, clampView(current, river, canvas), canvas));
-                      }}
-                    >
-                      <rect data-ltm-timeline-box width={box.width} height={box.height} rx={8} />
-                      <g transform={`translate(${DISC_X} ${box.height / 2})`}>
-                        <MemoryNodeDisc
-                          node={node}
-                          conflict={note?.conflicts?.some((conflict) => conflict.resolution === "pending") ?? false}
-                          recalled={recalled}
-                          ringed={picked}
-                          keyed={false}
-                        />
-                      </g>
-                      <foreignObject x={TITLE_X} y={0} width={box.width - TITLE_X - 4} height={box.height}>
-                        <div
-                          style={{ display: "flex", alignItems: "center", height: "100%" }}
-                          // @ts-expect-error `xmlns` is not a typed div attribute, but a foreignObject's HTML needs it.
-                          xmlns="http://www.w3.org/1999/xhtml"
+                    <g key={band.id} data-ltm-timeline-band-group={band.id}>
+                      <rect
+                        data-ltm-timeline-band
+                        data-alt={placed.index % 2 ? "" : undefined}
+                        data-undated={undated ? "" : undefined}
+                        x={placed.x + 3}
+                        y={top}
+                        width={placed.width - 6}
+                        height={river.height}
+                        rx={10}
+                      />
+                      {band.chatStart ? (
+                        <text data-ltm-timeline-chat x={placed.x + 12} y={-24}>
+                          {(band.chatId ? chatNames.get(band.chatId) : undefined) ??
+                            localizeUi("ui.longTermMemory.memorygraph.unknownChat")}
+                        </text>
+                      ) : null}
+                      <text data-ltm-timeline-heading x={placed.x + 12} y={-11}>
+                        {label}
+                        <tspan dx={6} fontWeight={400} opacity={0.7}>
+                          {band.nodeIds.length}
+                        </tspan>
+                      </text>
+                      {undated ? (
+                        <g
+                          data-ltm-timeline-find-dates
+                          role="button"
+                          tabIndex={0}
+                          transform={`translate(${placed.x + 12} 8)`}
+                          onClick={onFindStoryDates}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter" || event.key === " ") {
+                              event.preventDefault();
+                              event.stopPropagation();
+                              onFindStoryDates();
+                            }
+                          }}
                         >
-                          <span data-ltm-timeline-title>{title}</span>
-                        </div>
-                      </foreignObject>
+                          <rect width={Math.min(placed.width - 24, 112)} height={18} rx={9} />
+                          <text x={9} y={12}>
+                            {localizeUi("ui.longTermMemory.storyDates.title")}
+                          </text>
+                        </g>
+                      ) : null}
                     </g>
                   );
-                }),
-              )}
-            </g>
-          </svg>
-          <div data-ltm-timeline-zoom>
-            <Button
-              icon
-              aria-label={localizeUi("ui.longTermMemory.memorygraph.zoomIn")}
-              title={localizeUi("ui.longTermMemory.memorygraph.zoomIn")}
-              disabled={shown.k >= range.max - 0.001}
-              onClick={() => zoomAt(ZOOM_STEP)}
-              data-ltm-timeline-zoom-in
-            >
-              <Plus aria-hidden="true" size={14} />
+                })}
+                <line data-ltm-timeline-axis x1={0} x2={river.width} y1={0} y2={0} />
+                {visible.flatMap((placed) =>
+                  (bandById.get(placed.id)?.nodeIds ?? []).map((id) => {
+                    const point = discAt(id);
+                    return point ? (
+                      <line key={id} data-ltm-timeline-stem x1={point.x} x2={point.x} y1={0} y2={point.y} />
+                    ) : null;
+                  }),
+                )}
+                {pickedEdges.map((edge) => {
+                  const from = discAt(edge.source);
+                  const to = discAt(edge.target);
+                  if (!from || !to) return null;
+                  const lift = Math.min(Math.abs(from.x - to.x) * 0.12, 46);
+                  return (
+                    <path
+                      key={`${edge.source}>${edge.target}`}
+                      data-ltm-timeline-edge
+                      d={`M${from.x} ${from.y} Q${(from.x + to.x) / 2} ${(from.y + to.y) / 2 - lift} ${to.x} ${to.y}`}
+                    />
+                  );
+                })}
+                {visible.flatMap((placed) =>
+                  (bandById.get(placed.id)?.nodeIds ?? []).map((id) => {
+                    const placedNode = river.nodes.get(id);
+                    const node = nodesById.get(id);
+                    if (!placedNode || !node) return null;
+                    const note = notesById.get(id);
+                    const title = titleOf(note);
+                    const recalled = recalledOn && recalledIds.has(id);
+                    const picked = pickId === id;
+                    const { box } = placedNode;
+                    return (
+                      <g
+                        key={id}
+                        role="button"
+                        tabIndex={0}
+                        aria-pressed={picked}
+                        aria-label={localizeUi(
+                          recalled
+                            ? "ui.longTermMemory.memorygraph.nodeLabelRecalled"
+                            : "ui.longTermMemory.memorygraph.nodeLabel",
+                          { title, type: typeLabel(node.type) },
+                        )}
+                        data-ltm-timeline-node={id}
+                        data-ltm-graph-used={recalled || undefined}
+                        transform={`translate(${box.x} ${box.y})`}
+                        opacity={matchIds && !matchIds.has(id) ? 0.28 : 1}
+                        onClick={() => setPickId(id)}
+                        onFocus={(event) => {
+                          // A memory reached with Tab is brought into view.
+                          if (!event.currentTarget.matches(":focus-visible")) return;
+                          const screenX = shown.x + placedNode.x * shown.k;
+                          if (screenX < 60 || screenX > size.w - 60)
+                            setView((current) => centreOnNode(river, id, clampView(current, river, canvas), canvas));
+                        }}
+                      >
+                        <rect data-ltm-timeline-box width={box.width} height={box.height} rx={8} />
+                        <g transform={`translate(${DISC_X} ${box.height / 2})`}>
+                          <MemoryNodeDisc
+                            node={node}
+                            conflict={note?.conflicts?.some((conflict) => conflict.resolution === "pending") ?? false}
+                            recalled={recalled}
+                            ringed={picked}
+                            keyed={false}
+                          />
+                        </g>
+                        <foreignObject x={TITLE_X} y={0} width={box.width - TITLE_X - 4} height={box.height}>
+                          <div
+                            style={{ display: "flex", alignItems: "center", height: "100%" }}
+                            // @ts-expect-error `xmlns` is not a typed div attribute, but a foreignObject's HTML needs it.
+                            xmlns="http://www.w3.org/1999/xhtml"
+                          >
+                            <span data-ltm-timeline-title>{title}</span>
+                          </div>
+                        </foreignObject>
+                      </g>
+                    );
+                  }),
+                )}
+              </g>
+            </svg>
+            <div data-ltm-timeline-zoom>
+              <Button
+                icon
+                aria-label={localizeUi("ui.longTermMemory.memorygraph.zoomIn")}
+                title={localizeUi("ui.longTermMemory.memorygraph.zoomIn")}
+                disabled={shown.k >= range.max - 0.001}
+                onClick={() => zoomAt(ZOOM_STEP)}
+                data-ltm-timeline-zoom-in
+              >
+                <Plus aria-hidden="true" size={14} />
+              </Button>
+              <Button
+                icon
+                aria-label={localizeUi("ui.longTermMemory.memorygraph.zoomOut")}
+                title={localizeUi("ui.longTermMemory.memorygraph.zoomOut")}
+                disabled={shown.k <= range.min + 0.001}
+                onClick={() => zoomAt(1 / ZOOM_STEP)}
+                data-ltm-timeline-zoom-out
+              >
+                <Minus aria-hidden="true" size={14} />
+              </Button>
+            </div>
+          </div>
+          <div data-ltm-timeline-jump>
+            <Button chip aria-label={localizeUi(endLabels[0])} onClick={() => goEdge("start")} data-ltm-timeline-first>
+              <ChevronsLeft aria-hidden="true" size={14} />
+              <span data-ltm-timeline-end-label>{localizeUi(endLabels[0])}</span>
             </Button>
-            <Button
-              icon
-              aria-label={localizeUi("ui.longTermMemory.memorygraph.zoomOut")}
-              title={localizeUi("ui.longTermMemory.memorygraph.zoomOut")}
-              disabled={shown.k <= range.min + 0.001}
-              onClick={() => zoomAt(1 / ZOOM_STEP)}
-              data-ltm-timeline-zoom-out
+            <div
+              data-ltm-timeline-strip
+              role="slider"
+              tabIndex={0}
+              aria-label={localizeUi("ui.longTermMemory.memorygraph.timelineOverview")}
+              aria-orientation="horizontal"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(windowMiddle * 100)}
+              aria-valuetext={bandName(middleBand ? bandById.get(middleBand.id) : undefined)}
+              onPointerDown={(event) => {
+                if (event.pointerType === "mouse" && event.button !== 0) return;
+                const fraction = stripFraction(event.clientX);
+                const inside = fraction >= viewWindow.start && fraction <= viewWindow.end;
+                strip.current = { offset: inside ? fraction - windowMiddle : 0 };
+                event.currentTarget.setPointerCapture?.(event.pointerId);
+                stripTo(fraction);
+              }}
+              onPointerMove={(event) => {
+                if (strip.current) stripTo(stripFraction(event.clientX));
+              }}
+              onPointerUp={() => {
+                strip.current = null;
+              }}
+              onPointerCancel={() => {
+                strip.current = null;
+              }}
+              onLostPointerCapture={() => {
+                strip.current = null;
+              }}
+              onKeyDown={(event) => {
+                const act: Record<string, () => void> = {
+                  ArrowLeft: () => panBy(canvas.width / 4, 0),
+                  ArrowRight: () => panBy(-canvas.width / 4, 0),
+                  Home: () => goEdge("start"),
+                  End: () => goEdge("end"),
+                };
+                const run = act[event.key];
+                if (run) {
+                  event.preventDefault();
+                  run();
+                }
+              }}
             >
-              <Minus aria-hidden="true" size={14} />
+              <div ref={stripTrack} data-ltm-timeline-strip-track>
+                {stripMarks}
+                <span
+                  aria-hidden="true"
+                  data-ltm-timeline-strip-window
+                  style={{ left: `${viewWindow.start * 100}%`, width: `${(viewWindow.end - viewWindow.start) * 100}%` }}
+                />
+              </div>
+            </div>
+            <Button chip aria-label={localizeUi(endLabels[1])} onClick={() => goEdge("end")} data-ltm-timeline-last>
+              <span data-ltm-timeline-end-label>{localizeUi(endLabels[1])}</span>
+              <ChevronsRight aria-hidden="true" size={14} />
             </Button>
           </div>
-        </div>
+        </>
       )}
       {pickedNote && pickedNode ? (
         <div
