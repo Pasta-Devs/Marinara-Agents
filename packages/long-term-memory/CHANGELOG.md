@@ -1,5 +1,9 @@
 # Long-Term Memory changelog
 
+## Unreleased
+
+- The Memory Vault has a Timeline view: memories laid out in the order they were added, or by story date.
+
 ## 1.6.7 — 2026-11-20
 
 - Chat summaries get a story date when they say which messages they cover, and Conversation day and week summaries get their own days. Find story dates dates the ones imported before.
