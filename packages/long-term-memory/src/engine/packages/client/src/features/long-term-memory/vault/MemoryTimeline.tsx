@@ -1,13 +1,23 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Archive, Minus, Plus } from "lucide-react";
+import { Archive, ChevronLeft, ChevronRight, ExternalLink, Minus, Plus } from "lucide-react";
 import type { LtmNote } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
+import { labelKeys, localizedLabel } from "../display-labels";
 import { lastInjectionQueryOptions, scopeTargetsQueryOptions, storyTimelineQueryOptions } from "../api";
 import { lastInjectionNoteIds } from "../LastInjectionSummary";
 import { selectLtmPluralForm, useLtmTranslation } from "../localization";
-import { Button, compactInputClass, lockedActionProps } from "../shared-controls";
-import { buildGraph, subjectPeopleLinker, type GraphFamily, type GraphPoint, type GraphView } from "./graph-layout";
-import { FamilyFilterChips, MemoryNodeDisc } from "./memory-node";
+import { Button, Chip, compactInputClass, lockedActionProps } from "../shared-controls";
+import {
+  buildGraph,
+  NODE_FAMILY,
+  subjectPeopleLinker,
+  type GraphFamily,
+  type GraphPoint,
+  type GraphView,
+} from "./graph-layout";
+import { LinkedMemories } from "./LinkedMemories";
+import { familyColour, FamilyFilterChips, MemoryNodeDisc, NODE_ICONS } from "./memory-node";
+import { StoryDateLine } from "./StoryDateLine";
 import {
   bandsByAdded,
   bandsByStory,
@@ -30,6 +40,8 @@ const TAP_SLOP = 8;
 /** Bands this many screen pixels outside the canvas are still drawn, so a pan never shows a blank edge. */
 const DRAW_MARGIN = 240;
 const KEY_PAN = 60;
+/** Linked-memory rows the details dock lists before "N more". */
+const DETAIL_LINK_ROWS = 6;
 const ZOOM_STEP = 1.25;
 /** Where a title box puts its disc: a fixed distance from the box's inner edge, the same at every importance. */
 const DISC_X = 24;
@@ -67,7 +79,8 @@ const TIMELINE_STYLE = `
 }
 [data-ltm-timeline-canvas] {
   position: relative;
-  height: clamp(26rem, 62vh, 40rem);
+  /* The details dock below takes the rest of the page, so the two together fit one screen. */
+  height: clamp(13rem, calc(100vh - 36rem), 40rem);
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 0.5rem;
@@ -101,23 +114,96 @@ const TIMELINE_STYLE = `
 [data-ltm-timeline-zoom] > * {
   box-shadow: var(--ltm-graph-overlay-shadow);
 }
-[data-ltm-timeline-selected] {
-  position: absolute;
-  bottom: 0.6rem;
-  left: 50%;
-  z-index: 1;
-  max-width: calc(100% - 1.2rem);
-  padding: 0.375rem 0.875rem;
-  overflow: hidden;
+[data-ltm-timeline-details] {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 0.875rem 1.25rem;
+  max-height: clamp(8rem, 24vh, 14rem);
+  padding: 0.75rem 0.875rem;
+  overflow: auto;
   border: 1px solid var(--border);
-  border-radius: 0.75rem;
+  border-radius: 0.5rem;
   background: var(--card);
-  box-shadow: var(--ltm-graph-overlay-shadow);
+}
+[data-ltm-timeline-details] > section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+[data-ltm-timeline-selected] {
+  min-width: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+[data-ltm-timeline-selected]:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: 0.25rem;
+}
+[data-ltm-timeline-details-text] {
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+[data-ltm-timeline-details-meta] {
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+[data-ltm-timeline-details] [data-ltm-graph-links] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--ltm-graph-divider);
+  border-radius: 0.5rem;
+}
+[data-ltm-timeline-details] [data-ltm-graph-link-row] {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.25rem 0.625rem;
+  border-top: 1px solid var(--ltm-graph-divider);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+[data-ltm-timeline-details] [data-ltm-graph-link-row]:first-child {
+  border-top: 0;
+}
+[data-ltm-timeline-details] [data-ltm-graph-link-row]:hover {
+  background: color-mix(in srgb, var(--foreground) 6%, transparent);
+}
+[data-ltm-timeline-details] [data-ltm-graph-link-row]:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 0.125rem var(--primary);
+}
+[data-ltm-timeline-details] [data-ltm-graph-link-rel] {
+  flex: none;
+  width: 6.5rem;
+  font-size: 0.6875rem;
+  color: var(--muted-foreground);
+}
+[data-ltm-timeline-details] [data-ltm-graph-link-title] {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
   font-size: 0.8125rem;
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
-  transform: translateX(-50%);
+}
+[data-ltm-timeline-details] [data-ltm-graph-link-more] {
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+@media (max-width: 52rem) {
+  [data-ltm-timeline-details] {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 [data-ltm-timeline-hint] {
   padding: 0 0.25rem;
@@ -235,8 +321,18 @@ export type MemoryTimelineProps = {
   matchIds: ReadonlySet<string> | null;
   titleOf: (note: LtmNote | undefined) => string;
   typeLabel: (type: string) => string;
+  relationLabel: (relation: string) => string;
+  memoryLabel: (note: LtmNote | undefined) => string;
+  /** The Vault is saving or loading something, so the story date cannot be changed now. */
+  busy: boolean;
   /** Opens the Find story dates dialog. */
   onFindStoryDates: () => void;
+  /** A story date was typed or cleared here: the Vault stores the saved memory and refreshes. */
+  onStoryDateSaved: (note: LtmNote) => Promise<void> | void;
+  /** Opens a memory in the List's editor. */
+  onOpenInEditor: (noteId: string) => void;
+  /** Opens a memory in the editor at its links. */
+  onOpenLinks: (noteId: string) => void;
 };
 
 type Order = "added" | "story";
@@ -248,7 +344,13 @@ export function MemoryTimeline({
   matchIds,
   titleOf,
   typeLabel,
+  relationLabel,
+  memoryLabel,
+  busy,
   onFindStoryDates,
+  onStoryDateSaved,
+  onOpenInEditor,
+  onOpenLinks,
 }: MemoryTimelineProps) {
   const { t: localizeUi, locale } = useLtmTranslation();
   const [order, setOrder] = useState<Order>("added");
@@ -347,7 +449,14 @@ export function MemoryTimeline({
   const shownKey = `${effectiveOrder}:${bands.map((band) => `${band.id}=${band.nodeIds.join(",")}`).join("|")}`;
   const riverRef = useRef(river);
   riverRef.current = river;
-  useEffect(() => setView(initialView(riverRef.current, canvas)), [shownKey, canvas]);
+  const pickRef = useRef<string | null>(null);
+  pickRef.current = pickId;
+  // A selected memory stays in sight when the bands change around it (a typed story date moves it to another band).
+  useEffect(() => {
+    const start = initialView(riverRef.current, canvas);
+    const keep = pickRef.current;
+    setView(keep && riverRef.current.nodes.has(keep) ? centreOnNode(riverRef.current, keep, start, canvas) : start);
+  }, [shownKey, canvas]);
   useEffect(() => {
     if (pickId && !nodesById.has(pickId)) setPickId(null);
   }, [pickId, nodesById]);
@@ -396,11 +505,13 @@ export function MemoryTimeline({
 
   const onRootKeyDown = (event: React.KeyboardEvent) => {
     const target = event.target as Element;
+    // The story date editor answers its own Escape (and ignores it while saving), so it never closes the dock.
+    if (event.key === "Escape" && target.closest("[data-ltm-story-date-editor]")) return;
     if (event.key === "Escape" && pickId) {
       event.stopPropagation();
       const was = pickId;
       setPickId(null);
-      if (target.closest("[data-ltm-timeline-node]")) focusNode(was);
+      if (target.closest("[data-ltm-timeline-node], [data-ltm-timeline-details]")) focusNode(was);
       return;
     }
     const nodeEl = target.closest<SVGElement>("[data-ltm-timeline-node]");
@@ -436,6 +547,22 @@ export function MemoryTimeline({
     }
   };
 
+  // Selects a memory and brings it to the middle of the canvas.
+  const selectAndCentre = (id: string) => {
+    setPickId(id);
+    setView((current) => centreOnNode(river, id, clampView(current, river, canvas), canvas));
+  };
+  // Picking from the dock replaces what the dock shows (or disables the button just pressed), so focus moves to the
+  // new title, where Escape still reaches the timeline.
+  const selectFromDock = (id: string) => {
+    selectAndCentre(id);
+    requestAnimationFrame(() =>
+      document.querySelector<HTMLElement>("[data-ltm-timeline] [data-ltm-timeline-selected]")?.focus(),
+    );
+  };
+  // A linked memory the timeline shows is selected here; one it does not show (a filter hides it) opens in the editor.
+  const openLinked = (id: string) => (river.nodes.has(id) ? selectFromDock(id) : onOpenInEditor(id));
+
   const toggleFamily = (family: GraphFamily) =>
     setHiddenFamilies((current) => {
       const next = new Set(current);
@@ -464,7 +591,21 @@ export function MemoryTimeline({
   const visible = visibleBands(river, shown, canvas, DRAW_MARGIN);
   const top = -river.height / 2;
   const pickedNote = pickId ? notesById.get(pickId) : undefined;
+  const pickedNode = pickId ? nodesById.get(pickId) : undefined;
   const empty = nodes.length === 0;
+  const lookupById = useMemo(() => new Map(lookupNotes.map((note) => [note.id, note])), [lookupNotes]);
+  const kindIcon = (note: LtmNote) => {
+    const Icon = NODE_ICONS[note.type];
+    const family = note.type === "source" ? "source" : NODE_FAMILY[note.type];
+    return <Icon aria-hidden="true" size={14} style={{ flex: "none", color: familyColour(family) }} />;
+  };
+  const previousId = pickId ? neighbourId(bands, pickId, -1) : null;
+  const nextId = pickId ? neighbourId(bands, pickId, 1) : null;
+  const pickedExcerpt = pickedNote
+    ? (Object.values(pickedNote.sections)
+        .map((section) => section.text.trim())
+        .find(Boolean) ?? "")
+    : "";
 
   return (
     <div className="grid min-w-0 gap-3" data-ltm-timeline onKeyDown={onRootKeyDown}>
@@ -759,13 +900,91 @@ export function MemoryTimeline({
               <Minus aria-hidden="true" size={14} />
             </Button>
           </div>
-          {pickId ? (
-            <div data-ltm-timeline-selected aria-live="polite">
-              {titleOf(pickedNote)}
-            </div>
-          ) : null}
         </div>
       )}
+      {pickedNote && pickedNode ? (
+        <div
+          data-ltm-timeline-details
+          role="region"
+          aria-label={localizeUi("ui.longTermMemory.memorygraph.timelineDetails")}
+        >
+          <section>
+            <h3 tabIndex={-1} data-ltm-timeline-selected aria-live="polite">
+              {titleOf(pickedNote)}
+            </h3>
+            <div className="flex flex-wrap gap-1" data-ltm-timeline-details-chips>
+              <Chip tone="neutral" className="inline-flex items-center gap-1 text-xs">
+                {kindIcon(pickedNote)}
+                {typeLabel(pickedNote.type)}
+              </Chip>
+              {pickedNote.status !== "active" ? (
+                <Chip tone="neutral" className="text-xs">
+                  {localizedLabel(pickedNote.status, localizeUi, labelKeys.status)}
+                </Chip>
+              ) : null}
+              {pickedNote.type !== "source" ? (
+                <Chip tone="neutral" className="text-xs">
+                  {localizedLabel(pickedNode.importance, localizeUi, labelKeys.importance)}
+                </Chip>
+              ) : null}
+              {recalledOn && recalledIds.has(pickedNote.id) ? (
+                <Chip tone="neutral" className="text-xs">
+                  {localizeUi("ui.longTermMemory.memorygraph.recalled")}
+                </Chip>
+              ) : null}
+            </div>
+            {pickedExcerpt ? (
+              <p data-ltm-timeline-details-text>
+                {pickedExcerpt.length > 600 ? `${pickedExcerpt.slice(0, 600).trimEnd()}…` : pickedExcerpt}
+              </p>
+            ) : null}
+            <p data-ltm-timeline-details-meta data-ltm-timeline-added>
+              {localizeUi("ui.longTermMemory.memorygraph.timelineAdded", {
+                when: new Date(pickedNote.createdAt).toLocaleString(locale),
+              })}
+            </p>
+            <div className="text-sm" data-ltm-timeline-story-date>
+              <StoryDateLine key={pickedNote.id} noteId={pickedNote.id} vaultBusy={busy} onSaved={onStoryDateSaved} />
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                chip
+                disabled={!previousId}
+                onClick={() => previousId && selectFromDock(previousId)}
+                data-ltm-timeline-previous
+              >
+                <ChevronLeft aria-hidden="true" size={12} />
+                {localizeUi("ui.longTermMemory.memorygraph.timelinePrevious")}
+              </Button>
+              <Button chip disabled={!nextId} onClick={() => nextId && selectFromDock(nextId)} data-ltm-timeline-next>
+                {localizeUi("ui.longTermMemory.memorygraph.timelineNext")}
+                <ChevronRight aria-hidden="true" size={12} />
+              </Button>
+              <Button chip onClick={() => onOpenInEditor(pickedNote.id)} data-ltm-timeline-open-editor>
+                <ExternalLink aria-hidden="true" size={12} />
+                {localizeUi("ui.longTermMemory.memorygraph.openInEditor")}
+              </Button>
+            </div>
+          </section>
+          <section data-ltm-timeline-links>
+            <LinkedMemories
+              outgoing={pickedNote.links.filter((link) => link.relation !== "extracted_from")}
+              extractedFrom={pickedNote.links.filter((link) => link.relation === "extracted_from")}
+              incoming={lookupNotes.filter((note) => note.links.some((link) => link.target === pickedNote.id))}
+              notesById={lookupById}
+              memoryLabel={memoryLabel}
+              relationLabel={relationLabel}
+              onOpen={openLinked}
+              rows={{
+                selfId: pickedNote.id,
+                limit: DETAIL_LINK_ROWS,
+                icon: kindIcon,
+                onMore: () => onOpenLinks(pickedNote.id),
+              }}
+            />
+          </section>
+        </div>
+      ) : null}
       <p data-ltm-timeline-hint>
         {plural(
           nodes.length,

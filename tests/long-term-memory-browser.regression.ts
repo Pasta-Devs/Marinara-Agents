@@ -5405,7 +5405,7 @@ async function main() {
           scope: {},
           tags: [],
           keywords: [],
-          links: [],
+          links: index === 0 ? [{ target: "day_08", relation: "involves" }] : [],
           sections: { facts: { text: `Day memory ${index} text.`, importance: "major", updatedAt: stamp } },
           createdAt: `2026-07-${String(10 + Math.max(index - 5, 0)).padStart(2, "0")}T12:00:00.000Z`,
           updatedAt: stamp,
@@ -5511,6 +5511,56 @@ async function main() {
           0,
           "soup/vault-timeline: a click on empty canvas deselects",
         );
+        // The details dock: Previous and Next walk the timeline, a linked memory jumps, and the canvas plus the dock
+        // fit the page at desktop and tablet width.
+        const selectedId = () =>
+          datelessPage.locator('[data-ltm-timeline-node][aria-pressed="true"]').getAttribute("data-ltm-timeline-node");
+        await datelessPage.route("**/api/long-term-memory/notes/*/story-date", (route) =>
+          route.fulfill({ json: { source: "unknown" } }),
+        );
+        await datelessPage.locator('[data-ltm-timeline-node="day_00"]').focus();
+        await datelessPage.keyboard.press("Enter");
+        assert.equal(await selectedId(), "day_00", "soup/vault-timeline: a memory is selected by id");
+        const dock = datelessPage.locator("[data-ltm-timeline-details]");
+        assert.match(
+          (await dock.textContent()) ?? "",
+          /Added /u,
+          "soup/vault-timeline: the dock shows when it was added",
+        );
+        await dock.locator("[data-ltm-story-date]").waitFor(); // the dock carries the story date line
+        for (const [width, height] of [
+          [1440, 900],
+          [768, 900],
+        ] as const) {
+          await datelessPage.setViewportSize({ width, height });
+          const overflow = await datelessPage.evaluate(
+            () => document.documentElement.scrollHeight - document.documentElement.clientHeight,
+          );
+          assert.ok(
+            overflow <= 1,
+            `soup/vault-timeline: canvas and dock fit the page at ${width} wide (${overflow}px over)`,
+          );
+        }
+        await datelessPage.setViewportSize({ width: 1000, height: 900 });
+        await datelessPage.locator("[data-ltm-timeline-next]").click();
+        const afterNext = await selectedId();
+        assert.ok(afterNext && afterNext !== "day_00", "soup/vault-timeline: Next selects the memory after it");
+        await datelessPage.locator("[data-ltm-timeline-previous]").click();
+        assert.equal(await selectedId(), "day_00", "soup/vault-timeline: Previous selects the memory before it");
+        await datelessPage.locator("[data-ltm-timeline-details] [data-ltm-graph-link-row]").first().click();
+        await datelessPage.locator('[data-ltm-timeline-node="day_08"][aria-pressed="true"]').waitFor();
+        assert.match(
+          (await datelessPage.locator("[data-ltm-timeline-selected]").textContent()) ?? "",
+          /Day memory 8/u,
+          "soup/vault-timeline: a linked memory is selected and its details show",
+        );
+        assert.equal(
+          await datelessPage.evaluate(() => document.activeElement?.hasAttribute("data-ltm-timeline-selected")),
+          true,
+          "soup/vault-timeline: picking from the dock keeps keyboard focus in it",
+        );
+        await datelessPage.keyboard.press("Escape");
+        assert.equal(await dock.count(), 0, "soup/vault-timeline: Escape closes the dock after a pick from it");
         // Zoom buttons change the scale, and the canvas stays inside the page.
         const scaleOf = () =>
           datelessPage.evaluate(() =>
@@ -5527,11 +5577,12 @@ async function main() {
 
         // With story dates, "Story date" is on; it groups by story date, puts the chat name over each run, and the
         // "No story date" band carries the Find story dates action.
-        const datedPage = await openTimeline([
+        const datedEntries: Array<Record<string, unknown>> = [
           { id: "day_00", text: "Monday", source: "counted", chatId: "chat_a", order: [0, 1] },
           { id: "day_01", text: "Monday", source: "counted", chatId: "chat_a", order: [0, 2] },
           { id: "day_02", text: "Tuesday", source: "counted", chatId: "chat_a", order: [0, 5] },
-        ]);
+        ];
+        const datedPage = await openTimeline(datedEntries);
         const order = datedPage.locator("[data-ltm-timeline-order]");
         await datedPage.locator("[data-ltm-timeline-order-hint]").waitFor({ state: "detached" });
         await order.selectOption("story");
@@ -5542,6 +5593,40 @@ async function main() {
         assert.ok(
           headings.some((text) => text.startsWith("Monday")),
           `a Monday band (${headings.join("|")})`,
+        );
+        // Typing a story date in the dock saves it, the timeline refetches and the memory moves to another band.
+        let typedDate: string | null = null;
+        await datedPage.route("**/api/long-term-memory/notes/day_00/story-date", (route) =>
+          route.fulfill({
+            json: typedDate
+              ? { text: typedDate, source: "manual", typed: { start: { date: typedDate }, origin: "manual" } }
+              : { text: "Monday", source: "counted" },
+          }),
+        );
+        await datedPage.route("**/api/long-term-memory/notes/day_00", (route) => {
+          if (route.request().method() !== "PATCH") return route.fallback();
+          const patch = route.request().postDataJSON() as { storyTime: { start: { date: string } } };
+          typedDate = patch.storyTime.start.date;
+          datedEntries[0] = { id: "day_00", text: typedDate, source: "manual", chatId: "chat_a", order: [0, 9] };
+          return route.fulfill({
+            json: { note: { ...dayNotes[0], storyTime: patch.storyTime, version: 2 }, rebuild: null },
+          });
+        });
+        await datedPage.locator('[data-ltm-timeline-node="day_00"]').focus();
+        await datedPage.keyboard.press("Enter");
+        const datedDock = datedPage.locator("[data-ltm-timeline-details]");
+        await datedDock.locator("[data-ltm-story-date-edit]").click();
+        await datedDock.locator("[data-ltm-story-date-input]").fill("Wednesday");
+        await datedDock.locator("[data-ltm-story-date-save]").click();
+        await datedPage
+          .locator("[data-ltm-timeline-heading]")
+          .getByText("Wednesday")
+          .first()
+          .waitFor({ timeout: 5000 });
+        assert.equal(
+          await datedPage.locator('[data-ltm-timeline-node="day_00"]').getAttribute("aria-pressed"),
+          "true",
+          "soup/vault-timeline: the memory stays selected after its story date moves it to another band",
         );
         await datedPage.locator('[data-ltm-timeline] svg[role="group"]').focus();
         for (let press = 0; press < 400; press += 1) await datedPage.keyboard.press("ArrowRight");

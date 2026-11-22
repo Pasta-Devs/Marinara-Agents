@@ -3035,7 +3035,13 @@ export default function MemoryVault({
           matchIds={timelineMatchIds}
           titleOf={(note) => (note ? memoryLabel(note) : "")}
           typeLabel={noteTypeLabel}
+          relationLabel={relationLabel}
+          memoryLabel={memoryLabel}
+          busy={Boolean(busy)}
           onFindStoryDates={() => setStoryDatesOpen(true)}
+          onStoryDateSaved={applyStoryDate}
+          onOpenInEditor={(id) => void openInEditor(id)}
+          onOpenLinks={(id) => void openInEditorLinks(id)}
         />
       ) : null}
       <LtmWorkspace
