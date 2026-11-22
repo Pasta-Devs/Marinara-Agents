@@ -24,6 +24,7 @@ import {
   ltmSectionKeySchema,
   ltmSourceProvenanceSchema,
   ltmStatusSchema,
+  ltmStoryTimeOriginSchema,
   ltmStoryTimeScanSchema,
   ltmStoryTimeSchema,
   ltmSubjectsSchema,
@@ -179,6 +180,23 @@ export const ltmSourceDerivedMemoriesResponseSchema = z
     memories: z.array(ltmSourceDerivedMemorySchema),
   })
   .strict();
+
+// One memory's place in the story (GET /notes/story-timeline). order is the message and part order of the chat piece
+// the position was read from; the text is free, so it cannot be sorted.
+export const ltmStoryTimelineEntrySchema = z
+  .object({
+    id: ltmNoteIdSchema,
+    text: z.string().min(1).optional(),
+    end: z.string().min(1).optional(),
+    source: z.union([ltmStoryTimeOriginSchema, z.literal("counted"), z.literal("unknown")]),
+    asOf: z.literal(true).optional(),
+    typed: ltmStoryTimeSchema.optional(),
+    chatId: z.string().min(1).max(120).optional(),
+    order: z.tuple([z.number().int(), z.number().int()]).optional(),
+  })
+  .strict();
+
+export const ltmStoryTimelineResponseSchema = z.array(ltmStoryTimelineEntrySchema);
 
 export const ltmEvidenceUnitSchema = z
   .object({
@@ -732,6 +750,7 @@ export type LtmNoteTransferPreviewItem = z.infer<typeof ltmNoteTransferPreviewIt
 export type LtmNoteTransferPreviewRequest = z.infer<typeof ltmNoteTransferPreviewRequestSchema>;
 export type LtmNoteTransferPreviewResponse = z.infer<typeof ltmNoteTransferPreviewResponseSchema>;
 export type LtmNoteTransferApplyRequest = z.infer<typeof ltmNoteTransferApplyRequestSchema>;
+export type LtmStoryTimelineEntry = z.infer<typeof ltmStoryTimelineEntrySchema>;
 export type LtmSourceDerivedMemory = z.infer<typeof ltmSourceDerivedMemorySchema>;
 export type LtmSourceDerivedMemoriesResponse = z.infer<typeof ltmSourceDerivedMemoriesResponseSchema>;
 export type LtmSectionContribution = z.infer<typeof ltmSectionContributionSchema>;

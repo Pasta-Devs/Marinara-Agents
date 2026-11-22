@@ -38,6 +38,7 @@ const EXPECTED_ROUTES = [
   "GET /api/long-term-memory/notes/:id",
   "GET /api/long-term-memory/notes/:id/derived",
   "GET /api/long-term-memory/notes/:id/story-date",
+  "GET /api/long-term-memory/notes/story-timeline",
   "GET /api/long-term-memory/people/scope",
   "GET /api/long-term-memory/rejected-suggestions",
   "GET /api/long-term-memory/scope-targets",
@@ -765,6 +766,142 @@ async function main(routeScenario: RouteScenario) {
           [2, 0, [], null],
         );
         assert.equal(modelCalls, callsBeforePreview);
+        // The story timeline answers for every memory in one request: the date text, the chat and the message order of
+        // the piece the position came from.
+        await storageService.storage.createNote({
+          id: "source_route_story_b",
+          title: "Imported chat messages",
+          type: "source",
+          status: "active",
+          modes: ["roleplay"],
+          scope: { chatId: "chat-b", chatIds: ["chat-b"] },
+          tags: ["imported_chat_messages"],
+          keywords: [],
+          links: [],
+          provenance: { kind: "chat_transcript", sourceId: "chat-b", entryId: "route-story-b" },
+          sections: {
+            source: {
+              text: "Orin counts the stars.",
+              updatedAt: "2026-07-17T00:00:00.000Z",
+              evidence: ["chat:chat-b", "message_range:1-2"],
+            },
+          },
+        });
+        await storageService.storage.updateNote("source_route_story_b", {
+          storyTime: { start: { date: "Day Zero" }, origin: "world_state" },
+        });
+        // createNote rewrites contributions as manual ones, so projectNote stamps the source contribution.
+        for (const [id, chatId, sourceNoteId, text] of [
+          ["world_route_timeline_a", "chat-a", "source_route_story_edit", "Orin keeps the observatory ledger."],
+          ["world_route_timeline_b", "chat-b", "source_route_story_b", "Brant guards the archive door at night."],
+          ["world_route_timeline_undated", "chat-a", undefined, "The harbor bell rings at noon."],
+        ] as const) {
+          await storageService.storage.createNote({
+            id,
+            title: id,
+            type: "world",
+            status: "active",
+            modes: ["roleplay"],
+            scope: { chatId, chatIds: [chatId] },
+            tags: [],
+            keywords: [],
+            links: [],
+            sections: { facts: { text, updatedAt: "2026-07-17T00:00:00.000Z" } },
+          });
+          if (sourceNoteId)
+            await storageService.storage.projectNote(id, "world", (current: any) => ({
+              ...current,
+              sections: {
+                facts: {
+                  ...current.sections.facts,
+                  contributions: [
+                    {
+                      owner: "source",
+                      sourceNoteId,
+                      sourceHash: "a".repeat(64),
+                      text,
+                      updatedAt: "2026-07-17T00:00:00.000Z",
+                    },
+                  ],
+                },
+              },
+            }));
+        }
+        // Those writes skip the routes, so rebuild the recall index they mark stale.
+        assert.equal(
+          (await app.inject({ method: "POST", url: "/api/long-term-memory/rebuild", headers })).statusCode,
+          200,
+        );
+        const timelineUrl = "/api/long-term-memory/notes/story-timeline";
+        const timeline = await app.inject({ method: "GET", url: timelineUrl, headers });
+        assert.equal(timeline.statusCode, 200, timeline.body);
+        const timelineById = new Map<string, any>(timeline.json().map((entry: any) => [entry.id, entry]));
+        assert.equal(timelineById.size, (await storageService.storage.listNotes()).length, "one entry per memory");
+        // Order follows message order within a chat: the piece at messages 1-4 sorts before the one at 5-6.
+        assert.deepEqual(timelineById.get("source_route_story"), {
+          id: "source_route_story",
+          text: "Spring 3, dawn",
+          source: "world_state",
+          chatId: "chat-a",
+          order: [4, 1],
+        });
+        assert.deepEqual(timelineById.get("source_route_story_edit"), {
+          id: "source_route_story_edit",
+          text: "Spring 3",
+          end: "7 days after Spring 3",
+          source: "counted",
+          chatId: "chat-a",
+          order: [6, 1],
+        });
+        // A memory is placed by the newest piece it came from, and a second chat carries its own chat id.
+        assert.deepEqual(timelineById.get("world_route_timeline_a"), {
+          id: "world_route_timeline_a",
+          text: "7 days after Spring 3",
+          source: "counted",
+          asOf: true,
+          chatId: "chat-a",
+          order: [6, 1],
+        });
+        assert.deepEqual(timelineById.get("world_route_timeline_b"), {
+          id: "world_route_timeline_b",
+          text: "Day Zero",
+          source: "world_state",
+          asOf: true,
+          chatId: "chat-b",
+          order: [2, 1],
+        });
+        // A date typed on a memory has a text but no chat piece, so no order; an undated memory has neither.
+        assert.deepEqual(timelineById.get("world_route_fixture"), {
+          id: "world_route_fixture",
+          text: "First of Frostmonth",
+          source: "manual",
+          typed: { start: { date: "First of Frostmonth" }, origin: "manual" },
+        });
+        assert.deepEqual(timelineById.get("world_route_timeline_undated"), {
+          id: "world_route_timeline_undated",
+          source: "unknown",
+        });
+        // The notes list's filters pick the same memories, and a page is not a timeline filter.
+        const chatBNotes = await app.inject({
+          method: "GET",
+          url: "/api/long-term-memory/notes?scopeChatIds=chat-b",
+          headers,
+        });
+        const chatBTimeline = await app.inject({ method: "GET", url: `${timelineUrl}?scopeChatIds=chat-b`, headers });
+        assert.equal(chatBTimeline.statusCode, 200, chatBTimeline.body);
+        const chatBIds = chatBNotes.json().map((note: any) => note.id);
+        assert.ok(
+          chatBIds.includes("world_route_timeline_b") && chatBIds.length < timelineById.size,
+          "a filtered list",
+        );
+        assert.deepEqual(
+          chatBTimeline
+            .json()
+            .map((entry: any) => entry.id)
+            .sort(),
+          [...chatBIds].sort(),
+        );
+        assert.equal((await app.inject({ method: "GET", url: `${timelineUrl}?limit=5`, headers })).statusCode, 400);
         const backupDraft = await storageService.drafts.createDraft({
           source: { sourceNoteId: "source_route_review", chatId: "chat-a" },
           scope: { chatId: "chat-a", chatIds: ["chat-a"] },
