@@ -5700,11 +5700,9 @@ async function main() {
         await datedPage.locator("[data-ltm-timeline-find-dates]").click();
         await datedPage.locator("[data-ltm-story-dates-focus]").waitFor();
         await datedPage.close();
-      }
-      // soup/vault-timeline-phone: under 640px the Timeline is an upright list with native scrolling. The page never
-      // scrolls sideways, a tap opens the bottom sheet (Close, a tap off a memory and a swipe down close it, Next moves
-      // on, the picked row stays above it) and the right-edge scrubber moves the scroll position.
-      {
+        // soup/vault-timeline-phone: under 640px the Timeline is an upright list with native scrolling. The page never
+        // scrolls sideways, a tap opens the bottom sheet (Close, a tap off a memory and a swipe down close it, Next moves
+        // on, the picked row stays above it) and the right-edge scrubber moves the scroll position.
         const phonePage = await openTimeline([]);
         await phonePage.setViewportSize({ width: 390, height: 844 });
         const phoneRows = phonePage.locator("[data-ltm-timeline-phone] [data-ltm-timeline-node]");
@@ -5769,9 +5767,9 @@ async function main() {
           (await phoneSheet.locator("[data-ltm-timeline-selected]").textContent())?.trim();
         await phoneRows.nth(2).click();
         await phoneSheet.waitFor();
-        const before = await pickedTitle();
+        const titleBefore = await pickedTitle();
         await phoneSheet.locator("[data-ltm-timeline-next]").click();
-        assert.notEqual(await pickedTitle(), before, "soup/vault-timeline-phone: Next moves to the next memory");
+        assert.notEqual(await pickedTitle(), titleBefore, "soup/vault-timeline-phone: Next moves to the next memory");
         assert.equal(
           await phoneRows.nth(3).getAttribute("aria-pressed"),
           "true",
