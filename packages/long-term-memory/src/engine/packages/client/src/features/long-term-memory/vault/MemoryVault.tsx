@@ -8,6 +8,7 @@ import {
   ChevronRight,
   Ellipsis,
   FileText,
+  GitCommitHorizontal,
   Link2,
   List,
   ListFilter,
@@ -85,6 +86,7 @@ import { selectLtmPluralForm, useLtmTranslation, type LtmTranslationFunction } f
 import { LtmWorkspace, type LtmWorkspacePane } from "../LtmWorkspace";
 import { LinkedMemories } from "./LinkedMemories";
 import { MemoryGraph } from "./MemoryGraph";
+import { MemoryTimeline } from "./MemoryTimeline";
 import {
   buildScopeIndexes,
   buildScopeMemoryPresence,
@@ -625,7 +627,7 @@ export default function MemoryVault({
   const [inspectorMount, setInspectorMount] = useState<HTMLDivElement | null>(null);
   const navigatorScrollRef = useRef<HTMLElement>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
-  const [view, setView] = useState<"list" | "graph">("list");
+  const [view, setView] = useState<"list" | "graph" | "timeline">("list");
   const [draft, setDraft] = useState<LtmNote | null>(null);
   const [availabilityOpen, setAvailabilityOpen] = useState<"single" | "bulk" | null>(null);
   // Refine holds the rarer filters. A second place or a mode filter opens it, and closing it stays the user's choice.
@@ -1026,6 +1028,19 @@ export default function MemoryVault({
         (!query || searchIndex.get(note.id)?.includes(query)),
     );
   }, [activeBranchFilter, deferredSearch, inheritedFrom, notes.data?.displayed, searchIndex]);
+  // The Timeline lays out the same notes as the Graph, but a search dims what it misses instead of removing it, so the
+  // order of the rest stays readable.
+  const timelineNotes = useMemo(
+    () =>
+      (notes.data?.displayed ?? []).filter(
+        (note) => !activeBranchFilter || inheritedFrom?.get(note.id)?.chatId === activeBranchFilter,
+      ),
+    [activeBranchFilter, inheritedFrom, notes.data?.displayed],
+  );
+  const timelineMatchIds = useMemo(
+    () => (deferredSearch.trim() ? new Set(graphNotes.map((note) => note.id)) : null),
+    [deferredSearch, graphNotes],
+  );
   // soup/tour: with nothing of the user's to draw, Mari's Graph stop draws an example instead of an empty box.
   // Sources do not count: the Graph hides them by default, so a place holding only sources draws nothing.
   const exampleNotes = useMemo(
@@ -2849,7 +2864,8 @@ export default function MemoryVault({
       aria-label={localizeUi("ui.longTermMemory.memoryvault.memoryVault")}
     >
       <style>{`
-        [data-ltm-surface="vault"][data-ltm-vault-view="graph"] [data-ltm-workspace-container] {
+        [data-ltm-surface="vault"][data-ltm-vault-view="graph"] [data-ltm-workspace-container],
+        [data-ltm-surface="vault"][data-ltm-vault-view="timeline"] [data-ltm-workspace-container] {
           display: none;
         }
         [data-ltm-surface="vault"] details[open] > summary [data-ltm-availability-chevron] {
@@ -2906,6 +2922,15 @@ export default function MemoryVault({
           <Button chip aria-pressed={view === "graph"} onClick={() => setView("graph")} data-ltm-vault-view-graph>
             <Network aria-hidden="true" size="0.875rem" />
             {localizeUi("ui.longTermMemory.memorygraph.graph")}
+          </Button>
+          <Button
+            chip
+            aria-pressed={view === "timeline"}
+            onClick={() => setView("timeline")}
+            data-ltm-vault-view-timeline
+          >
+            <GitCommitHorizontal aria-hidden="true" size="0.875rem" />
+            {localizeUi("ui.longTermMemory.memorygraph.timeline")}
           </Button>
         </div>
         {setupInviteShown || setupInvitePending ? null : (
@@ -3000,6 +3025,17 @@ export default function MemoryVault({
           memoryLabel={memoryLabel}
           onOpenInEditor={(noteId) => void (exampleNotes || openInEditor(noteId))}
           onOpenLinks={(noteId) => void (exampleNotes || openInEditorLinks(noteId))}
+        />
+      ) : null}
+      {view === "timeline" ? (
+        <MemoryTimeline
+          chatId={props.chatId}
+          notes={timelineNotes}
+          lookupNotes={linkContextNotes}
+          matchIds={timelineMatchIds}
+          titleOf={(note) => (note ? memoryLabel(note) : "")}
+          typeLabel={noteTypeLabel}
+          onFindStoryDates={() => setStoryDatesOpen(true)}
         />
       ) : null}
       <LtmWorkspace

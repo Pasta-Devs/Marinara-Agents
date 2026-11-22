@@ -5392,6 +5392,165 @@ async function main() {
         assert.equal(await morePage.locator("[data-ltm-field='title']").inputValue(), "Harbour hub");
         await morePage.close();
       }
+      // soup/vault-timeline: the Timeline view. Switching to it, the Order select, panning that stops at the ends,
+      // selecting a memory and clicking off it, and "Story date" off while no memory in view has one.
+      {
+        const stamp = "2026-07-30T00:00:00.000Z";
+        const dayNotes = Array.from({ length: 14 }, (_, index) => ({
+          id: `day_${String(index).padStart(2, "0")}`,
+          title: `Day memory ${index}`,
+          type: "thread",
+          status: "active",
+          modes: ["roleplay"],
+          scope: {},
+          tags: [],
+          keywords: [],
+          links: [],
+          sections: { facts: { text: `Day memory ${index} text.`, importance: "major", updatedAt: stamp } },
+          createdAt: `2026-07-${String(10 + Math.max(index - 5, 0)).padStart(2, "0")}T12:00:00.000Z`,
+          updatedAt: stamp,
+          version: 1,
+        }));
+        const openTimeline = async (storyEntries: unknown[]) => {
+          const timelinePage = await browserContext.newPage();
+          await timelinePage.setViewportSize({ width: 1000, height: 900 });
+          await timelinePage.route(
+            (url) => url.pathname.endsWith("/api/long-term-memory/notes"),
+            (route) =>
+              route.request().method() === "GET" && !new URL(route.request().url()).searchParams.has("ids")
+                ? route.fulfill({ json: dayNotes })
+                : route.continue(),
+          );
+          await timelinePage.route(
+            (url) => url.pathname.endsWith("/api/long-term-memory/notes/story-timeline"),
+            (route) => route.fulfill({ json: storyEntries }),
+          );
+          await timelinePage.goto(`http://127.0.0.1:${address.port}/`);
+          await timelinePage.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
+          await timelinePage.evaluate(`(() => {
+            const element = document.createElement("marinara-capability-long-term-memory");
+            element.setAttribute("view", "detail");
+            element.capabilityProps = { confirmAction: () => true };
+            document.body.append(element);
+          })()`);
+          await timelinePage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="vault"]').click();
+          await timelinePage.getByText("14 shown").waitFor();
+          await timelinePage.locator("[data-ltm-vault-view-timeline]").click();
+          await timelinePage.locator('[data-ltm-timeline] svg[role="group"]').waitFor();
+          return timelinePage;
+        };
+        const viewX = (page: Awaited<ReturnType<typeof browserContext.newPage>>) =>
+          page.evaluate(() => {
+            const group = document.querySelector('[data-ltm-timeline] svg[role="group"] > g')!;
+            return Number(/translate\((-?[\d.]+)/u.exec(group.getAttribute("transform") ?? "")![1]);
+          });
+
+        const datelessPage = await openTimeline([]);
+        assert.equal(
+          await datelessPage.locator("[data-ltm-vault-view-timeline]").getAttribute("aria-pressed"),
+          "true",
+          "soup/vault-timeline: the switcher marks Timeline",
+        );
+        assert.equal(
+          await datelessPage.locator('[data-ltm-timeline] svg[role="group"]').getAttribute("aria-label"),
+          "Memory timeline. Arrow keys move along it, plus and minus zoom.",
+          "soup/vault-timeline: the canvas has an accessible name",
+        );
+        // With nothing dated, "Story date" is off and a line under the select says why.
+        assert.equal(
+          await datelessPage
+            .locator('[data-ltm-timeline-order] option[value="story"]')
+            .evaluate((option) => (option as HTMLOptionElement).disabled),
+          true,
+          "soup/vault-timeline: Story date is disabled when nothing is dated",
+        );
+        assert.equal(await datelessPage.locator("[data-ltm-timeline-order-hint]").count(), 1);
+        assert.equal(await datelessPage.locator("[data-ltm-timeline-order]").inputValue(), "added");
+        // Panning stops at the first and last band: more key presses than the canvas is wide change nothing.
+        const canvas = datelessPage.locator('[data-ltm-timeline] svg[role="group"]');
+        await canvas.focus();
+        const startX = await viewX(datelessPage);
+        // Press an arrow until the view stops moving, then confirm more presses change nothing.
+        const panToEnd = async (key: string) => {
+          let last = await viewX(datelessPage);
+          for (let press = 0; press < 400; press += 1) {
+            await datelessPage.keyboard.press(key);
+            const now = await viewX(datelessPage);
+            if (now === last) break;
+            last = now;
+          }
+          return last;
+        };
+        const endX = await panToEnd("ArrowRight");
+        assert.ok(endX < startX, `soup/vault-timeline: arrows pan along the timeline (${startX} to ${endX})`);
+        for (let press = 0; press < 6; press += 1) await datelessPage.keyboard.press("ArrowRight");
+        assert.equal(await viewX(datelessPage), endX, "soup/vault-timeline: panning stops at the last band");
+        const backX = await panToEnd("ArrowLeft");
+        assert.ok(backX > endX, "soup/vault-timeline: arrows pan back to the first band");
+        for (let press = 0; press < 6; press += 1) await datelessPage.keyboard.press("ArrowLeft");
+        assert.equal(await viewX(datelessPage), backX, "soup/vault-timeline: panning stops at the first band");
+        // A memory is selected by click and Enter, and deselected by Escape or a click on empty canvas.
+        const firstNode = datelessPage.locator("[data-ltm-timeline-node]").first();
+        await firstNode.waitFor();
+        await firstNode.click();
+        assert.equal(await firstNode.getAttribute("aria-pressed"), "true", "soup/vault-timeline: a click selects");
+        assert.match(
+          (await datelessPage.locator("[data-ltm-timeline-selected]").textContent()) ?? "",
+          /Day memory \d+/u,
+          "soup/vault-timeline: the selected memory's title shows",
+        );
+        await datelessPage.keyboard.press("Escape");
+        assert.equal(await datelessPage.locator("[data-ltm-timeline-selected]").count(), 0, "Escape deselects");
+        await firstNode.focus();
+        await datelessPage.keyboard.press("Enter");
+        assert.equal(await firstNode.getAttribute("aria-pressed"), "true", "soup/vault-timeline: Enter selects");
+        const box = (await canvas.boundingBox())!;
+        await datelessPage.mouse.click(box.x + 6, box.y + box.height - 6);
+        assert.equal(
+          await datelessPage.locator("[data-ltm-timeline-selected]").count(),
+          0,
+          "soup/vault-timeline: a click on empty canvas deselects",
+        );
+        // Zoom buttons change the scale, and the canvas stays inside the page.
+        const scaleOf = () =>
+          datelessPage.evaluate(() =>
+            Number(
+              /scale\(([\d.]+)\)/u.exec(
+                document.querySelector('[data-ltm-timeline] svg[role="group"] > g')!.getAttribute("transform") ?? "",
+              )![1],
+            ),
+          );
+        const before = await scaleOf();
+        await datelessPage.locator("[data-ltm-timeline-zoom-in]").click();
+        assert.ok((await scaleOf()) > before, "soup/vault-timeline: zoom in enlarges the timeline");
+        await datelessPage.close();
+
+        // With story dates, "Story date" is on; it groups by story date, puts the chat name over each run, and the
+        // "No story date" band carries the Find story dates action.
+        const datedPage = await openTimeline([
+          { id: "day_00", text: "Monday", source: "counted", chatId: "chat_a", order: [0, 1] },
+          { id: "day_01", text: "Monday", source: "counted", chatId: "chat_a", order: [0, 2] },
+          { id: "day_02", text: "Tuesday", source: "counted", chatId: "chat_a", order: [0, 5] },
+        ]);
+        const order = datedPage.locator("[data-ltm-timeline-order]");
+        await datedPage.locator("[data-ltm-timeline-order-hint]").waitFor({ state: "detached" });
+        await order.selectOption("story");
+        assert.equal(await order.inputValue(), "story", "soup/vault-timeline: Order changes to Story date");
+        await datedPage.locator("[data-ltm-timeline-chat]").first().waitFor({ state: "attached" });
+        assert.equal(await datedPage.locator("[data-ltm-timeline-chat]").count(), 1, "one chat name heads the run");
+        const headings = await datedPage.locator("[data-ltm-timeline-heading]").allTextContents();
+        assert.ok(
+          headings.some((text) => text.startsWith("Monday")),
+          `a Monday band (${headings.join("|")})`,
+        );
+        await datedPage.locator('[data-ltm-timeline] svg[role="group"]').focus();
+        for (let press = 0; press < 400; press += 1) await datedPage.keyboard.press("ArrowRight");
+        const undated = datedPage.locator("[data-ltm-timeline-band][data-undated]");
+        await undated.waitFor({ state: "attached" });
+        await datedPage.locator("[data-ltm-timeline-find-dates]").click();
+        await datedPage.locator("[data-ltm-story-dates-focus]").waitFor();
+        await datedPage.close();
+      }
       // soup/vault-graph-widths: the Graph at phone, tablet and desktop width in both themes. The page never
       // scrolls sideways, the canvas fills its pane, the filter row is one swipeable line on a phone and wraps wider,
       // and the zoom buttons sit on the canvas. With MARINARA_VISUAL_OUTPUT_DIR set, each combination is saved as
