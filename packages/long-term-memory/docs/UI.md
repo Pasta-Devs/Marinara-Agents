@@ -233,7 +233,7 @@ its tooltip reads "Updated <date and time>". A Character or Relationship memory 
 dropped when the title already names every subject. The preview is plain text with list markers stripped, and carries
 a label ("Keyword", "Subject", "Linked to") only when it shows a search match. The row's Archive and Delete are icon
 buttons from the container's compact width up and sit behind the "…" menu below it.
-The header carries New memory beside the Graph/List switch (it opens the list view first; the empty Vault offers Set up memory
+The header carries New memory beside the List / Graph / Timeline switch (it opens the list view first; the empty Vault offers Set up memory
 in its place until setup is done). The Filters line's Select is a chip and "N selected" shows only in
 select mode; the Source notes chip names its count ("Source notes · N") and hides when there are none and the filter is off; each
 group heading shows its count as a chip. An empty list is one line with, when source notes exist, a
@@ -259,10 +259,10 @@ confidence, subjects, links, keywords, and availability visible as applicable.
 Archive supports undo through a toast action. Destructive actions and navigation away from edits use
 explicit confirmation.
 
-**Graph view.** One Vault header sits above both views: the "Memory Vault" title, the memory count, the List / Graph
-switch (two chip buttons with icons) and the search box, which keeps filtering both views. It wraps at phone width. The
-Graph replaces the List and its editor pane (the List stays mounted and hidden, so an open draft survives), so a phone
-has no second pane switcher.
+**Graph view.** One Vault header sits above all three views: the "Memory Vault" title, the memory count, the List / Graph / Timeline
+switch (three chip buttons with icons) and the search box, which filters the List and the Graph and only dims what the Timeline misses. It wraps at phone width. The
+Graph and the Timeline each replace the List and its editor pane (the List stays mounted and hidden, so an open draft survives), so a phone
+has no second pane switcher. The chosen view is not remembered: the Vault opens on the List.
 `vault/MemoryGraph.tsx` draws `vault/graph-layout.ts` on an SVG canvas with pan, zoom and Fit. It opens on Focus: the
 open memory and its links two hops out, with background links (involves, occurred in, affects) drawn only around the
 memory pointed at; Whole Vault, off by default, shows every memory. Switching the open memory in the List and coming
@@ -307,7 +307,49 @@ a focused memory with no links ("No links yet"); both offer Link memories, which
 Linked memories open. "Link to {subjects}" (for example "Link to Mira & Kael") appears in those empty states and in
 the editor's Linked memories for a relationship whose people live only in its subject fields: it adds an `involves`
 link to each person's character memory. In the Graph it saves at once through the note route; in the editor it fills
-the draft and Save stores it. Timeline, Rings and Cards views are not part of this view.
+the draft and Save stores it.
+
+**Timeline view.** The third view answers "what happened when". `vault/MemoryTimeline.tsx` draws `vault/timeline-layout.ts`
+(pure layout, no React) as a pan and zoom canvas shaped like the Graph's, and reuses the Graph's node parts
+(`vault/memory-node.tsx`: disc, kind icon, family colour and the family chips), so a memory looks the same in both. A
+horizontal centre line carries bands, and the memories sit above and below it in turn, each with a short title (three lines
+at most). It shows what the List would for the chosen place, with the Graph's filters (Sources and Archived start off), but a search
+dims the memories it misses instead of removing them. The toolbar wraps onto more lines and holds the Order select, a thin
+line, the four family chips (People, Story, Threads, World) with a count each, a thin line (both lines go at phone width),
+Sources and Archived, "Used in the last reply" (the Graph's ring chip, locked with a hint until it has a chat to read) and
+the search jumps. Two icon buttons (zoom in above zoom out) sit at the canvas's top right.
+
+- **Order.** "Added to vault" is the default; each band is a day and the memories in it are ordered by when they were added.
+  "Story date" lays them along the story's own dates: a band is a story date such as "Day 12" or "3rd of Frostfall". With
+  several chats in view, one chat follows another, each under its chat name, oldest chat first; days of different chats
+  are never merged. Memories with no story date sit at the end in a dashed "No story date" band, with the Vault's "Find
+  story dates" action by its heading. The Story date option is disabled while the dates load or fail, and, with a one-line hint, once they
+  have loaded and no memory in view has a story date.
+- **Moving.** Drag the canvas, use the arrow keys on the canvas or a sideways wheel; a plain up-and-down wheel still
+  scrolls the page. The canvas and every memory are Tab stops: Tab to an off-screen memory centres it, and on a memory
+  Left and Right step to the neighbour. Zoom is the two buttons, the + and - keys, Ctrl or Cmd with the wheel, or a
+  pinch; it never zooms out past the point where the band fills the canvas height, and panning stops at the first and
+  last band. Icons and text follow the zoom. Oldest and Newest (Start and Latest in story order) jump to the ends.
+- **Overview strip.** A strip under the canvas shows the whole timeline and the visible window; dragging it, or its arrow
+  keys, Home and End, moves the view.
+- **Search.** With a search typed, the matches are offered as "N matches" with Previous match and Next match, which centre
+  each in turn.
+- **Links.** Lines between memories are drawn only for the selected memory, as plain lines (the dock's rows name them). Clicking empty canvas
+  deselects.
+- **Details.** The selected memory's details are docked under the timeline, not floating over it, and the timeline and the
+  dock are sized to fit one page. The dock shows the title (focus moves to it when Previous, Next or a linked row picks the memory), the kind, status, importance and "Used in the
+  last reply" chips, the first section's text, "Added {date and time}", the Story date line (editable as in the editor), Previous
+  and Next (the neighbour in time), Open in editor, and the memory's links as the Graph's read-only rows. Escape closes it.
+
+At phone width (under `640px`, `matchMedia("(max-width: 639px)")`, about the Graph's `40rem` phone width) the Timeline is an upright
+list instead: the toolbar wraps and the page never scrolls sideways at 390 px; the list scrolls natively (no pinch zoom in
+this layout, no zoom buttons and no overview strip); each band heading sticks to the top while its rows pass; a row is a
+node disc beside a title of three lines at most, at least `44px` tall; tapping a row opens the details in a bottom sheet
+inside the Vault (grip, Close, the same details with Previous and Next) and scrolls that row into view above the sheet.
+The sheet closes by swiping the grip down, with Close (focus returns to the row), by tapping the list away from a memory, or with Escape; tapping another row switches it. A scrubber on the
+right edge (`role="slider"`, "Scroll through the timeline", a `48px` thumb) drags through the list (it is not drawn when the list does not scroll) and, while dragged, shows a bubble
+that names the band the list has reached; its Up and Down arrows scroll by about a page and Home and End jump to the ends.
+Every string, including the three phone ones, has a Korean translation in `locales/ko.json`.
 
 ### Review
 
