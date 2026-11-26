@@ -26,7 +26,7 @@ import {
   type GraphView,
 } from "./graph-layout";
 import { LinkedMemories } from "./LinkedMemories";
-import { familyColour, FamilyFilterChips, MemoryNodeDisc, NODE_ICONS } from "./memory-node";
+import { familyColour, FamilyFilterChips, kindIcon, MemoryNodeDisc, NODE_STYLE } from "./memory-node";
 import { StoryDateLine } from "./StoryDateLine";
 import {
   bandAtFraction,
@@ -280,56 +280,6 @@ const TIMELINE_STYLE = `
 }
 [data-ltm-timeline-details-meta] {
   font-size: 0.75rem;
-  color: var(--muted-foreground);
-}
-[data-ltm-timeline-details] [data-ltm-graph-links] {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border: 1px solid var(--ltm-graph-divider);
-  border-radius: 0.5rem;
-}
-[data-ltm-timeline-details] [data-ltm-graph-link-row] {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  width: 100%;
-  min-height: 2.5rem;
-  padding: 0.25rem 0.625rem;
-  border-top: 1px solid var(--ltm-graph-divider);
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-}
-[data-ltm-timeline-details] [data-ltm-graph-link-row]:first-child {
-  border-top: 0;
-}
-[data-ltm-timeline-details] [data-ltm-graph-link-row]:hover {
-  background: color-mix(in srgb, var(--foreground) 6%, transparent);
-}
-[data-ltm-timeline-details] [data-ltm-graph-link-row]:focus-visible {
-  outline: none;
-  box-shadow: inset 0 0 0 0.125rem var(--primary);
-}
-[data-ltm-timeline-details] [data-ltm-graph-link-rel] {
-  flex: none;
-  width: 6.5rem;
-  font-size: 0.6875rem;
-  color: var(--muted-foreground);
-}
-[data-ltm-timeline-details] [data-ltm-graph-link-title] {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-[data-ltm-timeline-details] [data-ltm-graph-link-more] {
-  justify-content: center;
-  font-size: 0.75rem;
-  font-weight: 600;
   color: var(--muted-foreground);
 }
 @media (max-width: 52rem) {
@@ -1175,11 +1125,6 @@ export function MemoryTimeline({
   const pickedNode = pickId ? nodesById.get(pickId) : undefined;
   const empty = nodes.length === 0;
   const lookupById = useMemo(() => new Map(lookupNotes.map((note) => [note.id, note])), [lookupNotes]);
-  const kindIcon = (note: LtmNote) => {
-    const Icon = NODE_ICONS[note.type];
-    const family = note.type === "source" ? "source" : NODE_FAMILY[note.type];
-    return <Icon aria-hidden="true" size={14} style={{ flex: "none", color: familyColour(family) }} />;
-  };
   const previousId = pickId ? neighbourId(bands, pickId, -1) : null;
   const nextId = pickId ? neighbourId(bands, pickId, 1) : null;
   const pickedExcerpt = pickedNote
@@ -1272,7 +1217,7 @@ export function MemoryTimeline({
 
   return (
     <div className="grid min-w-0 gap-3" data-ltm-timeline onKeyDown={onRootKeyDown}>
-      <style>{TIMELINE_STYLE}</style>
+      <style>{NODE_STYLE + TIMELINE_STYLE}</style>
       <div
         className="flex flex-wrap items-center gap-2"
         role="group"

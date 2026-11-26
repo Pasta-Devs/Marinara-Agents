@@ -21,7 +21,7 @@ import { labelKeys, localizedLabel } from "../display-labels";
 import { selectLtmPluralForm, useLtmTranslation } from "../localization";
 import { Button, Chip, EmptyState, lockedActionProps } from "../shared-controls";
 import { LinkedMemories } from "./LinkedMemories";
-import { FamilyFilterChips, MemoryNodeDisc, NODE_ICONS, familyColour, nodeRadius } from "./memory-node";
+import { FamilyFilterChips, MemoryNodeDisc, NODE_STYLE, familyColour, kindIcon, nodeRadius } from "./memory-node";
 import {
   NODE_FAMILY,
   RELATION_LINE,
@@ -217,56 +217,6 @@ const GRAPH_STYLE = `
   outline: 2px solid var(--primary);
   outline-offset: 2px;
   border-radius: 0.25rem;
-}
-[data-ltm-graph-links] {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border: 1px solid var(--ltm-graph-divider);
-  border-radius: 0.5rem;
-}
-[data-ltm-graph-link-row] {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  width: 100%;
-  min-height: 2.5rem;
-  padding: 0.25rem 0.625rem;
-  border-top: 1px solid var(--ltm-graph-divider);
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-}
-[data-ltm-graph-link-row]:first-child {
-  border-top: 0;
-}
-[data-ltm-graph-link-row]:hover {
-  background: color-mix(in srgb, var(--foreground) 6%, transparent);
-}
-[data-ltm-graph-link-row]:focus-visible {
-  outline: none;
-  box-shadow: inset 0 0 0 0.125rem var(--primary);
-}
-[data-ltm-graph-link-rel] {
-  flex: none;
-  width: 6.5rem;
-  font-size: 0.6875rem;
-  color: var(--muted-foreground);
-}
-[data-ltm-graph-link-title] {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-[data-ltm-graph-link-more] {
-  justify-content: center;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--muted-foreground);
 }
 @media (max-width: 52rem) {
   [data-ltm-graph-card],
@@ -924,11 +874,6 @@ export function MemoryGraph({
         .find(Boolean)
         ?.split(/\n+/)[0] ?? "")
     : "";
-  const kindIcon = (note: LtmNote) => {
-    const Icon = NODE_ICONS[note.type];
-    const family = note.type === "source" ? "source" : NODE_FAMILY[note.type];
-    return <Icon aria-hidden="true" size={14} style={{ flex: "none", color: familyColour(family) }} />;
-  };
   const cardIncoming = card ? lookupNotes.filter((note) => note.links.some((link) => link.target === card.id)) : [];
 
   const labelEveryNode = shown.nodes.length <= LABEL_ALL_LIMIT || view.k >= LABEL_ZOOM;
@@ -1093,7 +1038,7 @@ export function MemoryGraph({
       aria-label={expanded ? localizeUi("ui.longTermMemory.memorygraph.canvas") : undefined}
       onKeyDown={onRootKeyDown}
     >
-      <style>{GRAPH_STYLE}</style>
+      <style>{NODE_STYLE + GRAPH_STYLE}</style>
       <div
         className="flex flex-wrap items-center gap-2"
         role="group"

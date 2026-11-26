@@ -1,12 +1,12 @@
 import { Clock, FileText, Film, GitBranch, Globe, Palette, User, Users, type LucideIcon } from "lucide-react";
-import type { LtmImportance } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
+import type { LtmImportance, LtmNote } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
 import { useLtmTranslation } from "../localization";
 import { Button } from "../shared-controls";
-import { GRAPH_FAMILIES, type GraphFamily, type GraphNode } from "./graph-layout";
+import { GRAPH_FAMILIES, NODE_FAMILY, type GraphFamily, type GraphNode } from "./graph-layout";
 
 /**
- * The parts of a memory the Graph and the Timeline draw the same way: its icon, size, disc and the family filter row.
- * The colours are the `--ltm-graph-*` variables, which each view's style block defines.
+ * The parts of a memory the Graph and the Timeline draw the same way: its icon, size, disc, linked-memory rows and the
+ * family filter row. The colours are the `--ltm-graph-*` variables, which each view's style block defines.
  */
 
 export const NODE_ICONS: Record<GraphNode["type"], LucideIcon> = {
@@ -24,6 +24,67 @@ const IMPORTANCE_RADIUS: Record<LtmImportance, number> = { critical: 15, major: 
 export const nodeRadius = (node: GraphNode) => IMPORTANCE_RADIUS[node.importance] + (node.type === "character" ? 3 : 0);
 
 export const familyColour = (family: GraphFamily | "source") => `var(--ltm-graph-${family})`;
+
+/** A memory's kind icon in its family colour, as a linked-memory row and the details' type chip show it. */
+export const kindIcon = (note: LtmNote) => {
+  const Icon = NODE_ICONS[note.type];
+  const family = note.type === "source" ? "source" : NODE_FAMILY[note.type];
+  return <Icon aria-hidden="true" size={14} style={{ flex: "none", color: familyColour(family) }} />;
+};
+
+/** The linked-memory rows (`LinkedMemories` with `rows`). Both views put this ahead of their own style block. */
+export const NODE_STYLE = `
+[data-ltm-graph-links] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--ltm-graph-divider);
+  border-radius: 0.5rem;
+}
+[data-ltm-graph-link-row] {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.25rem 0.625rem;
+  border-top: 1px solid var(--ltm-graph-divider);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+[data-ltm-graph-link-row]:first-child {
+  border-top: 0;
+}
+[data-ltm-graph-link-row]:hover {
+  background: color-mix(in srgb, var(--foreground) 6%, transparent);
+}
+[data-ltm-graph-link-row]:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 0.125rem var(--primary);
+}
+[data-ltm-graph-link-rel] {
+  flex: none;
+  width: 6.5rem;
+  font-size: 0.6875rem;
+  color: var(--muted-foreground);
+}
+[data-ltm-graph-link-title] {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-ltm-graph-link-more] {
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+`;
 
 type MemoryNodeDiscProps = {
   node: GraphNode;
