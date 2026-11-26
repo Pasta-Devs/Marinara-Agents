@@ -893,11 +893,15 @@ export function MemoryTimeline({
   riverRef.current = river;
   const pickRef = useRef<string | null>(null);
   pickRef.current = pickId;
+  // The zoom to keep when following a link turns a filter on, so that jump zooms no differently from any other.
+  const revealZoom = useRef<number | null>(null);
   // A selected memory stays in sight when the bands change around it (a typed story date moves it to another band).
   useEffect(() => {
     const start = initialView(riverRef.current, canvas);
     const keep = pickRef.current;
-    setView(keep && riverRef.current.nodes.has(keep) ? centreOnNode(riverRef.current, keep, start, canvas) : start);
+    const from = { ...start, k: revealZoom.current ?? start.k };
+    revealZoom.current = null;
+    setView(keep && riverRef.current.nodes.has(keep) ? centreOnNode(riverRef.current, keep, from, canvas) : start);
   }, [shownKey, canvas]);
   useEffect(() => {
     if (pickId && !nodesById.has(pickId)) setPickId(null);
@@ -1060,9 +1064,6 @@ export function MemoryTimeline({
       document.querySelector<HTMLElement>("[data-ltm-timeline] [data-ltm-timeline-selected]")?.focus(),
     );
   };
-  // A linked memory the timeline shows is selected here; one it does not show (a filter hides it) opens in the editor.
-  const openLinked = (id: string) => (river.nodes.has(id) ? selectFromDock(id) : onOpenInEditor(id));
-
   // With a search active, the matches the timeline shows in timeline order; the stepper selects and centres each.
   const matches = useMemo(
     () => (matchIds ? timelineOrder(bands).filter((id) => matchIds.has(id)) : []),
@@ -1087,6 +1088,24 @@ export function MemoryTimeline({
       if (!next.delete(family)) next.add(family);
       return next;
     });
+
+  // A linked memory is selected here. When filters hide it, each chip or toggle hiding it is turned on first. One
+  // that is not among the view's memories (another branch) opens in the editor.
+  const openLinked = (id: string) => {
+    if (!river.nodes.has(id)) {
+      const note = notesById.get(id);
+      if (!note) return onOpenInEditor(id);
+      const sourceOff = note.type === "source" && !showSources;
+      const familyOff = note.type !== "source" && hiddenFamilies.has(NODE_FAMILY[note.type]) && NODE_FAMILY[note.type];
+      const archivedOff = note.status === "archived" && !showArchived;
+      if (sourceOff) setShowSources(true);
+      if (familyOff) toggleFamily(familyOff);
+      if (archivedOff) setShowArchived(true);
+      // Only a filter change redraws the bands, which is when the zoom is read.
+      if (sourceOff || familyOff || archivedOff) revealZoom.current = shown.k;
+    }
+    selectFromDock(id);
+  };
 
   // The links of the picked memory only: the Graph's edges, kept to those with the pick on one end.
   const pickedEdges = useMemo(() => {

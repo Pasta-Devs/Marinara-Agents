@@ -5411,14 +5411,14 @@ async function main() {
           updatedAt: stamp,
           version: 1,
         }));
-        const openTimeline = async (storyEntries: unknown[]) => {
+        const openTimeline = async (storyEntries: unknown[], notes: unknown[] = dayNotes) => {
           const timelinePage = await browserContext.newPage();
           await timelinePage.setViewportSize({ width: 1000, height: 900 });
           await timelinePage.route(
             (url) => url.pathname.endsWith("/api/long-term-memory/notes"),
             (route) =>
               route.request().method() === "GET" && !new URL(route.request().url()).searchParams.has("ids")
-                ? route.fulfill({ json: dayNotes })
+                ? route.fulfill({ json: notes })
                 : route.continue(),
           );
           await timelinePage.route(
@@ -5565,8 +5565,8 @@ async function main() {
         await datelessPage.keyboard.press("Escape");
         assert.equal(await dock.count(), 0, "soup/vault-timeline: Escape closes the dock after a pick from it");
         // Zoom buttons change the scale, and the canvas stays inside the page.
-        const scaleOf = () =>
-          datelessPage.evaluate(() =>
+        const scaleOf = (page: typeof datelessPage) =>
+          page.evaluate(() =>
             Number(
               /scale\(([\d.]+)\)/u.exec(
                 document.querySelector('[data-ltm-timeline] svg[role="group"] > g')!.getAttribute("transform") ?? "",
@@ -5575,10 +5575,57 @@ async function main() {
           );
         await canvas.focus();
         for (let press = 0; press < 8; press += 1) await datelessPage.keyboard.press("-");
-        const before = await scaleOf();
+        const before = await scaleOf(datelessPage);
         await datelessPage.locator("[data-ltm-timeline-zoom-in]").click();
-        assert.ok((await scaleOf()) > before, "soup/vault-timeline: zoom in enlarges the timeline");
+        assert.ok((await scaleOf(datelessPage)) > before, "soup/vault-timeline: zoom in enlarges the timeline");
         await datelessPage.close();
+
+        // A link to a memory the filters hide turns on every chip and toggle hiding it, then jumps there at the same
+        // zoom. day_08 is made an archived World memory, so two filters hide it.
+        const hiddenPage = await openTimeline(
+          [],
+          dayNotes.map((note) => (note.id === "day_08" ? { ...note, type: "world", status: "archived" } : note)),
+        );
+        await hiddenPage.route("**/api/long-term-memory/notes/*/story-date", (route) =>
+          route.fulfill({ json: { source: "unknown" } }),
+        );
+        const worldChip = hiddenPage.locator('[data-ltm-timeline] [data-ltm-graph-family="world"]');
+        const archivedToggle = hiddenPage.locator("[data-ltm-timeline] [data-ltm-graph-archived]");
+        const hiddenNode = hiddenPage.locator('[data-ltm-timeline-node="day_08"]');
+        await worldChip.click();
+        assert.equal(await worldChip.getAttribute("aria-pressed"), "false");
+        assert.equal(await archivedToggle.getAttribute("aria-pressed"), "false");
+        await hiddenPage.locator('[data-ltm-timeline-node="day_00"]').focus();
+        await hiddenPage.keyboard.press("Enter");
+        const fitScale = await scaleOf(hiddenPage);
+        await hiddenPage.locator("[data-ltm-timeline-zoom-in]").click();
+        const zoomedScale = await scaleOf(hiddenPage);
+        assert.ok(zoomedScale > fitScale, "soup/vault-timeline: the jump starts from a zoom other than the fit");
+        assert.equal(await hiddenNode.count(), 0, "soup/vault-timeline: the linked memory starts hidden");
+        await hiddenPage.locator("[data-ltm-timeline-details] [data-ltm-graph-link-row]").first().click();
+        await hiddenPage.locator('[data-ltm-timeline-node="day_08"][aria-pressed="true"]').waitFor();
+        assert.equal(
+          await worldChip.getAttribute("aria-pressed"),
+          "true",
+          "soup/vault-timeline: the link turns the family chip on",
+        );
+        assert.equal(
+          await archivedToggle.getAttribute("aria-pressed"),
+          "true",
+          "soup/vault-timeline: the link turns the Archived toggle on",
+        );
+        assert.ok(
+          Math.abs((await scaleOf(hiddenPage)) - zoomedScale) < 0.001,
+          `soup/vault-timeline: the jump keeps the zoom (${zoomedScale} to ${await scaleOf(hiddenPage)})`,
+        );
+        const revealedBox = (await hiddenNode.boundingBox())!;
+        const revealedCanvas = (await hiddenPage.locator('[data-ltm-timeline] svg[role="group"]').boundingBox())!;
+        assert.ok(
+          revealedBox.x >= revealedCanvas.x &&
+            revealedBox.x + revealedBox.width <= revealedCanvas.x + revealedCanvas.width,
+          `soup/vault-timeline: the revealed memory is in sight (${JSON.stringify({ revealedBox, revealedCanvas })})`,
+        );
+        await hiddenPage.close();
 
         // Quick jump: the end buttons reach the first and last band, dragging the overview strip moves the view, and a
         // search match jump centres the match.
