@@ -319,12 +319,22 @@ const canvas = { width: 800, height: 400 };
 {
   const { min, max } = zoomRange(river, canvas);
   assert.equal(min, canvas.height / river.height, "the zoom floor makes the band as tall as the canvas");
-  assert.equal(max, TIMELINE_MAX_ZOOM);
-  assert.equal(
-    zoomRange(river, { width: 800, height: 5000 }).max,
-    5000 / river.height,
-    "the ceiling never drops under the floor",
-  );
+  // A small vault: no band holds more than two memories, so the floor is high. + must still have somewhere to go.
+  const sparse = layoutRiver([crowd(1, "a"), crowd(2, "b"), crowd(1, "c")]);
+  for (const height of [200, 400, 600, 5000]) {
+    const small = { width: 800, height };
+    const range = zoomRange(sparse, small);
+    assert.equal(range.min, height / sparse.height, "the floor is the band's height on a small vault too");
+    assert.ok(range.max >= 2 * range.min, `a small vault can zoom in on a ${height}px canvas`);
+    assert.equal(zoomRange(river, small).max, range.max, "the ceiling ignores how crowded the bands are");
+    assert.equal(zoomRange(layoutRiver([crowd(1, "solo")]), small).max, range.max, "one memory can zoom too");
+    const start = initialView(sparse, small);
+    const middle = { x: small.width / 2, y: small.height / 2 };
+    const zoomedIn = zoomView(start, 1.25, middle, sparse, small);
+    assert.ok(zoomedIn.k > start.k, "+ zooms in");
+    assert.ok(Math.abs(zoomView(zoomedIn, 1 / 1.25, middle, sparse, small).k - start.k) < 1e-9, "- comes back");
+  }
+  assert.equal(zoomRange(river, { width: 800, height: 100 }).max, TIMELINE_MAX_ZOOM, "a short canvas keeps 2.5");
 
   const start = initialView(river, canvas);
   assert.equal(start.k, min);
@@ -366,7 +376,7 @@ const canvas = { width: 800, height: 400 };
     (anchor.x - before.x) / before.k,
     "the layout point under the pointer stays",
   );
-  assert.equal(zoomView(before, 100, anchor, river, canvas).k, TIMELINE_MAX_ZOOM, "wheel zoom stops at the ceiling");
+  assert.equal(zoomView(before, 100, anchor, river, canvas).k, max, "wheel zoom stops at the ceiling");
   assert.equal(zoomView(before, 0.001, anchor, river, canvas).k, min, "wheel zoom stops at the floor");
   const pinched = pinchTimelineView(
     before,

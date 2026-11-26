@@ -256,20 +256,28 @@ export function layoutRiver(bands: readonly TimelineBand[]): RiverLayout {
     placedBands.push({ id: band.id, index: bandIndex, x, width, nodeCount: band.nodeIds.length });
     x += width;
   });
-  return { bands: placedBands, nodes, width: x, height: 2 * (RIVER.centreGap + deepest * RIVER.rowHeight) };
+  return { bands: placedBands, nodes, width: x, height: riverHeight(deepest) };
+}
+
+/** The timeline band's height when the deepest stack on a side has `rows` rows. */
+function riverHeight(rows: number): number {
+  return 2 * (RIVER.centreGap + rows * RIVER.rowHeight);
 }
 
 export type TimelineCanvas = { width: number; height: number };
 
 export const TIMELINE_MAX_ZOOM = 2.5;
 
+/** How far past the floor of a one-row timeline, the highest floor there is, the ceiling reaches on a tall canvas. */
+const ZOOM_HEADROOM = 2;
+
 /**
  * The zoom limits. The floor makes the timeline band exactly as tall as the canvas, so zooming out never shows empty
- * space above and below it. The ceiling is fixed, but never under the floor on a very tall canvas.
+ * space above and below it. The ceiling depends only on the canvas, so even the shallowest timeline can zoom in.
  */
 export function zoomRange(layout: RiverLayout, canvas: TimelineCanvas): { min: number; max: number } {
   const min = layout.height > 0 && canvas.height > 0 ? canvas.height / layout.height : 1;
-  return { min, max: Math.max(TIMELINE_MAX_ZOOM, min) };
+  return { min, max: Math.max(TIMELINE_MAX_ZOOM, (ZOOM_HEADROOM * canvas.height) / riverHeight(1)) };
 }
 
 /**
