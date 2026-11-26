@@ -159,6 +159,10 @@ const TIMELINE_STYLE = `
   margin-left: auto;
   font-size: 0.75rem;
 }
+/* With no search the region stays mounted, empty and out of the toolbar's flow. */
+[data-ltm-timeline-match-region]:not([data-ltm-timeline-matches]) {
+  position: absolute;
+}
 [data-ltm-timeline-match-count] {
   min-width: 5rem;
   text-align: center;
@@ -1067,13 +1071,14 @@ export function MemoryTimeline({
   const matchAt = pickId ? matches.indexOf(pickId) : -1;
   const stepMatch = (direction: 1 | -1) => {
     if (matches.length === 0) return;
-    const at =
-      matchAt < 0
-        ? direction === 1
-          ? 0
-          : matches.length - 1
-        : (matchAt + direction + matches.length) % matches.length;
-    selectAndCentre(matches[at]!);
+    let at = matchAt + direction;
+    if (matchAt < 0) {
+      // From a memory that is not a match, step from its place in the order; with no pick, from before the first.
+      const order = timelineOrder(bands);
+      const before = order.slice(0, Math.max(order.indexOf(pickId ?? ""), 0)).filter((id) => matchIds?.has(id)).length;
+      at = direction === 1 ? before : before - 1;
+    }
+    selectAndCentre(matches[(at + matches.length) % matches.length]!);
   };
 
   const toggleFamily = (family: GraphFamily) =>
@@ -1314,12 +1319,14 @@ export function MemoryTimeline({
           <span aria-hidden="true" data-ltm-timeline-ring-mark />
           {localizeUi("ui.longTermMemory.memorygraph.recalled")}
         </Button>
-        {matchIds ? (
-          <div
-            role="group"
-            aria-label={localizeUi("ui.longTermMemory.memorygraph.timelineMatches")}
-            data-ltm-timeline-matches
-          >
+        <div
+          // The role and name stay: changing them can rebuild the live region below for a screen reader.
+          role="group"
+          aria-label={localizeUi("ui.longTermMemory.memorygraph.timelineMatches")}
+          data-ltm-timeline-match-region
+          data-ltm-timeline-matches={matchIds ? "" : undefined}
+        >
+          {matchIds ? (
             <Button
               chip
               icon
@@ -1331,8 +1338,12 @@ export function MemoryTimeline({
             >
               <ChevronLeft aria-hidden="true" size={14} />
             </Button>
-            <span aria-live="polite" data-ltm-timeline-match-count>
-              {matches.length === 0
+          ) : null}
+          {/* Mounted before the first search: a live region added together with its text is not announced. */}
+          <span aria-live="polite" data-ltm-timeline-match-count>
+            {!matchIds
+              ? ""
+              : matches.length === 0
                 ? localizeUi("ui.longTermMemory.memorygraph.timelineNoMatches")
                 : matchAt >= 0
                   ? localizeUi("ui.longTermMemory.memorygraph.timelineMatchAt", {
@@ -1344,7 +1355,8 @@ export function MemoryTimeline({
                       "ui.longTermMemory.memorygraph.timelineMatchesOne",
                       "ui.longTermMemory.memorygraph.timelineMatchesOther",
                     )}
-            </span>
+          </span>
+          {matchIds ? (
             <Button
               chip
               icon
@@ -1356,8 +1368,8 @@ export function MemoryTimeline({
             >
               <ChevronRight aria-hidden="true" size={14} />
             </Button>
-          </div>
-        ) : null}
+          ) : null}
+        </div>
       </div>
       {showOrderHint ? (
         <p id="ltm-timeline-order-hint" data-ltm-timeline-hint data-ltm-timeline-order-hint>
@@ -1762,6 +1774,10 @@ export function MemoryTimeline({
                 const act: Record<string, () => void> = {
                   ArrowLeft: () => panBy(canvas.width / 4, 0),
                   ArrowRight: () => panBy(-canvas.width / 4, 0),
+                  ArrowDown: () => panBy(canvas.width / 4, 0),
+                  ArrowUp: () => panBy(-canvas.width / 4, 0),
+                  PageDown: () => panBy(canvas.width, 0),
+                  PageUp: () => panBy(-canvas.width, 0),
                   Home: () => goEdge("start"),
                   End: () => goEdge("end"),
                 };

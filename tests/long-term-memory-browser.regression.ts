@@ -5586,7 +5586,9 @@ async function main() {
         const jumpCanvas = jumpPage.locator('[data-ltm-timeline] svg[role="group"]');
         await jumpPage.locator("[data-ltm-timeline-strip]").waitFor();
         // Zoomed out to fit, the whole timeline is in view and the ends are the same place, so zoom in first.
-        for (let click = 0; click < 3; click += 1) await jumpPage.locator("[data-ltm-timeline-zoom-in]").click();
+        // The + key stops at the maximum zoom, where the zoom-in button is disabled.
+        await jumpCanvas.focus();
+        for (let press = 0; press < 6; press += 1) await jumpPage.keyboard.press("+");
         await jumpPage.locator("[data-ltm-timeline-first]").click();
         const firstX = await viewX(jumpPage);
         await jumpPage.locator("[data-ltm-timeline-last]").click();
@@ -5599,6 +5601,32 @@ async function main() {
         assert.equal(await viewX(jumpPage), lastX, "soup/vault-timeline: End on the strip reaches the last band");
         await jumpPage.keyboard.press("Home");
         assert.equal(await viewX(jumpPage), firstX, "soup/vault-timeline: Home on the strip reaches the first band");
+        // Up goes forward and Down back, like Right and Left; PageUp and PageDown go one visible window.
+        const stripPress = async (key: string) => {
+          await jumpPage.keyboard.press(key);
+          return viewX(jumpPage);
+        };
+        const upX = await stripPress("ArrowUp");
+        assert.ok(upX < firstX, `soup/vault-timeline: Up on the strip moves forward (${firstX} to ${upX})`);
+        assert.ok(Math.abs((await stripPress("ArrowDown")) - firstX) < 1, "soup/vault-timeline: Down moves back");
+        const windowWidth = (await jumpCanvas.boundingBox())!.width;
+        // More than a window of travel, so a one-window step is not the same as a jump to either end.
+        assert.ok(
+          firstX - lastX > windowWidth + 3,
+          "soup/vault-timeline: the zoomed timeline is over two windows wide",
+        );
+        const pagedX = await stripPress("PageUp");
+        assert.ok(
+          Math.abs(firstX - pagedX - windowWidth) <= 3,
+          `soup/vault-timeline: PageUp on the strip moves one window (${firstX} to ${pagedX}, window ${windowWidth})`,
+        );
+        await jumpPage.keyboard.press("End");
+        const pagedBackX = await stripPress("PageDown");
+        assert.ok(
+          Math.abs(pagedBackX - lastX - windowWidth) <= 3,
+          `soup/vault-timeline: PageDown on the strip moves back one window (${lastX} to ${pagedBackX})`,
+        );
+        await jumpPage.keyboard.press("Home");
         assert.ok(
           ((await jumpPage.locator("[data-ltm-timeline-strip]").getAttribute("aria-valuetext")) ?? "").length > 0,
           "soup/vault-timeline: the strip's value text names the band in view",
@@ -5620,8 +5648,18 @@ async function main() {
         assert.ok((await viewX(jumpPage)) > draggedX, "soup/vault-timeline: a click on the strip moves the view");
         // With no search the match stepper is absent; a search shows it, and a jump centres the match and selects it.
         assert.equal(await jumpPage.locator("[data-ltm-timeline-matches]").count(), 0);
+        // The live region is there, empty, before the first search; the same element then gets the count.
+        const matchCount = jumpPage.locator("[data-ltm-timeline-match-count]");
+        assert.equal(await matchCount.getAttribute("aria-live"), "polite", "soup/vault-timeline: the count is live");
+        assert.equal(await matchCount.textContent(), "", "soup/vault-timeline: the count is empty with no search");
+        await matchCount.evaluate((element) => element.setAttribute("data-mounted-before-search", ""));
         await jumpPage.getByLabel("Search memories").fill("Day memory 9");
         await jumpPage.locator("[data-ltm-timeline-match-count]").getByText("1 match").waitFor();
+        assert.equal(
+          await jumpPage.locator("[data-ltm-timeline-match-count][data-mounted-before-search]").count(),
+          1,
+          "soup/vault-timeline: the first search keeps the live region mounted",
+        );
         await jumpPage.locator("[data-ltm-timeline-match-next]").click();
         await jumpPage.locator('[data-ltm-timeline-node="day_09"][aria-pressed="true"]').waitFor();
         const matchBox = (await jumpPage.locator('[data-ltm-timeline-node="day_09"]').boundingBox())!;
@@ -5631,13 +5669,25 @@ async function main() {
           offCentre < canvasBox.width * 0.15,
           `soup/vault-timeline: a search match jump centres the match (${offCentre}px off)`,
         );
-        // Several matches step in timeline order and wrap around.
+        // From a memory that is not a match (day_09, still selected), Previous takes the match before its place in the
+        // order. The matches are day_01 and day_10 to day_13. From a match, both wrap at the ends.
         await jumpPage.getByLabel("Search memories").fill("Day memory 1");
         await jumpPage.locator("[data-ltm-timeline-match-count]").getByText("5 matches").waitFor();
-        await jumpPage.locator("[data-ltm-timeline-match-previous]").click();
-        await jumpPage.locator("[data-ltm-timeline-match-count]").getByText("Match 5 of 5").waitFor();
+        for (const [button, expected] of [
+          ["previous", "Match 1 of 5"],
+          ["previous", "Match 5 of 5"],
+          ["next", "Match 1 of 5"],
+        ] as const) {
+          await jumpPage.locator(`[data-ltm-timeline-match-${button}]`).click();
+          await jumpPage.locator("[data-ltm-timeline-match-count]").getByText(expected).waitFor();
+        }
+        // Next from a non-match takes the match after it, not the first one.
+        await jumpPage.locator("[data-ltm-timeline-first]").click(); // brings day_05 back into the drawn bands
+        await jumpPage.locator('[data-ltm-timeline-node="day_05"]').focus();
+        await jumpPage.keyboard.press("Enter");
+        await jumpPage.locator("[data-ltm-timeline-match-count]").getByText("5 matches").waitFor();
         await jumpPage.locator("[data-ltm-timeline-match-next]").click();
-        await jumpPage.locator("[data-ltm-timeline-match-count]").getByText("Match 1 of 5").waitFor();
+        await jumpPage.locator("[data-ltm-timeline-match-count]").getByText("Match 2 of 5").waitFor();
         await jumpPage.close();
 
         // With story dates, "Story date" is on; it groups by story date, puts the chat name over each run, and the
