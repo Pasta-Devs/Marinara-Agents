@@ -1,5 +1,12 @@
 # Otome Hearth release notes
 
+## 0.50.1 — 2026-11-29
+
+- A key image is never paid for after its scene changed while its prompt was being written. If you rewrite or ease off the scene, turn on **Ask before painting** or change the image connection in that time, the painting stops before the image is paid for.
+- **Repaint** with **Review image prompts** on now shows the new prompt and paints that one. On NovelAI, the review shows each person's prompt on its own line, and your edits to it are painted.
+- A key image's prompt is written again when its image connection, prompt style or someone's look changes, not only its rating.
+- A scene that marks a key image without saying where no longer pays for one, and on NovelAI each person's prompt is asked for in English tags.
+
 ## 0.50.0 — 2026-11-29
 
 - Known side characters look like themselves: their canonical look, with only their clothes taken from your scenes, and their sprite's prompt names them with their work. If your image service refuses that, turn off **Name known characters in image prompts** in **Settings → Images**. An older look is written again on its next **Paint**, **Paint again** or **Repaint** (1 call on Messages).

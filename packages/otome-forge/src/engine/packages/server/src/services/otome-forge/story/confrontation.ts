@@ -323,10 +323,14 @@ export function normalizeConfrontationReply(
   };
   const cg = record(reply.cg);
   // 0.50.0: the scene writer only marks the key image; its prompt is written from the scene (S/art/cg-writer.ts).
-  if (cgOpen && reply.cg && typeof reply.cg === "object" && !Array.isArray(reply.cg)) {
-    const at = Number(unmaskedOpening.at(cg.at));
+  // Only a mark with the segment it opens on is one: an empty {} or [] is no key image, and pays for nothing.
+  const at =
+    reply.cg && typeof reply.cg === "object" && !Array.isArray(reply.cg) && Number.isInteger(Number(cg.at))
+      ? Number(unmaskedOpening.at(cg.at))
+      : Number.NaN;
+  if (cgOpen && Number.isInteger(at)) {
     body.cg = {
-      at: Number.isInteger(at) ? Math.max(0, Math.min(opening.segments.length - 1, at)) : 0,
+      at: Math.max(0, Math.min(opening.segments.length - 1, at)),
       cast: (Array.isArray(cg.cast) ? cg.cast : [])
         .map((name) => str(name, NAME_MAX))
         .filter(Boolean)
