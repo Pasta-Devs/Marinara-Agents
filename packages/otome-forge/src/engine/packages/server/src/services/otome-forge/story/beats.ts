@@ -542,10 +542,11 @@ export function normalizeBeatBody(raw: unknown, options: NormalizeOptions): Beat
   const body: BeatBody = { segments, places: [...used.values()], musicMood: mood };
   const cg = reply.cg as Record<string, unknown> | undefined;
   // 0.50.0: the scene writer only marks the key image; its prompt is written from the scene (S/art/cg-writer.ts).
-  if (options.cgOpen && cg && typeof cg === "object" && !Array.isArray(cg)) {
-    const at = Number(cg.at);
+  // Only a mark with the segment it opens on is one: an empty {} or [] is no key image, and pays for nothing.
+  const at = Number(cg && typeof cg === "object" && !Array.isArray(cg) ? cg.at : Number.NaN);
+  if (options.cgOpen && cg && Number.isInteger(at)) {
     body.cg = {
-      at: Number.isInteger(at) ? Math.max(0, Math.min(segments.length - 1, at)) : 0,
+      at: Math.max(0, Math.min(segments.length - 1, at)),
       cast: (Array.isArray(cg.cast) ? cg.cast : [])
         .map((name) => str(name, NAME_MAX))
         .filter(Boolean)
@@ -637,12 +638,13 @@ function unmasked(reply: BeatReply, context: BeatContext): BeatReply {
         return { ...choice, at: main.at(choice.at), options };
       })
     : reply.choices;
-  const cg = record(reply.cg);
+  // An array is no mark, and a mark without a segment index keeps none (normalizeBeatBody then drops it).
+  const cg = Array.isArray(reply.cg) ? null : record(reply.cg);
   return {
     ...reply,
     segments: main.segments as unknown[],
     choices,
-    ...(cg ? { cg: { ...cg, at: main.at(cg.at) } } : {}),
+    ...(cg ? { cg: { ...cg, at: Number.isInteger(Number(cg.at)) ? main.at(cg.at) : undefined } } : {}),
   };
 }
 

@@ -111,12 +111,14 @@ export interface CharacterCaption {
 
 /**
  * A key image's prompt as the image prompt writer wrote it: the scene, and on NovelAI V4+ each person's caption.
- * `rating` is the picture's rating it was written under (S/prompts.ts effectiveImageRating); a change writes it again.
+ * `rating` is the picture's rating it was written under (S/prompts.ts effectiveImageRating) and `basis` a fingerprint of
+ * its image connection, prompt form and people's looks (S/art/cg.ts promptBasis); a change of either writes it again.
  */
 export interface CgWrittenPrompt {
   text: string;
   captions?: CharacterCaption[];
   rating?: ImageRating;
+  basis?: string;
 }
 
 export interface Connections {

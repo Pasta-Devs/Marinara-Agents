@@ -444,6 +444,7 @@ export function normalizeBeat(data: unknown): Beat | null {
                 .max(6)
                 .optional(),
               rating: z.enum(IMAGE_RATINGS).optional(),
+              basis: short(64).optional(),
             })
             .optional(),
         })
