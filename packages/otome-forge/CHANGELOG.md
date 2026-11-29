@@ -1,5 +1,9 @@
 # Otome Hearth release notes
 
+## 0.49.4 — 2026-11-29
+
+- Everyone in your story talks and narrates more naturally again. 0.49.3's rule on how people speak made the protagonist, friends, passers-by and the narration sound technical and robotic, and the love interests too. The rule now says again that people speak the way their life taught them, keeps room for ordinary chatter and imperfect jokes, and adds that a clever person still talks in everyday words: what they know shows in what they talk about, not in how they say it. Conversations again run the way they do between real people, reacting to what was just said and sometimes saying something silly. The change reaches your story from the next scene.
+
 ## 0.49.3 — 2026-11-28
 
 - Characters sound less alike and less scripted. The story prompt's rule on how people speak is replaced with a fuller one: voices differ in cadence, vocabulary and formality, people interrupt, hesitate, dodge and chat about nothing, and being clever shows in what someone notices, not in how exactly they talk. The change reaches your story from the next scene.

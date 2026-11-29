@@ -2,7 +2,8 @@
 // something the protagonist knows; every list keeps at most 3 items and the card fits its token budget, in any
 // script. The writing rules carry the knowledge boundary only for prompts that write story. Tells are a few possible
 // signs among others, and the writing rules forbid reusing one, or a sentence, within a chapter. 0.49.3 (#2521): the
-// voice rule is the maintainer's paragraph, and the bible prompts ask for small tics and samples said on the spot.
+// bible prompts ask for small tics and samples said on the spot. 0.49.4: the voice rule says how people's lives make
+// them speak, and that a clever person still talks in everyday words.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { estimateTextTokens } from "@forge-kit/shared-token-estimator.mjs";
@@ -248,32 +249,38 @@ test("0.38.2: the writing rules balance subtext and allow jokes by rewording lin
       ),
     );
     assert.doesNotMatch(rules, /always knows where they are/u, "no line asks the model to spell everything out");
-    // 0.49.3 (#2521): the voice paragraph replaced the line that said "anyone may joke when it fits them".
+    // 0.49.4: "anyone may joke when it fits them" is back, beside the maintainer's chatter sentence from 0.49.3.
+    assert.ok(rules.includes("and anyone may joke when it fits them."), "jokes are allowed");
     assert.ok(
       rules.includes("Leave room for ordinary chatter, affection, small complaints, and imperfect jokes;"),
-      "jokes are allowed",
+      "chatter is allowed",
     );
     assert.doesNotMatch(rules, /What\?/u, "no example reaction a model could copy");
   }
   assert.ok(SPOKEN_LINE_RULE.includes("; it can be a single word or a few sentences, whatever they would really say."));
 });
 
-test("0.49.3 (#2521): voices are distinct and unscripted, and a bible's tics are small habits, with no example", () => {
-  // In a story set up on 2026-11-23 each love interest's bible had a tic that numbers his points and an angry sample
-  // that counts things off. Messages and every scene send those lines, and a line about one man outweighs the general
-  // ban on counted points, so both men kept tallying and sounded alike. The voice rule is the maintainer's own
-  // paragraph, word for word (2026-11-28); the protagonist's sentence after it is the old line's.
+test("0.49.4: voices sound like people again, a clever one in everyday words, and a bible's tics are small habits", () => {
+  // 0.49.3 (#2521): in a story set up on 2026-11-23 each love interest's bible had a tic that numbers his points and an
+  // angry sample that counts things off, so both men kept tallying and sounded alike; the maintainer's own paragraph
+  // replaced the voice rule. 0.49.4 (2026-11-29): in play that paragraph made the protagonist, the friends, the minor
+  // characters and the narration technical and robotic, the love interests too. The maintainer approved this rule: the
+  // old first sentence, the paragraph's chatter sentence, one sentence on clever people, then the protagonist's.
   const VOICE =
-    "- No characters sound interchangeable; their voices are distinct in cadence, vocabulary, formality, and manner of expression. They speak naturally rather than in orderly turns: they react selectively, interrupt, hesitate, self-correct, misunderstand, dodge, change subjects, or leave things unsaid. They assume shared context and follow what catches attention. Let what they notice, feel, and physically do affect what they say as they speak. Leave room for ordinary chatter, affection, small complaints, and imperfect jokes; every line needn’t convey information, advance the scene, or sound clever. Emotion, personality, intelligence (or the lack of it), relationships, and circumstances shape speech itself, including its syntax, clarity, volume, and composure. Smart shows in what they notice, never in sounding like a robot. The protagonist is just as human: they can be silly, clumsy with words, flustered or plain wrong, and the choices they are offered are plain too, not riddles, and not always the sensible one.";
+    "- People speak the way their life taught them: a common man sounds like one, a scholar like one, a sharper like one, each with their own words, rhythm and education, never the same polished voice for all of them, and anyone may joke when it fits them. Leave room for ordinary chatter, affection, small complaints, and imperfect jokes; every line needn’t convey information, advance the scene, or sound clever. A clever person still talks like anyone else, in everyday words: what they know shows in what they talk about, not in how they say it. The protagonist is just as human: they can be silly, clumsy with words, flustered or plain wrong, and the choices they are offered are plain too, not riddles, and not always the sensible one.";
   for (const story of [true, false]) {
     const rules = otomeWritingRules({ story });
-    assert.ok(rules.includes(`\n${VOICE}\n`), "the paragraph and the protagonist's sentence are one rule");
-    assert.doesNotMatch(rules, /People speak the way their life taught them|a scholar like one/u, "replaced, not kept");
+    assert.ok(rules.includes(`\n${VOICE}\n`), "the voice rule and the protagonist's sentence are one rule");
+    assert.doesNotMatch(
+      rules,
+      /assume shared context|orderly turns|what they notice|syntax, clarity|sounding like a robot|cadence, vocabulary/u,
+      "0.49.3's sentences that made lines technical are gone",
+    );
   }
-  // The clause the paragraph covers left the spoken-line rule; the rest of it is as it was.
+  // The clause 0.49.3 moved out is back in the spoken-line rule.
   assert.equal(
     SPOKEN_LINE_RULE,
-    "A spoken line is what that person would really say at that moment, to the people there, about what is happening, so the reader always understands what they mean; it can be a single word or a few sentences, whatever they would really say. Speech uses everyday words and is said on the spot, never composed like a speech or an argument, and lines may follow one another with no narration between them.",
+    "A spoken line is what that person would really say at that moment, to the people there, about what is happening, so the reader always understands what they mean; it can be a single word or a few sentences, whatever they would really say. Speech uses everyday words and is said on the spot, never composed like a speech or an argument, and a conversation runs as it does between real people: they react to what was just said, chat about small things or say something silly, and lines may follow one another with no narration between them.",
   );
   // A new bible: a tic is a small habit of word or sound, never a way of building a line, and a sample is said on the
   // spot. The voice line names no habit and quotes no line (the maintainer: a model fixates on an example).
