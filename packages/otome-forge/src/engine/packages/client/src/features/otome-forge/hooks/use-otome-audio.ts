@@ -10,7 +10,8 @@
 //   settings change; stock music plays meanwhile. Nothing is generated while generation is off, muted or silent as
 //   saved: Settings → Audio's unsaved preview of Mute and the volumes changes only what is heard. A chapter's theme is
 //   held with its chapter: its saved track plays wherever it is held (the reader, the Album's Soundtrack), never a
-//   chosen music folder in its place, and a new one is made only while chapter themes are on.
+//   chosen music folder in its place, and a new one is made only while chapter themes are on. 0.44.0: Home's music is
+//   the Album → Soundtrack row the player chose for it (a mood, or a chapter's saved theme), Home's own otherwise.
 // - Voices: the kit's voice picking over the Engine's TTS settings (explicit assignments win, and anyone outside the
 //   cast takes the voice assigned to their name, lib/audio.ts lineVoice; the protagonist uses her persona's voice or
 //   stays silent; love interests and, with "voice everyone else", anyone else get the Engine's pool voice for their
@@ -57,8 +58,16 @@ import {
   type PrepLine,
 } from "../lib/audio";
 import { useOtomeProps } from "../props";
-import type { AudioSettings, Player, RunLiView, RunView, Segment, SoundtrackTrack } from "../shared/api-types";
-import type { MusicMood } from "../shared/faces";
+import type {
+  AudioSettings,
+  Player,
+  RunFriendView,
+  RunLiView,
+  RunView,
+  Segment,
+  SoundtrackTrack,
+} from "../shared/api-types";
+import { MUSIC_MOODS, type MusicMood } from "../shared/faces";
 import { patchRun } from "./use-run";
 
 // ── The Engine's audio service, as Otome reads it (lib/audio-service.ts, capability API 1.381) ──
@@ -136,6 +145,8 @@ interface ControllerDeps {
   post: ReturnType<typeof useOtomeApi>["post"];
   debugMode: boolean;
   lis: readonly RunLiView[];
+  /** #2458: her friends, voiced as the love interests are; absent before a run view lists them. */
+  friends?: readonly RunFriendView[];
   player: Pick<Player, "name" | "personaId">;
   onTracks: (tracks: SoundtrackTrack[]) => void;
 }
@@ -281,6 +292,8 @@ export class OtomeAudioController {
     // A save that opens or closes generation plays the cue again (a preview only changes the levels it plays at).
     if (source || before.muted !== saved.muted || before.musicVolume <= 0 !== saved.musicVolume <= 0) {
       void this.applyCue(true);
+    } else if (before.homeCue !== saved.homeCue || before.homeTrack?.tag !== saved.homeTrack?.tag) {
+      void this.applyCue();
     }
     const voices = (value: AudioSettings) =>
       [value.tts, value.otherVoices, value.muted, value.dialogueVolume > 0].join();
@@ -330,7 +343,11 @@ export class OtomeAudioController {
       const held = this.claims[index]!.cue;
       if (held !== undefined) return held;
     }
-    return this.baseCue;
+    if (this.baseCue !== "home") return this.baseCue;
+    // 0.44.0: the Album → Soundtrack row chosen for Home, as the Album plays it.
+    const { homeCue, homeTrack } = this.saved;
+    if (homeTrack) return { chapterKey: homeCue.slice(chapterMusicCue("").length), mood: "home", track: homeTrack };
+    return (MUSIC_MOODS as readonly string[]).includes(homeCue) ? (homeCue as MusicMood) : "home";
   }
 
   /** A stock sound from the Engine's library (`sfx:ui:<name>`) at the effects volume; silent while muted (M4). */
@@ -614,7 +631,7 @@ export class OtomeAudioController {
   wouldSpeak(segment: Segment): boolean {
     const deps = this.deps;
     if (!deps || ttsUnavailableReason) return false;
-    return wouldVoice(this.settings, lineSpeaker(segment, deps.lis, deps.player));
+    return wouldVoice(this.settings, lineSpeaker(segment, deps.lis, deps.player, deps.friends));
   }
 
   private readTtsConfig(): Promise<unknown> {
@@ -659,7 +676,7 @@ export class OtomeAudioController {
   async speak(segment: Segment, ref: string, { cache = true }: { cache?: boolean } = {}): Promise<SpeakOutcome> {
     const deps = this.deps;
     const settings = this.settings;
-    const speaker = deps ? lineSpeaker(segment, deps.lis, deps.player) : null;
+    const speaker = deps ? lineSpeaker(segment, deps.lis, deps.player, deps.friends) : null;
     if (this.disposed || ttsUnavailableReason || !wouldVoice(settings, speaker)) return "silent";
     this.stopVoice();
     const abort = new AbortController();
@@ -716,7 +733,7 @@ export class OtomeAudioController {
   private async prepareLine(line: PrepLine, prepare: PrepareAudio) {
     const deps = this.deps;
     const settings = this.settings;
-    const speaker = deps ? lineSpeaker(line.segment, deps.lis, deps.player) : null;
+    const speaker = deps ? lineSpeaker(line.segment, deps.lis, deps.player, deps.friends) : null;
     if (this.disposed || !wouldVoice(settings, speaker)) return;
     const made = await this.voiceRequest(line.segment, line.ref, speaker, settings, true);
     if (!made || this.disposed || !wouldVoice(this.settings, speaker)) return;
@@ -780,6 +797,7 @@ function AudioScope({ run, cue = null, children }: ProviderProps) {
     post: otome.post,
     debugMode,
     lis: run?.lis ?? [],
+    friends: run?.friends ?? [],
     player: run?.player ?? { name: "", personaId: "" },
     onTracks: (tracks) => {
       if (!runKey) return;

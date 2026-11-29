@@ -167,11 +167,21 @@ const digest = (messages: Array<{ role: string; content: string }>) =>
 // 0.33.3: the writing rules add the maintainer's lines on narration, spoken dialogue and echoing, so these moved.
 // 2026-11-14 (#2303): the wardrobe banners ask for three 3★ looks and three Snapshots, so theirs moved; Memories is
 // unchanged, and the Dates banner's is new.
+// 2026-11-23: the affection line asks for tension, then smaller intimate scenes past level 10, so these moved.
+// 2026-11-23 (dialogue): spoken lines run like real conversation, narration goes in whole sentences in order, the
+// protagonist may be silly or wrong, faces contradict words only now and then, and the built-in sentence patterns are
+// banned in narration only, so every prompt with them moved.
+// 2026-11-27 (#2513): whole sentences are narration's alone, speech is said on the spot, two stiff patterns are banned
+// everywhere and flourishes of speech join the tells, so every prompt with the writing rules or the spoken-line rule moved.
+// 2026-11-28 (#2521): the writing rules' voice line is the maintainer's paragraph on distinct, natural voices, and the
+// spoken-line rule loses the clause it covers, so every prompt with the writing rules or the spoken-line rule moved.
+// 2026-11-29 (0.49.4): the voice line is back to how people's lives make them speak, with a sentence on clever people,
+// and the spoken-line rule gets its clause back, so the same prompts moved again.
 const BEFORE_SEASONS: Record<wish.BannerKind, string> = {
-  memories: "82b477373a298bb8",
-  "his-wardrobe": "0eb0938c01fd19af",
-  "my-wardrobe": "02da0200c0a462d4",
-  dates: "0d19316b74168a67",
+  memories: "9bc5c769e47e3c29",
+  "his-wardrobe": "d3249738d0a5aac9",
+  "my-wardrobe": "0cf706d299a7043c",
+  dates: "20ce52186312e3b0",
 };
 
 test("a rotation that is not seasonal sends the P20 prompt it sent before seasons", () => {

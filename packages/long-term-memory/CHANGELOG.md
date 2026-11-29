@@ -1,8 +1,32 @@
 # Long-Term Memory changelog
 
-## Unreleased
+## 1.6.14 — 2026-11-29
 
 - The Memory Vault has a Timeline view: memories laid out in the order they were added, or by story date.
+
+## 1.6.13 — 2026-11-28
+
+- In Sources, filtering Chat Messages to a branch now also lists the imported pieces from a parent chat whose messages are hidden in that branch. You can extract them again or delete them from there. A piece that skips messages now names only the message numbers it holds in its title, such as "messages 1-4, 9-12". The count and range on its row still run from its first message to its last.
+
+## 1.6.12 — 2026-11-28
+
+- The Review count now includes memories that a read could not save, so it may go up after this update on installs that already have some in Review. The memories the read did save still apply as before.
+
+## 1.6.11 — 2026-11-27
+
+- If an error says your connection doesn't serve your extraction model, an import now tells you to check the model name. A plain "Not Found" error doesn't count, because a wrong connection address can cause it too. After the model-name error an import starts no new pieces and leaves them for a later run, though pieces already being read still finish. It stops the same way when a login or quota error arrives with an error code Long-Term Memory recognizes.
+
+## 1.6.10 — 2026-11-27
+
+- If you extract a source again after saving memories from it, and its text hasn't changed, a read that would create new memories now waits in Review so you can catch reworded copies. This lasts while the earlier draft is kept. By default, a finished draft is removed after 30 days.
+
+## 1.6.9 — 2026-11-27
+
+- Extraction no longer drops a memory because the model wrote its subject ID with capitals, spaces or punctuation. It cleans up the ID and keeps the memory.
+
+## 1.6.8 — 2026-11-27
+
+- A branch's chat summary no longer shows as new in Sources when another chat of its conversation already saved memories from the same messages. It shows under Imported with "Already saved from" and a link to that memory, and Import all new and auto-import skip it.
 
 ## 1.6.7 — 2026-11-20
 

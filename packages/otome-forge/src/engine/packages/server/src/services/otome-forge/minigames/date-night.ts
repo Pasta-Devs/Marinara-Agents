@@ -108,7 +108,7 @@ import {
 import { sameName } from "../../../../../client/src/features/otome-forge/shared/faces.js";
 import { GIFT_AFFECTION, giftsFor, type GiftId } from "../../../../../client/src/features/otome-forge/shared/shop.js";
 import { cgReferences, cgSubjects, outfitCutouts } from "../art/cg.js";
-import { galleryRef, worldStyle, type ImageClient } from "../art/image-client.js";
+import { galleryRef, imageConnectionFor, worldStyle, type ImageClient } from "../art/image-client.js";
 import { imagesOf, updateIfChanged, type ArtDeps } from "../art/paint.js";
 import { placeKey } from "../art/places.js";
 import {
@@ -132,6 +132,7 @@ import type { OtomeStore } from "../store.js";
 import { canonPicks, type BeatDeps } from "../story/beats.js";
 import { itemView, readItem } from "../items/open.js";
 import { canonicalSegments, readBeat, readChapter, recallText } from "../story/canon.js";
+import { ME, chapterEndLooks, dressed, lookOf } from "../story/scene-looks.js";
 import { ANGST_TYPES, CHAPTER_TAGS } from "../story/replies.js";
 import { withPersonaStoryAbout } from "../setup/cast.js";
 
@@ -566,7 +567,8 @@ export async function planDate(
     label: `date-plan/${key}`,
     messages: datePlanMessages({
       world: run.world,
-      player: await withPersonaStoryAbout(deps.runtime, run.player),
+      // #2509: dressed in the look picked for the date (never worn at home); the love interests in their everyday looks.
+      player: dressed(await withPersonaStoryAbout(deps.runtime, run.player), input.herLook),
       unit: lead,
       others: units.slice(1),
       state: run.state,
@@ -843,6 +845,12 @@ async function keepsakeSubject(deps: DateDeps, runId: string, key: string) {
   run.player = await withPersonaImageAppearance(deps.runtime, run.player);
   if (!chapter || chapter.kind !== "date" || !chapter.date) throw dateNotFound();
   if (!isFinished(run.state, chapter)) throw conflict("A keepsake is painted once the date is over.");
+  // #2509: everyone in the look the date ended in (S/story/scene-looks.ts), its picture their reference.
+  const ended = await chapterEndLooks(deps.store, runId, chapter);
+  if (ended) {
+    run.player = dressed(run.player, lookOf(ended, ME));
+    run.units = run.units.map((member) => dressed(member, lookOf(ended, member.id)));
+  }
   const unit = partnerOf(run, chapter.date.li);
   // #2303: on a won date with several, the first two of them with her (a picture holds three people at most). An
   // earlier Date Night double date's brief was written for two, so it keeps drawing its first love interest with her.
@@ -898,7 +906,7 @@ export async function keepsakePromptFor(
   edited: Partial<ImagePrompt> = {},
 ): Promise<ImagePrompt> {
   const { run, plan, people, references } = await keepsakeSubject(deps, runId, key);
-  const style = await worldStyle(imagesOf(deps), run.world.images);
+  const style = await worldStyle(imagesOf(deps), run.world.images, "scene");
   return keepsakePrompt({ brief: plan.keepsake.brief, people, world: run.world, style, references }, edited);
 }
 
@@ -922,7 +930,7 @@ export async function paintKeepsake(
 ): Promise<Paint> {
   const { run, plan, unit, people, units, references } = await keepsakeSubject(deps, runId, key);
   if (plan.keepsake.art?.state === "ready") return plan.keepsake.art;
-  const connectionId = run.world.images.connectionId;
+  const connectionId = imageConnectionFor(run.world.images, "scene");
   if (!connectionId) throw new OtomeForgeError(503, "This world has no image connection.", "no-connection");
   const claim = paintKey(runId, key);
   if (painting.has(claim)) throw new OtomeForgeError(409, "This keepsake is already being painted.", "busy");
@@ -932,7 +940,7 @@ export async function paintKeepsake(
     const latest = (await readChapter(deps.store, runId, key))?.date?.keepsake.art;
     if (latest?.state === "ready") return latest;
     const images = imagesOf(deps);
-    const style = await worldStyle(images, run.world.images);
+    const style = await worldStyle(images, run.world.images, "scene");
     const built = keepsakePrompt(
       { brief: plan.keepsake.brief, people, world: run.world, style, references },
       { prompt, negativePrompt },

@@ -1389,6 +1389,12 @@ ${R} .of-album-cg-date { font-size: 0.68rem; opacity: 0.8; }
 /* #2044: stickers, square and whole (they are cut-outs) on a soft surface. */
 ${R} .of-album-stickers { display: flex; flex-direction: column; gap: 12px; }
 ${R} .of-album-stickers-title { margin: 0; font-family: var(--of-font-display); font-weight: 600; font-size: 1.15rem; }
+/* #2477: Album → Hangouts: Plan a hangout stands apart from the hangouts under it (they touched). */
+${R} .of-hangouts { display: flex; flex-direction: column; gap: 12px; }
+${R} .of-hangouts > .of-button { align-self: flex-start; }
+/* #2502: a hangout is an Album → Dates card (.of-album-date), each part a whole row, its memento as wide as the card. */
+${R} .of-hangout > * { grid-column: 1 / -1; }
+${R} .of-hangout-memento { width: 100%; height: auto; border-radius: 12px; }
 /* #2087: Photo Shoot photos are square prints. */
 ${R} .of-album-cgs--photo .of-album-cg { aspect-ratio: 1; }
 ${R} .of-album-cgs--sticker { grid-template-columns: repeat(auto-fill, minmax(min(132px, 42%), 1fr)); }
@@ -1499,6 +1505,11 @@ ${R} .of-song-play {
 }
 ${R} .of-song-play:hover { color: ${PALETTE.ink}; background: linear-gradient(135deg, #f8e6bd, ${PALETTE.rose}); }
 ${R} .of-song-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+${R} .of-song-end { display: flex; align-items: center; gap: 10px; }
+${R} .of-song-home { width: 36px; height: 36px; color: var(--of-text-soft); }
+${R} .of-song-home[aria-pressed="true"] {
+  color: ${PALETTE.ink}; background: linear-gradient(135deg, #f3dcaa 0%, ${PALETTE.champagne} 30%, ${PALETTE.rose} 100%);
+}
 ${R} .of-song-name { font-family: var(--of-font-display); font-weight: 600; font-size: 1.14rem; line-height: 1.1; }
 ${R} .of-song-source { font-size: 0.74rem; color: var(--of-text-soft); }
 ${R} .of-song-bars {
@@ -1637,6 +1648,14 @@ ${R}[data-look="pearl"] .of-hearts { filter: brightness(0.8) saturate(1.35); }
 /* A bond rank's "Open {{rank}}" button takes a row of its own under the hearts. With no place in the row's grid it fell
    into the avatar column, which grew to the button's width and squeezed the name and hearts (2026-11-17). */
 ${R} .of-bond-open { grid-column: 2 / -1; justify-self: start; margin-top: 4px; }
+/* #2458: a friend's actions take a row of their own under the stars, as a bond rank's button does, so they never fall
+   into the avatar column and squeeze the name and stars. */
+${R} .of-friend-actions {
+  grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 4px; min-width: 0;
+}
+${R} .of-friend-actions > .of-hint, ${R} .of-friend-actions > .of-error, ${R} .of-friend-actions > .of-route-upset {
+  flex-basis: 100%;
+}
 /* Prestige past level 10 (#2025): three pips, and the extra story they unlock. */
 ${R} .of-affection:has(.of-prestige) {
   grid-template-areas: "avatar name name" "avatar hearts progress" "avatar prestige prestige";
@@ -2732,6 +2751,8 @@ ${R} .of-thread-last {
 ${R} .of-thread-row[data-unread="true"] .of-thread-last { color: var(--of-text); font-weight: 700; }
 ${R} .of-thread-meta { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
 ${R} .of-thread-time { font-size: 0.72rem; color: var(--of-text-faint); font-variant-numeric: tabular-nums; }
+/* 0.47.1: a close that failed in the background, under its row. */
+${R} .of-threads > li > .of-notice { margin-top: 4px; }
 ${R} .of-thread {
   flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px;
   padding: 0 10px max(10px, env(safe-area-inset-bottom));
@@ -2795,6 +2816,10 @@ ${R} .of-bubble-quote {
   background: rgb(255 255 255 / 0.22); font-family: var(--of-font-hand); font-size: 1.1rem; line-height: 1.12; opacity: 0.9;
 }
 ${R} .of-bubble-time { padding: 0 6px; font-size: 0.68rem; color: var(--of-text-faint); font-variant-numeric: tabular-nums; }
+/* #2504: his selfie, a portrait inside his message; until it is painted, Paint (or Painting…) in its place. */
+${R} .of-bubble-selfie { display: block; width: min(220px, 100%); border-radius: 14px; white-space: normal; }
+${R} img.of-bubble-selfie { aspect-ratio: 832 / 1216; object-fit: cover; box-shadow: 0 6px 16px rgb(0 0 0 / 0.18); }
+${R} .of-bubble-selfie--waiting { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 /* #2154: the group chat. Its portraits overlap in one slot; each member's bubble sits beside a 24 px portrait gap, the
    portrait on the last of their run, their name over the first, in the column of the time under it (gap + 6 px). */
 ${R} .of-avatar-cluster { position: relative; flex: none; display: block; }

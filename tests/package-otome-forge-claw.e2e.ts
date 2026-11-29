@@ -475,8 +475,8 @@ test("Otome Forge Dates and a Claw round at phone width: the cheer meter, his ch
   await expect(root.getByRole("heading", { level: 1, name: "Kai Ardent" })).toBeVisible();
 
   // Dates: who Home is about is picked first; each activity names them, with its pay and its cost.
-  await root.getByRole("navigation", { name: "Game menu" }).getByRole("button", { name: "Dates" }).click();
-  const title = root.getByRole("heading", { level: 1, name: "Dates" });
+  await root.getByRole("navigation", { name: "Game menu" }).getByRole("button", { name: "Games" }).click();
+  const title = root.getByRole("heading", { level: 1, name: "Games" });
   await expect(title).toBeFocused();
   await expect(root.getByRole("radio", { name: /Kai Ardent/ })).toBeChecked();
   const activities = root.getByRole("list", { name: "Things to do with Kai Ardent" });
@@ -606,8 +606,8 @@ test("Otome Forge Dates and a Claw round at phone width: the cheer meter, his ch
 
 /** Opens Dates from Home; Home's own requests are over once its heading has focus. */
 async function openDates(root: Locator) {
-  await root.getByRole("navigation", { name: "Game menu" }).getByRole("button", { name: "Dates" }).click();
-  await expect(root.getByRole("heading", { level: 1, name: "Dates" })).toBeFocused();
+  await root.getByRole("navigation", { name: "Game menu" }).getByRole("button", { name: "Games" }).click();
+  await expect(root.getByRole("heading", { level: 1, name: "Games" })).toBeFocused();
 }
 
 /** From Dates, opens the Claw Machine with Kai Ardent, lets him go first, and cheers until his cheat goes off. */
@@ -686,8 +686,8 @@ test("Otome Hearth Dates on a narrow phone with six love interests: their cards 
   page.on("pageerror", (error) => pageErrors.push(error.message));
   await stubRoutes(page, stub);
   const root = await openOtome(page);
-  await root.getByRole("navigation", { name: "Game menu" }).getByRole("button", { name: "Dates" }).click();
-  await expect(root.getByRole("heading", { level: 1, name: "Dates" })).toBeFocused();
+  await root.getByRole("navigation", { name: "Game menu" }).getByRole("button", { name: "Games" }).click();
+  await expect(root.getByRole("heading", { level: 1, name: "Games" })).toBeFocused();
   const cards = root.locator(".of-partner-list .of-partner");
   await expect(cards).toHaveCount(6);
   // A row that scrolled sideways once made the whole screen slide on a phone: the cards wrap onto rows instead.
@@ -715,7 +715,7 @@ test("Otome Forge Claw Machine in motion: held arrows steer, the claw swings, dr
   page.on("pageerror", (error) => pageErrors.push(error.message));
   await stubRoutes(page, stub);
   const root = await openOtome(page);
-  await root.getByRole("navigation", { name: "Game menu" }).getByRole("button", { name: "Dates" }).click();
+  await root.getByRole("navigation", { name: "Game menu" }).getByRole("button", { name: "Games" }).click();
   await root.getByRole("button", { name: "Play: Claw Machine with Kai Ardent" }).click();
   await root.getByRole("button", { name: "Me first" }).click();
 
@@ -748,16 +748,37 @@ test("Otome Forge Claw Machine in motion: held arrows steer, the claw swings, dr
   expect(await clawX()).toBeLessThan(moved);
   await page.screenshot({ path: testInfo.outputPath("05-aim.png") });
 
-  // Drop: the cable runs out, then the claw comes home over the chute.
+  // Drop: the cable runs out past half for about a second, then the claw comes home over the chute and waits there
+  // about 2 s (his turn's banner and his thinking). A test step can outlast either moment: the phone-sized screenshot
+  // below took 4.8 s in CI (#2470). So the page notes how far the cable ran (the loop writes it to the glass every
+  // frame) and where the claw was when the stage left "drop", and the test checks those notes.
+  type DropNote = { cable: number; endX: number };
+  const game = root.locator(".of-claw-game");
+  await game.evaluate((element) => {
+    const read = (name: string) =>
+      Number(getComputedStyle(element.querySelector(".of-claw-glass")!).getPropertyValue(name));
+    const note: DropNote = { cable: 0, endX: Number.NaN };
+    (window as unknown as { __clawDrop: DropNote }).__clawDrop = note;
+    let dropping = false;
+    new MutationObserver((_, observer) => {
+      if (element.getAttribute("data-stage") === "drop") {
+        dropping = true;
+        note.cable = Math.max(note.cable, read("--cc"));
+      } else if (dropping) {
+        note.endX = read("--cx");
+        observer.disconnect();
+      }
+    }).observe(element, { subtree: true, attributeFilter: ["style", "data-stage"] });
+  });
   await action.focus();
   await page.keyboard.press(" ");
-  await expect(root.locator(".of-claw-game")).toHaveAttribute("data-stage", "drop");
+  await expect(game).toHaveAttribute("data-stage", "drop");
   await page.waitForTimeout(650);
-  const cable = Number(await glass.evaluate((element) => getComputedStyle(element).getPropertyValue("--cc")));
-  expect(cable).toBeGreaterThan(0.5);
   await page.screenshot({ path: testInfo.outputPath("06-drop.png") });
-  await expect(root.locator(".of-claw-game")).not.toHaveAttribute("data-stage", "drop", { timeout: 6_000 });
-  expect(Math.abs((await clawX()) - 0.11)).toBeLessThan(0.02);
+  await expect(game).not.toHaveAttribute("data-stage", "drop", { timeout: 6_000 });
+  const drop = await page.evaluate(() => (window as unknown as { __clawDrop: DropNote }).__clawDrop);
+  expect(drop.cable).toBeGreaterThan(0.5);
+  expect(Math.abs(drop.endX - 0.11)).toBeLessThan(0.02);
   // His turn follows; he moves the claw himself.
   await expect(action).toHaveAttribute("data-mode", "cheer", { timeout: 6_000 });
   await page.waitForTimeout(2_200);
@@ -777,7 +798,7 @@ test("Otome Forge Read Kai Ardent at phone width: no answer before the pick, key
   page.on("pageerror", (error) => pageErrors.push(error.message));
   await stubRoutes(page, stub);
   const root = await openOtome(page);
-  await root.getByRole("navigation", { name: "Game menu" }).getByRole("button", { name: "Dates" }).click();
+  await root.getByRole("navigation", { name: "Game menu" }).getByRole("button", { name: "Games" }).click();
   await root.getByRole("button", { name: "Play: Read Kai Ardent" }).click();
   await expect(root.getByRole("heading", { level: 1, name: "Read Kai Ardent" })).toBeFocused();
   await recordSpeech(page);

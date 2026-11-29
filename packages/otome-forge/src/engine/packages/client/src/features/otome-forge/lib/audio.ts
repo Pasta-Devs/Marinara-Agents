@@ -9,12 +9,13 @@ import type {
   AudioSettings,
   Player,
   Pronouns,
+  RunFriendView,
   RunLiView,
   Segment,
   SoundtrackTrack,
   WorldView,
 } from "../shared/api-types";
-import type { MusicMood } from "../shared/faces";
+import { sameName, type MusicMood } from "../shared/faces";
 import { voiceOf } from "./reader-state";
 
 /** The Engine's stock cues (lib/audio-service.ts AudioMusicCue) Otome falls back on. */
@@ -43,8 +44,13 @@ export const runIdOf = (runKey: string) => `otome-forge:${runKey}`;
 
 /** A speaker as the kit's voice picker reads it, plus whether "voice everyone else" must be on to voice them. */
 export interface LineSpeaker extends ForgeVoiceSpeaker {
-  /** A love interest or the protagonist: voiced whenever voices are on. Anyone else needs "voice everyone else". */
+  /**
+   * A love interest, a friend (#2458) or the protagonist: voiced whenever voices are on. Anyone else needs "voice
+   * everyone else".
+   */
   cast: boolean;
+  /** #2458: one of her friends: with no card, the voice the Engine assigned to their name comes first, as anyone else's. */
+  friend?: true;
 }
 
 /** "male" or "female" from a love interest's pronouns, for the voice pool; "" when they say neither. */
@@ -55,13 +61,14 @@ export function pronounGender(pronouns: Pronouns | undefined): "male" | "female"
 
 /**
  * Who speaks a line, for the voice picker: a love interest (his Engine card's own voice when he has one, otherwise the
- * pool for his voice), the protagonist (her persona's voice, or silence), or anyone else (the pool for the line's
- * gender). Narration and thoughts are never voiced: null.
+ * pool for his voice), the protagonist (her persona's voice, or silence), one of her friends (#2458: voiced as a love
+ * interest is), or anyone else (the pool for the line's gender). Narration and thoughts are never voiced: null.
  */
 export function lineSpeaker(
   segment: Segment,
   lis: readonly RunLiView[],
   player: Pick<Player, "name" | "personaId">,
+  friends: readonly RunFriendView[] = [],
 ): LineSpeaker | null {
   if (segment.thought || !segment.text.trim()) return null;
   const voice = voiceOf(segment, lis, player.name);
@@ -82,6 +89,17 @@ export function lineSpeaker(
   // "You", "me", or her first name where the cast could not settle it: her own voice, never the pool.
   const persona = forgeStoryPersona({ name: player.name, personaId: player.personaId }, voice.name);
   if (persona) return { name: persona.name, characterId: persona.characterId, persona: true, cast: true };
+  const friend = friends.find((candidate) => sameName(voice.name, candidate.name));
+  if (friend) {
+    const gender = friend.voiceGender || segment.gender || pronounGender(friend.pronouns);
+    return {
+      name: friend.name,
+      characterId: friend.cardId || null,
+      ...(gender ? { gender } : {}),
+      cast: true,
+      friend: true,
+    };
+  }
   return { name: voice.name, ...(segment.gender ? { gender: segment.gender } : {}), cast: false };
 }
 
@@ -147,7 +165,7 @@ export async function lineVoice(
   others: boolean,
   listVoices: (config: unknown) => Promise<string[]>,
 ): Promise<string | null> {
-  const named = !speaker.cast && !speaker.characterId ? namedVoice(config, speaker.name) : null;
+  const named = (!speaker.cast || speaker.friend) && !speaker.characterId ? namedVoice(config, speaker.name) : null;
   return named ?? forgeSpeakerVoice(config, speaker, others, listVoices);
 }
 
@@ -172,9 +190,29 @@ export interface LineVoiceRequest {
   cacheKey?: string;
 }
 
+/** A cue's part that asks for hesitation or rhythm ("stammering", "stutters", "hesitantly", "repeating", "repetitive"). */
+const REPEATING_CUE = /\b(?:stammer|stutter|hesita|repe(?:at|tit))/iu;
+
 /**
- * What a line is voiced with. 0.34.0: with Emotion cues on, the line as written, cues and all, kept apart from the
- * plain clip. `cache` false voices it with no cache key.
+ * #2448: the cued line as the voice model gets it. ElevenLabs performs a hesitation or rhythm cue ([stammers],
+ * [repeats]) by saying words twice, on top of any stammer the words already carry, so those parts of a cue are left
+ * out: "[nervous, stammering]" is voiced as "[nervous]", and a cue with nothing else in it goes.
+ */
+export function voicedText(voiced: string): string {
+  return voiced
+    .replace(/\[([^\[\]\n]{1,80})\]/gu, (cue, inner: string) => {
+      if (!REPEATING_CUE.test(inner)) return cue;
+      const kept = inner.split(/\s*,\s*|\s+and\s+/u).filter((part) => part.trim() && !REPEATING_CUE.test(part));
+      return kept.length ? `[${kept.join(", ")}]` : "";
+    })
+    .replace(/[ \t]{2,}/gu, " ")
+    .trim();
+}
+
+/**
+ * What a line is voiced with. 0.34.0: with Emotion cues on, the line as written, cues and all (but voicedText's), kept
+ * apart from the plain clip. A line voicedText changed has a key of its own, so a clip made with the cue it drops
+ * before #2448 is never replayed. `cache` false voices it with no cache key.
  */
 export function lineVoiceRequest(
   runKey: string,
@@ -186,12 +224,14 @@ export function lineVoiceRequest(
   cache = true,
 ): LineVoiceRequest {
   const voiced = settings.emotionCues ? segment.voiced : undefined;
+  const text = voiced ? voicedText(voiced) || segment.text : segment.text;
+  const key = !voiced ? ref : text === voiced ? `${ref}~cues` : `${ref}~cues2`;
   return {
-    text: voiced ?? segment.text,
+    text,
     speaker: segment.speaker,
     voice,
     ...(speaker.characterId ? { characterId: speaker.characterId } : {}),
-    ...(cache ? { cacheKey: voiceCacheKey(runKey, voiced ? `${ref}~cues` : ref) } : {}),
+    ...(cache ? { cacheKey: voiceCacheKey(runKey, key) } : {}),
   };
 }
 

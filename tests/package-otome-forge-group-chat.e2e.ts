@@ -3,7 +3,9 @@
 // and who sent it, and its unread count; the thread names everyone in its header (the long names ellipsized on one row),
 // gives each bubble its speaker's accent, their name when the speaker changes and their portrait on the last of a run,
 // and tells a screen reader who said what; Send waits while someone is typing; the picker offers the protagonist's five
-// stickers alone; Close and remember says everyone in it recalls it and earns nothing; Back returns focus to its row;
+// stickers alone without images, and with images on (#2477) every sticker she has, each love interest's and friend's
+// painted ones under their name; Close and remember says everyone in it recalls it and earns nothing; Back returns
+// focus to its row;
 // and Settings → Connections' squabbles a day validate and save with their own note. Each run checks nothing scrolls
 // sideways, on the desktop (desktop-chromium) and at phone width (mobile-chromium, 390×844), with touch targets of 44 px.
 // Run: node scripts/run-package-browser-tests.mjs otome-forge tests/package-otome-forge-group-chat.e2e.ts
@@ -28,9 +30,17 @@ const MIR = "li-mireille-0002";
 const SOL = "li-sol-0003";
 const NAMES: Record<string, string> = { [KAI]: "Kai Ardent", [MIR]: "Mireille Delacroix-Vaillancourt", [SOL]: "Sol" };
 const ACCENTS: Record<string, string> = { [KAI]: "#9DB8F0", [MIR]: "#E7A6B8", [SOL]: "#B8E0C2" };
+/** #2477: her friend, never in the group, whose painted sticker she may still send there. */
+const KAVEH = "li-kaveh-0009";
+/** A 1×1 PNG, for the painted stickers' cut-outs. */
+const PNG =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
 
-/** The routes the phone and Settings → Connections use, answered in memory by the server's rules. */
-function createGroupStub() {
+/**
+ * The routes the phone and Settings → Connections use, answered in memory by the server's rules. `images` (#2477): an
+ * image connection, her friend Kaveh, and a painted sticker of Kai's and of Kaveh's in the run's book.
+ */
+function createGroupStub({ images = false }: { images?: boolean } = {}) {
   const calls: Call[] = [];
   const now = () => new Date().toISOString();
   const they = { subject: "they", object: "them", possessive: "their" };
@@ -47,7 +57,7 @@ function createGroupStub() {
       web: [],
       openingSituation: "",
       content: { heat: "sfw", darkness: "angst", limits: {}, custom: [] },
-      images: { connectionId: null, rating: "sfw", ask: false, expressions: true },
+      images: { connectionId: images ? "conn-img" : null, rating: "sfw", ask: false, expressions: true },
       connections: { narration: "conn-text" },
       forge: { phase: "ready", steps: [] },
       audio: {},
@@ -71,6 +81,39 @@ function createGroupStub() {
     })),
     forge: { phase: "ready", steps: [] },
     starlight: 100,
+    ...(images
+      ? {
+          friends: [
+            { id: KAVEH, name: "Kaveh", pronouns: they, source: "archetype", accent: "#F0C69D", level: 1, arc: 0 },
+          ],
+          stickers: [
+            ...["laugh", "love", "shy", "sad", "pout"].map((emotion) => ({
+              id: `you:${emotion}`,
+              owner: "you",
+              emotion,
+              name: `ines_${emotion}`,
+            })),
+            {
+              id: `${KAI}:smug`,
+              owner: KAI,
+              emotion: "smug",
+              name: "kai_ardent_smug",
+              label: "Smug",
+              level: 2,
+              url: PNG,
+            },
+            {
+              id: `${KAVEH}:grin`,
+              owner: KAVEH,
+              emotion: "grin",
+              name: "kaveh_grin",
+              label: "Grin",
+              level: 1,
+              url: PNG,
+            },
+          ],
+        }
+      : {}),
   };
   const index = {
     version: 1,
@@ -104,6 +147,23 @@ function createGroupStub() {
     members: [KAI, MIR, SOL],
   });
 
+  let closing: { start: number } | null = null;
+  // 0.47.1: the close's summary is held until the test calls `land()`; every read says it is remembered meanwhile.
+  let held = true;
+  /** 0.47.1: what the list and the page say of the close remembered in the background (it earns nothing). */
+  const closeView = () => {
+    if (closing && !held) {
+      const count = messages.length - closing.start;
+      const memory = { text: "They argued about the lamps; Ines asked who was awake.", quote: "Liar." };
+      sessions.push({ start: closing.start, count, memory, closedAt: now(), members: [KAI, MIR, SOL] });
+      // A squabble right after the close, by the speaker who ended it: his run restarts after the divider.
+      messages.push({ id: `m-after${messages.length}`, who: "li", text: "Again, then?", at: now(), li: KAI });
+      closing = null;
+    }
+    const newest = sessions.at(-1);
+    return { ...(closing ? { closing: {} } : {}), ...(newest ? { remembered: { start: newest.start } } : {}) };
+  };
+
   const answer = async (call: Call): Promise<{ status: number; json: unknown }> => {
     calls.push(call);
     const path = call.path.replace(/^\/api\/otome-forge/u, "");
@@ -136,11 +196,17 @@ function createGroupStub() {
         status: 200,
         json: {
           threads: [KAI, MIR, SOL].map((li) => ({ li, last: null, unread: 0, busy: false })),
-          group: { members: [KAI, MIR, SOL], last: messages.at(-1) ?? null, unread: unread(), busy: replying },
+          group: {
+            members: [KAI, MIR, SOL],
+            last: messages.at(-1) ?? null,
+            unread: unread(),
+            busy: replying,
+            ...closeView(),
+          },
         },
       };
     }
-    if (path === `${base}/phone/group`) return { status: 200, json: page() };
+    if (path === `${base}/phone/group`) return { status: 200, json: { ...page(), ...closeView() } };
     if (path === `${base}/phone/group/seen`) {
       const last = messages.find((m) => m.id === call.body!.last);
       if (last && (!seenAt || last.at > seenAt)) seenAt = last.at;
@@ -163,12 +229,9 @@ function createGroupStub() {
       return { status: 200, json: { messages: [mine, ...reply] } };
     }
     if (path === `${base}/phone/group/close`) {
-      const count = messages.length - archived();
-      const memory = { text: "They argued about the lamps; Ines asked who was awake.", quote: "Liar." };
-      sessions.push({ start: archived(), count, memory, closedAt: now(), members: [KAI, MIR, SOL] });
-      // A squabble right after the close, by the speaker who ended it: his run restarts after the divider.
-      messages.push({ id: `m-after${messages.length}`, who: "li", text: "Again, then?", at: now(), li: KAI });
-      return { status: 200, json: { memory, grants: [] } };
+      // 0.47.1: accepted at once; it lands on the first read after `land()`.
+      closing = { start: archived() };
+      return { status: 200, json: { remembering: true, start: closing.start } };
     }
     if (path === `${base}/phone/due`) {
       return { status: 200, json: { status: "waiting", latest: null, group: { status: "waiting", latest: null } } };
@@ -183,12 +246,13 @@ function createGroupStub() {
       };
       return { status: 200, json: { world: structuredClone(view.world) } };
     }
+    if (path === `${base}/stickers`) return { status: 200, json: { started: true } };
     if (path === `${base}/memory/status`) {
       return { status: 200, json: { status: { phase: "ready", retryable: false, recordCount: 1 } } };
     }
     return { status: 404, json: { error: `No stub for ${call.method} ${call.path}`, code: "not-found" } };
   };
-  return { calls, answer };
+  return { calls, answer, land: () => (held = false) };
 }
 
 type Stub = ReturnType<typeof createGroupStub>;
@@ -359,12 +423,20 @@ test("Otome Hearth group chat: Everyone pinned first, speakers in the thread, Cl
   await noWider(page);
   await page.screenshot({ path: testInfo.outputPath("03-answered.png") });
 
-  // Close and remember: everyone in it recalls it, and it earns nothing.
+  // Close and remember: everyone in it recalls it, and it earns nothing. 0.47.1: back to Messages at once, while it is
+  // remembered in the background.
   await close.click();
   const dialog = page.getByRole("dialog", { name: "Close and remember?" });
   await expect(dialog).toContainText("everyone in it recalls: Kai Ardent, Mireille Delacroix-Vaillancourt, Sol");
   await dialog.getByRole("button", { name: "Close and remember" }).click();
   await expect(dialog).toHaveCount(0);
+  await expect(everyone).toBeFocused();
+  await expect(everyone).toContainText("Remembering…");
+  stub.land();
+  await expect(everyone).toContainText("Remembered", { timeout: 10_000 });
+  await expect(everyone).not.toContainText("Remembering…");
+  await expect(everyone).not.toContainText("affection");
+  await everyone.click();
   await expect(log).toContainText("Remembered by everyone in it");
   await expect(log).toContainText("Liar.");
   await expect(log).not.toContainText("affection");
@@ -405,5 +477,42 @@ test("Otome Hearth group chat: Everyone pinned first, speakers in the thread, Cl
   await expect(squabbles).toHaveValue("3");
   await noWider(page);
   await page.screenshot({ path: testInfo.outputPath("05-settings.png") });
+  expect(pageErrors).toEqual([]);
+});
+
+test("#2477: with images on, Everyone's picker offers every sticker she has, a friend's too, and sends the one picked", async ({
+  page,
+}, testInfo) => {
+  const mobile = testInfo.project.name.includes("mobile");
+  await page.emulateMedia({ colorScheme: mobile ? "light" : "dark", reducedMotion: "reduce" });
+  const stub = createGroupStub({ images: true });
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+  const root = await openOtome(page, stub);
+  await root.getByRole("button", { name: /Messages/ }).click();
+  await root.locator(".of-threads .of-thread-row").first().click();
+  await expect(root.getByRole("heading", { level: 1, name: "Everyone" })).toBeFocused();
+
+  // Hers, then each love interest's and friend's painted ones under their name: Kaveh is no member, yet she has his.
+  await root.getByRole("button", { name: "Stickers" }).click();
+  const panel = root.locator(".of-sticker-panel");
+  await expect(panel.getByRole("group")).toHaveCount(3);
+  await expect(panel.getByRole("group", { name: "Your stickers" }).getByRole("button")).toHaveCount(5);
+  await expect(
+    panel
+      .getByRole("group", { name: "Kai Ardent’s stickers" })
+      .getByRole("button", { name: "Attach the Smug sticker" }),
+  ).toBeVisible();
+  const kaveh = panel.getByRole("group", { name: "Kaveh’s stickers" });
+  await expect(kaveh.getByRole("button")).toHaveCount(1);
+  await atLeast44(kaveh.getByRole("button", { name: "Attach the Grin sticker" }));
+  await noWider(page);
+  await page.screenshot({ path: testInfo.outputPath("06-every-sticker.png") });
+  await kaveh.getByRole("button", { name: "Attach the Grin sticker" }).click();
+  await expect(root.locator(".of-attached-sticker")).toContainText("Sticker attached: Grin");
+  await root.getByRole("button", { name: "Send", exact: true }).click();
+  await expect.poll(() => posts(stub, "/phone/group/send")[0]?.body?.sticker).toBe(`${KAVEH}:grin`);
+  const log = root.getByRole("list", { name: /Group chat with/ });
+  await expect(log.getByRole("img", { name: "Sticker: Grin" })).toBeVisible();
   expect(pageErrors).toEqual([]);
 });

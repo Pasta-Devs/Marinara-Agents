@@ -428,6 +428,48 @@
     "long-term-memory": {
       "versions": [
         {
+          "version": "1.6.14",
+          "date": "2026-11-29",
+          "notes": "- The Memory Vault has a Timeline view: memories laid out in the order they were added, or by story date.",
+          "highlight": false
+        },
+        {
+          "version": "1.6.13",
+          "date": "2026-11-28",
+          "notes": "- In Sources, filtering Chat Messages to a branch now also lists the imported pieces from a parent chat whose messages are hidden in that branch. You can extract them again or delete them from there. A piece that skips messages now names only the message numbers it holds in its title, such as \"messages 1-4, 9-12\". The count and range on its row still run from its first message to its last.",
+          "highlight": false
+        },
+        {
+          "version": "1.6.12",
+          "date": "2026-11-28",
+          "notes": "- The Review count now includes memories that a read could not save, so it may go up after this update on installs that already have some in Review. The memories the read did save still apply as before.",
+          "highlight": false
+        },
+        {
+          "version": "1.6.11",
+          "date": "2026-11-27",
+          "notes": "- If an error says your connection doesn't serve your extraction model, an import now tells you to check the model name. A plain \"Not Found\" error doesn't count, because a wrong connection address can cause it too. After the model-name error an import starts no new pieces and leaves them for a later run, though pieces already being read still finish. It stops the same way when a login or quota error arrives with an error code Long-Term Memory recognizes.",
+          "highlight": false
+        },
+        {
+          "version": "1.6.10",
+          "date": "2026-11-27",
+          "notes": "- If you extract a source again after saving memories from it, and its text hasn't changed, a read that would create new memories now waits in Review so you can catch reworded copies. This lasts while the earlier draft is kept. By default, a finished draft is removed after 30 days.",
+          "highlight": false
+        },
+        {
+          "version": "1.6.9",
+          "date": "2026-11-27",
+          "notes": "- Extraction no longer drops a memory because the model wrote its subject ID with capitals, spaces or punctuation. It cleans up the ID and keeps the memory.",
+          "highlight": false
+        },
+        {
+          "version": "1.6.8",
+          "date": "2026-11-27",
+          "notes": "- A branch's chat summary no longer shows as new in Sources when another chat of its conversation already saved memories from the same messages. It shows under Imported with \"Already saved from\" and a link to that memory, and Import all new and auto-import skip it.",
+          "highlight": false
+        },
+        {
           "version": "1.6.7",
           "date": "2026-11-20",
           "notes": "- Chat summaries get a story date when they say which messages they cover, and Conversation day and week summaries get their own days. Find story dates dates the ones imported before.",
@@ -503,48 +545,6 @@
           "version": "1.5.25",
           "date": "2026-11-01",
           "notes": "- Chat Settings puts \"Memories from this chat\" first and shows what happened in plain parts (saved today with a check, waiting for you with a clock, Review only when something waits), with clear lines when nothing is new or memories are added by hand; the \"After a reply\" sample in Extraction and the setup guide looks the same.\n- The setup guide's import step says new messages are already being collected when you chose a hands-off mode, and \"Hide imported messages from the AI\" is now \"Hide remembered messages from the AI\" with a short note that your latest messages always stay.",
-          "highlight": false
-        },
-        {
-          "version": "1.5.24",
-          "date": "2026-11-01",
-          "notes": "- An Agent that adds memories can ask recall to leave out what it added itself, so its own facts do not come back as new.",
-          "highlight": false
-        },
-        {
-          "version": "1.5.23",
-          "date": "2026-11-01",
-          "notes": "- Slurp can add memories when you allow it in Memory Settings → Sharing. Off by default.",
-          "highlight": false
-        },
-        {
-          "version": "1.5.22",
-          "date": "2026-10-31",
-          "notes": "- Clearer hands-off wording: the background import help says it covers every chat, intro and re-extract text is right when safe changes are accepted automatically, and Advanced Memory scene recaps are disabled with a note on Engines that cannot provide them.\n- Chat Settings shows what background import did today and what waits for review, and both Chat Settings and Extraction warn with a \"Choose\" button when background import has no extraction connection.\n- Reading older Advanced Memory recaps is one button with progress, Stop and resume, instead of a batch-size field and repeated presses.\n- Memory Settings, Chat Settings and the setup guide offer one \"Memories from chats\" choice (I add them myself; Collect them, I'll review; Save them for me) with a per-chat override, and Hide imported messages now waits until a message's memories are saved.",
-          "highlight": false
-        },
-        {
-          "version": "1.5.21",
-          "date": "2026-10-31",
-          "notes": "- Whole-number settings (memory budget, maximum memories, recall context messages and the Extraction token and note limits, including the per-chat budget and maximum memories) now round a typed decimal like `2.5` instead of failing to save.",
-          "highlight": false
-        },
-        {
-          "version": "1.5.20",
-          "date": "2026-10-31",
-          "notes": "- Memory Settings → Extraction gains \"Use Advanced Memory recaps\". A chat that uses Advanced Memory is imported from its scene recaps instead of its summaries and messages, without an AI call, and with \"Import new chat sources automatically\" on this happens while you chat. A recap reaches only the characters who were in that scene, and a chat does not recall memories made from its own recaps. Import → Chats gains \"Backfill Advanced Memory\" for older recaps: it reads them in batches and skips recaps an earlier chat import already covers. This needs a Marinara version with Capability API 1.391; on older versions nothing changes.",
-          "highlight": false
-        },
-        {
-          "version": "1.5.19",
-          "date": "2026-10-31",
-          "notes": "- Memory Settings → Extraction gains \"Accept safe changes automatically\", which accepts low-risk proposed memories after an import or extraction and now applies the safe part of a draft that also holds a rewrite.\n- Memory Settings → Extraction gains \"Import new chat sources automatically\", which imports a chat's new summaries and finished message stretches in the background while you chat.",
-          "highlight": false
-        },
-        {
-          "version": "1.5.18",
-          "date": "2026-10-30",
-          "notes": "- The memory page now uses the same header as every other agent page: store banner, logo, name, the Active switch for the open chat and Manage package. Add memories and the setup guide stay in that header. This needs a Marinara version with Capability API 1.390; on older versions nothing changes.",
           "highlight": false
         }
       ]
@@ -716,124 +716,124 @@
     "otome-forge": {
       "versions": [
         {
-          "version": "0.39.0",
-          "date": "2026-11-20",
-          "notes": "- Love interests can ask you on dates in Messages. **Settings → Connections → Date invitations each week** sets how often (0, the default, turns it off). The one you've spent the fewest scenes with lately asks. **Accept** lets you pick your look and a gift, then they choose where you go and what you do: three scenes, paid as any new date.\n- What you write in Messages can hurt them, in their thread or in **Everyone**. A serious hurt is their grievance against you, as one from the story is, and they need space until you make it right in Routes. A milder one is remembered and costs 15 affection.\n- Setup's **Connections** step asks how often they write on their own: messages each day, group chat squabbles each day and date invitations each week.",
+          "version": "0.49.4",
+          "date": "2026-11-29",
+          "notes": "- Everyone in your story talks and narrates more naturally again. 0.49.3's rule on how people speak made the protagonist, friends, passers-by and the narration sound technical and robotic, and the love interests too. The rule now says again that people speak the way their life taught them, keeps room for ordinary chatter and imperfect jokes, and adds that a clever person still talks in everyday words: what they know shows in what they talk about, not in how they say it. Conversations again run the way they do between real people, reacting to what was just said and sometimes saying something silly. The change reaches your story from the next scene.",
+          "highlight": false
+        },
+        {
+          "version": "0.49.3",
+          "date": "2026-11-28",
+          "notes": "- Characters sound less alike and less scripted. The story prompt's rule on how people speak is replaced with a fuller one: voices differ in cadence, vocabulary and formality, people interrupt, hesitate, dodge and chat about nothing, and being clever shows in what someone notices, not in how exactly they talk. The change reaches your story from the next scene.\n- A new love interest's or friend's bible no longer gets a way of building sentences, such as numbering their points, as a verbal habit, and its sample lines read as said on the spot. A story made earlier keeps its bibles: if someone in it keeps counting things off, edit their voice in **Your cast**.",
+          "highlight": false
+        },
+        {
+          "version": "0.49.2",
+          "date": "2026-11-28",
+          "notes": "- A love interest who comes into a scene in other clothes now changes on screen too. The scene writer was describing changes of clothes without the command that dresses the picture, so the sprite stayed in the old look. The scene writer may also put someone in night clothes before they sleep; it no longer skips straight to the next day's clothes. The changes reach your story from the next scene.",
+          "highlight": false
+        },
+        {
+          "version": "0.49.1",
+          "date": "2026-11-27",
+          "notes": "- Characters speak less like a script. Four lines of the story prompt are reworded: speech is said on the spot and no longer has to come in whole sentences, counted points (\"One… Two…\") and mirrored pairs (\"You have X, and I have Y\") are banned, and a love interest's grand way of talking shows only now and then. The change reaches your story from the next scene.",
+          "highlight": false
+        },
+        {
+          "version": "0.49.0",
+          "date": "2026-11-27",
+          "notes": "- In the story, the love interests and your protagonist change into looks they own when a scene calls for it, and their picture changes too. Each chapter offers everyone's everyday look plus up to three 3★, two 4★ and one 5★ painted looks, picked at random. A chapter starts in what everyone wore when the previous one ended.\n- **Wear at home** now changes only Home. The story no longer dresses anyone in what you pick there.\n- On a date, the love interest chooses their own look in its first scene. The look you pick for yourself on a date or a hangout is for that outing only, and Home keeps its own.\n- A scene's key image, a date's keepsake and a hangout's memento show everyone in what they wear in that scene.\n- The first time a scene puts a love interest in a look, that look gets its five faces, as **Wear at home** does.",
           "highlight": true
         },
         {
-          "version": "0.38.3",
-          "date": "2026-11-20",
-          "notes": "- In a Confrontation, no stance wins by default. Press works when they lied or are in the wrong, Yield when they argue out of worry for you, Hold when you are in the right, and Reveal when what you tell them is what the argument is really about. A Reveal that answers their pain with your own makes them close off. Before, Reveal got through almost every time.",
-          "highlight": false
-        },
-        {
-          "version": "0.38.2",
-          "date": "2026-11-19",
-          "notes": "- Characters talk more plainly. The writing rules now say that most of what people say means what it says, even behind a mask, and that a face which contradicts the words is only an occasional beat. A spoken line can be a single word as well as a few sentences, and anyone may joke when it fits them. Some models, Claude among them, wrote nearly every line as hidden meaning that was hard to follow.\n- Twists need a build-up, as emotional payoffs already did, and the plot has to make sense to an ordinary reader. A new story's central mystery is planned so that it makes sense once it is revealed.",
-          "highlight": false
-        },
-        {
-          "version": "0.38.1",
-          "date": "2026-11-19",
-          "notes": "- On the Story screen's **Between you**, a love interest past their finale now shows their real level, from **Level 11** to **Level 20**. Before, every bond rank showed as Level 10 followed by the rank's name, such as \"Level 10 · named\".",
-          "highlight": false
-        },
-        {
-          "version": "0.38.0",
-          "date": "2026-11-19",
-          "notes": "- **Rewrite** now stays in the reader for the whole scene, in dates and Character Stories as in the main story. Before, it disappeared as soon as you picked a choice, and dates and Character Stories put their choice early in every scene.\n- Rewriting a scene takes back your choices in it: the trust, affection, grievances and secrets told that they changed go back to how they were, and you choose again in the new scene.\n- You can also rewrite the scene you just read to its end, until you open the next one. Its Starlight is taken back, and you earn it again when you read the new scene.\n- **Rewrite** shows greyed, saying why, when a scene can't be taken back: a Confrontation once a stance is played, a scene whose end moved the story on (a new stage, a mended rift, the chapter's end), or a choice made before this update.",
+          "version": "0.48.0",
+          "date": "2026-11-27",
+          "notes": "- **Album → Hangouts** shows rounded cards, as **Album → Dates** does.\n- **Close** stops a hangout while it's being planned. A friend's invitation you were accepting stays open.\n- **Plan a hangout** has an optional **What do you want to talk about?** field, for up to 300 characters.\n- Before a main chapter's first scene, its planner may ask you up to two questions about your protagonist, in **Before this chapter**. Each answer shapes the scene it was asked for.\n- In their own **Messages** thread, a love interest can note down something you tell them. They keep three notes, a new one replacing the oldest, and remember them in Messages and in the story. You don't see the notes.\n- With an image connection, a love interest can send a selfie (1 image) in their own thread. A reply's selfie paints by itself unless **Ask before painting** or prompt review is on. One in a message they write first waits for **Paint the selfie**. Explicit Heat and the Explicit image rating allow an explicit one.",
           "highlight": true
         },
         {
-          "version": "0.37.0",
-          "date": "2026-11-19",
-          "notes": "- A scene's voice lines are now made as soon as the scene opens, one after another in order. Each line's voice starts as its text starts typing. Before, a line's voice was made only when the line appeared, so it started after its text. A scene's first line still starts typing at once, and its voice follows once it is made.\n- The lines after a choice are made ahead too, and the reply to your pick once you pick it. Leaving a scene stops making the rest of its voices.\n- Voices are made ahead only while **Voice the dialogue** is on, the **Voices** volume is up and nothing is muted. If one can't be made, the rest are voiced as they appear, as before, until you switch **Voice the dialogue**, **Voice everyone else** or muting off or on.\n- This needs a Marinara Engine update that can make a voice ahead without playing it. On an older Engine, voices play as before.",
+          "version": "0.47.2",
+          "date": "2026-11-26",
+          "notes": "- With a NovelAI connection, a picture of two or more people sends NovelAI a reference for each person who has a picture, as NovelAI's own app does, so each one's own picture guides how they look. Before, it sent only the main character's reference, which gave everyone that person's face and hair.\n- On NovelAI and other tag models, a key image of a scene that isn't explicit is much less likely to come out nude, even under Explicit Heat and the Explicit image rating. Its negative prompt now also names nudity in tags (`nude, topless, nipples, sex`), which those models read.",
+          "highlight": false
+        },
+        {
+          "version": "0.47.1",
+          "date": "2026-11-25",
+          "notes": "- **Close and remember** sends you back to **Messages** at once and writes the memory in the background. The row says **Remembering…**, then what it earned. A close that fails keeps the conversation open, with **Try again**.\n- **Repaint**, **Repaint expressions** and a reviewed **Paint the cast** paint in the background. You can leave **Your cast** while they paint, and the new picture appears once it's saved.",
+          "highlight": false
+        },
+        {
+          "version": "0.47.0",
+          "date": "2026-11-25",
+          "notes": "- Friends have stickers of their own, one for each friend level: five in all. With images on, they are painted as a love interest's are. **Album → Stickers** lists them after the love interests', with **Repaint**. A friend's Messages thread offers them, and the friend sends them too.\n- In **Everyone**, you can send every sticker you have: yours, and every painted one of your love interests and friends.\n- **Story → Friends** no longer shows a line about each friend under their stars.\n- In **Album → Hangouts**, **Plan a hangout** no longer touches the hangouts below it.",
           "highlight": true
         },
         {
-          "version": "0.36.9",
-          "date": "2026-11-19",
-          "notes": "- The story, messages and every other text Otome Hearth writes are now told not to fall into patterns. Lines of the same kind, such as narration, speech, thoughts and messages, should not keep opening or running the same way, and scenes and replies should not keep the same build. Some models, Gemini among them, kept starting every thought with \"My … feels\" and building scenes the same way.",
+          "version": "0.46.2",
+          "date": "2026-11-25",
+          "notes": "- **Add a friend** from someone you've met lets you choose one of your characters for them, or none. The one their name matches comes chosen, and their portrait is painted from that character's picture, as a love interest's is.\n- **Settings → Stories → Your cast** lists your friends under the love interests. Each has their appearance, their character card and their bible, behind **Show spoilers**, and you can edit it. Their faces can be repainted there too.\n- A friend's portrait, looks and faces are cut out of their background, as a love interest's are, so they no longer stand on pink. A portrait painted before this is cut out the next time the story opens.",
           "highlight": false
         },
         {
-          "version": "0.36.8",
-          "date": "2026-11-19",
-          "notes": "- In messages and the group chat, love interests now text the way people do in a chat, as far as it fits who they are: capitals when they scream, stretched words like \"nooo\", emoji, a one-word reply. A stiff or formal one still texts stiff and formal.\n- They send stickers the way people do too: to react, tease, sulk or answer without words, not only when a picture says it better than words. A reply still has at most one sticker, or one from each of them in the group chat.\n- A message that puts an emoticon after your name, such as \"ines :(\", is no longer mistaken for a line written as you, so the reply no longer fails. A conversation's remembered line keeps such a message whole too, instead of cutting it down to \"P\".",
+          "version": "0.46.1",
+          "date": "2026-11-25",
+          "notes": "- A tag image style profile (**Danbooru / Illustrious**, **Anime**) no longer writes its own description into image prompts; its tags still apply.\n- NovelAI backgrounds follow your **Image style**: they no longer switch to NovelAI's own scenery style.\n- Memory covers stay at most Suggestive, as banner art and looks do. Only story CGs of explicit scenes can be explicit.",
           "highlight": false
         },
         {
-          "version": "0.36.7",
-          "date": "2026-11-18",
-          "notes": "- Dates now lists Kitty Cards above the Claw Machine, so the Claw Machine is last.\n- The couple portrait and the Photo Shoot now send each look cut out, with no background, as scene pictures do. A look that isn't cut out yet is cut first, for free, and one that can't be cut is sent as painted. The Photo Shoot still sends the place's picture as the background.\n- Error messages now say \"story\" instead of \"run\", as in \"No such Otome Hearth story.\"",
-          "highlight": false
-        },
-        {
-          "version": "0.36.6",
-          "date": "2026-11-18",
-          "notes": "- Error messages now say Otome Hearth instead of the package's old name, Otome Forge. So do its log lines and browser console warnings.\n- When a love interest's linked character card can't be read, the server log now tags the warning as Otome Hearth's instead of Gacha Forge's.",
-          "highlight": false
-        },
-        {
-          "version": "0.36.5",
-          "date": "2026-11-18",
-          "notes": "- Pictures of people in a scene (story pictures, date keepsakes, Wish art, banners and tarot cards) now show everyone in the outfit they wear. Each person's picture is sent as the outfit they have on, or their painted base look, instead of their card's or persona's picture. Until an outfit has a picture, their avatar is sent and the outfit is described in words.\n- That outfit picture is sent cut out, with no background. One that isn't cut out yet is cut first, for free. If that fails, the avatar is sent instead.\n- Scene pictures no longer ask for \"two arms, two legs and five fingers\", which pulled legs into close-up shots. They now tell the image model to avoid bad anatomy, merged bodies, extra or missing limbs and malformed hands.",
-          "highlight": false
-        },
-        {
-          "version": "0.36.4",
-          "date": "2026-11-18",
-          "notes": "- Characters no longer talk in short, clipped one-liners that make little sense in the scene. Each line now says what that person would really say right then, in everyday words, and can run to a few sentences.",
-          "highlight": false
-        },
-        {
-          "version": "0.36.3",
-          "date": "2026-11-18",
-          "notes": "- Your thoughts in a scene no longer open with how your body feels every time, such as \"My stomach knots\" or \"My heart is pounding in my chest\". The story no longer asks for a bodily feeling each time something happens to you.",
-          "highlight": false
-        },
-        {
-          "version": "0.36.2",
-          "date": "2026-11-18",
-          "notes": "- Scrollbars in Otome Hearth, such as the one in a scene's narration and dialogue box, now use your Midnight or Pearl look's colours instead of Marinara Engine's accent.",
-          "highlight": false
-        },
-        {
-          "version": "0.36.1",
-          "date": "2026-11-18",
-          "notes": "- On **Between you**, the small hearts for ranks 11 to 20 now show the ranks you've reached in their colour, and the ones still to come empty. They were the other way round.",
-          "highlight": false
-        },
-        {
-          "version": "0.36.0",
-          "date": "2026-11-17",
-          "notes": "- **Kittens in the Album.** A **Kittens** tab keeps the kittens painted of you and your love interests, to see large, save, or **Repaint** (1 image). The old one stays until the new one is ready.\n- The Album's tabs now start with **Memories**, **Dates** and **CGs**, and it opens on **Memories**.\n- Kitty Cards: **How {name} plays** describes how they cheat at Kitty Cards, not the Claw Machine, and every painted kitten shows above the first move.\n- The Claw Machine no longer moves down when a love interest's line appears.\n- Starlight from dates is capped at 300 a day, was 400.\n- In **Lines & Veils**, your own limits can be **Allow** as well as **Veil** or **Line**, and their row fits a phone.",
+          "version": "0.46.0",
+          "date": "2026-11-24",
+          "notes": "- **Settings → Images** has **Backgrounds** and **Scene art**: another image connection for places, and for story CGs, date keepsakes, hangout mementos and photos. Both use your image connection until you choose.\n- With a NovelAI connection, pictures are written in NovelAI's style: tags with the people counts first, its quality tags and its negative preset. A scene sends NovelAI one character reference, and the prompt decides what everyone wears.\n- **Image style** now adds to your Engine image style instead of replacing it.\n- Explicit key images name what they show plainly and are drawn uncensored.",
           "highlight": true
         },
         {
-          "version": "0.35.0",
-          "date": "2026-11-17",
-          "notes": "- **Kitty Cards.** A new date in Dates, our version of Love and Deep Space's kitty card game. Take turns putting kittens into eight cups: a kitten in a cup of its own colour scores twice its number, and in a white cup its number. In some games your love interest cheats once, in their own way: they swap two cups, doze off, look away while you sneak a card, offer a trade face down, or let you take a card back. You can catch some of these. A game makes no model call and pays 20 Starlight and 30 affection, and a win 20 Starlight more, within the day's limits. Their lines are written ahead with their other lines, and a story from before this version gets them in the background.\n- **Your own kittens.** With an image connection, you and each love interest are painted once as a kitten, which shows on one of the value-5 cards. **Ask before painting** and prompt review hold them for **Paint our kittens**.",
+          "version": "0.45.0",
+          "date": "2026-11-24",
+          "notes": "- **Friends:** on **Story**, **Add a friend** takes someone you've met, one of your characters or someone new: platonic, five levels shown as stars, as many as your love interests, one each story arc. Each gets a bible, a painted portrait and faces, a voice and a **Messages** thread.\n- Chapters bring friends in, and they earn friendship there, in Messages and on hangouts, planned in **Album → Hangouts**, with a memento to paint. Each level from 2 to 5 opens a story with them; level 5's gives you a look and their card, and they can talk to a love interest for you.\n- Friends can be hurt, and a make-up story clears it. **Settings → Connections** sets how often they write or invite you each week.\n- **End the Story:** once every love interest reaches level 20, play a finale, then an epilogue. Afterwards every chapter can still be read.",
           "highlight": true
         },
         {
-          "version": "0.34.13",
-          "date": "2026-11-17",
-          "notes": "- **Ten hearts on one line.** On the Story screen's **Between you**, a love interest's ten hearts could wrap the last one onto a line of its own on a phone, with a larger text size or a long level and counter. They now always stay on one line. Where there is no room for them at full size, they get a little smaller.",
+          "version": "0.44.1",
+          "date": "2026-11-24",
+          "notes": "- Stories have more friction. People in the world want their own things, so they clash with you and with each other, and the love interests clash among themselves too. Most story arcs now have an antagonist; breathing-room arcs still don't.\n- With **Emotion cues** on, a line that starts with \"…\" keeps it in the dialogue box. \"…and something\" no longer shows as \"and something\".",
           "highlight": false
         },
         {
-          "version": "0.34.12",
-          "date": "2026-11-17",
-          "notes": "- **Pickers show a card's title.** When two characters or two personas share a name, the setup's character and persona pickers, the newcomer picker on the Story screen and the card link in a love interest's bible now show each one's title / comment from Marinara Engine (such as \"Modern AU version\") under its name, so you can tell them apart. Searching the pickers finds a title too.",
+          "version": "0.44.0",
+          "date": "2026-11-24",
+          "notes": "- You can choose Home's music. In **Album → Soundtrack**, press the house beside a track to play it on Home and the other story screens instead of Home's own music. A mood or a chapter's theme can be chosen. Press the house again to go back.",
+          "highlight": true
+        },
+        {
+          "version": "0.43.1",
+          "date": "2026-11-24",
+          "notes": "- A side character's sprite can be painted again. While they speak, **Repaint** with their name sits beside the place's own **Repaint**, for 1 image. Their sprite stays on screen while the new one paints, and stays if that paint fails.",
           "highlight": false
         },
         {
-          "version": "0.34.11",
-          "date": "2026-11-17",
-          "notes": "- **Open named sits under the hearts.** On the Story screen's **Between you**, a love interest with a bond story waiting showed its **Open** button beside his picture, which pushed his name to the middle and wrapped his hearts into three short rows. His row now lines up with the others: his name where theirs is, his ten hearts on one line, and the button on a row of its own under them.",
-          "highlight": false
+          "version": "0.43.0",
+          "date": "2026-11-24",
+          "notes": "- Setup's **Connections** step now asks for **Voices** and **Music**, as in **Settings → Audio**: **Voice the dialogue**, **Voice everyone else**, **Emotion cues** and music generation. The prologue is written and played with what you choose there.\n- A new story paints each love interest's expressions right after their portrait, before the prologue's places and key moments.\n- Changing the **Story** connection no longer turns **Planning**, **Messages** or **Memory** into **Same as Story** when they used the same connection. Each keeps the connection you picked for it.\n- With **Emotion cues** on, voiced lines no longer repeat words. Scenes no longer ask for stammering, stuttering or hesitation cues, which ElevenLabs performs by saying words twice, and such cues in older scenes are left out when their lines are voiced.",
+          "highlight": true
+        },
+        {
+          "version": "0.42.0",
+          "date": "2026-11-23",
+          "notes": "- Once in every arc, the middle chapter's last scene ends on a riddle, a small mystery or a suspect to name. Tap **Answer…** and type one word. Capitals, accents and punctuation don't matter, so \"nozka\" counts for \"nóżka\". The next chapter plays out what follows from a right or a wrong answer.",
+          "highlight": true
+        },
+        {
+          "version": "0.41.0",
+          "date": "2026-11-23",
+          "notes": "- An arc can take you far from where the story began, to another city or land of its world. Its goal is an event, an adventure, a problem or a mystery of its own, solved in its last chapter, and love interests still reveal the central mystery arc by arc.\n- At any Heat, a love interest's affection brings scenes of tension at first and, past level 10, smaller intimate scenes too, such as a massage or a bath together.\n- Memories, Moments, first-wear and figurine scenes are side stories set between main chapters. The next main chapter carries on from the previous one, not from them; only a bond story is picked up from.\n- Dialogue and narration read more naturally: conversations run like real ones, and your protagonist may be silly or wrong. Sentence patterns such as \"not X, but Y\" are banned in narration only.",
+          "highlight": true
+        },
+        {
+          "version": "0.40.0",
+          "date": "2026-11-23",
+          "notes": "- Love interests can bring back older moments you shared with them outside the story. Conversations you closed in Messages (the group chat's too), Snapshots, Tarot night readings and your Read Them, Claw Machine and Kitty Cards games are now indexed by meaning, as chapter summaries are, with the story's **Memory recall embeddings** (Built-in by default, with no model calls). Before, a prompt carried only the newest of them. When a story has more than fit, the few older ones closest to the scene or message now go in first. In Messages they go in beside the newest, after the part of the prompt that is cached, so a conversation's replies still read it from the cache.\n- They reach only the prompts they reached before: a love interest's own only theirs and scenes they're in, the group chat's only those of who was in it.\n- With a connection chosen for **Memory recall embeddings**, those memories are sent to it too, and so is what a prompt is about when it looks for them.",
+          "highlight": true
         }
       ]
     },
@@ -1110,6 +1110,18 @@
     "slurp2": {
       "versions": [
         {
+          "version": "0.4.30",
+          "date": "2026-11-28",
+          "notes": "- With **Lorebook context** on, Slurp sends images from matching lorebook entries to compatible image connections.",
+          "highlight": false
+        },
+        {
+          "version": "0.4.29",
+          "date": "2026-11-23",
+          "notes": "- Changed: when a Marinara chat with a Creator carries Slurp activity, that Creator stops writing to you first on Slurp while you roleplay. The quiet ends 20 minutes after the last reply in that chat.\n- Fixed: the Slurp activity carried into a Marinara chat no longer lists texts a Creator sent first that you have not answered yet, so the Creator no longer remarks that you ignore their DMs.\n- Added: Backstage > Messaging > \"Pause Creator DMs\". While it is on, no Creator writes to you first.\n- During both pauses, openers, check-ins, recurring updates, partner texts and drama questions are dropped, not saved for later, so nothing arrives in a burst afterwards. Promises, reminders and task updates a Creator owes you wait and arrive after the pause. Replies to your own messages and finished commissions still arrive.",
+          "highlight": false
+        },
+        {
           "version": "0.4.28",
           "date": "2026-11-19",
           "notes": "- Changed: the search fields on the Backstage Creators, Prompts and Continuity pages are now Marinara's own search field. Escape clears the text first, and a button clears it.\n- Needs a Marinara Engine with capability API 1.832 or newer; an older Engine does not load this version.",
@@ -1216,23 +1228,29 @@
           "date": "2026-10-29",
           "notes": "- Backstage (Engine link) no longer says Long-Term Memory isn't sharing after its \"Other Agents can read memories\" switch is turned on. The line clears at once after Slurp's offer, and the next time the panel loads after Long-Term Memory's offer or Memory Settings.",
           "highlight": false
-        },
-        {
-          "version": "0.4.10",
-          "date": "2026-10-29",
-          "notes": "- Turning on \"What your other Agents know\" now asks whether to turn on Long-Term Memory's \"Other Agents can read memories\" when that switch is off. \"Turn it on\" changes only that switch; \"Not now\" leaves it alone.",
-          "highlight": false
-        },
-        {
-          "version": "0.4.9",
-          "date": "2026-10-29",
-          "notes": "- Creators' posts and DM replies now use what Long-Term Memory remembers about them, through its recall service. A new \"Long-term memory\" choice in Backstage (Engine link) sets whether they get whole memories (the default) or only the parts that fit the post or message. It shows while \"What your other Agents know\" is on.\n- Backstage says when Long-Term Memory is missing, or is not sharing (\"Other Agents can read memories\" is off in its Memory Settings).\n- A DM brings in the persona's memories only when that persona's Slurp page uses Linked identity. A hinted or concealed page never does.\n- The Creator brief no longer reads Long-Term Memory's storage; the Character Tracker, World State and Persona Stats lines are unchanged.",
-          "highlight": false
         }
       ]
     },
     "story-writer": {
       "versions": [
+        {
+          "version": "0.7.0",
+          "date": "2026-11-26",
+          "notes": "- Illustrate can use your own image tags and your characters' pictures. Once you pick an image connection, Writing has a Picture prompt prefix that goes at the start of every picture prompt (your artist or quality tags, say), shown in the prompt review, and a Negative prompt prefix that goes before the negative prompt. With Use character pictures as references on, as it is by default, each picture goes with the avatars of the story's characters and personas that its prompt names, up to four, so a connection that takes reference pictures, such as NovelAI with Precise Reference, keeps their looks. A picture that names nobody sends none. Stories you already have start with empty prefixes and references on.",
+          "highlight": true
+        },
+        {
+          "version": "0.6.0",
+          "date": "2026-11-25",
+          "notes": "- **Illustrate** paints a picture of a passage. Click in a paragraph or select some text and press the picture button: the story's model writes a prompt from the passage and your cast's looks, and the image connection you pick under **Writing → Image connection** paints it. Until you pick one, Illustrate sends nothing. If the Engine shows you media prompts before sending, you can change the prompt first. The picture sits beside its paragraph with the text wrapping around it, full width on a phone, and beside the column in Document. Writing, Continue and Rewrite keep it. **Illustrate again** paints a new one in its place and keeps the old one in the Global Gallery; **Remove** also deletes it from the gallery unless something else uses it. On a phone, the picture button waits for an image connection. Markdown downloads include the pictures.",
+          "highlight": true
+        },
+        {
+          "version": "0.5.0",
+          "date": "2026-11-25",
+          "notes": "- **Chapter length** has a new choice, **Off (I decide)**, for steering the story a passage at a time. One **Generate** button replaces **Write next chapter** and **Continue**: it continues the chapter you are on, from where its text ends, and quick replies write into that chapter too. The model gets no chapter length, never starts a chapter, and ends one only when you ask it to. You start the next chapter yourself on the blank page after the last one. Your author's note decides how much each Generate writes. Every other chapter length works as before.",
+          "highlight": true
+        },
         {
           "version": "0.4.0",
           "date": "2026-11-17",

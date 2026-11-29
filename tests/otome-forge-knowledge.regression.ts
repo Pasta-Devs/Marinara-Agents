@@ -303,7 +303,7 @@ test("a slow burn through stage 4, a confession when earned in stage 5, and in s
   assert.match(text(chapterPlanMessages({ ...input, number: 2, lead: KAI, memory: "" })), SLOW);
 });
 
-test("the story describes a love interest from their current Image appearance and worn look (#1965)", () => {
+test("the story describes a love interest from their current Image appearance and the look the scene dresses them in (#1965, #2509)", () => {
   const input = inputs();
   const kai = input.units.find((unit) => unit.id === KAI)!;
   // The bible's look says one mask; the player fixed it in Image appearance. A Wardrobe look is worn.
@@ -315,6 +315,7 @@ test("the story describes a love interest from their current Image appearance an
   kai.wornOutfit = "his-wardrobe-0-a1";
   const node = { i: 0, kind: "beat" as const, guide: "Kai turns to face you.", cast: [KAI] };
   const chapter = { kind: "main" as const, number: 2, title: "Rain", lead: KAI, foil: MIR, nodes: [node] };
+  // The scene writer is handed him dressed in the scene's look (S/story/scene-looks.ts dressed), here the worn one.
   const scene = text(beatMessages({ ...input, chapter, node, storySoFar: [], memory: "" }));
   const plan = text(chapterPlanMessages({ ...input, number: 2, lead: KAI, memory: "" }));
   for (const [kind, prompt] of Object.entries({ scene, plan })) {
@@ -323,8 +324,15 @@ test("the story describes a love interest from their current Image appearance an
       /How Kai looks now \(English image tags; describe them from this[^)]*\): NEW-MASK: a crow-beaked/,
       kind,
     );
-    assert.match(prompt, /NEW-MASK[^\n]*; wearing WORN: navy greatcoat\./, kind);
     assert.doesNotMatch(prompt, /OLD-MASK/, `${kind}: the bible's old look never reaches the story`);
+  }
+  assert.match(scene, /NEW-MASK[^\n]*; wearing WORN: navy greatcoat\./);
+  // #2509: the planners see his everyday look, his own route's (bibleBlock) and another's (othersBlock) alike; what he
+  // wears at home never reaches them.
+  const others = text(routePlanMessages({ ...input, li: MIR, memory: "", stage: 2 }));
+  for (const [kind, prompt] of Object.entries({ plan, others })) {
+    assert.match(prompt, new RegExp(`NEW-MASK[^\\n]*; wearing ${kai.bible!.look.outfitLine}\\.`), kind);
+    assert.doesNotMatch(prompt, /WORN/, kind);
   }
   // With no edit, the bible's look is used, in their everyday clothes.
   const plain = { ...kai, identityLine: "", outfitLine: "", wornOutfit: undefined };
@@ -334,7 +342,7 @@ test("the story describes a love interest from their current Image appearance an
   );
 });
 
-test("the story knows what the protagonist wears now, as it does a love interest, without their appearance twice", () => {
+test("a scene knows what the protagonist wears in it, as it does a love interest, without their appearance twice (#2509)", () => {
   const input = inputs();
   // The persona's Appearance rides in its story fields; the image identity line is that same text.
   const appearance = "PERSONA-LOOK: short black hair, freckles";
@@ -352,21 +360,38 @@ test("the story knows what the protagonist wears now, as it does a love interest
     plan: text(chapterPlanMessages({ ...input, number: 2, lead: KAI, memory: "" })),
   });
   const count = (prompt: string, part: string) => prompt.split(part).length - 1;
-  for (const [kind, prompt] of Object.entries(prompts())) {
-    assert.match(
-      prompt,
-      /\nHow Ines looks now \(English image tags; describe them from this[^)]*\): wearing WORN: red qipao\.\n/,
-      kind,
-    );
-    assert.doesNotMatch(prompt, /EVERYDAY/, `${kind}: the worn look replaces the everyday outfit`);
+  // The scene writer is handed her dressed in the scene's look; it goes after the cached story context, which a scene
+  // that changes her look must not change, so the plan (sharing that context) has none.
+  let { scene, plan } = prompts();
+  assert.match(
+    scene,
+    /\nWHAT THEY WEAR\nHow Ines looks now \(English image tags; describe them from this[^)]*\): wearing WORN: red qipao\.\n/,
+  );
+  assert.doesNotMatch(scene, /EVERYDAY/, "the look she wears replaces the everyday outfit");
+  assert.doesNotMatch(plan, /How Ines looks now|WORN|EVERYDAY/, "the plan never gets her look");
+  for (const [kind, prompt] of Object.entries({ scene, plan })) {
     assert.equal(count(prompt, appearance), 1, `${kind}: the persona's appearance is sent once`);
   }
+  const cached = (prompt: ReturnType<typeof beatMessages>) => prompt[0]!.content;
+  assert.equal(
+    cached(beatMessages({ ...input, chapter, node, storySoFar: [], memory: "" })),
+    cached(
+      beatMessages({
+        ...input,
+        player: { ...input.player, wornOutfit: undefined },
+        chapter,
+        node,
+        storySoFar: [],
+        memory: "",
+      }),
+    ),
+    "her look never changes the cached story context",
+  );
   // In their base look, the everyday outfit.
   input.player = { ...input.player, wornOutfit: undefined };
-  for (const [kind, prompt] of Object.entries(prompts())) {
-    assert.match(prompt, /\nHow Ines looks now \([^)]*\): wearing EVERYDAY: grey apprentice smock\.\n/, kind);
-    assert.equal(count(prompt, appearance), 1, `${kind}: the persona's appearance is sent once`);
-  }
+  ({ scene, plan } = prompts());
+  assert.match(scene, /\nHow Ines looks now \([^)]*\): wearing EVERYDAY: grey apprentice smock\.\n/);
+  assert.equal(count(scene, appearance), 1, "the persona's appearance is sent once");
   // P19 is about the look itself: it is named once, as THE LOOK.
   input.player = { ...input.player, wornOutfit: "my-wardrobe-0-a1" };
   const kai = input.units.find((unit) => unit.id === KAI)!;
@@ -395,24 +420,38 @@ test("the story knows what the protagonist wears now, as it does a love interest
 // 0.38.2: the writing rules, the spoken-line rule and the pacing line are reworded for plainer speech, narration and
 // plot, so every prompt that carries them moved.
 // 0.38.3 (#2425): P12's composure line gives each stance its situation, and its disclosure field loses its example.
+// 2026-11-23: the story context names the central mystery, and the affection line asks for tension, then smaller
+// intimate scenes past level 10, so every prompt with a love interest's card moved (the bible, which has none, did not).
+// 2026-11-23 (dialogue): spoken lines run like real conversation, narration goes in whole sentences in order, the
+// protagonist may be silly or wrong, faces contradict words only now and then, and the built-in sentence patterns are
+// banned in narration only, so every prompt with them moved.
+// 2026-11-27 (#2513): whole sentences are narration's alone, speech is said on the spot, two stiff patterns are banned
+// everywhere and flourishes of speech join the tells, so every prompt with the writing rules or the spoken-line rule moved.
+// 2026-11-28 (#2521): the writing rules' voice line is the maintainer's paragraph on distinct, natural voices, and the
+// spoken-line rule loses the clause it covers, so every prompt with the writing rules or the spoken-line rule moved. The bible's voice
+// field also asks for small tics and samples said on the spot.
+// 2026-11-29 (0.49.4): the voice line is back to how people's lives make them speak, with a sentence on clever people,
+// and the spoken-line rule gets its clause back, so the same prompts moved again.
 const STAGING_OTHERS: Record<string, string> = {
-  scene: "20243d11f7629c2f",
-  callScene: "0629ea8913bfaf1a",
-  confrontation: "54b9a5747e3a476f",
-  closer: "c80272bd02b5979b",
-  bible: "033410c8c8bd0655",
+  scene: "41fd4ce816aedfd6",
+  callScene: "214256eec55201f7",
+  confrontation: "adc328142da72f8f",
+  closer: "ae09d0553a64c942",
+  bible: "ac05a72816d2a59f",
   // #2156: P17's one exception to "no meeting the story must keep", his invitation to clear the air.
   // 0.20.2: P17 is cached: the same words, its user part split before the thread now, so both digests moved.
   // 2026-11-14 (0.29.0): P17's HARD RULES gained the no-echo line and the plain-texting line, so both moved again.
   // 0.36.8 (#2394): P17's HARD RULES gained the chat-habits line (capitals, emoji and so on), so both moved again.
   // 0.39.0 (#2424): P17 gained the hurt field (beside "messages"), its no-story-effect line names the hurt, and its one
   // exception names his date invitations too, so both moved again.
-  chat: "f4266a7a1fb1484d",
-  daily: "e69714087ccb9889",
-  note: "0ac1c06bf21e99b0",
+  // 2026-11-27 (#2504): P17 in his own thread gained the [note: …] line (and [selfie: …] with scene art), so both moved
+  // again.
+  chat: "099882f763ce8174",
+  daily: "649bba399878ae89",
+  note: "d89a6552a2f19ee8",
   // Retaken 2026-11-05 when the outfit and world fixes shipped together in 0.8.7: the date plan lost its WHAT THEY
   // WEAR block (now in protagonistBlock), its only change from staging; it still never reads the premise (above).
-  datePlan: "84fc84fc8856a4cd",
+  datePlan: "153575579791ea55",
 };
 
 test("only the arc and chapter planners read the premise, for its world alone; the world plan keeps it (0.8.7)", () => {
@@ -553,7 +592,7 @@ test("only the arc and chapter planners read the premise, for its world alone; t
   const plan = text(withPremise.worldPlan);
   assert.ok(
     plan.includes(
-      "- setting: 2 to 4 sentences: the place, its era and technology level as the premise sets them, its order, and what makes it strange or dangerous.",
+      "- setting: 2 to 4 sentences: the world and where in it the story starts, its era and technology level as the premise sets them, its order, and what makes it strange or dangerous.",
     ),
   );
   assert.ok(

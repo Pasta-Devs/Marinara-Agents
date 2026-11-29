@@ -270,7 +270,10 @@ test("#2279: an SFW round trip of the Heat control brings an Allow consent limit
 
 test("under NSFW: Explicit, sex is never rushed: room to unfold, dialogue throughout, a longer node", () => {
   const explicit = beatPrompt(stored("explicit", "angst"), "sfw");
-  assert.match(explicit, /never summarized, sanitized or rushed\. Give it room, from the build-up through the act/);
+  assert.match(
+    explicit,
+    /never summarized, sanitized or rushed\. Give it room, from the build-up and foreplay through the act/,
+  );
   assert.match(explicit, /may talk throughout, ask for a change of position, say what they feel, or simply give in/);
   // The maintainer's, 2026-11-13: the act itself is written out like explicit erotic fanfiction, never a few lines.
   assert.match(explicit, /Write the act itself as explicit erotic fanfiction would: linger on it moment by moment/);
@@ -456,7 +459,11 @@ test("the cg brief learns what the rating lets it show; only Explicit Heat with 
   for (const kind of ["beat", "confrontation"] as const) {
     const both = beatPrompt(stored("explicit", "dark"), "explicit", kind);
     assert.match(both, /"cg": \{"at": 0, "brief": "\.\.\.", "cast": \["\.\.\."\], "explicit": false\}/, kind);
-    assert.match(both, /say plainly who is undressed[^\n]*set "explicit": true\./, kind);
+    assert.match(
+      both,
+      /in plain explicit words: who is naked, their breasts and genitals[^\n]*set "explicit": true\./,
+      kind,
+    );
     assert.match(both, /Never draw a Line; a Veil only as its before or after\. Everyone in the frame is an adult\./);
     // Fade Heat keeps the sex off the page, so its key image stays suggestive even at the Explicit rating.
     const fade = beatPrompt(stored("fade", "dark"), "explicit", kind);
@@ -482,31 +489,17 @@ test("the cg brief learns what the rating lets it show; only Explicit Heat with 
   assert.doesNotMatch(plan(stored("sfw", "dark")), /first night/);
 });
 
-test("P20: premises span the Heat; Memory art may be explicit only under Explicit Heat and rating; looks stay clothed", () => {
+test("P20: premises span the Heat; a Memory's cover stays at most Suggestive (#2467); looks stay clothed", () => {
   const banner = (heat: Heat, rating: ImageRating, kind: "memories" | "his-wardrobe" = "memories") => {
     const input = storyInputs(stored(heat, heat === "sfw" ? "angst" : "dark"), rating);
     return systemOf(bannerPlanMessages({ kind, ...input, featured: input.units[0]!, earlierTitles: [], memory: "" }));
   };
-  // #1951: Explicit Heat and the Explicit rating: explicit premises, and a key image the brief may mark explicit.
+  // Explicit Heat and the Explicit rating: explicit premises, but the cover is never explicit (#2467, was #1951).
   const explicit = banner("explicit", "explicit");
   assert.match(explicit, /SFW ones, suggestive ones \(desire, tension, a near miss\) and explicit ones \(sex between/);
-  assert.match(
-    explicit,
-    /The key image at this rating: when the moment shown is sex or nudity[^\n]*set "explicit": true/,
-  );
-  assert.match(
-    explicit,
-    /"cgCast": \[[^\]]*\], "explicit": false, "clothedBrief": "<English, 1–4 sentences, only when explicit is true>"\}, "four"/,
-    "the shape carries the mark and its clothed twin",
-  );
-  assert.match(
-    explicit,
-    /When "explicit" is true, also write clothedBrief: the same moment just before or after it, everyone clothed/,
-  );
-  assert.match(
-    explicit,
-    /IMAGE TAGS every outfit line and 4★ brief must fit: [^\n]*\. The featured key image brief follows its rule above\./,
-  );
+  assert.match(explicit, /The key image at this rating: follow the actual scene; neutral moments stay neutral/);
+  assert.doesNotMatch(explicit, /set "explicit"|"explicit": false|clothedBrief/, "no explicit cover, no clothed twin");
+  assert.match(explicit, /IMAGE TAGS every outfit line, key image brief and 4★ brief must fit: [^\n]*\.$/m);
   // Each 4★ Moment gets its own brief, held to clothed art whatever its premise holds.
   assert.match(explicit, /"premise": "<1–2 sentences>", "cgBrief": "<English, 1–4 sentences>", "cgCast"/);
   assert.match(
@@ -606,7 +599,7 @@ const FACE_UNIT = {
   bible: bible({ look: { identityLine: "tall man", outfitLine: "keeper's coat", presentation: "man" } }),
 };
 
-test("non-explicit assets retain adult romance and lingerie without graphic policy enumeration", () => {
+test("non-explicit assets retain adult romance and lingerie, with no graphic words in sentence prompts", () => {
   const world = worldOf(stored("sfw", "gentle"), "suggestive");
   for (const style of [PLAIN, TAGGED]) {
     const look = lookPrompt({ ...KAI_LOOK, outfitLine: "silk lingerie, sheer robe", world, style });
@@ -626,7 +619,15 @@ test("non-explicit assets retain adult romance and lingerie without graphic poli
     for (const image of images) {
       assert.match(image.negativePrompt, /child, childlike, minor, underage, school uniform/);
       assert.match(image.negativePrompt, /nudity, explicit sexual activity/);
-      assert.doesNotMatch(image.negativePrompt, /loli|shota|nipples|genitals|\bsex\b|lingerie|sexual content/);
+      // 0.47.2: a tag model also gets them as tags, which it reads where it skips the words; lingerie stays allowed.
+      if (style.tagged)
+        assert.match(image.negativePrompt, /nudity, explicit sexual activity, nude, topless, nipples, sex/);
+      assert.doesNotMatch(
+        image.negativePrompt,
+        style.tagged
+          ? /loli|shota|genitals|lingerie|sexual content/
+          : /loli|shota|nipples|genitals|\bsex\b|lingerie|sexual content/,
+      );
       assert.doesNotMatch(image.prompt, /safe for work|adult face and body|over 18/);
     }
     assert.match(look.prompt, /silk lingerie, sheer robe/);

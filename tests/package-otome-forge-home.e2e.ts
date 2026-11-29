@@ -18,6 +18,9 @@
 // #2152: touch on Home at 1280x800 and 390x844: head, cheek, chest and hand, Cheek bringing its own face, voiced; under
 // NSFW Heat a Crotch zone by Tab and Enter and by pointer over the middle of the hand band, with Hand on its side, gone
 // during a rupture and for a cached pack once Heat is SFW; four or five zones or pills at every phone size.
+// #2504: his selfie in his message shows as a picture once painted, or Paint until then, never his bracketed command;
+// painted, it keeps the thread at its newest line, and one on an earlier page shows painted, on a tap or painted
+// elsewhere.
 // Run: node scripts/run-package-browser-tests.mjs otome-forge tests/package-otome-forge-home.e2e.ts
 import { expect, test, type Locator, type Page } from "./fixtures/package-browser.ts";
 import { readFileSync } from "node:fs";
@@ -162,6 +165,13 @@ function createHomeStub({
     replying: false,
     sendFailures: 0,
     closeFailures: 0,
+    // 0.47.1: a close accepted and remembered in the background (its session's start), held until `closeHold` resolves.
+    remembering: null as number | null,
+    closeHold: null as Promise<void> | null,
+    // How many of those fail as they land (the mark keeps "declined", Try again closes again), and Ilvar's level once
+    // one lands (the run view's affection).
+    backgroundFailures: 0,
+    landedLevel: null as number | null,
     // #2127: Your thoughts… waiting for the next chapter, and how many sends fail first.
     thoughts: null as Json | null,
     thoughtsFailures: 0,
@@ -287,7 +297,38 @@ function createHomeStub({
   let replies = 0;
   const archived = () => sessions.reduce((sum, session) => sum + session.count, 0);
   const unread = () => messages.filter((m) => m.who === "li" && (!seenAt || m.at > seenAt)).length;
+  let held = false;
+  let closeError: string | null = null;
+  /**
+   * 0.47.1: what the list and the page say of a close: remembering while held, then landed with its affection, or
+   * failed (`backgroundFailures`).
+   */
+  const closeView = () => {
+    if (state.remembering !== null && !held && state.backgroundFailures > 0) {
+      state.backgroundFailures -= 1;
+      state.remembering = null;
+      closeError = "declined";
+    } else if (state.remembering !== null && !held) {
+      if (state.landedLevel !== null) view.lis[0].level = state.landedLevel;
+      sessions.push({
+        start: state.remembering,
+        count: messages.length - state.remembering,
+        memory: { text: "She wrote late; he admitted he had not slept.", quote: "Barely." },
+        closedAt: now(),
+        affection: 5,
+      });
+      state.remembering = null;
+    }
+    const newest = sessions.at(-1);
+    return {
+      ...(state.remembering !== null ? { closing: {} } : closeError ? { closing: { error: closeError } } : {}),
+      ...(newest
+        ? { remembered: { start: newest.start, ...(newest.affection ? { affection: newest.affection } : {}) } }
+        : {}),
+    };
+  };
   const historyPage = () => ({
+    ...closeView(),
     messages: messages.map((m, i) => ({ ...m, archived: i < archived() })),
     page: 1,
     pages: 1,
@@ -456,7 +497,7 @@ function createHomeStub({
         status: 200,
         json: {
           threads: [
-            { li: ILVAR, last: messages.at(-1), unread: unread(), busy: state.replying },
+            { li: ILVAR, last: messages.at(-1), unread: unread(), busy: state.replying, ...closeView() },
             { li: CASSIAN, last: null, unread: 0, busy: false },
           ],
         },
@@ -513,20 +554,12 @@ function createHomeStub({
         state.closeFailures -= 1;
         return { status: 409, json: { error: "Ilvar Thorne is still writing.", code: "busy" } };
       }
-      const count = messages.length - archived();
-      sessions.push({
-        start: archived(),
-        count,
-        memory: { text: "She wrote late; he admitted he had not slept.", quote: "Barely." },
-        closedAt: now(),
-      });
-      return {
-        status: 200,
-        json: {
-          memory: sessions.at(-1)!.memory,
-          grants: [{ source: "close-and-remember", li: ILVAR, affection: 5 }],
-        },
-      };
+      // Accepted at once; the memory lands once `closeHold` resolves (the next read after it).
+      closeError = null;
+      state.remembering = archived();
+      held = !!state.closeHold;
+      void state.closeHold?.then(() => (held = false));
+      return { status: 200, json: { remembering: true, start: state.remembering } };
     }
     return { status: 404, json: { error: `No stub for ${call.method} ${call.path}`, code: "not-found" } };
   };
@@ -1155,8 +1188,8 @@ test("Otome Forge phone: a thread with typing, his sticker, her sticker and Clos
   await expect(box).toHaveValue("Half a thought");
   expect(posts(stub, "/send")).toHaveLength(4);
 
-  // Close and remember: the conversation becomes his memory, and affection is earned once. A close that failed says
-  // so, and the dialog opened again starts clean.
+  // Close and remember: the conversation becomes his memory, and affection is earned once. A close refused before it
+  // starts says so, and the dialog opened again starts clean.
   await expect(root.locator(".of-typing")).toHaveCount(0);
   stub.state.closeFailures = 1;
   await root.getByRole("button", { name: "Close and remember" }).click();
@@ -1169,16 +1202,40 @@ test("Otome Forge phone: a thread with typing, his sticker, her sticker and Clos
   await root.getByRole("button", { name: "Close and remember" }).click();
   await expect(dialog).toContainText("Ilvar Thorne");
   await expect(dialog.getByRole("alert")).toHaveCount(0);
+  // 0.47.1: accepted, the player is back in Messages at once while the memory is written in the background.
+  let remember = () => {};
+  stub.state.closeHold = new Promise<void>((done) => (remember = done));
   await dialog.getByRole("button", { name: "Close and remember" }).click();
+  await expect(dialog).toHaveCount(0);
+  const ilvarRow = root.locator(".of-threads").getByRole("button", { name: /Ilvar Thorne/ });
+  await expect(ilvarRow).toContainText(catalog["ui.otomeForge.phone.closing"]!);
+  await expect(ilvarRow).toBeFocused();
+  // Opened meanwhile, his thread says so, and sending waits until it lands; Close does nothing.
+  await ilvarRow.click();
+  await expect(
+    root.getByRole("status").filter({ hasText: "Ilvar Thorne is remembering this conversation." }),
+  ).toBeVisible();
+  await expect(root.getByRole("button", { name: "Send", exact: true })).toHaveAttribute("aria-disabled", "true");
+  await expect(root.getByRole("button", { name: "Close and remember" })).toHaveAttribute(
+    "title",
+    "Wait until this conversation is remembered.",
+  );
+  await root.getByRole("button", { name: "All messages" }).click();
+  await expect(ilvarRow).toContainText(catalog["ui.otomeForge.phone.closing"]!);
+  remember();
+  // The list reads itself again until it lands, then says once what it earned.
+  await expect(ilvarRow).toContainText("+5 affection");
+  await expect(ilvarRow).not.toContainText(catalog["ui.otomeForge.phone.closing"]!);
+  expect(posts(stub, "/close")).toHaveLength(2); // The one refused, then the one that landed.
+  await page.screenshot({ path: testInfo.outputPath("05-remembered.png") });
+  await ilvarRow.click();
   await expect(log).toContainText("Barely.");
   await expect(log).not.toContainText("She wrote late; he admitted he had not slept.");
-  await expect(log).toContainText("+5 affection");
-  expect(posts(stub, "/close")).toHaveLength(2); // The one that failed, then the one that landed.
-  await page.screenshot({ path: testInfo.outputPath("05-remembered.png") });
 
-  // Back to the threads, focus on his row.
+  // Back to the threads, focus on his row; the affection was said once.
   await root.getByRole("button", { name: "All messages" }).click();
-  await expect(root.locator(".of-threads").getByRole("button", { name: /Ilvar Thorne/ })).toBeFocused();
+  await expect(ilvarRow).toBeFocused();
+  await expect(ilvarRow).not.toContainText("+5 affection");
 
   // A thread opened from the list is still open after Settings and back, and its Back still leads to his row.
   await root
@@ -1245,6 +1302,214 @@ test("Otome Forge phone: a reply that lands after the player left his thread is 
   await expect(close).toHaveAttribute("aria-disabled", "true");
   await expect(close).toHaveAttribute("title", "There is nothing new to remember yet.");
   await expect(close).toHaveAccessibleDescription("There is nothing new to remember yet.");
+});
+
+test("Otome Forge phone: a close that fails in the background says why with Try again, focus stays on his row, and Home's affection follows the landing", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const stub = createHomeStub();
+  stub.state.backgroundFailures = 2;
+  await stubRoutes(page, stub, []);
+  const root = await openHome(page);
+  await engineStaleTime(page);
+  await root.getByRole("button", { name: /Messages/ }).click();
+  const row = root.locator(".of-threads").getByRole("button", { name: /Ilvar Thorne/ });
+  await row.click();
+  await root.getByRole("button", { name: "Close and remember" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Close and remember" }).click();
+  // Back in Messages; the summary failed, so the conversation is still open, with why and Try again under his row.
+  await expect(row).toBeFocused();
+  const failed = "This conversation wasn’t remembered, so it’s still open.";
+  const reason = root.locator(".of-threads").getByRole("alert").filter({ hasText: failed });
+  await expect(reason).toContainText(catalog["ui.otomeForge.errors.declined"]!);
+  // His thread says so too; its Try again goes back to Messages, as Close does, and focus to his row.
+  await row.click();
+  await expect(root.getByRole("alert").filter({ hasText: failed })).toBeVisible();
+  await root.getByRole("button", { name: "Try again", exact: true }).click();
+  await expect(row).toBeFocused();
+  expect(posts(stub, "/close")).toHaveLength(2);
+  // It failed again: Try again in the list, and focus stays on his row while it is remembered.
+  await expect(reason).toBeVisible();
+  let remember = () => {};
+  stub.state.closeHold = new Promise<void>((done) => (remember = done));
+  stub.state.landedLevel = 3;
+  await reason.getByRole("button", { name: "Try again", exact: true }).click();
+  await expect(row).toContainText(catalog["ui.otomeForge.phone.closing"]!);
+  await expect(reason).toHaveCount(0);
+  await expect(row).toBeFocused();
+  // Home before it lands: the affection it earned shows there once it does, with no visit to Messages.
+  await root.getByRole("button", { name: "Home with Ilvar Thorne" }).click();
+  remember();
+  await root.getByRole("button", { name: "Who’s home" }).click();
+  const picker = page.getByRole("dialog", { name: "Who’s home" });
+  await expect(picker.getByRole("button", { name: /Ilvar Thorne/ })).toContainText("Affection 3");
+  await page.keyboard.press("Escape");
+  // Messages still says once what it earned.
+  await root.getByRole("button", { name: /Messages/ }).click();
+  await expect(row).toContainText("+5 affection");
+  expect(posts(stub, "/close")).toHaveLength(3);
+});
+
+test("Otome Forge phone: Home's affection follows each close that lands, while another is still remembered", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const stub = createHomeStub();
+  // Cassian's thread holds an open conversation, and his close is remembered for the whole test.
+  const base = `/api/otome-forge/runs/${RUN}/phone`;
+  let cassianClosing = false;
+  const answer = stub.answer;
+  stub.answer = async (call) => {
+    if (call.path === `${base}/${CASSIAN}/close`) {
+      stub.calls.push(call);
+      cassianClosing = true;
+      return { status: 200, json: { remembering: true, start: 0 } };
+    }
+    if (call.path === `${base}/${CASSIAN}/seen`) return { status: 200, json: {} };
+    const response = await answer(call);
+    const json = response.json as Json;
+    const open = [
+      { id: "m-c1", who: "player", text: "Are you at the docks?", at: new Date(Date.now() - 120_000).toISOString() },
+      { id: "m-c2", who: "li", text: "Always.", at: new Date(Date.now() - 60_000).toISOString() },
+    ];
+    const closing = cassianClosing ? { closing: {} } : {};
+    if (call.path === base) {
+      const row = json.threads.find((thread: Json) => thread.li === CASSIAN);
+      Object.assign(row, { last: open.at(-1), ...closing });
+    }
+    if (call.path === `${base}/${CASSIAN}`) {
+      // His page, without what Ilvar's close says.
+      const { closing: _ilvars, remembered: _his, ...rest } = json;
+      response.json = {
+        ...rest,
+        messages: open.map((m) => ({ ...m, archived: false })),
+        activeCount: 2,
+        seenAt: open[1]!.at,
+        ...closing,
+      };
+    }
+    return response;
+  };
+  await stubRoutes(page, stub, []);
+  const root = await openHome(page);
+  await engineStaleTime(page);
+  await root.getByRole("button", { name: /Messages/ }).click();
+  const threads = root.locator(".of-threads");
+  const closeFrom = async (name: RegExp) => {
+    await threads.getByRole("button", { name }).click();
+    await root.getByRole("button", { name: "Close and remember" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Close and remember" }).click();
+    await expect(threads.getByRole("button", { name })).toContainText(catalog["ui.otomeForge.phone.closing"]!);
+  };
+  let remember = () => {};
+  stub.state.closeHold = new Promise<void>((done) => (remember = done));
+  stub.state.landedLevel = 3;
+  await closeFrom(/Ilvar Thorne/);
+  await closeFrom(/Cassian/);
+  expect(posts(stub, "/close")).toHaveLength(2);
+  // Home while both are remembered: Ilvar's lands, and his affection shows there while Cassian's is still remembered.
+  await root.getByRole("button", { name: "Home with Ilvar Thorne" }).click();
+  remember();
+  await root.getByRole("button", { name: "Who’s home" }).click();
+  const picker = page.getByRole("dialog", { name: "Who’s home" });
+  await expect(picker.getByRole("button", { name: /Ilvar Thorne/ })).toContainText("Affection 3");
+  await page.keyboard.press("Escape");
+  await root.getByRole("button", { name: /Messages/ }).click();
+  await expect(threads.getByRole("button", { name: /Ilvar Thorne/ })).toContainText("+5 affection");
+  await expect(threads.getByRole("button", { name: /Cassian/ })).toContainText(catalog["ui.otomeForge.phone.closing"]!);
+});
+
+test("Otome Forge phone: a close sent from Home's Reply shows its affection on Home before Messages was ever read", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const stub = createHomeStub();
+  // Messages' first read waits until the player is back Home and the close has landed.
+  let answerList = () => {};
+  const listHeld = new Promise<void>((done) => (answerList = done));
+  const answer = stub.answer;
+  stub.answer = async (call) => {
+    if (call.method === "GET" && call.path === `/api/otome-forge/runs/${RUN}/phone`) await listHeld;
+    return answer(call);
+  };
+  await stubRoutes(page, stub, []);
+  const root = await openHome(page);
+  await engineStaleTime(page);
+  let remember = () => {};
+  stub.state.closeHold = new Promise<void>((done) => (remember = done));
+  stub.state.landedLevel = 3;
+  try {
+    await root
+      .getByRole("article", { name: "A note from Ilvar Thorne" })
+      .getByRole("button", { name: "Reply" })
+      .click();
+    await expect(root.getByRole("heading", { level: 1, name: "Ilvar Thorne" })).toBeFocused();
+    await root.getByRole("button", { name: "Close and remember" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Close and remember" }).click();
+    await expect.poll(() => posts(stub, "/close").length).toBe(1);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    // Home while nothing has read Messages yet: it lands, then the list answers with it landed.
+    await root.getByRole("button", { name: "Home with Ilvar Thorne" }).click();
+    remember();
+  } finally {
+    answerList();
+  }
+  await root.getByRole("button", { name: "Who’s home" }).click();
+  const picker = page.getByRole("dialog", { name: "Who’s home" });
+  await expect(picker.getByRole("button", { name: /Ilvar Thorne/ })).toContainText("Affection 3");
+  await page.keyboard.press("Escape");
+  // Messages still says once what it earned.
+  await root.getByRole("button", { name: /Messages/ }).click();
+  await expect(root.locator(".of-threads").getByRole("button", { name: /Ilvar Thorne/ })).toContainText("+5 affection");
+});
+
+test("Otome Forge phone: a list read already on its way when a close is accepted never stops Home following it", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const stub = createHomeStub();
+  // Messages' first read answers with the phone as it was when it was asked, once the close has been accepted.
+  const list = `/api/otome-forge/runs/${RUN}/phone`;
+  let reads = 0;
+  let answerList = () => {};
+  const listHeld = new Promise<void>((done) => (answerList = done));
+  const answer = stub.answer;
+  stub.answer = async (call) => {
+    if (call.method !== "GET" || call.path !== list || ++reads > 1) return answer(call);
+    const before = await answer(call);
+    await listHeld;
+    return before;
+  };
+  await stubRoutes(page, stub, []);
+  const root = await openHome(page);
+  await engineStaleTime(page);
+  let remember = () => {};
+  stub.state.closeHold = new Promise<void>((done) => (remember = done));
+  stub.state.landedLevel = 3;
+  try {
+    // Messages is left before its list answers, then his thread opens from Home's Reply.
+    await root.getByRole("button", { name: /Messages/ }).click();
+    await expect.poll(() => reads).toBe(1);
+    await root.getByRole("button", { name: "Home with Ilvar Thorne" }).click();
+    await root
+      .getByRole("article", { name: "A note from Ilvar Thorne" })
+      .getByRole("button", { name: "Reply" })
+      .click();
+    await expect(root.getByRole("heading", { level: 1, name: "Ilvar Thorne" })).toBeFocused();
+    await root.getByRole("button", { name: "Close and remember" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Close and remember" }).click();
+    await expect.poll(() => posts(stub, "/close").length).toBe(1);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await root.getByRole("button", { name: "Home with Ilvar Thorne" }).click();
+    remember();
+  } finally {
+    // The read from before the close answers now, with no close in it.
+    answerList();
+  }
+  await root.getByRole("button", { name: "Who’s home" }).click();
+  const picker = page.getByRole("dialog", { name: "Who’s home" });
+  await expect(picker.getByRole("button", { name: /Ilvar Thorne/ })).toContainText("Affection 3");
 });
 
 test("Otome Forge daily messages: the first heartbeat reads nothing again for an old message; a new one reads Home again", async ({
@@ -1362,15 +1627,16 @@ test("Otome Forge phone: his thread's header keeps Close beside his name on one 
   await expect(dialog).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
-  // "You unlocked a new sticker" landing while his thread is open (the close reads the run again) sits below its
-  // header, so his name and Close stay in view.
+  // "You unlocked a new sticker" landing once the close is remembered (0.47.1: back in Messages, which reads the run
+  // again then) sits below the top bar, so its controls stay in view.
   await page.setViewportSize({ width: 320, height: 640 });
   stub.stickerState.unlock = true;
   await close.click();
   await dialog.getByRole("button", { name: "Close and remember" }).click();
+  await expect(root.locator(".of-threads")).toBeVisible();
   const toast = root.locator(".of-toasts--app .of-toast");
   await expect(toast).toContainText("You unlocked a new sticker · Ilvar Thorne");
-  const [toastBox, headBox] = await Promise.all([toast.boundingBox(), root.locator(".of-thread-head").boundingBox()]);
+  const [toastBox, headBox] = await Promise.all([toast.boundingBox(), root.locator(".of-topbar").boundingBox()]);
   expect(toastBox!.y).toBeGreaterThanOrEqual(headBox!.y + headBox!.height);
   await page.screenshot({ path: testInfo.outputPath("thread-head-sticker-notice.png") });
   expect(pageErrors).toEqual([]);
@@ -1792,6 +2058,167 @@ for (const cleanup of ["pending", "failed"] as const) {
     expect(stub.calls.filter((call) => call.method === "POST" && call.path.includes("/art/"))).toHaveLength(0);
   });
 }
+
+test("Otome Hearth phone: his selfie shows in his message as a picture, or Paint until it is painted (#2504)", async ({
+  page,
+}, testInfo) => {
+  const stub = createHomeStub();
+  const painted = { state: "ready", at: new Date().toISOString(), url: PHOTO };
+  let paints = 0;
+  const answer = stub.answer;
+  stub.answer = async (call) => {
+    if (
+      call.method === "POST" &&
+      call.path === `/api/otome-forge/runs/${RUN}/phone/${ILVAR}/messages/m-selfie-b/selfie`
+    ) {
+      stub.calls.push(call);
+      paints += 1;
+      return { status: 200, json: { art: painted } };
+    }
+    const response = await answer(call);
+    if (call.path === `/api/otome-forge/runs/${RUN}/phone/${ILVAR}`) {
+      // His reply carried [selfie: …] twice over: the server keeps the picture on the message, never the brackets.
+      const at = new Date().toISOString();
+      (response.json as Json).messages.push(
+        {
+          id: "m-selfie-a",
+          who: "li",
+          text: "Proof I left the lab.",
+          at,
+          selfie: { brief: "on the bridge", art: painted },
+        },
+        { id: "m-selfie-b", who: "li", text: "", at, selfie: { brief: "", ...(paints ? { art: painted } : {}) } },
+      );
+    }
+    return response;
+  };
+  await page.emulateMedia({ colorScheme: "dark" });
+  await stubRoutes(page, stub, []);
+  const root = await openHome(page);
+  await root.getByRole("button", { name: /Messages/ }).click();
+  await root
+    .locator(".of-threads")
+    .getByRole("button", { name: /Ilvar Thorne/ })
+    .click();
+  const log = root.getByRole("list", { name: "Messages with Ilvar Thorne" });
+  const pictures = log.getByRole("img", { name: "A selfie Ilvar Thorne sent you" });
+  await expect(pictures).toHaveCount(1);
+  await expect(pictures.first()).toHaveAttribute("src", PHOTO);
+  await expect(log).toContainText("Proof I left the lab.");
+  await expect(log).not.toContainText("[selfie");
+  // The one not painted yet offers Paint (Ask before painting is off, so the tap paints it), with its cost.
+  const paint = log.getByRole("button", { name: "Paint the selfie" });
+  await expect(paint).toBeVisible();
+  await expect(log).toContainText("1 image");
+  await page.screenshot({ path: testInfo.outputPath("phone-selfie.png") });
+  await paint.click();
+  await expect(pictures).toHaveCount(2);
+  await expect(paint).toHaveCount(0);
+  expect(posts(stub, "/messages/m-selfie-b/selfie")).toHaveLength(1);
+  await expect(log).not.toContainText("[selfie");
+});
+
+test("Otome Hearth phone: a selfie painted keeps the thread at its newest line, and one on an earlier page shows painted (#2504)", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const stub = createHomeStub();
+  // A picture as large as a selfie's: its message grows once it loads.
+  const painted = { state: "ready", at: new Date().toISOString(), url: png(416, 608, [240, 200, 160]) };
+  const at = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+  // Page 1 overflows the log and ends on his selfie, painting until `newest` turns ready; page 2 holds an older one,
+  // and one painting elsewhere (another tab's Paint, say) until `elsewhere` turns ready.
+  let newest: Json = { state: "pending", at: at(1) };
+  let older: Json | undefined;
+  let elsewhere: Json = { state: "pending", at: at(1) };
+  const chatter = Array.from({ length: 30 }, (_, n) => ({
+    id: `m-chat-${n}`,
+    who: n % 2 ? "li" : "player",
+    text: `Line ${n} about the clocks.`,
+    at: at(60 - n),
+  }));
+  const pageOf = (number: number, messages: Json[]) => ({
+    messages: messages.map((message) => ({ ...message, archived: false })),
+    page: number,
+    pages: 2,
+    from: number === 2 ? 0 : 2,
+    past: 0,
+    activeCount: 33,
+    busy: false,
+    retry: false,
+    sessions: [],
+    seenAt: at(0),
+  });
+  const answer = stub.answer;
+  stub.answer = async (call) => {
+    if (call.method === "POST" && call.path.endsWith(`/phone/${ILVAR}/messages/m-old-selfie/selfie`)) {
+      stub.calls.push(call);
+      older = painted;
+      return { status: 200, json: { art: painted } };
+    }
+    return answer(call);
+  };
+  await stubRoutes(page, stub, []);
+  // The thread's pages by number (the stub reads paths alone).
+  await page.route(
+    (url) => url.pathname === `/api/otome-forge/runs/${RUN}/phone/${ILVAR}`,
+    (route) =>
+      route.fulfill({
+        json:
+          new URL(route.request().url()).searchParams.get("page") === "2"
+            ? pageOf(2, [
+                {
+                  id: "m-old-selfie",
+                  who: "li",
+                  text: "From last spring.",
+                  at: at(90),
+                  selfie: { brief: "", ...(older ? { art: older } : {}) },
+                },
+                {
+                  id: "m-far-selfie",
+                  who: "li",
+                  text: "From the summer.",
+                  at: at(80),
+                  selfie: { brief: "", art: elsewhere },
+                },
+              ])
+            : pageOf(1, [
+                ...chatter,
+                { id: "m-new-selfie", who: "li", text: "", at: at(1), selfie: { brief: "", art: newest } },
+              ]),
+      }),
+  );
+  const root = await openHome(page);
+  await root.getByRole("button", { name: /Messages/ }).click();
+  await root
+    .locator(".of-threads")
+    .getByRole("button", { name: /Ilvar Thorne/ })
+    .click();
+  const log = root.getByRole("list", { name: "Messages with Ilvar Thorne" });
+  const pictures = log.getByRole("img", { name: "A selfie Ilvar Thorne sent you" });
+  const fromBottom = () => log.evaluate((list) => list.scrollHeight - list.scrollTop - list.clientHeight);
+  await expect(log.getByRole("button", { name: "Painting the selfie…" })).toBeVisible();
+  await expect.poll(fromBottom).toBeLessThan(2);
+  // Painted, it grows from its button to the picture, and the log keeps to the newest line.
+  newest = painted;
+  await expect(pictures).toHaveCount(1, { timeout: 10_000 });
+  await expect.poll(() => pictures.evaluate((picture: HTMLImageElement) => picture.naturalWidth)).toBe(416);
+  await expect.poll(fromBottom).toBeLessThan(2);
+  // An earlier page's selfie, painted on a tap, shows as a picture, never Paint again.
+  await log.evaluate((list) => (list.scrollTop = 0));
+  await log.getByRole("button", { name: "Earlier messages" }).click();
+  await expect(log).toContainText("From last spring.");
+  // One painting elsewhere shows painted once its paint ends, with no tap: the earlier page is read again meanwhile.
+  await expect(log.getByRole("button", { name: "Painting the selfie…" })).toBeVisible();
+  elsewhere = painted;
+  await expect(pictures).toHaveCount(2, { timeout: 10_000 });
+  await expect(log.getByRole("button", { name: "Painting the selfie…" })).toHaveCount(0);
+  expect(posts(stub, "/messages/m-far-selfie/selfie")).toHaveLength(0);
+  await log.getByRole("button", { name: "Paint the selfie" }).click();
+  await expect(pictures).toHaveCount(3);
+  await expect(log.getByRole("button", { name: "Paint the selfie" })).toHaveCount(0);
+  expect(posts(stub, "/messages/m-old-selfie/selfie")).toHaveLength(1);
+});
 
 for (const outcome of ["ready", "uncut", "load-error"] as const) {
   test(`Otome Hearth Home expressions retain a clean neutral when cleanup is ${outcome}`, async ({

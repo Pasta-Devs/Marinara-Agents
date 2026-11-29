@@ -370,7 +370,8 @@ if any is blocked, nothing is added and the preflight lines stay on screen above
 a batch button reading "Add selected (N)" for the ready ones. The identity-lock
 reason is one visible line at the top of the queue, and the Review tab badge
 counts the memories still waiting (`mutations` from the pending-count route),
-not the suggestion sources. Accept and skip use preflight and report applied, skipped,
+including those a read could not save (placeholder drops excluded), not the
+suggestion sources. Accept and skip use preflight and report applied, skipped,
 blocked, failed, and index-rebuild results separately. Re-extraction and
 rejected-suggestion cleanup preserve access to relevant diagnostics. A source row's rejected
 suggestions sit behind one small "N rejected" chip (at least 2.75rem tall, no box of its own) that opens a plain list with
@@ -424,6 +425,10 @@ also shows an avatar (initials of the chat's first character, else of the chat o
 line, "{who} · {n} messages · Imports as {mode}". Each part comes from what the preview and scope targets already
 carry, so a part the client does not have is left out: who needs exactly one chat with that name, the count (the span of
 message numbers) needs a message range, and the mode shows only on chat and message rows. A row with no part keeps its summary.
+A branch's summary is covered when a source memory of a related chat (one whose messages up to the
+fork the branch shares) already holds every message it summarises. A covered row sits under Imported with the
+Current chip and no checkbox, Import all new and Select all skip it, and its region shows "Already saved from
+{memory}", which opens that memory. Its Import button still imports it on request.
 Every source list (the lorebook browser and the flat lists) uses one navigator bar
 (`SourceNavigatorBar`): title and count, the Select toggle, search, Mode, Reload and the
 Ready / Imported status tabs, with each list's own parts (the messages summary note,
@@ -441,6 +446,10 @@ never imported uses its chat's size. When the selected chat also has summaries,
 it says that importing both can repeat memories in review. A chat with branches
 adds a Branch menu (this branch, each other branch, All branches); it filters
 the list to a branch's history, and the destination stays the whole chat.
+A branch's history includes a parent's imported piece whose copies are recorded as hidden in that branch, since the
+branch makes no piece of its own for them. The row keeps the parent's name and actions. Background import lists only
+the branch's own pieces. A piece that skips messages is titled by the runs it holds ("messages 1-4, 9-12"); its row
+still shows the first and last number.
 A branch recalls the memories saved from the messages it copied, and its parent
 recalls the branch's memories of those messages; a memory from a piece crossing
 the fork stays with its own chat.

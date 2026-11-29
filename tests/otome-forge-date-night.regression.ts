@@ -741,8 +741,12 @@ test("starting twice plans one date, and an open date is resumed rather than pla
   assert.equal((await finish(t, "main-1")).status, 404);
 });
 
-test("a date wears the owned looks picked for it, a 4★ included, and its plan and keepsake dress them in it", async () => {
-  const t = await dateWorld("r-datelook-aaaaaa", { images: true });
+test("#2509: a date dresses her in the look picked for it, for the date only; he chooses his own in its first scene", async () => {
+  // His first scene puts him in his Harbour Night (named as the reply may write it: case and spacing never count).
+  const t = await dateWorld("r-datelook-aaaaaa", {
+    images: true,
+    beat: (node) => dateBeat(node, node === 0 ? { wear: { kai: "harbour  NIGHT" } } : {}),
+  });
   const look = (id: string, kind: Item["kind"], li: string, name: string, outfitLine: string): Item => ({
     id,
     kind,
@@ -767,7 +771,7 @@ test("a date wears the owned looks picked for it, a 4★ included, and its plan 
   // A look of someone else's is refused before anything is planned.
   assert.equal((await t.call("POST", "/runs/:run/dates/pulled", { ...START, herLook: his.id })).status, 400);
   assert.equal(t.calls.length, 0, "no plan for a refused look");
-  // #2303: she picks her look; he comes in the look he wears at home.
+  // At home he wears his Harbour Night, and she her everyday look.
   await t.store.updateDoc(runDocTarget("unit", unitId(t.runId, KAI)), normalizeUnit, (unit) => ({
     ...unit,
     outfits: [
@@ -776,21 +780,37 @@ test("a date wears the owned looks picked for it, a 4★ included, and its plan 
     wornOutfit: his.id,
   }));
   await startDate(t, { ...START, herLook: hers.id });
-  // Worn now, as Wear at home wears them: Home, the faces and every image dress them in it.
+  // Home is as it was: the date's look is hers for the date only (made wearable, never worn).
   const unit = (await t.store.readDoc(unitId(t.runId, KAI), normalizeUnit))!;
   assert.equal(unit.wornOutfit, his.id);
   const player = (await t.store.readDoc(playerId(t.runId), normalizePlayer))!;
-  assert.equal(player.wornOutfit, hers.id);
-  const plan = t.calls
-    .find((call) => isDatePlanner(call.messages))!
-    .messages.map((message) => message.content)
-    .join("\n");
-  // Each look once, in how each of them looks now (the bible's appearanceLine and the protagonist block).
-  assert.match(plan, /How Kai looks now [^\n]*; wearing HIS-LOOK: navy greatcoat, brass buttons\.\n/);
+  assert.equal(player.wornOutfit, undefined, "never worn at home");
+  assert.deepEqual(
+    player.outfits.map((outfit) => outfit.id),
+    [hers.id],
+  );
+  const contentOf = (call: { messages: CapabilityLanguageModelMessage[] }) =>
+    call.messages.map((message) => message.content).join("\n");
+  const plan = contentOf(t.calls.find((call) => isDatePlanner(call.messages))!);
+  // She is planned in her date look; he in his everyday one, never the look he wears at home.
   assert.match(plan, /looks now [^\n]*: wearing HER-LOOK: amber silk dress\.\n/);
-  for (const look of ["HIS-LOOK", "HER-LOOK"]) assert.equal(plan.split(look).length, 2, `${look} once`);
-  // The keepsake draws them in their looks, their pictures and their outfit lines alike.
+  assert.equal(plan.split("HER-LOOK").length, 2, "HER-LOOK once");
+  assert.match(plan, /How Kai looks now [^\n]*; wearing dark keeper's coat\.\n/);
+  assert.doesNotMatch(plan, /HIS-LOOK/);
   await playDate(t, "date-1", [1, 2, 1]);
+  const scene = (node: number) =>
+    contentOf(t.calls.filter((call) => !isDatePlanner(call.messages) && nodeOf(call.messages) === node).at(-1)!);
+  // His first scene asks him to choose, from his looks by name only; never one he does not own.
+  const first = scene(0);
+  assert.match(first, /Kai chose what to wear for this date: dress Kai with "wear" in this scene\./);
+  assert.match(first, /- Kai, in "everyday" now; their looks: "everyday", "Harbour Night"\./);
+  assert.match(first, /- Ines, in "Lantern Dress" now; their looks: "everyday", "Lantern Dress"\./);
+  assert.doesNotMatch(first, /HIS-LOOK|Pier Shirt/);
+  // From then on he wears it, and so does every picture of them.
+  const second = scene(1);
+  assert.match(second, /- Kai, in "Harbour Night" now/);
+  assert.match(second, /How Kai looks now [^\n]*; wearing HIS-LOOK: navy greatcoat, brass buttons\./);
+  assert.doesNotMatch(second, /chose what to wear/, "only the first scene asks");
   assert.equal((await finish(t, "date-1")).status, 200);
   const keepsake = (await t.call("POST", "/runs/:run/art/keepsake/prompt", { key: "date-1" })).body.prompt as string;
   assert.match(keepsake, /Kai: tall man, salt-white hair, grey eyes; HIS-LOOK: navy greatcoat, brass buttons/);
@@ -1364,11 +1384,21 @@ test("the aphrodisiac is refused under SFW Heat; under Fade or Explicit desire b
 // 0.36.4 (#2384): the writing rules drop the dialogue rule, and scenes ask for spoken lines in its place, so these moved.
 // 0.36.9: the writing rules ask not to fall into patterns, so every prompt that carries them moved.
 // 0.38.2: the writing rules, the spoken-line rule and the pacing line are reworded for plainer speech, narration and plot, so every prompt that carries them moved.
+// 2026-11-23: the story context names the central mystery, and the affection line asks for tension, then smaller intimate scenes past level 10, so these moved.
+// 2026-11-23 (dialogue): spoken lines run like real conversation, narration goes in whole sentences in order, the
+// protagonist may be silly or wrong, faces contradict words only now and then, and the built-in sentence patterns are
+// banned in narration only, so every prompt with them moved.
+// 2026-11-27 (#2513): whole sentences are narration's alone, speech is said on the spot, two stiff patterns are banned
+// everywhere and flourishes of speech join the tells, so every prompt with the writing rules or the spoken-line rule moved.
+// 2026-11-28 (#2521): the writing rules' voice line is the maintainer's paragraph on distinct, natural voices, and the
+// spoken-line rule loses the clause it covers, so every prompt with the writing rules or the spoken-line rule moved.
+// 2026-11-29 (0.49.4): the voice line is back to how people's lives make them speak, with a sentence on clever people,
+// and the spoken-line rule gets its clause back, so the same prompts moved again.
 const BEFORE_GIFTS: Record<string, string> = {
-  plan: "a7d796e415470793",
-  scene1: "08c8f08e9390501b",
-  scene2: "9e2da27cf1e76186",
-  scene3: "139995c9c56c098f",
+  plan: "9501917e4af5b62c",
+  scene1: "afc80c56ac118f29",
+  scene2: "a2aa9b4c486756f0",
+  scene3: "42915d90e43462d8",
 };
 
 /** P26 and the three scenes of one date, from fixed documents, with or without a gift. */

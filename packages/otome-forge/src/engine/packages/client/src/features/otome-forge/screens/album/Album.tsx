@@ -1,12 +1,13 @@
 // ──────────────────────────────────────────────
 // Otome Forge: the Album. CGs (newest first: story CGs once seen, Memories' CGs once painted, pair portraits), chat
-// stickers (#2044: the protagonist's five and each love interest's unlocked ones, cut out), Kitty Cards' kittens (0.36.0:
-// hers and each love interest's once painted and cut out, each to save or repaint), Photo Shoot photos (#2087:
-// newest first, square, each one viewed, saved or deleted), Tarot night's cards (#2151: each one drawn, on its own card
-// face, Cards.tsx), Memories (each one's Character Story or Moment to read, and Snapshots), the Love Timeline,
-// favourite lines, the soundtrack (the moods, then each begun chapter's theme), and the Tells journal. Only what is
-// unlocked is listed; every image saves to the device through the Engine. Everything reads without images or audio: a
-// Memory without art shows a quiet card in their colour, and a Tarot card without its picture our own emblem.
+// stickers (#2044: the protagonist's five and each love interest's unlocked ones, and (#2477) each friend's, cut out),
+// Kitty Cards' kittens (0.36.0: hers and each love interest's once painted and cut out, each to save or repaint), Photo
+// Shoot photos (#2087: newest first, square, each one viewed, saved or deleted), Tarot night's cards (#2151: each one
+// drawn, on its own card face, Cards.tsx), Memories (each one's Character Story or Moment to read, and Snapshots), the
+// Love Timeline, favourite lines, the soundtrack (the moods, then each begun chapter's theme), and the Tells journal.
+// Only what is unlocked is listed; every image saves to the device through the Engine. Everything reads without images
+// or audio: a Memory without art shows a quiet card in their colour, and a Tarot card without its picture our own
+// emblem.
 // 0.36.0: the tabs start from Memories, Dates and CGs, and it opens on Memories.
 // ──────────────────────────────────────────────
 // Route (S/routes/album.ts): GET /runs/:run/album → AlbumView. An unopened Memory is opened here as anywhere else.
@@ -32,6 +33,7 @@ import {
   Sticker as StickerIcon,
   Wine,
   type LucideIcon,
+  PartyPopper,
 } from "lucide-react";
 import { useOtomeApi } from "../../api";
 import { Dialog } from "../../components/Dialog";
@@ -50,8 +52,10 @@ import { runPath } from "../../hooks/use-reader";
 import { accentOf } from "../../lib/accent";
 import { albumMemories, isUnplayedMemory, type MemoryRarityFilter } from "../../lib/album-memories";
 import type { RunView } from "../../shared/api-types";
+import { normalizeOtomeAudio } from "../../shared/audio";
 import { useDates, type DateOpen } from "../dates/DateNight";
 import { Dates } from "./Dates";
+import { Hangouts, type HangoutInvite } from "./Hangouts";
 import { albumKeepsakes } from "../../lib/album-keepsakes";
 import { PLAYER_STICKER_OWNER } from "../../shared/stickers";
 import type { KittenView } from "../../shared/kitty";
@@ -74,6 +78,8 @@ const ALBUM_TABS = [
   "memories",
   // #2303: the dates won from Wish, and Date Night's earlier evenings.
   "dates",
+  // #2458: hangouts with her friends.
+  "hangouts",
   "cgs",
   "stickers",
   // 0.36.0: Kitty Cards' painted kittens, beside the other cut-out art.
@@ -94,6 +100,7 @@ const TAB_META: Record<AlbumTab, { labelKey: string; Icon: LucideIcon }> = {
   photos: { labelKey: "ui.otomeForge.album.tabPhotos", Icon: Camera },
   cards: { labelKey: "ui.otomeForge.album.tabCards", Icon: MoonStar },
   dates: { labelKey: "ui.otomeForge.album.tabDates", Icon: Wine },
+  hangouts: { labelKey: "ui.otomeForge.album.tabHangouts", Icon: PartyPopper },
   memories: { labelKey: "ui.otomeForge.album.tabMemories", Icon: BookHeart },
   timeline: { labelKey: "ui.otomeForge.album.tabTimeline", Icon: CalendarHeart },
   favorites: { labelKey: "ui.otomeForge.album.tabFavorites", Icon: Quote },
@@ -141,9 +148,21 @@ interface AlbumProps {
   /** The tab it opens on (#2303: the one left for a date); the first, Memories, by default (0.36.0). */
   initialTab?: AlbumTab;
   onTabChange?: (tab: AlbumTab) => void;
+  /** #2458: a friend's invitation to hang out, accepted in Messages: Hangouts opens its plan with them chosen. */
+  hangoutInvite?: HangoutInvite | null;
+  onHangoutInviteDone?: () => void;
 }
 
-export function Album({ runKey, view, onOpenStory, onOpenDate, initialTab = ALBUM_TABS[0], onTabChange }: AlbumProps) {
+export function Album({
+  runKey,
+  view,
+  onOpenStory,
+  onOpenDate,
+  initialTab = ALBUM_TABS[0],
+  onTabChange,
+  hangoutInvite,
+  onHangoutInviteDone,
+}: AlbumProps) {
   const { t } = useTranslation();
   const otome = useOtomeApi();
   const id = useId();
@@ -270,6 +289,14 @@ export function Album({ runKey, view, onOpenStory, onOpenDate, initialTab = ALBU
       </>
     ) : tab === "dates" ? (
       <Dates runKey={runKey} view={view} actions={actions} onOpenDate={onOpenDate} />
+    ) : tab === "hangouts" ? (
+      <Hangouts
+        runKey={runKey}
+        view={view}
+        onOpenStory={onOpenStory}
+        invite={hangoutInvite ?? null}
+        {...(onHangoutInviteDone ? { onInviteDone: onHangoutInviteDone } : {})}
+      />
     ) : tab === "cards" ? (
       <CardGrid runKey={runKey} view={view} cards={cards} actions={actions} onView={setViewingCard} />
     ) : tab === "memories" ? (
@@ -279,7 +306,14 @@ export function Album({ runKey, view, onOpenStory, onOpenDate, initialTab = ALBU
     ) : tab === "favorites" ? (
       <Favorites view={view} favorites={data.favorites} />
     ) : tab === "soundtrack" ? (
-      <Soundtrack entries={data.soundtrack} playing={playing} onPlay={setPlaying} lis={view.lis} />
+      <Soundtrack
+        runKey={runKey}
+        entries={data.soundtrack}
+        homeCue={normalizeOtomeAudio(view.world.audio).homeCue}
+        playing={playing}
+        onPlay={setPlaying}
+        lis={view.lis}
+      />
     ) : (
       <Tells view={view} tells={data.tells} />
     );
@@ -437,7 +471,8 @@ function useStickerImages(view: RunView, stickers: readonly AlbumSticker[]) {
   const labels = useStickers(view);
   const tiles = stickers.map((sticker) => {
     const mine = sticker.owner === PLAYER_STICKER_OWNER;
-    const who = mine ? view.player.name : (view.lis.find((li) => li.id === sticker.owner)?.name ?? "");
+    const cast = [...view.lis, ...(view.friends ?? [])];
+    const who = mine ? view.player.name : (cast.find((li) => li.id === sticker.owner)?.name ?? "");
     const label = sticker.label || labels.byId.get(sticker.id)?.label || sticker.emotion;
     const title = who ? t("ui.otomeForge.album.stickerTitle", { name: who, sticker: label }) : label;
     return { sticker, title, Icon: labels.byId.get(sticker.id)?.Icon ?? StickerIcon };
@@ -461,8 +496,8 @@ function useStickerImages(view: RunView, stickers: readonly AlbumSticker[]) {
 }
 
 /**
- * The protagonist's stickers, then each love interest's: painted ones open the viewer and offer Repaint (#2299), waiting
- * ones offer Paint.
+ * The protagonist's stickers, then each love interest's, then (#2477) each friend's: painted ones open the viewer and
+ * offer Repaint (#2299), waiting ones offer Paint.
  */
 function StickerGrid({
   runKey,
@@ -482,6 +517,10 @@ function StickerGrid({
   const owners = [
     { owner: PLAYER_STICKER_OWNER, title: t("ui.otomeForge.album.stickersYours") },
     ...view.lis.map((li) => ({ owner: li.id, title: li.name })),
+    ...(view.friends ?? []).map((friend) => ({
+      owner: friend.id,
+      title: t("ui.otomeForge.album.stickersFriend", { name: friend.name }),
+    })),
   ];
   const images = new Map(stickers.images.map((image, index) => [image.key, index]));
   return (

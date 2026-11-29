@@ -90,11 +90,24 @@ const PERMANENT_FAILURE_CODES = new Set([
   "authentication_error",
   "billing_hard_limit",
   "insufficient_quota",
+  "model_unavailable",
   "quota_exceeded",
 ]);
 const SAFE_ERROR_CODE = /^[a-z][a-z0-9_.-]{0,119}$/u;
 
+// Providers report a wrong model name by code or only in the message. A bare 404 can be a wrong base URL, so the
+// status alone does not count.
+function modelUnavailable(error: unknown) {
+  if (!error || typeof error !== "object") return false;
+  const { code, message } = error as { code?: unknown; message?: unknown };
+  return (
+    code === "model_not_found" ||
+    (typeof message === "string" && /no available channel for model|model .* (not found|does not exist)/i.test(message))
+  );
+}
+
 function failureCode(error: unknown, stage: "extract" | "finalize") {
+  if (modelUnavailable(error)) return "model_unavailable";
   const code =
     error instanceof LtmServiceError
       ? error.code
@@ -155,7 +168,8 @@ function canMarkCurrent(prepared: PreparedSource) {
         prepared.outcome.droppedCandidates.every((item) => item.validatorCode === "placeholder_text"))
     );
   // A finished run that kept some candidates is done: extracting the same text again only replaces its draft with
-  // another attempt, so its dropped candidates wait in Review instead. Past the detail cap Review cannot list them all.
+  // another attempt. Its dropped candidates are stored as rejected suggestions, which Review lists and counts, while
+  // the draft with the kept ones may still apply on its own. Past the detail cap Review cannot list them all.
   return prepared.outcome.state === "partial_success" && !prepared.outcome.droppedCandidateDetailsTruncated;
 }
 function deterministicUuid(seed: string) {
@@ -441,9 +455,10 @@ async function commitPreparedLongTermMemorySource(
     // A background read of unchanged text that keeps far fewer memories than the last read of it is more likely a
     // model slip than a better reading: it waits in Review, and the last read's draft stays if it is still waiting.
     const sourceHash = sourceHashForEvidenceUnitExtraction(prepared.sourceNote);
-    const lastRead = (await options.earlierDrafts?.())?.find(
-      (draft) => draft.source.sourceNoteId === prepared.sourceNote.id && draft.source.sourceHash === sourceHash,
-    );
+    const readsThisText = (draft: LtmExtractionDraft) =>
+      draft.source.sourceNoteId === prepared.sourceNote.id && draft.source.sourceHash === sourceHash;
+    const passedDrafts = await options.earlierDrafts?.();
+    const lastRead = passedDrafts?.find(readsThisText);
     // Units that match memories already saved are deduplicated, not kept, so a re-read of applied text counts them.
     const found = (counts?: LtmExtractionAccounting) => (counts?.keptUnits ?? 0) + (counts?.deduplications ?? 0);
     const lastFound = found(lastRead?.accounting);
@@ -454,6 +469,19 @@ async function commitPreparedLongTermMemorySource(
         prepared.sourceNote.id,
         found(accounting),
         lastFound,
+      );
+    // A reworded memory passes the duplicate match, so once a read of this text was applied, a later read that creates
+    // notes waits in Review. Any applied read counts: the newest may itself still be waiting. Drafts are listed here
+    // when the caller passed none, which covers Re-extract.
+    // A partly applied draft stays pending, and a later read supersedes it, so its applied mutation ids count too.
+    // ponytail: finished drafts expire (persistence/retention.ts), after which a re-read applies again. To hold for
+    // longer, record on the source note which text was applied.
+    const rereadOfApplied =
+      response.mutations.some((mutation) => mutation.kind === "create_note") &&
+      (passedDrafts ?? (await new LongTermMemoryDraftStore(options.root).listDrafts())).some(
+        (draft) =>
+          readsThisText(draft) &&
+          (draft.status === "accepted" || draft.status === "auto_applied" || Boolean(draft.appliedMutationIds?.length)),
       );
     const draft = await finalizeLongTermMemoryExtractionDraft(
       {
@@ -467,7 +495,7 @@ async function commitPreparedLongTermMemorySource(
         diagnostics,
         outcome,
         accounting,
-        reviewRequired: reviewRequired || fallsShort,
+        reviewRequired: reviewRequired || fallsShort || rereadOfApplied,
         ...(fallsShort && lastRead?.status === "pending" ? { keepPendingDraftId: lastRead.id } : {}),
         chatId: prepared.chatId,
         afterWrite: (draft, superseded) => addRejectedSuggestions(draft, options.root, superseded),
@@ -548,15 +576,19 @@ function failed(
   error: unknown,
   isCancelled: boolean,
   prepared?: PreparedSource,
+  modelName?: string,
 ): LtmImportedSourceResult {
   // An unexpected failure's message can carry file paths or library internals, so it stays in the server log.
   const unexpected = !isCancelled && !(error instanceof LtmServiceError);
   if (unexpected) logger.error(error, "[ltm] Failed to %s imported source %s", stage, item.sourceId);
-  const message = unexpected
-      ? `Failed to ${stage} imported source. Details are in the server log.`
-      : error instanceof Error
-        ? error.message
-        : `Failed to ${stage} imported source`,
+  const message =
+      !isCancelled && failureCode(error, stage) === "model_unavailable"
+        ? `The connection does not serve the extraction model${modelName ? ` "${modelName}"` : ""}. Check the model name.`
+        : unexpected
+          ? `Failed to ${stage} imported source. Details are in the server log.`
+          : error instanceof Error
+            ? error.message
+            : `Failed to ${stage} imported source`,
     base = {
       sourceId: item.sourceId,
       title: item.title,
@@ -682,11 +714,18 @@ export async function processLongTermMemorySourceBatch(options: {
   const followerIndexes = new Set(followers.values());
   const heads = options.items.flatMap((_, index) => (followerIndexes.has(index) ? [] : [index]));
   let next = 0;
+  // A permanent failure fails every later model call the same way, so no new item starts, not even a deterministic one
+  // (#2497). Items already running finish; the rest get no result.
+  let stopped = false;
   try {
     await Promise.all(
       Array.from({ length: Math.min(Math.max(options.concurrency, 1), heads.length) }, async () => {
-        while (next < heads.length) {
-          for (let index: number | undefined = heads[next++]; index !== undefined; index = followers.get(index)) {
+        while (!stopped && next < heads.length) {
+          for (
+            let index: number | undefined = heads[next++];
+            index !== undefined && !stopped;
+            index = followers.get(index)
+          ) {
             const item = options.items[index]!,
               directGameMode = Boolean(item.deterministicSourceText);
             try {
@@ -718,6 +757,9 @@ export async function processLongTermMemorySourceBatch(options: {
               });
               outcomes[index] = { state: "prepared", item, prepared };
             } catch (error) {
+              const isCancelled = cancelled(error, options.signal);
+              // A cancelled import still runs every item, so each one reports as cancelled.
+              stopped ||= !isCancelled && PERMANENT_FAILURE_CODES.has(failureCode(error, "extract"));
               outcomes[index] = {
                 state: "failed",
                 result: failed(
@@ -725,7 +767,9 @@ export async function processLongTermMemorySourceBatch(options: {
                   directGameMode ? "deterministic" : "llm",
                   "extract",
                   error,
-                  cancelled(error, options.signal),
+                  isCancelled,
+                  undefined,
+                  options.languageModel?.model,
                 ),
               };
             }

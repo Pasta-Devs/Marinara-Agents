@@ -9,7 +9,8 @@
 // box when the server never saved them, and "Ask again" appears when it saved them but no reply came.
 // The group chat (#2154) is this thread without `li`: "Everyone" with its members' portraits and names in the header,
 // each bubble in its speaker's accent with their name when the speaker changes and their portrait on the last of a run,
-// the protagonist's five stickers, no quote, and Close and remember for everyone in it (no affection).
+// every sticker she has (#2477: her five and, with images on, each love interest's and friend's painted ones), no
+// quote, and Close and remember for everyone in it (no affection).
 // #2156: his invitation to clear the air (PhoneMessage.invite) shows under his message with Accept and Decline while it
 // waits (POST .../invite), then what became of it; Accept opens the scene that clears it in the reader (#2303,
 // onOpenScene), and the accepted card keeps a way back to it. #2424: his invitation on a date of his choosing shows the
@@ -18,12 +19,19 @@
 // with her (the send's `held`), the thread says so: he needs space until she makes it right in Routes.
 // A picked sticker is attached to the message box (shown above it, with Remove), not sent: Send sends it with the words
 // in the box, or alone, as one message; picking another replaces it. A failed send that was never saved gives it back.
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+// 0.47.1: once a close is accepted, the thread goes back to Messages (onBack) while the memory is written in the
+// background. Opened again meanwhile, it says the conversation is being remembered, and sending waits until it lands;
+// a close that failed shows why, with Try again (CloseRetry).
+// #2504: his selfie (PhoneMessage.selfie) shows inside his message once painted; until then it says it is painting, or
+// offers Paint as a hangout's memento does (PaintOnTap), and the thread is read again while one paints.
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookHeart, ChevronLeft, Heart, HeartHandshake, RotateCcw, SendHorizontal, X } from "lucide-react";
 import { useOtomeApi } from "../../api";
 import { Avatar, AvatarCluster } from "../../components/Avatar";
+import { CostHint } from "../../components/CostHint";
+import { PaintButton, usePaintOnTap } from "../../components/PaintOnTap";
 import { phoneHapticKey, useOtomeHaptics } from "../../hooks/use-otome-haptics";
 import { storyQueryKey } from "../../hooks/use-reader";
 import { runQueryKey } from "../../hooks/use-run";
@@ -31,6 +39,7 @@ import { accentOf } from "../../lib/accent";
 import { typingDelay } from "../../lib/typing-delay";
 import { useOtomeProps } from "../../props";
 import type {
+  ImageSettings,
   LiId,
   PhoneCloseResult,
   PhoneHistoryPage,
@@ -38,6 +47,7 @@ import type {
   PhoneMessage,
   PhoneSendResult,
   PhoneSession,
+  RunFriendView,
   RunLiView,
   RunView,
 } from "../../shared/api-types";
@@ -45,9 +55,10 @@ import { isFace } from "../../shared/faces";
 import { hapticsOn } from "../../shared/haptics";
 import { GROUP_THREAD } from "../../shared/home";
 import type { DateOpen } from "../dates/DateNight";
+import type { HangoutInvite } from "../album/Hangouts";
 import { playQueryKey } from "../dates/DatesHub";
 import { homeQueryKey } from "../home/HomeScreen";
-import { CloseAndRemember } from "./CloseAndRemember";
+import { CloseAndRemember, CloseRetry, closeSent } from "./CloseAndRemember";
 import { RemoteControl } from "./RemoteControl";
 import { BUSY_POLL_MS, phonePath, phoneQueryKey, threadQueryKey } from "./PhoneScreen";
 import { Sticker, StickerArt, StickerPicker, stickerLabel, useStickers, type Stickers } from "./StickerPicker";
@@ -66,6 +77,10 @@ type SendBody = { text: string; quote?: string; sticker?: string; id: string } |
 
 /** A message id the server accepts as the client's own (S/phone/chat.ts MESSAGE_ID). */
 const messageId = () => `p-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10).padEnd(8, "0")}`;
+
+/** #2504: a selfie on the page is still painting, so the page is read again until it is not. */
+const selfiePainting = (page: PhoneHistoryPage | undefined) =>
+  !!page?.messages.some((row) => row.selfie?.art?.state === "pending");
 
 /** Rows by id, in first-seen order; a later copy of a row replaces its fields. */
 function mergeRows(...lists: Row[][]): Row[] {
@@ -91,9 +106,9 @@ interface Incoming {
 interface ThreadProps {
   runKey: string;
   /** The run, for its stickers and (in the group chat) who sent each message. */
-  view: Pick<RunView, "world" | "stickers" | "lis">;
-  /** His thread; absent, the group chat (#2154). */
-  li?: RunLiView;
+  view: Pick<RunView, "world" | "stickers" | "lis" | "ended" | "friends">;
+  /** His thread (#2458: or one of her friends'); absent, the group chat (#2154). */
+  li?: RunLiView | RunFriendView;
   quote?: string;
   /** Opened from the thread list: focus moves to the heading (a screen change already does). */
   focusHeading: boolean;
@@ -104,6 +119,8 @@ interface ThreadProps {
   onOpenScene?: (key: string) => void;
   /** #2424: opens his date invitation's looks step, or the date it opened. */
   onOpenDate?: (open: DateOpen) => void;
+  /** #2458: a friend's invitation to hang out: Album → Hangouts plans it with them. */
+  onOpenHangout?: (invite: HangoutInvite) => void;
 }
 
 export function Thread({
@@ -116,9 +133,11 @@ export function Thread({
   onQuoteChange,
   onOpenScene,
   onOpenDate,
+  onOpenHangout,
 }: ThreadProps) {
   const { t } = useTranslation();
-  const stickers = useStickers(view, li);
+  // #2477: the group chat offers every sticker she has.
+  const stickers = useStickers(view, li, { group: !li });
   const haptics = useOtomeHaptics();
   const otome = useOtomeApi();
   const queryClient = useQueryClient();
@@ -132,12 +151,18 @@ export function Thread({
 
   const fetchPage = (page: number) => otome.get<PhoneHistoryPage>(path, { page });
   // Read again whenever the thread opens: a reply that landed after the player left (this page wrote nothing then) is
-  // in the server's page, and so is `busy` while it is still being written, which polls until it clears.
+  // in the server's page, and so is `busy` while it is still being written, or `closing` while it is remembered, which
+  // poll until they clear.
   const latest = useQuery({
     queryKey: key,
     queryFn: () => fetchPage(1),
     refetchOnMount: "always",
-    refetchInterval: (query) => (query.state.data?.busy ? BUSY_POLL_MS : false),
+    refetchInterval: (query) =>
+      query.state.data?.busy ||
+      (query.state.data?.closing && !query.state.data.closing.error) ||
+      selfiePainting(query.state.data)
+        ? BUSY_POLL_MS
+        : false,
   });
 
   const [olderPages, setOlderPages] = useState<PhoneHistoryPage[]>([]);
@@ -158,7 +183,6 @@ export function Thread({
   const [error, setError] = useState<string | null>(null);
   /** #2424: those whose grievance with her the last reply opened. */
   const [hurt, setHurt] = useState<LiId[]>([]);
-  const [closedGrant, setClosedGrant] = useState(0);
   const [announce, setAnnounce] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
   /** Who sent one of their messages: him, or in the group chat its speaker (unknown when it names none). */
@@ -192,18 +216,20 @@ export function Thread({
   const sessionEnds = new Map<number, PhoneSession>(
     sessions.map((session) => [session.start + session.count - 1, session]),
   );
-  const newestSession = sessions.at(-1);
 
   const waiting = !!outgoing && !incoming;
   const revealing = !!incoming && incoming.shown < incoming.his.length;
   const remoteBusy = !outgoing && latest.data?.busy === true;
   const typing = waiting || revealing || remoteBusy;
   const busy = !!outgoing || remoteBusy;
-  const canSend = !busy && (draft.trim().length > 0 || !!attached);
+  /** 0.47.1: the open conversation is being remembered in the background; a close that failed shows its error. */
+  const closing = latest.data?.closing;
+  const rememberingNow = !!closing && !closing.error;
+  const canSend = !busy && !rememberingNow && (draft.trim().length > 0 || !!attached);
 
   /** `fromDraft`: the box's own words (and the sticker attached to it) are sent. */
   const send = async (body: SendBody, fromDraft = false) => {
-    if (busy || sending.has(threadKey)) return;
+    if (busy || rememberingNow || sending.has(threadKey)) return;
     sending.add(threadKey);
     const started = Date.now();
     const before = new Set(messages.map((row) => row.id));
@@ -222,7 +248,6 @@ export function Thread({
     setOutgoing({ local, started });
     setError(null);
     setHurt([]);
-    setClosedGrant(0);
     setAnnounce(li ? t("ui.otomeForge.phone.typing", { name: li.name }) : t("ui.otomeForge.phone.groupTyping"));
     if (local) {
       if (fromDraft) {
@@ -294,7 +319,9 @@ export function Thread({
                     name: nameOf(next),
                     face: stickerLabel(t, stickers, next.sticker),
                   })
-                : "",
+                : next.selfie
+                  ? t("ui.otomeForge.phone.saidSelfie", { name: nameOf(next) })
+                  : "",
           );
         },
         typingDelay(next.text, waited),
@@ -348,6 +375,11 @@ export function Thread({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lastHis, id, otome, path, queryClient, runKey]);
 
+  /** The log at its newest line, while the player is there. */
+  const keepNewest = () => {
+    const element = log.current;
+    if (element && stick.current) element.scrollTop = element.scrollHeight;
+  };
   // The log stays at its newest line while the player is there, and keeps its place when earlier messages load.
   useLayoutEffect(() => {
     const element = log.current;
@@ -355,9 +387,7 @@ export function Thread({
     if (prepend.current) {
       element.scrollTop = prepend.current.top + element.scrollHeight - prepend.current.height;
       prepend.current = null;
-    } else if (stick.current) {
-      element.scrollTop = element.scrollHeight;
-    }
+    } else keepNewest();
   }, [messages.length, typing, sessions.length, latest.isPending]);
 
   // Pages count from the newest message, so every new message moves every page's bounds. Once the newest page has
@@ -365,12 +395,13 @@ export function Thread({
   // newest page would drop out of view. If that read fails they are let go (Earlier messages loads them again).
   const latestFrom = latest.data?.from;
   const loadedFrom = useRef(latestFrom);
+  const readOlder = () => Promise.all(olderPages.map((older) => fetchPage(older.page)));
   useEffect(() => {
     if (latestFrom === undefined || loadedFrom.current === latestFrom) return;
     loadedFrom.current = latestFrom;
     if (!olderPages.length) return;
     let live = true;
-    Promise.all(olderPages.map((older) => fetchPage(older.page))).then(
+    readOlder().then(
       (fresh) => live && setOlderPages(fresh),
       () => live && setOlderPages([]),
     );
@@ -380,6 +411,25 @@ export function Thread({
     // Only when the newest page moves; the pages loaded are read as they are then.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [latestFrom]);
+  // #2504: an earlier page's selfie that is still painting (a paint started in another tab, say) shows painted only
+  // once that page is read again: the pages loaded are, every BUSY_POLL_MS, until none of their selfies paints. A read
+  // that fails tries again.
+  useEffect(() => {
+    if (!olderPages.some(selfiePainting)) return;
+    let live = true;
+    const timer = window.setTimeout(() => {
+      readOlder().then(
+        (fresh) => live && setOlderPages(fresh),
+        () => live && setOlderPages((current) => [...current]),
+      );
+    }, BUSY_POLL_MS);
+    return () => {
+      live = false;
+      window.clearTimeout(timer);
+    };
+    // Each read sets the pages, which arms the next one while they still hold a selfie painting.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [olderPages]);
 
   const oldest = pages[0];
   const hasOlder = !!oldest && oldest.page < oldest.pages;
@@ -411,33 +461,13 @@ export function Thread({
     );
   };
 
-  const closed = (result: PhoneCloseResult) => {
-    // Shown at once as the newest closed conversation; the server's page follows.
-    queryClient.setQueryData<PhoneHistoryPage>(key, (page) => {
-      if (!page || page.activeCount === 0) return page;
-      const end = page.from + page.messages.length;
-      const session: PhoneSession = {
-        start: end - page.activeCount,
-        count: page.activeCount,
-        memory: result.memory,
-        closedAt: new Date().toISOString(),
-      };
-      return {
-        ...page,
-        messages: page.messages.map((row) => ({ ...row, archived: true })),
-        sessions: [...page.sessions, session],
-        past: page.past + 1,
-        activeCount: 0,
-        retry: false,
-      };
-    });
-    setClosedGrant(result.grants.reduce((sum, grant) => sum + (grant.affection ?? 0), 0));
-    void queryClient.invalidateQueries({ queryKey: key });
-    void queryClient.invalidateQueries({ queryKey: phoneQueryKey(runKey) });
-    void queryClient.invalidateQueries({ queryKey: runQueryKey(runKey) });
+  // 0.47.1: accepted, the memory is written in the background, and the player is back in Messages at once.
+  const closed = async (result: PhoneCloseResult) => {
+    await closeSent(queryClient, runKey, id, result);
+    onBack();
   };
 
-  const askAgain = latest.data?.retry === true && !busy && !incoming;
+  const askAgain = latest.data?.retry === true && !busy && !rememberingNow && !incoming && !view.ended;
   const activeCount = latest.data?.activeCount ?? 0;
   // The group chat's members now, as its page names them, and their names for the header and the log.
   const members = (latest.data?.members ?? []).flatMap((member) => view.lis.filter((entry) => entry.id === member));
@@ -478,20 +508,26 @@ export function Thread({
             </div>
           </>
         )}
-        {li && haptics && hapticsOn(view.world) ? <RemoteControl li={li} /> : null}
-        <CloseAndRemember
-          path={path}
-          text={
-            li
-              ? t("ui.otomeForge.phone.closeText", { name: li.name })
-              : t("ui.otomeForge.phone.groupCloseText", { names: memberNames })
-          }
-          waitText={
-            li ? t("ui.otomeForge.phone.closeWait", { name: li.name }) : t("ui.otomeForge.phone.groupCloseWait")
-          }
-          blocked={busy || incoming ? "waiting" : activeCount === 0 ? "empty" : null}
-          onClosed={closed}
-        />
+        {/* The toys' remote is a love interest's alone (#2458: never a friend's). */}
+        {li && haptics && hapticsOn(view.world) && view.lis.some((entry) => entry.id === li.id) ? (
+          <RemoteControl li={li as RunLiView} />
+        ) : null}
+        {/* #2459: an ended story's Messages only open to read. */}
+        {view.ended ? null : (
+          <CloseAndRemember
+            path={path}
+            text={
+              li
+                ? t("ui.otomeForge.phone.closeText", { name: li.name })
+                : t("ui.otomeForge.phone.groupCloseText", { names: memberNames })
+            }
+            waitText={
+              li ? t("ui.otomeForge.phone.closeWait", { name: li.name }) : t("ui.otomeForge.phone.groupCloseWait")
+            }
+            blocked={busy || incoming ? "waiting" : rememberingNow ? "remembering" : activeCount === 0 ? "empty" : null}
+            onClosed={closed}
+          />
+        )}
       </header>
 
       {latest.isError && !latest.data ? (
@@ -562,9 +598,35 @@ export function Thread({
                 pending={!incoming && outgoing?.local?.id === row.id}
                 time={!joinsNext ? messageTime(row.at, localization.locale, timeZone) : ""}
                 group={!li && row.who === "li" ? { first: !joinsBefore, last: !joinsNext } : undefined}
+                selfie={
+                  li && row.selfie ? (
+                    <Selfie
+                      runKey={runKey}
+                      li={li}
+                      row={row}
+                      images={view.world.images}
+                      ended={!!view.ended}
+                      // #2504: its picture grows the message once it loads, so the log keeps to its newest line.
+                      onShown={keepNewest}
+                      // A selfie may be on an earlier page, which only a read of those pages shows painted.
+                      onPainted={() => {
+                        void queryClient.invalidateQueries({ queryKey: key });
+                        if (olderPages.length) void readOlder().then(setOlderPages, () => undefined);
+                      }}
+                    />
+                  ) : null
+                }
               />
               {li && row.invite && row.who === "li" ? (
-                <InviteCard runKey={runKey} li={li} row={row} onOpenScene={onOpenScene} onOpenDate={onOpenDate} />
+                <InviteCard
+                  runKey={runKey}
+                  li={li}
+                  row={row}
+                  ended={!!view.ended}
+                  onOpenScene={onOpenScene}
+                  onOpenDate={onOpenDate}
+                  {...(onOpenHangout ? { onOpenHangout } : {})}
+                />
               ) : null}
               {session ? (
                 <li className="of-thread-divider">
@@ -579,11 +641,6 @@ export function Thread({
                       {t("ui.otomeForge.home.noteText", { text: session.memory.quote })}
                     </p>
                   ) : null}
-                  {closedGrant > 0 && session === newestSession ? (
-                    <p className="of-badge of-badge--soft" role="status">
-                      {t("ui.otomeForge.phone.affection", { amount: closedGrant })}
-                    </p>
-                  ) : null}
                 </li>
               ) : null}
             </Fragment>
@@ -592,6 +649,16 @@ export function Thread({
         {typing ? <TypingIndicator group={!li} /> : null}
       </ol>
 
+      {rememberingNow && !view.ended ? (
+        <p className="of-notice of-reader-notice" role="status">
+          {li
+            ? t("ui.otomeForge.phone.rememberingNote", { name: li.name })
+            : t("ui.otomeForge.phone.groupRememberingNote")}
+        </p>
+      ) : closing?.error && !view.ended ? (
+        // Accepted again: back to Messages, as a close from the dialog is.
+        <CloseRetry runKey={runKey} id={id} error={closing.error} onRetried={onBack} />
+      ) : null}
       {askAgain ? (
         <div className="of-notice of-reader-notice" role="status">
           <span>
@@ -610,104 +677,110 @@ export function Thread({
       ) : null}
       {hurt.map((held) => (
         <p key={held} className="of-notice of-reader-notice" role="status">
-          {t("ui.otomeForge.phone.hurtHeld", { name: view.lis.find((entry) => entry.id === held)?.name ?? title })}
+          {t("ui.otomeForge.phone.hurtHeld", {
+            name: [...view.lis, ...(view.friends ?? [])].find((entry) => entry.id === held)?.name ?? title,
+          })}
         </p>
       ))}
-      <form
-        className="of-composer of-glass of-glass--strong"
-        onSubmit={(event) => {
-          event.preventDefault();
-          submit();
-        }}
-      >
-        {quote ? (
-          <div className="of-quote-chip">
-            <span className="of-quote-text">
-              <span className="of-quote-label">{t("ui.otomeForge.phone.replyingTo", { name: title })}</span>
-              <q>{quote}</q>
-            </span>
-            <button
-              type="button"
-              className="of-icon-button"
-              aria-label={t("ui.otomeForge.phone.removeQuote")}
-              title={t("ui.otomeForge.phone.removeQuote")}
-              onClick={() => {
-                setQuote(null);
-                input.current?.focus({ preventScroll: true });
-              }}
-            >
-              <X size={15} strokeWidth={2.2} aria-hidden="true" />
-            </button>
-          </div>
-        ) : null}
-        {attached ? (
-          <div className="of-quote-chip of-attached-sticker">
-            {isFace(attached) && li ? (
-              <Sticker li={li} face={attached} />
-            ) : (
-              <StickerArt stickers={stickers} id={attached} />
-            )}
-            <span className="of-quote-text">
-              <span className="of-quote-label">
-                {t("ui.otomeForge.phone.stickerAttached", { face: stickerLabel(t, stickers, attached) })}
+      {view.ended ? (
+        <p className="of-hint of-composer of-glass">{t("ui.otomeForge.ending.messagesClosed")}</p>
+      ) : (
+        <form
+          className="of-composer of-glass of-glass--strong"
+          onSubmit={(event) => {
+            event.preventDefault();
+            submit();
+          }}
+        >
+          {quote ? (
+            <div className="of-quote-chip">
+              <span className="of-quote-text">
+                <span className="of-quote-label">{t("ui.otomeForge.phone.replyingTo", { name: title })}</span>
+                <q>{quote}</q>
               </span>
-            </span>
-            <button
-              type="button"
-              className="of-icon-button"
-              aria-label={t("ui.otomeForge.phone.removeSticker")}
-              title={t("ui.otomeForge.phone.removeSticker")}
-              onClick={() => {
-                setAttached(null);
+              <button
+                type="button"
+                className="of-icon-button"
+                aria-label={t("ui.otomeForge.phone.removeQuote")}
+                title={t("ui.otomeForge.phone.removeQuote")}
+                onClick={() => {
+                  setQuote(null);
+                  input.current?.focus({ preventScroll: true });
+                }}
+              >
+                <X size={15} strokeWidth={2.2} aria-hidden="true" />
+              </button>
+            </div>
+          ) : null}
+          {attached ? (
+            <div className="of-quote-chip of-attached-sticker">
+              {isFace(attached) && li ? (
+                <Sticker li={li} face={attached} />
+              ) : (
+                <StickerArt stickers={stickers} id={attached} />
+              )}
+              <span className="of-quote-text">
+                <span className="of-quote-label">
+                  {t("ui.otomeForge.phone.stickerAttached", { face: stickerLabel(t, stickers, attached) })}
+                </span>
+              </span>
+              <button
+                type="button"
+                className="of-icon-button"
+                aria-label={t("ui.otomeForge.phone.removeSticker")}
+                title={t("ui.otomeForge.phone.removeSticker")}
+                onClick={() => {
+                  setAttached(null);
+                  input.current?.focus({ preventScroll: true });
+                }}
+              >
+                <X size={15} strokeWidth={2.2} aria-hidden="true" />
+              </button>
+            </div>
+          ) : null}
+          <div className="of-composer-row">
+            <StickerPicker
+              stickers={stickers}
+              name={title}
+              disabled={busy || rememberingNow}
+              onPick={(sticker) => {
+                setAttached(sticker);
+                setAnnounce(t("ui.otomeForge.phone.stickerAttached", { face: stickerLabel(t, stickers, sticker) }));
                 input.current?.focus({ preventScroll: true });
               }}
+            />
+            {/* No Enter shortcut: Enter starts a new line on a phone and on a computer alike, and only Send sends. */}
+            <textarea
+              ref={input}
+              className="of-input of-composer-input"
+              rows={1}
+              value={draft}
+              maxLength={TEXT_MAX}
+              aria-label={
+                li ? t("ui.otomeForge.phone.inputLabel", { name: li.name }) : t("ui.otomeForge.phone.groupInputLabel")
+              }
+              placeholder={
+                li ? t("ui.otomeForge.phone.placeholder", { name: li.name }) : t("ui.otomeForge.phone.groupPlaceholder")
+              }
+              onChange={(event) => setDraft(event.target.value)}
+            />
+            <button
+              type="submit"
+              className="of-icon-button of-send"
+              aria-label={t("ui.otomeForge.phone.send")}
+              title={t("ui.otomeForge.phone.send")}
+              aria-disabled={!canSend}
             >
-              <X size={15} strokeWidth={2.2} aria-hidden="true" />
+              <SendHorizontal size={18} strokeWidth={2} aria-hidden="true" />
             </button>
           </div>
-        ) : null}
-        <div className="of-composer-row">
-          <StickerPicker
-            stickers={stickers}
-            name={title}
-            disabled={busy}
-            onPick={(sticker) => {
-              setAttached(sticker);
-              setAnnounce(t("ui.otomeForge.phone.stickerAttached", { face: stickerLabel(t, stickers, sticker) }));
-              input.current?.focus({ preventScroll: true });
-            }}
-          />
-          {/* No Enter shortcut: Enter starts a new line on a phone and on a computer alike, and only Send sends. */}
-          <textarea
-            ref={input}
-            className="of-input of-composer-input"
-            rows={1}
-            value={draft}
-            maxLength={TEXT_MAX}
-            aria-label={
-              li ? t("ui.otomeForge.phone.inputLabel", { name: li.name }) : t("ui.otomeForge.phone.groupInputLabel")
-            }
-            placeholder={
-              li ? t("ui.otomeForge.phone.placeholder", { name: li.name }) : t("ui.otomeForge.phone.groupPlaceholder")
-            }
-            onChange={(event) => setDraft(event.target.value)}
-          />
-          <button
-            type="submit"
-            className="of-icon-button of-send"
-            aria-label={t("ui.otomeForge.phone.send")}
-            title={t("ui.otomeForge.phone.send")}
-            aria-disabled={!canSend}
-          >
-            <SendHorizontal size={18} strokeWidth={2} aria-hidden="true" />
-          </button>
-        </div>
-        {draft.length >= COUNTER_FROM ? (
-          <span className="of-counter of-composer-counter">
-            {draft.length}/{TEXT_MAX}
-          </span>
-        ) : null}
-      </form>
+          {draft.length >= COUNTER_FROM ? (
+            <span className="of-counter of-composer-counter">
+              {draft.length}/{TEXT_MAX}
+            </span>
+          ) : null}
+        </form>
+      )}
 
       <p className="of-visually-hidden" aria-live="polite">
         {announce}
@@ -728,6 +801,12 @@ const DATE_INVITE_KEYS = {
   pending: "ui.otomeForge.phone.dateInvitePending",
   accepted: "ui.otomeForge.phone.dateInviteAccepted",
 } as const;
+/** #2458: the same for a friend's invitation to hang out. */
+const HANGOUT_INVITE_KEYS = {
+  ...INVITE_KEYS,
+  pending: "ui.otomeForge.phone.hangoutInvitePending",
+  accepted: "ui.otomeForge.phone.hangoutInviteAccepted",
+} as const;
 
 /**
  * #2156: his invitation to clear the air: Accept or Decline while it waits, then what became of it. #2424: his date
@@ -739,12 +818,17 @@ function InviteCard({
   row,
   onOpenScene,
   onOpenDate,
+  onOpenHangout,
+  ended,
 }: {
   runKey: string;
-  li: RunLiView;
+  li: RunLiView | RunFriendView;
   row: Row;
+  /** #2459: the story has ended, so an invitation still waiting is only shown. */
+  ended: boolean;
   onOpenScene?: (key: string) => void;
   onOpenDate?: (open: DateOpen) => void;
+  onOpenHangout?: (invite: HangoutInvite) => void;
 }) {
   const { t } = useTranslation();
   const otome = useOtomeApi();
@@ -761,10 +845,16 @@ function InviteCard({
     answered.current = false;
     cardRef.current?.focus();
   }, [status]);
+  // #2458: a friend asks her to hang out; accepting plans it in Album → Hangouts, where she picks what to wear.
+  const hangout = row.invite!.kind === "hangout";
   const answer = async (accept: boolean) => {
     if (busy) return;
     if (date && accept) {
       onOpenDate?.({ invite: { li: li.id, message: row.id } });
+      return;
+    }
+    if (hangout && accept) {
+      onOpenHangout?.({ friend: li.id, message: row.id });
       return;
     }
     setBusy(true);
@@ -796,9 +886,11 @@ function InviteCard({
       >
         <p className="of-invite-text" role="status">
           <HeartHandshake size={15} strokeWidth={2} aria-hidden="true" />
-          <span>{t((date ? DATE_INVITE_KEYS : INVITE_KEYS)[status], { name: li.name })}</span>
+          <span>
+            {t((date ? DATE_INVITE_KEYS : hangout ? HANGOUT_INVITE_KEYS : INVITE_KEYS)[status], { name: li.name })}
+          </span>
         </p>
-        {status === "pending" ? (
+        {ended ? null : status === "pending" ? (
           <div className="of-invite-actions">
             <button
               type="button"
@@ -834,7 +926,9 @@ function InviteCard({
               className="of-button of-button--quiet of-glass of-button--small"
               onClick={() => onOpenScene(row.invite!.scene!)}
             >
-              {t("ui.otomeForge.phone.invitePlay", { name: li.name })}
+              {t(hangout ? "ui.otomeForge.phone.hangoutInvitePlay" : "ui.otomeForge.phone.invitePlay", {
+                name: li.name,
+              })}
             </button>
           </div>
         ) : null}
@@ -849,8 +943,82 @@ function InviteCard({
 }
 
 /**
+ * #2504: his selfie in his message: the picture once painted; until then Paint (or Retry), saying so while it paints,
+ * with its cost the first time, or only that it is a selfie when it cannot be painted (no images, or the story ended).
+ */
+function Selfie({
+  runKey,
+  li,
+  row,
+  images,
+  ended,
+  onShown,
+  onPainted,
+}: {
+  runKey: string;
+  li: RunLiView | RunFriendView;
+  row: Row;
+  images: Pick<ImageSettings, "connectionId" | "ask">;
+  ended: boolean;
+  /** Its picture has loaded. */
+  onShown: () => void;
+  /** Reads the thread again once a paint ends, whatever came of it. */
+  onPainted: () => void;
+}) {
+  const { t } = useTranslation();
+  const otome = useOtomeApi();
+  const art = row.selfie?.art;
+  const { painting, error, tap, dialogs } = usePaintOnTap({
+    path: `${phonePath(runKey, li.id)}/messages/${encodeURIComponent(row.id)}/selfie`,
+    art,
+    ask: images.ask,
+    onSettled: onPainted,
+    askTitle: t("ui.otomeForge.phone.selfieAskTitle"),
+    askText: t("ui.otomeForge.phone.selfieAskText", { name: li.name }),
+    subject: t("ui.otomeForge.phone.selfieSubject", { name: li.name }),
+  });
+  if (art?.state === "ready" && art.url) {
+    return (
+      <img
+        className="of-bubble-selfie"
+        src={art.url}
+        alt={t("ui.otomeForge.phone.selfieAlt", { name: li.name })}
+        onLoad={onShown}
+      />
+    );
+  }
+  const paintable = painting || (!!images.connectionId && !ended);
+  return (
+    <div className="of-bubble-selfie of-bubble-selfie--waiting">
+      {paintable ? (
+        <PaintButton
+          art={art}
+          painting={painting}
+          onTap={tap}
+          labels={{
+            paint: t("ui.otomeForge.phone.selfiePaint"),
+            retry: t("ui.otomeForge.phone.selfieRetry"),
+            painting: t("ui.otomeForge.phone.selfiePainting"),
+          }}
+        />
+      ) : (
+        <span className="of-hint">{t("ui.otomeForge.phone.selfie")}</span>
+      )}
+      {paintable && !art ? <CostHint images={1} /> : null}
+      {error ? (
+        <p className="of-error" role="alert">
+          {otome.errorMessage(error)}
+        </p>
+      ) : null}
+      {art?.state === "failed" && art.error ? <p className="of-hint">{art.error}</p> : null}
+      {dialogs}
+    </div>
+  );
+}
+
+/**
  * One message. `li` and `name` are who sent his (in the group chat its speaker, when known); `group` marks a member's
- * message there, the first and the last of their run.
+ * message there, the first and the last of their run; `selfie` (#2504) is his selfie in it.
  */
 function Bubble({
   row,
@@ -860,14 +1028,16 @@ function Bubble({
   pending,
   time,
   group,
+  selfie,
 }: {
   row: Row;
-  li: RunLiView | undefined;
+  li: RunLiView | RunFriendView | undefined;
   name: string;
   stickers: Stickers;
   pending: boolean;
   time: string;
   group?: { first: boolean; last: boolean };
+  selfie?: ReactNode;
 }) {
   const { t } = useTranslation();
   const text = row.text.trim();
@@ -885,6 +1055,7 @@ function Bubble({
           <StickerArt stickers={stickers} id={row.sticker} />
         )
       ) : null}
+      {selfie}
       {text ? <span className="of-bubble-text">{row.text}</span> : null}
     </div>
   );

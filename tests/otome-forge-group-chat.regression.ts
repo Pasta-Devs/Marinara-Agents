@@ -1,7 +1,8 @@
 // Otome Hearth's group chat (#2154): one thread with every love interest met. Who is in it (the starting cast once a
 // chapter is read; a newcomer, a returning one too, only once their arc's first chapter is read; nobody else, ever, in
 // its prompt, contract or sessions), its stored speaker and members as display fields, a send that lands once and is
-// always answered whatever the squabble setting (the same id again, busy, Retry, only the protagonist's stickers),
+// always answered whatever the squabble setting (the same id again, busy, Retry; #2477: every sticker she has, her
+// five and everyone's painted ones with images on, never one she lacks),
 // P17g's parser (a member the newest message names must answer), its content (plural rules, the knowledge line, each
 // member's card and what stands between them as the whole cast may know it, ties without secrets, recall as the group:
 // no DM, notebook, date, Read Him or Claw round, and no love interest's own chapter in full or what it left) and its
@@ -55,7 +56,10 @@ import {
   groupDue,
   groupJobKey,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/phone/group.ts";
-import { phoneMemorySources } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/phone/memory.ts";
+import {
+  closeJobKey,
+  phoneMemorySources,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/phone/memory.ts";
 import { normalizeGroupReply } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/phone/replies.ts";
 import { renderThread } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
 import { registerHomeRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/home.ts";
@@ -71,8 +75,9 @@ import {
   normalizeWorld,
   toWorldView,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
-import type { FakeReply } from "./fixtures/otome-forge-fakes.ts";
-import { HE, KAI, MIR, SOL, at, bible, json, storyWorld } from "./fixtures/otome-forge-story.ts";
+import { setImages } from "./fixtures/otome-forge-art.ts";
+import { within, type FakeReply } from "./fixtures/otome-forge-fakes.ts";
+import { HE, KAI, KAVEH, MIR, SOL, at, bible, json, seedFriend, storyWorld } from "./fixtures/otome-forge-story.ts";
 
 type Messages = CapabilityLanguageModelMessage[];
 const system = (messages: Messages) =>
@@ -385,7 +390,7 @@ test("a send saves her message, then the members' reply once; the same id again 
   );
   assert.equal(t.groupCalls().length, 1, "no second call");
   assert.equal((await t.thread())!.messages.length, 3, "no second message");
-  // Only the protagonist's five stickers can be sent here.
+  // A sticker she does not have (his, never painted) is refused; hers go.
   const theirSticker = await t.call("POST", send, { body: { sticker: `${KAI}:smug` } });
   assert.deepEqual([theirSticker.status, theirSticker.body.code], [400, "bad-request"]);
   assert.equal((await t.call("POST", send, { body: { sticker: "you:shy" } })).status, 200);
@@ -393,6 +398,73 @@ test("a send saves her message, then the members' reply once; the same id again 
   // The list shows the newest message; the members' reply to her newest one is unread until she sees it.
   const row = (await t.call("GET", list)).body.group;
   assert.deepEqual([row.last.li, row.unread, row.busy], [MIR, 2, false]);
+});
+
+test("#2477: she may send every sticker she has here, a love interest's or a friend's painted one, never one she lacks", async () => {
+  const t = await groupWorld("r-groupst-aaaaaa");
+  await setImages(t.store, t.runId, { connectionId: "conn-img" });
+  // A painted sticker and its ready cut-out: the run's book lists only those.
+  const painted = (emotions: string[], url: string) => (unit: Record<string, any>) => ({
+    ...unit,
+    stickers: {
+      set: emotions.map((emotion) => ({ emotion, label: `${emotion}!`, look: `a ${emotion} chibi face` })),
+      at,
+      art: { [emotions[0]!]: { state: "ready", at, url } },
+    },
+    cutouts: { ...unit.cutouts, [url]: { state: "ready", at, url: `${url}.cut.png` } },
+  });
+  await seedFriend(t);
+  await t.store.mutateDoc(
+    runDocTarget("unit", unitId(t.runId, KAVEH)),
+    normalizeUnit,
+    painted(["shy", "grin"], "/api/global-gallery/file/kaveh-shy.png"),
+  );
+  await t.store.mutateDoc(
+    runDocTarget("unit", unitId(t.runId, KAI)),
+    normalizeUnit,
+    painted(["guarded", "smug", "sulky"], "/api/global-gallery/file/kai-guarded.png"),
+  );
+  // Level 3: guarded (level 2) is painted, smug (level 3) is owed with no picture yet, sulky (level 4) is not reached.
+  await t.store.mutateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, (state) => ({
+    ...state,
+    lis: { ...state.lis, [KAI]: { ...state.lis[KAI]!, points: 450 } },
+  }));
+  for (const sticker of [`${KAI}:guarded`, `${KAVEH}:shy`, "you:pout"]) {
+    const sent = await t.call("POST", send, { body: { sticker } });
+    assert.equal(sent.status, 200, `${sticker}: ${JSON.stringify(sent.body)}`);
+  }
+  // Owed but not painted, one past his level, a friend's not reached, a love interest's with no set, nobody's and an
+  // emotion she has no sticker for: refused before anything is saved.
+  const calls = t.groupCalls().length;
+  for (const sticker of [
+    `${KAI}:smug`,
+    `${KAI}:sulky`,
+    `${KAVEH}:grin`,
+    `${MIR}:guarded`,
+    "li-nobody-zz99:smug",
+    "you:cry",
+  ]) {
+    assert.equal((await t.call("POST", send, { body: { sticker } })).status, 400, sticker);
+  }
+  assert.equal(t.groupCalls().length, calls, "a refused sticker calls nothing");
+  // P17g names her friend's sticker by name; the members still send only their own and hers.
+  const prompt = t
+    .groupCalls()
+    .at(-1)!
+    .messages.map((message) => message.content)
+    .join("\n");
+  assert.match(prompt, /Ines: \[sends the sticker \[kaveh_shy\] \(shy\)\]/);
+  assert.match(prompt, /Ines: \[sends the sticker \[kai_guarded\] \(guarded\)\]/);
+  assert.doesNotMatch(prompt, /\[kaveh_shy\] \(shy\),|\[kaveh_shy\] \(shy\)\./, "never listed for a member");
+  // With images off, only her five go.
+  await setImages(t.store, t.runId, { connectionId: null });
+  assert.equal((await t.call("POST", send, { body: { sticker: `${KAVEH}:shy` } })).status, 400);
+  assert.equal((await t.call("POST", send, { body: { sticker: "you:laugh" } })).status, 200);
+  assert.deepEqual(
+    (await t.thread())!.messages.filter((message) => message.who === "player").map((message) => message.sticker),
+    [`${KAI}:guarded`, `${KAVEH}:shy`, "you:pout", "you:laugh"],
+    "a refused sticker saved nothing",
+  );
 });
 
 test("one write at a time: a send or a close while the reply is written is busy, and the squabble quota never matters", async () => {
@@ -804,6 +876,9 @@ test("squabbles: off by default, armed a minute after a visit starts, spread by 
     latest: null,
     group: { status: "disabled", latest: null },
     invite: { status: "disabled", latest: null },
+    // #2458: so do her friends' messages and hangout invitations.
+    friend: { status: "disabled", latest: null },
+    hangout: { status: "disabled", latest: null },
   });
   const beat = (now: number, open: string | null = null, random = () => 0) =>
     groupDue(t.deps, t.runId, { open, now, random, debugMode: true });
@@ -914,16 +989,68 @@ test("a squabble holds the thread while written, and is dropped when the thread 
   assert.ok(t.logs.some((entry) => entry.level === "info" && entry.message.includes("squabble was dropped")));
 });
 
+test("0.47.1: squabbles skip a group whose conversation is being remembered, and the job checks it again when it starts", async () => {
+  const gate = admissionGate();
+  const t = await groupWorld("r-group15-aaaaaa", { admissionRun: gate.admissionRun });
+  await t.setWorld({ groupSquabbles: 24 });
+  const beat = (now: number) => groupDue(t.deps, t.runId, { open: null, now, random: () => 0 });
+  const closing = { start: 0, end: 2, at: "2026-11-02T08:59:00.000Z", tries: 1, day: "2026-11-02" };
+  const mark = (marked: boolean) =>
+    t.store.mutateDoc(chatTarget(t.runId, GROUP_THREAD), normalizeThread, (thread) => ({
+      ...thread,
+      li: GROUP_THREAD,
+      messages: [
+        { id: "m-her-0001", who: "player", text: "Anyone?", at },
+        { id: "m-kai-0001", who: "li", text: "Here.", at, li: KAI },
+      ],
+      closing: marked ? closing : undefined,
+    }));
+  // Its close's summary runs in the background: nothing is armed or spent.
+  await mark(true);
+  assert.equal((await beat(T0)).status, "no-eligible");
+  assert.equal((await t.world()).groupDaily, undefined, "nothing armed or spent");
+
+  // Queued before the close; the close is accepted while the job waits for admission: it drops, and the slot stays spent.
+  await mark(false);
+  assert.equal((await beat(T0 + 1_000)).status, "scheduled");
+  assert.equal((await beat(T0 + 61_000)).status, "queued");
+  await mark(true);
+  gate.open();
+  for (let round = 0; round < 400 && t.background.has(groupJobKey(t.runId)); round += 1) await tick();
+  assert.equal(t.groupCalls().length, 0, "no provider work");
+  assert.equal((await t.thread())!.messages.length, 2);
+  assert.equal((await t.world()).groupDaily!.days["2026-11-02"]!.attempts, 1);
+  assert.ok(t.logs.some((entry) => entry.level === "info" && String(entry.args[0]).includes("being remembered")));
+});
+
 // ── Close and remember, and who recalls it ──
 
 test("Close and remember in the group: P18g, one session with its members, no affection, recalled only by its members", async () => {
-  const t = await groupWorld("r-group11-aaaaaa", { withMemory: true, newcomer: true });
+  // The close's job (the one foreground admission here) waits until the pending read below.
+  const gate = admissionGate();
+  const t = await groupWorld("r-group11-aaaaaa", {
+    withMemory: true,
+    newcomer: true,
+    admissionRun: (operation, mode) => (mode.kind === "foreground" ? gate.admissionRun(operation) : operation()),
+  });
   await t.arc(2, 2, NEW);
   assert.equal((await t.call("POST", send, { body: { text: "Is anyone up?" } })).status, 200);
   const points = Object.fromEntries(Object.entries((await t.state()).lis).map(([li, state]) => [li, state.points]));
-  const closed = await t.call("POST", close);
-  assert.equal(closed.status, 200, JSON.stringify(closed.body));
-  assert.deepEqual(closed.body, { memory: { text: MEMORY.memory, quote: "Awake. Unfortunately." }, grants: [] });
+  try {
+    const closed = await within(t.call("POST", close), "the close's answer");
+    assert.equal(closed.status, 200, JSON.stringify(closed.body));
+    // 0.47.1: accepted at once, and remembered by the background lane's job.
+    assert.deepEqual(closed.body, { remembering: true, start: 0 });
+    assert.deepEqual((await t.call("GET", list)).body.group.closing, {});
+    // Noor joins before the job runs: the close keeps the members it was accepted with.
+    await t.complete("main-2");
+    assert.deepEqual((await t.call("GET", list)).body.group.members, [KAI, MIR, SOL, NEW]);
+  } finally {
+    gate.open();
+  }
+  for (let round = 0; round < 400 && t.background.has(closeJobKey(t.runId, GROUP_THREAD)); round += 1) await tick();
+  assert.deepEqual((await t.thread())!.sessions[0]!.memory, { text: MEMORY.memory, quote: "Awake. Unfortunately." });
+  assert.deepEqual((await t.call("GET", list)).body.group.remembered, { start: 0 }, "it earned nothing");
   assert.deepEqual(
     Object.fromEntries(Object.entries((await t.state()).lis).map(([li, state]) => [li, state.points])),
     points,
@@ -938,7 +1065,7 @@ test("Close and remember in the group: P18g, one session with its members, no af
   assert.ok(system(memoryCall.messages).startsWith("A group chat between Kai, Mireille, Sol and Ines has just ended."));
   assert.ok(memoryCall.messages.at(-1)!.content.includes("Mireille: Some of us were never asleep."));
   const replay = await t.call("POST", close);
-  assert.deepEqual([replay.status, replay.body.grants], [200, []]);
+  assert.deepEqual([replay.status, replay.body], [200, { memory: (await t.thread())!.sessions[0]!.memory }]);
   assert.equal((await t.thread())!.sessions.length, 1);
 
   const sources = await phoneMemorySources(t.store, t.runId, await t.state());

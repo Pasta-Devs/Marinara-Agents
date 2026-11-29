@@ -104,6 +104,8 @@ export function normalizeImages(data: unknown): ImageSettings {
   return readFields<ImageSettings>(
     {
       connectionId: z.string().nullable(),
+      backgroundConnectionId: z.string().min(1).optional(),
+      sceneConnectionId: z.string().min(1).optional(),
       rating: normalizeImageRating,
       ask: z.boolean(),
       expressions: z.boolean(),
@@ -230,6 +232,10 @@ export function normalizeWorld(data: unknown): World {
       groupDaily: PhoneDailySchema.optional(),
       dateInvites: z.number().int().min(0).max(DATE_INVITES_MAX).optional(),
       inviteWeekly: PhoneDailySchema.optional(),
+      friendMessages: z.number().int().min(0).max(DATE_INVITES_MAX).optional(),
+      friendInvites: z.number().int().min(0).max(DATE_INVITES_MAX).optional(),
+      friendWeekly: PhoneDailySchema.optional(),
+      friendInviteWeekly: PhoneDailySchema.optional(),
     },
     defaultWorld,
     isRecord(data) ? data : undefined,
@@ -248,6 +254,8 @@ export function toWorldView(world: World): WorldView {
     phoneDaily: _phoneDaily,
     groupDaily: _groupDaily,
     inviteWeekly: _inviteWeekly,
+    friendWeekly: _friendWeekly,
+    friendInviteWeekly: _friendInviteWeekly,
     ...rest
   } = world;
   const { briefs: _briefs, ...shownAudio } = audio;

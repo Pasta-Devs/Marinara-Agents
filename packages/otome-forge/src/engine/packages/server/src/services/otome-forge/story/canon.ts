@@ -75,14 +75,18 @@
 //   timeline, and could contradict it. By its summary (the kit's one record of it, pieces joined), or in full while it
 //   has none, as above; it goes in even when the timeline covers it, its entry left out of the timeline, or beside the
 //   condensed head that holds it;
-// - the hand-off (`handOff`, the maintainer's, 2026-11-09): when that last Character Story is the newest thing that
-//   happened (no chapter but his side or a figurine, birthday or clear-the-air scene completed after it) and its block
-//   went in, the main story's prompts get its title, so a main chapter's plan and first scene pick up from how it
-//   ended, as chapter 1 picks up from the prologue (S/prompts.ts storyHandOff). A figurine, birthday or clear-the-air scene is
-//   never the last Character Story (isFigurineOrBirthday);
+// - the hand-off (`handOff`, the maintainer's, 2026-11-09): when that last Character Story is a bond story and the
+//   newest thing that happened (no chapter but his side or a figurine, birthday or clear-the-air scene completed after
+//   it) and its block went in, the main story's prompts get its title, so a main chapter's plan and first scene pick up
+//   from how it ended, as chapter 1 picks up from the prologue (S/prompts.ts storyHandOff). A figurine, birthday or
+//   clear-the-air scene is never the last Character Story (isFigurineOrBirthday). A Memory's story, a Moment or a
+//   first-wear scene never hands off (the maintainer's, 2026-11-23): it is a side story set between main chapters, in
+//   the past, and its block says so (lastStoryTitle);
 // - the recall pool (S/memory/memory.ts: the newest small memories this prompt may know, within 5k tokens, each date the
-//   timeline covers by its summary among them), after the timeline or, when `cached`, as a context of its own that the
-//   prompt sends after its cached part. A recall that fails is the same story context without it.
+//   timeline covers by its summary among them, and #2430's few older ones closest in meaning to its query), after the
+//   timeline or, when `cached`, as a context of its own that the prompt sends after its cached part. With `apart`
+//   (P17 and the group chat's), those older ones are such a context (`recalls`) and the pool after the timeline is the
+//   newest alone. A recall that fails is the same story context without it.
 // When the prompt does not fit, the recalls give way first; then, only while the reply would get less than its floor,
 // the older storyline chapter summaries, oldest first, then the chapters in full, oldest first, then the previous
 // chapter's earliest scenes. As in GF, the timeline, the previous chapter's last scene, the newest chapter summary and
@@ -132,8 +136,9 @@ import { CLIMAX_MOVES, climaxOf } from "../../../../../client/src/features/otome
 import { birthdayOfKey } from "../../../../../client/src/features/otome-forge/shared/birthdays.js";
 import { clearAirOfKey, dateCast } from "../../../../../client/src/features/otome-forge/shared/dates.js";
 import { figurineLiOf } from "../../../../../client/src/features/otome-forge/shared/shop.js";
+import { EPILOGUE_KEY } from "../../../../../client/src/features/otome-forge/shared/friends.js";
 import { beatId, chapterId, isItemStoryKey, mainChapterNumber, memoryId, playerId, stateId, unitId } from "../ids.js";
-import type { OtomeMemory, RecallPoolOptions } from "../memory/memory.js";
+import type { OtomeMemory, RecallItem, RecallPoolOptions } from "../memory/memory.js";
 import { lastWords, type RecallIndex } from "../memory/recall-index.js";
 import { OVERVIEW_STYLE, parseTimeline, renderTimeline, savedStory } from "../memory/timeline.js";
 import { normalizePlayer } from "../schemas/player.js";
@@ -276,7 +281,12 @@ interface Completed {
 
 /** Who may know a chapter: anyone for a main chapter, only its own love interest for any other kind. */
 const audienceOf = (chapter: Chapter): string[] | undefined =>
-  chapter.kind === "main" ? undefined : [chapter.li ?? chapter.lead];
+  // #2458: a friend's own story is theirs (a hangout, everyone's who came); #2459: the epilogue is everyone's.
+  chapter.kind === "main" || chapter.ending === "epilogue"
+    ? undefined
+    : chapter.friendStory
+      ? [...chapter.friendStory.friends]
+      : [chapter.li ?? chapter.lead];
 
 /**
  * A Character Story (kind "story") is also known to every other love interest who speaks in it (a cameo): its summary
@@ -384,7 +394,12 @@ function titleOf({ chapter, owner, guests }: Completed & { guests?: string[] }):
  * last Character Story, and the hand-off looks past it. It stays its love interest's own chapter, as before.
  */
 const isFigurineOrBirthday = (key: string) =>
-  figurineLiOf(key) !== null || birthdayOfKey(key) !== null || clearAirOfKey(key) !== null;
+  figurineLiOf(key) !== null ||
+  birthdayOfKey(key) !== null ||
+  clearAirOfKey(key) !== null ||
+  // #2458, #2459: a friend's story, a hangout and the epilogue are no love interest's Character Story either.
+  /^story-(?:friend-|hangout-)/u.test(key) ||
+  key === EPILOGUE_KEY;
 
 /**
  * The last Character Story (#2126, see the header): the newest completed `story-<itemId>` chapter (a Memory's
@@ -396,7 +411,13 @@ const isFigurineOrBirthday = (key: string) =>
 const lastStoryOf = (chapters: readonly Completed[]) =>
   chapters
     .filter(
-      ({ chapter }) => chapter.kind === "story" && isItemStoryKey(chapter.key) && !isFigurineOrBirthday(chapter.key),
+      ({ chapter }) =>
+        chapter.kind === "story" &&
+        isItemStoryKey(chapter.key) &&
+        !isFigurineOrBirthday(chapter.key) &&
+        // #2458, #2459: a friend's story and the epilogue are no love interest's Character Story.
+        !chapter.friendStory &&
+        !chapter.ending,
     )
     .at(-1);
 
@@ -404,12 +425,16 @@ const lastStoryOf = (chapters: readonly Completed[]) =>
  * The last Character Story's title in the storyline chapters' prompts (#2126): private between the protagonist and its
  * love interest, naming anyone else who appears in it (cameosOf), and nobody else knows what happened in it. Its own
  * words, not titleOf's: that title is also its memory source's, which the summary prompt and the kit's fingerprints
- * read.
+ * read. One that is no bond story is a side story set between main chapters, now in the past, which the main story
+ * does not pick up from (the maintainer's, 2026-11-23); a bond story hands off instead (`handOff`).
  */
 function lastStoryTitle({ chapter, owner, guests }: Completed, protagonist: string): string {
   const also = guests?.length ? `; ${guests.join(" and ")} also appear${guests.length === 1 ? "s" : ""} in it` : "";
   const between = `${protagonist || "the protagonist"} and ${owner ?? "a love interest"}`;
-  return `"${chapter.title || chapter.key}" (private between ${between}${also}; nobody else knows what happened in it)`;
+  const past = chapter.bond
+    ? ""
+    : "a side story set between main chapters, now in the past, which the main story does not pick up from; ";
+  return `"${chapter.title || chapter.key}" (${past}private between ${between}${also}; nobody else knows what happened in it)`;
 }
 
 /**
@@ -592,6 +617,12 @@ export type RecallTextOptions = Omit<ForgeRecallOptions, "runId"> & {
    * `ids`. With `cached` they are the context's `pool`, and the ones sent come back as its `memories`.
    */
   pool?: RecallPoolOptions;
+  /**
+   * #2430, for a prompt that caches its story context without `cached` (P17 and the group chat's): the older memories
+   * chosen by meaning are the context's `recalls`, which the prompt sends after its cached part, and the recall pool in
+   * `text` is the newest alone, so it stays the same through a conversation (S/memory/memory.ts). Never with `cached`.
+   */
+  apart?: boolean;
 };
 
 /**
@@ -614,6 +645,8 @@ export type StoryContext = ForgeMemoryContext & {
    * a chapter context saved from it is marked current (chapterContextOf), and one that is not may be replaced by it.
    */
   settled?: boolean;
+  /** #2509: the key of the previous chapter it sends in full, whose last scene a chapter's looks carry on from. */
+  previous?: string;
 };
 
 /** The heading of a chapter's small memories (see the header), which the prompt sends as they are. */
@@ -871,6 +904,7 @@ export async function recallText(
           ...recall,
           runId,
           excludeChapterIds: [...(recall.excludeChapterIds ?? []), ...(previousKey ? [previousKey] : []), ...sideKeys],
+          debugMode: debugMode === true,
         })
         .then((recalled) => {
           const phase = recalled.status?.phase;
@@ -992,23 +1026,29 @@ export async function recallText(
   const overview = earlier.length
     ? [head, ...earlier.map(inDetail), rest ? `# Canon to date, continued\n${rest}` : ""].filter(Boolean).join("\n\n")
     : renderTimeline(told, ...without);
-  const recalls = (result?.recalls ?? [])
-    .map(({ id, title, content }) => ({ id, kind: "recall", title, content }))
-    .reverse();
+  const details = (items: readonly RecallItem[] = []) =>
+    items.map(({ id, title, content }) => ({ id, kind: "recall", title, content })).reverse();
+  const recalls = details(result?.recalls);
   const context = storyContext(
     { overview, details: recalls, maxContext: result?.maxContext ?? null },
     [...previous, ...sideBlocks, ...others],
     [...full, ...earliestScenes],
     summaries,
   );
+  // #2430 (`apart`): the older memories chosen by meaning, a context of their own after the cached part.
+  const pinned = details(result?.pinned);
+  if (pinned.length) {
+    context.recalls = contextOf({ overview: "", details: pinned, maxContext: result?.maxContext ?? null }, [], []);
+  }
   if (earlier.length) context.recalled = earlier.map(({ chapter }) => chapter.key);
   if (!unread && !saved?.rebuilding) context.settled = true;
+  if (previousKey) context.previous = previousKey;
   // Only a pool that was read: one that failed sends none, and is chosen again on the next call.
   if (chapterPool && result && !result.poolFailed) context.memories = recalls.map(({ id }) => id).reverse();
-  // The hand-off (see the header): only when nothing but his side, a figurine or a birthday scene came after the last
-  // Character Story.
+  // The hand-off (see the header): only from a bond story, and only when nothing but his side, a figurine or a birthday
+  // scene came after it.
   const newest = chapters.filter(({ chapter }) => !chapter.hisSide && !isFigurineOrBirthday(chapter.key)).at(-1);
-  if (continues === "main" && lastStory && lastStory === newest && lastStoryKey) {
+  if (continues === "main" && lastStory?.chapter.bond && lastStory === newest && lastStoryKey) {
     context.handOff = lastStory.chapter.title || lastStory.chapter.key;
   }
   return context;

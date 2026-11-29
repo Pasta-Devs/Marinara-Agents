@@ -15,7 +15,9 @@
 // answered in the player's own words (OwnAnswerDialog.tsx); the draft outlives the dialog until it is sent. A big
 // moment's side (#2155) is announced at the chapter's end, waiting in Routes. A recurring side character (0.20.0, Side
 // character sprites) stands in their one neutral sprite while they speak, in the speaker's figure slot; one whose
-// sprite waits for a tap (Ask before painting, a failure) offers Paint beside the place, with its cost.
+// sprite waits for a tap (Ask before painting, a failure) offers Paint beside the place, with its cost. A main chapter
+// whose plan asked about the protagonist (#2503) asks it in Before this chapter (QuestionsDialog.tsx) before its first
+// scene is written.
 // ──────────────────────────────────────────────
 import {
   useCallback,
@@ -72,7 +74,8 @@ import {
 } from "../../lib/reader-state";
 import { useOtomeProps } from "../../props";
 import type { Grant, LiId, RunLiView, RunView } from "../../shared/api-types";
-import { OWN_OPTION } from "../../shared/arcs";
+import { OWN_OPTION, RIDDLE_CHOICE } from "../../shared/arcs";
+import { FRIEND_MAX_LEVEL } from "../../shared/friends";
 import { FACES, MUSIC_MOODS, type MusicMood } from "../../shared/faces";
 import { Backlog } from "./Backlog";
 import { ChoicePills, RememberToast } from "./ChoicePills";
@@ -81,6 +84,7 @@ import { ContentTagsCard } from "./ContentTagsCard";
 import { DialogueBox } from "./DialogueBox";
 import { EaseOffDialog } from "./EaseOffDialog";
 import { OwnAnswerDialog, type OwnAnswer } from "./OwnAnswerDialog";
+import { QuestionsDialog } from "./QuestionsDialog";
 import { FACE_LABEL_KEYS, FacePlate, QuietCg } from "./FacePlate";
 import { ReaderControls, chapterTitle } from "./ReaderControls";
 import { SpeakerPlate, useSpeakerSprite } from "./SpeakerPlate";
@@ -157,7 +161,9 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
   const [ownDraft, setOwnDraft] = useState<OwnAnswer & { at: string }>({ at: "", kind: "dialogue", text: "" });
   // Each love interest's level (and extra stories unlocked, #2025) when the chapter opened, so the end card can say
   // which one rose.
-  const [levelsBefore] = useState<LevelsBefore>(() => new Map(view.lis.map((li) => [li.id, li])));
+  const [levelsBefore] = useState<LevelsBefore>(
+    () => new Map([...view.lis, ...(view.friends ?? [])].map((li) => [li.id, li])),
+  );
   const rootRef = useRef<HTMLDivElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
   const choiceRef = useRef<HTMLButtonElement>(null);
@@ -187,7 +193,7 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
   // pan holds focus on the picture while the faded UI is inert, then hands it back to the story.
   useEffect(() => {
     const root = rootRef.current;
-    if (!focusInside.current || dialog || !root) return;
+    if (!focusInside.current || dialog || reader.askQuestions || !root) return;
     const active = document.activeElement;
     // Focus stays on a control in the reader, unless that control is faded (inert) or is the CG once its pan ended.
     const stays =
@@ -217,7 +223,7 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.defaultPrevented || dialog) return;
+    if (event.defaultPrevented || dialog || reader.askQuestions) return;
     if (event.key === "Escape" && !showUi) {
       event.preventDefault();
       setHidden(false);
@@ -289,9 +295,9 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
   // look's first-wear scene stands him in that look, with its own faces and cut-outs, whatever he wears now. Until that
   // look is painted there is no picture of him in it: his worn look stands in, and the scene's art polls (lookComing)
   // until the new one lands; a look left waiting for Paint keeps the worn look for the whole scene.
-  // ponytail: until the scene's art read answers (made only with an image connection), he stands in his worn look; the
-  // upgrade path is the first-wear look on the chapter view.
-  const stageLi = reader.onStage.li && { ...reader.onStage.li, ...reader.sceneArt?.looks?.[reader.onStage.li.id] };
+  // #2509: every scene stands him in the look it dresses him in the same way (reader.looks, kept from the chapter's last
+  // scene until this one's read answers; see lib/reader-state.ts stageLooks for its ponytail).
+  const stageLi = reader.onStage.li && { ...reader.onStage.li, ...reader.looks?.[reader.onStage.li.id] };
   const onStageLi = stageLi
     ? {
         ...stageLi,
@@ -303,19 +309,27 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
   const otherSpeaker = voice?.kind === "other" && !voice.thought ? voice.name : null;
   // 0.20.0: a recurring side character's own sprite (SceneArt.sides) comes first; else an Engine card's, as before.
   const side = otherSpeaker ? reader.sceneArt?.sides?.[otherSpeaker] : undefined;
-  const sideUrl = side?.url && !failedArt.has(side.url) ? side.url : null;
+  // #2458: a friend stands in the line's face once their faces are painted.
+  const sideFace = side?.friend && current?.segment.expression ? side.faces?.[current.segment.expression] : undefined;
+  // A face that fails to load gives way to their base sprite, which may still load.
+  const sideUrl = [sideFace, side?.url].find((url): url is string => !!url && !failedArt.has(url)) ?? null;
   const speaker = useSpeakerSprite(cg || sideUrl ? null : otherSpeaker, reader.lineKey);
   const sideState = side?.art?.state;
+  // A painted sprite on screen (not under a key image) can be painted again, as the place can; it stays until the new
+  // one is saved.
+  const sideRepaint = sideState === "ready" && !!sideUrl && !cg && !side?.friend;
   const sidePaint =
     canPaint &&
     side &&
+    !side.friend &&
     otherSpeaker &&
-    (sideState === "waiting-consent" || sideState === "failed" || sideState === "stopped")
+    (sideState === "waiting-consent" || sideState === "failed" || sideState === "stopped" || sideRepaint)
       ? {
           name: otherSpeaker,
-          retry: sideState !== "waiting-consent",
+          repaint: sideRepaint,
+          retry: sideState === "failed" || sideState === "stopped",
           busy: reader.painting,
-          onPaint: () => void reader.paintSide(side.key, otherSpeaker),
+          onPaint: () => void reader.paintSide(side.key, otherSpeaker, sideRepaint),
         }
       : undefined;
   const stageArt = forgeStoryExpressionArt(
@@ -467,7 +481,7 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
       {showUi ? (
         <ReaderControls
           chapter={chapter}
-          lis={view.lis}
+          lis={[...view.lis, ...(view.friends ?? [])]}
           node={reader.node}
           nodeCount={reader.nodeCount}
           replay={!!reader.position?.replay && reading}
@@ -647,6 +661,7 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
           onDraft={(next) => setOwnDraft({ ...next, at: ownAt })}
           busy={reader.choosing === pending.id}
           error={reader.choiceError}
+          riddle={pending.id === RIDDLE_CHOICE ? beat?.riddle?.question : undefined}
           onSend={(selection) =>
             void reader.choose(pending, { id: OWN_OPTION, text: "", selection, segments: [] }).then((chosen) => {
               if (!chosen) return;
@@ -656,6 +671,9 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
           }
           onClose={() => setDialog(null)}
         />
+      ) : null}
+      {reader.askQuestions ? (
+        <QuestionsDialog questions={reader.questions} onAnswer={reader.answerQuestions} onLeave={onExit} />
       ) : null}
       {reader.review ? (
         <PromptReviewDialog
@@ -762,7 +780,7 @@ function BottomPanel(props: BottomPanelProps) {
   if (reader.finished && chapter) {
     return (
       <ChapterEnd
-        title={chapterTitle(t, chapter, view.lis)}
+        title={chapterTitle(t, chapter, [...view.lis, ...(view.friends ?? [])])}
         prologue={chapter.kind === "prologue"}
         grants={reader.chapterGrants}
         arcNews={reader.arcNews}
@@ -777,6 +795,8 @@ function BottomPanel(props: BottomPanelProps) {
   if (reader.askTags) {
     return <ContentTagsCard tags={reader.tags} onBegin={reader.beginChapter} onLeave={props.onExit} />;
   }
+  // #2503: Before this chapter is open over the stage; nothing is written until it is answered.
+  if (reader.askQuestions) return null;
   if (reader.showOutcome && reader.outcomeKind) {
     return <ConfrontationEnd outcome={reader.outcomeKind} li={props.facing} onGoOn={props.onAdvance} />;
   }
@@ -1018,6 +1038,29 @@ function ChapterEnd({
           ) : null}
           {affection.map(({ li: id, amount }) => {
             const li = view.lis.find((item) => item.id === id);
+            // #2458: a friend who spoke in the chapter, with the friendship's stars.
+            const friend = li ? undefined : view.friends?.find((item) => item.id === id);
+            if (friend) {
+              const rose = friend.level > (levelsBefore.get(friend.id)?.level ?? friend.level);
+              return (
+                <li
+                  key={id}
+                  className="of-grant"
+                  style={{ "--of-li-accent": accentOf(friend) } as CSSProperties}
+                  data-rose={rose}
+                >
+                  <Avatar name={friend.name} url={friend.portrait} accent={accentOf(friend)} size={30} />
+                  <span>
+                    {t("ui.otomeForge.reader.grantFriendship", { name: friend.name, amount: number(amount) })}
+                  </span>
+                  <span className="of-badge of-badge--soft">
+                    {rose
+                      ? t("ui.otomeForge.friends.rankUp", { level: friend.level })
+                      : t("ui.otomeForge.friends.rank", { level: friend.level, max: FRIEND_MAX_LEVEL })}
+                  </span>
+                </li>
+              );
+            }
             if (!li) return null;
             const before = levelsBefore.get(li.id);
             const rose = li.level > (before?.level ?? li.level);
