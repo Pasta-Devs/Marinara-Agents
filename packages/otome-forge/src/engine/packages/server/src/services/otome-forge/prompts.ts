@@ -6662,11 +6662,11 @@ const MINOR_TERMS =
  * an English word list, not a classifier; ceiling: a paraphrase it does not list; upgrade path: an Engine-side check
  * before the paid call.
  */
-function adultsOnly(world: Pick<World, "images">, prompt: string): string {
+function adultsOnly(world: Pick<World, "images">, prompt: string, keep = ""): string {
   if (world.images.rating === "sfw") return prompt;
   return prompt
     .split(",")
-    .filter((part) => !MINOR_TERMS.test(part))
+    .filter((part) => (keep && part.trim() === keep) || !MINOR_TERMS.test(part))
     .join(",")
     .trim();
 }
@@ -6754,15 +6754,21 @@ export function lookPrompt(input: LookInput, edited: Partial<ImagePrompt> = {}):
     tagged: style.tagged === true,
   });
   const negative = requiredNegative(world, "clothed", style.tagged === true);
-  const note = lookReferenceNote(input);
-  // A tag model knows a character by its lowercase tag ("name (work)"); a sentence model reads it as written.
-  const canon = world.images.nameKnownCharacters === false ? "" : (input.canon ?? "").trim();
+  // With naming off, a known character is never named, the reference note's "this person" included.
+  const unnamed = world.images.nameKnownCharacters === false && !!input.canon?.trim();
+  const note = lookReferenceNote(unnamed ? { ...input, name: "" } : input);
+  // A tag model knows a character by its lowercase tag ("name (work)"); a sentence model reads it as written. Above
+  // SFW, the adults-only filter reads only its name, not its work's title ("(Teenage Mutant Ninja Turtles)"): a name
+  // that reads as a minor drops it whole, and a title is kept.
+  const written = unnamed ? "" : (input.canon ?? "").trim();
+  const tag = style.tagged === true ? written.toLowerCase() : written;
+  const canon = world.images.rating !== "sfw" && MINOR_TERMS.test(tag.replace(/\s*\(.*$/u, "")) ? "" : tag;
   const prompt = edited.prompt?.trim()
     ? withTags(edited.prompt, required)
     : [
         [
           style.novelai ? novelAiCounts([{ presentation: input.presentation }]) : "",
-          style.tagged === true ? canon.toLowerCase() : canon,
+          canon,
           style.styleText,
           // Appearance may be the player's own prose: keep it whole, including repeated details, instead of tag deduplication.
           input.identityLine.trim(),
@@ -6778,7 +6784,7 @@ export function lookPrompt(input: LookInput, edited: Partial<ImagePrompt> = {}):
   const negativePrompt = edited.negativePrompt?.trim()
     ? withTags(edited.negativePrompt, negative)
     : mergeTags(LOOK_NEGATIVE, input.matte ? MATTE_NEGATIVE : "", bareHead, negative, style.negativeTags);
-  return { prompt: adultsOnly(world, prompt), negativePrompt };
+  return { prompt: adultsOnly(world, prompt, edited.prompt?.trim() ? "" : canon), negativePrompt };
 }
 
 // ── M2b: places, story CGs and expressions ──

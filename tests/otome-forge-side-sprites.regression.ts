@@ -43,6 +43,7 @@ import {
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/ids.ts";
 import {
   LOOK_SIZE,
+  lookPrompt,
   otomeContentContract,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
 import { registerArtRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/art.ts";
@@ -647,8 +648,13 @@ test("a known side character is named in her sprite's prompt: as written, lowerc
   const saved = await t.call("POST", "/runs/:run/settings", { images: { nameKnownCharacters: false } });
   assert.equal(saved.status, 200, JSON.stringify(saved.body));
   assert.equal(saved.body.world.images.nameKnownCharacters, false, "the setting saves");
+  const unnamedTag = await t.call("POST", "/runs/:run/art/side/prompt", { key: "arlecchino" });
+  assert.doesNotMatch(unnamedTag.body.prompt, /arlecchino/iu, "off: her look alone");
+  // A sentence model's prompt carries the reference note, which then says "this person", never her name.
+  t.images.styleProfile = async () => ({ styleText: "", positiveTags: "", negativeTags: "" });
   const unnamed = await t.call("POST", "/runs/:run/art/side/prompt", { key: "arlecchino" });
-  assert.doesNotMatch(unnamed.body.prompt, /arlecchino/iu, "off: her look alone");
+  assert.doesNotMatch(unnamed.body.prompt, /arlecchino/iu, "off: her look alone, on a sentence model too");
+  assert.match(unnamed.body.prompt, /reference picture of this person/u);
   assert.equal((await t.call("POST", "/runs/:run/art/side", { key: "arlecchino" })).body.art.state, "ready");
   assert.equal(t.paid.length, 1);
   assert.doesNotMatch(t.paid[0]!.request.prompt, /arlecchino/iu, "the paid prompt too");
@@ -710,4 +716,28 @@ test("a look written before 0.50.0 is written again once, on the Messages connec
     t.logs.some((entry) => entry.level === "warn" && String(entry.message).includes("was not written again")),
     "the failed rewrite is logged",
   );
+});
+
+test("above SFW a known character keeps their work's title, and a name that reads as a minor is never sent", () => {
+  const base = normalizeWorld({ title: "Lanterns", premise: "A harbour.", setting: "A harbour city." })!;
+  const world = { ...base, images: { ...base.images, rating: "suggestive" as const } };
+  const style = { styleText: "", positiveTags: "", negativeTags: "" };
+  const look = {
+    name: "April",
+    identityLine: "red hair",
+    outfitLine: "yellow jumpsuit",
+    presentation: "woman" as const,
+  };
+  const april = lookPrompt({ ...look, canon: "April O'Neil (Teenage Mutant Ninja Turtles)", world, style });
+  assert.match(april.prompt, /^April O'Neil \(Teenage Mutant Ninja Turtles\), red hair/u, "the title is kept");
+  const tagged = lookPrompt({
+    ...look,
+    canon: "April O'Neil (Teenage Mutant Ninja Turtles)",
+    world,
+    style: { ...style, tagged: true },
+  });
+  assert.match(tagged.prompt, /^april o'neil \(teenage mutant ninja turtles\), red hair/u);
+  const kid = lookPrompt({ ...look, name: "Eustass", canon: "Eustass Kid (One Piece)", world, style });
+  assert.doesNotMatch(kid.prompt, /Eustass Kid|One Piece/u, "a name that reads as a minor is left out above SFW");
+  assert.match(kid.prompt, /^red hair/u, "her look still leads the prompt");
 });
