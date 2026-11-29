@@ -19,6 +19,7 @@
 // S/routes/items.ts `seen` lets one go); the RunView counts them by where they are kept, for the dock's dots.
 // 0.35.0: each love interest's newest Kitty Cards games (`kitty.rounds`), kept as the Claw's rounds are.
 // #2504: each love interest's notes from his Messages thread (`notes`, S/phone/chat.ts keepNotes), absent while none.
+// 0.51.0: `gated`, set at setup (S/routes/runs.ts): the story's Wish and Games start locked in the menu (runLocks).
 import { forgeStoryExpressionCast, forgeStoryExpressionsOn } from "@forge-kit/story-expressions-server.mjs";
 import { z, type ZodType } from "zod";
 import type {
@@ -104,13 +105,23 @@ import {
 } from "../../../../../client/src/features/otome-forge/shared/wish.js";
 import { LIS_MAX } from "../../../../../client/src/features/otome-forge/shared/cast.js";
 import { friendLevelOf, friendProgressOf } from "../../../../../client/src/features/otome-forge/shared/friends.js";
-import { isChapterKey, isLiId, playerId, stateId, unitId, worldId } from "../ids.js";
+import {
+  arcId,
+  isChapterKey,
+  isLiId,
+  mainChapterKey,
+  mainChapterNumber,
+  playerId,
+  stateId,
+  unitId,
+  worldId,
+} from "../ids.js";
 import { HIS_NOTE_MAX, HIS_NOTES_KEPT } from "../phone/replies.js";
 import { readChapterDelta } from "../state/relationship.js";
 import type { OtomeStore } from "../store.js";
 import { field, isRecord, readFields, validItems, wornLookUrl } from "./common.js";
 import { normalizePlayer } from "./player.js";
-import { ARCS_MAX } from "./story-arc.js";
+import { ARCS_MAX, normalizeArc } from "./story-arc.js";
 import { HisSideNoteSchema } from "./story.js";
 import { normalizeUnit } from "./unit.js";
 import { normalizeWorld, toWorldView } from "./world.js";
@@ -537,6 +548,8 @@ export function normalizeState(data: unknown): RunState {
     // #2459: the finale read to its end, then the epilogue, after which the story only opens to look at.
     finale: stamp(field(data, "finale")),
     ended: stamp(field(data, "ended")),
+    // 0.51.0: absent from every story begun before it, which is never locked.
+    ...(field(data, "gated") === true ? { gated: true as const } : {}),
   };
 }
 
@@ -738,6 +751,29 @@ function bondView(
     // #2025: past level 20, his affection fills prestige points (only the derived numbers, never the points).
     ...(level === BOND_MAX_LEVEL ? { prestige: prestigeOf(points, open) } : {}),
   };
+}
+
+/**
+ * 0.51.0: what the menu keeps locked for now (RunView `locked`), in a story begun on 0.51.0 or later (`state.gated`):
+ * Wish until a main chapter is read to its end (the prologue is none), Games until the story's first arc is (every main
+ * chapter it covers) or the story has ended. Each is present only while locked; undefined when nothing is.
+ * ponytail: the lock is the menu's only: the Wish and Games routes still answer a request made by hand. Upgrade path: a
+ * 409 `locked` on those routes, from this same check.
+ */
+export async function runLocks(
+  store: Pick<OtomeStore, "readDoc">,
+  runId: string,
+  state: RunState,
+): Promise<RunView["locked"]> {
+  if (!state.gated) return undefined;
+  const read = (key: string) => !!state.chapters[key]?.completed;
+  const wish = !Object.keys(state.chapters).some((key) => mainChapterNumber(key) !== null && read(key));
+  // With no main chapter read, no arc is finished, so the arc is read only once one is.
+  const arc = wish || state.ended ? null : await store.readDoc(arcId(runId, 1), normalizeArc);
+  const games =
+    !state.ended &&
+    !(arc && Array.from({ length: arc.endsAt - arc.from + 1 }, (_, n) => mainChapterKey(arc.from + n)).every(read));
+  return wish || games ? { ...(wish ? { wish: true } : {}), ...(games ? { games: true } : {}) } : undefined;
 }
 
 /** A unit's pictures as the client sees them (each as its cut-out once one is ready), shared by love interests and friends. */

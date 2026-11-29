@@ -23,6 +23,20 @@ interface DialogProps {
   describedBy?: string;
 }
 
+/** What Tab stops at in the panel. A named radio group is one stop: its checked radio, or each radio while none is. */
+function tabStops(panel: HTMLElement): HTMLElement[] {
+  const items = [...panel.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((item) => item.getClientRects().length > 0);
+  const radio = (item: HTMLElement): item is HTMLInputElement =>
+    item instanceof HTMLInputElement && item.type === "radio";
+  return items.filter(
+    (item) =>
+      !radio(item) ||
+      item.checked ||
+      !item.name ||
+      !items.some((other) => radio(other) && other.name === item.name && other.checked),
+  );
+}
+
 export function Dialog({ title, children, onClose, actions, initialFocus, wide, describedBy }: DialogProps) {
   const stage = useStageLayer();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -33,7 +47,7 @@ export function Dialog({ title, children, onClose, actions, initialFocus, wide, 
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     stage.body.inert = true;
     const panel = panelRef.current;
-    const first = initialFocus?.current ?? panel?.querySelector<HTMLElement>(FOCUSABLE) ?? panel;
+    const first = initialFocus?.current ?? (panel ? tabStops(panel)[0] : undefined) ?? panel;
     first?.focus({ preventScroll: true });
     return () => {
       stage.body.inert = false;
@@ -52,9 +66,7 @@ export function Dialog({ title, children, onClose, actions, initialFocus, wide, 
       return;
     }
     if (event.key !== "Tab" || !panelRef.current) return;
-    const items = [...panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
-      (item) => item.getClientRects().length > 0,
-    );
+    const items = tabStops(panelRef.current);
     if (items.length === 0) return;
     const first = items[0]!;
     const last = items[items.length - 1]!;
