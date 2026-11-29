@@ -324,7 +324,35 @@ ${R} .of-wish-orb svg { position: relative; z-index: 1; filter: drop-shadow(0 1p
 ${R} .of-dock-wish[aria-current="page"] .of-wish-orb {
   box-shadow: 0 0 0 3px var(--of-wish-ring), 0 0 0 6px var(--of-glow-soft), 0 10px 24px var(--of-wish-shadow),
     0 0 36px var(--of-wish-glow);
-}`;
+}
+/* 0.51.0: an item the story keeps locked for now. Greyed out in both looks: its icon and name lose their colour and
+   half their weight; the Wish orb stays solid (the page shows behind it), grey and still: dimmed on the night, washed
+   out on Pearl. A small lock sits on top. */
+${R} .of-dock-item[aria-disabled="true"] { cursor: default; }
+${R} .of-dock-item[aria-disabled="true"]:hover { color: var(--of-text-soft); background: transparent; }
+${R} .of-dock-item[aria-disabled="true"] :is(.of-dock-icon, .of-dock-label) { opacity: 0.5; filter: grayscale(1); }
+${R} .of-dock-wish[aria-disabled="true"] .of-wish { filter: grayscale(1) brightness(0.6); }
+${R}[data-look="pearl"] .of-dock-wish[aria-disabled="true"] .of-wish {
+  filter: grayscale(1) contrast(0.5) brightness(1.3);
+}
+${R} .of-dock-wish[aria-disabled="true"]:hover .of-wish { transform: none; }
+${R} .of-dock-wish[aria-disabled="true"] .of-wish-halo { opacity: 0.3; animation: none; }
+${R} .of-dock-wish[aria-disabled="true"] .of-wish-orb::after { display: none; }
+${R} .of-dock-lock {
+  position: absolute; top: -6px; left: 50%; z-index: 2; display: grid; place-items: center; width: 16px; height: 16px;
+  margin-left: -8px; border-radius: 50%; color: var(--of-text); background: var(--of-surface-solid);
+  box-shadow: 0 0 0 1px var(--of-border-strong);
+}
+/* What to finish first, above the dock and the raised orb. It is taken away by the dock (a timer, Escape, another
+   item), never by its own animation, so it also goes when motion is reduced. Empty, it is hidden by .of-live:empty. */
+${R} .of-dock-note {
+  position: absolute; inset-inline: 8px; bottom: calc(100% + 44px); width: fit-content; max-width: calc(100% - 16px);
+  margin-inline: auto; padding: 8px 14px; border-radius: 14px; pointer-events: none;
+  font-size: 0.84rem; font-weight: 600; line-height: 1.3; text-align: center; text-wrap: balance;
+  color: var(--of-text); background: var(--of-surface-solid); border: 1px solid var(--of-border-strong);
+  box-shadow: var(--of-panel-shadow);
+}
+${R} .of-dock-note:not(:empty) { animation: of-rise 320ms var(--of-ease) both; }`;
 
 const CONTENT_RULES = `
 ${R} .of-center {

@@ -48,7 +48,9 @@
 //     only (never Home, a date's plan or scenes, Read Me, Read Him or the banners)
 //   plannerPremise: the player's premise line, in the planners only (the arc planner, P5, P10, P11, P21 and the extra
 //     story plan); the other story prompts read the setting alone (P2, P14 and P20 send the premise their own way)
-//   arcPlanMessages: the arc planner, #1980 (S/story/arc.ts)
+//   arcPlanMessages: the arc planner, #1980 (S/story/arc.ts); 0.51.0: with the player's survey of the arc before it
+//     when one came (SH/survey.ts: a rule and a block before the task; none adds nothing), and its `directions` for
+//     the arc's writers, which storyContext sends with every chapter call of that arc
 //   chapterPlanMessages: P5 chapter plan (S/story/chapters.ts)
 //   thoughtsLines: Your thoughts… from Home (#2127), in P5 and in its main chapter's P6, P12 and P12c, with the task
 //   answersLines: #2503, the player's answers to P5's questions about the protagonist, in the P6, P12 or P12c of the
@@ -284,6 +286,13 @@ import {
   type TarotQuestion,
 } from "../../../../client/src/features/otome-forge/shared/tarot.js";
 import { STICKERS_PER_FRIEND, STICKERS_PER_LI } from "../../../../client/src/features/otome-forge/shared/stickers.js";
+import {
+  SURVEY_ANSWERS,
+  SURVEY_RATINGS,
+  surveyOf,
+  type SurveyAnswer,
+  type SurveyRating,
+} from "../../../../client/src/features/otome-forge/shared/survey.js";
 import { NOTICED_WORDS_MAX, SHOW_WORDS_MAX } from "../../../../client/src/features/otome-forge/shared/wardrobe.js";
 import {
   BANNER_ITEM_KINDS,
@@ -1416,6 +1425,8 @@ export function musicBriefMessages(world: Pick<World, "premise" | "setting">, cu
 // scene as the protagonist lived it goes in the last turn, after the cached part. Its story context and every other chapter's messages are unchanged.
 // 0.19.1: P5's climax is optional, planned only when the chapter builds to one; a story arc's last chapter keeps one
 // for its big event.
+// 0.51.0: the climax streak counts route chapters too (S/story/chapters.ts requiredClimax): once the last two climaxes
+// were both confrontations, P10 plans none unless its stage asks for one; otherwise P10 is byte for byte as it was.
 
 // ── The blocks and rules the story prompts share ──
 // Most other prompts carry these blocks too (betweenYou, knowsAboutYou, protagonistBlock, appearanceLine, bibleBlock,
@@ -1973,6 +1984,8 @@ export function storyContext({ world, player, units, number, arc, memory, friend
           `Arc ${arc.number} "${arc.label}" (chapters ${arc.from}–${arc.endsAt}; this is chapter ${number}).`,
           `Goal: ${arc.goal}`,
           `This chapter's purpose: ${purpose}`,
+          // 0.51.0: the arc planner's own direction for the whole arc, when it wrote one.
+          ...(arc.directions?.trim() ? [`Directions for the whole arc: ${arc.directions.trim()}`] : []),
         ]
       : []),
     ...(memory.trim() ? ["", `STORY MEMORY\n${memory.trim()}`] : []),
@@ -2051,11 +2064,27 @@ const plannerPremise = (world: Pick<World, "premise" | "setting">, keep = "which
     ? [`The player's premise, read only for its genre, era and technology, ${keep}: ${world.premise.trim()}`]
     : [];
 
+/** 0.51.0: what each rating and answer of the player's survey is called in the arc planner's prompt, in its order. */
+const SURVEY_LINES: Record<SurveyRating | SurveyAnswer, string> = {
+  story: "Story",
+  characters: "Character arcs",
+  plot: "Ease of following the plot",
+  romance: "Romance",
+  sex: "Sex scenes",
+  dark: "Dark themes",
+  liked: "Liked",
+  disliked: "Disliked",
+  wants: "Wants this arc to be more about",
+  wantsSex: "Wants from the sex scenes",
+  wantsDark: "Wants from the dark side",
+};
+
 /**
  * The arc planner's prompt: the world, the mystery in full (this is the only writer that always sees the truth), what
  * each love interest wants, the arcs before this one so it does not repeat them, and the rule that keeps it brief.
  * `revealed` is what the run already told (revealedSoFar): a spent piece or truth is marked, so the planner never
- * schedules it again (#2172).
+ * schedules it again (#2172). 0.51.0: with the player's survey of the arc before this one (`survey`, kept to what the
+ * story asks: surveyOf), a rule and a block of what was filled in, each on its own line; with none, nothing is added.
  */
 export function arcPlanMessages(
   {
@@ -2070,10 +2099,24 @@ export function arcPlanMessages(
     from,
     choice = "continue",
     newcomer = null,
+    survey,
   }: StoryArcPlanInput,
   revealed: { pieces: ReadonlySet<LiId>; truth: boolean } = { pieces: new Set(), truth: false },
 ) {
   const breathing = choice === "breathe";
+  // The client is never trusted: what the story does not ask (the sex scenes', the dark side's) is dropped here.
+  const asked = surveyOf(survey, world.content);
+  const surveyed = previous.at(-1);
+  const surveyBlock = asked
+    ? [
+        `THE PLAYER'S SURVEY OF ARC ${surveyed?.number ?? number - 1}${surveyed ? ` "${surveyed.label}"` : ""}`,
+        "(1 is poor, 5 is great)",
+        ...[...SURVEY_RATINGS, ...SURVEY_ANSWERS].flatMap((key) =>
+          // An answer keeps to its line, whatever line breaks the player typed.
+          asked[key] === undefined ? [] : [`${SURVEY_LINES[key]}: ${String(asked[key]).replace(/\s+/gu, " ")}`],
+        ),
+      ].join("\n")
+    : "";
   const hidden = units.filter((unit) => world.mystery.pieces[unit.id] && !revealed.pieces.has(unit.id));
   const nothingLeft = revealed.truth && !hidden.length;
   const count = breathing
@@ -2082,7 +2125,7 @@ export function arcPlanMessages(
   const system = [
     "You are the arc planner of an otome visual novel: a character-driven romance mystery. You plan one story arc: a run of main chapters with one goal (a happening, an adventure, a problem to deal with, or a mystery of its own, solved in its last chapter), one big event near its end, and the central mystery's reveals placed where they land. Each chapter is planned later from your outline, one at a time.",
     "Reply with ONLY a JSON object of this shape:",
-    '{"kind": "<the kind asked for>", "label": "<2–5 words, spoiler-free; the player sees this>", "theme": "<one short sentence>", "goal": "<one short sentence: what the protagonist is after in this arc>", "chapters": ["<one short sentence per chapter, in play order>"], "endsWith": {"what": "<one short sentence: the big event the last chapter carries, and the answer when the goal is a mystery>", "chapter": 0}, "reveals": [{"chapter": 0, "kind": "piece|truth", "li": "<love interest id, piece only>", "what": "<one sentence: what the protagonist learns>"}], "antagonist": {"name": "<name>", "want": "<one short sentence>", "whyNow": "<one short sentence>"}' +
+    '{"kind": "<the kind asked for>", "label": "<2–5 words, spoiler-free; the player sees this>", "theme": "<one short sentence>", "goal": "<one short sentence: what the protagonist is after in this arc>", "directions": "<one or two short sentences>", "chapters": ["<one short sentence per chapter, in play order>"], "endsWith": {"what": "<one short sentence: the big event the last chapter carries, and the answer when the goal is a mystery>", "chapter": 0}, "reveals": [{"chapter": 0, "kind": "piece|truth", "li": "<love interest id, piece only>", "what": "<one sentence: what the protagonist learns>"}], "antagonist": {"name": "<name>", "want": "<one short sentence>", "whyNow": "<one short sentence>"}' +
       (newcomer ? ', "newcomer": {"how": "<one short sentence: the scene they are met in>"}' : "") +
       ', "judgment": {"question": "<one short question>", "answers": ["<plausible answer>", "<plausible answer>"], "chapters": [0]}}',
     "FIELDS",
@@ -2095,6 +2138,7 @@ export function arcPlanMessages(
     // #2047: only this writer knows which answer is true, so only it can promise the true one is among the options;
     // the narrator sees the question and the answers alone.
     '- judgment: OPTIONAL. Only when this arc holds a mystery, suspects, a traitor or a disputed account the protagonist could judge (who did it, who betrayed them, whom to believe). question: that question, short ("Who betrayed the guild?"). answers: 2 to 4 plausible answers, worded the same way; the true one (what the hidden truth, your reveals and your ending make true) is always among them, and you never mark which. Name the true answer in endsWith.what or in the reveal that answers it, since later writers see only those; when neither your hidden truth nor your ending answers the question, omit judgment. chapters: the 1-based positions of the chapters whose end may close on it, once the clues allow a real guess and before a reveal or the ending answers it. The scene writer sees only the question and the answers, the player may guess wrong, and whatever they pick is canon: write the later purposes so they hold either way. Never in a breathing arc, and never invented to fill the field: when the arc has no such question, omit judgment.',
+    "- directions: OPTIONAL. General direction for the writers of this arc's chapters and scenes, sent with every one of them: how the arc is to be written (its wording, pacing, tone, how much romance), never what happens. From the player's survey when there is one; omit it when there is nothing to say.",
     "RULES",
     "- One arc, one goal: every chapter moves toward it and none resolves it before the arc's last.",
     "- Do not repeat an earlier arc: not its antagonist, its theme, its ending shape, its mystery question or a reveal already played.",
@@ -2108,6 +2152,11 @@ export function arcPlanMessages(
       ? [
           `- ${newcomer.name} (id ${newcomer.id}) arrives in this arc. Its first chapter is where they meet the protagonist and at least one of the others on the page; later chapters show how each of the cast takes them. They are never the antagonist and never a plot device: they want something of their own.`,
           `- Set newcomer.how to one sentence naming the scene they are met in: where, and who is with the protagonist when it happens.`,
+        ]
+      : []),
+    ...(asked
+      ? [
+          "- The player rated the arc before this one and said what they want next: use it as the basis to improve and steer this arc. Keep what scored well, change what scored low, and give them more of what they ask for. Established facts stay true.",
         ]
       : []),
     revealed.truth
@@ -2175,6 +2224,7 @@ export function arcPlanMessages(
     "",
     memory.trim() ? `STORY MEMORY\n${memory.trim()}` : "",
     "",
+    ...(surveyBlock ? [surveyBlock, ""] : []),
     `Plan arc ${number}, covering main chapters ${from} onward.`,
     otomeContractReminder("planner"),
   ]
@@ -3362,11 +3412,16 @@ function planInStoryLayout(input: ArcPlanInput, system: string, user: string): O
 export interface RoutePlanInput extends ArcPlanInput {
   /** The stage the chapter's gate may move him to (2–6). */
   stage: number;
+  /**
+   * 0.51.0: the streak's verdict (S/story/chapters.ts requiredClimax): while it is `closer`, the last two climaxes were
+   * both confrontations, so a chapter whose stage asks for no confrontation holds none.
+   */
+  climax?: ClimaxKind | null;
 }
 
 /** P10: one route chapter of his own story, 4–6 nodes, its gate last (S/story/routes-plan.ts checks the reply). */
 export function routePlanMessages(input: RoutePlanInput): OtomeMessage[] {
-  const { world, units, state, li, stage } = input;
+  const { world, units, state, li, stage, climax = null } = input;
   const unit = units.find((item) => item.id === li);
   const name = unit?.name ?? li;
   const from = liStateOf(state, li).stage;
@@ -3387,7 +3442,9 @@ export function routePlanMessages(input: RoutePlanInput): OtomeMessage[] {
     `- ${ROUTE_NODES_MIN} to ${ROUTE_NODES_MAX} nodes. The LAST node is the gate: the scene that completes the stage. ${name} is in every node, and nothing in it is anyone else's chapter.`,
     kind === "confrontation"
       ? "- Exactly one confrontation node, before the gate (never the gate itself). The gate ends on one big choice the protagonist makes that cannot be undone; plan the gate's guide toward it."
-      : "- At most one confrontation node, and never the gate.",
+      : climax === "closer"
+        ? "- No confrontation node: the last two climaxes were both confrontations."
+        : "- At most one confrontation node, and never the gate.",
     kind === "finale"
       ? `- This is the finale of ${name}'s route: everything between them comes due, and the gate is where ${name} chooses the protagonist.`
       : "",

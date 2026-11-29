@@ -18,7 +18,7 @@ import type { ClawLineKind, KittyLineKind, TapZone, TimeOfDay } from "./home";
 import type { FigurinePicture, GiftId } from "./shop";
 import type { PlayerSticker } from "./stickers";
 import type { ChapterWardrobe } from "./wardrobe";
-import type { BannerKind, PityCounter, Rarity, UnseenCounts } from "./wish";
+import type { BannerKind, ItemKind, PityCounter, Rarity, UnseenCounts } from "./wish";
 
 export type {
   ClimaxEnding,
@@ -1114,6 +1114,11 @@ export interface RunState {
   finale: { at: string } | null;
   /** #2459: when the epilogue was read to its end: the story has ended and only opens to look at. Null until then. */
   ended: { at: string } | null;
+  /**
+   * 0.51.0: set when the story is set up (POST /runs), from 0.51.0 on: its Wish and Games start locked in the menu
+   * (RunView `locked`, S/schemas/state.ts runLocks). Absent from every story begun before, which is never locked.
+   */
+  gated?: true;
 }
 
 /** One Shop purchase as the state keeps it (S/routes/shop.ts): what it bought, a gift id or `figurine:<li>`. */
@@ -1666,6 +1671,15 @@ export interface StoryChapterEntry {
   ending?: "finale" | "epilogue";
 }
 
+/**
+ * 0.51.0: a story open to play (StoryView `open`): a chapter that exists and is not read to its end. A date (kind
+ * "date") is played on the date screen; every other one is read in the reader by its key.
+ */
+export interface OpenStoryEntry extends StoryChapterEntry {
+  /** The kind of the Wish item whose own story this is (a Memory's, a Moment's, a look's first wear). */
+  item?: ItemKind;
+}
+
 export type LeadReason = "least-recent" | "ripe-conflict";
 
 /** A rupture's repair chapter on offer ("Make it right"): planned on POST /runs/:run/repairs/:li, or already planned. */
@@ -1689,6 +1703,12 @@ export interface StoryArc {
   theme: string;
   /** How the arc ends up: the protagonist's stake in it. */
   goal: string;
+  /**
+   * 0.51.0: the arc planner's general direction for whoever writes this arc's chapters and scenes (how it is written,
+   * never what happens; mostly what the player's survey asked for). Every chapter call of the arc carries it
+   * (S/prompts.ts storyContext); the player never sees it. Absent from an arc planned before, or with nothing to say.
+   */
+  directions?: string;
   /** The first and last main chapters it covers (absolute, never renumbered). */
   from: number;
   endsAt: number;
@@ -1730,6 +1750,11 @@ export interface StoryArcView {
 /** GET /runs/:run/story */
 export interface StoryView {
   chapters: StoryChapterEntry[];
+  /**
+   * 0.51.0: every story open to play, a main chapter first, then the oldest first: the dates and friends' hangouts
+   * `chapters` leaves out too. Absent from an older server.
+   */
+  open?: OpenStoryEntry[];
   /** The next main chapter and its two Lead candidates; null while a chapter is unfinished or a big choice waits. */
   next: { kind: "main"; number: number; candidates: Array<{ li: LiId; reason: LeadReason }> } | null;
   /** M2b: each love interest's stage and next route chapter, in cast order. */
@@ -1978,6 +2003,11 @@ export interface RunView {
   friends?: RunFriendView[];
   /** #2459: when the story ended (its epilogue read): it only opens to look at. */
   ended?: string;
+  /**
+   * 0.51.0: what the menu keeps locked for now in a story begun on 0.51.0 or later, each present only while locked:
+   * Wish until a main chapter is read to its end, Games until the first arc is. Absent from an older server.
+   */
+  locked?: { wish?: true; games?: true };
 }
 
 /** #2475: who a love interest and a friend both are in the run view, with their looks: what Your cast edits alike. */

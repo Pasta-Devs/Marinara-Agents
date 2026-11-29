@@ -1169,6 +1169,11 @@ test("Otome Hearth waits: the personality quiz while a chapter inside an arc is 
   const again = await openStory(page);
   await hold(page, "**/arcs");
   await again.getByRole("button", { name: /Go on with the story/ }).click();
+  // 0.51.0: the survey of the arc just finished comes first; skipping it plans the arc.
+  await page
+    .getByRole("dialog", { name: "How was that arc?" })
+    .getByRole("button", { name: "Skip the survey" })
+    .click();
   const choice = again.getByRole("region", { name: "How does the story go on?" });
   await expect(choice).toContainText("Planning the next arc…");
   const soFar = choice.getByRole("region", { name: "What happened so far…" });
@@ -1203,6 +1208,8 @@ test("Otome Hearth waits: the personality quiz while a chapter inside an arc is 
     }),
   );
   await third.getByRole("button", { name: /Meet someone new/ }).click();
+  // 0.51.0: the survey first, here answered with nothing filled in; then who arrives.
+  await page.getByRole("dialog", { name: "How was that arc?" }).getByRole("button", { name: "Plan the arc" }).click();
   const arrives = page.getByRole("dialog", { name: "Who arrives?" });
   const tiles = arrives.getByRole("list", { name: "Someone from your cards" }).getByRole("button");
   await expect(tiles).toHaveCount(cardNames.length);
