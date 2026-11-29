@@ -406,8 +406,9 @@ adds a Branch menu (this branch, each other branch, All branches); it filters
 the list to a branch's history, and the destination stays the whole chat.
 Messages hidden from the AI are read like visible ones, so a chat that hides its summarised messages still lists them;
 only messages hidden from some characters and command-only messages are skipped. Messages you hid by hand go into
-their own rows, marked "Hidden from AI" and not ticked: Import all new and background import leave them out, and you
-can tick one, or Select all, to import it. A branch's piece with no note of its own shows as already saved when one
+their own rows, one per unbroken run of them (a message you left visible between two hidden ones ends the run, and
+a run too long for one piece splits as long chats do), marked "Hidden from AI" and not ticked: Import all new and background import leave them out, and you can tick
+one, or Select all, to import it. A branch's piece with no note of its own shows as already saved when one
 other chat of its conversation holds active sources for every message of it inside the messages the two share (the
 rule for chat summaries above). A hidden copy the chat's record lists under another chat's source note makes no
 piece of its own in the branch. A branch's history also includes a parent's imported piece whose copies are recorded

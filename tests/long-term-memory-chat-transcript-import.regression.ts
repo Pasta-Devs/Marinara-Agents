@@ -1291,6 +1291,44 @@ async function main() {
         "background import reads the closed piece 1 and leaves the closed hand-hidden row 2-4 pending",
       );
 
+      // A hidden row holds one unbroken run: a readable message between two hand-hidden ones ends it, so 3-5 and 8-9
+      // around visible 6-7 are two rows, never one "3-5, 8-9". Messages no piece reads (command-only) do not break a run.
+      const runChat = { ...roleplayChat, id: "chat-hidden-runs", name: "Hidden runs" };
+      chats.push(runChat);
+      messages.set(
+        runChat.id,
+        Array.from({ length: 11 }, (_, index) => {
+          const number = index + 1;
+          return message(
+            runChat.id,
+            `hr${number}`,
+            "user",
+            `Line ${number}.`,
+            number === 10
+              ? { commandOnly: true }
+              : number >= 3 && number <= 9 && number !== 6 && number !== 7
+                ? handHidden
+                : {},
+          );
+        }),
+      );
+      assert.deepEqual(
+        (await previewPackageInterop({ source: "messages", chatId: runChat.id, limit: 100 }, autoRoot)).samples.map(
+          ({ sourceId, hiddenFromAI, messageRange }) => [
+            sourceId,
+            hiddenFromAI === true,
+            messageRange?.first,
+            messageRange?.last,
+          ],
+        ),
+        [
+          ["chat-hidden-runs:messages:hr1", false, 1, 11],
+          ["chat-hidden-runs:messages:hidden:hr3", true, 3, 5],
+          ["chat-hidden-runs:messages:hidden:hr8", true, 8, 9],
+        ],
+        "hand-hidden 3-5 and 8-9 around visible 6-7 are two hidden rows, and the normal piece keeps its holes",
+      );
+
       // #2531: a branch's message piece is covered (#2498) when another chat of its group holds extracted pieces for every
       // message of it inside the messages the two share. The branch shares 30 messages; the parent holds 1-20 and 21-41.
       const coverParent = { ...roleplayChat, id: "chat-cover-parent", name: "Cover parent", groupId: "group-cover" };

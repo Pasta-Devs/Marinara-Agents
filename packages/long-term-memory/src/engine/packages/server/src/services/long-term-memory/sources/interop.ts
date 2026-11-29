@@ -237,7 +237,8 @@ export function pieceTitle(
 // whispers. A message hidden from the AI is read like a visible one, whoever hid it, so the summarised start of a chat
 // and a branch's copies of it are offered. One the user hid by hand (visibilityManual) stays out of those pieces and
 // goes into its own, named "hidden:" plus its first message and marked hidden, so it is offered but never taken
-// unasked. Messages hidden from only some characters, and command-only ones, are skipped, and so are the hidden
+// unasked. A hidden piece holds one unbroken run: a readable message between two hand-hidden ones ends it, and runs
+// are never merged. Messages hidden from only some characters, and command-only ones, are skipped, and so are the hidden
 // messages in `foreign`: a branch's copies that its parent's imported piece hid, which stay that piece's. isStart names
 // the first messages of pieces already imported: each starts its piece again, so an edit or deletion before it can't
 // re-cut and orphan it. One now skipped still names the piece its next readable message starts.
@@ -262,8 +263,15 @@ export function transcriptPieces(
       const extra = object(message.extra);
       if (extra.commandOnly === true || (extra.hiddenFromAI === true && foreign.has(message.id))) continue;
       if (Array.isArray(extra.hiddenFromAICharacterIds) && extra.hiddenFromAICharacterIds.length) continue;
-      if ((extra.hiddenFromAI === true && extra.visibilityManual === true) !== hidden) continue;
       const body = text(message.content);
+      if ((extra.hiddenFromAI === true && extra.visibilityManual === true) !== hidden) {
+        // A readable message between two hand-hidden ones ends the hidden run, so a hidden piece never jumps over it.
+        if (hidden && body && current) {
+          push(current);
+          current = undefined;
+        }
+        continue;
+      }
       if (!body) continue;
       const number = index + 1,
         line = `${speaker(message)}: ${body}`;

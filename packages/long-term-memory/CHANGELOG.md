@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Sources, Chat Messages now lists messages hidden from the AI, such as the ones a chat hides after summarising them. Messages you hid yourself are listed apart, marked "Hidden from AI" and not ticked, and Import all new and auto-import leave them out. A branch's message piece shows as already saved when another chat of its conversation holds memories of all its messages. Pieces imported earlier around such hidden messages may show as changed and be read once more.
+- Sources, Chat Messages now lists messages hidden from the AI, such as the ones a chat hides after summarising them. Messages you hid yourself are listed apart, one row for each unbroken run of them, marked "Hidden from AI" and not ticked, and Import all new and auto-import leave them out. A branch's message piece shows as already saved when another chat of its conversation holds memories of all its messages. Pieces imported earlier around such hidden messages may show as changed and be read once more.
 
 ## 1.6.13 — 2026-11-28
 
