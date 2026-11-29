@@ -64,6 +64,7 @@ import {
   CONFRONTATION_HIS_MAX,
   CONFRONTATION_OPENING_MAX,
   type ConfrontationReply,
+  segmentIndex,
 } from "./replies.js";
 
 const LABEL_MAX = 200;
@@ -323,9 +324,10 @@ export function normalizeConfrontationReply(
   };
   const cg = record(reply.cg);
   // 0.50.0: the scene writer only marks the key image; its prompt is written from the scene (S/art/cg-writer.ts).
-  // Only a mark with the segment it opens on is one: an empty {} or [] is no key image, and pays for nothing.
+  // Only a mark with the segment it opens on is one: an empty {} or [], or an `at` of null, is no key image, and
+  // pays for nothing.
   const at =
-    reply.cg && typeof reply.cg === "object" && !Array.isArray(reply.cg) && Number.isInteger(Number(cg.at))
+    reply.cg && typeof reply.cg === "object" && !Array.isArray(reply.cg) && Number.isInteger(segmentIndex(cg.at))
       ? Number(unmaskedOpening.at(cg.at))
       : Number.NaN;
   if (cgOpen && Number.isInteger(at)) {
