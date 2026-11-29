@@ -212,7 +212,6 @@ export interface PaintMode {
 
 const SEGMENT_TEXT_MAX = 4000;
 const NAME_MAX = 120;
-const CG_BRIEF_MAX = 1200;
 const CG_CAST_MAX = 3;
 const EFFECT_TEXT_MAX = 300;
 
@@ -542,20 +541,17 @@ export function normalizeBeatBody(raw: unknown, options: NormalizeOptions): Beat
       : "tender";
   const body: BeatBody = { segments, places: [...used.values()], musicMood: mood };
   const cg = reply.cg as Record<string, unknown> | undefined;
-  if (options.cgOpen && cg && typeof cg === "object") {
-    const brief = str(cg.brief, CG_BRIEF_MAX);
+  // 0.50.0: the scene writer only marks the key image; its prompt is written from the scene (S/art/cg-writer.ts).
+  if (options.cgOpen && cg && typeof cg === "object" && !Array.isArray(cg)) {
     const at = Number(cg.at);
-    if (brief) {
-      body.cg = {
-        at: Number.isInteger(at) ? Math.max(0, Math.min(segments.length - 1, at)) : 0,
-        brief,
-        cast: (Array.isArray(cg.cast) ? cg.cast : [])
-          .map((name) => str(name, NAME_MAX))
-          .filter(Boolean)
-          .slice(0, CG_CAST_MAX),
-        ...(options.context.cgExplicit && cg.explicit === true ? { explicit: true as const } : {}),
-      };
-    }
+    body.cg = {
+      at: Number.isInteger(at) ? Math.max(0, Math.min(segments.length - 1, at)) : 0,
+      cast: (Array.isArray(cg.cast) ? cg.cast : [])
+        .map((name) => str(name, NAME_MAX))
+        .filter(Boolean)
+        .slice(0, CG_CAST_MAX),
+      ...(options.context.cgExplicit && cg.explicit === true ? { explicit: true as const } : {}),
+    };
   }
   return body;
 }

@@ -25,6 +25,7 @@ import { readPersona } from "../packages/otome-forge/src/engine/packages/server/
 import { paintBannerArtNow } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/wish/banners.ts";
 import { artWorld, beat, KEY, saveBeat, seedChapter } from "./fixtures/otome-forge-art.ts";
 import { KAI } from "./fixtures/otome-forge-story.ts";
+import { cgWriterCalls } from "./fixtures/otome-forge-fakes.ts";
 
 const APPEARANCE = `APPEARANCE-START ${"auburn braid, amber eyes, freckles, copper prosthetic hand, ".repeat(50)}APPEARANCE-END`;
 
@@ -122,25 +123,23 @@ for (const [i, scenario] of [
       assert.equal((await paint())?.state, "ready");
     }
     assert.equal(t.paid.length, 5);
+    // 0.50.0: the key image (path 3) is drawn from the look its prompt's writer is given, so that is where it goes.
+    const writers = cgWriterCalls(t.calls);
+    assert.equal(writers.length, 1, "the key image's prompt is written once");
     for (const [i, call] of t.paid.entries()) {
+      const sent = i === 3 ? writers[0]!.user : call.request.prompt;
       const expected = scenario.available ? scenario.appearance : scenario.cached;
       if (expected) {
-        assert.ok(
-          call.request.prompt.includes(expected),
-          `image path ${i} sends Appearance without trimming its length`,
-        );
+        assert.ok(sent.includes(expected), `image path ${i} sends Appearance without trimming its length`);
       } else {
-        assert.doesNotMatch(call.request.prompt, /APPEARANCE-START|APPEARANCE-END/);
+        assert.doesNotMatch(sent, /APPEARANCE-START|APPEARANCE-END/);
       }
-      assert.doesNotMatch(
-        call.request.prompt,
-        /STALE-INVENTED-IDENTITY|OLD-OVERRIDE-A|INACTIVE-OVERRIDE-B|NARRATIVE-NOT-APPEARANCE/,
-      );
+      assert.doesNotMatch(sent, /STALE-INVENTED-IDENTITY|OLD-OVERRIDE-A|INACTIVE-OVERRIDE-B|NARRATIVE-NOT-APPEARANCE/);
     }
     for (const i of [1, 2, 4]) assert.match(t.paid[i]!.request.prompt, /OUTFIT-DELTA amber silk dress/);
     for (const i of [0, 1, 2]) assert.match(t.paid[i]!.request.prompt, /plain flat solid chroma/);
     assert.equal(
-      t.calls.length,
+      t.calls.length - writers.length,
       0,
       "a readable persona, including empty Appearance, needs no model-written substitute",
     );

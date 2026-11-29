@@ -60,6 +60,7 @@ import {
 import { normalizeBeatBody } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/beats.ts";
 import { runForeground } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/generation.ts";
 import { KAI, MIR, SOL, beatReply, bible, json, storyRoutes } from "./fixtures/otome-forge-story.ts";
+import { cgWriterCalls } from "./fixtures/otome-forge-fakes.ts";
 
 const CG_AT = "2026-10-28T10:00:00.000Z";
 const CG = { at: 1, brief: "Rain on the lamp room glass; she catches his sleeve.", cast: ["Kai", "Ines"] };
@@ -474,9 +475,11 @@ test("Ask before painting holds every scene paint until its tap, and a tap never
   assert.equal(t.paid.length, 4);
   assert.deepEqual(t.deleted, ["img1", "img3"]);
 
-  // The review dialog gets the prompt; an edited one keeps its rating and adult tags.
+  // The review dialog gets the prompt the writer wrote from the scene (0.50.0), the one the last paint stored.
+  const writes = cgWriterCalls(t.calls).length;
   const prompt = await t.call("POST", "/runs/:run/art/cg/prompt", { key: KEY, i: 1 });
-  assert.match(prompt.body.prompt, /Rain on the lamp room glass/);
+  assert.match(prompt.body.prompt, /^The moment: /);
+  assert.equal(cgWriterCalls(t.calls).length, writes, "the stored prompt is shown, not written again");
   await t
     .call("POST", "/runs/:run/art/place", { place: "Unknown Pier" })
     .then(({ status }) => assert.equal(status, 404));
@@ -524,9 +527,11 @@ test("#2509: a scene's key image dresses each of them in the look the scene puts
     prompt: string;
     units?: Array<{ avatarPath?: string; who?: string }>;
   };
-  // His reference is the scene's look, cut out, and the prompt dresses him in it.
+  // His reference is the scene's look, cut out, and the prompt's writer dresses him in it (0.50.0).
   assert.equal(request.units?.find((unit) => unit.who === "Kai")?.avatarPath, `${scene.url}.cut.png`);
-  assert.match(request.prompt, /Kai: SCENE-SUIT: black three-piece suit/);
+  const writer = cgWriterCalls(t.calls).at(-1)!;
+  assert.match(writer.user, /^Kai: [^\n]*SCENE-SUIT: black three-piece suit$/m);
+  assert.doesNotMatch(writer.user, /HOME-COAT/);
   assert.doesNotMatch(request.prompt, /HOME-COAT/);
 });
 
@@ -788,7 +793,11 @@ test("a CG's loopback request carries the override and at most four references, 
   assert.equal(body.debugMode, true);
   assert.deepEqual([body.width, body.height], [768, 1344]);
   const { prompt, negativePrompt } = body.promptOverrides[0];
-  assert.match(prompt, /^All of them at the lamp\. Kai: tall man, grey eyes; keeper's coat\./);
+  // 0.50.0: the prompt opens with what the writer wrote from the scene, which drew each person from their look.
+  assert.match(prompt, /^The moment: /);
+  const writer = cgWriterCalls(t.calls).at(-1)!;
+  assert.match(writer.user, /^Kai: tall man, grey eyes; keeper's coat$/m);
+  assert.doesNotMatch(writer.user.split("THE SCENE")[0]!, /Ines|Harbour Master/, "three people at most");
   assert.doesNotMatch(prompt, /Ines|Harbour Master/, "three people at most");
   // Which picture is whose, and how many people to draw, so nobody is drawn twice or merged (2026-11-03). Kai and
   // Mireille have no outfit picture, so their card avatars give their faces; Sol's painted look dresses him (0.36.5).
@@ -1356,9 +1365,11 @@ test("0.47.2: on NovelAI a key image of two people sends both their references, 
   );
   assert.equal(both.preferReferenceOutfit, false, "the prompt dresses them");
   const { prompt, negativePrompt } = both.promptOverrides[0];
-  assert.ok(prompt.startsWith("1girl, 1boy, "), prompt);
-  assert.match(prompt, /Kai: tall man, grey hair; keeper's coat\./);
-  assert.match(prompt, /Ines: short dark hair; oilskin\./);
+  assert.ok(prompt.startsWith("1girl, 1boy, The moment: "), prompt);
+  // 0.50.0: the prompt's writer draws each of them from their look, which it is given whole.
+  const writer = cgWriterCalls(t.calls).at(-1)!;
+  assert.match(writer.user, /^Kai: tall man, grey hair; keeper's coat$/m);
+  assert.match(writer.user, /^Ines: short dark hair; oilskin$/m);
   assert.doesNotMatch(prompt, /nsfw|explicit|uncensored/u, "a clothed brief asks for nothing explicit");
   // Tag models skip "nudity"; the tags reach them (a NovelAI supper came out topless, 2026-11-26).
   assert.match(negativePrompt, /nudity, explicit sexual activity, nude, topless, nipples, sex/u);

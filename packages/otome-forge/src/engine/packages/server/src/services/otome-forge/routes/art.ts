@@ -275,7 +275,7 @@ export const registerArtRoutes: RegisterRoutes = (router, deps) => {
       const body = parseBody(CgRefBody, request.body);
       const { runId } = runParam(request);
       const { key, i } = beatRef(body.key, body.i);
-      const { prompt, negativePrompt } = await cgPromptFor(deps, runId, key, i);
+      const { prompt, negativePrompt } = await cgPromptFor(deps, runId, key, i, {}, debugModeOf(request));
       return { prompt, negativePrompt };
     }),
   );

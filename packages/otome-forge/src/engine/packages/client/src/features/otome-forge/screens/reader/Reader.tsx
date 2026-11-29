@@ -488,9 +488,13 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
           place={reading ? place : undefined}
           imageDescription={
             // It stands in for a picture that isn't there: the place's tags without a background on screen (a key image
-            // on screen covers it too), a key image's brief until its picture shows. Art that failed to load is none.
+            // on screen covers it too), a key image's brief (since 0.50.0 its written prompt) until its picture shows.
+            // Art that failed to load is none.
             reading && !usesCharacterSprite
-              ? [!placeOnScreen && !cgOnScreen ? placeInfo?.tags : "", cg && !cgOnScreen ? cg.brief : ""]
+              ? [
+                  !placeOnScreen && !cgOnScreen ? placeInfo?.tags : "",
+                  cg && !cgOnScreen ? cg.brief || cg.prompt?.text : "",
+                ]
                   .filter(Boolean)
                   .join("\n")
               : undefined

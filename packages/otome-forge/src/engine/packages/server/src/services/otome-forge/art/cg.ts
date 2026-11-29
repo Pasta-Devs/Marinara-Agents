@@ -16,15 +16,21 @@
 // shows it, so it is not painted (a paint still waiting in the lane stops). The beat writer calls queueScenePaints with
 // a beat once it is written, and startBeatCg (OtomeArt.prepareSceneCg) once it is served, awaiting only the CG's
 // record so the reader's first art read sees it pending or waiting; the first to write the record paints (startPaint).
+import { z } from "zod";
 import type {
   AlbumCg,
   Beat,
+  CgWrittenPrompt,
+  CharacterCaption,
   Cutout,
   LiId,
   Paint,
   Player,
+  Segment,
   Unit,
+  World,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
+import { generateJson, resolveConnectionId } from "../generation.js";
 import { isEngineArt } from "../../../../../client/src/features/otome-forge/shared/engine-art.js";
 import { sameName } from "../../../../../client/src/features/otome-forge/shared/faces.js";
 import { OtomeForgeError } from "../http.js";
@@ -35,7 +41,14 @@ import type { OtomeStore } from "../store.js";
 import { withPersonaImageAppearance } from "../setup/cast.js";
 import { readBeat, readChapter } from "../story/canon.js";
 import { beatLooks, dressRun } from "../story/scene-looks.js";
-import { GALLERY_REF_PREFIX, imageConnectionFor, worldStyle, type ImageSubject } from "./image-client.js";
+import {
+  GALLERY_REF_PREFIX,
+  imageConnectionFor,
+  worldStyle,
+  type ImageSubject,
+  type PromptWriterGuide,
+  type StyleProfile,
+} from "./image-client.js";
 import { cutoutsFor, queueCutouts, type CutoutDeps } from "./cutout.js";
 import {
   imagesOf,
@@ -52,7 +65,16 @@ import {
   type PaintOwner,
 } from "./paint.js";
 import { paintBeatPlaces, type PaintOptions } from "./places.js";
-import { CG_PEOPLE_MAX, imageNames, type CgPerson, type ImagePrompt, SCENE_SIZE, cgPrompt } from "../prompts.js";
+import {
+  CG_PEOPLE_MAX,
+  imageNames,
+  type CgPerson,
+  type ImagePrompt,
+  SCENE_SIZE,
+  cgPrompt,
+  cgWriterMessages,
+  effectiveImageRating,
+} from "../prompts.js";
 import { coreOf, fold, nameWords } from "../names.js";
 
 type BeatCg = NonNullable<Beat["cg"]>;
@@ -529,8 +551,101 @@ function castSubjects(
   });
 }
 
-/** The CG prompt for the stored beat, and who is in it. */
-async function buildCg(deps: ArtDeps, runId: string, beat: Beat, edited: Partial<ImagePrompt> = {}) {
+// ── 0.50.0: the key image's prompt, written from the scene ──
+
+const CaptionReplySchema = z.object({
+  name: z.string(),
+  prompt: z.string().nullish(),
+  negativePrompt: z.string().nullish(),
+  position: z.object({ x: z.number(), y: z.number() }).nullish(),
+});
+const WrittenReplySchema = z.object({ prompt: z.string().min(1), characters: z.array(CaptionReplySchema).nullish() });
+
+const NO_GUIDE: PromptWriterGuide = { illustration: null, captions: 0, instructions: "" };
+const unit = (value: number) => Math.round(Math.min(1, Math.max(0, value)) * 100) / 100;
+
+/** One line of the scene as the writer reads it: who says it (or thinks it), else narration. */
+function sceneLine(segment: Segment): string {
+  const speaker = segment.speaker.trim();
+  return speaker ? `${speaker}${segment.thought ? " (thinking)" : ""}: ${segment.text.trim()}` : segment.text.trim();
+}
+
+/**
+ * The maintainer's call (0.50.0): a story key image's prompt is written by a call of its own, on the Image prompts
+ * connection (Messages' unless Settings → Connections picks one), from only its instructions, the people in the frame
+ * and the scene with the moment marked: the Illustrator's Illustration mode and the image connection's Image prompting
+ * instructions ride whole (cgWriterMessages). On NovelAI V4+ with two or more people it also writes each one's caption.
+ * ponytail: written inside the paint's turn on the image connection (paintRecord), so other paints on that connection
+ * wait for the text call too. The upgrade path is writing it before the paint takes its turn.
+ */
+async function writeCgPrompt(
+  deps: ArtDeps,
+  runId: string,
+  world: World,
+  beat: Beat,
+  subjects: readonly CgSubject[],
+  style: StyleProfile,
+  guide: PromptWriterGuide,
+  debugMode: boolean,
+): Promise<CgWrittenPrompt> {
+  const cg = beat.cg!;
+  const people = subjects.map((subject) => subject.person);
+  const captions = guide.captions > 0 && style.novelai === true && people.length >= 2;
+  const connectionId = resolveConnectionId(world, "imagePrompts");
+  if (!connectionId) throw new OtomeForgeError(503, "No connection is set for the imagePrompts job.", "no-connection");
+  const rating = effectiveImageRating({ world, use: "cg", explicitScene: cg.explicit === true });
+  const { value } = await generateJson(deps, {
+    runId,
+    job: "imagePrompts",
+    label: "cg-prompt",
+    messages: cgWriterMessages({
+      world,
+      style,
+      people,
+      lines: beat.segments.map(sceneLine),
+      at: cg.at,
+      explicit: cg.explicit === true,
+      illustration: guide.illustration,
+      instructions: guide.instructions,
+      captions,
+    }),
+    schema: WrittenReplySchema,
+    maxTokens: 1200,
+    debugMode,
+    lane: "background",
+    connectionId,
+  });
+  if (!captions) return { text: value.prompt.trim().slice(0, 4000), rating };
+  // Each caption by the name cgPrompt gives that person; one the reply misses keeps its look alone.
+  const names = imageNames(people.map((person) => person.name));
+  const given = (value.characters ?? []).flatMap((entry): CharacterCaption[] => {
+    const name = names.find((candidate) => candidate.toLowerCase() === entry.name.trim().toLowerCase());
+    if (!name) return [];
+    return [
+      {
+        name,
+        prompt: (entry.prompt ?? "").trim().slice(0, 1200),
+        ...(entry.negativePrompt?.trim() ? { negativePrompt: entry.negativePrompt.trim().slice(0, 600) } : {}),
+        ...(entry.position ? { position: { x: unit(entry.position.x), y: unit(entry.position.y) } } : {}),
+      },
+    ];
+  });
+  const once = given.filter((entry, index) => given.findIndex((other) => other.name === entry.name) === index);
+  return { text: value.prompt.trim().slice(0, 4000), captions: once, rating };
+}
+
+/**
+ * The CG prompt for the stored beat, and who is in it. Its written prompt is the one stored on the beat (the prompt
+ * review wrote it, or the paint before), else it is written now and stored, so the review and the paint after it show
+ * and paint the same one; Repaint drops it first (paintCgNow).
+ */
+async function buildCg(
+  deps: ArtDeps,
+  runId: string,
+  beat: Beat,
+  edited: Partial<ImagePrompt> = {},
+  { debugMode = false }: { debugMode?: boolean } = {},
+) {
   const run = await readRun(deps.store, runId);
   if (!run) throw runNotFound();
   run.player = await withPersonaImageAppearance(deps.runtime, run.player);
@@ -546,18 +661,38 @@ async function buildCg(deps: ArtDeps, runId: string, beat: Beat, edited: Partial
   const subjects = await outfitCutouts(
     deps,
     runId,
-    cgSubjects(cg.cast, dressedRun.units, dressedRun.player, { present, brief: cg.brief }),
+    // A cast that names nobody is taken from the brief, or since 0.50.0 from the line the key image opens on.
+    cgSubjects(cg.cast, dressedRun.units, dressedRun.player, {
+      present,
+      brief: cg.brief || beat.segments[cg.at]?.text || "",
+    }),
   );
-  const style = await worldStyle(imagesOf(deps), run.world.images, "scene");
+  const images = imagesOf(deps);
+  const style = await worldStyle(images, run.world.images, "scene");
+  // A prompt written under another rating (Heat or the image rating changed since) is written again, so a moment
+  // written explicit is never painted from its words at a lower rating.
+  const rating = effectiveImageRating({ world: run.world, use: "cg", explicitScene: cg.explicit === true });
+  const current = (prompt: BeatCg["prompt"]) => (prompt?.rating === rating ? prompt : undefined);
+  let written = current(cg.prompt);
+  if (!written) {
+    const connectionId = imageConnectionFor(run.world.images, "scene");
+    const guide = (connectionId && (await images.promptWriter?.(connectionId))) || NO_GUIDE;
+    written = await writeCgPrompt(deps, runId, run.world, beat, subjects, style, guide, debugMode);
+    const keep = written;
+    await updateCg(deps, runId, beat, beat.written.at, (now) =>
+      current(now.prompt) ? null : { ...now, prompt: keep },
+    );
+  }
   const prompt = cgPrompt(
     {
-      brief: cg.brief,
+      brief: cg.brief ?? "",
       people: subjects.map((subject) => subject.person),
       world: run.world,
       style,
       use: "cg",
       explicit: cg.explicit === true,
       references: cgReferences(subjects).labels,
+      written,
     },
     edited,
   );
@@ -571,10 +706,12 @@ export async function cgPromptFor(
   key: string,
   i: number,
   edited: Partial<ImagePrompt> = {},
+  debugMode = false,
 ): Promise<ImagePrompt> {
   const beat = await readBeat(deps.store, runId, key, i);
   if (!beat) throw beatNotFound();
-  const { prompt, negativePrompt } = await buildCg(deps, runId, beat, edited);
+  if (!beat.cg) throw noCg();
+  const { prompt, negativePrompt } = await buildCg(deps, runId, beat, edited, { debugMode });
   return { prompt, negativePrompt };
 }
 
@@ -609,7 +746,9 @@ async function paintCg(
     },
     async paint() {
       // Built now, so the rating, the 18+ gate and everyone's looks are the ones in force at the paid call.
-      const built = await buildCg(deps, runId, beat, options.edited);
+      // The beat as stored now: the prompt review may have written its prompt since this paint was queued.
+      const stored = (await readBeat(deps.store, runId, beat.key, beat.i)) ?? beat;
+      const built = await buildCg(deps, runId, stored, options.edited, { debugMode: options.debugMode });
       warnUnmatched(deps.runtime.logger, `cg ${albumKey(beat.key, beat.i)}`, built.subjects);
       return images.generateBannerArt({
         connectionId,
@@ -618,6 +757,7 @@ async function paintCg(
         units: cgReferences(built.subjects).units,
         prompt: built.prompt,
         negativePrompt: built.negativePrompt,
+        ...(built.characterPrompts?.length ? { characterPrompts: built.characterPrompts } : {}),
         ...SCENE_SIZE,
         debugMode: options.debugMode,
       });
@@ -761,8 +901,10 @@ export async function paintCgNow(
       const connectionId = imageConnectionFor(run.world.images, "scene");
       if (!connectionId) throw new OtomeForgeError(503, "This world has no image connection.", "no-connection");
       const at = new Date().toISOString();
-      const saved = await updateCg(deps, runId, beat, beat.written.at, (cg) => ({
+      // Repaint (a ready picture) writes its prompt again (the maintainer's call, 0.50.0); Retry and consent keep it.
+      const saved = await updateCg(deps, runId, beat, beat.written.at, ({ prompt, ...cg }) => ({
         ...cg,
+        ...(prompt && cg.art?.state !== "ready" ? { prompt } : {}),
         art: repainting(cg.art, at),
       }));
       if (!saved) throw new OtomeForgeError(409, "This scene changed. Open it again.", "conflict");

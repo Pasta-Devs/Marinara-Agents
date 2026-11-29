@@ -2,7 +2,8 @@
 
 ## 0.50.0 — 2026-11-29
 
-- A side character from an existing book, film, game or series now looks like themselves. Their look is their canonical one, with only their clothes taken from your scenes, and their sprite's image prompt names them with their work, so the image model can draw them as fans know them. If your image service refuses or softens a prompt that names a known character, turn off **Name known characters in image prompts** in **Settings → Images**. A side character whose look was written before this version gets a new one the next time you tap **Paint**, **Paint again** or **Repaint** on their sprite (1 call on your Messages connection, once).
+- Known side characters look like themselves: their canonical look, with only their clothes taken from your scenes, and their sprite's prompt names them with their work. If your image service refuses that, turn off **Name known characters in image prompts** in **Settings → Images**. An older look is written again on its next **Paint**, **Paint again** or **Repaint** (1 call on Messages).
+- Key images get their own prompt writer. The scene writer only marks the moment, and a separate call writes the prompt from that scene, following the Illustrator's **Illustration** mode and your image connection's **Image prompting instructions** in full. On NovelAI V4 or newer, each person in a key image of two or three gets a prompt of their own, so their looks no longer mix. **Repaint** writes the prompt again. It runs on Messages, or on **Image prompts** in **Settings → Connections** (1 call per key image).
 
 ## 0.49.4 — 2026-11-29
 

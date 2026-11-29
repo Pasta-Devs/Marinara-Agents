@@ -265,12 +265,12 @@ const EXPECTED_ANGST: Record<string, string> = {
   bannerHis: "d410771892dbce5e",
   bannerMemories: "21a04dc48c659125",
   bannerMine: "722cddbd4a388715",
-  beat: "995e57f11cd46af3",
-  beatWithCg: "e34a4bd4a99ad0d9",
+  beat: "0aeec02dbd56701a",
+  beatWithCg: "2eedb9fe90cc99c4",
   chapterPlan: "54bf49495759d245",
-  closer: "80421f3a520fbd61",
+  closer: "50ae8a02c3f410e6",
   // 0.38.3 (#2425): P12's composure line gives each stance its situation, and its disclosure field loses its example.
-  confrontation: "cb47b0ea1ce03a6d",
+  confrontation: "9c8ed96eecc9ab1d",
   repairPlan: "85832bcf7f07d4df",
   routePlan: "d6368b03567c855b",
 };
@@ -302,17 +302,19 @@ const EXPECTED_ANGST: Record<string, string> = {
 // spoken-line rule loses the clause it covers, so both sets moved.
 // 2026-11-29 (0.49.4): the voice line is back to how people's lives make them speak, with a sentence on clever people,
 // and the spoken-line rule gets its clause back, so the same prompts moved again.
+// 0.50.0: the scene writers write no cg brief (a key image's prompt is written from the scene): the cg line and shape
+// lose it and the language line asks for "tags in English" only, so both sets' beat, confrontation and closer moved.
 const EXPECTED_GENTLE: Record<string, string> = {
   bannerDates: "a4b8cc83087edfbd",
   bannerHis: "1d78a7cfc7697029",
   bannerMemories: "55d75409915d1da1",
   bannerMine: "d409ce5a2cdce0bc",
-  beat: "30404caf045095f5",
-  beatWithCg: "4905fc46995c0ad8",
+  beat: "7edbff17f5d7c706",
+  beatWithCg: "8d87e9869b0c8ef8",
   chapterPlan: "bc5afae8c2c5e507",
-  closer: "5e04ec6ca37223dc",
+  closer: "1dcb200f1562371e",
   // 0.38.3 (#2425): P12's composure line gives each stance its situation, and its disclosure field loses its example.
-  confrontation: "83d35d6bad9906b7",
+  confrontation: "39b8151345c05c59",
   repairPlan: "eac480ff24ac9e3d",
   routePlan: "e5ee1eb441532547",
 };

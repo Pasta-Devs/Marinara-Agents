@@ -124,9 +124,17 @@ export interface GenerateJsonResult<T> {
   model: string;
 }
 
-/** The connection a job uses: its own, else narration's; null when the world names none. */
+/**
+ * The connection a job uses: its own, else narration's (image prompts: Messages', then narration's); null when the world
+ * names none.
+ */
 export function resolveConnectionId(world: Pick<World, "connections"> | null, job: GenerationJob): string | null {
-  return world?.connections[job] || world?.connections.narration || null;
+  return (
+    world?.connections[job] ||
+    (job === "imagePrompts" ? world?.connections.chat : "") ||
+    world?.connections.narration ||
+    null
+  );
 }
 
 const REFUSAL =

@@ -31,6 +31,7 @@ const toForm = (connections: Connections): DraftConnections => ({
   structured: connections.structured ?? "",
   chat: connections.chat ?? "",
   compress: connections.compress ?? "",
+  imagePrompts: connections.imagePrompts ?? "",
 });
 
 /** The story's three numbers, as the fields show them. */
