@@ -6935,6 +6935,12 @@ export interface CgInput {
    * their own caption: their look, then what the writer gave them.
    */
   written?: CgWrittenPrompt;
+  /**
+   * The prompt review (S/art/cg.ts cgPromptFor): each NovelAI caption shows after the prompt as a "Name: …" paragraph,
+   * the form the Engine sends captions in to a connection without them, and an edited one is read back as that
+   * person's caption.
+   */
+  showCaptions?: boolean;
 }
 
 /** A prompt with NovelAI V4+ captions, one per person (the Engine's characterPrompts). */
@@ -6964,17 +6970,32 @@ export function cgPrompt(input: CgInput, edited: Partial<ImagePrompt> = {}): Cap
       });
   // 0.50.0: on NovelAI V4+ each person's look leads their own caption, so no trait leaks to another; the writer's part
   // (expression, pose, action roles), negative and place follow.
+  // A reviewed prompt carries each caption as its own "Name: …" paragraph (showCaptions): those are read back as the
+  // people's captions, and the rest is the prompt.
+  const reviewedCaptions = new Map<string, string>();
+  if (written?.captions && edited.prompt?.trim()) {
+    const rest: string[] = [];
+    for (const block of edited.prompt.split(/\n\s*\n/u)) {
+      const named = /^([^:\n]+):\s*([\s\S]+)$/u.exec(block.trim());
+      const name = named ? names.find((candidate) => candidate === named[1]!.trim()) : undefined;
+      if (name && !reviewedCaptions.has(name)) reviewedCaptions.set(name, named![2]!.replace(/\s+/gu, " ").trim());
+      else rest.push(block);
+    }
+    edited = { ...edited, prompt: rest.join("\n\n") };
+  }
   const characterPrompts = written?.captions
     ? people.map((person, index): CharacterCaption => {
         const own = written.captions!.find((caption) => caption.name === names[index]);
+        const reviewed = reviewedCaptions.get(names[index]!);
         return {
           name: names[index]!,
           prompt: adultsOnly(
             world,
-            [CAPTION_LEAD[person.presentation] ?? "other", ...lookOf(person), own?.prompt ?? ""]
-              .map((part) => part.trim().replace(/[,\s]+$/, ""))
-              .filter(Boolean)
-              .join(", "),
+            reviewed ??
+              [CAPTION_LEAD[person.presentation] ?? "other", ...lookOf(person), own?.prompt ?? ""]
+                .map((part) => part.trim().replace(/[,\s]+$/, ""))
+                .filter(Boolean)
+                .join(", "),
           ),
           ...(own?.negativePrompt?.trim() ? { negativePrompt: own.negativePrompt.trim() } : {}),
           ...(own?.position ? { position: own.position } : {}),
@@ -7039,7 +7060,16 @@ export function cgPrompt(input: CgInput, edited: Partial<ImagePrompt> = {}): Cap
     negative,
     edited,
   );
-  return characterPrompts ? { ...finished, characterPrompts } : finished;
+  if (!characterPrompts) return finished;
+  return input.showCaptions
+    ? {
+        ...finished,
+        prompt: [finished.prompt, ...characterPrompts.map((caption) => `${caption.name}: ${caption.prompt}`)].join(
+          "\n\n",
+        ),
+        characterPrompts,
+      }
+    : { ...finished, characterPrompts };
 }
 
 // ── 0.50.0: a story key image's prompt, written by its own call ──
@@ -7089,8 +7119,8 @@ export function cgWriterMessages(input: CgWriterInput): OtomeMessage[] {
     : '{"prompt": "..."}';
   const form = captions
     ? [
-        '- "prompt" is the shared scene, as tags: the interaction, the place and light, the framing. Never anyone\'s looks; the counts are added for you.',
-        '- "characters" has one entry per person in the frame, by the name given below. Its "prompt" is that person\'s expression, gaze, pose and what their hands do, as tags; their look is added for you. For what one does to another, use NovelAI\'s action tags: source#hug on the one who hugs, target#hug on the one hugged, mutual#hug when both do.',
+        '- "prompt" is the shared scene, as English tags: the interaction, the place and light, the framing. Never anyone\'s looks; the counts are added for you.',
+        '- "characters" has one entry per person in the frame, by the name given below. Its "prompt" is that person\'s expression, gaze, pose and what their hands do, as English tags; their look is added for you. For what one does to another, use NovelAI\'s action tags: source#hug on the one who hugs, target#hug on the one hugged, mutual#hug when both do.',
         '- "negativePrompt" names traits of only the others in the frame (hair, eyes, clothing) that must not show on this person, or "".',
         '- "position" is where their center is: x from 0 (left) to 1 (right), y from 0 (top) to 1 (bottom), matching who is where.',
       ]

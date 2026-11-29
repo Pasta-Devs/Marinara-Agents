@@ -475,11 +475,21 @@ test("Ask before painting holds every scene paint until its tap, and a tap never
   assert.equal(t.paid.length, 4);
   assert.deepEqual(t.deleted, ["img1", "img3"]);
 
-  // The review dialog gets the prompt the writer wrote from the scene (0.50.0), the one the last paint stored.
+  // 0.50.0: the review of a painted key image (a Repaint's) writes its new prompt from the scene, and the reviewed
+  // Repaint paints that one without writing it again.
   const writes = cgWriterCalls(t.calls).length;
   const prompt = await t.call("POST", "/runs/:run/art/cg/prompt", { key: KEY, i: 1 });
   assert.match(prompt.body.prompt, /^The moment: /);
-  assert.equal(cgWriterCalls(t.calls).length, writes, "the stored prompt is shown, not written again");
+  assert.equal(cgWriterCalls(t.calls).length, writes + 1, "a Repaint's review writes the prompt again");
+  const reviewed = await t.call("POST", "/runs/:run/art/cg", {
+    key: KEY,
+    i: 1,
+    prompt: prompt.body.prompt,
+    negativePrompt: prompt.body.negativePrompt,
+  });
+  assert.equal(reviewed.body.art.state, "ready");
+  assert.equal(t.paid.length, 5);
+  assert.equal(cgWriterCalls(t.calls).length, writes + 1, "the reviewed Repaint keeps the reviewed prompt");
   await t
     .call("POST", "/runs/:run/art/place", { place: "Unknown Pier" })
     .then(({ status }) => assert.equal(status, 404));
