@@ -1,5 +1,9 @@
 # Otome Hearth release notes
 
+## 0.50.0 — 2026-11-29
+
+- A side character from an existing book, film, game or series now looks like themselves. Their look is their canonical one, with only their clothes taken from your scenes, and their sprite's image prompt names them with their work, so the image model can draw them as fans know them. If your image service refuses or softens a prompt that names a known character, turn off **Name known characters in image prompts** in **Settings → Images**. A side character whose look was written before this version gets a new one the next time you tap **Paint**, **Paint again** or **Repaint** on their sprite (1 call on your Messages connection, once).
+
 ## 0.49.4 — 2026-11-29
 
 - Everyone in your story talks and narrates more naturally again. 0.49.3's rule on how people speak made the protagonist, friends, passers-by and the narration sound technical and robotic, and the love interests too. The rule now says again that people speak the way their life taught them, keeps room for ordinary chatter and imperfect jokes, and adds that a clever person still talks in everyday words: what they know shows in what they talk about, not in how they say it. Conversations again run the way they do between real people, reacting to what was just said and sometimes saying something silly. The change reaches your story from the next scene.

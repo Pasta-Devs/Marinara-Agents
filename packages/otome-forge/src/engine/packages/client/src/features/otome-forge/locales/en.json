@@ -1451,6 +1451,8 @@
   "ui.otomeForge.settings.groupSquabblesSaved": "Saved. The group chat follows it from now on.",
   "ui.otomeForge.settings.imagesGallery": "Otome Hearth saves painted images to the Engine’s Global Gallery. You pay for each one on your image connection, and it never paints one again without your tap.",
   "ui.otomeForge.settings.languageHint": "The model writes the story’s prose in this language. Image prompts stay in English.",
+  "ui.otomeForge.settings.nameKnownCharacters": "Name known characters in image prompts",
+  "ui.otomeForge.settings.nameKnownCharactersHint": "A side character from an existing book, film, game or series is named in their sprite’s prompt with their work, so the image model can draw their known look. Some image services refuse or soften a prompt that names a known character: turn this off if yours does. A sprite painted before 0.50.0 gets the name on its next Repaint.",
   "ui.otomeForge.settings.noDraft": "This device keeps no setup draft.",
   "ui.otomeForge.settings.noStory": "Start a story first; its settings appear here.",
   "ui.otomeForge.settings.openCast": "Open your cast",

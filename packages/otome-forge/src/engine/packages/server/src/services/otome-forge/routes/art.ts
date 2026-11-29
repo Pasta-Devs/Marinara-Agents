@@ -67,7 +67,7 @@ import type { OtomeStore } from "../store.js";
 import { readBeat, readChapter } from "../story/canon.js";
 import { beatLooks, dressed, lookOf } from "../story/scene-looks.js";
 import { BASE_LOOK } from "../../../../../client/src/features/otome-forge/shared/wardrobe.js";
-import { namesPerson, sceneSides } from "../story/side-cast.js";
+import { namesPerson, refreshSideLook, sceneSides } from "../story/side-cast.js";
 import { SIDE_NAME_MAX } from "../schemas/side-cast.js";
 
 const PROMPT_MAX = 4000;
@@ -338,6 +338,8 @@ export const registerArtRoutes: RegisterRoutes = (router, deps) => {
     "/runs/:run/art/side",
     handle(async (request) => {
       const body = parseBody(SideBody, request.body);
+      // 0.50.0: a look written before canon names is written again before this tap paints (S/story/side-cast.ts).
+      await refreshSideLook(deps, runParam(request).runId, body.key, debugModeOf(request));
       const art = await paintSideNow(deps, runParam(request).runId, body.key, {
         debugMode: debugModeOf(request),
         edited: { prompt: body.prompt, negativePrompt: body.negativePrompt },
@@ -351,6 +353,8 @@ export const registerArtRoutes: RegisterRoutes = (router, deps) => {
     "/runs/:run/art/side/prompt",
     handle(async (request) => {
       const { key } = parseBody(SideRefBody, request.body);
+      // The reviewed prompt is the one the paint will send, so an old look is written again first here too.
+      await refreshSideLook(deps, runParam(request).runId, key, debugModeOf(request));
       const { prompt, negativePrompt } = await sidePromptFor(deps, runParam(request).runId, key);
       return { prompt, negativePrompt };
     }),

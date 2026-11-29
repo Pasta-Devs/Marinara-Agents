@@ -125,6 +125,8 @@ async function spriteSubject(
   identityLine: string;
   outfitLine: string;
   presentation: Presentation;
+  /** 0.50.0: a known character's name with their work, which lookPrompt names them by. */
+  canon?: string;
   image: ImageSubject;
 }> {
   if (person.cardId) {
@@ -143,6 +145,7 @@ async function spriteSubject(
     identityLine: person.look.identityLine,
     outfitLine: person.look.outfitLine,
     presentation: person.look.presentation,
+    ...(person.look.canon ? { canon: person.look.canon } : {}),
     image: { kind: "character" },
   };
 }

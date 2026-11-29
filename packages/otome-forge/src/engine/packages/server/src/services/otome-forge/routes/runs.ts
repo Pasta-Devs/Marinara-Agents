@@ -190,6 +190,7 @@ const SettingsBody = z.object({
       styleProfileId: z.string().max(200).optional(),
       style: ImageStyleSchema.optional(),
       sideSprites: z.boolean().optional(),
+      nameKnownCharacters: z.boolean().optional(),
     })
     .optional(),
   connections: ConnectionsSchema.optional(),

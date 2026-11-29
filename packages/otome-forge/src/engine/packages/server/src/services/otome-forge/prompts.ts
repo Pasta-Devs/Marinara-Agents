@@ -6696,6 +6696,11 @@ export interface LookInput {
   identityLine: string;
   outfitLine: string;
   presentation: Presentation;
+  /**
+   * 0.50.0: a known character's name with their work (a side character's look, S/schemas/side-cast.ts), named first in
+   * the prompt unless the world's Images setting turns that off (`images.nameKnownCharacters === false`).
+   */
+  canon?: string;
   world: Pick<World, "content" | "images">;
   style: StyleProfile;
   /** A generated look, painted on a chroma matte for its cut-out (lookFraming). */
@@ -6750,11 +6755,14 @@ export function lookPrompt(input: LookInput, edited: Partial<ImagePrompt> = {}):
   });
   const negative = requiredNegative(world, "clothed", style.tagged === true);
   const note = lookReferenceNote(input);
+  // A tag model knows a character by its lowercase tag ("name (work)"); a sentence model reads it as written.
+  const canon = world.images.nameKnownCharacters === false ? "" : (input.canon ?? "").trim();
   const prompt = edited.prompt?.trim()
     ? withTags(edited.prompt, required)
     : [
         [
           style.novelai ? novelAiCounts([{ presentation: input.presentation }]) : "",
+          style.tagged === true ? canon.toLowerCase() : canon,
           style.styleText,
           // Appearance may be the player's own prose: keep it whole, including repeated details, instead of tag deduplication.
           input.identityLine.trim(),
@@ -7588,10 +7596,11 @@ export function photoPrompt(input: PhotoInput, edited: Partial<ImagePrompt> = {}
 // (m) Side characters
 // ──────────────────────────────────────────────
 // 0.20.0: a side character who keeps coming back (S/story/side-cast.ts) gets one full-body sprite, painted with
-// lookPrompt from a look written here in one background call on the Planning connection: their name, the setting, and
+// lookPrompt from a look written here in one background call on the Messages connection: their name, the setting, and
 // the scenes they spoke in, as the story wrote them (bounded by the caller). The reply is English, visual-only tags, as
-// a love interest's bible look is. A canon character of an existing world may take what the scenes leave open from
-// canon. A character card's own Appearance stands in for this call, so it is never made for one.
+// a love interest's bible look is. 0.50.0: a known character of an existing world gets their canonical look (the scenes
+// decide only their clothes) and `canon`, their name with its work as fans tag them, which their sprite's prompt names
+// them by (lookPrompt). A character card's own Appearance stands in for this call, so it is never made for one.
 
 /** The look call's prompt. `scenes` is the text of the scenes they spoke in, in story order, already bounded. */
 export function sideLookMessages({
@@ -7605,16 +7614,16 @@ export function sideLookMessages({
 }): OtomeMessage[] {
   const system = [
     `You write how one side character of an otome visual novel looks, for a full-body portrait of them: ${name}.`,
-    'Reply with ONLY a JSON object: {"identityLine": "...", "outfitLine": "...", "presentation": "man|woman|person"}',
+    'Reply with ONLY a JSON object: {"identityLine": "...", "outfitLine": "...", "presentation": "man|woman|person", "canon": "..."}',
     "FIELDS",
     "- identityLine: English only, visual-only comma-separated tags: face, hair, eyes, build, skin, marks, with adult features.",
     "- outfitLine: English only, visual-only comma-separated tags: the clothing they wear in these scenes, else their everyday clothing in this world.",
     "- presentation: how to draw them, man, woman or person.",
+    "- canon: when they are a known character of an existing book, film, game or series this world comes from, their name and that work as fans tag them on art sites, the work in brackets; otherwise empty.",
     "RULES",
-    "- Everything the scenes show or say of their looks and clothing comes first, as English tags.",
-    "- When they are a known character of an existing book, film, game or series this world comes from, take what the scenes leave open from their canonical look.",
-    "- Otherwise fill what the scenes leave open with a look that fits who they are in the scenes, their role and the setting.",
-    "- Visual only: no names, personality, story, pose, expression or background.",
+    "- When they are a known character of an existing book, film, game or series this world comes from, write their canonical look; the scenes decide only what they wear.",
+    "- Otherwise everything the scenes show or say of their looks and clothing comes first, and what they leave open fits who they are in the scenes, their role and the setting.",
+    "- identityLine and outfitLine are visual only: no names, personality, story, pose, expression or background.",
     "",
     otomeContentContract({ world, lis: [], kind: "planner" }),
   ].join("\n");

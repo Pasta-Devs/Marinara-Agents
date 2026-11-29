@@ -136,6 +136,11 @@ export interface ImageSettings {
    * or false: none, and nothing is called or painted for them.
    */
   sideSprites?: boolean;
+  /**
+   * 0.50.0: a known side character's sprite prompt names them with their work (S/prompts.ts lookPrompt); absent or
+   * true: named, false: their look alone (for an image service that refuses named characters).
+   */
+  nameKnownCharacters?: boolean;
 }
 
 export type ForgeStepState = "pending" | "running" | "done" | "failed" | "waiting-consent";
@@ -2009,7 +2014,17 @@ export type SetupAudio = Pick<
 export interface SettingsInput {
   content?: ContentSettings;
   images?: Partial<
-    Pick<ImageSettings, "connectionId" | "rating" | "ask" | "expressions" | "styleProfileId" | "style" | "sideSprites">
+    Pick<
+      ImageSettings,
+      | "connectionId"
+      | "rating"
+      | "ask"
+      | "expressions"
+      | "styleProfileId"
+      | "style"
+      | "sideSprites"
+      | "nameKnownCharacters"
+    >
   >;
   connections?: Connections;
   language?: string;
