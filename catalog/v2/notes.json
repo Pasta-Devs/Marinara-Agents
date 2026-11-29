@@ -716,6 +716,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.50.2",
+          "date": "2026-11-29",
+          "notes": "- On NovelAI with **Review image prompts** on, a key image's reviewed prompt is painted as shown. A look with a blank line in it, such as a persona's Appearance written in paragraphs, no longer splits that person's prompt and moves half of it into the shared scene.\n- A long reviewed key image prompt can be sent. With each person's prompt shown, the text could pass the 4,000-character limit and fail even unedited; the limit now has room for every person.\n- A scene whose key image mark names no line is no key image, and pays for nothing.",
+          "highlight": false
+        },
+        {
           "version": "0.50.1",
           "date": "2026-11-29",
           "notes": "- A key image is never paid for after its scene changed while its prompt was being written. If you rewrite or ease off the scene, turn on **Ask before painting** or change the image connection in that time, the painting stops before the image is paid for.\n- **Repaint** with **Review image prompts** on now shows the new prompt and paints that one. On NovelAI, the review shows each person's prompt on its own line, and your edits to it are painted.\n- A key image's prompt is written again when its image connection, prompt style or someone's look changes, not only its rating.\n- A scene that marks a key image without saying where no longer pays for one, and on NovelAI each person's prompt is asked for in English tags.",
@@ -827,12 +833,6 @@
           "version": "0.43.0",
           "date": "2026-11-24",
           "notes": "- Setup's **Connections** step now asks for **Voices** and **Music**, as in **Settings → Audio**: **Voice the dialogue**, **Voice everyone else**, **Emotion cues** and music generation. The prologue is written and played with what you choose there.\n- A new story paints each love interest's expressions right after their portrait, before the prologue's places and key moments.\n- Changing the **Story** connection no longer turns **Planning**, **Messages** or **Memory** into **Same as Story** when they used the same connection. Each keeps the connection you picked for it.\n- With **Emotion cues** on, voiced lines no longer repeat words. Scenes no longer ask for stammering, stuttering or hesitation cues, which ElevenLabs performs by saying words twice, and such cues in older scenes are left out when their lines are voiced.",
-          "highlight": true
-        },
-        {
-          "version": "0.42.0",
-          "date": "2026-11-23",
-          "notes": "- Once in every arc, the middle chapter's last scene ends on a riddle, a small mystery or a suspect to name. Tap **Answer…** and type one word. Capitals, accents and punctuation don't matter, so \"nozka\" counts for \"nóżka\". The next chapter plays out what follows from a right or a wrong answer.",
           "highlight": true
         }
       ]

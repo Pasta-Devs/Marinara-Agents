@@ -6992,8 +6992,15 @@ export function cgPrompt(input: CgInput, edited: Partial<ImagePrompt> = {}): Cap
           prompt: adultsOnly(
             world,
             reviewed ??
+              // One line each: a look with a paragraph break (a persona's Appearance) would split the caption's
+              // paragraph in the review, and the reviewed paint would read only its first part.
               [CAPTION_LEAD[person.presentation] ?? "other", ...lookOf(person), own?.prompt ?? ""]
-                .map((part) => part.trim().replace(/[,\s]+$/, ""))
+                .map((part) =>
+                  part
+                    .replace(/\s+/gu, " ")
+                    .trim()
+                    .replace(/[,\s]+$/, ""),
+                )
                 .filter(Boolean)
                 .join(", "),
           ),

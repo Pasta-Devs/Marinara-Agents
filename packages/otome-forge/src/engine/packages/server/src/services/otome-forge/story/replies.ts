@@ -35,6 +35,13 @@ export type AngstType = (typeof ANGST_TYPES)[number];
 export const STORY_TAGS = ["jealousy", "grief", "possessiveness", "betrayal", "violence"] as const;
 export const CHAPTER_TAGS: readonly string[] = [...LIMIT_IDS, ...STORY_TAGS];
 
+/**
+ * A segment index as a reply gives it: a number, or a number in a string. Anything else (null, "", false, which
+ * Number() reads as 0) is none.
+ */
+export const segmentIndex = (value: unknown): number =>
+  typeof value === "number" ? value : typeof value === "string" && value.trim() ? Number(value) : Number.NaN;
+
 export const NODES_MIN = 6;
 export const NODES_MAX = 9;
 

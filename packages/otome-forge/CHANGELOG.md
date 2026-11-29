@@ -1,5 +1,11 @@
 # Otome Hearth release notes
 
+## 0.50.2 — 2026-11-29
+
+- On NovelAI with **Review image prompts** on, a key image's reviewed prompt is painted as shown. A look with a blank line in it, such as a persona's Appearance written in paragraphs, no longer splits that person's prompt and moves half of it into the shared scene.
+- A long reviewed key image prompt can be sent. With each person's prompt shown, the text could pass the 4,000-character limit and fail even unedited; the limit now has room for every person.
+- A scene whose key image mark names no line is no key image, and pays for nothing.
+
 ## 0.50.1 — 2026-11-29
 
 - A key image is never paid for after its scene changed while its prompt was being written. If you rewrite or ease off the scene, turn on **Ask before painting** or change the image connection in that time, the painting stops before the image is paid for.

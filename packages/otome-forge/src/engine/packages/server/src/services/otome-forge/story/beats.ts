@@ -193,6 +193,7 @@ import {
   ConfrontationReplySchema,
   sideWithCast,
   type BeatReply,
+  segmentIndex,
 } from "./replies.js";
 
 export interface BeatDeps extends ChapterDeps, Pick<SideCastDeps, "background" | "images" | "cutouts"> {
@@ -542,8 +543,9 @@ export function normalizeBeatBody(raw: unknown, options: NormalizeOptions): Beat
   const body: BeatBody = { segments, places: [...used.values()], musicMood: mood };
   const cg = reply.cg as Record<string, unknown> | undefined;
   // 0.50.0: the scene writer only marks the key image; its prompt is written from the scene (S/art/cg-writer.ts).
-  // Only a mark with the segment it opens on is one: an empty {} or [] is no key image, and pays for nothing.
-  const at = Number(cg && typeof cg === "object" && !Array.isArray(cg) ? cg.at : Number.NaN);
+  // Only a mark with the segment it opens on is one: an empty {} or [], or an `at` of null, is no key image, and
+  // pays for nothing.
+  const at = cg && typeof cg === "object" && !Array.isArray(cg) ? segmentIndex(cg.at) : Number.NaN;
   if (options.cgOpen && cg && Number.isInteger(at)) {
     body.cg = {
       at: Math.max(0, Math.min(segments.length - 1, at)),
@@ -644,7 +646,7 @@ function unmasked(reply: BeatReply, context: BeatContext): BeatReply {
     ...reply,
     segments: main.segments as unknown[],
     choices,
-    ...(cg ? { cg: { ...cg, at: Number.isInteger(Number(cg.at)) ? main.at(cg.at) : undefined } } : {}),
+    ...(cg ? { cg: { ...cg, at: Number.isInteger(segmentIndex(cg.at)) ? main.at(cg.at) : undefined } } : {}),
   };
 }
 
