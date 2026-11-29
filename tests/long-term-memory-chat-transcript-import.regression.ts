@@ -57,10 +57,16 @@ async function main() {
       sourcePackageDetails,
       importPackageInterop,
       transcriptPieces,
+      handHiddenRuns,
       loadChatStoryTimeSources,
       stampPieceStoryTime,
     },
-    { ltmImportSourceNotesResponseSchema, ltmInteropPreviewRequestSchema, ltmInteropPreviewResponseSchema },
+    {
+      ltmHandHiddenRunsResponseSchema,
+      ltmImportSourceNotesResponseSchema,
+      ltmInteropPreviewRequestSchema,
+      ltmInteropPreviewResponseSchema,
+    },
     { LongTermMemoryStorage },
     { getLtmExtractionConfig, ltmExtractionConfigPath, updateLtmExtractionConfig },
     {
@@ -1327,6 +1333,58 @@ async function main() {
           ["chat-hidden-runs:messages:hidden:hr8", true, 8, 9],
         ],
         "hand-hidden 3-5 and 8-9 around visible 6-7 are two hidden rows, and the normal piece keeps its holes",
+      );
+
+      // The dialog's list of runs (GET /hand-hidden-messages/:chatId) is the same runs, each whole, with the ids to unhide.
+      assert.deepEqual(
+        ltmHandHiddenRunsResponseSchema.parse({ runs: await handHiddenRuns(autoRoot, runChat.id) }).runs,
+        [
+          { first: 3, last: 5, messageIds: ["hr3", "hr4", "hr5"] },
+          { first: 8, last: 9, messageIds: ["hr8", "hr9"] },
+        ],
+        "the list shows the two runs the preview rows show",
+      );
+      assert.deepEqual(await handHiddenRuns(autoRoot, handChat.id), [
+        { first: 2, last: 4, messageIds: ["hh2", "hh3", "hh4"] },
+      ]);
+      const mixedChat = { ...roleplayChat, id: "chat-hidden-mixed", name: "Hidden mixed" };
+      chats.push(mixedChat);
+      const hiddenFromOne = { hiddenFromAICharacterIds: ["character-kirei"] };
+      messages.set(mixedChat.id, [
+        message(mixedChat.id, "hm1", "user", "Visible."),
+        message(mixedChat.id, "hm2", "user", "Hidden two.", handHidden),
+        message(mixedChat.id, "hm3", "user", "Command.", { commandOnly: true }),
+        message(mixedChat.id, "hm4", "user", "Hidden four.", handHidden),
+        message(mixedChat.id, "hm5", "user", "Hidden from one character.", hiddenFromOne),
+        message(mixedChat.id, "hm6", "user", "Hidden six.", handHidden),
+        message(mixedChat.id, "hm7", "user", "Hidden by hand and from one character.", {
+          ...handHidden,
+          ...hiddenFromOne,
+        }),
+        message(mixedChat.id, "hm8", "user", "Visible again."),
+        message(mixedChat.id, "hm9", "user", "Hidden nine.", handHidden),
+        message(mixedChat.id, "hm10", "user", "", handHidden),
+        message(mixedChat.id, "hm11", "user", ""),
+        message(mixedChat.id, "hm12", "user", "Hidden twelve.", handHidden),
+        message(mixedChat.id, "hm13", "user", "Visible once more."),
+        message(mixedChat.id, "hm14", "user", "", handHidden),
+      ]);
+      assert.deepEqual(
+        await handHiddenRuns(autoRoot, mixedChat.id),
+        [
+          { first: 2, last: 7, messageIds: ["hm2", "hm4", "hm6", "hm7"] },
+          { first: 9, last: 12, messageIds: ["hm9", "hm10", "hm12"] },
+          { first: 14, last: 14, messageIds: ["hm14"] },
+        ],
+        "command-only, blank and partly hidden messages do not break a run, every hand-hidden message is listed (also a blank one, or one hidden from a character too), and a run of one blank message is listed",
+      );
+      const plainChat = { ...roleplayChat, id: "chat-no-hidden", name: "No hidden" };
+      chats.push(plainChat);
+      messages.set(plainChat.id, [message(plainChat.id, "pl1", "user", "Visible.")]);
+      assert.deepEqual(
+        await handHiddenRuns(autoRoot, plainChat.id),
+        [],
+        "a chat with no hand-hidden messages has none",
       );
 
       // #2531: a branch's message piece is covered (#2498) when another chat of its group holds extracted pieces for every

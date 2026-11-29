@@ -128,6 +128,8 @@ export const queryKeys = {
   branchMemories: (chatId: string | null | undefined) =>
     ["long-term-memory", "notes", "branch-memories", chatId] as const,
   branchHiddenTail: (chatId: string | null | undefined) => ["long-term-memory", "branch-hidden-tail", chatId] as const,
+  handHiddenMessages: (chatId: string | null | undefined) =>
+    ["long-term-memory", "hand-hidden-messages", chatId] as const,
   // Under `notes`, so every memory change (a save, a Find story dates apply) refreshes the date a memory shows.
   storyDate: (noteId: string) => ["long-term-memory", "notes", "story-date", noteId] as const,
 } as const;
@@ -139,6 +141,9 @@ export const branchMemoriesPath = (chatId: string) => `/branch-memories/${encode
 
 /** The latest messages a branch copied hidden by hand from its parent. */
 export const branchHiddenTailPath = (chatId: string) => `/branch-hidden-tail/${encodeURIComponent(chatId)}`;
+
+/** The runs of messages the user hid from the AI by hand in a chat. */
+export const handHiddenMessagesPath = (chatId: string) => `/hand-hidden-messages/${encodeURIComponent(chatId)}`;
 
 export const ltmScopeTargetsKey = (chatId: string | null | undefined) =>
   [...queryKeys.scopeTargets(chatId), "all-chats"] as const;
@@ -378,4 +383,31 @@ export async function fetchSourceDetails(
  */
 export async function invalidateLtmQueries(client: QueryClient, keys: readonly QueryKey[]): Promise<void> {
   await Promise.all(keys.map((queryKey) => client.invalidateQueries({ queryKey })));
+}
+
+// The Engine's own limit is none; this only keeps each request small.
+const UNHIDE_IDS_PER_REQUEST = 500;
+
+/**
+ * Shows hand-hidden messages to the AI again, with the body the Engine's /unhide sends. It never throws: `updated`
+ * counts what the Engine reports it changed (messages already visible or gone are not counted) and `error` is the
+ * request that failed, so a half-finished unhide is told as it is.
+ * ponytail: the package client calls the Engine's chat route itself, because the host capability that hides messages
+ * skips every message the user set by hand. A host capability for a user-initiated unhide would replace this call.
+ */
+export async function unhideHandHiddenMessages(chatId: string, messageIds: readonly string[]) {
+  let updated = 0;
+  for (let start = 0; start < messageIds.length; start += UNHIDE_IDS_PER_REQUEST) {
+    try {
+      const result = await requestHost<{ updated?: number }>(
+        `/api/chats/${encodeURIComponent(chatId)}/messages/bulk-hidden`,
+        "PATCH",
+        { messageIds: messageIds.slice(start, start + UNHIDE_IDS_PER_REQUEST), hidden: false },
+      );
+      updated += typeof result?.updated === "number" ? result.updated : 0;
+    } catch (error) {
+      return { updated, error };
+    }
+  }
+  return { updated, error: undefined };
 }

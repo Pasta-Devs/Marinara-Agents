@@ -496,6 +496,21 @@ export const ltmImportSourceNotesResponseSchema = z
       });
     }
   });
+/** GET /hand-hidden-messages/:chatId: each unbroken run of messages the user hid from the AI by hand, oldest first. */
+export const ltmHandHiddenRunsResponseSchema = z
+  .object({
+    runs: z.array(
+      z
+        .object({
+          first: z.number().int().min(1),
+          last: z.number().int().min(1),
+          messageIds: z.array(z.string().min(1)).min(1),
+        })
+        .strict(),
+    ),
+  })
+  .strict();
+export type LtmHandHiddenRunsResponse = z.infer<typeof ltmHandHiddenRunsResponseSchema>;
 export type LtmInteropPreviewRequest = z.infer<typeof ltmInteropPreviewRequestSchema>;
 export type LtmInteropPreviewSample = z.infer<typeof ltmInteropPreviewSampleSchema>;
 export type LtmInteropPreviewFreshness = z.infer<typeof ltmInteropPreviewFreshnessSchema>;

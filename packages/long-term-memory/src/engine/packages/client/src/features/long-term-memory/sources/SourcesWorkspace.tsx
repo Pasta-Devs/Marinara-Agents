@@ -93,6 +93,7 @@ import {
   targetDisplayLabel,
 } from "./source-shared";
 import type { ScopeTarget, Source, SourceOperation } from "./source-shared";
+import { HandHiddenMessages } from "./HandHiddenMessages";
 import { SourceOperationWorkbench } from "./SourceOperationWorkbench";
 import { SourceScopeCombobox } from "../SourceScopeCombobox";
 import { EntrySelect } from "./EntrySelect";
@@ -673,6 +674,13 @@ export default function SourcesWorkspace({
     branchChats.length < 2 || branchPick === ""
       ? undefined
       : (branchChats.find((chat) => chat.id === branchPick)?.id ?? currentBranchId);
+  // The chat whose hand-hidden messages the list shows: the branch picked, else the chat picked as the source. With
+  // All branches the rows span chats the dialog would not cover, so it is not offered.
+  const allBranchesPicked = branchChats.length > 1 && branchPick === "";
+  const handHiddenChatId =
+    source === "messages" && sourceContextMatchesProps && sourceTargetResolved && !allBranchesPicked
+      ? (branchChatId ?? (sourceTarget?.id.startsWith("chat:") ? sourceTarget.id.slice("chat:".length) : undefined))
+      : undefined;
   const previewQueryKey = [
     ...queryKeys.preview,
     "pages",
@@ -2785,10 +2793,17 @@ export default function SourcesWorkspace({
               selectionMode={selectionMode}
               onToggleSelection={() => void toggleSelectionMode()}
               top={
-                source === "messages" && summaryCheck.data?.totals.matches ? (
-                  <p className="text-xs text-[var(--muted-foreground)]" data-ltm-messages-summary-hint>
-                    {localizeUi("ui.longTermMemory.sourcesworkspace.chatAlsoHasSummaries")}
-                  </p>
+                source === "messages" ? (
+                  <>
+                    {summaryCheck.data?.totals.matches ? (
+                      <p className="text-xs text-[var(--muted-foreground)]" data-ltm-messages-summary-hint>
+                        {localizeUi("ui.longTermMemory.sourcesworkspace.chatAlsoHasSummaries")}
+                      </p>
+                    ) : null}
+                    {handHiddenChatId ? (
+                      <HandHiddenMessages chatId={handHiddenChatId} locked={Boolean(activeSourceTask)} />
+                    ) : null}
+                  </>
                 ) : undefined
               }
               query={sourceQuery}

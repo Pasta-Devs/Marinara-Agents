@@ -1121,6 +1121,40 @@ async function chatPieces(
   };
 }
 
+/**
+ * Every message the user hid by hand in the chat, as the unbroken runs the Sources rows show them in, each whole (no
+ * size cut), so the dialog can unhide any of them: a blank one, or one also hidden from some characters, is listed
+ * though no row holds it. A run ends at a readable message, as in transcriptPieces; command-only, blank and
+ * partly hidden messages do not end it, and a branch's hidden copies that stay its parent's piece (`foreign`) are
+ * neither listed nor ending a run. Read-only: unhiding is the user's click in the client.
+ */
+export async function handHiddenRuns(root: string, chatId: string) {
+  const [messages, pieces] = await Promise.all([
+    getPackagePersistence().listMessages(chatId),
+    existingMatcher(new LongTermMemoryStorage(root)).then((matchExisting) =>
+      chatPieces("messages", matchExisting, root),
+    ),
+  ]);
+  const foreign = pieces?.foreign.get(chatId);
+  const runs: Array<{ first: number; last: number; messageIds: string[] }> = [];
+  let current: (typeof runs)[number] | undefined;
+  for (const [index, message] of messages.entries()) {
+    const extra = object(message.extra);
+    if (extra.hiddenFromAI === true && foreign?.has(message.id)) continue;
+    if (extra.hiddenFromAI === true && extra.visibilityManual === true) {
+      if (!current) runs.push((current = { first: index + 1, last: index + 1, messageIds: [] }));
+      current.last = index + 1;
+      current.messageIds.push(message.id);
+    } else if (
+      text(message.content) &&
+      extra.commandOnly !== true &&
+      !(Array.isArray(extra.hiddenFromAICharacterIds) && extra.hiddenFromAICharacterIds.length)
+    )
+      current = undefined;
+  }
+  return runs;
+}
+
 // Mirrors the Engine's normalizeSummaryTailMessages, except that unset keeps the Memory Settings tail (10 by default),
 // and anything invalid or negative keeps none.
 function summaryTailMessages(value: unknown, fallback: number) {

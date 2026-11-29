@@ -52,7 +52,7 @@ import {
 } from "../../../../../shared/src/features/agents/long-term-memory/runtime-settings.js";
 import { isLtmSourceNote } from "../extraction/source-extraction.js";
 import { processLongTermMemorySource } from "../extraction/source-processing.js";
-import { branchHandHiddenTail, PROFESSOR_MARI_CHARACTER_ID } from "../sources/interop.js";
+import { branchHandHiddenTail, handHiddenRuns, PROFESSOR_MARI_CHARACTER_ID } from "../sources/interop.js";
 import {
   getLtmScopeChatIds,
   getLtmScopeGroupIds,
@@ -622,6 +622,12 @@ export function registerNotesRoutes(app: FastifyInstance, runtime: LtmRouteRunti
     const chat = await getPackagePersistence().getChat(request.params.chatId);
     if (!chat) return reply.status(404).send({ error: "Chat not found" });
     return { messageIds: await branchHandHiddenTail(root, chat) };
+  });
+  // The runs of messages the user hid by hand in this chat, which Sources, Chat Messages offers to show again.
+  app.get<{ Params: { chatId: string } }>("/hand-hidden-messages/:chatId", async (request, reply) => {
+    const chat = await getPackagePersistence().getChat(request.params.chatId);
+    if (!chat) return reply.status(404).send({ error: "Chat not found" });
+    return { runs: await handHiddenRuns(root, chat.id) };
   });
   app.get<{ Params: { id: string } }>("/notes/:id", async (request, reply) => {
     const note = await storage.getNote(ltmNoteIdSchema.parse(request.params.id));
