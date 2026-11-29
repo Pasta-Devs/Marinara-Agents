@@ -22,6 +22,9 @@
 // interest], so only that love interest recalls it (S/memory/sources.ts).
 // The view shows a look's art, and a wardrobe banner's, as its wearer's saved cut-out once ready (`cut` says so) and
 // queues the missing ones, free, as Home does (S/art/cutout.ts viewCutouts); the client cleans the rest meanwhile.
+// #2542: a banner's plan also writes one piece for her home, kept on the banner as `home` (a wallpaper on Memories, a
+// furniture piece on every other): sold in the Shop once the Hearth is unlocked (S/routes/shop.ts), never pulled, and
+// absent from a banner written before or whose plan gave none that reads.
 import type { ForgeMemorySource } from "@forge-kit/story-memory.mjs";
 import { forgeDayKey } from "@forge-kit/time-zone-server.mjs";
 import type {
@@ -31,6 +34,7 @@ import type {
   Unit,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { levelOf, MAX_LEVEL } from "../../../../../client/src/features/otome-forge/shared/economy.js";
+import { hearthPieceId } from "../../../../../client/src/features/otome-forge/shared/hearth.js";
 import {
   BANNER_ITEM_KINDS,
   BANNER_KINDS,
@@ -512,6 +516,7 @@ async function createBanner(
     featuredLi: featured.id,
     items: { five: [five.id], four: four.map((item) => item.id), three: three.map((item) => item.id) },
     art: imageConnection ? { state: wait ? "waiting-consent" : "pending", at } : null,
+    ...(plan.home ? { home: { ...plan.home, id: hearthPieceId(key), banner: key } } : {}),
     createdAt: at,
     connectionId,
     model,

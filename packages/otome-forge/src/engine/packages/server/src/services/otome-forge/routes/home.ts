@@ -112,6 +112,34 @@ async function lookOf(
 /** #2147: a look that is a card or persona avatar (S/art/engine-art.ts) stands as an avatar, uncut. */
 const sourceOf = (url: string): HomeLook["source"] => (isEngineAvatar(url) ? "avatar" : "look");
 
+/** His ready faces on his worn look, each with its cut-out once it is made (the client asks again while one is pending). */
+function facesOf(runId: string, unit: Unit, ready: Partial<Record<Face, string>>): HomeView["faces"] {
+  const faces: HomeView["faces"] = {};
+  for (const [face, url] of Object.entries(ready) as Array<[Face, string]>) {
+    const { state, cutout } = cutoutView(runId, unit, url);
+    faces[face] = { url, cutoutState: state, ...(cutout ? { cutout } : {}) };
+  }
+  return faces;
+}
+
+/**
+ * #2542: him as Home stands him up, for the Hearth's guest at home: his worn look and its ready faces, each with its
+ * cut-out, the missing ones queued (free, no model or image call) as a Home read queues them.
+ */
+export async function himAtHome(
+  deps: HomeRouteDeps,
+  runId: string,
+  world: Pick<World, "images">,
+  unit: Unit,
+  player: Player,
+): Promise<Pick<HomeView, "look" | "faces">> {
+  const base = wornLookUrl(unit);
+  if (!base) return { look: null, faces: {} };
+  const ready = readyFaces(world, unit) ?? {};
+  const queued = await queueCutouts(deps, runId, unit, [base, ...Object.values(ready)]);
+  return { look: await lookOf(deps, runId, "him", queued, player), faces: facesOf(runId, queued, ready) };
+}
+
 /** The item of `items` with the latest `at`, or undefined for none. */
 const newest = <T>(items: T[], at: (item: T) => string) =>
   items.reduce<T | undefined>((best, item) => (!best || at(item) > at(best) ? item : best), undefined);
@@ -187,13 +215,7 @@ export function registerHomeRoutes(router: OtomeRouter, deps: HomeRouteDeps): vo
 
       // His ready faces on his worn look (M2b paints them in the background, as the reader and the phone read them),
       // each with its cut-out once it is made, and whether one is on its way (the client asks again until it lands).
-      const faces: HomeView["faces"] = {};
-      if (unit && base) {
-        for (const [face, url] of Object.entries(ready) as Array<[Face, string]>) {
-          const { state, cutout } = cutoutView(runId, unit, url);
-          faces[face] = { url, cutoutState: state, ...(cutout ? { cutout } : {}) };
-        }
-      }
+      const faces: HomeView["faces"] = unit && base ? facesOf(runId, unit, ready) : {};
       // The first visit backfills every love interest's pack; later visits catch a new stage's.
       // #2459: an ended story writes no more lines.
       if (!run.state.ended)

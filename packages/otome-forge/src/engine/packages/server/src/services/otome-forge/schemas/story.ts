@@ -61,6 +61,7 @@ import {
   HAPTIC_CUES_MAX,
   HAPTIC_PATTERNS,
 } from "../../../../../client/src/features/otome-forge/shared/haptics.js";
+import { HEARTH_MOODS } from "../../../../../client/src/features/otome-forge/shared/hearth.js";
 import { GIFT_IDS } from "../../../../../client/src/features/otome-forge/shared/shop.js";
 import { THOUGHTS_MAX } from "../../../../../client/src/features/otome-forge/shared/home.js";
 import { SCENE_OFFERED_MAX } from "../../../../../client/src/features/otome-forge/shared/wardrobe.js";
@@ -339,6 +340,8 @@ export function normalizeChapter(data: unknown): Chapter | null {
         })
         .optional(),
       ending: z.enum(["finale", "epilogue"]).optional(),
+      // #2542: a home scene's mood (S/items/character-story.ts homeStoryChapter).
+      home: z.object({ mood: z.enum(HEARTH_MOODS) }).optional(),
       friends: z
         .array(z.object({ id: z.string().refine(isLiId), level: z.number().int().min(1).max(FRIEND_MAX_LEVEL) }))
         .max(LIS_MAX)

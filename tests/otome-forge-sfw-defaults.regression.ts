@@ -261,10 +261,10 @@ test("chapter and scene prompts keep emotional payoffs occasional and permit cha
 });
 
 const EXPECTED_ANGST: Record<string, string> = {
-  bannerDates: "ef753478d4b681e2",
-  bannerHis: "d410771892dbce5e",
-  bannerMemories: "21a04dc48c659125",
-  bannerMine: "722cddbd4a388715",
+  bannerDates: "58b6a35d6aafe365",
+  bannerHis: "51f9618c7d5fcd03",
+  bannerMemories: "bcbbb8c38247b405",
+  bannerMine: "c4de8c79bc49ef2e",
   beat: "0aeec02dbd56701a",
   beatWithCg: "2eedb9fe90cc99c4",
   chapterPlan: "54bf49495759d245",
@@ -304,11 +304,13 @@ const EXPECTED_ANGST: Record<string, string> = {
 // and the spoken-line rule gets its clause back, so the same prompts moved again.
 // 0.50.0: the scene writers write no cg brief (a key image's prompt is written from the scene): the cg line and shape
 // lose it and the language line asks for "tags in English" only, so both sets' beat, confrontation and closer moved.
+// #2542: every banner's plan also writes one piece for her home (the `home` field and its rule: a wallpaper on
+// Memories, a furniture piece on the others), so both sets' four banner digests moved; nothing else did.
 const EXPECTED_GENTLE: Record<string, string> = {
-  bannerDates: "a4b8cc83087edfbd",
-  bannerHis: "1d78a7cfc7697029",
-  bannerMemories: "55d75409915d1da1",
-  bannerMine: "d409ce5a2cdce0bc",
+  bannerDates: "9897bc95fd86be43",
+  bannerHis: "76d5c0193b70fd25",
+  bannerMemories: "4317d572d550f7aa",
+  bannerMine: "8a4995af6e63b5e1",
   beat: "7edbff17f5d7c706",
   beatWithCg: "8d87e9869b0c8ef8",
   chapterPlan: "bc5afae8c2c5e507",

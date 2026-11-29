@@ -175,7 +175,8 @@ interface DatesHubProps {
   onPlay: (activity: DateActivity, li: string) => void;
 }
 
-function Meter({ label, value, max }: { label: string; value: number; max: number }) {
+/** One of today's capped rewards, as a bar; Cook together shows the same two at home (#2542). */
+export function Meter({ label, value, max }: { label: string; value: number; max: number }) {
   const shown = Math.min(value, max);
   return (
     <div className="of-meter">

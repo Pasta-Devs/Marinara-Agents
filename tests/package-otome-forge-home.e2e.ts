@@ -1949,11 +1949,12 @@ for (const [images, photo, nsfw, cameo] of [
             const rows = new Set(layout.targets.map((target) => Math.round(target.box.y))).size;
             expect(rows, `pill rows at ${at}`).toBeLessThanOrEqual(2);
           }
-          expect(layout.rail, at).toHaveLength(caring ? 7 : 6);
+          // #2542: the Hearth's door stands third in the row, before Caring message.
+          expect(layout.rail, at).toHaveLength(caring ? 8 : 7);
           expect(layout.rail.map((button) => button.name).slice(4), at).toEqual(
             caring
-              ? ["rail: Remind Me", "rail: Your thoughts…", "rail: Caring message"]
-              : ["rail: Remind Me", "rail: Your thoughts…"],
+              ? ["rail: Remind Me", "rail: Your thoughts…", "rail: Hearth", "rail: Caring message"]
+              : ["rail: Remind Me", "rail: Your thoughts…", "rail: Hearth"],
           );
           // He shows, art or medallion: on the real Engine's 360 x 600 stage his cell once kept 128 px while its
           // cqh read 0, and he shrank to nothing.
@@ -2416,11 +2417,12 @@ for (const images of [true, false]) {
         const layout = await homeLayout(root);
         const at = `${size.width}x${size.height}${caring ? " with Caring message" : ""}`;
         expect(layout.noticed, at).toHaveLength(1);
-        expect(layout.rail, at).toHaveLength(caring ? 7 : 6);
+        // #2542: the Hearth's door stands third in the row, before Caring message.
+        expect(layout.rail, at).toHaveLength(caring ? 8 : 7);
         expect(layout.rail.map((button) => button.name).slice(4), at).toEqual(
           caring
-            ? ["rail: Remind Me", "rail: Your thoughts…", "rail: Caring message"]
-            : ["rail: Remind Me", "rail: Your thoughts…"],
+            ? ["rail: Remind Me", "rail: Your thoughts…", "rail: Hearth", "rail: Caring message"]
+            : ["rail: Remind Me", "rail: Your thoughts…", "rail: Hearth"],
         );
         expect(layout.noteText, `the note's words at ${at}`).toBeGreaterThanOrEqual(24);
         const [line] = layout.noticed;

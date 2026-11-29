@@ -11,6 +11,7 @@ import { KITTY_RULES } from "../screens/dates/KittyCards";
 import { READ_HIM_RULES } from "../screens/dates/ReadHim";
 import { READ_ME_RULES } from "../screens/dates/ReadMe";
 import { TAROT_RULES } from "../screens/dates/TarotNight";
+import { HEARTH_RULES } from "../screens/hearth/hearth-styles";
 import { SHOP_RULES } from "../screens/wish/ShopPanel";
 import { fontFaceCss, FONT_STACKS } from "./fonts";
 import { LOOK_TOKENS, PALETTE, RARITY, type Look } from "./tokens";
@@ -2565,10 +2566,30 @@ ${R} .of-home-rail {
 }
 ${R} .of-home-rail > * { max-width: 100%; }
 /* M6's Remind Me and Caring message: round, side by side at the rail's foot; only the buttons take the pointer. */
-${R} .of-home-rail-row { display: flex; gap: 8px; pointer-events: none; }
+${R} .of-home-rail-row { display: flex; flex-wrap: wrap; gap: 8px; pointer-events: none; }
 ${R} .of-home-rail-row > * { pointer-events: auto; }
+/* #2542: with the Hearth's door the row holds four on a day Caring message shows. They stand closer then, so the four
+   fit the rail on a 360 px stage (4 × 38 + 3 × 4 = 164 of its 165); on a narrower one they are 33 px (144 of the 147 a
+   320 px stage gives the rail), and only under that would they wrap. */
+${R} .of-home-rail-row:has(> :nth-child(4)) { gap: 8px 4px; }
+@container of-stage (max-width: 356px) {
+  ${R} .of-home-rail-row:has(> :nth-child(4)) .of-icon-button { width: 33px; height: 33px; }
+}
 /* Your thoughts… (#2127): Wish's new-tab dot at its top end corner while thoughts wait for the next chapter. */
-${R} :is(.of-home-thoughts, .of-home-remind) { position: relative; }
+${R} :is(.of-home-thoughts, .of-home-remind, .of-home-hearth) { position: relative; }
+/* #2542: the Hearth's door while it is locked: greyed, with a small lock at its lower end corner (a champagne chip in
+   both looks). It keeps the button's size and takes focus; only its hover stays quiet. */
+${R} .of-home-hearth[aria-disabled="true"] { cursor: default; color: var(--of-text-faint); }
+${R} .of-home-hearth[aria-disabled="true"]:hover { color: var(--of-text-faint); }
+${R} .of-home-hearth[aria-disabled="true"] > svg { opacity: 0.6; }
+/* Its words, over the scene above his nameplate when the locked door is pressed: on strong glass, so they read over
+   any backdrop. */
+${R} .of-home-locked { max-width: 100%; background: var(--of-surface-strong); border-color: var(--of-border-strong); }
+${R} .of-home-lock {
+  position: absolute; bottom: -3px; inset-inline-end: -3px; display: grid; place-items: center; width: 17px;
+  height: 17px; border-radius: 50%; color: ${PALETTE.ink};
+  background: linear-gradient(135deg, #f3dcaa, ${PALETTE.champagne}); box-shadow: 0 1px 4px rgb(10 8 26 / 0.4);
+}
 ${R} :is(.of-home-thoughts, .of-home-remind) .of-tab-dot { position: absolute; top: 3px; inset-inline-end: 3px; }
 /* #2153: Remind Me's dot is its only visible sign of a birthday: on Pearl's pale glass it takes the deeper accent ink,
    for 3:1 or more (tests/package-otome-forge-birthday.e2e.ts). */
@@ -3842,6 +3863,7 @@ export function otomeForgeStyles(): string {
     TAROT_RULES,
     CLAW_RULES,
     KITTY_RULES,
+    HEARTH_RULES,
     DIALOG_RULES,
     MOTION_RULES,
   ].join("\n");

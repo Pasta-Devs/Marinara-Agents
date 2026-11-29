@@ -450,7 +450,8 @@ const STAGING_OTHERS: Record<string, string> = {
   // again.
   chat: "099882f763ce8174",
   daily: "649bba399878ae89",
-  note: "d89a6552a2f19ee8",
+  // 2026-11-30 (0.52.0): P16 lost its rule against mentioning the protagonist being away, its only change.
+  note: "8b5ddfb91cc5f589",
   // Retaken 2026-11-05 when the outfit and world fixes shipped together in 0.8.7: the date plan lost its WHAT THEY
   // WEAR block (now in protagonistBlock), its only change from staging; it still never reads the premise (above).
   datePlan: "153575579791ea55",

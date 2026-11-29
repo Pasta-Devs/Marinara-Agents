@@ -4,9 +4,22 @@
 // One structured call per banner, when the banner is created (Wish open); the prompt is in
 // S/prompts.ts. normalizeBannerPlan reads the reply as the banner (love interests named by id or by name, every text
 // clipped to its document's limit) or names what is wrong for the repair turn. Pulls never call a model.
+// #2542: the plan also writes one piece for her home (`home`, SH/hearth.ts): a wallpaper on the Memories banner, a
+// furniture piece on any other. It is read apart from the rest (cleanHome): a reply without one that reads still makes
+// its banner, with no piece, and never costs a repair turn.
 import { z } from "zod";
 import type { Unit } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { sameName } from "../../../../../client/src/features/otome-forge/shared/faces.js";
+import {
+  DEFAULT_PIECE_COLORS,
+  DEFAULT_SHAPES,
+  FURNITURE_SHAPES,
+  PIECE_COLOR,
+  WALLPAPER_PATTERNS,
+  pieceKindOf,
+  type HomePiece,
+  type HomeShape,
+} from "../../../../../client/src/features/otome-forge/shared/hearth.js";
 import {
   BANNER_ITEM_KINDS,
   BANNER_SIZES,
@@ -16,6 +29,7 @@ import {
   type BannerKind,
   type ItemLook,
 } from "../../../../../client/src/features/otome-forge/shared/wish.js";
+import { isRecord } from "../schemas/common.js";
 import { ITEM_LIMITS } from "../schemas/wish.js";
 
 export const BANNER_PLAN_TOKENS = 3000;
@@ -60,8 +74,13 @@ export const BannerPlanSchema = z.object({
       cgCast: z.array(z.string()).optional(),
     }),
   ),
+  /** #2542: the piece for her home, read by cleanHome; anything here parses, so it never fails a banner. */
+  home: z.unknown().optional(),
 });
 export type BannerPlanReply = z.infer<typeof BannerPlanSchema>;
+
+/** #2542: a banner's home piece as its plan wrote it; the banner gives it its id (SH/hearth.ts hearthPieceId). */
+export type PlannedHome = Omit<HomePiece, "id" | "banner">;
 
 /** #2303: a pulled date's place and scenes, as its item keeps them. */
 export interface DatePlace {
@@ -89,6 +108,8 @@ export interface BannerPlan {
   snapshots: Array<{ li: string; title: string; text: string; cg?: { brief: string; cast: string[] } }>;
   /** #2303: a wardrobe banner's 3★ looks (none on another kind). */
   looks: Array<{ title: string; look: ItemLook }>;
+  /** #2542: the piece for her home; absent when the reply gave none that reads. */
+  home?: PlannedHome;
 }
 
 const clip = (value: string, max: number) => {
@@ -121,6 +142,48 @@ function cleanDate(
   return {
     place: { name: clip(entry.place.name, ITEM_LIMITS.placeName), tags: clip(entry.place.tags, ITEM_LIMITS.line) },
     scenes,
+  };
+}
+
+/**
+ * #2542: the reply's `home` as the banner keeps it, or undefined for one that does not read (no name). Its kind follows
+ * the banner; a shape that is none of its kind's takes the one its words name, else the kind's default; colours that
+ * are not six hex digits take the defaults; missing tags take the shape's own word.
+ */
+export function cleanHome(raw: unknown, kind: BannerKind): PlannedHome | undefined {
+  if (!isRecord(raw)) return undefined;
+  const words = (value: unknown, max: number) => (typeof value === "string" ? clip(value, max) : "");
+  const name = words(raw.name, ITEM_LIMITS.homeName);
+  if (!name) return undefined;
+  const pieceKind = pieceKindOf(kind);
+  const shapes: readonly HomeShape[] = pieceKind === "wallpaper" ? WALLPAPER_PATTERNS : FURNITURE_SHAPES;
+  const asked = words(raw.shape, 80).toLowerCase();
+  // The shape as asked, else the one its words name last ("bedside table" is a table), else the kind's default.
+  const named = shapes
+    .filter((entry) => asked.includes(entry))
+    .sort((a, b) => asked.lastIndexOf(b) - asked.lastIndexOf(a))[0];
+  const shape = shapes.find((entry) => entry === asked) ?? named ?? DEFAULT_SHAPES[pieceKind];
+  const given = (Array.isArray(raw.colors) ? raw.colors : [])
+    .map((colour) =>
+      typeof colour === "string"
+        ? colour
+            .trim()
+            .toLowerCase()
+            .replace(/^(?!#)/, "#")
+        : "",
+    )
+    .filter((colour) => PIECE_COLOR.test(colour));
+  // Two different colours always, so a pattern and a two-tone shape show: a missing or repeated second colour takes
+  // the first other one given, else a default.
+  const first = given[0] ?? DEFAULT_PIECE_COLORS[0];
+  const second = given.find((colour) => colour !== first) ?? DEFAULT_PIECE_COLORS.find((colour) => colour !== first)!;
+  return {
+    kind: pieceKind,
+    name,
+    line: words(raw.line, ITEM_LIMITS.homeLine),
+    shape,
+    colors: [first, second],
+    tags: words(raw.tags, ITEM_LIMITS.line) || shape,
   };
 }
 
@@ -260,5 +323,7 @@ export function normalizeBannerPlan(
         : {}),
     });
   }
+  const home = cleanHome(reply.home, kind);
+  if (home) plan.home = home;
   return plan;
 }

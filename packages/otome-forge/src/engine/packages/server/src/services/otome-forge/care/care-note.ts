@@ -20,7 +20,7 @@ import type { LiId, Player, Unit, World } from "../../../../../client/src/featur
 import { sentenceCount, wordCount } from "../../../../../client/src/features/otome-forge/shared/home.js";
 import { generateJson, runForeground, type GenerationDeps } from "../generation.js";
 import { OtomeForgeError } from "../http.js";
-import { QUESTION_MARK, mentionsAbsence } from "../home/replies.js";
+import { QUESTION_MARK } from "../home/replies.js";
 import { field } from "../schemas/common.js";
 import { readRun } from "../schemas/state.js";
 import type { OtomeStore } from "../store.js";
@@ -82,7 +82,7 @@ const clean = (text: string) =>
     .replace(/^["“”'‘’「『]+|["“”'‘’」』]+$/gu, "")
     .trim();
 
-/** P27's checks: the word and sentence limits, no question, nothing about absence, nothing medical. */
+/** P27's checks: the word and sentence limits, no question, nothing medical. */
 export function checkCareNote(reply: CareNoteReply): CareNoteReply | string {
   const note = clean(reply.note);
   if (!note) return "note is empty";
@@ -91,7 +91,6 @@ export function checkCareNote(reply: CareNoteReply): CareNoteReply | string {
     return `note must be at most ${CARE_NOTE_SENTENCES_MAX} sentences`;
   }
   if (QUESTION_MARK.test(note)) return "the note must not ask a question";
-  if (mentionsAbsence(note)) return "the note must never mention the protagonist being away";
   if (soundsMedical(note)) {
     return "the note must comfort only: no medical advice, medication, or guesses about the body";
   }

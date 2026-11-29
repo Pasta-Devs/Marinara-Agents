@@ -177,11 +177,13 @@ const digest = (messages: Array<{ role: string; content: string }>) =>
 // spoken-line rule loses the clause it covers, so every prompt with the writing rules or the spoken-line rule moved.
 // 2026-11-29 (0.49.4): the voice line is back to how people's lives make them speak, with a sentence on clever people,
 // and the spoken-line rule gets its clause back, so the same prompts moved again.
+// #2542: every banner's plan also writes one piece for her home (the `home` field and its rule: a wallpaper on
+// Memories, a furniture piece on the others), so all four moved.
 const BEFORE_SEASONS: Record<wish.BannerKind, string> = {
-  memories: "9bc5c769e47e3c29",
-  "his-wardrobe": "d3249738d0a5aac9",
-  "my-wardrobe": "0cf706d299a7043c",
-  dates: "20ce52186312e3b0",
+  memories: "730cc34e8e4c2f4b",
+  "his-wardrobe": "c9cd4d685ae93a9e",
+  "my-wardrobe": "0947d9168c2a0189",
+  dates: "a1b2e03912dfce68",
 };
 
 test("a rotation that is not seasonal sends the P20 prompt it sent before seasons", () => {

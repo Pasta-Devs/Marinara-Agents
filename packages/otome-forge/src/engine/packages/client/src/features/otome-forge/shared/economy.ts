@@ -33,10 +33,14 @@ export const STARLIGHT_EARNINGS = {
   kittyGame: 20,
   /** More for a Kitty Cards game she won. */
   kittyWin: 20,
+  /** #2542: a finished Cook together round at home, whatever came out of it (the maintainer's: like Kitty Cards). */
+  cookRound: 20,
+  /** More for a dish that came out delicious. */
+  cookDelicious: 20,
 } as const;
 /**
- * Starlight from activities (dates, Read Him, Read Me, Tarot night, Claw, Kitty Cards, Show him) per local day (the
- * maintainer's, 2026-11-17: 300, was 400).
+ * Starlight from activities (dates, Read Him, Read Me, Tarot night, Claw, Kitty Cards, Cook together, Show him) per
+ * local day (the maintainer's, 2026-11-17: 300, was 400).
  */
 export const ACTIVITY_STARLIGHT_DAILY_CAP = 300;
 
@@ -88,6 +92,8 @@ export const AFFECTION_EARNINGS = {
   clawRound: 30,
   /** A finished Kitty Cards game, whatever its result (0.35.0, the maintainer's: like the Claw). */
   kittyGame: 30,
+  /** #2542: a finished Cook together round at home (the maintainer's: like Kitty Cards). */
+  cookRound: 30,
   /** A phone thread closed with "Close and remember", for an exchange with words from both of them (the maintainer's). */
   closeAndRemember: 5,
   /** The first Show him for a look (the maintainer's, 2026-11-03: 5, was 20). */
@@ -238,6 +244,7 @@ export const REWARD_SOURCES = [
   "tarot",
   "claw",
   "kitty",
+  "cook",
   "close-and-remember",
   "show-him",
 ] as const;

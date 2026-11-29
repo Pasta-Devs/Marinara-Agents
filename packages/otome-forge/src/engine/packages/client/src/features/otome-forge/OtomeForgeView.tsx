@@ -6,6 +6,8 @@
 // claims each scene's cue; the screens of a story play the home cue, and the others are silent.
 // M4: Wish, the Wardrobe and the Album open an item's Character Story, Moment or first-wear beat in the reader, and the
 // reader's Back returns to the screen that opened it.
+// #2542: Home's door opens the Hearth (screens/hearth/Hearth.tsx), whose Back leads Home; a home scene opens in the
+// reader from it, and the reader's Back returns to it.
 // A failed summary shows on every screen of the open story (components/MemoryBanner.tsx), never on the story list:
 // the index carries no memory status, and a request for each story is not worth it, so a story's banner shows once
 // it is opened.
@@ -39,6 +41,7 @@ import { ReadHim } from "./screens/dates/ReadHim";
 import { ReadMe } from "./screens/dates/ReadMe";
 import { TarotNight } from "./screens/dates/TarotNight";
 import { ForgeProgress } from "./screens/ForgeProgress";
+import { Hearth } from "./screens/hearth/Hearth";
 import { HomeScreen, useHomeLi } from "./screens/home/HomeScreen";
 import { ClosesLanding } from "./screens/phone/CloseAndRemember";
 import { PhoneScreen, useDailyMessages, type PhoneOpen } from "./screens/phone/PhoneScreen";
@@ -298,6 +301,7 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
     reader: readerReturn,
     phone: "home",
     remind: "home",
+    hearth: "home",
     "read-him": "dates",
     "read-me": "dates",
     tarot: "dates",
@@ -398,7 +402,10 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
           go("phone");
         }}
         onOpenRemind={() => go("remind")}
+        onOpenHearth={() => go("hearth")}
       />
+    ) : screen === "hearth" && activeRun && view ? (
+      <Hearth runKey={activeRun} view={view} onOpenScene={openReader("hearth")} />
     ) : screen === "phone" && activeRun && view ? (
       <PhoneScreen
         runKey={activeRun}

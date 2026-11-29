@@ -14,6 +14,7 @@
 // maintainer). Duplicate refunds are a proposal.
 import type { LiId, Paint } from "./api-types";
 import { TEN_WISH_COST, WISH_COST } from "./economy";
+import type { HomePiece } from "./hearth";
 
 /** #2303: "dates" came last, so a story's earlier banners keep their order and My Wardrobe still follows His. */
 export const BANNER_KINDS = ["memories", "his-wardrobe", "my-wardrobe", "dates"] as const;
@@ -341,6 +342,11 @@ export interface Banner {
   items: { five: string[]; four: string[]; three: string[] };
   /** Null without an image connection (the client shows a gradient in his accent colour). */
   art: Paint | null;
+  /**
+   * #2542: the piece for her home its plan wrote (SH/hearth.ts): a wallpaper on a Memories banner, a furniture piece on
+   * any other. Sold in the Shop, never pulled; none on a banner written before, or whose plan gave none that reads.
+   */
+  home?: HomePiece;
   createdAt: string;
   connectionId: string;
   model: string;
