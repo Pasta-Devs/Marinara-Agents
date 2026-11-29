@@ -737,6 +737,8 @@ test("above SFW a known character keeps their work's title, and a name that read
     style: { ...style, tagged: true },
   });
   assert.match(tagged.prompt, /^april o'neil \(teenage mutant ninja turtles\), red hair/u);
+  const dated = lookPrompt({ ...look, canon: "April O'Neil (Teenage Mutant Ninja Turtles, 2012)", world, style });
+  assert.match(dated.prompt, /^April O'Neil \(Teenage Mutant Ninja Turtles, 2012\), red hair/u, "a comma in it too");
   const kid = lookPrompt({ ...look, name: "Eustass", canon: "Eustass Kid (One Piece)", world, style });
   assert.doesNotMatch(kid.prompt, /Eustass Kid|One Piece/u, "a name that reads as a minor is left out above SFW");
   assert.match(kid.prompt, /^red hair/u, "her look still leads the prompt");

@@ -6664,11 +6664,15 @@ const MINOR_TERMS =
  */
 function adultsOnly(world: Pick<World, "images">, prompt: string, keep = ""): string {
   if (world.images.rating === "sfw") return prompt;
-  return prompt
+  // `keep` (a known character's name with their work, already checked) stays one part, commas in it included.
+  const marker = "\u0000keep\u0000";
+  const held = keep ? prompt.replace(keep, () => marker) : prompt;
+  return held
     .split(",")
-    .filter((part) => (keep && part.trim() === keep) || !MINOR_TERMS.test(part))
+    .filter((part) => part.includes(marker) || !MINOR_TERMS.test(part))
     .join(",")
-    .trim();
+    .trim()
+    .replace(marker, () => keep);
 }
 
 /**
