@@ -559,7 +559,11 @@ const CaptionReplySchema = z.object({
   negativePrompt: z.string().nullish(),
   position: z.object({ x: z.number(), y: z.number() }).nullish(),
 });
-const WrittenReplySchema = z.object({ prompt: z.string().min(1), characters: z.array(CaptionReplySchema).nullish() });
+// A prompt of only spaces is no prompt: the one repair turn asks again.
+const WrittenReplySchema = z.object({
+  prompt: z.string().trim().min(1),
+  characters: z.array(CaptionReplySchema).nullish(),
+});
 
 const NO_GUIDE: PromptWriterGuide = { illustration: null, captions: 0, instructions: "" };
 const unit = (value: number) => Math.round(Math.min(1, Math.max(0, value)) * 100) / 100;
@@ -677,11 +681,18 @@ async function buildCg(
   if (!written) {
     const connectionId = imageConnectionFor(run.world.images, "scene");
     const guide = (connectionId && (await images.promptWriter?.(connectionId))) || NO_GUIDE;
-    written = await writeCgPrompt(deps, runId, run.world, beat, subjects, style, guide, debugMode);
-    const keep = written;
-    await updateCg(deps, runId, beat, beat.written.at, (now) =>
-      current(now.prompt) ? null : { ...now, prompt: keep },
+    const keep = await writeCgPrompt(deps, runId, run.world, beat, subjects, style, guide, debugMode);
+    // The rating changed while it was written (CodeRabbit on #2537): built again, so the prompt, its tags and its
+    // negatives are all the ones in force now. Each lap needs the player to change a setting, so it ends.
+    const now = await readRun(deps.store, runId);
+    if (now && effectiveImageRating({ world: now.world, use: "cg", explicitScene: cg.explicit === true }) !== rating) {
+      return buildCg(deps, runId, beat, edited, { debugMode });
+    }
+    // A review and a paint that wrote at once both use the one stored first, so what was reviewed is what is painted.
+    const saved = await updateCg(deps, runId, beat, beat.written.at, (stored) =>
+      current(stored.prompt) ? null : { ...stored, prompt: keep },
     );
+    written = current(saved?.beat.cg?.prompt) ?? keep;
   }
   const prompt = cgPrompt(
     {

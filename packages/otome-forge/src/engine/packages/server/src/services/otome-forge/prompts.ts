@@ -7118,6 +7118,14 @@ export function cgWriterMessages(input: CgWriterInput): OtomeMessage[] {
         "</image_prompting_instructions>",
       ]
     : [];
+  // The world's own Lines and Veils, in the CONTENT CONTRACT's words, so the rating line's "Line" and "Veil" name them.
+  const { lines: limitsLine, veils: limitsVeil } = limitLines(world.content);
+  const limits = [
+    ...(limitsLine.length ? [`- Lines (never written, not even implied): ${limitsLine.join("; ")}.`] : []),
+    ...(limitsVeil.length
+      ? [`- Veils (may happen only off the page; cut away and show at most the aftermath): ${limitsVeil.join("; ")}.`]
+      : []),
+  ];
   const system = [
     "You write the prompt an image model paints one key image of an otome visual novel scene from.",
     `Reply with ONLY a JSON object: ${shape}`,
@@ -7126,6 +7134,7 @@ export function cgWriterMessages(input: CgWriterInput): OtomeMessage[] {
     `- ${BRIEF_STAGING}`,
     ...form,
     ...(rating ? [`- ${rating}`] : []),
+    ...limits,
     ...illustration,
     ...instructions,
   ].join("\n");
