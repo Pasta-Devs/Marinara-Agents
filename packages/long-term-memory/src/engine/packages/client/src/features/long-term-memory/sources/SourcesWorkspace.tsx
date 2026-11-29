@@ -1664,6 +1664,14 @@ export default function SourcesWorkspace({
               >
                 {sourceStatusLabel(row, localizeUi)}
               </Chip>
+              {row.hiddenFromAI ? (
+                <Chip
+                  data-ltm-source-hidden
+                  className={`text-[0.625rem] font-semibold uppercase ${range ? "shrink-0 whitespace-nowrap" : ""}`}
+                >
+                  {localizeUi("ui.longTermMemory.sourcesworkspace.hiddenFromAi")}
+                </Chip>
+              ) : null}
             </span>
             <span className="mt-1 block truncate text-xs text-[var(--muted-foreground)]" data-ltm-source-meta>
               {metaParts.length ? metaParts.join(" · ") : row.summary}
@@ -1872,7 +1880,11 @@ export default function SourcesWorkspace({
       hint={hint}
     />
   );
-  const importAllNewIds = selectableRows.slice(0, 100).map((row) => row.sourceId);
+  // A row of messages the user hid by hand is ticked on purpose, so Import all new leaves it out.
+  const importAllNewIds = selectableRows
+    .filter((row) => !row.hiddenFromAI)
+    .slice(0, 100)
+    .map((row) => row.sourceId);
 
   // Notes whose source is gone. Keeping one needs no action; Remove goes through the delete workbench.
   const outdatedNotes = (source === "lorebooks" ? lorebookPreviewData?.outdated : previewData?.outdated) ?? [];

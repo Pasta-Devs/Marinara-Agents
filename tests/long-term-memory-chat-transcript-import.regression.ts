@@ -113,8 +113,8 @@ async function main() {
   );
   assert.equal(
     pieces[0]?.content,
-    "user: Hello.\n\nassistant: Shown text.",
-    "the public content wins over agentContent's whispers and hidden messages are skipped",
+    "user: Hello.\n\nassistant: Hidden reply.\n\nassistant: Shown text.",
+    "the public content wins over agentContent's whispers and a message hidden from the AI is read like a visible one",
   );
   assert.ok(
     pieces.every((piece) => piece.content.length <= 24_000),
@@ -136,14 +136,14 @@ async function main() {
     ],
     "an imported piece's first message starts its piece again",
   );
-  short[1] = message("c", "s2", "user", "s2", { hiddenFromAI: true });
+  short[1] = message("c", "s2", "user", "s2", { hiddenFromAICharacterIds: ["character-kirei"] });
   assert.deepEqual(
     transcriptPieces(short, speaker, (id) => id === "s2").map(({ entryId, first, last }) => ({ entryId, first, last })),
     [
       { entryId: "s1", first: 1, last: 1 },
       { entryId: "s2", first: 3, last: 3 },
     ],
-    "a hidden first message still names the piece its next visible message starts",
+    "a skipped first message still names the piece its next readable message starts",
   );
   const detailedPieces = transcriptPieces(
     [
@@ -503,9 +503,24 @@ async function main() {
         hidden.samples.map(({ sourceId, status, freshness }) => ({ sourceId, status, freshness })),
         [
           { sourceId: "chat-roleplay:messages:r1", status: "imported", freshness: "source_updated" },
-          { sourceId: "chat-roleplay:messages:r5", status: "imported", freshness: "source_updated" },
+          { sourceId: "chat-roleplay:messages:r5", status: "imported", freshness: "current" },
         ],
-        "hiding an imported piece's first message keeps the piece under its name",
+        "hiding an imported piece's first message from the AI changes nothing: hidden messages are read",
+      );
+      roleplayMessages[3] = message(roleplayChat.id, "r5", "user", "z".repeat(23_900), {
+        hiddenFromAI: true,
+        visibilityManual: true,
+      });
+      assert.deepEqual(
+        (await previewPackageInterop({ source: "messages", chatId: roleplayChat.id, limit: 100 }, root)).samples.map(
+          ({ sourceId, status, hiddenFromAI }) => ({ sourceId, status, hidden: hiddenFromAI }),
+        ),
+        [
+          { sourceId: "chat-roleplay:messages:r1", status: "imported", hidden: undefined },
+          { sourceId: "chat-roleplay:messages:hidden:r5", status: "pending", hidden: true },
+          { sourceId: "chat-roleplay:messages:r5", status: "imported", hidden: undefined },
+        ],
+        "hiding an imported piece's first message by hand keeps the piece's id and lists the message apart, without a collision",
       );
 
       // A chat's second piece starts from the first piece's tail, events and open thread.
@@ -1210,6 +1225,146 @@ async function main() {
         "and imports once two newer messages follow it",
       );
       await updateLtmExtractionConfig({ autoImportLeaveMessages: 0 }, autoRoot);
+
+      // #2531: messages a chat hid itself (a summary, a branch copy) are read like visible ones, so the first piece starts
+      // at message 1.
+      const summarisedChat = { ...roleplayChat, id: "chat-summarised", name: "Summarised" };
+      chats.push(summarisedChat);
+      messages.set(summarisedChat.id, [
+        ...Array.from({ length: 10 }, (_, index) =>
+          message(
+            summarisedChat.id,
+            `ss${index + 1}`,
+            index % 2 ? "assistant" : "user",
+            `Summarised line ${index + 1}.`,
+            {
+              hiddenFromAI: true,
+            },
+          ),
+        ),
+        message(summarisedChat.id, "ss11", "user", "Visible line 11."),
+      ]);
+      assert.deepEqual(
+        (
+          await previewPackageInterop({ source: "messages", chatId: summarisedChat.id, limit: 100 }, autoRoot)
+        ).samples.map(({ sourceId, messageRange }) => ({
+          sourceId,
+          first: messageRange?.first,
+          last: messageRange?.last,
+        })),
+        [{ sourceId: "chat-summarised:messages:ss1", first: 1, last: 11 }],
+        "messages 1-10 hidden without visibilityManual start the first piece at message 1",
+      );
+
+      // Messages the user hid by hand are listed apart and marked hidden; background import leaves that row out.
+      const handChat = { ...roleplayChat, id: "chat-hand-hidden", name: "Hand hidden" };
+      chats.push(handChat);
+      const handHidden = { hiddenFromAI: true, visibilityManual: true };
+      messages.set(handChat.id, [
+        message(handChat.id, "hh1", "user", "x".repeat(23_990)),
+        message(handChat.id, "hh2", "assistant", "Hand-hidden two.", handHidden),
+        message(handChat.id, "hh3", "user", "Hand-hidden three.", handHidden),
+        message(handChat.id, "hh4", "assistant", "Hand-hidden four.", handHidden),
+        message(handChat.id, "hh5", "user", "The tail is still being written."),
+      ]);
+      const handRows = async () =>
+        (await previewPackageInterop({ source: "messages", chatId: handChat.id, limit: 100 }, autoRoot)).samples;
+      assert.deepEqual(
+        (await handRows()).map(({ sourceId, hiddenFromAI, messageRange }) => ({
+          sourceId,
+          hidden: hiddenFromAI,
+          first: messageRange?.first,
+          last: messageRange?.last,
+        })),
+        [
+          { sourceId: "chat-hand-hidden:messages:hh1", hidden: undefined, first: 1, last: 1 },
+          { sourceId: "chat-hand-hidden:messages:hidden:hh2", hidden: true, first: 2, last: 4 },
+          { sourceId: "chat-hand-hidden:messages:hh5", hidden: undefined, first: 5, last: 5 },
+        ],
+        "messages 2-4 hidden by hand are a row apart, marked hidden, and in no other row",
+      );
+      prompts.length = 0;
+      await autoImport(handChat.id);
+      assert.deepEqual(
+        [prompts.length, (await handRows()).map(({ status }) => status)],
+        [1, ["imported", "pending", "pending"]],
+        "background import reads the closed piece 1 and leaves the closed hand-hidden row 2-4 pending",
+      );
+
+      // #2531: a branch's message piece is covered (#2498) when another chat of its group holds extracted pieces for every
+      // message of it inside the messages the two share. The branch shares 30 messages; the parent holds 1-20 and 21-41.
+      const coverParent = { ...roleplayChat, id: "chat-cover-parent", name: "Cover parent", groupId: "group-cover" };
+      const coverBranch = {
+        ...coverParent,
+        id: "chat-cover-branch",
+        name: "Cover branch",
+        metadata: { branchParentChatId: coverParent.id, branchMessageId: "cv30" },
+      };
+      chats.push(coverParent, coverBranch);
+      messages.set(coverBranch.id, [
+        message(coverBranch.id, "cv1", "user", "x".repeat(23_990)),
+        ...Array.from({ length: 39 }, (_, index) =>
+          message(
+            coverBranch.id,
+            `cv${index + 2}`,
+            index % 2 ? "user" : "assistant",
+            `Branch line ${index + 2}.`,
+            index === 3 ? handHidden : {},
+          ),
+        ),
+      ]);
+      const coverStorage = new LongTermMemoryStorage(autoRoot);
+      for (const range of ["1-20", "21-41"]) {
+        const id = `source_cover_parent_${range.replace("-", "_")}`;
+        await coverStorage.createNote({
+          id,
+          title: `Cover parent messages ${range}`,
+          type: "source",
+          status: "active",
+          modes: ["roleplay"],
+          scope: { chatId: coverParent.id, chatIds: [coverParent.id] },
+          tags: [],
+          keywords: [],
+          links: [],
+          sections: {
+            source: {
+              text: `Messages ${range} of the parent.`,
+              evidence: [`chat:${coverParent.id}`, `message_entry:message-${range}`, `message_range:${range}`],
+              updatedAt: "2026-10-27T00:00:00.000Z",
+            },
+          },
+          provenance: { kind: "chat_transcript", sourceId: coverParent.id, entryId: `message-${range}` },
+          createdAt: "2026-10-27T00:00:00.000Z",
+          updatedAt: "2026-10-27T00:00:00.000Z",
+          version: 1,
+        } as never);
+        // createNote leaves the fingerprint out; extraction sets it on an existing note.
+        await coverStorage.updateNote(id, {
+          extractionFingerprint: extractionFingerprintForLtmSourceNote((await coverStorage.getNote(id))!, {
+            extractionMode: "roleplay",
+          }),
+        } as never);
+      }
+      const coverRows = (
+        await previewPackageInterop(
+          { source: "messages", sourceScope: { groupIds: ["group-cover"] }, branchChatId: coverBranch.id, limit: 100 },
+          autoRoot,
+        )
+      ).samples.map(({ sourceId, status, messageRange }) => ({
+        sourceId,
+        status,
+        first: messageRange?.first,
+        last: messageRange?.last,
+      }));
+      assert.deepEqual(
+        coverRows,
+        [
+          { sourceId: "chat-cover-branch:messages:cv1", status: "covered", first: 1, last: 1 },
+          { sourceId: "chat-cover-branch:messages:cv2", status: "pending", first: 2, last: 40 },
+          { sourceId: "chat-cover-branch:messages:hidden:cv5", status: "pending", first: 5, last: 5 },
+        ],
+        "a branch piece inside the parent's 1-20 is covered though its text differs; one reaching past message 30 is not; a hand-hidden message inside the covered range stays pending",
+      );
 
       // A failing selection is not retried on every reply.
       const failingChat = { ...roleplayChat, id: "chat-auto-failing", name: "Failing" };

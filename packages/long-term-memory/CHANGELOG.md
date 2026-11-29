@@ -1,5 +1,9 @@
 # Long-Term Memory changelog
 
+## Unreleased
+
+- Sources, Chat Messages now lists messages hidden from the AI, such as the ones a chat hides after summarising them. Messages you hid yourself are listed apart, marked "Hidden from AI" and not ticked, and Import all new and auto-import leave them out. A branch's message piece shows as already saved when another chat of its conversation holds memories of all its messages. Pieces imported earlier around such hidden messages may show as changed and be read once more.
+
 ## 1.6.13 — 2026-11-28
 
 - In Sources, filtering Chat Messages to a branch now also lists the imported pieces from a parent chat whose messages are hidden in that branch. You can extract them again or delete them from there. A piece that skips messages now names only the message numbers it holds in its title, such as "messages 1-4, 9-12". The count and range on its row still run from its first message to its last.
