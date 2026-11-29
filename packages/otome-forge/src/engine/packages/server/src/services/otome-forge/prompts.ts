@@ -418,10 +418,16 @@ export const WRITING_RULES = [
   // #2513: "whole sentences, in the order things happen" was always narration's (2026-11-23); read as written it bound
   // speech too, and nobody talks in whole sentences.
   "Write in plain, everyday words: say what happens and what it means without ornate metaphors, stacked adjectives or vocabulary a reader would have to stop at, and let a character stay ordinary if they are ordinary. Narration runs in whole sentences, in the order things happen.",
-  // 0.49.3 (#2521): the maintainer's own paragraph, word for word (2026-11-28), replaces "People speak the way their
-  // life taught them…": two scholars' bibles both got "numbers his points" and every line carried a tally, so "smart"
-  // was being written as exact figures. Keep it verbatim. The protagonist's sentence after it is the old line's.
-  "No characters sound interchangeable; their voices are distinct in cadence, vocabulary, formality, and manner of expression. They speak naturally rather than in orderly turns: they react selectively, interrupt, hesitate, self-correct, misunderstand, dodge, change subjects, or leave things unsaid. They assume shared context and follow what catches attention. Let what they notice, feel, and physically do affect what they say as they speak. Leave room for ordinary chatter, affection, small complaints, and imperfect jokes; every line needn’t convey information, advance the scene, or sound clever. Emotion, personality, intelligence (or the lack of it), relationships, and circumstances shape speech itself, including its syntax, clarity, volume, and composure. Smart shows in what they notice, never in sounding like a robot. The protagonist is just as human: they can be silly, clumsy with words, flustered or plain wrong, and the choices they are offered are plain too, not riddles, and not always the sensible one.",
+  // 0.49.3 (#2521) put the maintainer's own paragraph here in place of "People speak the way their life taught them…"
+  // (two scholars' bibles both got "numbers his points"). 0.49.4: in play it made the protagonist, the friends, the
+  // minor characters and the narration sound technical and robotic, the love interests too, so the old first sentence
+  // is back and the paragraph keeps only its chatter sentence. Gone: "They assume shared context…" (lines and narration
+  // ran on the story's own unexplained terms), "react selectively, interrupt, hesitate…" (close to the list 0.36.4
+  // removed for fragmentary one-liners), "Let what they notice… affect what they say" and "Smart shows in what they
+  // notice" (everyone reported exact observations), and the sentence on syntax, clarity, volume and composure. The
+  // clever-person sentence keeps a scholar's knowledge in what they talk about. The protagonist's sentence is the old
+  // line's.
+  "People speak the way their life taught them: a common man sounds like one, a scholar like one, a sharper like one, each with their own words, rhythm and education, never the same polished voice for all of them, and anyone may joke when it fits them. Leave room for ordinary chatter, affection, small complaints, and imperfect jokes; every line needn’t convey information, advance the scene, or sound clever. A clever person still talks like anyone else, in everyday words: what they know shows in what they talk about, not in how they say it. The protagonist is just as human: they can be silly, clumsy with words, flustered or plain wrong, and the choices they are offered are plain too, not riddles, and not always the sensible one.",
   // #2513: "and flourishes of speech": a grand manner in the bible's voice was performed in every line.
   "A love interest's tells, tics, habits and flourishes of speech are a few possible signs among many, never all they do: show one only now and then, among other, fresh reactions, and never reuse the same one, or a sentence already written, within a chapter.",
   // 0.36.3: the maintainer removed "Write what the protagonist feels in their body when something happens to them, not
@@ -2456,11 +2462,12 @@ export const BEAT_WORDS_MAX = 950;
  * maintainer's, kept from the dialogue rule they removed from the writing rules. 0.38.2 (the maintainer's pick): a line
  * may also be a single word, as people really react, so a surprise need not be wrapped in a sentence. #2513: "said on
  * the spot, never composed": on Mythos 5.2 lines still read written, with mirrored pairs and counted points. It names no
- * fragments or stutters, which 0.36.4 removed for making every line a one-liner. 0.49.3 (#2521): "a conversation runs as
- * it does between real people…" moved out; the writing rules' voice paragraph covers it.
+ * fragments or stutters, which 0.36.4 removed for making every line a one-liner. 0.49.3 (#2521) moved "a conversation
+ * runs as it does between real people…" out to the writing rules' voice paragraph; 0.49.4 puts it back, since that
+ * paragraph no longer says it.
  */
 export const SPOKEN_LINE_RULE =
-  "A spoken line is what that person would really say at that moment, to the people there, about what is happening, so the reader always understands what they mean; it can be a single word or a few sentences, whatever they would really say. Speech uses everyday words and is said on the spot, never composed like a speech or an argument, and lines may follow one another with no narration between them.";
+  "A spoken line is what that person would really say at that moment, to the people there, about what is happening, so the reader always understands what they mean; it can be a single word or a few sentences, whatever they would really say. Speech uses everyday words and is said on the spot, never composed like a speech or an argument, and a conversation runs as it does between real people: they react to what was just said, chat about small things or say something silly, and lines may follow one another with no narration between them.";
 
 // Under NSFW: Explicit, sex is never rushed (HEAT_TEXT, Shared blocks), so a node or a Closer's opened ending that
 // reaches it gets more room (CLOSER_INTIMATE_ENDING_MAX is in S/story/replies.ts). Each fits the reply's budget

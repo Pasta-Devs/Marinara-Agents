@@ -175,11 +175,13 @@ const digest = (messages: Array<{ role: string; content: string }>) =>
 // everywhere and flourishes of speech join the tells, so every prompt with the writing rules or the spoken-line rule moved.
 // 2026-11-28 (#2521): the writing rules' voice line is the maintainer's paragraph on distinct, natural voices, and the
 // spoken-line rule loses the clause it covers, so every prompt with the writing rules or the spoken-line rule moved.
+// 2026-11-29 (0.49.4): the voice line is back to how people's lives make them speak, with a sentence on clever people,
+// and the spoken-line rule gets its clause back, so the same prompts moved again.
 const BEFORE_SEASONS: Record<wish.BannerKind, string> = {
-  memories: "f28ad501c1690086",
-  "his-wardrobe": "9ea281ce0897d625",
-  "my-wardrobe": "8de59df4309b34ac",
-  dates: "29e24ec1682d31ad",
+  memories: "9bc5c769e47e3c29",
+  "his-wardrobe": "d3249738d0a5aac9",
+  "my-wardrobe": "0cf706d299a7043c",
+  dates: "20ce52186312e3b0",
 };
 
 test("a rotation that is not seasonal sends the P20 prompt it sent before seasons", () => {

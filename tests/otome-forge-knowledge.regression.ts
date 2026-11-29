@@ -430,12 +430,14 @@ test("a scene knows what the protagonist wears in it, as it does a love interest
 // 2026-11-28 (#2521): the writing rules' voice line is the maintainer's paragraph on distinct, natural voices, and the
 // spoken-line rule loses the clause it covers, so every prompt with the writing rules or the spoken-line rule moved. The bible's voice
 // field also asks for small tics and samples said on the spot.
+// 2026-11-29 (0.49.4): the voice line is back to how people's lives make them speak, with a sentence on clever people,
+// and the spoken-line rule gets its clause back, so the same prompts moved again.
 const STAGING_OTHERS: Record<string, string> = {
-  scene: "dabd410468be0055",
-  callScene: "78227962f044f165",
-  confrontation: "3f6725a48c3ad87f",
-  closer: "eee6a4448dad7553",
-  bible: "5017d1b302086cd2",
+  scene: "41fd4ce816aedfd6",
+  callScene: "214256eec55201f7",
+  confrontation: "adc328142da72f8f",
+  closer: "ae09d0553a64c942",
+  bible: "ac05a72816d2a59f",
   // #2156: P17's one exception to "no meeting the story must keep", his invitation to clear the air.
   // 0.20.2: P17 is cached: the same words, its user part split before the thread now, so both digests moved.
   // 2026-11-14 (0.29.0): P17's HARD RULES gained the no-echo line and the plain-texting line, so both moved again.
@@ -444,12 +446,12 @@ const STAGING_OTHERS: Record<string, string> = {
   // exception names his date invitations too, so both moved again.
   // 2026-11-27 (#2504): P17 in his own thread gained the [note: …] line (and [selfie: …] with scene art), so both moved
   // again.
-  chat: "de8dc83fa6e70ce4",
-  daily: "921c9bbd71686aef",
-  note: "c2982d86d1652c73",
+  chat: "099882f763ce8174",
+  daily: "649bba399878ae89",
+  note: "d89a6552a2f19ee8",
   // Retaken 2026-11-05 when the outfit and world fixes shipped together in 0.8.7: the date plan lost its WHAT THEY
   // WEAR block (now in protagonistBlock), its only change from staging; it still never reads the premise (above).
-  datePlan: "25dce7a9b6c156e3",
+  datePlan: "153575579791ea55",
 };
 
 test("only the arc and chapter planners read the premise, for its world alone; the world plan keeps it (0.8.7)", () => {

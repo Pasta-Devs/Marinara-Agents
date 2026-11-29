@@ -4988,21 +4988,23 @@ test("0.36.4 (#2384): spoken lines say what the person would say, and every scen
     );
     assert.ok(prompt.includes(`one piece of narration. ${SPOKEN_LINE_RULE}`), `${kind}: the spoken-line rule`);
     // 2026-11-23: a conversation runs as between real people (the maintainer: natural dialogue). #2513: and speech is
-    // said on the spot, never composed. 0.49.3 (#2521): how a conversation runs is the writing rules' voice paragraph
-    // now, which every scene carries, so the spoken-line rule no longer says it a second time.
+    // said on the spot, never composed. 0.49.3 (#2521) moved how a conversation runs to the writing rules' voice
+    // paragraph; 0.49.4 put it back here and the voice rule back to how people's lives make them speak.
     assert.ok(
       prompt.includes(
-        "Speech uses everyday words and is said on the spot, never composed like a speech or an argument, and lines may follow one another with no narration between them.",
+        "Speech uses everyday words and is said on the spot, never composed like a speech or an argument, and a conversation runs as it does between real people: they react to what was just said, chat about small things or say something silly, and lines may follow one another with no narration between them.",
       ),
       `${kind}: everyday words`,
     );
     assert.ok(
-      prompt.includes(
-        "\n- No characters sound interchangeable; their voices are distinct in cadence, vocabulary, formality, and manner of expression. They speak naturally rather than in orderly turns:",
-      ),
-      `${kind}: the voice paragraph`,
+      prompt.includes("\n- People speak the way their life taught them: a common man sounds like one,"),
+      `${kind}: the voice rule`,
     );
-    assert.doesNotMatch(prompt, /a conversation runs as it does between real people/u, `${kind}: said once`);
+    assert.ok(
+      prompt.includes("A clever person still talks like anyone else, in everyday words:"),
+      `${kind}: clever people talk like people`,
+    );
+    assert.doesNotMatch(prompt, /assume shared context|orderly turns/u, `${kind}: no 0.49.3 paragraph`);
     assert.doesNotMatch(prompt, /fragments, abandoned sentences|The line itself must convey/u, `${kind}: no fragments`);
     assert.ok(
       prompt.includes(
