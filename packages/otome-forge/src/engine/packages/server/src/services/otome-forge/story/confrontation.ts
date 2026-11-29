@@ -322,12 +322,11 @@ export function normalizeConfrontationReply(
     },
   };
   const cg = record(reply.cg);
-  const brief = str(cg.brief, 1200);
-  if (cgOpen && brief) {
+  // 0.50.0: the scene writer only marks the key image; its prompt is written from the scene (S/art/cg-writer.ts).
+  if (cgOpen && reply.cg && typeof reply.cg === "object" && !Array.isArray(reply.cg)) {
     const at = Number(unmaskedOpening.at(cg.at));
     body.cg = {
       at: Number.isInteger(at) ? Math.max(0, Math.min(opening.segments.length - 1, at)) : 0,
-      brief,
       cast: (Array.isArray(cg.cast) ? cg.cast : [])
         .map((name) => str(name, NAME_MAX))
         .filter(Boolean)

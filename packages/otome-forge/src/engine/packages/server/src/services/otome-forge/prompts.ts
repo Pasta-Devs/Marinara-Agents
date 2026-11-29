@@ -160,8 +160,10 @@ import type {
   ArcJudgment,
   ArcStageKey,
   Beat,
+  CgWrittenPrompt,
   Chapter,
   ChapterNode,
+  CharacterCaption,
   ClawCheat,
   Grievance,
   LiId,
@@ -1484,7 +1486,7 @@ const briefRule = (world: Pick<World, "content" | "images">) => {
 
 /** The cg field of P6's and P12's shape: "explicit" only when the world allows an explicit key image. */
 const cgShape = (world: Pick<World, "content" | "images">) =>
-  `, "cg": {"at": 0, "brief": "...", "cast": ["..."]${explicitCgAllowed(world) ? ', "explicit": false' : ""}}`;
+  `, "cg": {"at": 0, "cast": ["..."]${explicitCgAllowed(world) ? ', "explicit": false' : ""}}`;
 
 const PLACE_REUSE_RULE =
   '- Reuse a saved background only for the same physical location: add optional "reuse":"<saved key>" to its places entry, with the name used by this scene. Omit reuse for a new location. Never invent a key or add a scene/chapter number to a returning location. Real numbered rooms, wings and floors are distinct unless the scene explicitly establishes that they are the same place. Saved backgrounds are visual lookup records, not evidence of events or character knowledge.';
@@ -2738,7 +2740,7 @@ export function beatMessages({
     `- places: every place the node happens in, in order (at most ${BEAT_PLACES_MAX}). A place is a room, a street, a garden: never the time of day or the mood. tags: the same place as 4-8 short comma-separated English tags for an image model, with "no humans". place on a segment: which place it happens in; omit it while the scene has not moved.`,
     "- Honour the story so far: keep established names, facts and open threads; never contradict them, and never undo a choice already made.",
     "- Stay within this node's guide; do not skip ahead to later nodes.",
-    `- Write every segment's text and every place name in ${world.language}; tags and any cg brief in English.`,
+    `- Write every segment's text and every place name in ${world.language}; tags in English.`,
   ].join("\n");
   const choices = pov ? { shared: instructions, own: [] } : choiceRules(instructions, last && !date);
   const framing =
@@ -2827,7 +2829,7 @@ export function beatMessages({
         : []),
     ...(node.cg
       ? [
-          `- cg: this node MAY carry one key image, only when it holds a story-defining moment: add ${cgShape(world).slice(2)} to the JSON object. at: the index of the segment it opens on. brief: one to four plain English sentences on where and how the moment is shot (place, light, framing, what the bodies do), never anyone's looks. ${BRIEF_STAGING} cast: the exact names of at most ${CG_PEOPLE_MAX} people in the frame. Omit "cg" when the node has no such moment.`,
+          `- cg: this node MAY carry one key image, only when it holds a story-defining moment: add ${cgShape(world).slice(2)} to the JSON object. at: the index of the segment it opens on. cast: the exact names of at most ${CG_PEOPLE_MAX} people in the frame. Omit "cg" when the node has no such moment.`,
           ...briefRule(world),
         ]
       : []),
@@ -3507,7 +3509,7 @@ export function confrontationMessages(input: ConfrontationMessagesInput): OtomeM
     ...(backgrounds ? [PLACE_REUSE_RULE] : []),
     ...(node.cg
       ? [
-          `- cg: one key image of the opening, only when it holds a story-defining moment. at: the index of the opening segment it opens on. brief: one to four plain English sentences on where and how the moment is shot, never anyone's looks. ${BRIEF_STAGING} cast: the exact names of at most ${CG_PEOPLE_MAX} people in the frame. Omit "cg" otherwise.`,
+          `- cg: one key image of the opening, only when it holds a story-defining moment. at: the index of the opening segment it opens on. cast: the exact names of at most ${CG_PEOPLE_MAX} people in the frame. Omit "cg" otherwise.`,
           ...briefRule(world),
         ]
       : []),
@@ -3518,7 +3520,7 @@ export function confrontationMessages(input: ConfrontationMessagesInput): OtomeM
         : `- Dark romance: in every round at least one stance lets the protagonist refuse ${name} outright, and the story honours it.`
       : "",
     "- Honour the story so far; never contradict it or undo a choice already made. Stay within this node's guide.",
-    `- Write every segment's text, label, selection, grievance and disclosure in ${world.language}; tags${node.cg ? " and the cg brief" : ""} in English.`,
+    `- Write every segment's text, label, selection, grievance and disclosure in ${world.language}; tags in English.`,
   ]
     .filter(Boolean)
     .join("\n");
@@ -3625,13 +3627,13 @@ export function closerMessages(input: ConfrontationMessagesInput): OtomeMessage[
     ...(backgrounds ? [PLACE_REUSE_RULE] : []),
     ...(node.cg
       ? [
-          `- cg: one key image of the opening, only when it holds a story-defining moment. at: the index of the opening segment it opens on. brief: one to four plain English sentences on where and how the moment is shot, never anyone's looks. ${BRIEF_STAGING} cast: the exact names of at most ${CG_PEOPLE_MAX} people in the frame. Omit "cg" otherwise.`,
+          `- cg: one key image of the opening, only when it holds a story-defining moment. at: the index of the opening segment it opens on. cast: the exact names of at most ${CG_PEOPLE_MAX} people in the frame. Omit "cg" otherwise.`,
           ...briefRule(world),
         ]
       : []),
     `- ${name} keeps their own voice, red lines and mask; letting someone in costs ${name} something, and nothing is fixed in one night.`,
     "- Honour the story so far; never contradict it or undo a choice already made. Stay within this node's guide.",
-    `- Write every segment's text, label, selection, grievance and disclosure in ${world.language}; tags${node.cg ? " and the cg brief" : ""} in English.`,
+    `- Write every segment's text, label, selection, grievance and disclosure in ${world.language}; tags in English.`,
   ]
     .filter(Boolean)
     .join("\n");
@@ -6662,13 +6664,17 @@ const MINOR_TERMS =
  * an English word list, not a classifier; ceiling: a paraphrase it does not list; upgrade path: an Engine-side check
  * before the paid call.
  */
-function adultsOnly(world: Pick<World, "images">, prompt: string): string {
+function adultsOnly(world: Pick<World, "images">, prompt: string, keep = ""): string {
   if (world.images.rating === "sfw") return prompt;
-  return prompt
+  // `keep` (a known character's name with their work, already checked) stays one part, commas in it included.
+  const marker = "\u0000keep\u0000";
+  const held = keep ? prompt.replace(keep, () => marker) : prompt;
+  return held
     .split(",")
-    .filter((part) => !MINOR_TERMS.test(part))
+    .filter((part) => part.includes(marker) || !MINOR_TERMS.test(part))
     .join(",")
-    .trim();
+    .trim()
+    .replace(marker, () => keep);
 }
 
 /**
@@ -6696,6 +6702,11 @@ export interface LookInput {
   identityLine: string;
   outfitLine: string;
   presentation: Presentation;
+  /**
+   * 0.50.0: a known character's name with their work (a side character's look, S/schemas/side-cast.ts), named first in
+   * the prompt unless the world's Images setting turns that off (`images.nameKnownCharacters === false`).
+   */
+  canon?: string;
   world: Pick<World, "content" | "images">;
   style: StyleProfile;
   /** A generated look, painted on a chroma matte for its cut-out (lookFraming). */
@@ -6749,12 +6760,21 @@ export function lookPrompt(input: LookInput, edited: Partial<ImagePrompt> = {}):
     tagged: style.tagged === true,
   });
   const negative = requiredNegative(world, "clothed", style.tagged === true);
-  const note = lookReferenceNote(input);
+  // With naming off, a known character is never named, the reference note's "this person" included.
+  const unnamed = world.images.nameKnownCharacters === false && !!input.canon?.trim();
+  const note = lookReferenceNote(unnamed ? { ...input, name: "" } : input);
+  // A tag model knows a character by its lowercase tag ("name (work)"); a sentence model reads it as written. Above
+  // SFW, the adults-only filter reads only its name, not its work's title ("(Teenage Mutant Ninja Turtles)"): a name
+  // that reads as a minor drops it whole, and a title is kept.
+  const written = unnamed ? "" : (input.canon ?? "").trim();
+  const tag = style.tagged === true ? written.toLowerCase() : written;
+  const canon = world.images.rating !== "sfw" && MINOR_TERMS.test(tag.replace(/\s*\(.*$/u, "")) ? "" : tag;
   const prompt = edited.prompt?.trim()
     ? withTags(edited.prompt, required)
     : [
         [
           style.novelai ? novelAiCounts([{ presentation: input.presentation }]) : "",
+          canon,
           style.styleText,
           // Appearance may be the player's own prose: keep it whole, including repeated details, instead of tag deduplication.
           input.identityLine.trim(),
@@ -6770,7 +6790,7 @@ export function lookPrompt(input: LookInput, edited: Partial<ImagePrompt> = {}):
   const negativePrompt = edited.negativePrompt?.trim()
     ? withTags(edited.negativePrompt, negative)
     : mergeTags(LOOK_NEGATIVE, input.matte ? MATTE_NEGATIVE : "", bareHead, negative, style.negativeTags);
-  return { prompt: adultsOnly(world, prompt), negativePrompt };
+  return { prompt: adultsOnly(world, prompt, edited.prompt?.trim() ? "" : canon), negativePrompt };
 }
 
 // ── M2b: places, story CGs and expressions ──
@@ -6909,11 +6929,23 @@ export interface CgInput {
    * prompts so the model draws each person once from their own picture. None: the brief says it (the Photo Shoot).
    */
   references?: readonly string[];
+  /**
+   * 0.50.0: a story key image's prompt as its own call wrote it (cgWriterMessages), which stands in for the brief and
+   * the look lines: the writer drew each person from their look. With `captions`, NovelAI V4+ draws each person from
+   * their own caption: their look, then what the writer gave them.
+   */
+  written?: CgWrittenPrompt;
 }
 
+/** A prompt with NovelAI V4+ captions, one per person (the Engine's characterPrompts). */
+export type CaptionedPrompt = ImagePrompt & { characterPrompts?: CharacterCaption[] };
+
+/** NovelAI's caption lead for one person ("girl", "boy", "other"), as novelAiCounts counts them. */
+const CAPTION_LEAD: Record<Presentation, string> = { woman: "girl", man: "boy", person: "other" };
+
 /** A story CG: the brief, each person's look, then the framing, rating and adult tags for every person. */
-export function cgPrompt(input: CgInput, edited: Partial<ImagePrompt> = {}): ImagePrompt {
-  const { world, style, use } = input;
+export function cgPrompt(input: CgInput, edited: Partial<ImagePrompt> = {}): CaptionedPrompt {
+  const { world, style, use, written } = input;
   const people = input.people.slice(0, CG_PEOPLE_MAX);
   const explicitScene = input.explicit === true;
   const required = otomeImageTags({ world, people, use, explicitScene, tagged: style.tagged === true });
@@ -6921,10 +6953,34 @@ export function cgPrompt(input: CgInput, edited: Partial<ImagePrompt> = {}): Ima
   // An explicit moment draws each person from who they are: their outfit line would dress it again.
   const bare = effectiveImageRating({ world, use, explicitScene }) === "explicit";
   const names = imageNames(people.map((person) => person.name));
-  const looks = people.map((person, index) => {
-    const look = [person.identityLine, bare ? "" : person.outfitLine].map((line) => line.trim()).filter(Boolean);
-    return look.length ? sentence(`${names[index]}: ${look.join("; ")}`) : "";
-  });
+  const lookOf = (person: CgPerson) =>
+    [person.identityLine, bare ? "" : person.outfitLine].map((line) => line.trim()).filter(Boolean);
+  // A written prompt drew each person from their look already, and a caption carries it (below).
+  const looks = written
+    ? []
+    : people.map((person, index) => {
+        const look = lookOf(person);
+        return look.length ? sentence(`${names[index]}: ${look.join("; ")}`) : "";
+      });
+  // 0.50.0: on NovelAI V4+ each person's look leads their own caption, so no trait leaks to another; the writer's part
+  // (expression, pose, action roles), negative and place follow.
+  const characterPrompts = written?.captions
+    ? people.map((person, index): CharacterCaption => {
+        const own = written.captions!.find((caption) => caption.name === names[index]);
+        return {
+          name: names[index]!,
+          prompt: adultsOnly(
+            world,
+            [CAPTION_LEAD[person.presentation] ?? "other", ...lookOf(person), own?.prompt ?? ""]
+              .map((part) => part.trim().replace(/[,\s]+$/, ""))
+              .filter(Boolean)
+              .join(", "),
+          ),
+          ...(own?.negativePrompt?.trim() ? { negativePrompt: own.negativePrompt.trim() } : {}),
+          ...(own?.position ? { position: own.position } : {}),
+        };
+      })
+    : undefined;
   // Sentence prompts say how many people there are and which picture is whose: unlabelled full-body references of
   // people standing, beside a brief where they touch, are how bodies come out merged or with extra limbs (2026-11-03).
   const tagged = style.tagged === true;
@@ -6952,7 +7008,7 @@ export function cgPrompt(input: CgInput, edited: Partial<ImagePrompt> = {}): Ima
             )
           : "",
       ];
-  return finish(
+  const finished = finish(
     world,
     () => ({
       // The Image style ends with a comma, as in every other picture's prompt (lookPrompt); the sentences after it
@@ -6961,7 +7017,12 @@ export function cgPrompt(input: CgInput, edited: Partial<ImagePrompt> = {}): Ima
         style.novelai ? novelAiCounts(people) : "",
         style.styleText.trim().replace(/[,\s]+$/, ""),
         [
-          sentence(input.brief),
+          // Written tags run on into the framing tags with a comma; written sentences end as sentences.
+          written
+            ? tagged
+              ? `${written.text.trim().replace(/[,.;\s]+$/, "")},`
+              : sentence(written.text)
+            : sentence(input.brief),
           ...looks,
           ...staging,
           mergeTags(input.framing ?? CG_FRAMING, required, style.positiveTags),
@@ -6978,6 +7039,122 @@ export function cgPrompt(input: CgInput, edited: Partial<ImagePrompt> = {}): Ima
     negative,
     edited,
   );
+  return characterPrompts ? { ...finished, characterPrompts } : finished;
+}
+
+// ── 0.50.0: a story key image's prompt, written by its own call ──
+
+export interface CgWriterInput {
+  world: Pick<World, "content" | "images">;
+  style: StyleProfile;
+  people: readonly CgPerson[];
+  /** The beat's lines in order, each "Speaker: text" or narration; `at` is the one the key image opens on. */
+  lines: readonly string[];
+  at: number;
+  /** The scene writer marked it explicit (beat.cg.explicit), and the world allows it. */
+  explicit?: boolean;
+  /** The Engine Illustrator's Illustration prompt mode, whole; absent while the Illustrator is not installed. */
+  illustration?: { name: string; text: string } | null;
+  /** The image connection's Image prompting instructions, whole. */
+  instructions?: string;
+  /** NovelAI V4+ with two or more people in the frame: one caption each (cgPrompt adds their looks). */
+  captions?: boolean;
+}
+
+/** The key image's rating line for the writer: imageBriefRule's, for this picture's own rating. */
+function cgWriterRatingRule(world: Pick<World, "content" | "images">, explicit: boolean): string {
+  if (!contentNeedsAgeGate(world.content) && world.images.rating === "sfw") return "";
+  const rating: ImageRating =
+    explicit && explicitCgAllowed(world) ? "explicit" : world.images.rating === "sfw" ? "sfw" : "suggestive";
+  // This call writes no "explicit" field: the scene writer set it.
+  const shows = BRIEF_RATING[rating].replace(/; set "explicit": true$/, "");
+  return `The key image at this rating: ${shows}. Never draw a Line; a Veil only as its before or after. Everyone in the frame is an adult.`;
+}
+
+/**
+ * The call that writes a story key image's prompt (S/art/cg.ts writeCgPrompt): only its instructions, the people in
+ * the frame and the scene with the moment marked. The Illustrator's Illustration mode and the image connection's own
+ * instructions ride whole; the code then adds the style words, NovelAI counts, the reference labels, the people count,
+ * the rating and adult tags and the negatives (cgPrompt).
+ */
+export function cgWriterMessages(input: CgWriterInput): OtomeMessage[] {
+  const { world, style } = input;
+  const people = input.people.slice(0, CG_PEOPLE_MAX);
+  const names = imageNames(people.map((person) => person.name));
+  const bare = input.explicit === true && explicitCgAllowed(world);
+  const rating = cgWriterRatingRule(world, input.explicit === true);
+  const captions = input.captions === true && people.length >= 2;
+  const shape = captions
+    ? '{"prompt": "...", "characters": [{"name": "...", "prompt": "...", "negativePrompt": "...", "position": {"x": 0.5, "y": 0.5}}]}'
+    : '{"prompt": "..."}';
+  const form = captions
+    ? [
+        '- "prompt" is the shared scene, as tags: the interaction, the place and light, the framing. Never anyone\'s looks; the counts are added for you.',
+        '- "characters" has one entry per person in the frame, by the name given below. Its "prompt" is that person\'s expression, gaze, pose and what their hands do, as tags; their look is added for you. For what one does to another, use NovelAI\'s action tags: source#hug on the one who hugs, target#hug on the one hugged, mutual#hug when both do.',
+        '- "negativePrompt" names traits of only the others in the frame (hair, eyes, clothing) that must not show on this person, or "".',
+        '- "position" is where their center is: x from 0 (left) to 1 (right), y from 0 (top) to 1 (bottom), matching who is where.',
+      ]
+    : [
+        "- Draw each person from their look below, every detail kept.",
+        style.tagged === true
+          ? "- Write comma-separated English tags, most important first: each person's looks, expression and pose, the action, the place and light, the framing; no sentences."
+          : "- Write plain English sentences, 60 to 120 words: each person's looks, expression and pose, the action, the place and light, the framing, in that order.",
+      ];
+  const illustration = input.illustration?.text.trim()
+    ? [
+        "",
+        `THE ILLUSTRATOR'S PROMPT MODE (${input.illustration.name})`,
+        input.illustration.text.trim(),
+        "Follow its visual instructions: format, framing, style and what to leave out. Ignore its rules on whether to draw, its background choice and its JSON shape; reply in the JSON above.",
+      ]
+    : [];
+  // The Engine's own wrapper (S/image-prompt-instructions.ts appendImagePromptInstructions), word for word.
+  const instructions = input.instructions?.trim()
+    ? [
+        "",
+        "<image_prompting_instructions>",
+        "Apply these image-backend instructions when writing the provider-ready prompt. They are instructions, not text to copy into the prompt:",
+        input.instructions.trim(),
+        "</image_prompting_instructions>",
+      ]
+    : [];
+  // The world's own Lines and Veils, in the CONTENT CONTRACT's words, so the rating line's "Line" and "Veil" name them.
+  const { lines: limitsLine, veils: limitsVeil } = limitLines(world.content);
+  const limits = [
+    ...(limitsLine.length ? [`- Lines (never written, not even implied): ${limitsLine.join("; ")}.`] : []),
+    ...(limitsVeil.length
+      ? [`- Veils (may happen only off the page; cut away and show at most the aftermath): ${limitsVeil.join("; ")}.`]
+      : []),
+  ];
+  const system = [
+    "You write the prompt an image model paints one key image of an otome visual novel scene from.",
+    `Reply with ONLY a JSON object: ${shape}`,
+    "RULES",
+    "- Show the moment at the marked line: what happens there, where, and how each person in the frame feels, in their face and body.",
+    `- ${BRIEF_STAGING}`,
+    ...form,
+    ...(rating ? [`- ${rating}`] : []),
+    ...limits,
+    ...illustration,
+    ...instructions,
+  ].join("\n");
+  const at = Math.max(0, Math.min(input.lines.length - 1, input.at));
+  const user = [
+    "THE PEOPLE IN THE FRAME",
+    ...people.map((person, index) => {
+      const look = [person.identityLine, bare ? "" : person.outfitLine].map((line) => line.trim()).filter(Boolean);
+      return look.length ? `${names[index]}: ${look.join("; ")}` : names[index]!;
+    }),
+    "",
+    "THE SCENE (the moment is marked >>>)",
+    ...input.lines.map((line, index) => (index === at ? `>>> ${line}` : line)),
+    "",
+    "Write the prompt for the marked moment now.",
+  ].join("\n");
+  return [
+    { role: "system", content: system },
+    { role: "user", content: user },
+  ];
 }
 
 // ── M5: a date's keepsake ──
@@ -7588,10 +7765,11 @@ export function photoPrompt(input: PhotoInput, edited: Partial<ImagePrompt> = {}
 // (m) Side characters
 // ──────────────────────────────────────────────
 // 0.20.0: a side character who keeps coming back (S/story/side-cast.ts) gets one full-body sprite, painted with
-// lookPrompt from a look written here in one background call on the Planning connection: their name, the setting, and
+// lookPrompt from a look written here in one background call on the Messages connection: their name, the setting, and
 // the scenes they spoke in, as the story wrote them (bounded by the caller). The reply is English, visual-only tags, as
-// a love interest's bible look is. A canon character of an existing world may take what the scenes leave open from
-// canon. A character card's own Appearance stands in for this call, so it is never made for one.
+// a love interest's bible look is. 0.50.0: a known character of an existing world gets their canonical look (the scenes
+// decide only their clothes) and `canon`, their name with its work as fans tag them, which their sprite's prompt names
+// them by (lookPrompt). A character card's own Appearance stands in for this call, so it is never made for one.
 
 /** The look call's prompt. `scenes` is the text of the scenes they spoke in, in story order, already bounded. */
 export function sideLookMessages({
@@ -7605,16 +7783,16 @@ export function sideLookMessages({
 }): OtomeMessage[] {
   const system = [
     `You write how one side character of an otome visual novel looks, for a full-body portrait of them: ${name}.`,
-    'Reply with ONLY a JSON object: {"identityLine": "...", "outfitLine": "...", "presentation": "man|woman|person"}',
+    'Reply with ONLY a JSON object: {"identityLine": "...", "outfitLine": "...", "presentation": "man|woman|person", "canon": "..."}',
     "FIELDS",
     "- identityLine: English only, visual-only comma-separated tags: face, hair, eyes, build, skin, marks, with adult features.",
     "- outfitLine: English only, visual-only comma-separated tags: the clothing they wear in these scenes, else their everyday clothing in this world.",
     "- presentation: how to draw them, man, woman or person.",
+    "- canon: when they are a known character of an existing book, film, game or series this world comes from, their name and that work as fans tag them on art sites, the work in brackets; otherwise empty.",
     "RULES",
-    "- Everything the scenes show or say of their looks and clothing comes first, as English tags.",
-    "- When they are a known character of an existing book, film, game or series this world comes from, take what the scenes leave open from their canonical look.",
-    "- Otherwise fill what the scenes leave open with a look that fits who they are in the scenes, their role and the setting.",
-    "- Visual only: no names, personality, story, pose, expression or background.",
+    "- When they are a known character of an existing book, film, game or series this world comes from, write their canonical look; the scenes decide only what they wear.",
+    "- Otherwise everything the scenes show or say of their looks and clothing comes first, and what they leave open fits who they are in the scenes, their role and the setting.",
+    "- identityLine and outfitLine are visual only: no names, personality, story, pose, expression or background.",
     "",
     otomeContentContract({ world, lis: [], kind: "planner" }),
   ].join("\n");

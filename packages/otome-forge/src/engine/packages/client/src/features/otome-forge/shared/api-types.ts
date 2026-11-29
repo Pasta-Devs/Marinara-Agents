@@ -100,12 +100,32 @@ export interface Cutout extends Paint {
 }
 
 /** The model jobs a world names a connection for; a job without its own uses `narration`. */
-export type GenerationJob = "structured" | "narration" | "chat" | "compress";
+export type GenerationJob = "structured" | "narration" | "chat" | "compress" | "imagePrompts";
+/** A NovelAI V4+ caption for one person in a key image (the Engine's characterPrompts): their part of the prompt. */
+export interface CharacterCaption {
+  name: string;
+  prompt: string;
+  negativePrompt?: string;
+  position?: { x: number; y: number };
+}
+
+/**
+ * A key image's prompt as the image prompt writer wrote it: the scene, and on NovelAI V4+ each person's caption.
+ * `rating` is the picture's rating it was written under (S/prompts.ts effectiveImageRating); a change writes it again.
+ */
+export interface CgWrittenPrompt {
+  text: string;
+  captions?: CharacterCaption[];
+  rating?: ImageRating;
+}
+
 export interface Connections {
   narration: string;
   structured?: string;
   chat?: string;
   compress?: string;
+  /** 0.50.0: the connection that writes the story's key image prompts (S/art/cg-writer.ts); absent, Messages' (chat). */
+  imagePrompts?: string;
   /**
    * Memory recall embeddings (0.19.0, S/memory/recall-index.ts): the Engine connection whose own embedding model indexes
    * the chapter summaries; absent, the Engine's built-in local model. Never a text job's connection.
@@ -136,6 +156,11 @@ export interface ImageSettings {
    * or false: none, and nothing is called or painted for them.
    */
   sideSprites?: boolean;
+  /**
+   * 0.50.0: a known side character's sprite prompt names them with their work (S/prompts.ts lookPrompt); absent or
+   * true: named, false: their look alone (for an image service that refuses named characters).
+   */
+  nameKnownCharacters?: boolean;
 }
 
 export type ForgeStepState = "pending" | "running" | "done" | "failed" | "waiting-consent";
@@ -1391,7 +1416,12 @@ export interface Beat {
    * `explicit`: the brief shows sex or nudity on the page; kept only when Heat and the image rating were both Explicit
    * as it was written, and painted explicit only while they still are (S/prompts.ts effectiveImageRating).
    */
-  cg?: { at: number; brief: string; cast: string[]; explicit?: true; art?: Paint };
+  /**
+   * `brief`: the scene writer's own staging, written before 0.50.0 (a key image's prompt is written from the scene since,
+   * S/art/cg-writer.ts). `prompt`: that written prompt, kept for the prompt review and the paint after it, and written
+   * again on Repaint.
+   */
+  cg?: { at: number; brief?: string; cast: string[]; explicit?: true; art?: Paint; prompt?: CgWrittenPrompt };
   /** The furthest mainline segment read (skip-read starts here). */
   readThrough: number;
   /** The player ended the scene at segment `at` (no model call); `veil` is what they chose to veil from then on. */
@@ -2009,7 +2039,17 @@ export type SetupAudio = Pick<
 export interface SettingsInput {
   content?: ContentSettings;
   images?: Partial<
-    Pick<ImageSettings, "connectionId" | "rating" | "ask" | "expressions" | "styleProfileId" | "style" | "sideSprites">
+    Pick<
+      ImageSettings,
+      | "connectionId"
+      | "rating"
+      | "ask"
+      | "expressions"
+      | "styleProfileId"
+      | "style"
+      | "sideSprites"
+      | "nameKnownCharacters"
+    >
   >;
   connections?: Connections;
   language?: string;

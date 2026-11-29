@@ -42,7 +42,7 @@ import {
   RIDDLE_QUESTION_MAX,
   STANCES,
 } from "../../../../../client/src/features/otome-forge/shared/arcs.js";
-import { LIMIT_IDS } from "../../../../../client/src/features/otome-forge/shared/content.js";
+import { IMAGE_RATINGS, LIMIT_IDS } from "../../../../../client/src/features/otome-forge/shared/content.js";
 import {
   PRESTIGE_KINDS,
   TENSION_MAX,
@@ -425,10 +425,27 @@ export function normalizeBeat(data: unknown): Beat | null {
       cg: z
         .object({
           at: z.number().int().min(0),
-          brief: short(1200),
+          brief: short(1200).optional(),
           cast: z.array(short(120)),
           explicit: z.literal(true).optional(),
           art: PaintSchema.optional(),
+          prompt: z
+            .object({
+              text: short(4000),
+              captions: z
+                .array(
+                  z.object({
+                    name: short(120),
+                    prompt: short(1200),
+                    negativePrompt: short(600).optional(),
+                    position: z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) }).optional(),
+                  }),
+                )
+                .max(6)
+                .optional(),
+              rating: z.enum(IMAGE_RATINGS).optional(),
+            })
+            .optional(),
         })
         .optional(),
       readThrough: z.number().int().min(0),

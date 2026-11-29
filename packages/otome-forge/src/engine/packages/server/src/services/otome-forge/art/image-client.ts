@@ -17,6 +17,7 @@ import {
   forgeWrapImageReferenceClient,
 } from "@forge-kit/image-avatar-references.mjs";
 import type { CapabilityRuntimeHost } from "@marinara-engine/shared";
+import type { CharacterCaption } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 
 /** Whose likeness a look keeps: the fields forgeWrapImageReferenceClient reads to find a reference image. */
 export interface ImageSubject {
@@ -119,6 +120,20 @@ export interface ImageRequest {
    * alone, never the outfit or place pictures after them, which it would read as more people.
    */
   characters?: number;
+  /** 0.50.0: NovelAI V4+ captions, one per person (only where promptWriter reported the connection takes them). */
+  characterPrompts?: CharacterCaption[];
+}
+
+/**
+ * 0.50.0: what a key image's prompt writer gets from the Engine for an image connection (S/prompts.ts
+ * cgWriterMessages): the Illustrator's Illustration mode whole (null while it is not installed, or on an Engine before
+ * GET /api/characters/avatar-generation/prompt-writer), how many NovelAI captions the connection takes (0: none), and
+ * the connection's Image prompting instructions whole.
+ */
+export interface PromptWriterGuide {
+  illustration: { name: string; text: string } | null;
+  captions: number;
+  instructions: string;
 }
 
 /** An image the Engine painted, not saved yet. `overrideTook` is false when the Engine compiled its own prompt. */
@@ -180,6 +195,8 @@ export interface ImageClient {
   styleProfile(profileId?: string): Promise<StyleProfile>;
   /** #2465: the connection paints with NovelAI (paintsWithNovelAi); false when it cannot be read. */
   novelAi?(connectionId: string): Promise<boolean>;
+  /** 0.50.0: the Engine's guidance for a key image's prompt writer (PromptWriterGuide); never throws. */
+  promptWriter?(connectionId: string): Promise<PromptWriterGuide>;
   /** The Engine's image style profiles and its default, for the picker (empty when they cannot be read). */
   styleProfiles?(): Promise<{ defaultProfileId: string; profiles: StyleProfileOption[] }>;
   /** #2147: the card's or persona's Engine sprites, as file paths built here (S/art/engine-art.ts). Throws. */
@@ -391,6 +408,7 @@ export function createImageClient({
       debugMode,
       referenceImages,
       characters = 1,
+      characterPrompts,
     }) {
       // #2465: every prompt here names what people wear, so on NovelAI the prompt dresses them rather than the
       // reference (the Engine's preferReferenceOutfit, which an Engine before it ignores). 0.47.2: NovelAI got only the
@@ -413,6 +431,7 @@ export function createImageClient({
           referenceImages: referenceImages?.length ? referenceImages.slice(0, REFERENCES_MAX) : undefined,
           ...(novelai && referenceImages?.length ? { preferReferenceOutfit: false } : {}),
           promptOverrides: [{ id: avatarOverrideId(name), prompt, negativePrompt }],
+          ...(characterPrompts?.length ? { characterPrompts } : {}),
         }),
       })) as { image?: unknown; prompt?: unknown } | null;
       const { mime, base64 } = engineImage(str(result?.image)) ?? { mime: "", base64: "" };
@@ -518,6 +537,37 @@ export function createImageClient({
         logger?.warn("[otome-forge] could not read the image connection %s: %s", connectionId, String(error));
         return false;
       }
+    },
+
+    async promptWriter(connectionId) {
+      const [guide, rows] = await Promise.all([
+        request(
+          `/api/characters/avatar-generation/prompt-writer?connectionId=${encodeURIComponent(connectionId)}&promptModeId=default`,
+        ).catch((error: unknown) => {
+          // An Engine before the route: no Illustrator mode and no captions; the instructions still come.
+          logger?.debug("[otome-forge] no prompt writer guidance from the Engine: %s", String(error));
+          return null;
+        }),
+        request("/api/connections").catch((error: unknown) => {
+          logger?.warn("[otome-forge] could not read the image connection %s: %s", connectionId, String(error));
+          return [];
+        }),
+      ]);
+      const read = (guide ?? {}) as {
+        illustratorPromptMode?: { name?: unknown; promptTemplate?: unknown } | null;
+        characterPrompts?: { limit?: unknown } | null;
+      };
+      const row = (Array.isArray(rows) ? rows : []).find(
+        (entry): entry is Record<string, unknown> =>
+          !!entry && typeof entry === "object" && str((entry as Record<string, unknown>).id) === connectionId,
+      );
+      const text = str(read.illustratorPromptMode?.promptTemplate);
+      const limit = Number(read.characterPrompts?.limit);
+      return {
+        illustration: text ? { name: str(read.illustratorPromptMode?.name) || "Illustration", text } : null,
+        captions: Number.isInteger(limit) && limit > 0 ? limit : 0,
+        instructions: str(row?.imagePromptInstructions),
+      };
     },
 
     async styleProfiles() {
