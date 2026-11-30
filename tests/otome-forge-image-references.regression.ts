@@ -32,6 +32,7 @@ import type {
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/api-types.ts";
 import { artWorld, beat, KEY, PNG, saveBeat, seedChapter } from "./fixtures/otome-forge-art.ts";
 import { KAI } from "./fixtures/otome-forge-story.ts";
+import { cgWriterCalls } from "./fixtures/otome-forge-fakes.ts";
 
 const data = (value: string) => `data:image/png;base64,${Buffer.from(value).toString("base64")}`;
 const portrait = "/api/global-gallery/file/otome-neutral.png";
@@ -411,7 +412,8 @@ test("a group key image sends each person's worn outfit, and their avatar only w
       body.promptOverrides[0]!.prompt,
       /Reference images, in order: Kai; Ines\. Use them only for each person's face, hair, build and clothing,/,
     );
-    assert.match(body.promptOverrides[0]!.prompt, /Kai: [^.]*winter outfit\./, "the outfit line names it too");
+    // 0.50.0: the outfit line names it too, to the prompt's writer, which draws each person from their look.
+    assert.match(cgWriterCalls(t.calls).at(-1)!.user, /^Kai: [^\n]*winter outfit$/m, "the outfit line names it too");
   }
   // His base look an Engine sprite and her portrait her persona's avatar: no outfit has a picture, so each sends their
   // avatar (his card's, never its full-body sprite) and the outfit lines dress them.
@@ -474,7 +476,7 @@ test("a cut-out saved as ready whose file is gone sends the avatar, and the outf
     body.promptOverrides[0]!.prompt,
     /Use them only for each person's face, hair and build, and for the clothing of Ines, never/,
   );
-  assert.match(body.promptOverrides[0]!.prompt, /Kai: [^.]*winter outfit\./, "his outfit line dresses him");
+  assert.match(cgWriterCalls(t.calls).at(-1)!.user, /^Kai: [^\n]*winter outfit$/m, "his outfit line dresses him");
 });
 
 test("a key image cuts out only the outfits of the people it draws (0.36.5)", async () => {

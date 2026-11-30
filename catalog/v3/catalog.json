@@ -2804,13 +2804,13 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "c2fc27cf019bc9e28d3d2c1b382604e0ec1baf56439206fa1cc4c35abc329588",
-            "bytes": 595771
+            "sha256": "ced63233e04f7276b0894617798cd3ca2fb983053e90ea7372819c1013a1cfbf",
+            "bytes": 595885
           },
           {
             "path": "client.js",
-            "sha256": "a7a0aba0ba02dab7b356ee3b1f5b10e1b5067d0789b681d74c309865ed9ab4cb",
-            "bytes": 1114526
+            "sha256": "9e5426926dca179cd7b1725c6f6b20af15b59c0a38909158738e06f86aed288f",
+            "bytes": 1115277
           },
           {
             "path": "assets/onboarding/activity-log-small.webp",
@@ -2967,8 +2967,8 @@
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/long-term-memory.png",
       "artifact": {
         "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/long-term-memory-1.6.14.zip",
-        "sha256": "a4669014a7ec7af55ddce0b5958658f6cb9fb0e704f42b0a04bef28a2856c2b6",
-        "bytes": 3597537
+        "sha256": "061406f92cdcc58f4df9671f565e0c36472f3efbfd1308abebdead244a1c9790",
+        "bytes": 3598402
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents#long-term-memory"
     },
@@ -3310,7 +3310,7 @@
         },
         "id": "otome-forge",
         "name": "Otome Hearth",
-        "version": "0.49.4",
+        "version": "0.52.2",
         "description": "An otome game in its own Home tab, made from your own characters: love interests who remember what you chose, their messages to you, dates and mini-games, and wishes for outfits and memories paid for only with Starlight you earn. Install it, restart Marinara Engine when prompted, then open Home → Otome Hearth.",
         "engine": {
           "min": "2.5.1",
@@ -3368,13 +3368,13 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "de3406c2f2c785a64e1a588ec04dc329b67cf9eb4d6bcf4b92903ef422dea2e1",
-            "bytes": 850152
+            "sha256": "57eb064b445ca64d5e68f51312e9b305b4bcb2cdb0df6639f59703ec74903ced",
+            "bytes": 887174
           },
           {
             "path": "client.js",
-            "sha256": "85b09f46b30d5e30859e189a33ffb82ed689727d1799d68079ba33f48ddedd0c",
-            "bytes": 1539820
+            "sha256": "84e7f250da4e6beade9f14abea5413da8d5592473471cb86514062fa19908fb5",
+            "bytes": 1624975
           },
           {
             "path": "otome-hearth-icon.png",
@@ -3503,9 +3503,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/otome-forge.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/otome-forge-0.49.4.zip",
-        "sha256": "806df8d7708076e2d6645e717ff5c6946df15d37d7aa096b7d7972dab1835c2b",
-        "bytes": 3462220
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/otome-forge-0.52.2.zip",
+        "sha256": "4adf8c07e37b11fa3e37d33a89ea4f2f40b059c2b5fc1274c906178c0cc825a9",
+        "bytes": 3584397
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/otome-forge/README.md"
     },

@@ -9,8 +9,11 @@
 // connection it starts the figurine's one paid image (#2138, S/art/figurine.ts), cut out of its backdrop once painted.
 // The gift names here are English and model-facing (date and birthday prompts); the client names gifts through its own literal map
 // of ui.otomeForge.shop.* keys (C/components/GiftArt.tsx GIFT_NAME_KEYS).
+// #2542: once the Hearth is unlocked the Shop also sells each banner's piece for her home, once (SH/hearth.ts: its
+// shapes, prices and ShopHomeView).
 import type { LiId, Paint } from "./api-types";
 import { intimacyOpen, type ContentSettings } from "./content";
+import type { ShopHomeView } from "./hearth";
 
 export const GIFT_IDS = ["flowers", "chocolates", "wine", "aphrodisiac"] as const;
 export type GiftId = (typeof GIFT_IDS)[number];
@@ -105,9 +108,17 @@ export interface ShopView {
   /** One per love interest, in cast order. */
   figurines: ShopFigurineView[];
   figurineCost: number;
+  /**
+   * #2542, For your Hearth: every banner's piece, the newest rotation's first, each sold once (SH/hearth.ts). Absent
+   * until the Hearth is unlocked.
+   */
+  home?: ShopHomeView[];
 }
 
-/** POST /runs/:run/shop/gifts {gift, requestId?} and POST /runs/:run/shop/figurines/:li {requestId?}. */
+/**
+ * POST /runs/:run/shop/gifts {gift, requestId?}, POST /runs/:run/shop/figurines/:li {requestId?} and (#2542) POST
+ * /runs/:run/shop/home {piece, requestId?}.
+ */
 export interface ShopBuyResult {
   starlight: number;
   shop: ShopView;

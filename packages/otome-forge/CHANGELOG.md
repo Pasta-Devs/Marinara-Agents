@@ -1,5 +1,54 @@
 # Otome Hearth release notes
 
+## 0.52.2 — 2026-11-30
+
+- Otome Hearth uses less battery on phones. After 30 seconds without a touch, its background motion (stars, light, drifting motes, his breathing, the Wish halo) holds still until you touch the screen again, so a screen left open stops redrawing. Loading and typing indicators keep moving.
+- The light beam on Home, the Wish halo, his glow in the story and the Caring message button's glow cost less to draw while they move. They look the same.
+
+## 0.52.1 — 2026-11-30
+
+- Pressing the locked Hearth door on Home no longer pushes him up or shrinks him: its message now floats over his nameplate for a few seconds and takes no room.
+- Switching Home to **Me** no longer flashes your outfit on its green backdrop: your cleaned picture shows at once.
+- **Cook together** keeps its track, its button and its hint on screen through a whole dish, on a phone and in a desktop window, and its step row no longer jumps as steps are judged.
+- The drawn room shows whole on every screen; its rug and table legs were cut off on phones.
+- **Decorate** keeps the room's preview and **Cancel** / **Save** in view while you scroll the pieces, and **Spend time** shows its cost and **Begin** as it opens.
+- A lamp in a corner no longer overlaps the picture above it, long piece names break at spaces, and the Hearth's smaller buttons are easier to tap.
+
+## 0.52.0 — 2026-11-30
+
+- The **Hearth**, your own home, opens from Home once a love interest reaches affection level 10. Everyone at that level can be home with you.
+- **Decorate** places wallpaper and furniture, with a free starter set. **Paint the room** paints it (1 image). Without images it is drawn from each piece's shape and colours.
+- Each new fortnight's banners add a wallpaper (600 Starlight) and three furniture pieces (800 each), each sold once, to the Shop's **For your Hearth** (no extra call).
+- **Cook together**, a mini-game with no model call, pays 20 Starlight and 30 affection a dish within the daily limits.
+- At most one letter a day waits at home, written on opening (1 call) and kept. With images it may bring a drawing (1 image, on your tap).
+- **Spend time** opens one scene at home: **Relax**, **Talk** or **Get close**, as far as your Heat goes (1 call).
+- Notes, letters, Home lines, caring messages, Read Them, Read Me and Tarot night may now say you were away or that it has been a while.
+
+## 0.51.0 — 2026-11-29
+
+- A new story starts with **Wish** and **Games** locked and greyed out in the menu. **Wish** opens once you finish Chapter 1, and **Games** once you finish the first arc. Tap a locked one to see why. Older stories are never locked.
+- **Open stories** on the Story screen lists every story you opened and haven't finished, each with **Continue**: the chapter you're reading, then the rest, oldest first. Memories, Moments, first-wear scenes, dates and hangouts are listed too.
+- Choosing how to go on after an arc first asks **How was that arc?** Rate its story, character arcs, plot and romance from 1 to 5, and say what you liked, disliked and want more of. Explicit and Dark romance stories also ask about sex and dark themes. Every answer is optional. The next arc is planned from them, with a short note on how to write it sent to each of its chapters.
+- Route chapters now count toward the limit of two confrontations in a row. After two, a route chapter has none unless its stage needs it.
+
+## 0.50.2 — 2026-11-29
+
+- On NovelAI with **Review image prompts** on, a key image's reviewed prompt is painted as shown. A look with a blank line in it, such as a persona's Appearance written in paragraphs, no longer splits that person's prompt and moves half of it into the shared scene.
+- A long reviewed key image prompt can be sent. With each person's prompt shown, the text could pass the 4,000-character limit and fail even unedited; the limit now has room for every person.
+- A scene whose key image mark names no line is no key image, and pays for nothing.
+
+## 0.50.1 — 2026-11-29
+
+- A key image is never paid for after its scene changed while its prompt was being written. If you rewrite or ease off the scene, turn on **Ask before painting** or change the image connection in that time, the painting stops before the image is paid for.
+- **Repaint** with **Review image prompts** on now shows the new prompt and paints that one. On NovelAI, the review shows each person's prompt on its own line, and your edits to it are painted.
+- A key image's prompt is written again when its image connection, prompt style or someone's look changes, not only its rating.
+- A scene that marks a key image without saying where no longer pays for one, and on NovelAI each person's prompt is asked for in English tags.
+
+## 0.50.0 — 2026-11-29
+
+- Known side characters look like themselves: their canonical look, with only their clothes taken from your scenes, and their sprite's prompt names them with their work. If your image service refuses that, turn off **Name known characters in image prompts** in **Settings → Images**. An older look is written again on its next **Paint**, **Paint again** or **Repaint** (1 call on Messages).
+- Key images get their own prompt writer. The scene writer only marks the moment, and a separate call writes the prompt from that scene, following the Illustrator's **Illustration** mode and your image connection's **Image prompting instructions** in full. On NovelAI V4 or newer, each person in a key image of two or three gets a prompt of their own, so their looks no longer mix. **Repaint** writes the prompt again. It runs on Messages, or on **Image prompts** in **Settings → Connections** (1 call per key image).
+
 ## 0.49.4 — 2026-11-29
 
 - Everyone in your story talks and narrates more naturally again. 0.49.3's rule on how people speak made the protagonist, friends, passers-by and the narration sound technical and robotic, and the love interests too. The rule now says again that people speak the way their life taught them, keeps room for ordinary chatter and imperfect jokes, and adds that a clever person still talks in everyday words: what they know shows in what they talk about, not in how they say it. Conversations again run the way they do between real people, reacting to what was just said and sometimes saying something silly. The change reaches your story from the next scene.

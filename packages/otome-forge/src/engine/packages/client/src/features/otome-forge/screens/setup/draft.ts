@@ -97,12 +97,13 @@ export interface DraftImages {
   styleProfileId: string;
 }
 
-/** "" means "the same as the story connection" for every job but narration. */
+/** "" means "the same as the story connection" for every job but narration (image prompts: as Messages). */
 export interface DraftConnections {
   narration: string;
   structured: string;
   chat: string;
   compress: string;
+  imagePrompts: string;
 }
 
 /**
@@ -189,7 +190,7 @@ export function emptyDraft(): SetupDraft {
       style: "",
       styleProfileId: "",
     },
-    connections: { narration: "", structured: "", chat: "", compress: "" },
+    connections: { narration: "", structured: "", chat: "", compress: "", imagePrompts: "" },
     messages: { daily: "0", squabbles: "0", invites: "0" },
     audio: setupAudioOf(undefined),
   };
@@ -285,6 +286,7 @@ export function readDraft(value: unknown): SetupDraft {
       structured: str(connections.structured, 200),
       chat: str(connections.chat, 200),
       compress: str(connections.compress, 200),
+      imagePrompts: str(connections.imagePrompts, 200),
     },
     // A draft saved before #2424 has none: each starts at 0, as a story then did.
     messages: {
@@ -427,6 +429,7 @@ export function savedConnections(form: DraftConnections, embeddings = ""): Conne
     ...(form.structured ? { structured: form.structured } : {}),
     ...(form.chat ? { chat: form.chat } : {}),
     ...(form.compress ? { compress: form.compress } : {}),
+    ...(form.imagePrompts ? { imagePrompts: form.imagePrompts } : {}),
     ...(embeddings ? { embeddings } : {}),
   };
 }

@@ -1,23 +1,11 @@
 // ──────────────────────────────────────────────
 // Otome Forge: what P15 (line pack) and P16 (message of the day) send back, and its checks (plan M3 "Home server")
 // ──────────────────────────────────────────────
-// The prompts are in S/prompts.ts. Here: the reply shapes, and the two checks the repair turn names (S/home/lines.ts,
-// S/home/note.ts, and the care note's S/care/care-note.ts): English wording about the protagonist's absence, and a
-// question mark in any script.
+// The prompts are in S/prompts.ts. Here: the reply shapes, and the check the repair turn names (S/home/lines.ts,
+// S/home/note.ts, and the care note's S/care/care-note.ts): a question mark in any script.
 import { z, type ZodType } from "zod";
 import type { KittyLines } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { NOTE_TEXT_MAX, type TimeOfDay } from "../../../../../client/src/features/otome-forge/shared/home.js";
-
-/**
- * English wording that speaks about the protagonist's absence: a reply that uses it gets the repair turn. The prompt
- * rule covers every language; this catches the common English slips.
- */
-const ABSENCE =
-  /\b(?:where (?:have|were) you|welcome back|you(?:['’]re| are) back|(?:you )?came back|been (?:a while|ages|so long|too long|forever)|long time no|(?:have )?missed you|you(?:['’]ve| have) been (?:gone|away)|finally (?:here|back)|left me waiting)\b/i;
-
-export function mentionsAbsence(text: string): boolean {
-  return ABSENCE.test(text);
-}
 
 /** A question mark in any script P15 and P16 may write: neither the note nor a line asks one. */
 export const QUESTION_MARK = /[?？¿؟]/u;

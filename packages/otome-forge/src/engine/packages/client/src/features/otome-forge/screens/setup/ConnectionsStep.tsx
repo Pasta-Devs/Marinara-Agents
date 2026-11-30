@@ -122,6 +122,14 @@ export function ConnectionControls({
             selectRef={memory}
             onChange={(compress) => onChange({ ...value, compress })}
           />
+          <ConnectionSelect
+            label={t("ui.otomeForge.setup.connectionImagePrompts")}
+            hint={t("ui.otomeForge.setup.connectionImagePromptsHint")}
+            value={value.imagePrompts}
+            connections={connections}
+            emptyLabel={t("ui.otomeForge.setup.sameAsMessages")}
+            onChange={(imagePrompts) => onChange({ ...value, imagePrompts })}
+          />
         </div>
       </details>
     </>

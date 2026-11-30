@@ -10,6 +10,7 @@ import type { Prestige, PrestigeKind } from "./economy";
 import type { Face, MusicMood } from "./faces";
 import type { FriendBible, FriendState, FriendStoryKind } from "./friends";
 import type { ClawRound } from "./claw";
+import type { HearthMood, HearthState } from "./hearth";
 import type { KittyRound } from "./kitty";
 import type { ReadHimPaid } from "./read-him";
 import type { NotebookEntry, ReadMePaid } from "./read-me";
@@ -18,7 +19,7 @@ import type { ClawLineKind, KittyLineKind, TapZone, TimeOfDay } from "./home";
 import type { FigurinePicture, GiftId } from "./shop";
 import type { PlayerSticker } from "./stickers";
 import type { ChapterWardrobe } from "./wardrobe";
-import type { BannerKind, PityCounter, Rarity, UnseenCounts } from "./wish";
+import type { BannerKind, ItemKind, PityCounter, Rarity, UnseenCounts } from "./wish";
 
 export type {
   ClimaxEnding,
@@ -100,12 +101,34 @@ export interface Cutout extends Paint {
 }
 
 /** The model jobs a world names a connection for; a job without its own uses `narration`. */
-export type GenerationJob = "structured" | "narration" | "chat" | "compress";
+export type GenerationJob = "structured" | "narration" | "chat" | "compress" | "imagePrompts";
+/** A NovelAI V4+ caption for one person in a key image (the Engine's characterPrompts): their part of the prompt. */
+export interface CharacterCaption {
+  name: string;
+  prompt: string;
+  negativePrompt?: string;
+  position?: { x: number; y: number };
+}
+
+/**
+ * A key image's prompt as the image prompt writer wrote it: the scene, and on NovelAI V4+ each person's caption.
+ * `rating` is the picture's rating it was written under (S/prompts.ts effectiveImageRating) and `basis` a fingerprint of
+ * its image connection, prompt form and people's looks (S/art/cg.ts promptBasis); a change of either writes it again.
+ */
+export interface CgWrittenPrompt {
+  text: string;
+  captions?: CharacterCaption[];
+  rating?: ImageRating;
+  basis?: string;
+}
+
 export interface Connections {
   narration: string;
   structured?: string;
   chat?: string;
   compress?: string;
+  /** 0.50.0: the connection that writes the story's key image prompts (S/art/cg-writer.ts); absent, Messages' (chat). */
+  imagePrompts?: string;
   /**
    * Memory recall embeddings (0.19.0, S/memory/recall-index.ts): the Engine connection whose own embedding model indexes
    * the chapter summaries; absent, the Engine's built-in local model. Never a text job's connection.
@@ -136,6 +159,11 @@ export interface ImageSettings {
    * or false: none, and nothing is called or painted for them.
    */
   sideSprites?: boolean;
+  /**
+   * 0.50.0: a known side character's sprite prompt names them with their work (S/prompts.ts lookPrompt); absent or
+   * true: named, false: their look alone (for an image service that refuses named characters).
+   */
+  nameKnownCharacters?: boolean;
 }
 
 export type ForgeStepState = "pending" | "running" | "done" | "failed" | "waiting-consent";
@@ -1087,6 +1115,16 @@ export interface RunState {
   finale: { at: string } | null;
   /** #2459: when the epilogue was read to its end: the story has ended and only opens to look at. Null until then. */
   ended: { at: string } | null;
+  /**
+   * 0.51.0: set when the story is set up (POST /runs), from 0.51.0 on: its Wish and Games start locked in the menu
+   * (RunView `locked`, S/schemas/state.ts runLocks). Absent from every story begun before, which is never locked.
+   */
+  gated?: true;
+  /**
+   * #2542: her own home (SH/hearth.ts): its design, the pieces bought, the painted room, the letters opened, the
+   * newest Cook together rounds and the home scenes started. Absent until something of it is saved.
+   */
+  hearth?: HearthState;
 }
 
 /** One Shop purchase as the state keeps it (S/routes/shop.ts): what it bought, a gift id or `figurine:<li>`. */
@@ -1256,6 +1294,11 @@ export interface Chapter {
   /** #2459: the story's finale (a main chapter) or its epilogue (kind "story", key `story-epilogue`). */
   ending?: "finale" | "epilogue";
   /**
+   * #2542: a home scene (kind "story", key `story-home-<li>-<n>`, SH/hearth.ts): what she asked for when she spent time
+   * with him at home. Shown to the client, which names the chapter by it.
+   */
+  home?: { mood: HearthMood };
+  /**
    * 0.19.0: a main chapter's earlier chapters recalled in detail, by chapter key, in the order they go, chosen once when
    * it was planned so every scene's story context is the same (S/story/canon.ts recallText; hidden from the client).
    */
@@ -1391,7 +1434,12 @@ export interface Beat {
    * `explicit`: the brief shows sex or nudity on the page; kept only when Heat and the image rating were both Explicit
    * as it was written, and painted explicit only while they still are (S/prompts.ts effectiveImageRating).
    */
-  cg?: { at: number; brief: string; cast: string[]; explicit?: true; art?: Paint };
+  /**
+   * `brief`: the scene writer's own staging, written before 0.50.0 (a key image's prompt is written from the scene since,
+   * S/art/cg-writer.ts). `prompt`: that written prompt, kept for the prompt review and the paint after it, and written
+   * again on Repaint.
+   */
+  cg?: { at: number; brief?: string; cast: string[]; explicit?: true; art?: Paint; prompt?: CgWrittenPrompt };
   /** The furthest mainline segment read (skip-read starts here). */
   readThrough: number;
   /** The player ended the scene at segment `at` (no model call); `veil` is what they chose to veil from then on. */
@@ -1634,6 +1682,15 @@ export interface StoryChapterEntry {
   ending?: "finale" | "epilogue";
 }
 
+/**
+ * 0.51.0: a story open to play (StoryView `open`): a chapter that exists and is not read to its end. A date (kind
+ * "date") is played on the date screen; every other one is read in the reader by its key.
+ */
+export interface OpenStoryEntry extends StoryChapterEntry {
+  /** The kind of the Wish item whose own story this is (a Memory's, a Moment's, a look's first wear). */
+  item?: ItemKind;
+}
+
 export type LeadReason = "least-recent" | "ripe-conflict";
 
 /** A rupture's repair chapter on offer ("Make it right"): planned on POST /runs/:run/repairs/:li, or already planned. */
@@ -1657,6 +1714,12 @@ export interface StoryArc {
   theme: string;
   /** How the arc ends up: the protagonist's stake in it. */
   goal: string;
+  /**
+   * 0.51.0: the arc planner's general direction for whoever writes this arc's chapters and scenes (how it is written,
+   * never what happens; mostly what the player's survey asked for). Every chapter call of the arc carries it
+   * (S/prompts.ts storyContext); the player never sees it. Absent from an arc planned before, or with nothing to say.
+   */
+  directions?: string;
   /** The first and last main chapters it covers (absolute, never renumbered). */
   from: number;
   endsAt: number;
@@ -1698,6 +1761,11 @@ export interface StoryArcView {
 /** GET /runs/:run/story */
 export interface StoryView {
   chapters: StoryChapterEntry[];
+  /**
+   * 0.51.0: every story open to play, a main chapter first, then the oldest first: the dates and friends' hangouts
+   * `chapters` leaves out too. Absent from an older server.
+   */
+  open?: OpenStoryEntry[];
   /** The next main chapter and its two Lead candidates; null while a chapter is unfinished or a big choice waits. */
   next: { kind: "main"; number: number; candidates: Array<{ li: LiId; reason: LeadReason }> } | null;
   /** M2b: each love interest's stage and next route chapter, in cast order. */
@@ -1788,12 +1856,12 @@ export interface Grant {
 }
 
 /**
- * What an activity (Read Him, a date, a Claw round, a Kitty Cards game) earned, within the day's caps. #2128:
- * `gift` is the affection a gift given on a date earns beside the date's own, never capped (the gift was paid for in
- * Starlight).
+ * What an activity (Read Him, a date, a Claw round, a Kitty Cards game, #2542 a Cook together round) earned, within the
+ * day's caps. #2128: `gift` is the affection a gift given on a date earns beside the date's own, never capped (the gift
+ * was paid for in Starlight).
  */
 export interface ActivityGrant {
-  source: "read-him" | "read-me" | "tarot" | "date" | "claw" | "kitty" | "gift";
+  source: "read-him" | "read-me" | "tarot" | "date" | "claw" | "kitty" | "cook" | "gift";
   starlight?: number;
   li?: LiId;
   affection?: number;
@@ -1946,6 +2014,11 @@ export interface RunView {
   friends?: RunFriendView[];
   /** #2459: when the story ended (its epilogue read): it only opens to look at. */
   ended?: string;
+  /**
+   * 0.51.0: what the menu keeps locked for now in a story begun on 0.51.0 or later, each present only while locked:
+   * Wish until a main chapter is read to its end, Games until the first arc is. Absent from an older server.
+   */
+  locked?: { wish?: true; games?: true };
 }
 
 /** #2475: who a love interest and a friend both are in the run view, with their looks: what Your cast edits alike. */
@@ -2009,7 +2082,17 @@ export type SetupAudio = Pick<
 export interface SettingsInput {
   content?: ContentSettings;
   images?: Partial<
-    Pick<ImageSettings, "connectionId" | "rating" | "ask" | "expressions" | "styleProfileId" | "style" | "sideSprites">
+    Pick<
+      ImageSettings,
+      | "connectionId"
+      | "rating"
+      | "ask"
+      | "expressions"
+      | "styleProfileId"
+      | "style"
+      | "sideSprites"
+      | "nameKnownCharacters"
+    >
   >;
   connections?: Connections;
   language?: string;

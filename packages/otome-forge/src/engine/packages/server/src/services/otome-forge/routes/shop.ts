@@ -4,8 +4,12 @@
 // GET  /runs/:run/shop                            → ShopView: Starlight, the gifts offered under the story's Heat
 //                                                   (price, how many she owns) and each love interest's figurine
 //                                                   (its paint and picture, bought, its scene). It queues the free
-//                                                   cut-out of a painted figurine that has none, and paints nothing
+//                                                   cut-out of a painted figurine that has none, and paints nothing.
+//                                                   #2542: once the Hearth is unlocked, `home`: every banner's piece
+//                                                   for her home (its price, whether it is sold)
 // POST /runs/:run/shop/gifts {gift, requestId?}   → ShopBuyResult {starlight, shop}: one more of that gift
+// POST /runs/:run/shop/home {piece, requestId?}   → ShopBuyResult {starlight, shop}: #2542, that piece for her home,
+//                                                   once: hers to place from then on (S/hearth/hearth.ts)
 // POST /runs/:run/shop/figurines/:li {requestId?, reviewImagePrompts?} → ShopBuyResult {starlight, shop, story}: their
 //                                                   figurine, once, the scene it unlocks (S/items/character-story.ts
 //                                                   figurineStoryChapter) and, with an image connection, its one
@@ -16,17 +20,23 @@
 // POST /runs/:run/shop/figurines/:li/art/prompt   → {prompt, negativePrompt}; for the prompt review
 // A purchase is one revision-checked write of the state (applyPurchase): 409 `insufficient` changes nothing, 409
 // `locked` refuses the aphrodisiac under SFW Heat (the client hides it too, but is never trusted), 409 `conflict` a
-// second figurine of the same love interest, and 404 an unknown gift or love interest. A request id seen before
-// answers as that purchase did and charges nothing, so a double tap or a lost answer pays once (and a figurine is
-// claimed once). Buying never calls a model and never waits for a figurine's paint: until it is painted, the shelf
-// shows their portrait frame. The art routes answer 404 for no such love interest, 409 `locked` before the figurine
-// is bought and 503 `no-connection` (the tap) without an image connection.
+// second figurine of the same love interest, and 404 an unknown gift or love interest. #2542, a home piece: 409
+// `locked` before the Hearth is unlocked, 409 `conflict` for one already hers, 404 for a piece no banner wrote. A
+// request id seen before answers as that purchase did and charges nothing, so a double tap or a lost answer pays once
+// (and a figurine is claimed once). Buying never calls a model and never waits for a figurine's paint: until it is
+// painted, the shelf shows their portrait frame. The art routes answer 404 for no such love interest, 409 `locked`
+// before the figurine is bought and 503 `no-connection` (the tap) without an image connection.
 // ponytail: a figurine's scene is saved just after the write that bought it; a process stopped between the two leaves a
 // bought figurine with no scene until the same request is sent again (the client keeps its id until answered). The
 // upgrade path is GET /shop saving any missing scene of a bought figurine.
 import { z } from "zod";
 import type { LiId, RunState } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import type { ContentSettings } from "../../../../../client/src/features/otome-forge/shared/content.js";
+import {
+  HEARTH_PRICES,
+  isStarterPiece,
+  type HomePiece,
+} from "../../../../../client/src/features/otome-forge/shared/hearth.js";
 import {
   FIGURINE_COST,
   GIFT_PRICES,
@@ -45,6 +55,7 @@ import {
   queueFigurineCutouts,
 } from "../art/figurine.js";
 import { updateIfChanged } from "../art/paint.js";
+import { assertUnlocked, bannerPieces, hearthOf, hearthUnlocked } from "../hearth/hearth.js";
 import {
   OtomeForgeError,
   debugModeOf,
@@ -67,9 +78,10 @@ const RequestId = z
   .optional();
 const GiftBody = z.object({ gift: z.string().min(1).max(40), requestId: RequestId });
 const FigurineBody = z.object({ requestId: RequestId });
+const HomeBody = z.object({ piece: z.string().min(1).max(80), requestId: RequestId });
 
-/** What one purchase buys: one gift, or a love interest's figurine. */
-export type Purchase = { gift: GiftId } | { figurine: LiId };
+/** What one purchase buys: one gift, a love interest's figurine, or (#2542) a piece for her home. */
+export type Purchase = { gift: GiftId } | { figurine: LiId } | { home: Pick<HomePiece, "id" | "kind"> };
 
 export interface PurchaseRequest {
   purchase: Purchase;
@@ -85,12 +97,17 @@ const liNotFound = () => new OtomeForgeError(404, "No such love interest.", "not
 const insufficient = () => new OtomeForgeError(409, "Not enough Starlight for this purchase.", "insufficient");
 
 /** How the state's purchase records name what was bought. */
-const whatOf = (purchase: Purchase) => ("gift" in purchase ? purchase.gift : `figurine:${purchase.figurine}`);
+const whatOf = (purchase: Purchase) =>
+  "gift" in purchase
+    ? purchase.gift
+    : "home" in purchase
+      ? `home:${purchase.home.id}`
+      : `figurine:${purchase.figurine}`;
 
 /**
- * The state after one purchase (pure): Starlight charged, the gift counted or the figurine dated, the purchase kept by
- * its request id. Every refusal throws before anything changes (see the header). A request id seen before returns the
- * state unchanged with `replayed`.
+ * The state after one purchase (pure): Starlight charged, the gift counted, the figurine dated or the home piece hers,
+ * the purchase kept by its request id. Every refusal throws before anything changes (see the header). A request id
+ * seen before returns the state unchanged with `replayed`.
  */
 export function applyPurchase(
   state: RunState,
@@ -105,8 +122,18 @@ export function applyPurchase(
     return { state, replayed: true };
   }
   let cost: number;
-  let owned: RunState["owned"];
-  if ("gift" in purchase) {
+  let owned = state.owned;
+  let hearth = state.hearth;
+  if ("home" in purchase) {
+    const { id, kind } = purchase.home;
+    assertUnlocked(state);
+    const mine = hearthOf(state);
+    if (isStarterPiece(id) || mine.owned.includes(id)) {
+      throw new OtomeForgeError(409, "That piece is already yours.", "conflict");
+    }
+    cost = HEARTH_PRICES[kind];
+    hearth = { ...mine, owned: [...mine.owned, id] };
+  } else if ("gift" in purchase) {
     const { gift } = purchase;
     if (!giftsFor(content).includes(gift)) {
       throw new OtomeForgeError(409, "That gift is sold only under NSFW Heat.", "locked");
@@ -126,6 +153,7 @@ export function applyPurchase(
       ...state,
       wallet: { ...state.wallet, starlight: state.wallet.starlight - cost },
       owned,
+      ...(hearth ? { hearth } : {}),
       purchases: requestId
         ? keepNewest([...state.purchases, { id: requestId, what, at }], STATE_LIMITS.purchases)
         : state.purchases,
@@ -134,8 +162,17 @@ export function applyPurchase(
   };
 }
 
-/** The Shop as the client shows it. */
-export function shopView(runId: string, run: Pick<RunDocuments, "world" | "units">, state: RunState): ShopView {
+/**
+ * The Shop as the client shows it. `pieces` are every banner's piece for her home (S/hearth/hearth.ts bannerPieces),
+ * listed once the Hearth is unlocked.
+ */
+export function shopView(
+  runId: string,
+  run: Pick<RunDocuments, "world" | "units">,
+  state: RunState,
+  pieces: readonly HomePiece[] = [],
+): ShopView {
+  const mine = hearthOf(state).owned;
   return {
     starlight: state.wallet.starlight,
     gifts: giftsFor(run.world.content).map((id) => ({ id, price: GIFT_PRICES[id], owned: state.owned.gifts[id] ?? 0 })),
@@ -154,8 +191,17 @@ export function shopView(runId: string, run: Pick<RunDocuments, "world" | "units
         };
       }),
     figurineCost: FIGURINE_COST,
+    ...(hearthUnlocked(state)
+      ? {
+          home: pieces.map((piece) => ({ ...piece, price: HEARTH_PRICES[piece.kind], owned: mine.includes(piece.id) })),
+        }
+      : {}),
   };
 }
+
+/** Every banner's piece for her home, read only once the Hearth is unlocked: before, the Shop lists none. */
+const shelfPieces = (store: RouteDeps["store"], runId: string, state: RunState) =>
+  hearthUnlocked(state) ? bannerPieces(store, runId) : Promise.resolve<HomePiece[]>([]);
 
 /**
  * One purchase in one write of the state, then (a figurine) its scene and the claim of its paint, which then paints in
@@ -164,13 +210,14 @@ export function shopView(runId: string, run: Pick<RunDocuments, "world" | "units
 async function buy(
   deps: RouteDeps,
   request: OtomeRequest,
-  purchase: (run: RunDocuments) => Purchase,
+  purchase: (run: RunDocuments, pieces: readonly HomePiece[]) => Purchase,
   requestId: string | undefined,
 ): Promise<ShopBuyResult> {
   const { runId } = runParam(request);
   const run = await readRun(deps.store, runId);
   if (!run) throw runNotFound();
-  const bought = purchase(run);
+  const pieces = await shelfPieces(deps.store, runId, run.state);
+  const bought = purchase(run, pieces);
   const at = new Date().toISOString();
   const saved = await updateIfChanged(deps.store, runDocTarget("state", stateId(runId)), normalizeState, (current) => {
     const outcome = applyPurchase(current, { purchase: bought, content: run.world.content, requestId, at });
@@ -199,7 +246,7 @@ async function buy(
   }
   return {
     starlight: saved.value.wallet.starlight,
-    shop: shopView(runId, { ...run, units }, saved.value),
+    shop: shopView(runId, { ...run, units }, saved.value, pieces),
     ...(story ? { story } : {}),
   };
 }
@@ -214,7 +261,25 @@ export const registerShopRoutes: RegisterRoutes = (router, deps) => {
       const run = await readRun(store, runId);
       if (!run) throw runNotFound();
       const units = await queueFigurineCutouts(deps, runId, run.units);
-      return shopView(runId, { ...run, units }, run.state);
+      return shopView(runId, { ...run, units }, run.state, await shelfPieces(store, runId, run.state));
+    }),
+  );
+
+  router.post(
+    "/runs/:run/shop/home",
+    handle(async (request) => {
+      const { piece, requestId } = parseBody(HomeBody, request.body);
+      return buy(
+        deps,
+        request,
+        (run, pieces) => {
+          assertUnlocked(run.state);
+          const home = pieces.find((entry) => entry.id === piece);
+          if (!home) throw new OtomeForgeError(404, "No such piece for your Hearth.", "not-found");
+          return { home };
+        },
+        requestId,
+      );
     }),
   );
 

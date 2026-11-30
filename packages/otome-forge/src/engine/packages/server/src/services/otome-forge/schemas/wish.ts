@@ -3,7 +3,16 @@
 // ──────────────────────────────────────────────
 // Read field by field like every other document, so one damaged field keeps its default. A banner or item that does not
 // exist reads with an empty `key` or `id`; callers treat that as missing.
+// #2542: a banner may hold the piece for her home its plan wrote (`home`, SH/hearth.ts); one that does not read whole
+// is dropped on its own, and the banner stays.
 import { z, type ZodType } from "zod";
+import {
+  HOME_PIECE_KINDS,
+  HOME_SHAPES,
+  PIECE_COLOR,
+  pieceIsWhole,
+  type HomePiece,
+} from "../../../../../client/src/features/otome-forge/shared/hearth.js";
 import {
   BANNER_KINDS,
   DATE_SCENES,
@@ -35,6 +44,22 @@ const SnapshotCgSchema = CgSchema.extend({ brief: z.string() });
 /** #2303: a pulled date's place: its name in the world's language and English tags for its picture. */
 const PLACE_NAME_MAX = 120;
 const PlaceSchema = z.object({ name: text(PLACE_NAME_MAX), tags: text(LINE_MAX) });
+/** #2542: a home piece's name and its one-sentence line. */
+const HOME_NAME_MAX = 120;
+const HOME_LINE_MAX = 300;
+const PieceColor = z.string().regex(PIECE_COLOR);
+const HomePieceSchema: ZodType<HomePiece> = z
+  .object({
+    id: z.string().min(1).max(80),
+    kind: z.enum(HOME_PIECE_KINDS),
+    name: z.string().min(1).max(HOME_NAME_MAX),
+    line: text(HOME_LINE_MAX),
+    shape: z.enum(HOME_SHAPES),
+    colors: z.tuple([PieceColor, PieceColor]),
+    tags: text(LINE_MAX),
+    banner: z.string().max(80).optional(),
+  })
+  .refine(pieceIsWhole);
 
 const defaultBanner = (): Banner => ({
   key: "",
@@ -68,6 +93,7 @@ export function normalizeBanner(data: unknown): Banner {
         three: itemIds(field(value, "three")),
       }),
       art: PaintSchema.nullable(),
+      home: HomePieceSchema.optional(),
       createdAt: z.string(),
       connectionId: z.string(),
       model: z.string(),
@@ -120,4 +146,6 @@ export const ITEM_LIMITS = {
   line: LINE_MAX,
   brief: BRIEF_MAX,
   placeName: PLACE_NAME_MAX,
+  homeName: HOME_NAME_MAX,
+  homeLine: HOME_LINE_MAX,
 };
