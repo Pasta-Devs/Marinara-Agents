@@ -835,8 +835,15 @@ async function main(routeScenario: RouteScenario) {
         const timelineUrl = "/api/long-term-memory/notes/story-timeline";
         const timeline = await app.inject({ method: "GET", url: timelineUrl, headers });
         assert.equal(timeline.statusCode, 200, timeline.body);
+        assert.deepEqual(
+          timeline
+            .json()
+            .map((entry: any) => entry.id)
+            .sort(),
+          (await storageService.storage.listNotes()).map((note) => note.id).sort(),
+          "one entry per memory",
+        );
         const timelineById = new Map<string, any>(timeline.json().map((entry: any) => [entry.id, entry]));
-        assert.equal(timelineById.size, (await storageService.storage.listNotes()).length, "one entry per memory");
         // Order follows message order within a chat: the piece at messages 1-4 sorts before the one at 5-6.
         assert.deepEqual(timelineById.get("source_route_story"), {
           id: "source_route_story",

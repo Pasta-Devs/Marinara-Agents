@@ -725,7 +725,7 @@ function PhoneScrubber({ scroller, layout, nameAt, label }: PhoneScrubberProps) 
 export function MemoryTimeline({
   chatId,
   notes: storedNotes,
-  lookupNotes,
+  lookupNotes: storedLookupNotes,
   matchIds,
   titleOf,
   typeLabel,
@@ -757,8 +757,9 @@ export function MemoryTimeline({
   const [sheetDrag, setSheetDrag] = useState<number | null>(null);
   const gripStart = useRef<number | null>(null);
 
-  const withPeople = useMemo(() => subjectPeopleLinker(lookupNotes), [lookupNotes]);
+  const withPeople = useMemo(() => subjectPeopleLinker(storedLookupNotes), [storedLookupNotes]);
   const notes = useMemo(() => storedNotes.map(withPeople), [storedNotes, withPeople]);
+  const lookupNotes = useMemo(() => storedLookupNotes.map(withPeople), [storedLookupNotes, withPeople]);
   const notesById = useMemo(() => new Map(notes.map((note) => [note.id, note])), [notes]);
 
   const storyTimeline = useQuery(storyTimelineQueryOptions());
@@ -1340,6 +1341,14 @@ export function MemoryTimeline({
           {localizeUi("ui.longTermMemory.memorygraph.orderStoryHint")}
         </p>
       ) : null}
+      {storyTimeline.isError && !storyTimeline.data ? (
+        <p role="alert" data-ltm-timeline-hint data-ltm-timeline-order-error>
+          {localizeUi("ui.longTermMemory.memoryvault.storyDateLoadFailed")}{" "}
+          <Button chip onClick={() => void storyTimeline.refetch()}>
+            {localizeUi("ui.longTermMemory.activityview.retry")}
+          </Button>
+        </p>
+      ) : null}
 
       {empty ? (
         <p className="py-8 text-center text-sm text-[var(--muted-foreground)]" data-ltm-timeline-empty>
@@ -1647,7 +1656,9 @@ export function MemoryTimeline({
                           // A memory reached with Tab is brought into view.
                           if (!event.currentTarget.matches(":focus-visible")) return;
                           const screenX = shown.x + placedNode.x * shown.k;
-                          if (screenX < 60 || screenX > size.w - 60)
+                          const screenTop = shown.y + box.y * shown.k;
+                          const clippedY = screenTop < -1 || screenTop + box.height * shown.k > size.h + 1;
+                          if (screenX < 60 || screenX > size.w - 60 || clippedY)
                             setView((current) => centreOnNode(river, id, clampView(current, river, canvas), canvas));
                         }}
                       >

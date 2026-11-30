@@ -1,4 +1,8 @@
-import type { LtmStoryTimelineEntry } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
+import type {
+  LtmScope,
+  LtmStoryTimelineEntry,
+} from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
+import { getLtmScopeChatIds } from "../../../../../shared/src/features/agents/long-term-memory/scope.js";
 import {
   buildGraph,
   pinchView,
@@ -19,7 +23,7 @@ import {
 /** A graph note plus the time it was added to the vault and the chat scope it was written for. */
 export type TimelineNoteInput = GraphNoteInput & {
   createdAt: string;
-  scope?: { chatId?: string; chatIds?: readonly string[] };
+  scope?: Pick<LtmScope, "chatId" | "chatIds">;
 };
 
 /** `chatId` is the one chat the memory is scoped to, when it has exactly one. */
@@ -60,7 +64,8 @@ export function timelineNodes(notes: readonly TimelineNoteInput[], options: Grap
   return buildGraph(notes, options)
     .nodes.map((node): TimelineNode => {
       const note = byId.get(node.id);
-      const chatId = note?.scope?.chatId ?? (note?.scope?.chatIds?.length === 1 ? note.scope.chatIds[0] : undefined);
+      const chatIds = getLtmScopeChatIds(note?.scope);
+      const chatId = chatIds.length === 1 ? chatIds[0] : undefined;
       return { ...node, createdAt: note?.createdAt ?? "", ...(chatId ? { chatId } : {}) };
     })
     .sort(byAdded);

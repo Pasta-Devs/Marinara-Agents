@@ -5411,6 +5411,7 @@ async function main() {
           updatedAt: stamp,
           version: 1,
         }));
+        let storyRequestFails = false;
         const openTimeline = async (storyEntries: unknown[], notes: unknown[] = dayNotes) => {
           const timelinePage = await browserContext.newPage();
           await timelinePage.setViewportSize({ width: 1000, height: 900 });
@@ -5423,7 +5424,10 @@ async function main() {
           );
           await timelinePage.route(
             (url) => url.pathname.endsWith("/api/long-term-memory/notes/story-timeline"),
-            (route) => route.fulfill({ json: storyEntries }),
+            (route) =>
+              storyRequestFails
+                ? route.fulfill({ status: 500, json: { error: "Story timeline failed" } })
+                : route.fulfill({ json: storyEntries }),
           );
           await timelinePage.goto(`http://127.0.0.1:${address.port}/`);
           await timelinePage.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
@@ -5491,6 +5495,10 @@ async function main() {
         assert.ok(backX > endX, "soup/vault-timeline: arrows pan back to the first band");
         for (let press = 0; press < 6; press += 1) await datelessPage.keyboard.press("ArrowLeft");
         assert.equal(await viewX(datelessPage), backX, "soup/vault-timeline: panning stops at the first band");
+        // Mocked before the first selection: a request still in flight would be shared with the next one for that memory.
+        await datelessPage.route("**/api/long-term-memory/notes/*/story-date", (route) =>
+          route.fulfill({ json: { source: "unknown" } }),
+        );
         // A memory is selected by click and Enter, and deselected by Escape or a click on empty canvas.
         const firstNode = datelessPage.locator("[data-ltm-timeline-node]").first();
         await firstNode.waitFor();
@@ -5517,9 +5525,6 @@ async function main() {
         // fit the page at desktop and tablet width.
         const selectedId = () =>
           datelessPage.locator('[data-ltm-timeline-node][aria-pressed="true"]').getAttribute("data-ltm-timeline-node");
-        await datelessPage.route("**/api/long-term-memory/notes/*/story-date", (route) =>
-          route.fulfill({ json: { source: "unknown" } }),
-        );
         await datelessPage.locator('[data-ltm-timeline-node="day_00"]').focus();
         await datelessPage.keyboard.press("Enter");
         assert.equal(await selectedId(), "day_00", "soup/vault-timeline: a memory is selected by id");
@@ -5737,6 +5742,77 @@ async function main() {
         await jumpPage.locator("[data-ltm-timeline-match-count]").getByText("Match 2 of 5").waitFor();
         await jumpPage.close();
 
+        // A failed story-date request says so and offers Retry; the order the memories were added in keeps working.
+        storyRequestFails = true;
+        const failedStoryPage = await openTimeline([
+          { id: "day_00", text: "Monday", source: "counted", chatId: "chat_a", order: [0, 1] },
+        ]);
+        const storyError = failedStoryPage.locator("[data-ltm-timeline-order-error]");
+        await storyError.waitFor();
+        assert.equal(await failedStoryPage.locator("[data-ltm-timeline-order]").inputValue(), "added");
+        assert.ok((await failedStoryPage.locator("[data-ltm-timeline-node]").count()) > 0);
+        storyRequestFails = false;
+        await storyError.getByRole("button", { name: "Retry" }).click();
+        await storyError.waitFor({ state: "detached" });
+        await failedStoryPage.waitForFunction(
+          () => !document.querySelector<HTMLOptionElement>('[data-ltm-timeline-order] option[value="story"]')!.disabled,
+        );
+        await failedStoryPage.close();
+
+        // The details list shows the relationship that names a character only in its subjects, as the lines do.
+        const subjects = [{ key: "mira", ref: { kind: "local_character", id: "Mira" } }];
+        const peoplePage = await openTimeline(
+          [],
+          dayNotes.map((entry, index) =>
+            index === 0
+              ? { ...entry, type: "character", subjects }
+              : index === 1
+                ? { ...entry, type: "relationship", subjects }
+                : entry,
+          ),
+        );
+        await peoplePage.locator('[data-ltm-timeline-node="day_00"]').click();
+        await peoplePage
+          .locator("[data-ltm-timeline-links]")
+          .getByText("Day memory 1", { exact: true })
+          .waitFor({ timeout: 5000 });
+        await peoplePage.close();
+
+        // A memory reached by keyboard is brought into view when only its height puts it off the canvas.
+        const tallPage = await openTimeline([]);
+        for (let click = 0; click < 6; click += 1) await tallPage.locator("[data-ltm-timeline-zoom-in]").click();
+        const tallCanvas = tallPage.locator('[data-ltm-timeline] svg[role="group"]');
+        await tallCanvas.focus();
+        for (let press = 0; press < 400; press += 1) await tallPage.keyboard.press("ArrowLeft");
+        for (let press = 0; press < 100; press += 1) await tallPage.keyboard.press("ArrowUp");
+        const clippedId = await tallCanvas.evaluate((svg) => {
+          const frame = svg.getBoundingClientRect();
+          return (
+            [...svg.querySelectorAll("[data-ltm-timeline-node]")]
+              .find((node) => {
+                const box = node.querySelector("[data-ltm-timeline-box]")!.getBoundingClientRect();
+                const centre = box.x + box.width / 2 - frame.x;
+                return (
+                  centre > 120 &&
+                  centre < frame.width - 120 &&
+                  (box.top < frame.top - 2 || box.bottom > frame.bottom + 2)
+                );
+              })
+              ?.getAttribute("data-ltm-timeline-node") ?? null
+          );
+        });
+        assert.ok(clippedId, "soup/vault-timeline: the fixture has a memory clipped only by height");
+        const clippedNode = tallPage.locator(`[data-ltm-timeline-node="${clippedId}"]`);
+        await clippedNode.focus();
+        const clippedBox = clippedNode.locator("[data-ltm-timeline-box]");
+        const tallFrame = (await tallCanvas.boundingBox())!;
+        const shownBox = (await clippedBox.boundingBox())!;
+        assert.ok(
+          shownBox.y >= tallFrame.y - 2 && shownBox.y + shownBox.height <= tallFrame.y + tallFrame.height + 2,
+          `soup/vault-timeline: keyboard focus brings a memory clipped by height into view (${shownBox.y})`,
+        );
+        await tallPage.close();
+
         // With story dates, "Story date" is on; it groups by story date, puts the chat name over each run, and the
         // "No story date" band carries the Find story dates action.
         const datedEntries: Array<Record<string, unknown>> = [
@@ -5769,7 +5845,12 @@ async function main() {
           if (route.request().method() !== "PATCH") return route.fallback();
           const patch = route.request().postDataJSON() as { storyTime: { start: { date: string } } };
           typedDate = patch.storyTime.start.date;
-          datedEntries[0] = { id: "day_00", text: typedDate, source: "manual", chatId: "chat_a", order: [0, 9] };
+          datedEntries[0] = {
+            id: "day_00",
+            text: typedDate,
+            source: "manual",
+            typed: { start: { date: typedDate }, origin: "manual" },
+          };
           return route.fulfill({
             json: { note: { ...dayNotes[0], storyTime: patch.storyTime, version: 2 }, rebuild: null },
           });
@@ -5778,13 +5859,13 @@ async function main() {
         await datedPage.keyboard.press("Enter");
         const datedDock = datedPage.locator("[data-ltm-timeline-details]");
         await datedDock.locator("[data-ltm-story-date-edit]").click();
-        await datedDock.locator("[data-ltm-story-date-input]").fill("Wednesday");
+        await datedDock.locator("[data-ltm-story-date-input]").fill("Tuesday");
         await datedDock.locator("[data-ltm-story-date-save]").click();
+        // A heading is the band's date followed by its memory count.
         await datedPage
           .locator("[data-ltm-timeline-heading]")
-          .getByText("Wednesday")
-          .first()
-          .waitFor({ timeout: 5000 });
+          .filter({ hasText: /^Tuesday2$/u })
+          .waitFor({ state: "attached", timeout: 5000 });
         assert.equal(
           await datedPage.locator('[data-ltm-timeline-node="day_00"]').getAttribute("aria-pressed"),
           "true",

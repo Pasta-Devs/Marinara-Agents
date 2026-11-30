@@ -101,6 +101,16 @@ assert.deepEqual(
   assert.deepEqual(bandsByAdded([]), []);
 }
 
+assert.deepEqual(
+  timelineNodes([
+    note("listed", at(11, 1, 1), { scope: { chatIds: ["a"] } }),
+    note("both", at(11, 1, 2), { scope: { chatId: "a", chatIds: ["a"] } }),
+    note("several", at(11, 1, 3), { scope: { chatId: "a", chatIds: ["a", "b"] } }),
+  ]).map((node) => node.chatId),
+  ["a", "a", undefined],
+  "a memory scoped to several chats has no one chat",
+);
+
 // Story order.
 const withNodes = (list: Array<[string, string] | [string, string, string]>): TimelineNode[] =>
   timelineNodes(list.map(([id, createdAt, chat]) => note(id, createdAt, chat ? { scope: { chatId: chat } } : {})));
