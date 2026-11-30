@@ -1,6 +1,6 @@
 # Long-Term Memory changelog
 
-## 1.6.14 — 2026-11-29
+## 1.6.14 — 2026-12-01
 
 - The Memory Vault has a Timeline view: memories laid out in the order they were added, or by story date.
 

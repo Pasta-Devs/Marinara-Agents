@@ -852,10 +852,11 @@ test("every other chapter's P6 is byte for byte the builder's from before his si
   // Retaken 2026-11-27 (#2513): the writing rules and the spoken-line rule are reworded for speech said on the spot.
   // Retaken 2026-11-28 (#2521): the voice line is the maintainer's paragraph; the spoken-line rule loses its clause.
   // Retaken 2026-11-29 (0.49.4): the voice line and the spoken-line rule are reworded again.
-  assert.equal(sha(mainMessages), "a8a3f3f95b3c3f7505b4140131a6c31f8b566e8e0050602c0fe23d27eb4dfafa", "a main chapter");
+  // Retaken 0.50.0: the scene writer writes no cg brief, so its language line asks for "tags in English" only.
+  assert.equal(sha(mainMessages), "9a9d406e17bb4629284e2d40f45934c257a771af9d6118516e5ad9aac65e185d", "a main chapter");
   assert.equal(
     sha(beatMessages({ ...common, chapter: story, node: story.nodes[0]!, storySoFar: [], hisSide: "A SCENE" })),
-    "1ed00fb8586fabdd76e148f56e9b6cf97dd71a89c2fc43012dbe9414aef8b869",
+    "af310c9825af4aadc2cbaab5638a6599bf9d93088a1ea657815081cac06bdeba",
     "a Character Story, even with a scene handed to it",
   );
 });

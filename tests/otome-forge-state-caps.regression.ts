@@ -87,6 +87,9 @@ test("the economy's numbers are pinned", () => {
         // 0.35.0, the maintainer's: Kitty Cards pays like the Claw, and a win 20 more.
         kittyGame: 20,
         kittyWin: 20,
+        // #2542, the maintainer's: Cook together pays like Kitty Cards, and a delicious dish 20 more.
+        cookRound: 20,
+        cookDelicious: 20,
       },
       activityCap: 300,
       perLevel: 300,
@@ -102,6 +105,7 @@ test("the economy's numbers are pinned", () => {
         tarot: 40,
         clawRound: 30,
         kittyGame: 30,
+        cookRound: 30,
         closeAndRemember: 5,
         showHim: 5,
       },
@@ -123,6 +127,8 @@ test("the economy's numbers are pinned", () => {
         "tarot",
         "claw",
         "kitty",
+        // #2542: Cook together, an activity as Kitty Cards is.
+        "cook",
         "close-and-remember",
         "show-him",
       ],

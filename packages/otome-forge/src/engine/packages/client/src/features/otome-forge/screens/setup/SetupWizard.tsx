@@ -108,6 +108,7 @@ export function SetupWizard({ onCreated }: SetupWizardProps) {
         structured: job(current.connections.structured),
         chat: job(current.connections.chat),
         compress: job(current.connections.compress),
+        imagePrompts: job(current.connections.imagePrompts),
       };
       const imageId = current.images.connectionId;
       const keepImage = !imageId || imageConnections.some((connection) => connection.id === imageId);

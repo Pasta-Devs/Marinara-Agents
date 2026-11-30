@@ -20,12 +20,19 @@ export const SIDE_PEOPLE_MAX = 200;
 export const SIDE_CHAPTERS_MAX = 24;
 export const SIDE_NAME_MAX = 120;
 const LINE_MAX = 600;
+/** A canon name with its work ("Name (Work)"). */
+export const CANON_MAX = 200;
 
 /** Their look, written once by the look call: English, visual-only tags, as a love interest's bible look is. */
 export interface SideLook {
   identityLine: string;
   outfitLine: string;
   presentation: Presentation;
+  /**
+   * 0.50.0: a known character's name with their source work, as fans tag them ("" for anyone else); their sprite's
+   * prompt names them by it. Absent on a look written before 0.50.0, which is written again on the next paint tap.
+   */
+  canon?: string;
   at: string;
 }
 
@@ -62,6 +69,7 @@ const LookSchema: ZodType<SideLook> = z.object({
   identityLine: z.string().max(LINE_MAX),
   outfitLine: z.string().max(LINE_MAX),
   presentation: z.enum(["man", "woman", "person"]),
+  canon: z.string().max(CANON_MAX).optional(),
   at: z.string(),
 });
 

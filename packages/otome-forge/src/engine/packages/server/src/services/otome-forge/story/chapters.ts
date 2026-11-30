@@ -11,7 +11,8 @@
 // A plan is checked before it is saved (normalizeChapterPlan): 6–9 nodes, 1–2 moments, at most one climax node (a
 // Confrontation, or a Closer with the Lead in it: #1938; 0.19.1: none when the chapter does not build to one, except a
 // story arc's last, which carries its big event) as the second-to-last or last node, the other kind after the last two
-// climaxes were alike (requiredClimax), at most two CG nodes, the Lead and the Foil each in at least one node, every love interest in chapter 1,
+// climaxes were alike (requiredClimax; 0.51.0: counted over main and route chapters together, in the order planned), at
+// most two CG nodes, the Lead and the Foil each in at least one node, every love interest in chapter 1,
 // an off-screen line for each absent one, no tag for a Line, and conflict seeds that never repeat that love interest's
 // last two kinds of angst, counting the seeds planted earlier in the same plan (at most one open misunderstanding
 // each, resolved within two chapters). A failed check is the generation core's one repair turn. A side-with mark
@@ -39,6 +40,7 @@ import type {
   LiId,
   LiState,
   FriendStoryEntry,
+  OpenStoryEntry,
   RunState,
   StoryChapterEntry,
   StoryView,
@@ -65,6 +67,7 @@ import {
 import { bondStoriesPlayed, bondStoryKey } from "../../../../../client/src/features/otome-forge/shared/bond.js";
 import { LIS_MAX } from "../../../../../client/src/features/otome-forge/shared/cast.js";
 import { LIMIT_IDS, type LimitId } from "../../../../../client/src/features/otome-forge/shared/content.js";
+import type { ArcSurvey } from "../../../../../client/src/features/otome-forge/shared/survey.js";
 import { heldAgainst } from "../../../../../client/src/features/otome-forge/shared/dates.js";
 import {
   BOND_MAX_LEVEL,
@@ -84,12 +87,15 @@ import {
   arcId,
   beatId,
   chapterId,
+  isItemStoryKey,
+  itemStoryKey,
   mainChapterKey,
   mainChapterNumber,
   prestigeKey,
   runDocTarget,
   stateId,
 } from "../ids.js";
+import { readItems } from "../items/open.js";
 import { normalizeArc, revealAt, toArcView, type StoryArc } from "../schemas/story-arc.js";
 import { arcCovering, arcRead, listArcs, planArc, revealedSoFar } from "./arc.js";
 import { defaultLiState, normalizeState, readRun } from "../schemas/state.js";
@@ -176,7 +182,10 @@ export interface PlanContext {
   world: Pick<World, "content">;
   number: number;
   lead: LiId;
-  /** The climax this chapter must use if it has one, after CLIMAX_STREAK climaxes alike; absent, the planner picks. */
+  /**
+   * The climax this chapter must use if it has one, after CLIMAX_STREAK climaxes alike; absent, the planner picks. A
+   * route chapter whose stage asks for no confrontation holds none while it is `closer` (S/story/routes-plan.ts).
+   */
   climax?: ClimaxKind;
   /** The story arc this chapter belongs to (#1980), when the run has one. */
   arc?: StoryArc | null;
@@ -205,11 +214,11 @@ export function climaxOfChapter(chapter: Pick<Chapter, "nodes"> | undefined): Cl
 }
 
 /**
- * The climax the next main chapter must use if it has one: the other kind once the last CLIMAX_STREAK climaxes played
- * were alike, else null. Chapters without one are skipped.
+ * The climax the next chapter must use if it has one: the other kind once the last CLIMAX_STREAK climaxes of `chapters`
+ * (climaxChapters, in the order planned) were alike, else null. Chapters without one are skipped.
  */
-export function requiredClimax(mains: ReadonlyArray<Pick<Chapter, "nodes">>): ClimaxKind | null {
-  const last = mains
+export function requiredClimax(chapters: ReadonlyArray<Pick<Chapter, "nodes">>): ClimaxKind | null {
+  const last = chapters
     .map(climaxOfChapter)
     .filter((kind) => kind !== null)
     .slice(-CLIMAX_STREAK);
@@ -484,6 +493,17 @@ export async function mainChapters(store: OtomeStore, runId: string): Promise<Ch
 }
 
 /**
+ * 0.51.0: the chapters whose climaxes the streak counts (requiredClimax): main and route chapters together, in the
+ * order they were planned. Counting main chapters alone let every route chapter between them hold a confrontation.
+ */
+export async function climaxChapters(store: Pick<OtomeStore, "listRun">, runId: string): Promise<Chapter[]> {
+  return (await store.listRun("chapter", runId))
+    .map((record) => normalizeChapter(record.data))
+    .filter((chapter): chapter is Chapter => !!chapter && (chapter.kind === "main" || chapter.kind === "route"))
+    .sort((a, b) => a.plannedAt.localeCompare(b.plannedAt));
+}
+
+/**
  * The arc's judgment (#2047) main chapter `number` may close on: only in a chapter the arc planner listed, and only while
  * no earlier chapter of the arc whose last node carried it ended on a picked big choice. Every earlier chapter is
  * complete when the next is planned (nextMain), so its canon is settled.
@@ -561,7 +581,7 @@ export async function planNextChapter(
   return readOrGenerate(runId, read, async () => {
     signal?.throwIfAborted();
     const units = cast.map((li) => run.units.find((unit) => unit.id === li)!);
-    const climax = requiredClimax(mains);
+    const climax = requiredClimax(await climaxChapters(deps.store, runId));
     const sideWith = sideWithOpen(mains, number);
     // #1980: the arc this chapter belongs to, planned right here when the run has none covering it (the first arc, or
     // the one after a finished one). Planned inline, never through a nested readOrGenerate: that would queue behind
@@ -750,7 +770,8 @@ export async function planNextChapter(
  * is written and nothing else, so a lost request cannot half-apply. The gates, the newcomer's arrival and the plan are
  * one task in the run's queue: a repeat call made while the first plans (another tab, a tap after coming back to Story)
  * waits, then gets the 409 without a model call or a second newcomer. 409 while the current arc is unfinished or a next
- * arc already exists.
+ * arc already exists. 0.51.0: `survey`, the player's survey of the arc just finished, goes to the arc's plan and nowhere
+ * else.
  */
 export async function startArc(
   deps: ChapterDeps,
@@ -761,12 +782,15 @@ export async function startArc(
     signal,
     newcomer,
     arrive,
+    survey,
   }: {
     debugMode: boolean;
     signal?: AbortSignal;
     newcomer?: { id: LiId; name: string };
     /** Writes the newcomer, called only once every gate above has passed (#1983 M3): a refused choice writes no one. */
     arrive?: () => Promise<{ id: LiId; name: string }>;
+    /** 0.51.0: the player's survey of the arc just finished (SH/survey.ts), for the arc's plan alone. */
+    survey?: ArcSurvey;
   },
 ): Promise<StoryArc> {
   return runForeground(runId, async () => {
@@ -827,6 +851,7 @@ export async function startArc(
             from,
             choice,
             ...(arriving && choice === "newcomer" ? { newcomer: arriving } : {}),
+            ...(survey ? { survey } : {}),
           },
           { debugMode, signal: stop, memory },
         );
@@ -843,6 +868,7 @@ export async function startArc(
 /**
  * GET /runs/:run/story: every chapter planned so far but dates, the next main chapter's candidates when it may start,
  * each love interest's stage and next route chapter, a repair for each rupture, and each side waiting (#2155).
+ * 0.51.0: and `open`, every story open to play, the dates and hangouts `chapters` leaves out too.
  */
 /** The prologue first, then main chapters by number, then every other chapter. */
 const storyOrder = (key: string) => (key === PROLOGUE_KEY ? 0 : (mainChapterNumber(key) ?? Infinity));
@@ -853,16 +879,16 @@ export const byStoryOrder = (a: Chapter, b: Chapter) =>
 export async function storyView(deps: { store: OtomeStore }, runId: string): Promise<StoryView> {
   const run = await readRun(deps.store, runId);
   if (!run) throw notFound("Otome Hearth story");
-  // Dates (M5) are played from Dates, not listed with the story.
-  const chapters = (await deps.store.listRun("chapter", runId))
+  const all = (await deps.store.listRun("chapter", runId))
     .map((record) => normalizeChapter(record.data))
+    .filter((chapter): chapter is Chapter => !!chapter);
+  // Dates (M5) are played from Dates, not listed with the story.
+  const chapters = all
     // #2458: hangouts are played from the Album's Hangouts tab, as dates are from theirs.
-    .filter(
-      (chapter): chapter is Chapter => !!chapter && chapter.kind !== "date" && chapter.friendStory?.kind !== "hangout",
-    )
+    .filter((chapter) => chapter.kind !== "date" && chapter.friendStory?.kind !== "hangout")
     .sort(byStoryOrder);
   const arcs = await listArcs(deps.store, runId);
-  const entries: StoryChapterEntry[] = chapters.map((chapter) => {
+  const entryOf = (chapter: Chapter): StoryChapterEntry => {
     const progress = run.state.chapters[chapter.key];
     const arc = chapter.number != null ? arcCovering(arcs, chapter.number) : undefined;
     return {
@@ -874,7 +900,7 @@ export async function storyView(deps: { store: OtomeStore }, runId: string): Pro
       lead: chapter.lead,
       state: progress?.completed ? "done" : "in-progress",
       beatsRead: progress?.beatsRead ?? 0,
-      nodes: chapters.find((entry) => entry.key === chapter.key)!.nodes.length,
+      nodes: chapter.nodes.length,
       ...(arc ? { arc: arc.number } : {}),
       // #2458, #2459: a friend's story and the ending name themselves in the list.
       ...(chapter.friendStory
@@ -888,7 +914,26 @@ export async function storyView(deps: { store: OtomeStore }, runId: string): Pro
         : {}),
       ...(chapter.ending ? { ending: chapter.ending } : {}),
     };
-  });
+  };
+  const entries = chapters.map(entryOf);
+  // 0.51.0: every story open to play: each chapter not read to its end that its screen opens by key (the reader, or
+  // the date screen for a date), a main chapter first, then the oldest first. Left out: a date without its plan (the
+  // date screen lists none), a route chapter while his rupture stands (S/story/beats.ts refuses its scenes), and every
+  // chapter once the story has ended (it is then read again but never counted, so it could never leave the list).
+  const openChapters = run.state.ended
+    ? []
+    : all
+        .filter(
+          (chapter) =>
+            !run.state.chapters[chapter.key]?.completed &&
+            (chapter.kind !== "date" || !!chapter.date) &&
+            !(chapter.kind === "route" && !!chapter.li && !!run.state.lis[chapter.li]?.rupture),
+        )
+        .sort(
+          (a, b) => Number(b.kind === "main") - Number(a.kind === "main") || a.plannedAt.localeCompare(b.plannedAt),
+        );
+  // An item's own story says which kind of item it came from; the items are read once, and only when one may be.
+  const items = openChapters.some((chapter) => isItemStoryKey(chapter.key)) ? await readItems(deps.store, runId) : [];
   const ready = run.world.forge.phase === "ready";
   const cast = Object.keys(run.state.lis).filter((li) => run.units.some((unit) => unit.id === li && unit.bible));
   const { number, open } = nextMain(
@@ -913,6 +958,12 @@ export async function storyView(deps: { store: OtomeStore }, runId: string): Pro
   const playable = ready && !run.state.ended;
   return {
     chapters: entries,
+    open: openChapters.map((chapter): OpenStoryEntry => {
+      const item = isItemStoryKey(chapter.key)
+        ? items.find((entry) => itemStoryKey(entry.id) === chapter.key)
+        : undefined;
+      return { ...entryOf(chapter), ...(item ? { item: item.kind } : {}) };
+    }),
     next:
       ready && open && cast.length && !ended && !closing
         ? { kind: "main", number, candidates: leadCandidates(run.state, cast) }

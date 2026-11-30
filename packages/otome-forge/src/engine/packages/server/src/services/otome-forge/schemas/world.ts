@@ -68,6 +68,7 @@ export const ConnectionsSchema: ZodType<Connections> = z.object({
   structured: z.string().max(CONNECTION_ID_MAX).optional(),
   chat: z.string().max(CONNECTION_ID_MAX).optional(),
   compress: z.string().max(CONNECTION_ID_MAX).optional(),
+  imagePrompts: z.string().max(CONNECTION_ID_MAX).optional(),
   embeddings: z.string().max(CONNECTION_ID_MAX).optional(),
 });
 
@@ -113,6 +114,7 @@ export function normalizeImages(data: unknown): ImageSettings {
       styleProfileId: z.string().optional(),
       style: z.string().max(IMAGE_STYLE_MAX).optional(),
       sideSprites: z.boolean().optional(),
+      nameKnownCharacters: z.boolean().optional(),
     },
     () => ({ connectionId: null, rating: DEFAULT_IMAGE_RATING, ask: false, expressions: true }),
     data,
@@ -121,7 +123,7 @@ export function normalizeImages(data: unknown): ImageSettings {
 
 export function normalizeConnections(data: unknown): Connections {
   const connections: Connections = { narration: "" };
-  for (const job of ["narration", "structured", "chat", "compress", "embeddings"] as const) {
+  for (const job of ["narration", "structured", "chat", "compress", "imagePrompts", "embeddings"] as const) {
     const value = field(data, job);
     if (typeof value === "string" && value) connections[job] = value;
   }

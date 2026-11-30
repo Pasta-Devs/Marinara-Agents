@@ -7,7 +7,9 @@
 //                                             an image connection, the cast's looks paint by themselves unless Ask
 //                                             before painting or prompt review holds them); #2424: `setup` may set
 //                                             Settings → Connections' dailyMessages, groupSquabbles and dateInvites,
-//                                             and #2448 Settings → Audio's voices and music (`audio`)
+//                                             and #2448 Settings → Audio's voices and music (`audio`); 0.51.0: the
+//                                             state is written `gated`, so the view's `locked` keeps Wish and Games
+//                                             locked in the menu until they open (S/schemas/state.ts runLocks)
 // GET  /runs/:run                          → {view: RunView}; with the stickers the player has (#2044), whose owed
 //                                             sets and paints it queues in the background, as it queues the love
 //                                             interests' missing personality quiz answers (#2174), long-term recall's
@@ -41,7 +43,7 @@
 // image rating, or picking Dark romance, needs it (403 `age-gate`), lowering never does, and every stored content goes
 // through enforceContent, so a limit that cannot apply is always a Line.
 import { z } from "zod";
-import type { Presentation, Unit } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
+import type { Presentation, RunView, Unit } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { LIS_MAX, LIS_MIN } from "../../../../../client/src/features/otome-forge/shared/cast.js";
 import { ARCHETYPE_IDS } from "../../../../../client/src/features/otome-forge/shared/archetypes.js";
 import { OWN_BANNED_PHRASES_MAX } from "../../../../../client/src/features/otome-forge/shared/banned-phrases.js";
@@ -97,6 +99,7 @@ import {
   readCastUnits,
   readRun,
   remapLearnedTells,
+  runLocks,
   toRunView,
   type RunDocuments,
   stageArtUrls,
@@ -190,6 +193,7 @@ const SettingsBody = z.object({
       styleProfileId: z.string().max(200).optional(),
       style: ImageStyleSchema.optional(),
       sideSprites: z.boolean().optional(),
+      nameKnownCharacters: z.boolean().optional(),
     })
     .optional(),
   connections: ConnectionsSchema.optional(),
@@ -235,9 +239,15 @@ const castFaces = (
 /**
  * The run as the client sees it: a look's or a place's paint left pending by a restart reads as `stopped`. 0.47.1: each
  * love interest and friend whose Repaint expressions paints, stopped or failed says so (`facesPaint`, facesView), as
- * `faces` says it at the read the run's faces came from.
+ * `faces` says it at the read the run's faces came from. 0.51.0: `locked` is what the menu keeps locked (runLocks).
  */
-function runView(runKey: string, runId: string, run: RunDocuments, faces = castFaces(runId, run)) {
+function runView(
+  runKey: string,
+  runId: string,
+  run: RunDocuments,
+  locked: RunView["locked"],
+  faces = castFaces(runId, run),
+) {
   const { world, player, units, state, friends = [] } = run;
   const shown = player.art ? { ...player, art: paintView(runId, "player", player.art) } : player;
   const viewed = (unit: Unit) => (unit.art ? { ...unit, art: paintView(runId, `li:${unit.id}`, unit.art) } : unit);
@@ -246,7 +256,12 @@ function runView(runKey: string, runId: string, run: RunDocuments, faces = castF
     const facesPaint = faces.get(member.id);
     return facesPaint ? { ...member, facesPaint } : member;
   };
-  return { ...view, lis: view.lis.map(withFaces), ...(view.friends ? { friends: view.friends.map(withFaces) } : {}) };
+  return {
+    ...view,
+    lis: view.lis.map(withFaces),
+    ...(view.friends ? { friends: view.friends.map(withFaces) } : {}),
+    ...(locked ? { locked } : {}),
+  };
 }
 
 export const registerRunRoutes: RegisterRoutes = (router, deps) => {
@@ -362,6 +377,8 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
       await store.mutateDoc(runDocTarget("state", stateId(runId)), normalizeState, (state) => ({
         ...state,
         lis: Object.fromEntries(liIds.map((id) => [id, defaultLiState()])),
+        // 0.51.0: a story begun from here on opens with Wish and Games locked in the menu (runLocks).
+        gated: true as const,
       }));
       const world = await store.mutateDoc(runDocTarget("world", worldId(runId)), normalizeWorld, (current) => ({
         ...current,
@@ -390,7 +407,7 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
       startForge(deps, runId, { debugMode: debugModeOf(request) });
       const run = await readRun(store, runId);
       if (!run) throw runNotFound();
-      return { run: runKey, view: runView(runKey, runId, run) };
+      return { run: runKey, view: runView(runKey, runId, run, await runLocks(store, runId, run.state)) };
     }),
   );
 
@@ -505,7 +522,7 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
       if (!ended) void deps.art?.queueStickers?.(runId, { debugMode, review: reviewModeOf(request) });
       return {
         view: {
-          ...runView(runKey, runId, shown, faces),
+          ...runView(runKey, runId, shown, await runLocks(store, runId, shown.state), faces),
           ...(cutoutsPending(runId, [...units, ...friends, queuedPlayer]) ? { cutoutsPending: true as const } : {}),
           stickers: stickerBook(runId, shown),
           ...(designing || (painting && stickersComing(runId, shown)) ? { stickersPending: true as const } : {}),

@@ -1,6 +1,6 @@
 // Otome Forge's Home (M3): one message of the day per love interest per local day, across midnight in two zones and
 // under requests that arrive together; a rupture makes the note curt and the lines cold; P16 and P15 carry the `home`
-// wording (SFW whatever the Heat), the knowledge boundary, the no-absence rule, and P15 the comfort rule word for word;
+// wording (SFW whatever the Heat), the knowledge boundary, and P15 the comfort rule word for word;
 // the note recalls as his own reader; line packs are background "ensure" jobs that backfill every love interest once,
 // catch a new stage, never write a pack twice, and wait out a failure; the cut-out is made once and a failed one is
 // never tried again; Home set and the unread count; tap annoyance, line picking and the typing delay (pure). A
@@ -45,10 +45,7 @@ import {
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/cutout.ts";
 import { createBackgroundQueue } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/background-queue.ts";
 import { galleryRefIds } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/image-client.ts";
-import {
-  COMFORT_RULE,
-  NO_ABSENCE_RULE,
-} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
+import { COMFORT_RULE } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
 import { runForeground } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/generation.ts";
 import {
   LINE_RETRY_MS,
@@ -60,7 +57,6 @@ import {
   noteDay,
   serveNote,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/home/note.ts";
-import { mentionsAbsence } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/home/replies.ts";
 import type {
   OtomeReply,
   RouteHandler,
@@ -288,7 +284,7 @@ for (const { zone, before, after, day, next } of [
   });
 }
 
-test("P16 carries the home wording, the boundary and the no-absence rule; it recalls as his own reader", async () => {
+test("P16 carries the home wording and the boundary; it recalls as his own reader", async () => {
   const recalls: unknown[] = [];
   const memory = {
     async recall(options: unknown) {
@@ -322,7 +318,6 @@ test("P16 carries the home wording, the boundary and the no-absence rule; it rec
   assert.match(system(sent), /CONTENT CONTRACT[\s\S]*Heat: SFW\./, "SFW wording whatever the Heat");
   assert.ok(!/Heat: NSFW/.test(system(sent)), "never the NSFW wording");
   assert.match(system(sent), /possessive or sharp about story events only/, "Dark only about story events");
-  assert.ok(system(sent).includes(NO_ABSENCE_RULE));
   assert.match(system(sent), /No question that demands an answer/);
   assert.match(
     sent.at(-1)!.content,
@@ -341,22 +336,22 @@ test("P16 carries the home wording, the boundary and the no-absence rule; it rec
   );
 });
 
-test("a note that asks, runs long or speaks of absence gets the repair turn; a decline saves nothing", async () => {
+test("a note that asks or runs long gets the repair turn, one that speaks of absence is kept; a decline saves nothing", async () => {
   const replies = [
-    noteReply("Where have you been all this time, I wondered."),
+    noteReply("word ".repeat(31)),
     noteReply("Did you sleep at all last night?"),
-    noteReply("Fine. The lamp is lit."),
+    noteReply("Where have you been all this time, I wondered."),
   ];
   const t = await homeWorld("r-chck-aaaaaa", { replies: replies.map((reply) => json(reply)) });
   const first = await t.call("POST", "/runs/:run/home/note", note(KAI, "UTC"));
-  assert.equal(first.status, 502, "absence then a question: bad-format");
+  assert.equal(first.status, 502, "too long then a question: bad-format");
   assert.equal(first.body.code, "bad-format");
   assert.equal(t.calls.length, 2, "one repair turn, never more");
-  assert.match(t.calls[1]!.messages.at(-1)!.content, /never mention the protagonist being away/);
+  assert.match(t.calls[1]!.messages.at(-1)!.content, /30 words or fewer/);
   assert.equal((await t.store.listRun("note", t.runId)).length, 0, "nothing saved");
   const second = await t.call("POST", "/runs/:run/home/note", note(KAI, "UTC"));
   assert.equal(second.status, 200, "the next visit writes it");
-  assert.equal(second.body.note.text, "Fine. The lamp is lit.");
+  assert.equal(second.body.note.text, "Where have you been all this time, I wondered.");
 
   const declined = await homeWorld("r-dcln-aaaaaa", { replies: ["", ""] });
   const refused = await declined.call("POST", "/runs/:run/home/note", note(KAI, "UTC"));
@@ -527,7 +522,11 @@ test("P15: the line-pack schema, the comfort rule and the counts", async () => {
   assert.match(String(normalizeLinePack(repeated, { stage: 1, withFixed: true, at, content })), /annoyed needs 4/);
   const away = packReply();
   away.tap.hand.day[1] = "Welcome back, finally.";
-  assert.match(String(normalizeLinePack(away, { stage: 1, withFixed: true, at, content })), /tap\.hand\.day/);
+  const back = normalizeLinePack(away, { stage: 1, withFixed: true, at, content });
+  assert.ok(
+    typeof back !== "string" && back.stage.tap.hand.day[1] === "Welcome back, finally.",
+    "a line about the protagonist being away is kept",
+  );
   assert.match(
     String(normalizeLinePack({ ...packReply(), comfort: [] }, { stage: 1, withFixed: true, at, content })),
     /comfort needs 8/,
@@ -573,7 +572,6 @@ test("line packs backfill every love interest once in the background, catch a ne
     "Darkness never reaches the comfort pool (plan §1.7)",
   );
   assert.ok(system(sent).includes(forgeKnowledgeBoundary));
-  assert.ok(system(sent).includes(NO_ABSENCE_RULE));
   assert.match(system(sent), /CONTENT CONTRACT[\s\S]*Heat: SFW\./);
   assert.match(sent.at(-1)!.content, /LOVE INTEREST\nKai \(he\/him\) — stage 1/, "his scene card");
 
@@ -1306,9 +1304,6 @@ test("tap annoyance, time of day, the word counts, line picks and the typing del
   assert.equal(sentenceCount("Rest well.♡"), 1, "a symbol glued to the terminator still closes the sentence");
   assert.equal(sentenceCount("One. Two. Three.♡"), 3);
   assert.equal(sentenceCount("Wait...what"), 1, "an ellipsis glued to a word is one mark, not a closed sentence");
-  assert.equal(mentionsAbsence("You’re back"), true, "a curly apostrophe is the same contraction");
-  assert.equal(mentionsAbsence("you’ve been gone"), true);
-  assert.equal(mentionsAbsence("you're back"), true);
 
   // A tap never repeats the line just shown while the pool has another; the phone types 40 ms a character, 4 s at most,
   // less what the player already waited.

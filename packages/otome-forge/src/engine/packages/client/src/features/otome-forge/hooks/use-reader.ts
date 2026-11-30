@@ -72,12 +72,17 @@ export const chapterQueryKey = (runKey: string, key: string) => ["otome-forge", 
 
 export const runPath = (runKey: string) => `/runs/${encodeURIComponent(runKey)}`;
 
-/** GET /runs/:run/story: the chapters so far, and the next main chapter's two Lead candidates. */
+/**
+ * GET /runs/:run/story: the chapters so far, and the next main chapter's two Lead candidates. 0.51.0: read again each
+ * time the Story screen opens, as the Album's lists are: it now lists the stories other screens open (an item's from
+ * Wish, a date, a hangout), which never told this query.
+ */
 export function useStory(runKey: string) {
   const otome = useOtomeApi();
   return useQuery({
     queryKey: storyQueryKey(runKey),
     queryFn: () => otome.get<StoryView>(`${runPath(runKey)}/story`),
+    refetchOnMount: "always",
   });
 }
 
@@ -540,8 +545,9 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
       if (typeof result.starlight === "number") {
         patchRun(queryClient, runKey, (current) => ({ ...current, starlight: result.starlight }));
       }
-      // Affection changes each level; the run view carries the levels.
-      if (grants.some((grant) => grant.affection))
+      // Affection changes each level; the run view carries the levels. 0.51.0: and what the menu keeps locked, which a
+      // chapter read to its end may open (RunView `locked`).
+      if (result.chapterDone || grants.some((grant) => grant.affection))
         void queryClient.invalidateQueries({ queryKey: runQueryKey(runKey) });
     },
     [pushToast, queryClient, runKey],

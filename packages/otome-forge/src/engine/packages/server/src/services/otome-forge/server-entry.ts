@@ -20,6 +20,7 @@ import { registerCareRoutes } from "./routes/care.js";
 import { registerClawRoutes } from "./routes/claw.js";
 import { registerDateRoutes } from "./routes/dates.js";
 import { registerHapticsRoutes } from "./routes/haptics.js";
+import { registerHearthRoutes } from "./routes/hearth.js";
 import { registerHomeRoutes } from "./routes/home.js";
 import { registerIndexRoutes } from "./routes/index.js";
 import { registerItemRoutes } from "./routes/items.js";
@@ -97,6 +98,7 @@ export async function activate({ api }: ActivationContext) {
       registerPhoneRoutes(router, deps);
       registerWishRoutes(router, deps, { active });
       registerShopRoutes(router, deps);
+      registerHearthRoutes(router, deps);
       registerItemRoutes(router, deps);
       registerWardrobeRoutes(router, deps);
       registerAlbumRoutes(router, deps);

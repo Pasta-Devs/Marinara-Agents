@@ -10,6 +10,8 @@
 // itself on the run's serial lane and hang.
 // The prompt asks for brevity on purpose: one short sentence per chapter purpose, and the normalizer refuses a longer
 // one. An arc is a direction, not twelve chapters written in advance.
+// 0.51.0: an arc asked for at the end of another may come with the player's survey of that one (SH/survey.ts), which
+// its prompt alone is given as the basis to steer by; it is never saved, here or anywhere.
 import type { ForgeMemoryContext } from "@forge-kit/story-memory-fit.mjs";
 import type {
   ArcChoice,
@@ -20,6 +22,7 @@ import type {
   Unit,
   World,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
+import type { ArcSurvey } from "../../../../../client/src/features/otome-forge/shared/survey.js";
 import { generateJson, type GenerationDeps } from "../generation.js";
 import { arcId, runDocTarget } from "../ids.js";
 import { ArcPlanSchema, normalizeArc, normalizeArcPlan, type ArcPlanContext } from "../schemas/story-arc.js";
@@ -96,6 +99,8 @@ export interface ArcPlanInput {
   choice?: ArcChoice;
   /** The newcomer this arc brings in (#1983 M3), when the choice is "newcomer" and they are written already. */
   newcomer?: { id: LiId; name: string } | null;
+  /** 0.51.0: the player's survey of the arc before this one, as the route took it; the prompt keeps what the story asks. */
+  survey?: ArcSurvey;
 }
 
 /**

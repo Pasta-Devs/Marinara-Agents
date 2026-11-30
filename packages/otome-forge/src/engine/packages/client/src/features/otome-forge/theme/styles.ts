@@ -11,6 +11,7 @@ import { KITTY_RULES } from "../screens/dates/KittyCards";
 import { READ_HIM_RULES } from "../screens/dates/ReadHim";
 import { READ_ME_RULES } from "../screens/dates/ReadMe";
 import { TAROT_RULES } from "../screens/dates/TarotNight";
+import { HEARTH_RULES } from "../screens/hearth/hearth-styles";
 import { SHOP_RULES } from "../screens/wish/ShopPanel";
 import { fontFaceCss, FONT_STACKS } from "./fonts";
 import { LOOK_TOKENS, PALETTE, RARITY, type Look } from "./tokens";
@@ -157,6 +158,20 @@ ${R} .of-stage:has(.of-home) :is(.of-scene-glow, .of-scene-stars),
 ${R} .of-stage:has(.of-reader):not(:has(.of-memory-banner)) :is(.of-scene-glow, .of-scene-stars) {
   animation-play-state: paused;
 }
+/* At rest (nothing touched for 30 s, OtomeForgeView's useRest) the ambient loops hold still too, so a screen left open
+   draws nothing until the next touch, when they go on from where they were. Loops that say something is happening (a
+   painting's sheen, typing dots, a pulse while waiting, the claw machine) keep going. Important: a later, more
+   specific rule's \`animation\` shorthand (the uncut look's pan, the current path node) resets the play state. */
+${R}[data-resting="true"] :is(
+    .of-scene-glow, .of-scene-stars, .of-home-stars, .of-home-beam, .of-home-motes, .of-figure-drift,
+    .of-figure-breathe, .of-figure-img, .of-wish-halo, .of-reader-motes, .of-face-aura, .of-banner-img,
+    .of-takeover-sky, .of-letter-rays, .of-letter-seal, .of-path-node, .of-next svg, .of-date-ending-hearts svg,
+    .of-rh-hearts [data-state="current"]
+  ),
+${R}[data-resting="true"] .of-rh-portrait::before,
+${R}[data-resting="true"] :is(.of-wish-orb, .of-home-care)::after {
+  animation-play-state: paused !important;
+}
 /* Once Home has faded in (--of-fade), the scene under its room is not drawn at all: opacity 0, which leaves the layers
    as they were (hiding them makes Chromium layer the Engine's header another way, shifting its 1-px borders). */
 ${R} .of-stage:has(.of-home) .of-scene { animation: of-covered 0s calc(var(--of-fade) + 100ms) forwards; }
@@ -301,11 +316,15 @@ ${R} .of-wish {
   transition: transform 520ms var(--of-ease);
 }
 ${R} .of-dock-wish:hover .of-wish { transform: translateY(-2px); }
+/* The halo turns; its blur is on a still ::before inside it, drawn once and turned with it (on the turning halo itself
+   the blur was redone every frame, as the scene glow's was in #2141). */
 ${R} .of-wish-halo {
-  position: absolute; inset: -7px; border-radius: 50%; filter: blur(3px); opacity: 0.9;
+  position: absolute; inset: -7px; opacity: 0.9; animation: of-spin 10s linear infinite;
+}
+${R} .of-wish-halo::before {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; filter: blur(3px);
   background: conic-gradient(from 0deg, transparent 0deg, rgb(255 236 200 / 0.75) 40deg, transparent 100deg,
     rgb(231 166 184 / 0.7) 170deg, transparent 230deg, rgb(255 236 200 / 0.6) 290deg, transparent 350deg);
-  animation: of-spin 10s linear infinite;
 }
 ${R} .of-wish-orb {
   position: relative; display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden;
@@ -324,7 +343,35 @@ ${R} .of-wish-orb svg { position: relative; z-index: 1; filter: drop-shadow(0 1p
 ${R} .of-dock-wish[aria-current="page"] .of-wish-orb {
   box-shadow: 0 0 0 3px var(--of-wish-ring), 0 0 0 6px var(--of-glow-soft), 0 10px 24px var(--of-wish-shadow),
     0 0 36px var(--of-wish-glow);
-}`;
+}
+/* 0.51.0: an item the story keeps locked for now. Greyed out in both looks: its icon and name lose their colour and
+   half their weight; the Wish orb stays solid (the page shows behind it), grey and still: dimmed on the night, washed
+   out on Pearl. A small lock sits on top. */
+${R} .of-dock-item[aria-disabled="true"] { cursor: default; }
+${R} .of-dock-item[aria-disabled="true"]:hover { color: var(--of-text-soft); background: transparent; }
+${R} .of-dock-item[aria-disabled="true"] :is(.of-dock-icon, .of-dock-label) { opacity: 0.5; filter: grayscale(1); }
+${R} .of-dock-wish[aria-disabled="true"] .of-wish { filter: grayscale(1) brightness(0.6); }
+${R}[data-look="pearl"] .of-dock-wish[aria-disabled="true"] .of-wish {
+  filter: grayscale(1) contrast(0.5) brightness(1.3);
+}
+${R} .of-dock-wish[aria-disabled="true"]:hover .of-wish { transform: none; }
+${R} .of-dock-wish[aria-disabled="true"] .of-wish-halo { opacity: 0.3; animation: none; }
+${R} .of-dock-wish[aria-disabled="true"] .of-wish-orb::after { display: none; }
+${R} .of-dock-lock {
+  position: absolute; top: -6px; left: 50%; z-index: 2; display: grid; place-items: center; width: 16px; height: 16px;
+  margin-left: -8px; border-radius: 50%; color: var(--of-text); background: var(--of-surface-solid);
+  box-shadow: 0 0 0 1px var(--of-border-strong);
+}
+/* What to finish first, above the dock and the raised orb. It is taken away by the dock (a timer, Escape, another
+   item), never by its own animation, so it also goes when motion is reduced. Empty, it is hidden by .of-live:empty. */
+${R} .of-dock-note {
+  position: absolute; inset-inline: 8px; bottom: calc(100% + 44px); width: fit-content; max-width: calc(100% - 16px);
+  margin-inline: auto; padding: 8px 14px; border-radius: 14px; pointer-events: none;
+  font-size: 0.84rem; font-weight: 600; line-height: 1.3; text-align: center; text-wrap: balance;
+  color: var(--of-text); background: var(--of-surface-solid); border: 1px solid var(--of-border-strong);
+  box-shadow: var(--of-panel-shadow);
+}
+${R} .of-dock-note:not(:empty) { animation: of-rise 320ms var(--of-ease) both; }`;
 
 const CONTENT_RULES = `
 ${R} .of-center {
@@ -1804,8 +1851,12 @@ ${R} .of-mood { position: absolute; inset: 0; opacity: 0; transition: opacity 90
 ${R} .of-mood[data-on="true"] { opacity: 1; }
 ${moodRules("midnight")}
 ${moodRules("pearl")}
+/* The motes drift; their dots (and Pearl's glow on them) are on a still ::before inside, drawn once and moved. */
 ${R} .of-reader-motes {
-  position: absolute; inset: -12%; opacity: 0.55;
+  position: absolute; inset: -12%; opacity: 0.55; animation: of-motes 28s ease-in-out infinite alternate;
+}
+${R} .of-reader-motes::before {
+  content: ""; position: absolute; inset: 0;
   background-image:
     radial-gradient(2px 2px at 12% 22%, rgb(255 236 200 / 0.9) 50%, transparent 52%),
     radial-gradient(1.5px 1.5px at 34% 64%, rgb(255 214 228 / 0.8) 50%, transparent 52%),
@@ -1814,9 +1865,9 @@ ${R} .of-reader-motes {
     radial-gradient(2px 2px at 88% 82%, rgb(255 236 200 / 0.8) 50%, transparent 52%),
     radial-gradient(1.4px 1.4px at 22% 88%, rgb(255 246 230 / 0.75) 50%, transparent 52%),
     radial-gradient(1.8px 1.8px at 48% 40%, rgb(255 236 200 / 0.7) 50%, transparent 52%);
-  animation: of-motes 28s ease-in-out infinite alternate;
 }
-${R}[data-look="pearl"] .of-reader-motes { opacity: 0.9; filter: drop-shadow(0 0 2px rgb(231 166 184 / 0.6)); }
+${R}[data-look="pearl"] .of-reader-motes { opacity: 0.9; }
+${R}[data-look="pearl"] .of-reader-motes::before { filter: drop-shadow(0 0 2px rgb(231 166 184 / 0.6)); }
 ${R} .of-reader-vignette {
   position: absolute; inset: 0;
   background: radial-gradient(125% 85% at 50% 38%, transparent 56%, rgb(6 4 18 / 0.48) 100%),
@@ -1940,10 +1991,13 @@ ${R} .of-face-medallion::before {
       color-mix(in srgb, var(--of-li-accent) 72%, ${PALETTE.ink}));
   box-shadow: 0 0 0 3px var(--of-wish-ring), 0 18px 40px rgb(0 0 0 / 0.3), 0 0 46px var(--of-glow-soft);
 }
+/* The aura breathes; its blur is on a still ::before inside it, drawn once and scaled with it. */
 ${R} .of-face-aura {
-  position: absolute; inset: -26%; border-radius: 50%; opacity: 0.6; filter: blur(10px);
+  position: absolute; inset: -26%; opacity: 0.6; animation: of-breathe 5s ease-in-out infinite;
+}
+${R} .of-face-aura::before {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; filter: blur(10px);
   background: radial-gradient(circle, var(--of-face-aura, var(--of-li-accent)) 0%, transparent 66%);
-  animation: of-breathe 5s ease-in-out infinite;
 }
 ${R} .of-face-ring {
   position: absolute; inset: -9px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--of-li-accent) 55%, white);
@@ -2334,10 +2388,15 @@ ${R}[data-look="pearl"] .of-home-l3 { opacity: 0.8; }
    context), over nothing, where screen draws the same as normal; the blend cost a compositing pass every frame. The
    front keeps the no-op filter that stands in for the group the blend gave it, so its edges are drawn as before. */
 ${R}[data-look="midnight"] .of-home-front { filter: blur(0px); }
+/* The beam fades in and out; its blur is on a still ::before inside it, drawn once (on the fading beam itself the
+   22 px blur was redone every frame). */
 ${R} .of-home-beam {
-  position: absolute; top: -6%; inset-inline-end: 2%; width: 66%; height: 92%; filter: blur(22px);
-  background: linear-gradient(196deg, var(--of-home-light) 0%, transparent 58%); transform: skewX(-12deg);
+  position: absolute; top: -6%; inset-inline-end: 2%; width: 66%; height: 92%; transform: skewX(-12deg);
   animation: of-home-beam 14s ease-in-out infinite alternate;
+}
+${R} .of-home-beam::before {
+  content: ""; position: absolute; inset: 0; filter: blur(22px);
+  background: linear-gradient(196deg, var(--of-home-light) 0%, transparent 58%);
 }
 ${R} .of-home-motes {
   position: absolute; inset: 0; opacity: 0.6;
@@ -2537,10 +2596,38 @@ ${R} .of-home-rail {
 }
 ${R} .of-home-rail > * { max-width: 100%; }
 /* M6's Remind Me and Caring message: round, side by side at the rail's foot; only the buttons take the pointer. */
-${R} .of-home-rail-row { display: flex; gap: 8px; pointer-events: none; }
+${R} .of-home-rail-row { display: flex; flex-wrap: wrap; gap: 8px; pointer-events: none; }
 ${R} .of-home-rail-row > * { pointer-events: auto; }
+/* #2542: with the Hearth's door the row holds four on a day Caring message shows. They stand closer then, and each is
+   a quarter of the rail's own widest (its max-width, less the three gaps and a pixel for rounding), at most the usual
+   38 px: 38 on a 360 px stage, 33 on a 320 px one, 32 in the 305 px frame a 1280 × 720 window gives. So the four keep
+   one row on every stage, and the rail is as tall as with three. */
+${R} .of-home-rail-row:has(> :nth-child(4)) { gap: 8px 4px; }
+${R} .of-home-rail-row:has(> :nth-child(4)) .of-icon-button {
+  --of-rail-quarter: calc((min(11rem, 46cqw) - 13px) / 4);
+  width: min(38px, var(--of-rail-quarter)); height: min(38px, var(--of-rail-quarter));
+}
 /* Your thoughts… (#2127): Wish's new-tab dot at its top end corner while thoughts wait for the next chapter. */
-${R} :is(.of-home-thoughts, .of-home-remind) { position: relative; }
+${R} :is(.of-home-thoughts, .of-home-remind, .of-home-hearth) { position: relative; }
+/* #2542: the Hearth's door while it is locked: greyed, with a small lock at its lower end corner (a champagne chip in
+   both looks). It keeps the button's size and takes focus; only its hover stays quiet. */
+${R} .of-home-hearth[aria-disabled="true"] { cursor: default; color: var(--of-text-faint); }
+${R} .of-home-hearth[aria-disabled="true"]:hover { color: var(--of-text-faint); }
+${R} .of-home-hearth[aria-disabled="true"] > svg { opacity: 0.6; }
+/* Its words when the locked door is pressed: a bubble over his nameplate, at the foot and inline end of the figure's
+   column. The nameplate only tells (his name and mood), so no button is hidden while the words show: the rail, the
+   door and the tap zones stay clear. It lies in the main cell without sizing it (no minimum width, no wider than the
+   cell), so Home is the same with and without it, and it lets taps through. */
+${R} .of-home-locked-note:not(:empty) {
+  grid-area: main; align-self: end; justify-self: end; position: relative; z-index: 3; min-width: 0; max-width: 100%;
+  pointer-events: none;
+}
+${R} .of-home-locked { background: var(--of-surface-solid); border-color: var(--of-border-strong); text-wrap: balance; }
+${R} .of-home-lock {
+  position: absolute; bottom: -3px; inset-inline-end: -3px; display: grid; place-items: center; width: 17px;
+  height: 17px; border-radius: 50%; color: ${PALETTE.ink};
+  background: linear-gradient(135deg, #f3dcaa, ${PALETTE.champagne}); box-shadow: 0 1px 4px rgb(10 8 26 / 0.4);
+}
 ${R} :is(.of-home-thoughts, .of-home-remind) .of-tab-dot { position: absolute; top: 3px; inset-inline-end: 3px; }
 /* #2153: Remind Me's dot is its only visible sign of a birthday: on Pearl's pale glass it takes the deeper accent ink,
    for 3:1 or more (tests/package-otome-forge-birthday.e2e.ts). */
@@ -2552,6 +2639,9 @@ ${R}[data-look="pearl"] .of-home-remind .of-tab-dot { background: var(--of-accen
   ${R} .of-home-rail .of-home-action { min-height: 36px; }
   ${R} .of-home-rail .of-himme-option { min-height: 30px; }
   ${R} .of-home-rail-row .of-icon-button { width: 36px; height: 36px; }
+  ${R} .of-home-rail-row:has(> :nth-child(4)) .of-icon-button {
+    width: min(36px, var(--of-rail-quarter)); height: min(36px, var(--of-rail-quarter));
+  }
 }
 ${R} .of-home-action {
   display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding-block: 0; padding-inline: 11px 15px;
@@ -3298,10 +3388,14 @@ ${R} .of-file-button:has(input:focus-visible) { outline: 2px solid var(--of-focu
 ${R} .of-delete-cycle { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 /* Caring message: a rose rim, a light rose wash and a slow glow over the strong glass, its icon in the text colour,
    so it reads over his look in both moods (at least 3:1, as an icon needs). */
+/* The glow is a still shadow on ::after that fades in and out: a growing box-shadow was repainted every frame. */
 ${R} .of-home-care {
-  border-color: rgb(231 166 184 / 0.7);
+  position: relative; border-color: rgb(231 166 184 / 0.7);
   background: linear-gradient(135deg, rgb(231 166 184 / 0.2), rgb(230 201 138 / 0.12)), var(--of-surface-strong);
-  animation: of-care-glow 3.2s ease-in-out infinite alternate;
+}
+${R} .of-home-care::after {
+  content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; opacity: 0;
+  box-shadow: 0 0 18px 2px var(--of-glow-soft); animation: of-care-glow 3.2s ease-in-out infinite alternate;
 }
 ${R} .of-care-seal { position: relative; display: inline-grid; }
 ${R} .of-care-heart {
@@ -3315,10 +3409,7 @@ ${R} .of-care-writing {
   color: var(--of-text-soft);
 }
 ${R} .of-care-source { text-align: center; }
-@keyframes of-care-glow {
-  from { box-shadow: inset 0 1px 0 var(--of-highlight), 0 0 0 0 var(--of-glow-soft); }
-  to { box-shadow: inset 0 1px 0 var(--of-highlight), 0 0 18px 2px var(--of-glow-soft); }
-}`;
+@keyframes of-care-glow { from { opacity: 0; } to { opacity: 1; } }`;
 
 // Dialogs render into the stage's own layer (Stage.tsx), over the top bar and the dock.
 const DIALOG_RULES = `
@@ -3814,6 +3905,7 @@ export function otomeForgeStyles(): string {
     TAROT_RULES,
     CLAW_RULES,
     KITTY_RULES,
+    HEARTH_RULES,
     DIALOG_RULES,
     MOTION_RULES,
   ].join("\n");

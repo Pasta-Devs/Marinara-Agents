@@ -871,8 +871,8 @@ test("Otome Forge Caring message that goes while it holds focus, the dialog clos
     data: tracker([yesterday]),
   });
   await expect(caring).toBeVisible();
-  // Your thoughts… (#2127) stands between Remind Me and Caring message.
-  await root.getByRole("button", { name: "Your thoughts…" }).focus();
+  // Your thoughts… (#2127) and the Hearth's door (#2542) stand between Remind Me and Caring message.
+  await root.getByRole("button", { name: "Hearth", exact: true }).focus();
   await page.keyboard.press("Tab");
   await expect(caring).toBeFocused();
   await other.evaluate((keys) => keys.forEach((key) => localStorage.removeItem(key)), [CYCLE_KEY, CARE_KEY]);
@@ -1035,12 +1035,13 @@ for (const layout of LAYOUTS) {
     // dock. Remind Me and Caring message sit side by side.
     const rail = root.locator(".of-home-rail");
     const items = rail.locator(":scope > :not(.of-home-rail-row), .of-home-rail-row > *");
-    await expect(items).toHaveCount(7);
+    await expect(items).toHaveCount(8);
     const remind = root.getByRole("button", { name: "Remind Me" });
     await expect(items.nth(4)).toHaveAccessibleName("Remind Me");
-    // #2127: Your thoughts… stands between them.
+    // #2127: Your thoughts… stands between them, and (#2542) the Hearth's door after it.
     await expect(items.nth(5)).toHaveAccessibleName("Your thoughts…");
-    await expect(items.nth(6)).toHaveAccessibleName("Caring message");
+    await expect(items.nth(6)).toHaveAccessibleName("Hearth");
+    await expect(items.nth(7)).toHaveAccessibleName("Caring message");
     const covers = await root.evaluate((element) =>
       [...element.querySelectorAll(".of-note, .of-home-plate, .of-topbar, .of-dock, .of-dock-item")].map((node) => {
         const rect = node.getBoundingClientRect();
