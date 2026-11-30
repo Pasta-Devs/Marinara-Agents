@@ -2584,9 +2584,15 @@ ${R} :is(.of-home-thoughts, .of-home-remind, .of-home-hearth) { position: relati
 ${R} .of-home-hearth[aria-disabled="true"] { cursor: default; color: var(--of-text-faint); }
 ${R} .of-home-hearth[aria-disabled="true"]:hover { color: var(--of-text-faint); }
 ${R} .of-home-hearth[aria-disabled="true"] > svg { opacity: 0.6; }
-/* Its words, over the scene above his nameplate when the locked door is pressed: on strong glass, so they read over
-   any backdrop. */
-${R} .of-home-locked { max-width: 100%; background: var(--of-surface-strong); border-color: var(--of-border-strong); }
+/* Its words when the locked door is pressed: a bubble over his nameplate, at the foot and inline end of the figure's
+   column. The nameplate only tells (his name and mood), so no button is hidden while the words show: the rail, the
+   door and the tap zones stay clear. It lies in the main cell without sizing it (no minimum width, no wider than the
+   cell), so Home is the same with and without it, and it lets taps through. */
+${R} .of-home-locked-note:not(:empty) {
+  grid-area: main; align-self: end; justify-self: end; position: relative; z-index: 3; min-width: 0; max-width: 100%;
+  pointer-events: none;
+}
+${R} .of-home-locked { background: var(--of-surface-solid); border-color: var(--of-border-strong); text-wrap: balance; }
 ${R} .of-home-lock {
   position: absolute; bottom: -3px; inset-inline-end: -3px; display: grid; place-items: center; width: 17px;
   height: 17px; border-radius: 50%; color: ${PALETTE.ink};

@@ -11,14 +11,17 @@ import { PALETTE } from "../../theme/tokens";
 const R = ".of-root";
 
 export const HEARTH_RULES = `
-/* The room: a 4:5 window onto her home, never taller than most of the stage, so what she can do there shows under it.
-   The painting or the drawing fills it (cropped, never stretched); he stands in front, whole, toward its inline end
-   (his art's own margin may run past the room's edge), without Home's glow behind him, which fogs a bright wall. */
+/* The room: a 4:5 window onto her home, the drawing's own shape at every size, so the whole drawn room shows. It is
+   never taller than most of the stage, so what she can do there shows under it: on a short stage it is narrower
+   instead (58cqh tall at most, and four fifths of that wide). The painting fills it (cropped, never stretched); he
+   stands in front, whole, toward its inline end (his art's own margin may run past the room's edge), without Home's
+   glow behind him, which fogs a bright wall. */
 ${R} .of-hearth-home { gap: 10px; padding: 10px 10px 12px; }
 ${R} .of-hearth-room {
   --of-px: 0; --of-py: 0;
-  position: relative; width: 100%; aspect-ratio: 4 / 5; max-height: 58cqh; overflow: clip; isolation: isolate;
-  border-radius: 14px; container-type: size; background: #b98d62; box-shadow: 0 0 0 1px var(--of-border);
+  position: relative; align-self: center; width: min(100%, 58cqh * 0.8); aspect-ratio: 4 / 5; overflow: clip;
+  isolation: isolate; border-radius: 14px; container-type: size; background: #b98d62;
+  box-shadow: 0 0 0 1px var(--of-border);
 }
 ${R} .of-hearth-art {
   position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%;
@@ -34,9 +37,10 @@ ${R} .of-hearth-room .of-figure:is([data-art="none"], [data-art="avatar"]) {
   --of-medallion: min(84px, 27cqw, 44cqh);
   inset: 0; width: auto; aspect-ratio: auto; align-items: flex-end; justify-content: flex-end; padding: 0 7cqw 8cqh;
 }
-/* Cook together: the room gives its height to the game under it, and he steps closer (his head and shoulders), so his
-   face shows while she plays. */
-${R} .of-hearth-room[data-mode="cook"] { aspect-ratio: 16 / 10; max-height: 34cqh; }
+/* Cook together: the room gives its height to the game under it (a strip as wide as the section, cropped), and he
+   steps closer (his head and shoulders), so his face shows while she plays. At 26cqh a round's track, status line and
+   button show under it without scrolling, in the 306 × 542 frame of a 1280 × 720 window and on a 568 px phone stage. */
+${R} .of-hearth-room[data-mode="cook"] { width: 100%; aspect-ratio: 16 / 10; max-height: 26cqh; }
 ${R} .of-hearth-room[data-mode="cook"] .of-figure {
   --of-figure-w: min(100cqh * 1.02, 60cqw); inset-inline-end: -4cqw; top: 4cqh; bottom: auto;
 }
@@ -52,19 +56,37 @@ ${R} .of-hearth-bubble {
 }
 ${R}[dir="rtl"] .of-hearth-bubble { border-radius: 18px 18px 18px 6px; }
 ${R} .of-hearth-who { font-family: var(--of-font-display); font-weight: 600; font-size: 1.18rem; line-height: 1.15; }
-${R} .of-hearth-tools { gap: 8px 10px; }
+${R} .of-hearth-tools { align-items: flex-start; gap: 8px 10px; }
 ${R} .of-hearth-tools > .of-fieldset { margin-inline-start: auto; }
+/* Paint / Repaint with what it paints right under it, so the cost is never read as Painted / Drawn's label. */
+${R} .of-hearth-paint { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+${R} .of-hearth-paint > .of-cost { padding-inline-start: 4px; }
+/* Who is home and Painted / Drawn: as tall as the buttons beside them (36 px), for a finger. */
+${R} .of-hearth-home .of-pills--small .of-pill { min-height: 36px; }
 
-/* Decorate: the room drawn small above the choices, and each group's pieces as cards (native radios inside). */
+/* Decorate and Spend time: what is chosen from scrolls by itself (.of-hearth-choices), so what stands above it (the
+   title, Decorate's room) and under it (the cost line, Cancel and the action) stays on show. It reaches the window's
+   own sides (across its 18 px padding), so a card's focus ring and the chosen card's glow are not cut beside it. On
+   a stage too short for 96 px of choices the window scrolls as a whole, as every dialog does: the body's children
+   become the window's own flex items (display: contents), each keeping its least height, so they never spill over the
+   buttons under them. */
+${R} .of-dialog-body:has(> .of-hearth-choices) { display: contents; }
+${R} .of-hearth-choices {
+  display: flex; flex-direction: column; gap: 10px; min-height: 96px; overflow-y: auto; overscroll-behavior: contain;
+  margin-inline: -18px; padding: 2px 18px 6px; scrollbar-width: thin;
+  scrollbar-color: var(--of-border-strong) transparent;
+}
+/* Decorate: the room drawn small above the choices (a quarter of the stage's height, so the choices still show under
+   it), and each group's pieces as cards (native radios inside). */
 ${R} .of-hearth-preview {
-  align-self: center; width: min(100%, 200px); aspect-ratio: 4 / 5; overflow: clip; border-radius: 12px;
-  box-shadow: 0 0 0 1px var(--of-border);
+  flex: none; align-self: center; height: clamp(110px, 25cqh, 240px); aspect-ratio: 4 / 5; overflow: clip;
+  border-radius: 12px; box-shadow: 0 0 0 1px var(--of-border);
 }
 ${R} .of-hearth-preview svg { display: block; width: 100%; height: 100%; }
-${R} .of-hearth-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+${R} .of-hearth-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
 ${R} .of-hearth-option {
   position: relative; min-width: 0; min-height: 44px; display: flex; flex-direction: column; align-items: center;
-  gap: 4px; padding: 8px 6px; border-radius: 16px; cursor: pointer; text-align: center;
+  gap: 4px; padding: 8px 4px; border-radius: 16px; cursor: pointer; text-align: center;
   border: 1.5px solid transparent; background: var(--of-surface-hover);
   transition: border-color 360ms var(--of-ease), box-shadow 360ms var(--of-ease);
 }
@@ -79,8 +101,10 @@ ${R} .of-hearth-option-art {
   display: block; width: 52px; height: 52px; filter: drop-shadow(0 3px 2px rgb(43 34 54 / 0.25));
 }
 ${R} .of-hearth-option-art--empty { border-radius: 12px; border: 1.5px dashed var(--of-border-strong); filter: none; }
+/* A name breaks at its spaces; inside a word only when that word alone is wider than the card, which holds a word of
+   about fifteen letters in the narrowest window (two cards across the 306 px frame of a 1280 × 720 window). */
 ${R} .of-hearth-option-name {
-  max-width: 100%; font-size: 0.78rem; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere;
+  max-width: 100%; font-size: 0.76rem; font-weight: 700; line-height: 1.15; overflow-wrap: break-word;
 }
 ${R} .of-hearth-option-note { font-size: 0.68rem; line-height: 1.15; color: var(--of-text-soft); }
 
@@ -89,13 +113,21 @@ ${R} .of-hearth-option-note { font-size: 0.68rem; line-height: 1.15; color: var(
 ${R} .of-cook { gap: 10px; }
 ${R} .of-cook .of-section-title:focus-visible { outline-offset: 4px; border-radius: 6px; }
 ${R} .of-cook-round { display: flex; flex-direction: column; gap: 10px; }
-${R} .of-cook-steps { display: flex; flex-wrap: wrap; gap: 5px; margin: 0; padding: 0; list-style: none; }
+/* The chips share one line and keep it through the round: each takes its share of the row, as wide as its word needs
+   (a word too long for it is cut short rather than wrap the row), and how a step went is a mark on the chip's corner,
+   which takes no room. */
+${R} .of-cook-steps { display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; }
 ${R} .of-cook-step {
-  display: inline-flex; align-items: center; gap: 4px; min-height: 26px; padding: 2px 9px; border-radius: 999px;
-  font-size: 0.74rem; font-weight: 700; color: var(--of-text-soft);
-  border: 1px solid var(--of-border); background: var(--of-surface-hover);
+  position: relative; flex: 1 1 auto; min-width: 0; display: inline-flex; align-items: center; justify-content: center;
+  min-height: 26px; padding: 2px 6px; border-radius: 999px; font-size: 0.74rem; font-weight: 700;
+  color: var(--of-text-soft); border: 1px solid var(--of-border); background: var(--of-surface-hover);
 }
-${R} .of-cook-step svg { flex: none; }
+${R} .of-cook-step-name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+${R} .of-cook-step-mark {
+  position: absolute; top: -6px; inset-inline-end: -3px; display: grid; place-items: center; width: 15px;
+  height: 15px; border-radius: 50%; color: var(--of-text); background: var(--of-surface-solid);
+  box-shadow: 0 0 0 1px var(--of-border-strong);
+}
 ${R} .of-cook-step[data-state="now"] {
   color: var(--of-text); border-color: var(--of-champagne-text); box-shadow: 0 0 0 1px var(--of-champagne-text);
 }
@@ -133,11 +165,15 @@ ${R} .of-hearth-letter-sealed {
   background: var(--of-tint); border-inline-start: 3px solid var(--of-li-accent, ${PALETTE.rose});
 }
 ${R} .of-hearth-letter-seal { flex: none; color: var(--of-accent-text); }
-${R} .of-hearth-letter-sealed-body { flex: 1 1 160px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 ${R} .of-hearth-letter-sealed-text {
-  font-family: var(--of-font-display); font-weight: 600; font-size: 1.16rem; line-height: 1.15; overflow-wrap: anywhere;
+  flex: 1 1 160px; min-width: 0; font-family: var(--of-font-display); font-weight: 600; font-size: 1.16rem;
+  line-height: 1.15; overflow-wrap: anywhere;
 }
+/* What opening it costs: the card's whole width, under the line and its button (it comes before the button in the
+   document, so it is read first). */
+${R} .of-hearth-letter-sealed > .of-cost { order: 1; flex: 1 1 100%; }
 ${R} .of-hearth-letter-sealed > .of-button { min-height: 44px; }
+${R} .of-hearth-letters .of-button--text { min-height: 36px; }
 ${R} .of-hearth-letter-paper {
   --of-focus: #8E3F5E; --of-paper-ink: #3a2a42;
   display: flex; flex-direction: column; gap: 10px; padding: 16px 16px 14px; border-radius: 4px 16px 6px 18px;

@@ -98,27 +98,30 @@ export function SpendTime({ runKey, guests, initial, scenes, onOpenScene, onClos
         </>
       }
     >
-      {guests.length > 1 ? (
-        <Pills
-          legend={t("ui.otomeForge.hearth.visitWho")}
-          value={li}
-          options={guests.map((guest) => ({ value: guest.id, label: guest.name }))}
-          onChange={setLi}
-        />
-      ) : null}
-      {waiting ? (
-        <p className="of-notice">
-          {t("ui.otomeForge.hearth.visitWaiting", { name, mood: t(MOOD_KEYS[waiting.mood].title) })}
-        </p>
-      ) : (
-        <ChoiceCards
-          legend={t("ui.otomeForge.hearth.visitMood", { name })}
-          value={mood}
-          choices={choices}
-          onChange={setMood}
-          columns={1}
-        />
-      )}
+      {/* What is chosen scrolls by itself on a short stage: the cost line, Cancel and Begin stay on show under it. */}
+      <div className="of-hearth-choices">
+        {guests.length > 1 ? (
+          <Pills
+            legend={t("ui.otomeForge.hearth.visitWho")}
+            value={li}
+            options={guests.map((guest) => ({ value: guest.id, label: guest.name }))}
+            onChange={setLi}
+          />
+        ) : null}
+        {waiting ? (
+          <p className="of-notice">
+            {t("ui.otomeForge.hearth.visitWaiting", { name, mood: t(MOOD_KEYS[waiting.mood].title) })}
+          </p>
+        ) : (
+          <ChoiceCards
+            legend={t("ui.otomeForge.hearth.visitMood", { name })}
+            value={mood}
+            choices={choices}
+            onChange={setMood}
+            columns={1}
+          />
+        )}
+      </div>
       <p className="of-cost">
         <Feather size={14} strokeWidth={2} aria-hidden="true" />
         <span>{t("ui.otomeForge.hearth.visitCost")}</span>

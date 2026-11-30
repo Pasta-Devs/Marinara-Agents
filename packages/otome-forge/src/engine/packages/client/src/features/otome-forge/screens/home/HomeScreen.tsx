@@ -202,6 +202,25 @@ export function useCycle() {
 const uncut = (url: string): HomeLook => ({ url, source: "look", cutoutState: "uncut" });
 
 /**
+ * Her worn look before Home's own answer for her arrives (Him / Me was just switched): the cleaned picture the story
+ * already keeps for it (the run view's `player.cutouts`), else a cut-out still to come. A generated look stands on a
+ * plain backdrop until it is cut out, and that picture is never shown as her (herArt).
+ */
+const herOwnLook = (player: RunView["player"], url: string): HomeLook => {
+  const cutout = player.cutouts?.[url]?.url;
+  return cutout
+    ? { url, source: "look", cutout, cutoutState: "ready" }
+    : { url, source: "look", cutoutState: "pending" };
+};
+
+/**
+ * Her figure: her cleaned look, or her avatar. A look whose cut-out is still on its way shows no picture yet (her
+ * initials stand in, and Home asks again until it lands), never the uncut one with its backdrop.
+ */
+const herArt = (look: HomeLook | null): FigureArt | null =>
+  look?.source === "look" && !look.cutout && look.cutoutState === "pending" ? null : toFigureArt(look);
+
+/**
  * The figure's art with what to show if it fails to load: a cut-out steps down to its uncut image (the slow pan), and
  * that to `then` (a painted face to his plain look), before the figure falls back to initials. The Hearth stands its
  * guest up with it too (#2542).
@@ -524,7 +543,7 @@ export function HomeScreen({ runKey, view, onOpenPhone, onOpenRemind, onOpenHear
     cached && !pictures(himUrl) && (cached.source === "avatar" || pictures(herUrl))
       ? cached
       : herUrl
-        ? uncut(herUrl)
+        ? herOwnLook(view.player, herUrl)
         : null;
   const playerName = view.player.name || t("ui.otomeForge.home.me");
   const figureLabel = face
@@ -572,7 +591,7 @@ export function HomeScreen({ runKey, view, onOpenPhone, onOpenRemind, onOpenHear
                 who="me"
                 name={playerName}
                 accent={PALETTE.rose}
-                art={toFigureArt(herLook)}
+                art={herArt(herLook)}
                 label={t("ui.otomeForge.home.figureMe", { name: playerName })}
               />
             )}
@@ -591,15 +610,6 @@ export function HomeScreen({ runKey, view, onOpenPhone, onOpenRemind, onOpenHear
                 {saveError}
               </p>
             ) : null}
-            {/* The locked door's words, shown when it is pressed (the door itself carries them for a screen reader). */}
-            <div className="of-live" role="status">
-              {lockedNote && !hearthOpen ? (
-                <p className="of-notice of-glass of-glass--strong of-home-locked">
-                  <Lock size={14} strokeWidth={2} aria-hidden="true" />
-                  <span>{hearthLocked}</span>
-                </p>
-              ) : null}
-            </div>
             <div className="of-home-plate of-glass">
               <h1 className="of-home-name" tabIndex={-1}>
                 {show === "me" ? playerName : li.name}
@@ -729,6 +739,18 @@ export function HomeScreen({ runKey, view, onOpenPhone, onOpenRemind, onOpenHear
             />
           ) : null}
         </div>
+      </div>
+
+      {/* The locked door's words, shown when it is pressed (the door itself carries them for a screen reader): a bubble
+          over his nameplate. It stands beside the rail, not in it, and takes no room in the layout, so nothing on
+          Home moves as it comes and goes and no button is hidden under it. */}
+      <div className="of-live of-home-locked-note" role="status">
+        {lockedNote && !hearthOpen ? (
+          <p className="of-notice of-glass of-glass--strong of-home-locked">
+            <Lock size={14} strokeWidth={2} aria-hidden="true" />
+            <span>{hearthLocked}</span>
+          </p>
+        ) : null}
       </div>
 
       {said && show === "him" ? (

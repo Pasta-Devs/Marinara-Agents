@@ -1,6 +1,7 @@
 // ──────────────────────────────────────────────
 // Otome Hearth: Decorate (#2542). A window over the Hearth: one wallpaper and, for each spot of the room, one of the
-// furniture pieces she owns that fit it, or nothing. The room is drawn again above the choices as she makes them.
+// furniture pieces she owns that fit it, or nothing. The room is drawn again above the choices as she makes them: it
+// stays on show, as Cancel and Save do, while the choices scroll between them.
 // ──────────────────────────────────────────────
 // Every choice is a native radio group, so it plays by keyboard (Tab between groups, the arrow keys inside one) and by
 // touch. A spot she owns no fitting piece for is not listed. A piece stands in one spot only: choosing it for another
@@ -167,36 +168,39 @@ export function Decorate({ runKey, hearth, onSaved, onClose }: DecorateProps) {
         </>
       }
     >
-      <p className="of-hint">{t("ui.otomeForge.hearth.decorateHint")}</p>
       <div className="of-hearth-preview">
         <RoomDrawing design={draft} pieces={hearth.pieces} />
       </div>
-      <PieceChoice
-        legend={t("ui.otomeForge.hearth.decorateWallpaper")}
-        options={wallpapers}
-        value={draft.wallpaper}
-        disabled={busy}
-        onChange={(id) => {
-          if (id) setDraft((current) => ({ ...current, wallpaper: id }));
-        }}
-      />
-      {HEARTH_SPOTS.map((spot) => {
-        const fits = furniture.filter((piece) => (SPOT_SHAPES[spot] as readonly string[]).includes(piece.shape));
-        if (!fits.length) return null;
-        return (
-          <PieceChoice
-            key={spot}
-            legend={t(SPOT_KEYS[spot])}
-            options={fits}
-            value={draft.placed[spot] ?? null}
-            empty
-            disabled={busy}
-            onChange={(id) => place(spot, id)}
-            standsIn={(id) => HEARTH_SPOTS.find((other) => other !== spot && draft.placed[other] === id) ?? null}
-          />
-        );
-      })}
-      <p className="of-hint">{t("ui.otomeForge.hearth.decorateShop")}</p>
+      {/* The choices scroll by themselves: the room above them and Cancel / Save under them stay on show. */}
+      <div className="of-hearth-choices">
+        <p className="of-hint">{t("ui.otomeForge.hearth.decorateHint")}</p>
+        <PieceChoice
+          legend={t("ui.otomeForge.hearth.decorateWallpaper")}
+          options={wallpapers}
+          value={draft.wallpaper}
+          disabled={busy}
+          onChange={(id) => {
+            if (id) setDraft((current) => ({ ...current, wallpaper: id }));
+          }}
+        />
+        {HEARTH_SPOTS.map((spot) => {
+          const fits = furniture.filter((piece) => (SPOT_SHAPES[spot] as readonly string[]).includes(piece.shape));
+          if (!fits.length) return null;
+          return (
+            <PieceChoice
+              key={spot}
+              legend={t(SPOT_KEYS[spot])}
+              options={fits}
+              value={draft.placed[spot] ?? null}
+              empty
+              disabled={busy}
+              onChange={(id) => place(spot, id)}
+              standsIn={(id) => HEARTH_SPOTS.find((other) => other !== spot && draft.placed[other] === id) ?? null}
+            />
+          );
+        })}
+        <p className="of-hint">{t("ui.otomeForge.hearth.decorateShop")}</p>
+      </div>
       {error ? (
         <p className="of-notice of-notice--error" role="alert">
           {error}

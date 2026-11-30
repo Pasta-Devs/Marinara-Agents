@@ -336,7 +336,7 @@ function HearthHome({ runKey, view, data, onOpenScene }: HearthHomeProps) {
                   </button>
                 ) : null}
                 {canPaint ? (
-                  <>
+                  <div className="of-hearth-paint">
                     <PaintButton
                       art={art ?? undefined}
                       painting={paint.painting}
@@ -348,7 +348,7 @@ function HearthHome({ runKey, view, data, onOpenScene }: HearthHomeProps) {
                       }}
                     />
                     <CostHint images={1} />
-                  </>
+                  </div>
                 ) : null}
                 {picture ? (
                   <Pills

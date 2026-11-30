@@ -297,7 +297,6 @@ function FurnitureArt({ shape, colors: [main, second] }: { shape: FurnitureShape
     case "lamp":
       return (
         <g>
-          <ellipse cx={22} cy={42} rx={20} ry={9} fill="#fff" opacity={0.22} />
           <rect x={20.5} y={32} width={3} height={80} fill={second} {...LINE} />
           <ellipse cx={22} cy={113.5} rx={14} ry={4.5} fill={second} {...LINE} />
           <path d="M8 34 L15 6 H29 L36 34 Z" fill={main} {...LINE} />
@@ -353,12 +352,15 @@ function FurnitureArt({ shape, colors: [main, second] }: { shape: FurnitureShape
 
 // ── The room ──
 
-/** Each spot's box in the room's 400 × 500 view: [x, y, width, height]. A piece is scaled whole into it. */
+/**
+ * Each spot's box in the room's 400 × 500 view: [x, y, width, height]. A piece is scaled whole into it. A corner's
+ * box starts where the wall's ends (y 180), so the tallest corner piece, the lamp, stands under what hangs above it.
+ */
 const SPOTS: Record<HearthSpot, readonly [number, number, number, number]> = {
   wallLeft: [38, 56, 112, 124],
   wallRight: [250, 56, 112, 124],
-  tallLeft: [4, 122, 96, 250],
-  tallRight: [300, 122, 96, 250],
+  tallLeft: [4, 180, 96, 192],
+  tallRight: [300, 180, 96, 192],
   seat: [95, 232, 210, 150],
   surface: [130, 374, 140, 84],
   floor: [50, 392, 300, 98],
