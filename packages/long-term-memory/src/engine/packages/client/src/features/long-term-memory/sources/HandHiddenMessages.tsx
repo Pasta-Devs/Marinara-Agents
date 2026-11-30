@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { LtmHandHiddenRunsResponse } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
 import {
@@ -10,44 +10,75 @@ import {
   unhideHandHiddenMessages,
 } from "../api";
 import { selectLtmPluralForm, useLtmTranslation } from "../localization";
-import { Button, ModalDialog, lockedActionProps } from "../shared-controls";
+import { Button, ModalDialog, StatusSurface, lockedActionProps } from "../shared-controls";
 import { sourceCheckboxClass } from "./source-shared";
 
 type Run = LtmHandHiddenRunsResponse["runs"][number];
+
+// A button that held focus can leave (the opener after the last run is unhidden, Try again after a good read), and
+// focus would fall to the page. ModalDialog gives focus back to an opener that is still there on its own.
+function restoreFocus(opener: RefObject<HTMLElement | null>, fallback: RefObject<HTMLElement | null>) {
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (!active || active === document.body) (opener.current ?? fallback.current)?.focus();
+    }),
+  );
+}
 
 /**
  * Chat Messages, for one chat: a button that opens the messages the user hid from the AI by hand, one line for each
  * unbroken run, each with its own Unhide from AI and a tick for Unhide selected. Shown only while the chat has any.
  * The server lists the runs and writes nothing; the unhide is the Engine's own, so the messages stay the user's choice.
  */
-export function HandHiddenMessages({ chatId, locked }: { chatId: string; locked: boolean }) {
+export function HandHiddenMessages({
+  chatId,
+  locked,
+  fallbackFocusRef,
+}: {
+  chatId: string;
+  locked: boolean;
+  /** Takes focus when the control that had it is gone: the nearest one that stays. */
+  fallbackFocusRef: RefObject<HTMLElement | null>;
+}) {
   const { t: localizeUi } = useLtmTranslation();
   const [open, setOpen] = useState(false);
   const runs = useQuery({
     queryKey: queryKeys.handHiddenMessages(chatId),
     queryFn: () => request<LtmHandHiddenRunsResponse>(handHiddenMessagesPath(chatId)),
   });
-  // Its opener gone (the last run was unhidden, so the button left), focus would fall to the page: the search box is
-  // the nearest control that stays. ModalDialog gives focus back to a button that is still there on its own.
+  const openerRef = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
   useEffect(() => {
     if (open) wasOpen.current = true;
     else if (wasOpen.current) {
       wasOpen.current = false;
-      requestAnimationFrame(() =>
-        requestAnimationFrame(() => {
-          const active = document.activeElement;
-          if (!active || active === document.body)
-            document.querySelector<HTMLElement>("[data-ltm-source-search]")?.focus();
-        }),
-      );
+      restoreFocus(openerRef, fallbackFocusRef);
     }
-  }, [open]);
+  }, [open, fallbackFocusRef]);
+  const retry = async () => {
+    if (runs.isFetching) return;
+    if ((await runs.refetch()).data) restoreFocus(openerRef, fallbackFocusRef);
+  };
+  // No list was ever read. Counted rather than read from isError, which a retry clears while it runs: the button
+  // would leave with the focus on it.
+  const loadFailed = !runs.data && runs.errorUpdateCount > 0;
   const count = (runs.data?.runs ?? []).reduce((total, run) => total + run.messageIds.length, 0);
   return (
     <>
+      {loadFailed ? (
+        <StatusSurface tone="danger" className="flex-wrap justify-between" data-ltm-hand-hidden-load-error>
+          <span>
+            {errorMessage(runs.error, localizeUi("ui.longTermMemory.sourcesworkspace.handHiddenCouldNotLoad"))}
+          </span>
+          <Button {...lockedActionProps(runs.isFetching)} onClick={() => void retry()}>
+            {localizeUi("errors.tryAgain")}
+          </Button>
+        </StatusSurface>
+      ) : null}
       {count ? (
         <Button
+          ref={openerRef}
           className="mari-editor-action--compact self-start"
           onClick={() => {
             setOpen(true);
@@ -141,6 +172,10 @@ function HandHiddenDialog({
   };
 
   const locked = lockedActionProps(busy || sourceTaskRunning);
+  // The unhide goes out in chunks. The dialog stays until the last one is sent, so no import can start in between.
+  const closeWhenIdle = () => {
+    if (!busy) close();
+  };
   const runLabel = (run: Run) =>
     run.first === run.last
       ? localizeUi("ui.longTermMemory.sourcesworkspace.handHiddenRunOne", { first: run.first })
@@ -150,7 +185,7 @@ function HandHiddenDialog({
       titleId={`${id}-title`}
       descriptionId={`${id}-description`}
       initialFocus="[data-ltm-hand-hidden-close]"
-      onCancel={close}
+      onCancel={closeWhenIdle}
       panelClassName="max-w-md"
       data-ltm-hand-hidden-dialog
     >
@@ -228,7 +263,7 @@ function HandHiddenDialog({
         </p>
       ) : null}
       <div className="flex flex-wrap justify-end gap-2">
-        <Button ref={closeRef} onClick={close} data-ltm-hand-hidden-close>
+        <Button ref={closeRef} {...lockedActionProps(busy)} onClick={closeWhenIdle} data-ltm-hand-hidden-close>
           {localizeUi("ui.longTermMemory.memoryvault.close")}
         </Button>
         {runs.length ? (

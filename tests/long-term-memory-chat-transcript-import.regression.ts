@@ -1462,6 +1462,45 @@ async function main() {
         "a branch piece inside the parent's 1-20 is covered though its text differs; one reaching past message 30 is not; a hand-hidden message inside the covered range stays pending",
       );
 
+      // The parent's piece 1-3 skipped its hand-hidden message 2, which the branch shows: that message was never read.
+      const skipParent = { ...coverParent, id: "chat-skip-parent", name: "Skip parent", groupId: "group-skip" };
+      const skipBranch = {
+        ...skipParent,
+        id: "chat-skip-branch",
+        name: "Skip branch",
+        metadata: { branchParentChatId: skipParent.id, branchMessageId: "sb3" },
+      };
+      chats.push(skipParent, skipBranch);
+      const skipRows = (chatId: string, prefix: string, second: Record<string, unknown>) =>
+        [1, 2, 3].map((number) =>
+          message(chatId, `${prefix}${number}`, "user", `Skip line ${number}.`, number === 2 ? second : {}),
+        );
+      messages.set(skipParent.id, skipRows(skipParent.id, "sp", handHidden));
+      messages.set(skipBranch.id, skipRows(skipBranch.id, "sb", {}));
+      await importPackageInterop(
+        {
+          source: "messages",
+          chatId: skipParent.id,
+          sourceIds: [`${skipParent.id}:messages:sp1`],
+          extract: true,
+          limit: 100,
+        },
+        autoRoot,
+        new AbortController().signal,
+      );
+      assert.deepEqual(
+        (
+          await previewPackageInterop(
+            { source: "messages", sourceScope: { groupIds: ["group-skip"] }, branchChatId: skipBranch.id, limit: 100 },
+            autoRoot,
+          )
+        ).samples
+          .filter(({ sourceId }) => sourceId.startsWith(`${skipBranch.id}:`))
+          .map(({ sourceId, status, messageRange }) => [sourceId, status, messageRange?.first, messageRange?.last]),
+        [[`${skipBranch.id}:messages:sb1`, "pending", 1, 3]],
+        "a chat with a hand-hidden message inside the row does not cover it",
+      );
+
       // A failing selection is not retried on every reply.
       const failingChat = { ...roleplayChat, id: "chat-auto-failing", name: "Failing" };
       chats.push(failingChat);

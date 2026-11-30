@@ -999,13 +999,14 @@ async function main() {
       assert.match(cappedTitle, /^Long, messages 101(, \d{3})+, …$/);
       assert.equal(pieceTitle("n".repeat(228), scattered), `${"n".repeat(228)}, messages`);
 
-      // A message hidden some other way (not by this package, not by hand) and now inside an imported piece, here the
-      // hidden piece it shares with the hand-hidden m2, is not recorded as the package's, so turning the setting off
-      // leaves it hidden.
+      // A message hidden some other way (not by this package, not by hand) is read like a visible one, so it is inside
+      // the ordinary piece it shares with m9. Importing that piece does not record it as the package's, so turning the
+      // setting off leaves it hidden.
       messages[9]!.extra = { hiddenFromAI: true };
-      await importIds(["chat-hide:messages:hidden:m2"]);
-      const hiddenPieceNote = await sourceNote("hidden:m2");
-      assert.equal(hiddenPieceNote.status, "active", "the hidden piece holding m2 and m10 is imported");
+      await importIds(["chat-hide:messages:m9"]);
+      const m10PieceNote = await sourceNote("m9");
+      assert.equal(m10PieceNote.status, "active", "the ordinary piece holding m10 is imported");
+      assert.ok(m10PieceNote.sections.source!.text.includes(messages[9]!.content), "its saved text holds m10");
       await hideImportedChatMessages(root);
       assert.ok(!(await owned()).includes("m10"), "a hidden message inside an imported piece is not recorded");
 

@@ -716,6 +716,7 @@
   "ui.longTermMemory.sourcesworkspace.sourcePreview": "Source preview",
   "ui.longTermMemory.sourcesworkspace.coveredByValue1": "Already saved from {{value1}}",
   "ui.longTermMemory.sourcesworkspace.hiddenFromAi": "Hidden from AI",
+  "ui.longTermMemory.sourcesworkspace.handHiddenCouldNotLoad": "Hidden messages could not load.",
   "ui.longTermMemory.sourcesworkspace.handHiddenButton": "Hidden messages ({{count}})",
   "ui.longTermMemory.sourcesworkspace.handHiddenTitle": "Hidden messages",
   "ui.longTermMemory.sourcesworkspace.handHiddenDescription": "Messages you hid from the AI by hand. Unhiding shows them to the AI again.",

@@ -318,6 +318,7 @@ export default function SourcesWorkspace({
   const reimportDescriptionId = `${importReasonId}-reimport`;
   const client = useQueryClient();
   const selectAllRef = useRef<HTMLInputElement>(null);
+  const sourceSearchRef = useRef<HTMLInputElement>(null);
   const lorebookBarRef = useRef<HTMLDivElement>(null);
   const importResultRef = useRef<HTMLElement>(null);
   const sourceTask = useSyncExternalStore(subscribeLtmSourceTask, getLtmSourceTaskSnapshot, getLtmSourceTaskSnapshot);
@@ -2801,13 +2802,18 @@ export default function SourcesWorkspace({
                       </p>
                     ) : null}
                     {handHiddenChatId ? (
-                      <HandHiddenMessages chatId={handHiddenChatId} locked={Boolean(activeSourceTask)} />
+                      <HandHiddenMessages
+                        chatId={handHiddenChatId}
+                        locked={Boolean(activeSourceTask)}
+                        fallbackFocusRef={sourceSearchRef}
+                      />
                     ) : null}
                   </>
                 ) : undefined
               }
               query={sourceQuery}
               onQueryChange={setSourceQuery}
+              searchRef={sourceSearchRef}
               filterStart={
                 source === "messages" && branchChats.length > 1 ? (
                   <label className="flex min-h-11 items-center gap-2 text-xs font-medium">

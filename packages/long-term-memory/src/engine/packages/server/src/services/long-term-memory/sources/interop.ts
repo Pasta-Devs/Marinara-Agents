@@ -207,6 +207,11 @@ function chunks(value: string, cap = 24_000) {
   return result;
 }
 type TranscriptMessage = Awaited<ReturnType<ReturnType<typeof getPackagePersistence>["listMessages"]>>[number];
+// The user hid it from the AI themselves, not a summary, a branch or this package.
+function hiddenByHand(extra: unknown) {
+  const value = object(extra);
+  return value.hiddenFromAI === true && value.visibilityManual === true;
+}
 type TranscriptPiece = {
   entryId: string;
   first: number;
@@ -1566,16 +1571,15 @@ export async function branchHandHiddenTail(root: string, chat: { id: string; met
     )
       covered = Math.max(covered, ltmSourceLastMessageNumber(note) ?? 0);
   }
-  const byHand = (extra: unknown) => {
-    const value = object(extra);
-    return value.hiddenFromAI === true && value.visibilityManual === true;
-  };
   return messages
     .map((message, index) => ({ message, number: index + 1, parent: parentMessages[index] }))
     .slice(-tail)
     .filter(
       ({ message, number, parent }) =>
-        number > covered && parent?.createdAt === message.createdAt && byHand(message.extra) && byHand(parent.extra),
+        number > covered &&
+        parent?.createdAt === message.createdAt &&
+        hiddenByHand(message.extra) &&
+        hiddenByHand(parent.extra),
     )
     .map(({ message }) => message.id);
 }
@@ -1722,8 +1726,10 @@ async function coveredRows(
     // A chat whose messages cannot be read leaves its summaries to import instead of failing the preview.
     const sharedMessageCounts = await countsByChat.get(chatId)!.catch(() => undefined);
     if (!sharedMessageCounts) continue;
-    // ponytail: a covering note holds first..last of its `message_range` evidence, so a message the parent skipped inside
-    // that span (hand-hidden there, shown in this branch) can read as covered. Upgrade path: store the note's runs.
+    // ponytail: a covering note holds first..last of its `message_range` evidence, though its piece skipped what was
+    // hidden by hand there. A chat with such a message in the wanted ranges does not cover. That reads today's marks,
+    // not the ones at import (#2553): a message unhidden there since can read as covered, and one hidden since keeps a
+    // read row pending. Upgrade path: store the note's runs.
     const { first, last } = row.messageRange!,
       wanted = row.ranges ?? [[first, last]];
     for (const other of related) {
@@ -1745,10 +1751,15 @@ async function coveredRows(
         }
         return false;
       });
-      if (start && whole) {
-        covered.set(row.sourceId, start);
-        break;
-      }
+      if (!start || !whole) continue;
+      const otherMessages = await listMessages(other.id).catch(() => undefined);
+      if (
+        !otherMessages ||
+        wanted.some(([from, to]) => otherMessages.slice(from - 1, to).some((message) => hiddenByHand(message.extra)))
+      )
+        continue;
+      covered.set(row.sourceId, start);
+      break;
     }
   }
   return covered;
