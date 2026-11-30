@@ -158,6 +158,17 @@ ${R} .of-stage:has(.of-home) :is(.of-scene-glow, .of-scene-stars),
 ${R} .of-stage:has(.of-reader):not(:has(.of-memory-banner)) :is(.of-scene-glow, .of-scene-stars) {
   animation-play-state: paused;
 }
+/* At rest (nothing touched for 30 s, OtomeForgeView's useRest) the ambient loops hold still too, so a screen left open
+   draws nothing until the next touch, when they go on from where they were. Loops that say something is happening (a
+   painting's sheen, typing dots, a pulse while waiting, the claw machine) keep going. */
+${R}[data-resting="true"] :is(
+    .of-scene-glow, .of-scene-stars, .of-home-stars, .of-home-beam, .of-home-motes, .of-figure-drift,
+    .of-figure-breathe, .of-figure-img, .of-wish-halo, .of-reader-motes, .of-face-aura, .of-banner-img,
+    .of-takeover-sky, .of-letter-rays, .of-path-node
+  ),
+${R}[data-resting="true"] :is(.of-wish-orb, .of-home-care)::after {
+  animation-play-state: paused;
+}
 /* Once Home has faded in (--of-fade), the scene under its room is not drawn at all: opacity 0, which leaves the layers
    as they were (hiding them makes Chromium layer the Engine's header another way, shifting its 1-px borders). */
 ${R} .of-stage:has(.of-home) .of-scene { animation: of-covered 0s calc(var(--of-fade) + 100ms) forwards; }
@@ -302,11 +313,15 @@ ${R} .of-wish {
   transition: transform 520ms var(--of-ease);
 }
 ${R} .of-dock-wish:hover .of-wish { transform: translateY(-2px); }
+/* The halo turns; its blur is on a still ::before inside it, drawn once and turned with it (on the turning halo itself
+   the blur was redone every frame, as the scene glow's was in #2141). */
 ${R} .of-wish-halo {
-  position: absolute; inset: -7px; border-radius: 50%; filter: blur(3px); opacity: 0.9;
+  position: absolute; inset: -7px; opacity: 0.9; animation: of-spin 10s linear infinite;
+}
+${R} .of-wish-halo::before {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; filter: blur(3px);
   background: conic-gradient(from 0deg, transparent 0deg, rgb(255 236 200 / 0.75) 40deg, transparent 100deg,
     rgb(231 166 184 / 0.7) 170deg, transparent 230deg, rgb(255 236 200 / 0.6) 290deg, transparent 350deg);
-  animation: of-spin 10s linear infinite;
 }
 ${R} .of-wish-orb {
   position: relative; display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden;
@@ -1833,8 +1848,12 @@ ${R} .of-mood { position: absolute; inset: 0; opacity: 0; transition: opacity 90
 ${R} .of-mood[data-on="true"] { opacity: 1; }
 ${moodRules("midnight")}
 ${moodRules("pearl")}
+/* The motes drift; their dots (and Pearl's glow on them) are on a still ::before inside, drawn once and moved. */
 ${R} .of-reader-motes {
-  position: absolute; inset: -12%; opacity: 0.55;
+  position: absolute; inset: -12%; opacity: 0.55; animation: of-motes 28s ease-in-out infinite alternate;
+}
+${R} .of-reader-motes::before {
+  content: ""; position: absolute; inset: 0;
   background-image:
     radial-gradient(2px 2px at 12% 22%, rgb(255 236 200 / 0.9) 50%, transparent 52%),
     radial-gradient(1.5px 1.5px at 34% 64%, rgb(255 214 228 / 0.8) 50%, transparent 52%),
@@ -1843,9 +1862,9 @@ ${R} .of-reader-motes {
     radial-gradient(2px 2px at 88% 82%, rgb(255 236 200 / 0.8) 50%, transparent 52%),
     radial-gradient(1.4px 1.4px at 22% 88%, rgb(255 246 230 / 0.75) 50%, transparent 52%),
     radial-gradient(1.8px 1.8px at 48% 40%, rgb(255 236 200 / 0.7) 50%, transparent 52%);
-  animation: of-motes 28s ease-in-out infinite alternate;
 }
-${R}[data-look="pearl"] .of-reader-motes { opacity: 0.9; filter: drop-shadow(0 0 2px rgb(231 166 184 / 0.6)); }
+${R}[data-look="pearl"] .of-reader-motes { opacity: 0.9; }
+${R}[data-look="pearl"] .of-reader-motes::before { filter: drop-shadow(0 0 2px rgb(231 166 184 / 0.6)); }
 ${R} .of-reader-vignette {
   position: absolute; inset: 0;
   background: radial-gradient(125% 85% at 50% 38%, transparent 56%, rgb(6 4 18 / 0.48) 100%),
@@ -1969,10 +1988,13 @@ ${R} .of-face-medallion::before {
       color-mix(in srgb, var(--of-li-accent) 72%, ${PALETTE.ink}));
   box-shadow: 0 0 0 3px var(--of-wish-ring), 0 18px 40px rgb(0 0 0 / 0.3), 0 0 46px var(--of-glow-soft);
 }
+/* The aura breathes; its blur is on a still ::before inside it, drawn once and scaled with it. */
 ${R} .of-face-aura {
-  position: absolute; inset: -26%; border-radius: 50%; opacity: 0.6; filter: blur(10px);
+  position: absolute; inset: -26%; opacity: 0.6; animation: of-breathe 5s ease-in-out infinite;
+}
+${R} .of-face-aura::before {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; filter: blur(10px);
   background: radial-gradient(circle, var(--of-face-aura, var(--of-li-accent)) 0%, transparent 66%);
-  animation: of-breathe 5s ease-in-out infinite;
 }
 ${R} .of-face-ring {
   position: absolute; inset: -9px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--of-li-accent) 55%, white);
@@ -2363,10 +2385,15 @@ ${R}[data-look="pearl"] .of-home-l3 { opacity: 0.8; }
    context), over nothing, where screen draws the same as normal; the blend cost a compositing pass every frame. The
    front keeps the no-op filter that stands in for the group the blend gave it, so its edges are drawn as before. */
 ${R}[data-look="midnight"] .of-home-front { filter: blur(0px); }
+/* The beam fades in and out; its blur is on a still ::before inside it, drawn once (on the fading beam itself the
+   22 px blur was redone every frame). */
 ${R} .of-home-beam {
-  position: absolute; top: -6%; inset-inline-end: 2%; width: 66%; height: 92%; filter: blur(22px);
-  background: linear-gradient(196deg, var(--of-home-light) 0%, transparent 58%); transform: skewX(-12deg);
+  position: absolute; top: -6%; inset-inline-end: 2%; width: 66%; height: 92%; transform: skewX(-12deg);
   animation: of-home-beam 14s ease-in-out infinite alternate;
+}
+${R} .of-home-beam::before {
+  content: ""; position: absolute; inset: 0; filter: blur(22px);
+  background: linear-gradient(196deg, var(--of-home-light) 0%, transparent 58%);
 }
 ${R} .of-home-motes {
   position: absolute; inset: 0; opacity: 0.6;
@@ -3358,10 +3385,14 @@ ${R} .of-file-button:has(input:focus-visible) { outline: 2px solid var(--of-focu
 ${R} .of-delete-cycle { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 /* Caring message: a rose rim, a light rose wash and a slow glow over the strong glass, its icon in the text colour,
    so it reads over his look in both moods (at least 3:1, as an icon needs). */
+/* The glow is a still shadow on ::after that fades in and out: a growing box-shadow was repainted every frame. */
 ${R} .of-home-care {
-  border-color: rgb(231 166 184 / 0.7);
+  position: relative; border-color: rgb(231 166 184 / 0.7);
   background: linear-gradient(135deg, rgb(231 166 184 / 0.2), rgb(230 201 138 / 0.12)), var(--of-surface-strong);
-  animation: of-care-glow 3.2s ease-in-out infinite alternate;
+}
+${R} .of-home-care::after {
+  content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; opacity: 0;
+  box-shadow: 0 0 18px 2px var(--of-glow-soft); animation: of-care-glow 3.2s ease-in-out infinite alternate;
 }
 ${R} .of-care-seal { position: relative; display: inline-grid; }
 ${R} .of-care-heart {
@@ -3375,10 +3406,7 @@ ${R} .of-care-writing {
   color: var(--of-text-soft);
 }
 ${R} .of-care-source { text-align: center; }
-@keyframes of-care-glow {
-  from { box-shadow: inset 0 1px 0 var(--of-highlight), 0 0 0 0 var(--of-glow-soft); }
-  to { box-shadow: inset 0 1px 0 var(--of-highlight), 0 0 18px 2px var(--of-glow-soft); }
-}`;
+@keyframes of-care-glow { from { opacity: 0; } to { opacity: 1; } }`;
 
 // Dialogs render into the stage's own layer (Stage.tsx), over the top bar and the dock.
 const DIALOG_RULES = `
