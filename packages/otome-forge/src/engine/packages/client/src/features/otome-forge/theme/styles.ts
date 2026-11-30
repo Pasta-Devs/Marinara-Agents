@@ -160,14 +160,17 @@ ${R} .of-stage:has(.of-reader):not(:has(.of-memory-banner)) :is(.of-scene-glow, 
 }
 /* At rest (nothing touched for 30 s, OtomeForgeView's useRest) the ambient loops hold still too, so a screen left open
    draws nothing until the next touch, when they go on from where they were. Loops that say something is happening (a
-   painting's sheen, typing dots, a pulse while waiting, the claw machine) keep going. */
+   painting's sheen, typing dots, a pulse while waiting, the claw machine) keep going. Important: a later, more
+   specific rule's \`animation\` shorthand (the uncut look's pan, the current path node) resets the play state. */
 ${R}[data-resting="true"] :is(
     .of-scene-glow, .of-scene-stars, .of-home-stars, .of-home-beam, .of-home-motes, .of-figure-drift,
     .of-figure-breathe, .of-figure-img, .of-wish-halo, .of-reader-motes, .of-face-aura, .of-banner-img,
-    .of-takeover-sky, .of-letter-rays, .of-path-node
+    .of-takeover-sky, .of-letter-rays, .of-letter-seal, .of-path-node, .of-next svg, .of-date-ending-hearts svg,
+    .of-rh-hearts [data-state="current"]
   ),
+${R}[data-resting="true"] .of-rh-portrait::before,
 ${R}[data-resting="true"] :is(.of-wish-orb, .of-home-care)::after {
-  animation-play-state: paused;
+  animation-play-state: paused !important;
 }
 /* Once Home has faded in (--of-fade), the scene under its room is not drawn at all: opacity 0, which leaves the layers
    as they were (hiding them makes Chromium layer the Engine's header another way, shifting its 1-px borders). */

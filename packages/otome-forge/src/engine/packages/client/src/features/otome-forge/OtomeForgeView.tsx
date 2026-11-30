@@ -68,9 +68,19 @@ import type { OtomeIndex, RunView } from "./shared/api-types";
 import type { WardrobeOwner } from "./shared/wardrobe";
 
 const DOCKED: ReadonlySet<ScreenId> = new Set<ScreenId>(["home", ...DOCK_SCREENS]);
-/** No touch, key, wheel or scroll in Otome Hearth for this long, and its ambient loops hold still (theme/styles.ts). */
+/** No input in Otome Hearth for this long, and its ambient loops hold still (theme/styles.ts). */
 const REST_AFTER_MS = 30_000;
-const WAKE_EVENTS = ["pointerdown", "pointermove", "keydown", "wheel", "touchstart", "scroll"] as const;
+/** `input` and `focusin` count too: dictation, a predictive-text pick or a screen reader moves no pointer or key. */
+const WAKE_EVENTS = [
+  "pointerdown",
+  "pointermove",
+  "keydown",
+  "wheel",
+  "touchstart",
+  "scroll",
+  "input",
+  "focusin",
+] as const;
 
 /**
  * Marks the root `data-resting` once nothing has been touched for REST_AFTER_MS, and clears it on the next input, so
