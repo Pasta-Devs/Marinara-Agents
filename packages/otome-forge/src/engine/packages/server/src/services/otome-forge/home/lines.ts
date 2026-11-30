@@ -54,13 +54,7 @@ import { readRun } from "../schemas/state.js";
 import { normalizeUnit } from "../schemas/unit.js";
 import type { OtomeStore } from "../store.js";
 import { linePackMessages } from "../prompts.js";
-import {
-  KittyLinesReplySchema,
-  LinePackReplySchema,
-  QUESTION_MARK,
-  mentionsAbsence,
-  type LinePackReply,
-} from "./replies.js";
+import { KittyLinesReplySchema, LinePackReplySchema, QUESTION_MARK, type LinePackReply } from "./replies.js";
 
 /**
  * What the reply itself needs: up to about ninety-five lines of fourteen words (an NSFW first pack), and the faces.
@@ -91,13 +85,13 @@ function pick(raw: readonly string[], count: number, label: string, { rhetorical
   for (const value of raw) {
     const text = cleanLine(value);
     const words = wordCount(text);
-    if (!text || words === 0 || words > LINE_WORDS_MAX || mentionsAbsence(text)) continue;
+    if (!text || words === 0 || words > LINE_WORDS_MAX) continue;
     if (!rhetorical && QUESTION_MARK.test(text)) continue;
     if (!kept.some((other) => other.toLocaleLowerCase() === text.toLocaleLowerCase())) kept.push(text);
   }
   return kept.length >= count
     ? kept.slice(0, count)
-    : `${label} needs ${count} distinct lines of ${LINE_WORDS_MAX} words or fewer that never mention the protagonist being away${rhetorical ? "" : " and never ask a question"} (got ${kept.length})`;
+    : `${label} needs ${count} distinct lines of ${LINE_WORDS_MAX} words or fewer${rhetorical ? "" : " that never ask a question"} (got ${kept.length})`;
 }
 
 /** Each kind's lines, `counts[kind]` of them (claw and kitty lines), or the first kind's problem. */

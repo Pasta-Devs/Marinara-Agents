@@ -13,13 +13,19 @@
 // before painting or prompt review, one that failed, one a restart stopped and one bought without an image connection
 // offer Paint (or Try again) through the item paint taps (hooks/use-items, figurinePaintTarget), here and in the
 // Wardrobe (FigurinePaint), with the review dialog Wish shows.
+// #2542, For your Hearth: once the Hearth is unlocked (the server then sends `home`), a third shelf of every banner's
+// piece for her home, the newest rotation's first: a wallpaper or a furniture piece drawn from its shape in its two
+// colours (C/screens/hearth/RoomDrawing.tsx PieceSwatch), its name and what it is, its price and Buy, or Sold once it
+// is hers. POST .../shop/home {piece, requestId} → ShopBuyResult buys one, once, by the same rules as every purchase
+// here; the Hearth is read again after, so Decorate offers the piece at once. Nothing on this shelf is ever painted.
 import { useRef, useState, type CSSProperties, type MutableRefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, Check, Heart, Paintbrush, RotateCcw, ShoppingBag, Sparkle } from "lucide-react";
+import { BookOpen, Check, DoorOpen, Heart, Paintbrush, RotateCcw, ShoppingBag, Sparkle } from "lucide-react";
 import { otomeErrorCode, useOtomeApi } from "../../api";
 import { CostHint, usePaintsByItself } from "../../components/CostHint";
 import { FigurineArt, GIFT_NAME_KEYS, GiftArt } from "../../components/GiftArt";
+import { hearthQueryKey } from "../../hooks/use-hearth";
 import {
   figurinePaintTarget,
   imagesOn,
@@ -37,6 +43,7 @@ import { useOtomeProps } from "../../props";
 import type { RunView } from "../../shared/api-types";
 import type { FigurinePicture, GiftId, ShopBuyResult, ShopView } from "../../shared/shop";
 import { PALETTE } from "../../theme/tokens";
+import { PieceSwatch } from "../hearth/RoomDrawing";
 
 /** While a figurine paints or is cut out, the Shop is read again this often. */
 const POLL_MS = 3_000;
@@ -122,9 +129,10 @@ export function FigurinePaint({ runKey, view, li, name, picture, actions }: Figu
 /** The answers that refuse a purchase before anything changes (S/routes/shop.ts applyPurchase). */
 const REFUSALS: ReadonlySet<string> = new Set(["insufficient", "locked", "conflict", "not-found"]);
 
-/** What a purchase buys, as its route names it. */
-type Purchase = { gift: GiftId } | { figurine: string };
-const purchaseId = (purchase: Purchase) => ("gift" in purchase ? purchase.gift : `figurine:${purchase.figurine}`);
+/** What a purchase buys, as its route names it: a gift, a love interest's figurine, or (#2542) a home piece's id. */
+type Purchase = { gift: GiftId } | { figurine: string } | { home: string };
+const purchaseId = (purchase: Purchase) =>
+  "gift" in purchase ? purchase.gift : "home" in purchase ? `home:${purchase.home}` : `figurine:${purchase.figurine}`;
 
 /** The purchase still waiting for an answer, and its request id. */
 export type UnansweredPurchase = MutableRefObject<{ id: string; requestId: string } | null>;
@@ -160,9 +168,15 @@ export function ShopPanel({ runKey, view, headingId, unanswered, onOpenStory, ac
   const rootRef = useRef<HTMLDivElement>(null);
   const last = useRef<Purchase | null>(null);
   const onFocus = useRefocus(
-    `${shop.data?.figurines.flatMap((entry) => (entry.owned ? [entry.li] : [])).join(",") ?? ""}|${error ? "error" : ""}`,
+    [
+      shop.data?.figurines.flatMap((entry) => (entry.owned ? [entry.li] : [])).join(",") ?? "",
+      shop.data?.home?.flatMap((piece) => (piece.owned ? [piece.id] : [])).join(",") ?? "",
+      error ? "error" : "",
+    ].join("|"),
     () => {
       const done = last.current;
+      // A home piece's Buy leaves with the purchase (it is sold once): its shelf's heading takes the focus.
+      if (done && "home" in done) return document.getElementById(`${headingId}-home`);
       const slot = !done
         ? ""
         : "gift" in done
@@ -196,9 +210,11 @@ export function ShopPanel({ runKey, view, headingId, unanswered, onOpenStory, ac
   const nameOf = (purchase: Purchase) =>
     "gift" in purchase
       ? t(GIFT_NAME_KEYS[purchase.gift])
-      : t("ui.otomeForge.shop.figurineOf", {
-          name: data.figurines.find((entry) => entry.li === purchase.figurine)?.name ?? "",
-        });
+      : "home" in purchase
+        ? (data.home?.find((piece) => piece.id === purchase.home)?.name ?? "")
+        : t("ui.otomeForge.shop.figurineOf", {
+            name: data.figurines.find((entry) => entry.li === purchase.figurine)?.name ?? "",
+          });
 
   const buy = async (purchase: Purchase) => {
     if (lock.current) return;
@@ -215,17 +231,25 @@ export function ShopPanel({ runKey, view, headingId, unanswered, onOpenStory, ac
       const result = await otome.post<ShopBuyResult>(
         "gift" in purchase
           ? `${runPath(runKey)}/shop/gifts`
-          : `${runPath(runKey)}/shop/figurines/${encodeURIComponent(purchase.figurine)}`,
-        "gift" in purchase ? { gift: purchase.gift, requestId: request.requestId } : { requestId: request.requestId },
+          : "home" in purchase
+            ? `${runPath(runKey)}/shop/home`
+            : `${runPath(runKey)}/shop/figurines/${encodeURIComponent(purchase.figurine)}`,
+        "gift" in purchase
+          ? { gift: purchase.gift, requestId: request.requestId }
+          : "home" in purchase
+            ? { piece: purchase.home, requestId: request.requestId }
+            : { requestId: request.requestId },
       );
       unanswered.current = null;
       queryClient.setQueryData<ShopView>(shopQueryKey(runKey), result.shop);
       patchRun(queryClient, runKey, (shown) => ({ ...shown, starlight: result.starlight }));
       void invalidateCollection(queryClient, runKey);
+      // #2542: a home piece is hers to place: the Hearth reads what she owns again.
+      if ("home" in purchase) void queryClient.invalidateQueries({ queryKey: hearthQueryKey(runKey) });
       setBought(nameOf(purchase));
     } catch (cause) {
-      // Refused (short of Starlight, the aphrodisiac under SFW, a figurine already bought, gone from the story): nothing
-      // was charged and the same request would be refused again, so the next tap is a new purchase.
+      // Refused (short of Starlight, the aphrodisiac under SFW, a figurine or a home piece already bought, gone from the
+      // story): nothing was charged and the same request would be refused again, so the next tap is a new purchase.
       const refused = REFUSALS.has(otomeErrorCode(cause) ?? "");
       if (refused) unanswered.current = null;
       setError({ purchase, text: otome.errorMessage(cause), retry: !refused });
@@ -380,6 +404,53 @@ export function ShopPanel({ runKey, view, headingId, unanswered, onOpenStory, ac
         )}
       </section>
 
+      {data.home ? (
+        <section className="of-section of-glass" aria-labelledby={`${headingId}-home`}>
+          <h2 id={`${headingId}-home`} className="of-section-title" tabIndex={-1}>
+            <DoorOpen size={18} strokeWidth={1.9} aria-hidden="true" />
+            {t("ui.otomeForge.shop.homeTitle")}
+          </h2>
+          <p className="of-hint">{t("ui.otomeForge.shop.homeHint")}</p>
+          {data.home.length ? (
+            <ul className="of-shop-shelf of-shop-shelf--home" aria-labelledby={`${headingId}-home`}>
+              {data.home.map((piece) => (
+                <li key={piece.id} className="of-shop-slot" data-piece={piece.id} data-owned={piece.owned}>
+                  <span className="of-shop-stand">
+                    <PieceSwatch piece={piece} className="of-shop-item" />
+                  </span>
+                  {piece.owned ? (
+                    <span className="of-shop-tag of-shop-tag--yours">
+                      <Check size={11} strokeWidth={3} aria-hidden="true" />
+                      {t("ui.otomeForge.shop.homeSold")}
+                    </span>
+                  ) : (
+                    priceTag(piece.price)
+                  )}
+                  <span className="of-shop-name">{piece.name}</span>
+                  <span className="of-shop-line">
+                    <span className="of-shop-kind">
+                      {t(
+                        piece.kind === "wallpaper"
+                          ? "ui.otomeForge.shop.homeWallpaper"
+                          : "ui.otomeForge.shop.homeFurniture",
+                      )}
+                    </span>
+                    {piece.line ? ` · ${piece.line}` : ""}
+                  </span>
+                  {piece.owned ? (
+                    <span className="of-visually-hidden">{t("ui.otomeForge.shop.homeYours")}</span>
+                  ) : (
+                    buyButton({ home: piece.id }, piece.price)
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="of-empty">{t("ui.otomeForge.shop.homeEmpty")}</p>
+          )}
+        </section>
+      ) : null}
+
       <div className="of-live" role="status">
         {bought ? <p className="of-notice">{t("ui.otomeForge.shop.bought", { name: bought })}</p> : null}
       </div>
@@ -443,6 +514,10 @@ ${R} .of-shop-tag {
 }
 ${R} .of-shop-tag--yours { color: ${PALETTE.ink}; background: linear-gradient(135deg, #f3dcaa, ${PALETTE.champagne}); }
 ${R} .of-shop-name { font-size: 0.8rem; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+/* #2542, For your Hearth: a piece's slot is wider than a gift's, for the sentence that says what it is. */
+${R} .of-shop-shelf--home .of-shop-slot { flex-basis: 132px; }
+${R} .of-shop-line { font-size: 0.74rem; line-height: 1.25; color: var(--of-text-soft); overflow-wrap: anywhere; }
+${R} .of-shop-kind { font-weight: 800; color: var(--of-champagne-text); }
 ${R} .of-shop-buy { min-height: 34px; padding: 0 12px; max-width: 100%; }
 ${R} .of-shop-slot .of-banner-short { max-width: 100%; }
 ${R} .of-shop-slot .of-cost { justify-content: center; max-width: 100%; font-size: 0.72rem; text-align: start; }

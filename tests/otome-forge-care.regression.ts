@@ -597,12 +597,16 @@ test("the client's speak request for a caring message carries no cacheKey, so th
   assert.deepEqual(careSpeakOptions(), { cache: false });
 });
 
-test("P27's checks keep the note to comfort: short, no question, nothing about absence, nothing medical", () => {
+test("P27's checks keep the note to comfort: short, no question, nothing medical", () => {
   assert.deepEqual(checkCareNote({ note: `  “${WARM}”  ` }), { note: WARM });
   assert.match(String(checkCareNote({ note: "word ".repeat(41) })), /40 words or fewer/);
   assert.match(String(checkCareNote({ note: "One. Two. Three. Four." })), /3 sentences/);
   assert.match(String(checkCareNote({ note: "Do you want tea?" })), /question/);
-  assert.match(String(checkCareNote({ note: "Welcome back. Rest here." })), /away/);
+  assert.deepEqual(
+    checkCareNote({ note: "Welcome back. Rest here." }),
+    { note: "Welcome back. Rest here." },
+    "a note about the protagonist being away is kept",
+  );
   for (const note of [
     "Take two ibuprofen and rest.",
     "I brought painkillers and tea.",

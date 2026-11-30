@@ -135,6 +135,7 @@ import type {
 import { CLIMAX_MOVES, climaxOf } from "../../../../../client/src/features/otome-forge/shared/arcs.js";
 import { birthdayOfKey } from "../../../../../client/src/features/otome-forge/shared/birthdays.js";
 import { clearAirOfKey, dateCast } from "../../../../../client/src/features/otome-forge/shared/dates.js";
+import { homeSceneOf } from "../../../../../client/src/features/otome-forge/shared/hearth.js";
 import { figurineLiOf } from "../../../../../client/src/features/otome-forge/shared/shop.js";
 import { EPILOGUE_KEY } from "../../../../../client/src/features/otome-forge/shared/friends.js";
 import { beatId, chapterId, isItemStoryKey, mainChapterNumber, memoryId, playerId, stateId, unitId } from "../ids.js";
@@ -389,14 +390,16 @@ function titleOf({ chapter, owner, guests }: Completed & { guests?: string[] }):
 }
 
 /**
- * A Shop figurine's scene (#2128), a birthday scene (#2153) or a scene that clears the air with him (#2303): a `story-`
- * chapter with no story item behind it. None counts toward the story (the maintainer's, 2026-11-10): it is never the
- * last Character Story, and the hand-off looks past it. It stays its love interest's own chapter, as before.
+ * A Shop figurine's scene (#2128), a birthday scene (#2153), a scene that clears the air with him (#2303) or a home
+ * scene (#2542): a `story-` chapter with no story item behind it. None counts toward the story (the maintainer's,
+ * 2026-11-10): it is never the last Character Story, and the hand-off looks past it. It stays its love interest's own
+ * chapter, as before.
  */
 const isFigurineOrBirthday = (key: string) =>
   figurineLiOf(key) !== null ||
   birthdayOfKey(key) !== null ||
   clearAirOfKey(key) !== null ||
+  homeSceneOf(key) !== null ||
   // #2458, #2459: a friend's story, a hangout and the epilogue are no love interest's Character Story either.
   /^story-(?:friend-|hangout-)/u.test(key) ||
   key === EPILOGUE_KEY;

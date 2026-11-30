@@ -11,6 +11,10 @@
 // on it, as their portrait was), and Me shows what a love interest noticed about her look (P19) beside it.
 // #2127: Your thoughts…, beside Remind Me, holds what the protagonist is thinking or planning for the next main chapter
 // (ThoughtsSheet), with a dot on the button while they wait.
+// #2542: a door beside them opens the Hearth, her own home (screens/hearth/Hearth.tsx), once a love interest stands at
+// affection rank 10 (SH/hearth.ts HEARTH_UNLOCK_LEVEL, by the level the run view gives each of them). Until then the
+// door is greyed and wears a small lock: it stays focusable, says why in its tooltip and description, shows the same
+// words in a status note when it is pressed, and leads nowhere.
 // ──────────────────────────────────────────────
 // Routes (S/routes/home.ts): GET /runs/:run/home → HomeView; POST .../home/set {li?, show?} → {home};
 // POST .../home/note {li} → {note} (written by the local day's first call, the same note after); GET
@@ -32,7 +36,17 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, HandHeart, HeartHandshake, MessageCircleHeart, RotateCcw, UsersRound } from "lucide-react";
+import {
+  CalendarDays,
+  DoorClosed,
+  DoorOpen,
+  HandHeart,
+  HeartHandshake,
+  Lock,
+  MessageCircleHeart,
+  RotateCcw,
+  UsersRound,
+} from "lucide-react";
 import { useOtomeApi } from "../../api";
 import { CaringMessage } from "../../components/CaringMessage";
 import { HeNoticed } from "../../components/HeNoticed";
@@ -69,6 +83,7 @@ import type {
   RunView,
 } from "../../shared/api-types";
 import type { Face } from "../../shared/faces";
+import { isHearthGuest } from "../../shared/hearth";
 import { timeOfDayOf, type TapZone } from "../../shared/home";
 import { wornLookUrl } from "../../shared/wardrobe";
 import { PALETTE } from "../../theme/tokens";
@@ -137,6 +152,8 @@ const noteRequests = new Map<string, Promise<NoteView>>();
 const noteFailures = new Map<string, unknown>();
 
 const BUBBLE_MS = 4_600;
+/** How long the locked door's note stays after a press. */
+const LOCKED_NOTE_MS = 7_000;
 const MINUTE_MS = 60_000;
 
 /** The time, once a minute: the tint, the part of the day and the local day follow it (Remind Me's today too). */
@@ -186,9 +203,10 @@ const uncut = (url: string): HomeLook => ({ url, source: "look", cutoutState: "u
 
 /**
  * The figure's art with what to show if it fails to load: a cut-out steps down to its uncut image (the slow pan), and
- * that to `then` (a painted face to his plain look), before the figure falls back to initials.
+ * that to `then` (a painted face to his plain look), before the figure falls back to initials. The Hearth stands its
+ * guest up with it too (#2542).
  */
-function toFigureArt(
+export function toFigureArt(
   art: { url: string; cutout?: string; source?: HomeLook["source"] } | null,
   then: FigureArt | null = null,
 ): FigureArt | null {
@@ -248,9 +266,11 @@ interface HomeScreenProps {
   /** Opens the phone: a thread (Reply quotes the note), or null for the thread list. */
   onOpenPhone: (open: PhoneOpen | null) => void;
   onOpenRemind: () => void;
+  /** #2542: opens the Hearth; the door only calls it once the Hearth is unlocked. */
+  onOpenHearth: () => void;
 }
 
-export function HomeScreen({ runKey, view, onOpenPhone, onOpenRemind }: HomeScreenProps) {
+export function HomeScreen({ runKey, view, onOpenPhone, onOpenRemind, onOpenHearth }: HomeScreenProps) {
   const { t } = useTranslation();
   const otome = useOtomeApi();
   const queryClient = useQueryClient();
@@ -447,6 +467,17 @@ export function HomeScreen({ runKey, view, onOpenPhone, onOpenRemind }: HomeScre
     setAnnounce(t(saved ? "ui.otomeForge.home.thoughtsSaved" : "ui.otomeForge.home.thoughtsCleared"));
   };
 
+  // ── The door to the Hearth (#2542): open once someone stands at the rank that makes him a guest ──
+  const hearthOpen = view.lis.some((entry) => isHearthGuest(entry.level));
+  const hearthLockId = useId();
+  /** The locked door was pressed: its note shows for a while (each press starts the while again). */
+  const [lockedNote, setLockedNote] = useState(0);
+  useEffect(() => {
+    if (!lockedNote) return;
+    const timer = setTimeout(() => setLockedNote(0), LOCKED_NOTE_MS);
+    return () => clearTimeout(timer);
+  }, [lockedNote]);
+
   // ── The period tracker (this browser only): Caring message shows on a day it has something to say, once Home knows
   // whose home it is. Followed in other tabs too; a caring message from another day is dropped as the day changes. ──
   const { cycle } = useCycle();
@@ -476,6 +507,8 @@ export function HomeScreen({ runKey, view, onOpenPhone, onOpenRemind }: HomeScre
   const birthdays = !!data?.celebrate?.length;
   const remindLabel = birthdays ? t("ui.otomeForge.home.remindBirthday") : t("ui.otomeForge.common.screenRemind");
   const thoughtsLabel = t("ui.otomeForge.home.thoughts");
+  const hearthLabel = t("ui.otomeForge.common.screenHearth");
+  const hearthLocked = t("ui.otomeForge.home.hearthLocked");
 
   // ── The figure. The cached look belongs to whoever it pictures: right after Him / Me flips, the other one's look is
   // still cached, so each side checks the URL before using it. His face (homeFace) when painted, cut-out first. ──
@@ -558,6 +591,15 @@ export function HomeScreen({ runKey, view, onOpenPhone, onOpenRemind }: HomeScre
                 {saveError}
               </p>
             ) : null}
+            {/* The locked door's words, shown when it is pressed (the door itself carries them for a screen reader). */}
+            <div className="of-live" role="status">
+              {lockedNote && !hearthOpen ? (
+                <p className="of-notice of-glass of-glass--strong of-home-locked">
+                  <Lock size={14} strokeWidth={2} aria-hidden="true" />
+                  <span>{hearthLocked}</span>
+                </p>
+              ) : null}
+            </div>
             <div className="of-home-plate of-glass">
               <h1 className="of-home-name" tabIndex={-1}>
                 {show === "me" ? playerName : li.name}
@@ -647,6 +689,34 @@ export function HomeScreen({ runKey, view, onOpenPhone, onOpenRemind }: HomeScre
                 </span>
               </span>
             ) : null}
+          </button>
+          {/* #2542: the door to the Hearth. aria-disabled, not disabled, so a locked door still takes focus and says
+              why. */}
+          <button
+            type="button"
+            className="of-icon-button of-glass of-glass--strong of-home-hearth"
+            aria-label={hearthLabel}
+            aria-disabled={!hearthOpen}
+            aria-describedby={hearthOpen ? undefined : hearthLockId}
+            title={hearthOpen ? hearthLabel : hearthLocked}
+            onClick={() => {
+              if (hearthOpen) onOpenHearth();
+              else setLockedNote((count) => count + 1);
+            }}
+          >
+            {hearthOpen ? (
+              <DoorOpen size={18} strokeWidth={1.9} aria-hidden="true" />
+            ) : (
+              <>
+                <DoorClosed size={18} strokeWidth={1.9} aria-hidden="true" />
+                <span className="of-home-lock">
+                  <Lock size={9} strokeWidth={2.6} aria-hidden="true" />
+                  <span id={hearthLockId} className="of-visually-hidden">
+                    {hearthLocked}
+                  </span>
+                </span>
+              </>
+            )}
           </button>
           {careFrom && data ? (
             <CaringButton

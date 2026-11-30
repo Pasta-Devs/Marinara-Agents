@@ -10,6 +10,7 @@ import type { Prestige, PrestigeKind } from "./economy";
 import type { Face, MusicMood } from "./faces";
 import type { FriendBible, FriendState, FriendStoryKind } from "./friends";
 import type { ClawRound } from "./claw";
+import type { HearthMood, HearthState } from "./hearth";
 import type { KittyRound } from "./kitty";
 import type { ReadHimPaid } from "./read-him";
 import type { NotebookEntry, ReadMePaid } from "./read-me";
@@ -1119,6 +1120,11 @@ export interface RunState {
    * (RunView `locked`, S/schemas/state.ts runLocks). Absent from every story begun before, which is never locked.
    */
   gated?: true;
+  /**
+   * #2542: her own home (SH/hearth.ts): its design, the pieces bought, the painted room, the letters opened, the
+   * newest Cook together rounds and the home scenes started. Absent until something of it is saved.
+   */
+  hearth?: HearthState;
 }
 
 /** One Shop purchase as the state keeps it (S/routes/shop.ts): what it bought, a gift id or `figurine:<li>`. */
@@ -1287,6 +1293,11 @@ export interface Chapter {
   };
   /** #2459: the story's finale (a main chapter) or its epilogue (kind "story", key `story-epilogue`). */
   ending?: "finale" | "epilogue";
+  /**
+   * #2542: a home scene (kind "story", key `story-home-<li>-<n>`, SH/hearth.ts): what she asked for when she spent time
+   * with him at home. Shown to the client, which names the chapter by it.
+   */
+  home?: { mood: HearthMood };
   /**
    * 0.19.0: a main chapter's earlier chapters recalled in detail, by chapter key, in the order they go, chosen once when
    * it was planned so every scene's story context is the same (S/story/canon.ts recallText; hidden from the client).
@@ -1845,12 +1856,12 @@ export interface Grant {
 }
 
 /**
- * What an activity (Read Him, a date, a Claw round, a Kitty Cards game) earned, within the day's caps. #2128:
- * `gift` is the affection a gift given on a date earns beside the date's own, never capped (the gift was paid for in
- * Starlight).
+ * What an activity (Read Him, a date, a Claw round, a Kitty Cards game, #2542 a Cook together round) earned, within the
+ * day's caps. #2128: `gift` is the affection a gift given on a date earns beside the date's own, never capped (the gift
+ * was paid for in Starlight).
  */
 export interface ActivityGrant {
-  source: "read-him" | "read-me" | "tarot" | "date" | "claw" | "kitty" | "gift";
+  source: "read-him" | "read-me" | "tarot" | "date" | "claw" | "kitty" | "cook" | "gift";
   starlight?: number;
   li?: LiId;
   affection?: number;
