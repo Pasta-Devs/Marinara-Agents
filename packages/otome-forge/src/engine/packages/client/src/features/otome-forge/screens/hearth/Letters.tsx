@@ -194,19 +194,17 @@ export function Letters({ runKey, view, hearth }: LettersProps) {
       {waiting ? (
         <div className="of-hearth-letter-sealed" style={{ "--of-li-accent": accentFor(waiting.li) } as CSSProperties}>
           <Mail className="of-hearth-letter-seal" size={26} strokeWidth={1.7} aria-hidden="true" />
-          <div className="of-hearth-letter-sealed-body">
-            <p className="of-hearth-letter-sealed-text" role="status">
-              {busy
-                ? t("ui.otomeForge.hearth.letterOpening", { name: waitingName })
-                : t("ui.otomeForge.hearth.letterWaiting", { name: waitingName })}
-            </p>
-            <p className="of-cost">
-              <Feather size={13} strokeWidth={2} aria-hidden="true" />
-              <span>
-                {t(imagesOn(view) ? "ui.otomeForge.hearth.letterCostDrawing" : "ui.otomeForge.hearth.letterCost")}
-              </span>
-            </p>
-          </div>
+          <p className="of-hearth-letter-sealed-text" role="status">
+            {busy
+              ? t("ui.otomeForge.hearth.letterOpening", { name: waitingName })
+              : t("ui.otomeForge.hearth.letterWaiting", { name: waitingName })}
+          </p>
+          <p className="of-cost">
+            <Feather size={13} strokeWidth={2} aria-hidden="true" />
+            <span>
+              {t(imagesOn(view) ? "ui.otomeForge.hearth.letterCostDrawing" : "ui.otomeForge.hearth.letterCost")}
+            </span>
+          </p>
           {/* aria-disabled, not disabled: a disabled button would drop the focus the player just gave it. */}
           <button
             type="button"

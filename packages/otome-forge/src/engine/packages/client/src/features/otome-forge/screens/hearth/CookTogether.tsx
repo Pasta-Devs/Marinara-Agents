@@ -241,12 +241,13 @@ function CookRound({ seed, reduced, onMoment, onDone }: CookRoundProps) {
               data-state={state}
               aria-current={state === "now" ? "step" : undefined}
             >
-              {state === "hit" ? (
-                <Check size={12} strokeWidth={3} aria-hidden="true" />
-              ) : state === "miss" ? (
-                <X size={12} strokeWidth={3} aria-hidden="true" />
+              <span className="of-cook-step-name">{t(STEP_KEYS[name])}</span>
+              {/* The mark stands on the chip's corner, so a judged chip is as wide as before and the row never wraps. */}
+              {state === "hit" || state === "miss" ? (
+                <span className="of-cook-step-mark" aria-hidden="true">
+                  {state === "hit" ? <Check size={10} strokeWidth={3.2} /> : <X size={10} strokeWidth={3.2} />}
+                </span>
               ) : null}
-              <span>{t(STEP_KEYS[name])}</span>
               <span className="of-visually-hidden">{t(STATE_KEYS[state])}</span>
             </li>
           );
@@ -402,8 +403,15 @@ export function CookTogether({ runKey, li, caps, rupture, cold, onReact, onShow,
     moment("start");
   };
 
+  // While a round runs the heading names the panel for a screen reader only: the room above shows who cooks, and its
+  // lines go to the track, the status line and the button, which then show without scrolling on the shortest stages.
   const head = (
-    <h2 id={titleId} ref={titleRef} className="of-section-title" tabIndex={-1}>
+    <h2
+      id={titleId}
+      ref={titleRef}
+      className={phase.kind === "play" ? "of-visually-hidden" : "of-section-title"}
+      tabIndex={-1}
+    >
       {t("ui.otomeForge.hearth.cookWith", { name: li.name })}
     </h2>
   );

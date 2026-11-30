@@ -1,5 +1,13 @@
 # Otome Hearth release notes
 
+## 0.52.1 — 2026-11-30
+
+- Pressing the locked Hearth door on Home no longer squeezes his note and portrait: its message now floats above the buttons and takes no room.
+- **Cook together** keeps its track, its button and its hint on screen through a whole dish, on a phone and in a desktop window, and its step row no longer jumps as steps are judged.
+- The drawn room shows whole on every screen; its rug and table legs were cut off on phones.
+- **Decorate** keeps the room's preview and **Cancel** / **Save** in view while you scroll the pieces, and **Spend time** shows its cost and **Begin** as it opens.
+- A lamp in a corner no longer overlaps the picture above it, long piece names break at spaces, and the Hearth's smaller buttons are easier to tap.
+
 ## 0.52.0 — 2026-11-30
 
 - The **Hearth**, your own home, opens from Home once a love interest reaches affection level 10. Everyone at that level can be home with you.

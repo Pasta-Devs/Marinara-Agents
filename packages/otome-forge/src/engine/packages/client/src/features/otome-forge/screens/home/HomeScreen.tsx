@@ -591,15 +591,6 @@ export function HomeScreen({ runKey, view, onOpenPhone, onOpenRemind, onOpenHear
                 {saveError}
               </p>
             ) : null}
-            {/* The locked door's words, shown when it is pressed (the door itself carries them for a screen reader). */}
-            <div className="of-live" role="status">
-              {lockedNote && !hearthOpen ? (
-                <p className="of-notice of-glass of-glass--strong of-home-locked">
-                  <Lock size={14} strokeWidth={2} aria-hidden="true" />
-                  <span>{hearthLocked}</span>
-                </p>
-              ) : null}
-            </div>
             <div className="of-home-plate of-glass">
               <h1 className="of-home-name" tabIndex={-1}>
                 {show === "me" ? playerName : li.name}
@@ -729,6 +720,18 @@ export function HomeScreen({ runKey, view, onOpenPhone, onOpenRemind, onOpenHear
             />
           ) : null}
         </div>
+      </div>
+
+      {/* The locked door's words, shown when it is pressed (the door itself carries them for a screen reader): a bubble
+          over the scene above the rail's round buttons. It stands beside the rail, not in it, and takes no room in
+          the layout, so nothing on Home moves as it comes and goes. */}
+      <div className="of-live of-home-locked-note" role="status">
+        {lockedNote && !hearthOpen ? (
+          <p className="of-notice of-glass of-glass--strong of-home-locked">
+            <Lock size={14} strokeWidth={2} aria-hidden="true" />
+            <span>{hearthLocked}</span>
+          </p>
+        ) : null}
       </div>
 
       {said && show === "him" ? (

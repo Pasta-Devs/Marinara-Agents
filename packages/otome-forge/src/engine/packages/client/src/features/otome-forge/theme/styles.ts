@@ -2584,9 +2584,16 @@ ${R} :is(.of-home-thoughts, .of-home-remind, .of-home-hearth) { position: relati
 ${R} .of-home-hearth[aria-disabled="true"] { cursor: default; color: var(--of-text-faint); }
 ${R} .of-home-hearth[aria-disabled="true"]:hover { color: var(--of-text-faint); }
 ${R} .of-home-hearth[aria-disabled="true"] > svg { opacity: 0.6; }
-/* Its words, over the scene above his nameplate when the locked door is pressed: on strong glass, so they read over
-   any backdrop. */
-${R} .of-home-locked { max-width: 100%; background: var(--of-surface-strong); border-color: var(--of-border-strong); }
+/* Its words when the locked door is pressed: a bubble over the scene just above the rail's round buttons, on strong
+   glass, so they read over any backdrop. It lies over the grid's second row, across both columns, and sizes neither
+   (no minimum width, and shorter than the rail), so Home is the same with and without it. It stands at the row's foot
+   and inline start, 62 px up (the rail's 16 px foot margin, the buttons' 38 px and an 8 px gap), so it never covers
+   the door; it lets taps through, and is as wide as its words up to 16.5rem or the stage's own width (they wrap). */
+${R} .of-home-locked-note:not(:empty) {
+  grid-area: 2 / 1 / 3 / -1; align-self: end; justify-self: start; position: relative; z-index: 3; min-width: 0;
+  max-width: min(100%, 16.5rem); margin-bottom: 62px; pointer-events: none;
+}
+${R} .of-home-locked { background: var(--of-surface-strong); border-color: var(--of-border-strong); text-wrap: balance; }
 ${R} .of-home-lock {
   position: absolute; bottom: -3px; inset-inline-end: -3px; display: grid; place-items: center; width: 17px;
   height: 17px; border-radius: 50%; color: ${PALETTE.ink};
