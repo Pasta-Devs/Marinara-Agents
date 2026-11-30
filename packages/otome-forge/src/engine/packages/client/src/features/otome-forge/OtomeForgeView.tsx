@@ -68,6 +68,57 @@ import type { OtomeIndex, RunView } from "./shared/api-types";
 import type { WardrobeOwner } from "./shared/wardrobe";
 
 const DOCKED: ReadonlySet<ScreenId> = new Set<ScreenId>(["home", ...DOCK_SCREENS]);
+/** No input in Otome Hearth for this long, and its ambient loops hold still (theme/styles.ts). */
+const REST_AFTER_MS = 30_000;
+/** `input` and `focusin` count too: dictation, a predictive-text pick or a screen reader moves no pointer or key. */
+const WAKE_EVENTS = [
+  "pointerdown",
+  "pointermove",
+  "keydown",
+  "wheel",
+  "touchstart",
+  "scroll",
+  "input",
+  "focusin",
+] as const;
+
+/**
+ * Marks the root `data-resting` once nothing has been touched for REST_AFTER_MS, and clears it on the next input, so
+ * a phone left on a screen stops drawing its drifting glows, motes and his breathing (each frame also redrew the
+ * frosted glass over them). Listens on the root itself: Otome Hearth renders in a shadow root, which a scroll does
+ * not leave. Sets the attribute directly, so resting re-renders nothing.
+ */
+function useRest() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+    let last = Date.now();
+    let timer = 0;
+    const check = () => {
+      const left = last + REST_AFTER_MS - Date.now();
+      if (left > 0) {
+        timer = window.setTimeout(check, left);
+        return;
+      }
+      timer = 0;
+      root.dataset.resting = "true";
+    };
+    const wake = () => {
+      last = Date.now();
+      if (root.dataset.resting) delete root.dataset.resting;
+      if (!timer) timer = window.setTimeout(check, REST_AFTER_MS);
+    };
+    for (const type of WAKE_EVENTS) root.addEventListener(type, wake, { capture: true, passive: true });
+    timer = window.setTimeout(check, REST_AFTER_MS);
+    return () => {
+      window.clearTimeout(timer);
+      for (const type of WAKE_EVENTS) root.removeEventListener(type, wake, { capture: true });
+      delete root.dataset.resting;
+    };
+  }, []);
+  return ref;
+}
 /** The Dates activities this build opens (M5), each a screen taking ActivityScreenProps. */
 const ACTIVITIES: ReadonlySet<DateActivity> = new Set<DateActivity>([
   "read-him",
@@ -553,8 +604,16 @@ export function OtomeForgeView({ capabilityProps }: { capabilityProps: Record<st
   // it sees the day change). ponytail: nothing can run while the page is closed, or at midnight on another screen, so
   // until the next open (or Home) yesterday's note stays in this browser. Upgrade path: a day timer here.
   useEffect(() => dropStaleCareNotes(localDay(props.timeZone, new Date())), [props.timeZone]);
+  const restRef = useRest();
   return (
-    <div className="of-root" data-look={look} dir={i18n.dir(language)} lang={language} data-otome-forge-root="">
+    <div
+      ref={restRef}
+      className="of-root"
+      data-look={look}
+      dir={i18n.dir(language)}
+      lang={language}
+      data-otome-forge-root=""
+    >
       <OtomePropsContext.Provider value={props}>
         <Stage>
           <OtomeForgeScreens lookPreference={preference} onLookPreference={setPreference} />
