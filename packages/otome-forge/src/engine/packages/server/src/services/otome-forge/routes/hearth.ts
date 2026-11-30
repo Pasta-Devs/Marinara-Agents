@@ -9,8 +9,10 @@
 //                                                       waits and the opened ones, today's capped earnings, and the
 //                                                       home scenes not read to their end. Before the unlock it
 //                                                       answers `unlocked: false` with the starter room (never a 409)
-// POST /runs/:run/hearth/design {wallpaper, placed, guest?} → {hearth}: the whole design and who is at home, in one
-//                                                       write. 400 for a piece that is not hers or does not fit
+// POST /runs/:run/hearth/design {wallpaper?, placed?, guest?} → {hearth}: the whole design, who is at home, or both,
+//                                                       in one write. A body with no design (a guest change) leaves
+//                                                       the stored one as it is. 400 for half a design, and for a
+//                                                       piece that is not hers or does not fit
 // POST /runs/:run/hearth/art {prompt?, negativePrompt?, design?} → {art}: the tap that paints the room (Paint, Retry,
 //                                                       Repaint). ONE paid image; waits for it; never pays twice.
 //                                                       `design` is the fingerprint the reviewed prompt came with:
@@ -83,11 +85,17 @@ import { ArtBody } from "./items.js";
 
 const NoFields = z.object({});
 const PieceId = z.string().min(1).max(80);
-const DesignBody = z.object({
-  wallpaper: PieceId,
-  placed: z.record(z.string().max(20), PieceId),
-  guest: z.string().min(1).max(80).nullable().optional(),
-});
+const DesignBody = z
+  .object({
+    wallpaper: PieceId.optional(),
+    placed: z.record(z.string().max(20), PieceId).optional(),
+    guest: z.string().min(1).max(80).nullable().optional(),
+  })
+  // The design comes whole (Decorate's Save) or not at all (a guest change, which leaves the stored one as it is).
+  .refine((body) => (body.wallpaper === undefined) === (body.placed === undefined), {
+    message: "A design needs both its wallpaper and its placed pieces.",
+    path: ["placed"],
+  });
 const CookBody = z.object({
   gameId: z.string().regex(COOK_ROUND_ID),
   li: z.string().min(1).max(80),

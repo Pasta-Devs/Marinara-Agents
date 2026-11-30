@@ -11,12 +11,13 @@
 // - A reviewed prompt belongs to the design it was written for: POST .../hearth/art/prompt answers that design's
 //   fingerprint with the prompt, and the tap sends it back with the edited text (`reviewed`). A room redecorated since
 //   is a 409 `conflict` before the record is claimed, so nothing is paid; one redecorated while the paint waited its
-//   turn fails the paint at the paid call, before the image is asked for. A tap without a fingerprint paints the room
+//   turn fails the paint as it is prepared, before the image is asked for. A tap without a fingerprint paints the room
 //   as it is.
-// - The record is saved pending before the paid call and read again right before it (still the one this paint marked,
-//   the connection unchanged, the story not ended), and the image is saved only onto that record. A tap while it
-//   paints waits for that paint, so no tap pays twice. A failure is kept beside the picture it would have replaced,
-//   and waits for a tap.
+// - The record is saved pending before the paid call. The room is read and its prompt built once the paint's turn
+//   comes (paintRecord's `prepare`), and the record is read again after that, right before the paid call (still the
+//   one this paint marked, the connection unchanged, the story not ended), so a story that ends while the room is
+//   prepared is never paid for. The image is saved only onto that record. A tap while it paints waits for that paint,
+//   so no tap pays twice. A failure is kept beside the picture it would have replaced, and waits for a tap.
 // - `art.design` is the fingerprint (SH/hearth.ts designFingerprint) of the design the picture was painted from, so
 //   the view can say whether it still shows the room (`current`). A repaint keeps the old picture until the new one is
 //   saved, then lets its gallery image go.
@@ -119,8 +120,8 @@ function paintRoom(
 ) {
   const ours = (state: RunState | null) => state?.hearth?.art?.state === "pending" && state.hearth.art.at === at;
   const images = imagesOf(deps);
-  /** The design the picture was painted from, set by the paid call. */
-  let painted: string | undefined;
+  /** The room as `prepare` built it: the prompt the paid call sends, and the design the picture is painted from. */
+  let built: Awaited<ReturnType<typeof buildRoom>> | undefined;
   return paintRecord(deps, {
     connectionId,
     label: "the Hearth's room",
@@ -135,12 +136,17 @@ function paintRoom(
       if (state?.ended) return "stopped";
       return imageConnectionFor(world.images, "background") === connectionId ? "paint" : "stopped";
     },
-    async paint() {
-      // Built now, so the room, the rating and the style are the ones in force at the paid call.
-      const built = await buildRoom(deps, runId, edited);
+    // Built once the paint's turn comes, so the room, the rating and the style are the ones in force then, and before
+    // the paid call's own check: a story that ends, or a connection that changes, while the room is read and its style
+    // fetched still stops the paint unpaid (paintRecord checks again).
+    async prepare() {
+      const room = await buildRoom(deps, runId, edited);
       // The tap checked it; the room may have been redecorated while this paint waited its turn.
-      assertReviewed(reviewed, built.design);
-      painted = designFingerprint(built.design);
+      assertReviewed(reviewed, room.design);
+      built = room;
+    },
+    async paint() {
+      if (!built) throw new Error("The room was not prepared.");
       const image = await images.generateImage({
         connectionId,
         name: ROOM_NAME,
@@ -157,7 +163,7 @@ function paintRoom(
         if (!ours(current) || !current.hearth) return undefined;
         replaced = current.hearth.art;
         // A picture kept beside a failure still shows the design it was painted from.
-        const design = art.state === "ready" ? painted : replaced?.design;
+        const design = art.state === "ready" && built ? designFingerprint(built.design) : replaced?.design;
         return {
           ...current,
           hearth: { ...current.hearth, art: { ...withKeptPicture(art, replaced), ...(design ? { design } : {}) } },

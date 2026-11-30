@@ -475,8 +475,11 @@ export interface HearthView {
   scenes: HearthSceneView[];
 }
 
-/** POST /runs/:run/hearth/design: the whole design, and who is at home (absent: as it was; null: the first guest). */
-export interface HearthDesignInput extends HearthDesign {
+/**
+ * POST /runs/:run/hearth/design: the whole design (Decorate's Save) or none of it (a guest change, which leaves the
+ * stored design as it is), and who is at home (absent: as it was; null: the first guest).
+ */
+export interface HearthDesignInput extends Partial<HearthDesign> {
   guest?: LiId | null;
 }
 

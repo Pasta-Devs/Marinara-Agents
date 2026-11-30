@@ -13,7 +13,9 @@
 //   banners by id, never a list). shownDesign is the room as it can be shown: a wallpaper or a placed piece that is no
 //   longer hers, or no longer fits, falls back to the starter wallpaper or leaves its spot empty.
 // - saveDesign is one revision-checked write of the state: the whole design, checked against what she owns as the
-//   write finds it (SH/hearth.ts designProblem: 400), and who is at home (assertGuest).
+//   write finds it (SH/hearth.ts designProblem: 400), and who is at home (assertGuest). A guest change carries no
+//   design, and the stored one stays as it is: a design sent with the guest could be applied after a later Decorate
+//   save and put the older room back.
 // - The letter that waits (waitingLetter) is derived, never stored: at most one a local day, only while the story has
 //   not ended, from the guest (not held) who left one least recently, cast order breaking ties. It is written, and
 //   paid for, only when it is opened (S/hearth/letters.ts).
@@ -163,18 +165,22 @@ export async function saveDesign(
   runId: string,
   input: HearthDesignInput,
 ): Promise<RunState> {
-  const design: HearthDesign = { wallpaper: input.wallpaper, placed: input.placed };
+  // No design (a guest change): the stored one stays as it is, and nothing of it is checked or written.
+  const design: HearthDesign | null =
+    input.wallpaper !== undefined && input.placed ? { wallpaper: input.wallpaper, placed: input.placed } : null;
   // The pieces the design names, read once; whether each is hers is checked against the state the write finds.
-  const named = await piecesById(deps.store, runId, [
-    design.wallpaper,
-    ...Object.values(design.placed).filter((id): id is string => typeof id === "string"),
-  ]);
+  const named = design
+    ? await piecesById(deps.store, runId, [
+        design.wallpaper,
+        ...Object.values(design.placed).filter((id): id is string => typeof id === "string"),
+      ])
+    : [];
   const saved = await deps.store.updateDoc(stateTarget(runId), normalizeState, (current) => {
     assertNotEnded(current);
     assertUnlocked(current);
     const { guest: was, ...hearth } = hearthOf(current);
     const mine = named.filter((piece) => isStarterPiece(piece.id) || hearth.owned.includes(piece.id));
-    const problem = designProblem(design, mine);
+    const problem = design ? designProblem(design, mine) : null;
     if (problem) throw new OtomeForgeError(400, problem, "bad-request");
     if (input.guest) assertGuest(current, input.guest);
     const guest = input.guest === undefined ? was : (input.guest ?? undefined);

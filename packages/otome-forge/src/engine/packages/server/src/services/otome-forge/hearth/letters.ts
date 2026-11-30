@@ -17,9 +17,10 @@
 // - With an image connection the reply also says what he drew (`drawing`, English tags). The drawing is ONE paid image
 //   (S/prompts.ts hearthDrawingPrompt: a pencil sketch, with no style text), painted only on a tap (POST
 //   .../hearth/letters/:id/drawing: the tap is the consent Ask before painting waits for, and carries the reviewed
-//   prompt), by the rules for paid work (S/art/paint.ts): pending before the paid call, checked again right before it
-//   (a story that ended meanwhile stops it unpaid), saved only onto its own record; a tap while it paints waits for
-//   that paint, a ready one is answered as it is, and a failure waits for a tap. So no tap pays twice.
+//   prompt), by the rules for paid work (S/art/paint.ts): pending before the paid call, its prompt built once its turn
+//   comes (paintRecord's `prepare`) and the record checked again after that, right before the paid call (a story that
+//   ended meanwhile stops it unpaid), saved only onto its own record; a tap while it paints waits for that paint, a
+//   ready one is answered as it is, and a failure waits for a tap. So no tap pays twice.
 // - The state keeps the newest HEARTH_LETTERS_KEPT letters. One that leaves takes its drawing's gallery image with it.
 import { forgeDayKey } from "@forge-kit/time-zone-server.mjs";
 import { z, type ZodType } from "zod";
@@ -273,6 +274,8 @@ function paintDrawing(
   { debugMode, edited }: { debugMode: boolean; edited?: Partial<ImagePrompt> },
 ) {
   const ours = (art: Paint | undefined) => art?.state === "pending" && art.at === at;
+  /** The drawing as `prepare` built it: its prompt, and the paid call that sends it. */
+  let built: Awaited<ReturnType<typeof buildDrawing>> | undefined;
   return paintRecord(deps, {
     connectionId,
     label: `the drawing of letter ${id}`,
@@ -287,8 +290,16 @@ function paintDrawing(
       if (state?.ended) return "stopped";
       return world.images.connectionId === connectionId ? "paint" : "stopped";
     },
-    // Built now, so the rating and the style profile are the ones in force at the paid call.
-    paint: async () => (await buildDrawing(deps, runId, id, edited)).paint(connectionId, debugMode),
+    // Built once the paint's turn comes, so the rating and the style profile are the ones in force then, and before
+    // the paid call's own check: a story that ends while the letter is read and the style fetched still stops the
+    // paint unpaid (paintRecord checks again).
+    async prepare() {
+      built = await buildDrawing(deps, runId, id, edited);
+    },
+    async paint() {
+      if (!built) throw new Error("The drawing was not prepared.");
+      return built.paint(connectionId, debugMode);
+    },
     save: async (art) =>
       !!(
         await updateIfChanged(deps.store, stateTarget(runId), normalizeState, (current) =>

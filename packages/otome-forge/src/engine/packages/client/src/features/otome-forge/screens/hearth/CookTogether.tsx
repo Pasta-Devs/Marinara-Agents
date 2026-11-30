@@ -214,9 +214,15 @@ function CookRound({ seed, reduced, onMoment, onDone }: CookRoundProps) {
 
   const press = () => {
     if (!aiming.current) return;
+    const seconds = (performance.now() - startedAt.current) / 1000;
+    // The step's time can be up before a frame has seen it: a press made then is the late miss the frame loop would
+    // call, never a hit. The loop keeps its own check, for a step nobody presses.
+    if (seconds >= COOK_PRESS_SECONDS) {
+      judge(false, true, placeAt(seconds));
+      return;
+    }
     // In steps (reduced motion) the press is judged where the marker shows, not at a step it has not been drawn at yet.
-    // The step's time limit stays the frame loop's own check of the time passed.
-    const at = reduced ? shownAt.current : placeAt((performance.now() - startedAt.current) / 1000);
+    const at = reduced ? shownAt.current : placeAt(seconds);
     const zone = zones[step];
     judge(!!zone && cookHit(zone, at), false, at);
   };

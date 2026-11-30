@@ -14,9 +14,9 @@
 // The view is read again when the local day changes while the Hearth is open, as Home's is: a new day's letter waits.
 // ──────────────────────────────────────────────
 // Routes (S/routes/hearth.ts): GET /runs/:run/hearth → HearthView (hooks/use-hearth.ts; no model call, no paint).
-// POST .../hearth/design {wallpaper, placed, guest?} → {hearth}: Decorate's Save, and who is home (the design goes
-// with it unchanged). POST .../hearth/art paints the room: ONE image, on a tap only (Paint, Try again, Repaint),
-// through usePaintOnTap, so Ask before painting confirms it first and the Engine's prompt review shows POST
+// POST .../hearth/design → {hearth}: Decorate's Save ({wallpaper, placed}), and who is home ({guest} alone, so the
+// stored design stays as it is). POST .../hearth/art paints the room: ONE image, on a tap only (Paint, Try again,
+// Repaint), through usePaintOnTap, so Ask before painting confirms it first and the Engine's prompt review shows POST
 // .../hearth/art/prompt for editing (its design fingerprint goes back with the edited prompt, and a room changed
 // since is refused unpaid); it never pays twice for one tap. Cook together, the letters and Spend time name their own
 // routes (CookTogether.tsx, Letters.tsx, SpendTime.tsx).
@@ -226,7 +226,8 @@ function HearthHome({ runKey, view, data, onOpenScene }: HearthHomeProps) {
     setPicked(li);
     setGuestError(null);
     try {
-      const body: HearthDesignInput = { ...data.design, guest: li };
+      // The guest alone: a design sent with it could land after a later Decorate save and put the older room back.
+      const body: HearthDesignInput = { guest: li };
       const answer = await otome.post<{ hearth: HearthView }>(`${runPath(runKey)}/hearth/design`, { ...body });
       if (mine === saving.current) queryClient.setQueryData<HearthView>(hearthQueryKey(runKey), answer.hearth);
     } catch (failure) {
