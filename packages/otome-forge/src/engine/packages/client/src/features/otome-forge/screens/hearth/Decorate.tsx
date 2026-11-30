@@ -6,7 +6,8 @@
 // touch. A spot she owns no fitting piece for is not listed. A piece stands in one spot only: choosing it for another
 // spot takes it from where it stood (SH/hearth.ts designProblem). Save sends the whole design in one request, POST
 // /runs/:run/hearth/design {wallpaper, placed} → {hearth} (S/routes/hearth.ts), which calls no model and paints
-// nothing; a painted room then waits for Repaint. Who is at home is not sent, so it stays as it was.
+// nothing; a painted room then waits for Repaint. Who is at home is not sent, so it stays as it was. While the save is
+// on its way the choices are disabled, so what is saved is what shows; they work again after a save that failed.
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useOtomeApi } from "../../api";
@@ -32,14 +33,16 @@ interface PieceChoiceProps {
   empty?: boolean;
   /** Where else a piece stands now, for the option that would move it. */
   standsIn?: (id: string) => HearthSpot | null;
+  /** The design is being saved: no choice changes meanwhile. */
+  disabled: boolean;
 }
 
-function PieceChoice({ legend, options, value, onChange, empty = false, standsIn }: PieceChoiceProps) {
+function PieceChoice({ legend, options, value, onChange, empty = false, standsIn, disabled }: PieceChoiceProps) {
   const { t } = useTranslation();
   const pieceText = usePieceText();
   const name = useId();
   return (
-    <fieldset className="of-fieldset">
+    <fieldset className="of-fieldset" disabled={disabled}>
       <legend className="of-legend of-legend--small">{legend}</legend>
       <div className="of-hearth-options">
         {empty ? (
@@ -172,6 +175,7 @@ export function Decorate({ runKey, hearth, onSaved, onClose }: DecorateProps) {
         legend={t("ui.otomeForge.hearth.decorateWallpaper")}
         options={wallpapers}
         value={draft.wallpaper}
+        disabled={busy}
         onChange={(id) => {
           if (id) setDraft((current) => ({ ...current, wallpaper: id }));
         }}
@@ -186,6 +190,7 @@ export function Decorate({ runKey, hearth, onSaved, onClose }: DecorateProps) {
             options={fits}
             value={draft.placed[spot] ?? null}
             empty
+            disabled={busy}
             onChange={(id) => place(spot, id)}
             standsIn={(id) => HEARTH_SPOTS.find((other) => other !== spot && draft.placed[other] === id) ?? null}
           />

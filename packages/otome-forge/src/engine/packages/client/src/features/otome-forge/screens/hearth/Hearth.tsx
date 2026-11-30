@@ -4,18 +4,22 @@
 // out, and one of his faces while he reacts); who is home, when more than one guest could be; Decorate; and what the
 // two of them do there: Cook together, Spend time, and the letters guests leave.
 // The room is painted when the story has an image connection and she asked for it (the painting behind him), and
-// drawn from the pieces' built-in shapes otherwise (RoomDrawing.tsx): with images off, before the first paint, when the
-// painting fails to load, and by default once the room was redecorated, since the painting then shows the room as it
-// was. Painted / Drawn switches between the two while both exist. Either way the room is decorative, and what is
-// placed is listed in words for screen readers. Everything works without images and without audio.
+// drawn from the pieces' built-in shapes otherwise (RoomDrawing.tsx): before the first paint, when the painting fails
+// to load, and by default once the room was redecorated, since the painting then shows the room as it was. Painted /
+// Drawn switches between the two while both exist. A painting kept from before images were turned off still shows
+// while it shows the room as it is; once the room was redecorated it cannot be repainted, so the drawn room shows
+// alone. Either way the room is decorative, and what is placed is listed in words for screen readers. Everything
+// works without images and without audio.
 // A story that has ended opens the Hearth to look at only: the room, who was home and the kept letters.
+// The view is read again when the local day changes while the Hearth is open, as Home's is: a new day's letter waits.
 // ──────────────────────────────────────────────
 // Routes (S/routes/hearth.ts): GET /runs/:run/hearth → HearthView (hooks/use-hearth.ts; no model call, no paint).
 // POST .../hearth/design {wallpaper, placed, guest?} → {hearth}: Decorate's Save, and who is home (the design goes
 // with it unchanged). POST .../hearth/art paints the room: ONE image, on a tap only (Paint, Try again, Repaint),
 // through usePaintOnTap, so Ask before painting confirms it first and the Engine's prompt review shows POST
-// .../hearth/art/prompt for editing; it never pays twice for one tap. Cook together, the letters and Spend time name
-// their own routes (CookTogether.tsx, Letters.tsx, SpendTime.tsx).
+// .../hearth/art/prompt for editing (its design fingerprint goes back with the edited prompt, and a room changed
+// since is refused unpaid); it never pays twice for one tap. Cook together, the letters and Spend time name their own
+// routes (CookTogether.tsx, Letters.tsx, SpendTime.tsx).
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
@@ -39,13 +43,15 @@ import { hearthQueryKey, scrollPageTo, useHearth } from "../../hooks/use-hearth"
 import { imagesOn } from "../../hooks/use-items";
 import { runPath } from "../../hooks/use-reader";
 import { accentOf } from "../../lib/accent";
+import { localDay } from "../../lib/tap-mood";
+import { useOtomeProps } from "../../props";
 import type { LiId, RunLiView, RunView } from "../../shared/api-types";
 import { AFFECTION_EARNINGS, STARLIGHT_EARNINGS } from "../../shared/economy";
 import type { Face } from "../../shared/faces";
 import type { HearthDesignInput, HearthView } from "../../shared/hearth";
 import { PALETTE } from "../../theme/tokens";
 import { CutoutFigure, type FigureArt } from "../home/CutoutFigure";
-import { toFigureArt } from "../home/HomeScreen";
+import { toFigureArt, useMinute } from "../home/HomeScreen";
 import { FACE_LABEL_KEYS, usePreloadedFaces } from "../reader/FacePlate";
 import { Pills } from "../setup/parts";
 import { CookTogether, type CookReaction } from "./CookTogether";
@@ -78,8 +84,18 @@ interface HearthProps {
 export function Hearth({ runKey, view, onOpenScene }: HearthProps) {
   const { t } = useTranslation();
   const otome = useOtomeApi();
+  const queryClient = useQueryClient();
+  const { timeZone } = useOtomeProps();
   const hearth = useHearth(runKey);
   const data = hearth.data;
+  // A new local day while the Hearth is open brings its letter (Home's pattern, C/screens/home/HomeScreen.tsx).
+  const day = localDay(timeZone, new Date(useMinute()));
+  const shownDay = useRef(day);
+  useEffect(() => {
+    if (shownDay.current === day) return;
+    shownDay.current = day;
+    void queryClient.invalidateQueries({ queryKey: hearthQueryKey(runKey) });
+  }, [day, queryClient, runKey]);
   const head = (
     <div className="of-page-head of-page-head--tight">
       <h1 className="of-title" tabIndex={-1}>
@@ -152,6 +168,7 @@ function HearthHome({ runKey, view, data, onOpenScene }: HearthHomeProps) {
   const roomRef = useRef<HTMLElement>(null);
   const cookButton = useRef<HTMLButtonElement>(null);
   const backFromCook = useRef(false);
+  /** Counts the writes of the Hearth's view, a guest change's and Decorate's alike: only the newest answer is kept. */
   const saving = useRef(0);
 
   const live = !data.ended;
@@ -164,10 +181,12 @@ function HearthHome({ runKey, view, data, onOpenScene }: HearthHomeProps) {
 
   // ── The room: the painting when there is one to show, else the drawing ──
   const art = data.art;
-  const picture = art?.url && art.url !== broken ? art.url : null;
+  const images = imagesOn(view);
+  // With images off, a painting of the room as it was cannot be repainted: the drawn room shows alone then.
+  const picture = art?.url && art.url !== broken && (images || art.current) ? art.url : null;
   const show = picture ? (wanted ?? (art?.current ? "painted" : "drawn")) : "drawn";
   /** Paint and Repaint are offered; the stale painting's hint names Repaint only then. */
-  const canPaint = live && imagesOn(view);
+  const canPaint = live && images;
   const paint = usePaintOnTap({
     path: `${runPath(runKey)}/hearth/art`,
     art: art ?? undefined,
@@ -365,6 +384,8 @@ function HearthHome({ runKey, view, data, onOpenScene }: HearthHomeProps) {
 
       {cooking && guest ? (
         <CookTogether
+          // A round belongs to the guest it started with: another guest at home starts the game anew.
+          key={guest.id}
           runKey={runKey}
           li={guest}
           caps={data.cook}
@@ -473,6 +494,9 @@ function HearthHome({ runKey, view, data, onOpenScene }: HearthHomeProps) {
           hearth={data}
           onClose={() => setSheet(null)}
           onSaved={(next) => {
+            // A guest change still on its way is older than this save: its answer is dropped, not written over it.
+            saving.current += 1;
+            setPicked(null);
             queryClient.setQueryData<HearthView>(hearthQueryKey(runKey), next);
             // The room she just decorated shows, whatever the painting shows.
             setWanted(null);

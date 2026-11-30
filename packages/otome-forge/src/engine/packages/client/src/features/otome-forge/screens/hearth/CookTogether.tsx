@@ -13,7 +13,8 @@
 // made within COOK_PRESS_SECONDS is a miss, and the round moves on. Every press says in words how it went (a status
 // line and the step list, never colour alone). The marker is play, not decoration, so only the system's reduced motion
 // changes it, as the Claw Machine's: it then moves in steps (REDUCED_PLACES across the track, fewer than the smallest
-// zone is wide, so every zone can still be hit) and the press is judged by the place shown.
+// zone is wide, so every zone can still be hit) and the press is judged by the place shown: the one the last frame
+// drew, never a step the marker has not been drawn at yet.
 //
 // POST /runs/:run/hearth/cook {gameId, li, dish, hits} → CookFinishResult pays the round once (S/minigames/cook.ts):
 // the round id is made when the round starts, so Try again after a lost answer sends the same round and is never paid
@@ -133,6 +134,8 @@ function CookRound({ seed, reduced, onMoment, onDone }: CookRoundProps) {
   const markerRef = useRef<HTMLSpanElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const startedAt = useRef(0);
+  /** Where the marker was last drawn in the step on show. */
+  const shownAt = useRef(0);
   /** True only while a press can still be made in the step on show. */
   const aiming = useRef(false);
   const hintId = useId();
@@ -175,6 +178,7 @@ function CookRound({ seed, reduced, onMoment, onDone }: CookRoundProps) {
   useEffect(() => {
     if (waiting || step >= COOK_STEPS.length) return;
     startedAt.current = performance.now();
+    shownAt.current = placeAt(0);
     aiming.current = true;
     let frame = 0;
     const tick = () => {
@@ -185,6 +189,7 @@ function CookRound({ seed, reduced, onMoment, onDone }: CookRoundProps) {
         return;
       }
       if (markerRef.current) markerRef.current.style.insetInlineStart = `${place * 100}%`;
+      shownAt.current = place;
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
@@ -209,7 +214,9 @@ function CookRound({ seed, reduced, onMoment, onDone }: CookRoundProps) {
 
   const press = () => {
     if (!aiming.current) return;
-    const at = placeAt((performance.now() - startedAt.current) / 1000);
+    // In steps (reduced motion) the press is judged where the marker shows, not at a step it has not been drawn at yet.
+    // The step's time limit stays the frame loop's own check of the time passed.
+    const at = reduced ? shownAt.current : placeAt((performance.now() - startedAt.current) / 1000);
     const zone = zones[step];
     judge(!!zone && cookHit(zone, at), false, at);
   };

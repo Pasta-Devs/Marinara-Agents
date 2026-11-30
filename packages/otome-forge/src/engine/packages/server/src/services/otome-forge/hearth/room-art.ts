@@ -8,9 +8,15 @@
 // - Only a tap paints it (POST .../hearth/art: Paint, Retry, or Repaint once the room was redecorated). The tap is the
 //   consent Ask before painting waits for, and it carries the prompt as the player reviewed it; no read and no change
 //   of the design ever paints.
+// - A reviewed prompt belongs to the design it was written for: POST .../hearth/art/prompt answers that design's
+//   fingerprint with the prompt, and the tap sends it back with the edited text (`reviewed`). A room redecorated since
+//   is a 409 `conflict` before the record is claimed, so nothing is paid; one redecorated while the paint waited its
+//   turn fails the paint at the paid call, before the image is asked for. A tap without a fingerprint paints the room
+//   as it is.
 // - The record is saved pending before the paid call and read again right before it (still the one this paint marked,
-//   the connection unchanged), and the image is saved only onto that record. A tap while it paints waits for that
-//   paint, so no tap pays twice. A failure is kept beside the picture it would have replaced, and waits for a tap.
+//   the connection unchanged, the story not ended), and the image is saved only onto that record. A tap while it
+//   paints waits for that paint, so no tap pays twice. A failure is kept beside the picture it would have replaced,
+//   and waits for a tap.
 // - `art.design` is the fingerprint (SH/hearth.ts designFingerprint) of the design the picture was painted from, so
 //   the view can say whether it still shows the room (`current`). A repaint keeps the old picture until the new one is
 //   saved, then lets its gallery image go.
@@ -80,11 +86,27 @@ async function buildRoom(deps: ItemArtDeps, runId: string, edited: Partial<Image
   return { ...prompt, design, state: run.state };
 }
 
-/** POST .../hearth/art/prompt: what the room's paid call would send (the review dialog shows and edits it). */
-export async function roomArtPrompt(deps: ItemArtDeps, runId: string): Promise<ImagePrompt> {
-  const { prompt, negativePrompt, state } = await buildRoom(deps, runId);
+/**
+ * POST .../hearth/art/prompt: what the room's paid call would send (the review dialog shows and edits it), and the
+ * fingerprint of the design it was written for, which the tap sends back with the edited prompt.
+ */
+export async function roomArtPrompt(deps: ItemArtDeps, runId: string): Promise<ImagePrompt & { design: string }> {
+  const { prompt, negativePrompt, design, state } = await buildRoom(deps, runId);
   assertUnlocked(state);
-  return { prompt, negativePrompt };
+  return { prompt, negativePrompt, design: designFingerprint(design) };
+}
+
+/** 409 `conflict` when the prompt was reviewed for a design (`reviewed`, its fingerprint) the room no longer has. */
+function assertReviewed(reviewed: string | undefined, design: HearthDesign): void {
+  if (reviewed !== undefined && reviewed !== designFingerprint(design))
+    throw new OtomeForgeError(409, "Your room changed since this prompt was reviewed. Review it again.", "conflict");
+}
+
+/** What a tap carries: the prompt as the player edited it, and the fingerprint of the design it was reviewed for. */
+interface RoomPaintOptions {
+  debugMode: boolean;
+  edited?: Partial<ImagePrompt>;
+  reviewed?: string;
 }
 
 /** Paints the room its caller marked pending at `at`; resolves the record as left. */
@@ -93,7 +115,7 @@ function paintRoom(
   runId: string,
   at: string,
   connectionId: string,
-  { debugMode, edited }: { debugMode: boolean; edited?: Partial<ImagePrompt> },
+  { debugMode, edited, reviewed }: RoomPaintOptions,
 ) {
   const ours = (state: RunState | null) => state?.hearth?.art?.state === "pending" && state.hearth.art.at === at;
   const images = imagesOf(deps);
@@ -109,11 +131,15 @@ function paintRoom(
         deps.store.readDoc(worldId(runId), normalizeWorld),
       ]);
       if (!world || !ours(state)) return "gone";
+      // The story ended while this paint waited its turn: nothing is paid for after the end.
+      if (state?.ended) return "stopped";
       return imageConnectionFor(world.images, "background") === connectionId ? "paint" : "stopped";
     },
     async paint() {
       // Built now, so the room, the rating and the style are the ones in force at the paid call.
       const built = await buildRoom(deps, runId, edited);
+      // The tap checked it; the room may have been redecorated while this paint waited its turn.
+      assertReviewed(reviewed, built.design);
       painted = designFingerprint(built.design);
       const image = await images.generateImage({
         connectionId,
@@ -148,12 +174,13 @@ function paintRoom(
 /**
  * POST /runs/:run/hearth/art: the tap that paints the room now (Paint, Retry or Repaint). Waits for the paint and
  * resolves the record as left; a tap while it paints waits for that paint. 409 `locked` before the Hearth is unlocked
- * or once the story has ended, 503 `no-connection` without an image connection.
+ * or once the story has ended, 409 `conflict` for a prompt reviewed for a design the room no longer has, 503
+ * `no-connection` without an image connection.
  */
 export async function paintRoomNow(
   deps: ItemArtDeps,
   runId: string,
-  options: { debugMode: boolean; edited?: Partial<ImagePrompt> },
+  options: RoomPaintOptions,
 ): Promise<HearthArtView | null> {
   const shown = async () => {
     const state = await deps.store.readDoc(stateId(runId), normalizeState);
@@ -176,6 +203,10 @@ export async function paintRoomNow(
       if (!state || !world) throw runNotFound();
       assertNotEnded(state);
       assertUnlocked(state);
+      if (options.reviewed !== undefined) {
+        const hearth = hearthOf(state);
+        assertReviewed(options.reviewed, shownDesign(hearth, await ownedPieces(deps.store, runId, hearth)));
+      }
       const connectionId = imageConnectionFor(world.images, "background");
       if (!connectionId) throw new OtomeForgeError(503, "This world has no image connection.", "no-connection");
       const at = new Date().toISOString();

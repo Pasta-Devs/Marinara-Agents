@@ -11,9 +11,12 @@
 //                                                       answers `unlocked: false` with the starter room (never a 409)
 // POST /runs/:run/hearth/design {wallpaper, placed, guest?} → {hearth}: the whole design and who is at home, in one
 //                                                       write. 400 for a piece that is not hers or does not fit
-// POST /runs/:run/hearth/art {prompt?, negativePrompt?} → {art}: the tap that paints the room (Paint, Retry, Repaint).
-//                                                       ONE paid image; waits for it; never pays twice
-// POST /runs/:run/hearth/art/prompt                   → {prompt, negativePrompt}; for the prompt review
+// POST /runs/:run/hearth/art {prompt?, negativePrompt?, design?} → {art}: the tap that paints the room (Paint, Retry,
+//                                                       Repaint). ONE paid image; waits for it; never pays twice.
+//                                                       `design` is the fingerprint the reviewed prompt came with:
+//                                                       409 `conflict`, unpaid, once the room is no longer that one
+// POST /runs/:run/hearth/art/prompt                   → {prompt, negativePrompt, design}; for the prompt review
+//                                                       (`design`: the fingerprint of the room the prompt is for)
 // POST /runs/:run/hearth/cook {gameId, li, dish, hits} → CookFinishResult {result, grants, capped, replay, starlight}:
 //                                                       a finished Cook together round, paid once per game id
 // POST /runs/:run/hearth/letters/open                 → {letter}: today's letter, written by ONE model call the first
@@ -92,6 +95,8 @@ const CookBody = z.object({
   hits: z.array(z.boolean()).length(COOK_STEPS.length),
 });
 const VisitBody = z.object({ li: z.string().min(1).max(80), mood: z.enum(HEARTH_MOODS) });
+/** The room's paint: the reviewed prompt, and the design fingerprint POST .../hearth/art/prompt answered with it. */
+const RoomArtBody = ArtBody.extend({ design: z.string().max(1000).optional() });
 
 const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "not-found");
 const liNotFound = () => new OtomeForgeError(404, "No such love interest.", "not-found");
@@ -185,11 +190,12 @@ export const registerHearthRoutes: RegisterRoutes = (router, deps) => {
   router.post(
     "/runs/:run/hearth/art",
     handle(async (request) => {
-      const { prompt, negativePrompt } = parseBody(ArtBody, request.body);
+      const { prompt, negativePrompt, design } = parseBody(RoomArtBody, request.body);
       const { runId } = runParam(request);
       const art = await paintRoomNow(deps, runId, {
         debugMode: debugModeOf(request),
         edited: { prompt, negativePrompt },
+        reviewed: design,
       });
       return { art };
     }),

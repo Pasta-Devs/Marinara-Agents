@@ -20,8 +20,11 @@
 // - startVisit makes a home scene with no model call: the chapter `story-home-<li>-<n>` (S/items/character-story.ts
 //   homeStoryChapter) from what she asked for and the room as it is decorated, saved and then registered in
 //   `chapters[key]` with the visit counted, in one revision-checked write of the state. One scene with him is open at
-//   a time: asking again while it is unread answers that one, `resumed`. The scene is written when the reader opens
-//   it, as any Character Story's, pays its beat like one, and is his own private chapter (S/story/canon.ts).
+//   a time: asking again while it is unread answers that one, `resumed`. It runs in the run's serial foreground section
+//   (S/generation.ts runForeground), as the run's other writers do, so one request's scene write, registration and
+//   cleanup never overlap another's: no cleanup removes a scene another request registered under the same key. The
+//   scene is written when the reader opens it, as any Character Story's, pays its beat like one, and is his own
+//   private chapter (S/story/canon.ts).
 import type { LiId, RunState, Unit } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { heldAgainst } from "../../../../../client/src/features/otome-forge/shared/dates.js";
 import {
@@ -46,6 +49,7 @@ import {
   type HearthVisitResult,
   type HomePiece,
 } from "../../../../../client/src/features/otome-forge/shared/hearth.js";
+import { runForeground } from "../generation.js";
 import { OtomeForgeError } from "../http.js";
 import { bannerId, chapterId, runDocTarget, stateId } from "../ids.js";
 import { homeStoryChapter } from "../items/character-story.js";
@@ -212,7 +216,17 @@ export function openHomeScenes(state: Pick<RunState, "chapters">): Array<{ key: 
 }
 
 /** POST /runs/:run/hearth/visit {li, mood}: see the header. */
-export async function startVisit(
+export function startVisit(
+  deps: { store: OtomeStore },
+  runId: string,
+  li: LiId,
+  mood: HearthMood,
+): Promise<HearthVisitResult> {
+  return runForeground(runId, () => visit(deps, runId, li, mood));
+}
+
+/** startVisit's work, inside the run's foreground section: it reads the run there, behind any earlier visit. */
+async function visit(
   deps: { store: OtomeStore },
   runId: string,
   li: LiId,
@@ -243,7 +257,7 @@ export async function startVisit(
   const { key } = chapter;
   const registeredNow = async () => !!(await store.readDoc(stateId(runId), normalizeState))?.chapters[key];
   // A scene of this number saved and never registered (a request that stopped between the two) is replaced; one
-  // another request registered meanwhile is kept.
+  // another process registered meanwhile is kept.
   await store.mutateDoc(runDocTarget("chapter", chapterId(runId, key)), normalizeChapter, async (current) =>
     current && (await registeredNow()) ? current : chapter,
   );
@@ -265,7 +279,7 @@ export async function startVisit(
       };
     });
   } catch (error) {
-    // Refused: the scene goes too, unless another request has registered it meanwhile.
+    // Refused: the scene goes too, unless another process has registered it meanwhile.
     if (!(await registeredNow())) await store.removeDoc(chapterId(runId, key));
     throw error;
   }
@@ -275,7 +289,7 @@ export async function startVisit(
     throw runNotFound();
   }
   if (state.chapters[key]) return { key, resumed: !registered };
-  // Another request opened a scene with him first: that one is the scene, and this one goes.
+  // Another process opened a scene with him first: that one is the scene, and this one goes.
   await store.removeDoc(chapterId(runId, key));
   const other = openWith(state);
   if (!other) throw new OtomeForgeError(409, "Your Hearth changed while this was saved. Try again.", "conflict");

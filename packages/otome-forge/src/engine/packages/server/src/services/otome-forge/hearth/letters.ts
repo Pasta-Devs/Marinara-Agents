@@ -17,9 +17,9 @@
 // - With an image connection the reply also says what he drew (`drawing`, English tags). The drawing is ONE paid image
 //   (S/prompts.ts hearthDrawingPrompt: a pencil sketch, with no style text), painted only on a tap (POST
 //   .../hearth/letters/:id/drawing: the tap is the consent Ask before painting waits for, and carries the reviewed
-//   prompt), by the rules for paid work (S/art/paint.ts): pending before the paid call, checked again right before it,
-//   saved only onto its own record; a tap while it paints waits for that paint, a ready one is answered as it is, and a
-//   failure waits for a tap. So no tap pays twice.
+//   prompt), by the rules for paid work (S/art/paint.ts): pending before the paid call, checked again right before it
+//   (a story that ended meanwhile stops it unpaid), saved only onto its own record; a tap while it paints waits for
+//   that paint, a ready one is answered as it is, and a failure waits for a tap. So no tap pays twice.
 // - The state keeps the newest HEARTH_LETTERS_KEPT letters. One that leaves takes its drawing's gallery image with it.
 import { forgeDayKey } from "@forge-kit/time-zone-server.mjs";
 import { z, type ZodType } from "zod";
@@ -283,6 +283,8 @@ function paintDrawing(
         deps.store.readDoc(worldId(runId), normalizeWorld),
       ]);
       if (!world || !ours(letterIn(state, id)?.drawing?.art)) return "gone";
+      // The story ended while this paint waited its turn: nothing is paid for after the end.
+      if (state?.ended) return "stopped";
       return world.images.connectionId === connectionId ? "paint" : "stopped";
     },
     // Built now, so the rating and the style profile are the ones in force at the paid call.
