@@ -3244,12 +3244,14 @@ ${s} .of-home-rail > * { max-width: 100%; }
 /* M6's Remind Me and Caring message: round, side by side at the rail's foot; only the buttons take the pointer. */
 ${s} .of-home-rail-row { display: flex; flex-wrap: wrap; gap: 8px; pointer-events: none; }
 ${s} .of-home-rail-row > * { pointer-events: auto; }
-/* #2542: with the Hearth's door the row holds four on a day Caring message shows. They stand closer then, so the four
-   fit the rail on a 360 px stage (4 \xD7 38 + 3 \xD7 4 = 164 of its 165); on a narrower one they are 33 px (144 of the 147 a
-   320 px stage gives the rail), and only under that would they wrap. */
+/* #2542: with the Hearth's door the row holds four on a day Caring message shows. They stand closer then, and each is
+   a quarter of the rail's own widest (its max-width, less the three gaps and a pixel for rounding), at most the usual
+   38 px: 38 on a 360 px stage, 33 on a 320 px one, 32 in the 305 px frame a 1280 \xD7 720 window gives. So the four keep
+   one row on every stage, and the rail is as tall as with three. */
 ${s} .of-home-rail-row:has(> :nth-child(4)) { gap: 8px 4px; }
-@container of-stage (max-width: 356px) {
-  ${s} .of-home-rail-row:has(> :nth-child(4)) .of-icon-button { width: 33px; height: 33px; }
+${s} .of-home-rail-row:has(> :nth-child(4)) .of-icon-button {
+  --of-rail-quarter: calc((min(11rem, 46cqw) - 13px) / 4);
+  width: min(38px, var(--of-rail-quarter)); height: min(38px, var(--of-rail-quarter));
 }
 /* Your thoughts\u2026 (#2127): Wish's new-tab dot at its top end corner while thoughts wait for the next chapter. */
 ${s} :is(.of-home-thoughts, .of-home-remind, .of-home-hearth) { position: relative; }
@@ -3277,6 +3279,9 @@ ${s}[data-look="pearl"] .of-home-remind .of-tab-dot { background: var(--of-accen
   ${s} .of-home-rail .of-home-action { min-height: 36px; }
   ${s} .of-home-rail .of-himme-option { min-height: 30px; }
   ${s} .of-home-rail-row .of-icon-button { width: 36px; height: 36px; }
+  ${s} .of-home-rail-row:has(> :nth-child(4)) .of-icon-button {
+    width: min(36px, var(--of-rail-quarter)); height: min(36px, var(--of-rail-quarter));
+  }
 }
 ${s} .of-home-action {
   display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding-block: 0; padding-inline: 11px 15px;
