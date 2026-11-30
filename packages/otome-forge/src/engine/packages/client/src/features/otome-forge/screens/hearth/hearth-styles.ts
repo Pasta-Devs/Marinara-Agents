@@ -67,8 +67,10 @@ ${R} .of-hearth-home .of-pills--small .of-pill { min-height: 36px; }
 /* Decorate and Spend time: what is chosen from scrolls by itself (.of-hearth-choices), so what stands above it (the
    title, Decorate's room) and under it (the cost line, Cancel and the action) stays on show. It reaches the window's
    own sides (across its 18 px padding), so a card's focus ring and the chosen card's glow are not cut beside it. On
-   a stage too short for 96 px of choices the window scrolls as a whole, as every dialog does. */
-${R} .of-dialog-body:has(> .of-hearth-choices) { min-height: 0; }
+   a stage too short for 96 px of choices the window scrolls as a whole, as every dialog does: the body's children
+   become the window's own flex items (display: contents), each keeping its least height, so they never spill over the
+   buttons under them. */
+${R} .of-dialog-body:has(> .of-hearth-choices) { display: contents; }
 ${R} .of-hearth-choices {
   display: flex; flex-direction: column; gap: 10px; min-height: 96px; overflow-y: auto; overscroll-behavior: contain;
   margin-inline: -18px; padding: 2px 18px 6px; scrollbar-width: thin;

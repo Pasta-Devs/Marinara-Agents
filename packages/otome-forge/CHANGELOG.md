@@ -2,7 +2,8 @@
 
 ## 0.52.1 — 2026-11-30
 
-- Pressing the locked Hearth door on Home no longer squeezes his note and portrait: its message now floats above the buttons and takes no room.
+- Pressing the locked Hearth door on Home no longer pushes him up or shrinks him: its message now floats over his nameplate for a few seconds and takes no room.
+- Switching Home to **Me** no longer flashes your outfit on its green backdrop: your cleaned picture shows at once.
 - **Cook together** keeps its track, its button and its hint on screen through a whole dish, on a phone and in a desktop window, and its step row no longer jumps as steps are judged.
 - The drawn room shows whole on every screen; its rug and table legs were cut off on phones.
 - **Decorate** keeps the room's preview and **Cancel** / **Save** in view while you scroll the pieces, and **Spend time** shows its cost and **Begin** as it opens.

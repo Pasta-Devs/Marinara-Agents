@@ -2584,16 +2584,15 @@ ${R} :is(.of-home-thoughts, .of-home-remind, .of-home-hearth) { position: relati
 ${R} .of-home-hearth[aria-disabled="true"] { cursor: default; color: var(--of-text-faint); }
 ${R} .of-home-hearth[aria-disabled="true"]:hover { color: var(--of-text-faint); }
 ${R} .of-home-hearth[aria-disabled="true"] > svg { opacity: 0.6; }
-/* Its words when the locked door is pressed: a bubble over the scene just above the rail's round buttons, on strong
-   glass, so they read over any backdrop. It lies over the grid's second row, across both columns, and sizes neither
-   (no minimum width, and shorter than the rail), so Home is the same with and without it. It stands at the row's foot
-   and inline start, 62 px up (the rail's 16 px foot margin, the buttons' 38 px and an 8 px gap), so it never covers
-   the door; it lets taps through, and is as wide as its words up to 16.5rem or the stage's own width (they wrap). */
+/* Its words when the locked door is pressed: a bubble over his nameplate, at the foot and inline end of the figure's
+   column. The nameplate only tells (his name and mood), so no button is hidden while the words show: the rail, the
+   door and the tap zones stay clear. It lies in the main cell without sizing it (no minimum width, no wider than the
+   cell), so Home is the same with and without it, and it lets taps through. */
 ${R} .of-home-locked-note:not(:empty) {
-  grid-area: 2 / 1 / 3 / -1; align-self: end; justify-self: start; position: relative; z-index: 3; min-width: 0;
-  max-width: min(100%, 16.5rem); margin-bottom: 62px; pointer-events: none;
+  grid-area: main; align-self: end; justify-self: end; position: relative; z-index: 3; min-width: 0; max-width: 100%;
+  pointer-events: none;
 }
-${R} .of-home-locked { background: var(--of-surface-strong); border-color: var(--of-border-strong); text-wrap: balance; }
+${R} .of-home-locked { background: var(--of-surface-solid); border-color: var(--of-border-strong); text-wrap: balance; }
 ${R} .of-home-lock {
   position: absolute; bottom: -3px; inset-inline-end: -3px; display: grid; place-items: center; width: 17px;
   height: 17px; border-radius: 50%; color: ${PALETTE.ink};
