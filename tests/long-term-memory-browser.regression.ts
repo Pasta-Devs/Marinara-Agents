@@ -5852,13 +5852,19 @@ async function main() {
 
         await phoneRows.nth(2).click();
         await phoneSheet.waitFor();
+        // Measure the grip once the sheet has slid in, or the press can land where the grip no longer is.
+        await phoneSheet.evaluate((element) =>
+          Promise.all(element.getAnimations().map((animation) => animation.finished)),
+        );
         const grip = await phoneSheet.locator("[data-ltm-timeline-sheet-grip]").boundingBox();
         assert.ok(grip, "soup/vault-timeline-phone: the sheet has a grip");
         await phonePage.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
         await phonePage.mouse.down();
         await phonePage.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2 + 140, { steps: 6 });
         await phonePage.mouse.up();
-        assert.equal(await phoneSheet.count(), 0, "soup/vault-timeline-phone: a swipe down closes the sheet");
+        await phoneSheet
+          .waitFor({ state: "detached", timeout: 5000 })
+          .catch(() => assert.fail("soup/vault-timeline-phone: a swipe down closes the sheet"));
 
         const pickedTitle = async () =>
           (await phoneSheet.locator("[data-ltm-timeline-selected]").textContent())?.trim();
