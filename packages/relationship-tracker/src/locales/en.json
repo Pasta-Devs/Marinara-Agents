@@ -1,4 +1,9 @@
 {
   "ui.relationshipTracker.open": "Relationship Tracker",
-  "ui.relationshipTracker.close": "Close Relationship Tracker"
+  "ui.relationshipTracker.close": "Close Relationship Tracker",
+  "ui.relationshipTracker.web.relationshipLine": "{characterA} and {characterB}: {label}",
+  "ui.relationshipTracker.web.perceptionLine": "{character}'s perception of {persona}: {label}",
+  "ui.relationshipTracker.web.unnamedRelationship": "Relationship",
+  "ui.relationshipTracker.web.unnamedPerception": "Perception",
+  "ui.relationshipTracker.web.unsavedSwitch": "You have unsaved changes here. Save them first, or select that line again to discard them."
 }

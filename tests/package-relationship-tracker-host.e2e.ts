@@ -20,7 +20,7 @@ test("Relationship Tracker installed package opens through the actual Roleplay p
   expect(installed.ok()).toBeTruthy();
   expect((await installed.json()).find((entry: { id: string }) => entry.id === "relationship-tracker")).toMatchObject({
     status: "active",
-    version: "0.7.3",
+    version: "0.8.0",
   });
   const created = await request.post("/api/chats", {
     data: { name: "Relationship phone proof", mode: "roleplay", characterIds: [] },
