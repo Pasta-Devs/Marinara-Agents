@@ -899,6 +899,11 @@ test("0.34.0: Emotion cues go to a spoken line's `voiced`, never its text; off, 
     // 0.44.1: a line's own opening ellipsis stays; only a cue that opens the line takes the punctuation after it.
     ["…and something [sighs].", "…and something."],
     ["...and then [whispers] nothing.", "...and then nothing."],
+    // A line that opens with a cue keeps its own opening after it: an ellipsis or a dash is the line's, not the cue's.
+    ["[whispers] …and then I", "…and then I"],
+    ["[softly] ...and then I", "...and then I"],
+    ["[gasps] —and then I", "—and then I"],
+    ["[sighs] . Fine.", "Fine."],
   ]) {
     assert.equal(withoutCues(written!), shown, written);
   }

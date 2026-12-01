@@ -372,9 +372,9 @@ export function withoutCues(text: string): string {
   }
   shown += text.slice(at);
   shown = shown.replace(/ {2,}/gu, " ");
-  // Punctuation left at the start goes only when a cue opened the line ("[softly], you came back."); a line's own
-  // opening ("…and then [sighs] nothing.") stays.
-  return (/^\s*\[[^\[\]\n]{1,80}\]/u.test(text) ? shown.replace(/^[\s.!?,;:…]+/u, "") : shown).trim();
+  // Punctuation left at the start goes only when a cue opened the line ("[softly] , you came back."); a line's own
+  // opening stays, there too: "…and then [sighs] nothing." and "[whispers] …and then I" keep their ellipsis (or dash).
+  return (/^\s*\[[^\[\]\n]{1,80}\]/u.test(text) ? shown.replace(/^\s*(?:[,;:!?]|\.(?!\.))*\s*/u, "") : shown).trim();
 }
 
 /** A line's letters and digits, lower case: what two lines are compared by (spaces, punctuation and cues aside). */
