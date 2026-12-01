@@ -114,6 +114,12 @@
     "conversation-calls": {
       "versions": [
         {
+          "version": "1.1.11",
+          "date": "2026-12-01",
+          "notes": "- Important: please install this update before your next Marinara Engine update. That Engine update hands packages each persona in the same card format as characters, and older Calls versions would read a persona's appearance, backstory, About Me and avatar there as blank in calls, call prompts and persona videos. Calls now reads personas in both formats. Your personas and chats stay as they are. (#2554)",
+          "highlight": true
+        },
+        {
           "version": "1.1.10",
           "date": "2026-11-11",
           "notes": "- Changed: Calls reads characters through Marinara Engine instead of a bundled copy of its storage, so a later change to how the Engine stores characters can't leave them blank. The `[memory]` command saves only the character's memories, so a card edit made at the same time is kept. Needs a Marinara Engine with capability API 1.819 or newer. (#2242)",
@@ -592,6 +598,12 @@
     "noodle": {
       "versions": [
         {
+          "version": "1.5.20",
+          "date": "2026-12-01",
+          "notes": "- Important: please install this update before your next Marinara Engine update. That Engine update hands packages each persona in the same card format as characters, and older Noodle versions would read a persona's profile, appearance and avatar there as blank on Noodle. Noodle now reads personas in both formats. Your personas and chats stay as they are. (#2554)",
+          "highlight": true
+        },
+        {
           "version": "1.5.19",
           "date": "2026-11-17",
           "notes": "- Changed: Noodle's switches, checkboxes and loading rings are now the ones Marinara Engine hands to packages, so they look and work like the Engine's own. Needs a Marinara Engine with capability API 1.830 or newer.",
@@ -704,17 +716,17 @@
           "date": "2026-10-04",
           "notes": "- New Show images to the writer switch in Settings → Advanced → Image Understanding. Turn it off and Noodle never sends timeline images to the model that writes your timeline. Image captioning, when on, still sends them to the captioning connection, which is the Noodle generation connection unless you choose another. The switch is on by default, so nothing changes unless you turn it off.\n- The Image captioning help now says what happens when it is off: the writer model gets up to 8 recent timeline images, if Show images to the writer is on and the model accepts them.",
           "highlight": false
-        },
-        {
-          "version": "1.5.0",
-          "date": "2026-10-03",
-          "notes": "- Noodle can now translate posts and comments for you. Turn on Translate posts automatically in Settings → General. It uses the translator defaults you saved in a chat's Translation settings and leaves what your personas wrote alone. Posts already in your language get no extra copy, and turning the switch off stops the translations still waiting.\n- Translations now stay after you refresh the timeline, leave Noodle or reload the page, and a translation you hide stays hidden. This browser keeps them, so another device translates again.",
-          "highlight": true
         }
       ]
     },
     "otome-forge": {
       "versions": [
+        {
+          "version": "0.52.3",
+          "date": "2026-12-01",
+          "notes": "- Important: please install this update before your next Marinara Engine update. That Engine update hands packages each persona in the same card format as characters, and older Otome Hearth versions would read your protagonist's backstory, appearance and avatar there as blank. Otome Hearth now reads personas in both formats. Your personas and chats stay as they are. (#2554)",
+          "highlight": true
+        },
         {
           "version": "0.52.2",
           "date": "2026-11-30",
@@ -827,12 +839,6 @@
           "version": "0.46.0",
           "date": "2026-11-24",
           "notes": "- **Settings → Images** has **Backgrounds** and **Scene art**: another image connection for places, and for story CGs, date keepsakes, hangout mementos and photos. Both use your image connection until you choose.\n- With a NovelAI connection, pictures are written in NovelAI's style: tags with the people counts first, its quality tags and its negative preset. A scene sends NovelAI one character reference, and the prompt decides what everyone wears.\n- **Image style** now adds to your Engine image style instead of replacing it.\n- Explicit key images name what they show plainly and are drawn uncensored.",
-          "highlight": true
-        },
-        {
-          "version": "0.45.0",
-          "date": "2026-11-24",
-          "notes": "- **Friends:** on **Story**, **Add a friend** takes someone you've met, one of your characters or someone new: platonic, five levels shown as stars, as many as your love interests, one each story arc. Each gets a bible, a painted portrait and faces, a voice and a **Messages** thread.\n- Chapters bring friends in, and they earn friendship there, in Messages and on hangouts, planned in **Album → Hangouts**, with a memento to paint. Each level from 2 to 5 opens a story with them; level 5's gives you a look and their card, and they can talk to a love interest for you.\n- Friends can be hurt, and a make-up story clears it. **Settings → Connections** sets how often they write or invite you each week.\n- **End the Story:** once every love interest reaches level 20, play a finale, then an epilogue. Afterwards every chapter can still be read.",
           "highlight": true
         }
       ]
@@ -1110,6 +1116,12 @@
     "slurp2": {
       "versions": [
         {
+          "version": "0.4.31",
+          "date": "2026-12-01",
+          "notes": "- Important: please install this update before your next Marinara Engine update. That Engine update hands packages each persona in the same card format as characters, and older Slurp versions would read a persona's creator profile, appearance and avatar there as blank. Slurp now reads personas in both formats. Your personas and chats stay as they are. (#2554)",
+          "highlight": true
+        },
+        {
           "version": "0.4.30",
           "date": "2026-11-28",
           "notes": "- With **Lorebook context** on, Slurp sends images from matching lorebook entries to compatible image connections.",
@@ -1221,12 +1233,6 @@
           "version": "0.4.12",
           "date": "2026-10-30",
           "notes": "- Wardrobe import finds looks again. It accepts untidy model replies (other list names, extra fields, long summaries, tags as one line) and has room for long replies and thinking models.\n- The \"Legacy wardrobe note\" source says \"(empty)\" when the Creator has no old note, so it is clear why you cannot pick it.\n- Long-Term Memory no longer turns people from your chats into collabs. Creators keep those people out of posts and DMs unless the brief names them, and new installs recall only the relevant memories.",
-          "highlight": false
-        },
-        {
-          "version": "0.4.11",
-          "date": "2026-10-29",
-          "notes": "- Backstage (Engine link) no longer says Long-Term Memory isn't sharing after its \"Other Agents can read memories\" switch is turned on. The line clears at once after Slurp's offer, and the next time the panel loads after Long-Term Memory's offer or Memory Settings.",
           "highlight": false
         }
       ]

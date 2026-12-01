@@ -1,5 +1,9 @@
 # Calls release notes
 
+## 1.1.11 — 2026-12-01 [highlight]
+
+- Important: please install this update before your next Marinara Engine update. That Engine update hands packages each persona in the same card format as characters, and older Calls versions would read a persona's appearance, backstory, About Me and avatar there as blank in calls, call prompts and persona videos. Calls now reads personas in both formats. Your personas and chats stay as they are. (#2554)
+
 ## 1.1.10 — 2026-11-11
 
 - Changed: Calls reads characters through Marinara Engine instead of a bundled copy of its storage, so a later change to how the Engine stores characters can't leave them blank. The `[memory]` command saves only the character's memories, so a card edit made at the same time is kept. Needs a Marinara Engine with capability API 1.819 or newer. (#2242)

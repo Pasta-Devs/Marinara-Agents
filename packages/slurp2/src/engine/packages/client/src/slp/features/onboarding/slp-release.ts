@@ -1,7 +1,7 @@
 import { SLURP2_LEGACY_RELEASES } from "./slp-release-archive";
 
 // The splash screen needs the shipped version and its public notes inside the client bundle.
-export const SLURP2_VERSION = "0.4.30";
+export const SLURP2_VERSION = "0.4.31";
 
 export interface Slurp2ReleaseEntry {
   version: string;
@@ -14,6 +14,13 @@ export interface Slurp2ReleaseEntry {
  * in-universe bullets per release (technical detail lives in CHANGELOG.md).
  */
 export const SLURP2_RELEASES: Slurp2ReleaseEntry[] = [
+  {
+    version: "0.4.31",
+    date: "2026-12-01",
+    notes: [
+      "Creators made from your personas keep their profile and look after the next Marinara Engine update. Please update Slurp before it.",
+    ],
+  },
   {
     version: "0.4.30",
     date: "2026-11-28",

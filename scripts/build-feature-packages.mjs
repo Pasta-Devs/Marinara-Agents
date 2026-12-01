@@ -461,7 +461,7 @@ async function removeOwnedSourceSnapshots(excludedPaths) {
 const features = [
   {
     id: "noodle",
-    version: "1.5.19",
+    version: "1.5.20",
     minEngineVersion: HOST_COMPONENTS_BUILT_AGAINST.engineVersion,
     capabilityApi: HOST_COMPONENTS_CAPABILITY_API,
     builtAgainst: HOST_COMPONENTS_BUILT_AGAINST,
@@ -541,7 +541,7 @@ const features = [
   },
   {
     id: "slurp2",
-    version: "0.4.30",
+    version: "0.4.31",
     minEngineVersion: SHARED_PARTS_BUILT_AGAINST.engineVersion,
     maxEngineExclusive: MAX_ENGINE_EXCLUSIVE,
     name: "Slurp",
@@ -778,7 +778,7 @@ const features = [
   {
     id: "conversation-calls",
     name: "Calls",
-    version: "1.1.10",
+    version: "1.1.11",
     minEngineVersion: HOST_CHARACTERS_BUILT_AGAINST.engineVersion,
     capabilityApi: HOST_CHARACTERS_CAPABILITY_API,
     builtAgainst: HOST_CHARACTERS_BUILT_AGAINST,
@@ -948,7 +948,7 @@ const features = [
   },
   {
     id: "otome-forge",
-    version: "0.52.2",
+    version: "0.52.3",
     minEngineVersion: "2.5.1",
     // The browser tab's openConnection prop and the debugMode field of /generate/raw arrived in capability API 1.386.
     capabilityApi: Object.freeze({ major: 1, minor: 386 }),
