@@ -1297,3 +1297,95 @@ test("Illustrate paints a passage with the image connection, beside its paragrap
     await new Promise((resolveClose) => painter.close(resolveClose));
   }
 });
+
+test("Profiles keep a story's Writing settings, apply them to another story and start new stories (#2558)", async ({
+  page,
+  request,
+  baseURL,
+}, testInfo) => {
+  test.setTimeout(90_000);
+  const base = baseURL!;
+  await e2eConnection(request, base);
+  const preferences = () => engineRequest(request, base, "GET", "/story-writer/preferences");
+  const storySettings = async (id: string) =>
+    (await engineRequest(request, base, "GET", `/story-writer/stories/${id}`)).story.settings;
+  const tuning = {
+    systemPrompt: "Write tight prose.",
+    continueMessage: "Next.",
+    bannedPhrases: "ozone, sudden",
+    chapterWords: 1000,
+  };
+  // A retry must not find the profiles an earlier attempt saved.
+  await engineRequest(request, base, "PATCH", "/story-writer/preferences", { profiles: [], defaultProfileId: null });
+  const tuned = await engineRequest(request, base, "POST", "/story-writer/stories", {
+    settings: { title: "Prompt testing", ...tuning },
+  });
+  const plain = await engineRequest(request, base, "POST", "/story-writer/stories", {
+    settings: { title: "Plain story" },
+  });
+  await engineRequest(request, base, "PATCH", "/story-writer/preferences", { lastStoryId: tuned.story.id });
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+
+  try {
+    const root = await openStoryWriter(page);
+    const openSettings = async () => {
+      const show = root.getByRole("button", { name: "Show story settings" });
+      if (await show.isVisible()) await show.click();
+    };
+    await openSettings();
+    await root.getByRole("button", { name: /^Profiles/ }).click();
+    await expect(root.getByText("No profiles yet.")).toBeVisible();
+
+    // Save the open story's Writing settings as a profile; its title is not one of them.
+    await root.getByLabel("New profile from this story").fill("Tight prose");
+    await root.getByRole("button", { name: "Save as profile" }).click();
+    await expect(root.getByLabel("Profile name")).toHaveValue("Tight prose");
+    await expect
+      .poll(async () => (await preferences()).profiles)
+      .toEqual([expect.objectContaining({ name: "Tight prose", settings: expect.objectContaining(tuning) })]);
+    const [{ id: profileId, settings: saved }] = (await preferences()).profiles;
+    expect(saved.title).toBeUndefined();
+
+    // Rename it and make it the default for new stories.
+    await root.getByLabel("Profile name").fill("Tight prose v2");
+    await root.getByRole("button", { name: /^Use for new stories/ }).click();
+    await expect(root.getByRole("button", { name: /^Use for new stories/ })).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(async () => (await preferences()).defaultProfileId).toBe(profileId);
+    await expect.poll(async () => (await preferences()).profiles[0].name).toBe("Tight prose v2");
+    await page.screenshot({ path: testInfo.outputPath("profiles-01-saved.png") });
+
+    // Apply it to another story: the Writing fields change, the story's title does not.
+    await root.getByRole("button", { name: /^Plain story/ }).click();
+    await expect(root.locator(".sw-title-text")).toContainText("Plain story");
+    await openSettings();
+    await root.getByRole("button", { name: "Apply to this story" }).click();
+    await expect(root.getByLabel("Prompt", { exact: true })).toHaveValue(tuning.systemPrompt);
+    await expect.poll(() => storySettings(plain.story.id)).toEqual(expect.objectContaining(tuning));
+    expect((await storySettings(plain.story.id)).title).toBe("Plain story");
+
+    // A new story starts with the default profile.
+    await root.getByRole("button", { name: "New story" }).click();
+    await expect(root.locator(".sw-title-text")).toContainText("Untitled");
+    await openSettings();
+    await expect(root.getByLabel("Prompt", { exact: true })).toHaveValue(tuning.systemPrompt);
+    await expect.poll(async () => (await preferences()).lastStoryId).not.toBe(plain.story.id);
+    const created = (await preferences()).lastStoryId;
+    expect(created).not.toBe(tuned.story.id);
+    await expect.poll(() => storySettings(created)).toEqual(expect.objectContaining(tuning));
+
+    // Update it from a story, then delete it: Story Writer asks first, and stories keep what they have.
+    await root.getByLabel("Continue message").fill("Onward.");
+    await root.getByRole("button", { name: "Update from this story" }).click();
+    await expect.poll(async () => (await preferences()).profiles[0].settings.continueMessage).toBe("Onward.");
+    await root.getByRole("button", { name: "Delete profile" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Delete profile" }).click();
+    await expect(root.getByText("No profiles yet.")).toBeVisible();
+    await expect.poll(async () => (await preferences()).profiles).toEqual([]);
+    expect((await preferences()).defaultProfileId).toBeNull();
+    expect((await storySettings(plain.story.id)).systemPrompt).toBe(tuning.systemPrompt);
+    expect(pageErrors).toEqual([]);
+  } finally {
+    await engineRequest(request, base, "PATCH", "/story-writer/preferences", { profiles: [], defaultProfileId: null });
+  }
+});

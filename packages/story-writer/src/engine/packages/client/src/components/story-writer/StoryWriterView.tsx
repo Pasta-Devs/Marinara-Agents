@@ -28,7 +28,13 @@ import { useStoryIllustration } from "../../hooks/use-story-illustration";
 import { storyWriterKeys, usePreferences, useStoryDocument, useStoryList } from "../../hooks/use-story-writer";
 import { STORY_WRITER_ASSETS, storyWriterAssetUrl, type StoryWriterAsset } from "../../lib/story-writer/assets";
 import { downloadTextFile, storyFileName, storyToMarkdown, storyToPlainText } from "../../lib/story-writer/export";
-import { countWords, storyDisplayTitle, type StoryChapter, type StorySummary } from "../../lib/story-writer/model";
+import {
+  countWords,
+  storyDisplayTitle,
+  type StoryChapter,
+  type StoryProfile,
+  type StorySummary,
+} from "../../lib/story-writer/model";
 import { generateTarget } from "../../lib/story-writer/prompt";
 import { storyThemeVariables, type ResolvedColorMode } from "../../lib/story-writer/styles-shell";
 import { generateClientId } from "../../lib/utils";
@@ -344,6 +350,15 @@ export function StoryWriterView({ capabilityProps }: { capabilityProps: Record<s
     // With no story left, the effect above makes a new one.
     setStoryId(next);
   };
+  const deleteProfile = async (profile: StoryProfile) => {
+    const confirmed = await confirmAction({
+      title: t("profiles.deleteTitle", { name: profile.name }),
+      message: t("profiles.deleteMessage"),
+      confirmLabel: t("profiles.deleteConfirm"),
+      tone: "destructive",
+    });
+    if (confirmed) updatePreferences({ profiles: preferences.profiles.filter((item) => item.id !== profile.id) });
+  };
   const exportStory = (format: "md" | "txt") => {
     if (!data) return;
     const fallback = t("app.untitled");
@@ -611,6 +626,7 @@ export function StoryWriterView({ capabilityProps }: { capabilityProps: Record<s
           onJumpToChapter={jumpToChapter}
           onDeleteChapter={(chapterId) => void deleteChapter(chapterId)}
           onPeekPrompt={openPeek}
+          onDeleteProfile={(profile) => void deleteProfile(profile)}
           totalWords={totalWords}
         />
       </div>

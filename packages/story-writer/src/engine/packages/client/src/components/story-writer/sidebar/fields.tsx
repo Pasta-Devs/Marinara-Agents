@@ -43,6 +43,7 @@ export function useDraftText(
 export function EntryText(props: {
   value: string;
   label: string;
+  id?: string;
   maxLength: number;
   optional?: boolean;
   multiline?: boolean;
@@ -59,6 +60,7 @@ export function EntryText(props: {
     (text) => text.trim().slice(0, props.maxLength),
   );
   const shared = {
+    id: props.id,
     value: draft,
     maxLength: props.maxLength,
     placeholder: props.placeholder,

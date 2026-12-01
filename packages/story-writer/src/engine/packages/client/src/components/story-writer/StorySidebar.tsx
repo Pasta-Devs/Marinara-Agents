@@ -5,22 +5,35 @@
 // Closed, the panel is inert, so neither focus nor screen readers reach into it.
 import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { BookOpen, ChevronRight, Library, MessageSquareText, Palette, PenLine, Users, Wand2, X } from "lucide-react";
+import {
+  BookOpen,
+  ChevronRight,
+  Library,
+  MessageSquareText,
+  Palette,
+  PenLine,
+  SlidersHorizontal,
+  Users,
+  Wand2,
+  X,
+} from "lucide-react";
 import type { ConnectionOption } from "../../hooks/use-engine-resources";
 import type { StoryGenerationApi } from "../../hooks/use-story-generation";
 import type { PreferencesUpdate, StoryDocumentApi } from "../../hooks/use-story-writer";
-import type { StorySettings, StorySummary, StoryWriterPreferences } from "../../lib/story-writer/model";
+import type { StoryProfile, StorySettings, StorySummary, StoryWriterPreferences } from "../../lib/story-writer/model";
 import type { ResolvedColorMode } from "../../lib/story-writer/styles-shell";
 import { AppearanceSection } from "./sidebar/AppearanceSection";
 import { CastSection } from "./sidebar/CastSection";
 import { Section } from "./sidebar/fields";
+import { ProfilesSection } from "./sidebar/ProfilesSection";
 import { QuickRepliesSection } from "./sidebar/QuickRepliesSection";
 import { StoriesSection } from "./sidebar/StoriesSection";
 import { StorySection } from "./sidebar/StorySection";
 import { ToolsSection } from "./sidebar/ToolsSection";
 import { WritingSection } from "./sidebar/WritingSection";
 
-export type SidebarSectionId = "stories" | "story" | "cast" | "writing" | "tools" | "quickReplies" | "appearance";
+export type SidebarSectionId =
+  "stories" | "story" | "cast" | "writing" | "tools" | "profiles" | "quickReplies" | "appearance";
 type SectionId = SidebarSectionId;
 
 export interface StorySidebarProps {
@@ -52,6 +65,7 @@ export interface StorySidebarProps {
   onJumpToChapter(chapterId: string): void;
   onDeleteChapter(chapterId: string): void;
   onPeekPrompt(): void;
+  onDeleteProfile(profile: StoryProfile): void;
   totalWords: number;
 }
 
@@ -67,6 +81,7 @@ export function StorySidebar(props: StorySidebarProps) {
     cast: false,
     writing: true,
     tools: false,
+    profiles: false,
     quickReplies: false,
     appearance: false,
   });
@@ -231,6 +246,22 @@ export function StorySidebar(props: StorySidebarProps) {
                 </Section>
               </Fragment>
             ) : null}
+            <Section
+              title={t("sidebar.sections.profiles")}
+              icon={<SlidersHorizontal size={18} />}
+              badge={props.preferences.profiles.length || undefined}
+              open={sections.profiles}
+              onToggle={() => toggleSection("profiles")}
+              sectionId="profiles"
+            >
+              <ProfilesSection
+                preferences={props.preferences}
+                onChange={props.onPreferencesChange}
+                settings={settings}
+                onApply={(values) => updateSettings(values, { immediate: true })}
+                onDelete={props.onDeleteProfile}
+              />
+            </Section>
             <Section
               title={t("sidebar.sections.quickReplies")}
               icon={<MessageSquareText size={18} />}
