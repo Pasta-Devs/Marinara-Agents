@@ -40,7 +40,7 @@ assert.match(
   /imageWorkNotBefore = imageWorkFailed \? Date\.now\(\) \+ slurpPollBackoffMs\(POLL_MS, imageWorkFailures\) : 0;/u,
   "a failing image backend must still be backed off, just on its own clock",
 );
-assert.match(autoPost, /if \(Date\.now\(\) >= imageWorkNotBefore\) \{/u);
+assert.match(autoPost, /if \(slpAutomaticGenerationAllowed\(\) && Date\.now\(\) >= imageWorkNotBefore\) \{/u);
 
 const fanActivity = read("slurp-fan-activity-scheduler.service.ts");
 assert.match(fanActivity, /schedule\(slurpPollBackoffMs\(POLL_MS, consecutiveFailures\)\)/);

@@ -130,9 +130,7 @@ export function startSlurpFollowUpScheduler(app: FastifyInstance, registerStop?:
 
             // A scheduled follow-up is still the Creator speaking, so it obeys the same silences the
             // reply path obeys: a cool-off she started, night quiet, and her own offline schedule.
-            const coolingOff = Boolean(
-              thread.coolUntil && thread.coolUntil > new Date(slurpWorldNowMs()).toISOString(),
-            );
+            const coolingOff = Boolean(thread.coolUntil && thread.coolUntil > slurpWorldNow().toISOString());
             // Settings › Messaging "Pause Creator DMs": nothing that was never asked for piles up for
             // later, so an opener, check-in or recurring update is cancelled; an owed promise, reminder
             // or task update waits a quarter hour at a time and arrives once the pause is off.
@@ -360,7 +358,7 @@ export function startSlurpFollowUpScheduler(app: FastifyInstance, registerStop?:
               await messages.postponeScheduledFollowUp(
                 threadRow.id,
                 threadRow.dueFollowUp.id,
-                new Date(slurpWorldNowMs()).toISOString(),
+                slurpWorldNow().toISOString(),
               );
               return;
             }

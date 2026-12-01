@@ -12,12 +12,14 @@ type HoursRange = SlpGenerationHours["ranges"][number];
 const DEFAULT_RANGE: HoursRange = { start: "22:00", end: "06:00" };
 
 export function SlpGenerationHoursEditor({
+  settingKey,
   value,
   timeZone,
   disabled,
   t,
   onApply,
 }: {
+  settingKey: string;
   value: SlpGenerationHours;
   timeZone?: string;
   disabled: boolean;
@@ -42,7 +44,7 @@ export function SlpGenerationHoursEditor({
   return (
     <div className="space-y-2">
       <Toggle
-        settingKey="generationHours"
+        settingKey={settingKey}
         label={label("title")}
         detail={label("detail")}
         value={draft.enabled}

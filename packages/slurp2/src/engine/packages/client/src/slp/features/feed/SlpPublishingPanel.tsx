@@ -336,6 +336,7 @@ export function SlpPublishingPanel(page: SlpBackstagePageProps) {
           onChange={(value: SlurpSettings["autoPostGenerationMode"]) => void update("autoPostGenerationMode", value)}
         />
         <SlpGenerationHoursEditor
+          settingKey="generationHours"
           key={JSON.stringify(settings.generationHours)}
           value={settings.generationHours}
           timeZone={generationTimeZone.data?.timeZone}

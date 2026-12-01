@@ -522,6 +522,7 @@ const addedCalls = [
   "upload /slurp2/messages/threads/${encodeURIComponent(input.threadId)}/image-upload",
   "get /slurp2/settings/carryover-reach",
   "get /slurp2/settings/memory-status",
+  "get /slurp2/settings/generation-time-zone",
   // useSlurpMemoryStatus asks whether Long-Term Memory's sharing switch is on before it reports "off" (#1856).
   "get /long-term-memory/settings",
 ];
@@ -589,7 +590,8 @@ assert.deepEqual(
     // 0.3.28: +2 (the import and the one query of SlpMessageDeepDetails). 0.3.42: +1 (carryover reach).
     // 0.3.44: +2 (the import and the trends row query).
     // 0.3.63: +1 (its useQueryClient). Long-Term Memory recall: +1 (useSlurpMemoryStatus).
-    useQuery: 319,
+    // 0.4.32: +1 (Engine time zone for generation hours).
+    useQuery: 320,
     useInfiniteQuery: 9,
     // 0.3.35: +2 (adding a Creator refreshes the settings, which now hold the image name choice).
     // Configurator: +1 (an extension switch drops the cached feed, trend and Stir reads).
