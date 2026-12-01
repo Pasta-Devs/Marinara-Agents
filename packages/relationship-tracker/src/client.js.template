@@ -437,17 +437,19 @@
       }
     }
 
-    // Opens a line from the web in its editor. Unsaved changes there are kept until the same line is selected again.
+    // Opens a line from the web in its editor. Unsaved changes in either editor are kept until the same line is selected again.
     selectLine(line) {
       const key = line.dataset.lineKey;
       const pair = line.dataset.selectPair;
       const target = pair ?? line.dataset.selectPersona;
-      const form = this.shadowRoot.querySelector?.(pair ? "[data-relationship-editor]" : "[data-persona-editor]");
       const switching = target !== (pair ? this._editorPairKey : this._editorPersonaCharacterId);
-      if (switching && form?.dataset.unsaved && this._pendingLineSwitch !== key) {
+      // The render below redraws both editors, so a draft in either one blocks the switch.
+      const notices = this.shadowRoot.querySelectorAll?.("form[data-unsaved] [data-unsaved-notice]") ?? [];
+      if (switching && notices.length && this._pendingLineSwitch !== key) {
         this._pendingLineSwitch = key;
-        const notice = form.querySelector("[data-unsaved-notice]");
-        if (notice) notice.textContent = uiText("ui.relationshipTracker.web.unsavedSwitch");
+        for (const notice of notices) notice.textContent = uiText("ui.relationshipTracker.web.unsavedSwitch");
+        // The note sits below the web; on a phone it would be off screen and the tap would look ignored.
+        notices[0].scrollIntoView?.({ block: "nearest" });
         return;
       }
       this._selectedLineKey = key;
@@ -929,7 +931,7 @@
             <line class="edge-hit" data-line-key="${escapeHtml(edgeId)}" data-select-pair="${escapeHtml(pairKey(edge.characterAId, edge.characterBId))}" x1="${edge.nodeA.x}" y1="${edge.nodeA.y}" x2="${edge.nodeB.x}" y2="${edge.nodeB.y}" tabindex="0" role="button" aria-pressed="false" aria-label="${escapeHtml(accessible)}">
               <title>${escapeHtml(accessible)}</title>
             </line>
-            <text class="edge-label" x="${midpointX}" y="${midpointY - 8}" text-anchor="middle">${escapeHtml(truncate(label, 44))}</text>
+            <text class="edge-label" aria-hidden="true" x="${midpointX}" y="${midpointY - 8}" text-anchor="middle">${escapeHtml(truncate(label, 44))}</text>
           </g>
         `;
       }).join("");
@@ -980,7 +982,7 @@
           return `<g class="persona-spoke${this._activeLineLabel === spokeId ? " line-label-active" : ""}" data-line-group="${escapeHtml(spokeId)}" style="--edge-color:${color}">
             <line class="persona-spoke-visible" x1="${node.x}" y1="${node.y}" x2="${endX}" y2="${endY}" marker-end="url(#persona-arrow)"></line>
             <line class="edge-hit" data-line-key="${escapeHtml(spokeId)}" data-select-persona="${escapeHtml(entry.characterId)}" x1="${node.x}" y1="${node.y}" x2="${endX}" y2="${endY}" tabindex="0" role="button" aria-pressed="false" aria-label="${escapeHtml(accessible)}"><title>${escapeHtml(accessible)}</title></line>
-            <text class="edge-label" x="${midpointX}" y="${midpointY - 8}" text-anchor="middle">${escapeHtml(truncate(label, 44))}</text>
+            <text class="edge-label" aria-hidden="true" x="${midpointX}" y="${midpointY - 8}" text-anchor="middle">${escapeHtml(truncate(label, 44))}</text>
           </g>`;
         }).join("");
     }
@@ -1418,7 +1420,8 @@
           .review-change legend { padding: 0 0.25rem; color: var(--foreground, #f5f5f5); font-size: 0.78rem; font-weight: 650; }
           .review-change label { display: grid; align-content: start; gap: 0.3rem; }
           .review-note { color: color-mix(in srgb, #f59e0b 65%, var(--foreground, #f5f5f5)); }
-          [data-unsaved-notice]:empty { display: none; }
+          /* Hidden, not display:none, so the empty status region stays in the accessibility tree and its note is announced. */
+          [data-unsaved-notice]:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
           .review-change .editor-actions { justify-content: flex-end; }
           .review-change .editor-actions button { flex: 0 0 auto; padding: 0.3rem 0.55rem; font-size: 0.75rem; }
           .review-details pre { max-height: 14rem; margin: 0.4rem 0 0; padding: 0.45rem; overflow: auto; border-radius: 0.45rem; background: color-mix(in srgb, var(--border, #64748b) 18%, transparent); font-size: 0.72rem; white-space: pre-wrap; overflow-wrap: anywhere; }

@@ -249,6 +249,16 @@ test("Relationship Tracker web lines open in their editors without losing unsave
   await expect(pairLabel).toHaveValue("Old rivals");
   await expect(page.getByText("You have unsaved changes here.")).toHaveCount(0);
 
+  // A draft in the other editor is kept too, and its note is scrolled into view.
+  await pairLabel.fill("Rivals no more");
+  await kaiView.click();
+  await expect(page.getByRole("status").filter({ hasText: "You have unsaved changes here." })).toBeInViewport();
+  await expect(pairLabel).toHaveValue("Rivals no more");
+  await expect(personaCharacter).toHaveValue("card-tess");
+  await kaiView.click();
+  await expect(personaCharacter).toHaveValue("card-kai");
+  await expect(pairLabel).toHaveValue("Old rivals");
+
   if (info.project.use.hasTouch) {
     await kaiView.tap();
     await expect(personaCharacter).toHaveValue("card-kai");

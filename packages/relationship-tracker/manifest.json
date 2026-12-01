@@ -78,8 +78,8 @@
     },
     {
       "path": "client.js",
-      "sha256": "8e19f79606ad0e3272add9881b8c36828659cf0fdf3cd32179268d570c447cc4",
-      "bytes": 93864
+      "sha256": "acd0f5ba3a6eac79be247dd6104873ced6b88add9c0a711e660105fb36eae09c",
+      "bytes": 94305
     },
     {
       "path": "contracts/relationship-state-v1.schema.json",

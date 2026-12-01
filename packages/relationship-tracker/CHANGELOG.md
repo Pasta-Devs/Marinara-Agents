@@ -3,7 +3,7 @@
 ## 0.8.0 — 2026-12-01
 
 - Click a line in the relationship web, or focus it and press Enter or Space, to open it below. A line between two characters opens in the Relationship editor, and a spoke to your persona opens in the perception editor, so its full label and description show right away. The open line stays marked in the web.
-- If that editor has unsaved changes, it keeps them and asks you to save first. Select the same line again to discard them.
+- If either editor has unsaved changes, the panel keeps them and asks you to save first. Select the same line again to discard them.
 - On touch and pen, tapping a line still shows its label too.
 
 ## 0.7.3 — 2026-10-30
