@@ -675,12 +675,14 @@ export default function SourcesWorkspace({
     branchChats.length < 2 || branchPick === ""
       ? undefined
       : (branchChats.find((chat) => chat.id === branchPick)?.id ?? currentBranchId);
-  // The chat whose hand-hidden messages the list shows: the branch picked, else the chat picked as the source. With
-  // All branches the rows span chats the dialog would not cover, so it is not offered.
+  // The chat whose hand-hidden messages the list shows: the branch picked, else a group's only chat, else the chat
+  // picked as the source. With All branches the rows span chats the dialog would not cover, so it is not offered.
   const allBranchesPicked = branchChats.length > 1 && branchPick === "";
   const handHiddenChatId =
     source === "messages" && sourceContextMatchesProps && sourceTargetResolved && !allBranchesPicked
-      ? (branchChatId ?? (sourceTarget?.id.startsWith("chat:") ? sourceTarget.id.slice("chat:".length) : undefined))
+      ? (branchChatId ??
+        (branchChats.length === 1 ? branchChats[0]!.id : undefined) ??
+        (sourceTarget?.id.startsWith("chat:") ? sourceTarget.id.slice("chat:".length) : undefined))
       : undefined;
   const previewQueryKey = [
     ...queryKeys.preview,

@@ -1501,6 +1501,49 @@ async function main() {
         "a chat with a hand-hidden message inside the row does not cover it",
       );
 
+      // A message longer than a piece is cut into parts that share its number, so a number cannot say which part was
+      // read: no part is covered, and a covering chat's cut message does not count. The parent imports its first piece.
+      const longText = (tail: string) => `${"a".repeat(23_000)} ${tail.repeat(23_000)}`;
+      for (const [name, parentText, branchText, parts] of [
+        ["both", longText("b"), longText("c"), 2],
+        ["row", "Short.", longText("c"), 2],
+        ["covering", longText("b"), "Short.", 1],
+      ] as const) {
+        const parent = { ...coverParent, id: `chat-long-${name}`, name: `Long ${name}`, groupId: `group-long-${name}` };
+        const branch = {
+          ...parent,
+          id: `${parent.id}-branch`,
+          name: `Long ${name} branch`,
+          metadata: { branchParentChatId: parent.id, branchMessageId: `${name}-b1` },
+        };
+        chats.push(parent, branch);
+        messages.set(parent.id, [message(parent.id, `${name}-p1`, "user", parentText)]);
+        messages.set(branch.id, [message(branch.id, `${name}-b1`, "user", branchText)]);
+        await importPackageInterop(
+          {
+            source: "messages",
+            chatId: parent.id,
+            sourceIds: [`${parent.id}:messages:${name}-p1`],
+            extract: true,
+            limit: 100,
+          },
+          autoRoot,
+          new AbortController().signal,
+        );
+        const unread = (
+          await previewPackageInterop(
+            { source: "messages", sourceScope: { groupIds: [parent.groupId] }, branchChatId: branch.id, limit: 100 },
+            autoRoot,
+          )
+        ).samples.filter(({ sourceId }) => sourceId.startsWith(`${branch.id}:`));
+        // In "both", the branch's first part reads like the parent's, so it merges with the imported row and is not here.
+        assert.deepEqual(
+          unread.map(({ status }) => status),
+          Array.from({ length: name === "both" ? parts - 1 : parts }, () => "pending"),
+          `a split message is never covered by its number (${name})`,
+        );
+      }
+
       // A failing selection is not retried on every reply.
       const failingChat = { ...roleplayChat, id: "chat-auto-failing", name: "Failing" };
       chats.push(failingChat);

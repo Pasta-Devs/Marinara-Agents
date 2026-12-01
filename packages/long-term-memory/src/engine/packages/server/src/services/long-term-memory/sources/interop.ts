@@ -89,6 +89,7 @@ type Candidate = {
   // Chat Messages pieces only: the ids of the messages the piece reads, and the runs of message numbers they hold.
   messageIds?: string[];
   ranges?: Array<[number, number]>;
+  splitMessage?: true;
   // A Chat Messages piece of messages the user hid from the AI by hand: listed unticked, never taken by background import.
   hiddenFromAI?: true;
   // Chat Messages pieces and numbered chat summaries: the chat and its messages, for the story date at import. A
@@ -212,6 +213,28 @@ function hiddenByHand(extra: unknown) {
   const value = object(extra);
   return value.hiddenFromAI === true && value.visibilityManual === true;
 }
+// Each message's name in a piece, from the characters of these chats.
+async function transcriptSpeaker(chats: Array<{ characterIds: unknown }>) {
+  const ids = [...new Set(chats.flatMap((chat) => normalizeLtmChatCharacterIds(chat.characterIds)))],
+    names = new Map(
+      (ids.length ? await getPackageResources().listCharacters(ids) : []).map((row) => [
+        row.id,
+        text(object(row.data).name),
+      ]),
+    );
+  return (message: TranscriptMessage) =>
+    message.role === "user"
+      ? text(object(object(message.extra).personaSnapshot).name) || "User"
+      : message.role === "assistant"
+        ? names.get(message.characterId ?? "") || "Assistant"
+        : message.role === "narrator"
+          ? "Narrator"
+          : "System";
+}
+// A message's text as a piece holds it. One longer than the piece size is cut into parts.
+function transcriptLine(message: TranscriptMessage, speaker: (message: TranscriptMessage) => string) {
+  return `${speaker(message)}: ${text(message.content)}`;
+}
 type TranscriptPiece = {
   entryId: string;
   first: number;
@@ -220,6 +243,8 @@ type TranscriptPiece = {
   ranges: Array<[number, number]>;
   content: string;
   messageIds: string[];
+  /** One part of a message too long for a piece. The parts share its number. */
+  split?: true;
 };
 // Names only the message numbers the piece holds. A list too long for a title ends at a whole range, never inside a number.
 export function pieceTitle(
@@ -279,7 +304,7 @@ export function transcriptPieces(
       }
       if (!body) continue;
       const number = index + 1,
-        line = `${speaker(message)}: ${body}`;
+        line = transcriptLine(message, speaker);
       if (!start && current && current.content.length + 2 + line.length <= cap) {
         current.content += `\n\n${line}`;
         const run = current.ranges.at(-1)!;
@@ -311,6 +336,7 @@ export function transcriptPieces(
             ranges: [[number, number]],
             content,
             messageIds: [message.id],
+            split: true,
           });
     }
     if (current) push(current);
@@ -944,27 +970,13 @@ async function candidates(
   }
   if (request.source === "messages") {
     const chats = await requestedChats(request),
-      characterIds = [...new Set(chats.flatMap((chat) => normalizeLtmChatCharacterIds(chat.characterIds)))],
-      characterNames = new Map(
-        (characterIds.length ? await getPackageResources().listCharacters(characterIds) : []).map((row) => [
-          row.id,
-          text(object(row.data).name),
-        ]),
-      );
+      speaker = await transcriptSpeaker(chats);
     for (const chat of chats) {
       const scope = resolveChatLtmScope(chat);
       // Callers drop out-of-scope chat rows anyway; skipping them here avoids reading every chat's messages.
       if (request.sourceScope && !matchesChatSummaryScope(scope, request.sourceScope)) continue;
       const chatMode = ltmModeForChatMode(chat.mode),
-        chatDisplayName = getLtmChatDisplayName(chat) || "Chat",
-        speaker = (message: TranscriptMessage) =>
-          message.role === "user"
-            ? text(object(object(message.extra).personaSnapshot).name) || "User"
-            : message.role === "assistant"
-              ? characterNames.get(message.characterId ?? "") || "Assistant"
-              : message.role === "narrator"
-                ? "Narrator"
-                : "System";
+        chatDisplayName = getLtmChatDisplayName(chat) || "Chat";
       const starts = pieces?.starts.get(chat.id),
         cap = pieces?.sizes.get(chat.id) ?? pieces?.size ?? CHAT_PIECE_CHARS.standard;
       // Hand-hidden pieces follow the normal ones and chain among themselves, so neither borrows the other's tail.
@@ -989,6 +1001,7 @@ async function candidates(
           messageRange: { chatName: chatDisplayName.slice(0, 240), first: piece.first, last: piece.last },
           messageIds: piece.messageIds,
           ranges: piece.ranges,
+          ...(piece.split ? { splitMessage: true as const } : {}),
           ...(piece.hidden ? { hiddenFromAI: true as const } : {}),
           storyTimeChat,
           sourceText: piece.content,
@@ -1673,8 +1686,9 @@ function previewFreshness(note: LtmNote, candidate: Candidate): Exclude<LtmInter
  * Issue #2498: a branch copies its parent's first messages, and another chat of its conversation may already hold them
  * as source notes. A chat summary row (or, for Chat Messages, a chat piece) with a message range and no note of its own
  * is covered when the active, extracted source notes of one other chat of its group, all within the messages the two
- * chats share, hold every message of it: a piece's own numbers, else its range. Gives the covering note that holds the
- * first message, by row source id.
+ * chats share, hold every message of it: a piece's own numbers, else its range. A piece that is part of a cut message
+ * is never covered, and a chat does not cover a message it would cut. Gives the covering note that holds the first
+ * message, by row source id.
  */
 async function coveredRows(
   rows: Candidate[],
@@ -1684,7 +1698,12 @@ async function coveredRows(
   const covered = new Map<string, LtmNote>();
   const open = rows.filter(
     (row) =>
-      row.provenance.kind === kind && row.messageRange && row.scope.groupId && !row.hiddenFromAI && !matchExisting(row),
+      row.provenance.kind === kind &&
+      row.messageRange &&
+      row.scope.groupId &&
+      !row.hiddenFromAI &&
+      !row.splitMessage &&
+      !matchExisting(row),
   );
   if (!open.length) return covered;
   const notesByChat = new Map<string, LtmNote[]>();
@@ -1705,7 +1724,8 @@ async function coveredRows(
       if (!listed.has(id)) listed.set(id, persistence.listMessages(id));
       return listed.get(id)!;
     },
-    countsByChat = new Map<string, ReturnType<typeof sharedLtmMessageCounts>>();
+    countsByChat = new Map<string, ReturnType<typeof sharedLtmMessageCounts>>(),
+    speakers = new Map<string, ReturnType<typeof transcriptSpeaker>>();
   for (const row of open) {
     const chatId = row.provenance.sourceId,
       chat = chats.find((candidate) => candidate.id === chatId);
@@ -1727,9 +1747,11 @@ async function coveredRows(
     const sharedMessageCounts = await countsByChat.get(chatId)!.catch(() => undefined);
     if (!sharedMessageCounts) continue;
     // ponytail: a covering note holds first..last of its `message_range` evidence, though its piece skipped what was
-    // hidden by hand there. A chat with such a message in the wanted ranges does not cover. That reads today's marks,
-    // not the ones at import (#2553): a message unhidden there since can read as covered, and one hidden since keeps a
-    // read row pending. Upgrade path: store the note's runs.
+    // hidden by hand there, and a part of a cut message names only the message's number. A chat with a hand-hidden or
+    // cut message in the wanted ranges does not cover. That reads today's marks, text and names, not the ones at import
+    // (#2553): a message unhidden or shortened there since can read as covered, and one hidden or lengthened since
+    // keeps a read row pending, as does a cut message whose every part was read. Upgrade path: store the note's runs,
+    // and the parts it read.
     const { first, last } = row.messageRange!,
       wanted = row.ranges ?? [[first, last]];
     for (const other of related) {
@@ -1753,11 +1775,22 @@ async function coveredRows(
       });
       if (!start || !whole) continue;
       const otherMessages = await listMessages(other.id).catch(() => undefined);
-      if (
-        !otherMessages ||
-        wanted.some(([from, to]) => otherMessages.slice(from - 1, to).some((message) => hiddenByHand(message.extra)))
-      )
-        continue;
+      if (!otherMessages) continue;
+      // Summaries are not cut by message length. The smallest size among the chat's notes decides what was cut.
+      let cutAt = Infinity;
+      if (kind === "chat_transcript") {
+        const detailed = notesByChat
+          .get(other.id)!
+          .some((note) =>
+            note.sections.source?.evidence?.includes(`${CHAT_PIECE_SIZE_EVIDENCE}${CHAT_PIECE_CHARS.detailed}`),
+          );
+        cutAt = detailed ? CHAT_PIECE_CHARS.detailed : CHAT_PIECE_CHARS.standard;
+        if (!speakers.has(other.id)) speakers.set(other.id, transcriptSpeaker([other]));
+      }
+      const speaker = await speakers.get(other.id);
+      const unread = (message: TranscriptMessage) =>
+        hiddenByHand(message.extra) || (speaker ? transcriptLine(message, speaker).length > cutAt : false);
+      if (wanted.some(([from, to]) => otherMessages.slice(from - 1, to).some(unread))) continue;
       covered.set(row.sourceId, start);
       break;
     }
