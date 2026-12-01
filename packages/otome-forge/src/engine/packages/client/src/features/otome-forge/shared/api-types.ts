@@ -309,6 +309,11 @@ export interface World {
   friendInvites?: number;
   friendWeekly?: PhoneDaily;
   friendInviteWeekly?: PhoneDaily;
+  /**
+   * #2571: Settings → Connections: how many estimated tokens of each story prompt memory may use, one of SH/memory.ts's
+   * sizes; absent: MEMORY_TOKENS_DEFAULT. Three quarters are the story so far, one quarter the small memories.
+   */
+  memoryTokens?: number;
 }
 
 /**
@@ -2107,4 +2112,6 @@ export interface SettingsInput {
   /** #2458: her friends' messages and hangout invitations a week, each 0 to DATE_INVITES_MAX. */
   friendMessages?: number;
   friendInvites?: number;
+  /** #2571: the memory size, one of SH/memory.ts's sizes (isMemoryTokens); any other value is a 400. */
+  memoryTokens?: number;
 }

@@ -2,7 +2,8 @@
 // setting needs it, lowering never does, revoking drops every world), bibles stay behind the spoiler gate and are
 // validated on edit, and deleting a run removes every one of its documents and gallery images and nothing else.
 // Settings → Connections' love interests who message you each day (#2044) is 0 to 24, off by default, kept by every
-// other save, and its quota never reaches the client.
+// other save, and its quota never reaches the client. Its memory size (#2571) is one of five, the default until saved,
+// and a smaller one queues the memory upkeep.
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Bible } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/api-types.ts";
@@ -59,7 +60,7 @@ const bible = (changes: Partial<Bible> = {}): Bible => ({
   ...changes,
 });
 
-async function setup({ galleryWorks = true } = {}) {
+async function setup({ galleryWorks = true, memory }: { galleryWorks?: boolean; memory?: RouteDeps["memory"] } = {}) {
   const fake = createFakeDocuments();
   fake.seedGachaForgeIndex();
   const store = createOtomeStore(fake.documents);
@@ -79,6 +80,7 @@ async function setup({ galleryWorks = true } = {}) {
     handle: createHandle(runtime.logger),
     // Only the gallery delete is used here; the forge's paints are agent B's tests.
     images: { deleteGalleryImage: async (id: string) => (deleted.push(id), galleryWorks) } as unknown as ImageClient,
+    ...(memory ? { memory } : {}),
   };
   const routes = new Map<string, RouteHandler>();
   registerRunRoutes(
@@ -508,6 +510,43 @@ test("settings: date invitations each week is 0 to 7, off by default, kept by ot
   assert.deepEqual([other.body.world.dateInvites, other.body.world.inviteWeekly], [7, undefined]);
   assert.equal((await call("GET", "/runs/:run", { params: run })).body.view.world.inviteWeekly, undefined);
   assert.equal((await world())!.inviteWeekly!.days["2026-11-02"]!.attempts, 1);
+});
+
+test("settings: the memory size is one of five, the default until saved, kept by other saves, and a smaller one queues the upkeep (#2571)", async () => {
+  const queued: string[] = [];
+  const memory = {
+    maintain: async ({ runId }: { runId: string }) => (queued.push(runId), true),
+  } as unknown as RouteDeps["memory"];
+  const { call, world, run } = await setup({ memory });
+  const save = (memoryTokens: unknown) => call("POST", "/runs/:run/settings", { params: run, body: { memoryTokens } });
+  assert.equal((await world())!.memoryTokens, undefined, "none saved: the default, 20,000");
+  assert.equal((await call("GET", "/runs/:run", { params: run })).body.view.world.memoryTokens, undefined);
+  // The five sizes, smallest first: only the first is smaller than what the story had (the default).
+  for (const [size, upkeeps] of [
+    [10_000, 1],
+    [15_000, 1],
+    [20_000, 1],
+    [25_000, 1],
+    [30_000, 1],
+  ] as const) {
+    const saved = await save(size);
+    assert.deepEqual([saved.status, saved.body.world.memoryTokens], [200, size], JSON.stringify(saved.body));
+    assert.equal(queued.length, upkeeps, `after ${size}: a larger size queues nothing`);
+  }
+  for (const bad of [5_000, 35_000, 12_500, 20_001, 20_000.5, 0, -10_000, "20000", null]) {
+    const refused = await save(bad);
+    assert.deepEqual([refused.status, refused.body.code], [400, "bad-request"], String(bad));
+  }
+  assert.equal((await world())!.memoryTokens, 30_000, "a refused size saves nothing");
+  // Lowered: the upkeep is queued for this run, so a timeline past the new size is condensed without a new chapter.
+  assert.equal((await save(20_000)).status, 200);
+  assert.deepEqual(queued, [runIdOf(RUN_KEY), runIdOf(RUN_KEY)]);
+  // The same size again, and any other save, keep it and queue nothing.
+  assert.equal((await save(20_000)).status, 200);
+  const other = await call("POST", "/runs/:run/settings", { params: run, body: { dailyMessages: 2 } });
+  assert.equal(other.body.world.memoryTokens, 20_000);
+  assert.equal(queued.length, 2);
+  assert.equal((await call("GET", "/runs/:run", { params: run })).body.view.world.memoryTokens, 20_000);
 });
 
 test("revoking the gate drops every world to SFW, Angst at most and SFW images; changes after it lower without asking", async () => {

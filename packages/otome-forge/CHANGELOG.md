@@ -1,5 +1,13 @@
 # Otome Hearth release notes
 
+## 0.53.0 — 2026-12-02
+
+- **Settings → Connections** has a **Memory size**: how many tokens of each story prompt memory may use. It is 20,000 by default and goes from 10,000 to 30,000 in steps of 5,000. A smaller size costs less on every call; a larger one remembers more.
+- Three quarters of the size go to the story so far (the running summary and the chapter summaries) and one quarter to smaller memories (messages, dates, games). Earlier chapters that long-term recall brings back now count inside the three quarters.
+- Lowering the size condenses the story so far in the background right away, without waiting for the next chapter.
+- Every memory in a prompt says between which chapters it happened, for example "between chapters 3 and 4". Stories in progress get this on their next prompt.
+- At the default size, the story so far is condensed past 15,000 tokens (it was 14,000) and smaller memories fill 5,000 (it was 6,000).
+
 ## 0.52.7 — 2026-12-02
 
 - Love interests now remember the letters they left at your Hearth and the dishes you cooked together, in the chapters they're in and in their messages. Until now neither reached the story. Their Home notes, Read Them and Read Me can recall a dish but not a letter.

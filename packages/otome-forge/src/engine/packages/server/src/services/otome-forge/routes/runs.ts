@@ -21,10 +21,13 @@
 //                                             are cut out of their backdrops in the background (S/art/cutout.ts)
 // POST /runs/:run/activate                 → {index}
 // POST /runs/:run/delete {confirmTitle}    → {index}; removes every `${R}:*` document and the run's gallery images
-// POST /runs/:run/settings {content?, images?, connections?, language?, dailyMessages?, groupSquabbles?, dateInvites?}
+// POST /runs/:run/settings {content?, images?, connections?, language?, dailyMessages?, groupSquabbles?, dateInvites?,
+//      memoryTokens?}
 //      → {world: WorldView}; with an image connection, each paint step the world lacks is added, waiting for the tap.
 //      dailyMessages and groupSquabbles are 0–24 and dateInvites 0–7 (Settings → Connections, S/phone/daily.ts,
-//      S/phone/group.ts, S/phone/invite.ts). A new
+//      S/phone/group.ts, S/phone/invite.ts). #2571: memoryTokens is the memory size, one of 10000, 15000, 20000, 25000
+//      and 30000 (SH/memory.ts; anything else is a 400); a smaller one than the story had queues the memory upkeep, so
+//      a timeline past the new size is condensed now (S/memory/memory.ts condenseSaved). A new
 //      `connections.embeddings` (Memory recall embeddings) must name a connection with an embedding model (400
 //      `no-embeddings`), and rebuilds long-term recall's index with it (S/memory/recall-index.ts). Turning
 //      images.sideSprites on starts the qualifying side characters' looks and sprites in the background.
@@ -48,6 +51,7 @@ import { LIS_MAX, LIS_MIN } from "../../../../../client/src/features/otome-forge
 import { ARCHETYPE_IDS } from "../../../../../client/src/features/otome-forge/shared/archetypes.js";
 import { OWN_BANNED_PHRASES_MAX } from "../../../../../client/src/features/otome-forge/shared/banned-phrases.js";
 import { DAILY_MESSAGES_MAX, DATE_INVITES_MAX } from "../../../../../client/src/features/otome-forge/shared/home.js";
+import { MEMORY_TOKENS_DEFAULT, isMemoryTokens } from "../../../../../client/src/features/otome-forge/shared/memory.js";
 import { normalizeOtomeAudio } from "../../../../../client/src/features/otome-forge/shared/audio.js";
 import {
   DEFAULT_IMAGE_RATING,
@@ -205,6 +209,8 @@ const SettingsBody = z.object({
   dateInvites: z.number().int().min(0).max(DATE_INVITES_MAX).optional(),
   friendMessages: z.number().int().min(0).max(DATE_INVITES_MAX).optional(),
   friendInvites: z.number().int().min(0).max(DATE_INVITES_MAX).optional(),
+  // #2571: the memory size, one of SH/memory.ts's five.
+  memoryTokens: z.number().refine(isMemoryTokens, "must be 10000, 15000, 20000, 25000 or 30000").optional(),
 });
 const BibleBody = z.object({ bible: BibleSchema });
 const AppearanceBody = z.object({ identityLine: z.string() });
@@ -631,8 +637,12 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
       // The embedding choice this write replaced, read inside the write itself (it may run again on a newer revision),
       // so a concurrent save between the check above and this write still rebuilds the index when it should.
       let replaced: string | null = null;
+      // #2571: whether this write lowered the memory size, read inside the write as `replaced` is.
+      let memoryLowered = false;
       const world = await store.updateDoc(runDocTarget("world", worldId(runId)), normalizeWorld, (current) => {
         replaced = current.connections.embeddings ?? null;
+        memoryLowered =
+          body.memoryTokens !== undefined && body.memoryTokens < (current.memoryTokens ?? MEMORY_TOKENS_DEFAULT);
         const content = body.content ?? current.content;
         const images = { ...current.images, ...body.images };
         if (!images.backgroundConnectionId) delete images.backgroundConnectionId;
@@ -652,6 +662,7 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
           ...(body.dateInvites !== undefined ? { dateInvites: body.dateInvites } : {}),
           ...(body.friendMessages !== undefined ? { friendMessages: body.friendMessages } : {}),
           ...(body.friendInvites !== undefined ? { friendInvites: body.friendInvites } : {}),
+          ...(body.memoryTokens !== undefined ? { memoryTokens: body.memoryTokens } : {}),
           connections: body.connections ? normalizeConnections(body.connections) : current.connections,
           content: enforceContent(content, ageGate),
           images: { ...images, rating: ageGate ? images.rating : DEFAULT_IMAGE_RATING },
@@ -676,6 +687,17 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
               error instanceof Error ? error.message : String(error),
             ),
           );
+      }
+      // #2571: a smaller memory size takes effect now: the upkeep condenses a timeline past it in the background, with
+      // no new chapter to wait for. A larger one needs nothing.
+      if (memoryLowered && !ended) {
+        void Promise.resolve(deps.memory?.maintain({ runId, debugMode: debugModeOf(request) })).catch(
+          (error: unknown) =>
+            runtime.logger.warn(
+              "[otome-forge] The memory upkeep was not queued: %s",
+              error instanceof Error ? error.message : String(error),
+            ),
+        );
       }
       return { world: toWorldView(withPlaceViews(runId, world)) };
     }),
