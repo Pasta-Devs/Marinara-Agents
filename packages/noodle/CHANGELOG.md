@@ -1,5 +1,9 @@
 # Noodle release notes
 
+## 1.5.20 — 2026-12-01 [highlight]
+
+- Important: please install this update before your next Marinara Engine update. That Engine update hands packages each persona in the same card format as characters, and older Noodle versions would read a persona's profile, appearance and avatar there as blank on Noodle. Noodle now reads personas in both formats. Your personas and chats stay as they are. (#2554)
+
 ## 1.5.19 — 2026-11-17
 
 - Changed: Noodle's switches, checkboxes and loading rings are now the ones Marinara Engine hands to packages, so they look and work like the Engine's own. Needs a Marinara Engine with capability API 1.830 or newer.

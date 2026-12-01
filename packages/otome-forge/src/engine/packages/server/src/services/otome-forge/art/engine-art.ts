@@ -121,7 +121,8 @@ export async function personaAvatarPath(
   if (!personaId) return "";
   const [record] = await runtime.resources.listPersonas([personaId]);
   const data = typeof record?.data === "string" ? JSON.parse(record.data) : record?.data;
-  return forgeLocalAvatarPath(field(data, "avatarPath"));
+  // From Engine #10015's D2 on, `data` is the persona's card and the avatar is a field of the record beside it.
+  return forgeLocalAvatarPath(field(record, "avatarPath") ?? field(data, "avatarPath"));
 }
 
 /**

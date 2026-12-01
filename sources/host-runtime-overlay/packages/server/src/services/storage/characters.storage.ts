@@ -115,11 +115,117 @@ export function createCharactersStorage(_db?: unknown) {
 
     async getPersona(id: string): Promise<any> {
       const records = await resources("Reading personas").listPersonas([id]);
-      return records.find((record) => record.id === id)?.data ?? null;
+      const record = records.find((entry) => entry.id === id);
+      return record ? personaRowFromRecord(record) : null;
     },
 
     async listPersonas(): Promise<any[]> {
-      return (await resources("Reading personas").listPersonas()).map((record) => record.data);
+      return (await resources("Reading personas").listPersonas()).map(personaRowFromRecord);
     },
+  };
+}
+
+// --- Persona records: flat row or character card (Pasta-Devs/Marinara-Agents#2554) ------------------------------
+//
+// Engines before Pasta-Devs/Marinara-Engine#10015's D2 hand a persona's `data` as the flat persona row. From D2 on it is
+// a character card like `getCharacters` hands out: authored fields at the top, persona values under `data.extensions`,
+// and `comment`, `avatarPath`, `isActive`, `createdAt`, `updatedAt` on the record. The bundled code reads the flat
+// row, so a card becomes one here, column for column as the Engine's `personaRowFromStored` builds it. Two columns
+// differ on purpose: an `imageAppearanceEnabled` that is not `true` reads "false" (the Engine writes String(value), so
+// "undefined" when it is missing and "yes" for "yes"), and a missing `cardFieldAlternatives` reads "[]" (the Engine
+// writes ""), so no bundled JSON.parse meets an empty string.
+
+type PersonaRecord = { id: string; data: unknown } & Record<string, unknown>;
+type Json = Record<string, unknown>;
+
+const isObject = (value: unknown): value is Json => !!value && typeof value === "object" && !Array.isArray(value);
+
+function parsedObject(value: unknown): Json | null {
+  if (typeof value !== "string") return isObject(value) ? value : null;
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return isObject(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+const text = (value: unknown, fallback = "") => (typeof value === "string" ? value : fallback);
+const json = (value: unknown, fallback: string) =>
+  value === undefined ? fallback : (JSON.stringify(value) ?? fallback);
+const DEFAULT_PERSONA_BARS = [
+  { name: "Satiety", value: 100, max: 100, color: "#f59e0b" },
+  { name: "Energy", value: 100, max: 100, color: "#22c55e" },
+  { name: "Hygiene", value: 100, max: 100, color: "#3b82f6" },
+  { name: "Mood", value: 100, max: 100, color: "#eab308" },
+];
+
+/** The card's status bars and game settings as one `personaStats` value, as the Engine's `personaFromCard` folds them. */
+function personaStatsText(ext: Json): string {
+  const bars = isObject(ext.personaStats) ? ext.personaStats : null;
+  const rpgStats = isObject(ext.rpgStats) ? ext.rpgStats : undefined;
+  if (!bars && !rpgStats && !ext.combatIcon && !ext.rulesetSheets) return "";
+  return json(
+    {
+      ...(bars ?? { enabled: rpgStats?.enabled ?? false, bars: DEFAULT_PERSONA_BARS }),
+      rpgStats,
+      combatIcon: ext.combatIcon,
+      rulesetSheets: ext.rulesetSheets,
+    },
+    "",
+  );
+}
+
+/**
+ * The flat persona row the bundled code reads, from either record shape. A `data` holding an `extensions` object is a
+ * card; any other object is already the flat row and passes through unchanged. A JSON string is parsed first.
+ */
+export function personaRowFromRecord(record: PersonaRecord): any {
+  const data = parsedObject(record.data);
+  if (!data) return record.data ?? null;
+  if (!isObject(data.extensions)) return data;
+  const ext = data.extensions;
+  const textColumns = {
+    name: data.name,
+    creator: data.creator,
+    summary: data.summary,
+    mes_example: data.mes_example,
+    description: data.description,
+    personality: data.personality,
+    scenario: data.scenario,
+    creatorNotes: data.creator_notes,
+    phoneticName: ext.phoneticName,
+    backstory: ext.backstory,
+    appearance: ext.appearance,
+    publicFace: ext.publicFace,
+    imageAppearance: ext.imageAppearance,
+    imageNegativeTags: ext.imageNegativeTags,
+    nameColor: ext.nameColor,
+    dialogueColor: ext.dialogueColor,
+    boxColor: ext.boxColor,
+    convoDisplayName: ext.convoDisplayName,
+    aboutMe: ext.aboutMe,
+  };
+  return {
+    id: record.id,
+    comment: text(record.comment ?? data.comment),
+    avatarPath: text(record.avatarPath ?? data.avatarPath) || null,
+    isActive: String(record.isActive ?? data.isActive ?? false) === "true" ? "true" : "false",
+    createdAt: text(record.createdAt ?? data.createdAt),
+    updatedAt: text(record.updatedAt ?? data.updatedAt),
+    ...Object.fromEntries(Object.entries(textColumns).map(([key, value]) => [key, text(value)])),
+    personaVersion: text(data.character_version, "1.0"),
+    versioningEnabled: ext.versioningEnabled === false ? "false" : "true",
+    imageAppearanceEnabled: ext.imageAppearanceEnabled === true ? "true" : "false",
+    characterSheetImageId: typeof ext.characterSheetImageId === "string" ? ext.characterSheetImageId : null,
+    useCharacterSheetAsReference: ext.useCharacterSheetAsReference ? "true" : "false",
+    avatarCrop: isObject(ext.avatarCrop) ? json(ext.avatarCrop, "") : "",
+    trackerCardColors: json(ext.trackerCardColors ?? { mode: "chat" }, '{"mode":"chat"}'),
+    personaStats: personaStatsText(ext),
+    tags: json(data.tags ?? [], "[]"),
+    savedStatusOptions: json(ext.savedStatusOptions ?? [], "[]"),
+    nameAliases: json(ext.nameAliases ?? [], "[]"),
+    cardFieldAlternatives: json(ext.cardFieldAlternatives ?? [], "[]"),
+    convoBehavior: ext.convoBehavior == null ? "" : json(ext.convoBehavior, ""),
   };
 }
