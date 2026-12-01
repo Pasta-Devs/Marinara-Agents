@@ -1,3 +1,4 @@
+import { slpAutomaticGenerationAllowed, slpIsGenerationHoursClosed } from "../../base/model/slp-generation-hours.js";
 /**
  * Keeps the ad pool in step with the lorebook it was generated from.
  *
@@ -12,7 +13,7 @@ import { generateGarnishAds } from "./slp-garnish-generation-service.js";
 import { generateGarnishAdImage } from "./slp-garnish-image-service.js";
 import { readGarnishLorebookContext } from "./slp-garnish-lorebook.js";
 
-export type GarnishLorebookSyncOutcome = "disabled" | "unchanged" | "missing" | "synced" | "failed";
+export type GarnishLorebookSyncOutcome = "disabled" | "unchanged" | "deferred" | "missing" | "synced" | "failed";
 
 /** Regenerate the pool when the selected lorebook has changed since the last sync. */
 
@@ -39,6 +40,7 @@ export async function syncGarnishAdsWithLorebook(
   const failed = failedSyncs.get(settings.inlineAdsLorebookId);
   if (!options.force && failed?.revision === context.revision && Date.now() < failed.retryAt) return "failed";
 
+  if (!slpAutomaticGenerationAllowed()) return "deferred";
   try {
     const items = await generateGarnishAds(db, pool, {
       connectionId: settings.generationConnectionId ?? undefined,
@@ -57,6 +59,7 @@ export async function syncGarnishAdsWithLorebook(
     logger.info("[garnish-ads] Synced %d ad(s) to the updated lorebook", items.length);
     return "synced";
   } catch (error) {
+    if (slpIsGenerationHoursClosed(error)) return "deferred";
     logger.warn(error, "[garnish-ads] Could not sync the ad pool to its lorebook");
     const tries = failed?.revision === context.revision ? failed.tries + 1 : 1;
     failedSyncs.set(settings.inlineAdsLorebookId, {

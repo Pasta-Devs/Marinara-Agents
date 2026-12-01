@@ -1,4 +1,4 @@
-import { slpAutomaticGenerationAllowed } from "../../base/model/slp-generation-hours.js";
+import { slpAutomaticGenerationAllowed, slpIsGenerationHoursClosed } from "../../base/model/slp-generation-hours.js";
 import type { SlpAuthorSnapshot } from "../../../../../shared/src/slp/slp-social.types.js";
 import {
   slurpInfluenceMultiplier,
@@ -513,7 +513,7 @@ export async function runCreatorFanActivity(input: {
         const created = await applyAcceptedActivities(input.db, plan, storedRun, settings, at);
         return { status: "generated", created, runId: run.id };
       } catch (error) {
-        if (error instanceof Error && error.name === "SlpGenerationHoursClosedError") {
+        if (slpIsGenerationHoursClosed(error)) {
           await writePlan(input.db, availablePlan);
           return { status: "busy", created: 0 };
         }

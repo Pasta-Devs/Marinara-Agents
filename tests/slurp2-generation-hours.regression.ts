@@ -1,3 +1,4 @@
+import { slurp2Source } from "./slurp2-source";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -112,4 +113,29 @@ test("closed hours leave publication running and only admit the next eligible re
     assert.deepEqual(await run(), { published: 1, reserve: "prepared" });
     assert.deepEqual(await run(), { published: 0, reserve: "holding" });
   }
+});
+
+test("production reserve checks hours before preparation and preserves a due on-demand slot", () => {
+  const operation = slurp2Source(
+    "packages/slurp2/src/engine/packages/server/src/slp/features/feed/reserve/slp-reserve-operation.ts",
+  );
+  const storage = slurp2Source(
+    "packages/slurp2/src/engine/packages/server/src/slp/data/feed/reserve/slp-reserve-storage-2.ts",
+  );
+  assert.match(
+    operation,
+    /autoPostGenerationMode === "pre_generate" && !slpAutomaticGenerationAllowed\(\)\) return "holding"/u,
+  );
+  assert.match(
+    operation,
+    /if \(!slpAutomaticGenerationAllowed\(\)\) return "holding";[\s\S]*?await generateCreatorPost/u,
+  );
+  assert.match(
+    storage,
+    /settings\.generationHours\.enabled && settings\.autoPostGenerationMode === "on_demand"[\s\S]*?\.slice\(1\)/u,
+  );
+  assert.match(
+    operation,
+    /expectedPublishAt: selectedPublishAt,\s*publishAt:\s*limitedOnDemand && Date\.parse\(selectedPublishAt\) <= staleBefore\(completedAt\)/u,
+  );
 });

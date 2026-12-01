@@ -79,13 +79,13 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "97f17dba05760ec9d700f49f41ef67bba79b71a2be09e36d6bc3fb8a1c967041",
-      "bytes": 2173399
+      "sha256": "cc24b79a149023403983ee21e46a314aedc04a2ccbda92ed343c16d7ef798f42",
+      "bytes": 2173624
     },
     {
       "path": "client.js",
-      "sha256": "95d17f09f5a97eedde46325f013cd0958ffee510f3ae7d6177bb6d7a9f5b1ae3",
-      "bytes": 2924988
+      "sha256": "eb6e98ffa84d65869fee1b782f84abea1151e5a80987534af5acaee2652d33b3",
+      "bytes": 2925048
     },
     {
       "path": "slurp2-logo.png",

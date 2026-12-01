@@ -176,6 +176,15 @@ test.describe("standalone Slurp package", () => {
       if (!(await toggle.isVisible())) await page.getByText("Generation & prompts", { exact: true }).click();
       await expect(toggle).toBeChecked();
       await expect(page.getByRole("group", { name: "Range 5", exact: true })).toBeVisible();
+      await page.getByRole("group", { name: "Range 1", exact: true }).getByLabel("End").fill("22:00");
+      await expect(stage).toBeDisabled();
+      await toggle.click();
+      await expect(stage).toBeEnabled();
+      await stage.click();
+      await page.getByRole("button", { name: "Apply changes", exact: true }).click();
+      await expect
+        .poll(async () => (await (await page.request.get(settingsPath)).json()).generationHours)
+        .toEqual({ enabled: false, ranges: Array.from({ length: 5 }, () => ({ start: "22:00", end: "06:00" })) });
       expect(errors).toEqual([]);
     } finally {
       await page.request.patch(settingsPath, {

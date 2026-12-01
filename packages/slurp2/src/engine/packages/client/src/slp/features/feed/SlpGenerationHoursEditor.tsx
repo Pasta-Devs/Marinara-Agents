@@ -48,7 +48,12 @@ export function SlpGenerationHoursEditor({
         label={label("title")}
         detail={label("detail")}
         value={draft.enabled}
-        onChange={(enabled) => setDraft((current) => ({ ...current, enabled }))}
+        onChange={(enabled) =>
+          setDraft((current) => {
+            const next = { ...current, enabled };
+            return !enabled && !slpGenerationHoursSchema.safeParse(next).success ? { ...initial, enabled } : next;
+          })
+        }
       />
       <Field
         label={label("ranges")}

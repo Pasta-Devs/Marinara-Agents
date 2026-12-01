@@ -184,12 +184,11 @@ export async function prepareNextCreatorReservePost(db: DB, at = slurpWorldNow()
   const selectedAccount = account;
   const selectedSlotId = slotId;
   const selectedPublishAt = publishAt;
-  const resumedPublishAt =
-    settings.generationHours.enabled &&
-    settings.autoPostGenerationMode === "on_demand" &&
-    Date.parse(publishAt) <= at.getTime() - DAY_MS / settings.postsPerDay
-      ? at.toISOString()
-      : undefined;
+  const limitedOnDemand = settings.generationHours.enabled && settings.autoPostGenerationMode === "on_demand";
+  const staleBefore = (time: Date) => time.getTime() - DAY_MS / settings.postsPerDay;
+  const publicationTime = new Date(
+    limitedOnDemand && Date.parse(selectedPublishAt) <= staleBefore(at) ? at.toISOString() : selectedPublishAt,
+  );
 
   const locked = await tryCreatorAccountOperation(selectedAccount.id, async () => {
     const connection = await resolveSlurpTextConnection(createConnectionsStorage(db), settings.generationConnectionId);
@@ -239,12 +238,11 @@ export async function prepareNextCreatorReservePost(db: DB, at = slurpWorldNow()
     try {
       const heldDrop = slurpHeldDropStage(
         await listOpenSlurpCampaignStages(db, selectedAccount.id, at).catch(() => []),
-        new Date(selectedPublishAt),
+        publicationTime,
       );
       // The slot held at a collab drop's hour (V) keeps ideas and Stories off it too; its access stays.
       const heldCollab =
-        !heldDrop &&
-        (await slurpHeldCollabDrop(db, selectedAccount.id, new Date(selectedPublishAt)).catch(() => false));
+        !heldDrop && (await slurpHeldCollabDrop(db, selectedAccount.id, publicationTime).catch(() => false));
       let payload = await generateCreatorPost(db, {
         account: selectedAccount,
         connection,
@@ -271,7 +269,7 @@ export async function prepareNextCreatorReservePost(db: DB, at = slurpWorldNow()
           // A slot held for a teased drop is a locked feed post: the drop is for subscribers (slice I).
           access: heldDrop ? "locked" : await resolveSlurpAutomaticPostAccess(noodle, selectedAccount.id),
         },
-        publicationTime: new Date(selectedPublishAt),
+        publicationTime,
         generatedAt: at,
       });
       // A reused picture arrives already staged. It is promoted or dropped exactly like a generated
@@ -394,7 +392,10 @@ export async function prepareNextCreatorReservePost(db: DB, at = slurpWorldNow()
         const filled = await noodle.fillNoodlerScheduledPost(selectedSlotId, {
           generatedAt: completedAt.toISOString(),
           expectedPublishAt: selectedPublishAt,
-          publishAt: resumedPublishAt,
+          publishAt:
+            limitedOnDemand && Date.parse(selectedPublishAt) <= staleBefore(completedAt)
+              ? completedAt.toISOString()
+              : undefined,
           payload,
           policyFingerprint: await slpCreatorReserveFingerprintFor(
             db,

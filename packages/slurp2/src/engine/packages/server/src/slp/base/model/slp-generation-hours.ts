@@ -17,6 +17,10 @@ export function slpAutomaticGenerationAllowed(): boolean {
   return !automatic.getStore() || slpGenerationHoursOpen(hours, new Date());
 }
 
+export function slpIsGenerationHoursClosed(error: unknown): boolean {
+  return error instanceof Error && error.name === "SlpGenerationHoursClosedError";
+}
+
 export function assertSlpGenerationHours(): void {
   if (slpAutomaticGenerationAllowed()) return;
   const error = new Error("Slurp automatic generation is outside its configured hours");
