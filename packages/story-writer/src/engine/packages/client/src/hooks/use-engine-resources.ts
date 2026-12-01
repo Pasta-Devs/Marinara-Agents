@@ -232,6 +232,19 @@ export function useLorebookOptions(): { items: PickerItem[]; isLoading: boolean;
   return { items, isLoading: query.isLoading, loaded: !!rows };
 }
 
+/**
+ * Keeps the lorebook ids that still exist, once the list has come back; until then every id (#2567). A deleted
+ * lorebook kept in a profile could never be unticked under Cast & world again.
+ */
+export function useKnownLorebooks(): (lorebookIds: string[]) => string[] {
+  const { items, loaded } = useLorebookOptions();
+  return useMemo(() => {
+    if (!loaded) return (lorebookIds) => lorebookIds;
+    const known = new Set(items.map((item) => item.id));
+    return (lorebookIds) => lorebookIds.filter((lorebookId) => known.has(lorebookId));
+  }, [items, loaded]);
+}
+
 // ── Fonts ──
 
 /** The Engine's custom font families; the app has already registered their faces in document.fonts. */

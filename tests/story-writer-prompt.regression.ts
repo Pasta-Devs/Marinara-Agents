@@ -565,6 +565,30 @@ test("Generate starts a chapter only on the blank page after the last one; elsew
   assert.equal(write.newChapterId, null);
 });
 
+test("Redo of a chapter Generate started on the blank page scans the lore its first run scanned (#2567)", async () => {
+  const story = settings({ writerDecides: true, lorebookIds: ["world"] });
+  const chapters = [chapter(1, { text: "A dragon sleeps." }), chapter(2), chapter(3)];
+  const ghost = "chapter-ghost-0000";
+  const scanOf = async (list: StoryChapter[], selectedChapterId: string, ghostChapterId?: string) => {
+    const { calls, sources } = recordingSources();
+    await planChapter({
+      settings: story,
+      chapters: list,
+      requested: "generate",
+      selectedChapterId,
+      ghostChapterId,
+      savedMaxTokens: null,
+      sources,
+    });
+    return calls.find((call) => (call as unknown[])[0] === "lore");
+  };
+  const first = await scanOf(chapters, ghost, ghost);
+  assert.match(String((first as unknown[])[2]), /A dragon sleeps\./);
+  // Redo empties the started chapter in place and generates into it: the empty chapter takes no scan place.
+  const emptied = [...chapters, chapter(4, { id: ghost, text: "", status: "draft" })];
+  assert.deepEqual(await scanOf(emptied, ghost), first);
+});
+
 test("Chapter length Off changes only the Off prompt; every other length keeps today's", async () => {
   const chapters = [chapter(1, { text: "word ".repeat(4_000) }), chapter(2, { status: "draft", text: "Half." })];
   const today = settings({ targetWords: 5_000 });

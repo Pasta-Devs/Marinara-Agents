@@ -261,12 +261,14 @@ export function chapterRequest(settings: StorySettings, quickReply?: string, rew
 }
 
 /**
- * Text the Engine's lorebook scanner reads: the overview, the note, the latest chapters and the request, newest text
- * kept. The current continue message is left out, as it always was.
+ * Text the Engine's lorebook scanner reads: the overview, the note, the latest three chapters with text and the
+ * request, newest text kept. An emptied chapter (a rewrite, or Redo of a chapter Generate started) takes no place, so
+ * it scans what the run it repeats scanned (#2567). The current continue message is left out, as it always was.
  */
 export function loreScanText(settings: StorySettings, chapters: StoryChapter[], request: string): string {
   const scanned = request === continueMessageOf(settings) ? "" : request;
-  return [settings.overview, settings.authorNote, ...chapters.slice(-3).map((chapter) => chapter.text), scanned]
+  const written = chapters.filter((chapter) => chapter.text.trim()).slice(-3);
+  return [settings.overview, settings.authorNote, ...written.map((chapter) => chapter.text), scanned]
     .filter((part) => part.trim())
     .join("\n\n")
     .slice(-LORE_SCAN_CHARS);

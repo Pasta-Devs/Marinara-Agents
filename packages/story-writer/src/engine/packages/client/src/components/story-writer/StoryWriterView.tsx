@@ -23,6 +23,7 @@ import {
   resolveImageConnectionId,
   useStoryConnections,
 } from "../../hooks/use-engine-resources";
+import { useKnownLorebooks } from "../../hooks/use-engine-resources";
 import { useStoryGeneration } from "../../hooks/use-story-generation";
 import { useStoryIllustration } from "../../hooks/use-story-illustration";
 import { storyWriterKeys, usePreferences, useStoryDocument, useStoryList } from "../../hooks/use-story-writer";
@@ -223,6 +224,14 @@ export function StoryWriterView({ capabilityProps }: { capabilityProps: Record<s
   const packageVersion = typeof capabilityProps.packageVersion === "string" ? capabilityProps.packageVersion : null;
   const assetUrl = useCallback((file: StoryWriterAsset) => storyWriterAssetUrl(file, packageVersion), [packageVersion]);
 
+  // A new story starts from the default profile, with only the lorebooks of it that still exist (#2567).
+  const knownLorebooks = useKnownLorebooks();
+  const defaultLorebookIds = preferences.profiles.find((profile) => profile.id === preferences.defaultProfileId)
+    ?.settings.lorebookIds;
+  const newStory = useMemo(
+    () => (defaultLorebookIds?.length ? { lorebookIds: knownLorebooks(defaultLorebookIds) } : undefined),
+    [defaultLorebookIds, knownLorebooks],
+  );
   // Open the remembered story, else the newest. A first visit gets a fresh untitled story to write in.
   const creatingFirst = useRef(false);
   const { stories, isLoading: storiesLoading, isError: storiesError, create: createStory } = list;
@@ -237,7 +246,7 @@ export function StoryWriterView({ capabilityProps }: { capabilityProps: Record<s
     }
     if (creatingFirst.current) return;
     creatingFirst.current = true;
-    createStory()
+    createStory(newStory)
       .then(
         (created) => setStoryId(created.story.id),
         () => setFirstStoryFailed(true),
@@ -254,6 +263,7 @@ export function StoryWriterView({ capabilityProps }: { capabilityProps: Record<s
     stories,
     preferences.lastStoryId,
     createStory,
+    newStory,
     qc,
   ]);
 
@@ -343,7 +353,7 @@ export function StoryWriterView({ capabilityProps }: { capabilityProps: Record<s
   };
   const createNewStory = async () => {
     try {
-      showStory((await list.create()).story.id);
+      showStory((await list.create(newStory)).story.id);
     } catch {
       // Reported by the hook.
     }
