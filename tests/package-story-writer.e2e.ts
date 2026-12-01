@@ -844,7 +844,7 @@ test("Story Writer writes, edits, turns pages, keeps stories and returns from th
   }
 });
 
-test("With Chapter length Off, Generate and a quick reply write into the selected chapter and never start one (#2479)", async ({
+test("With Chapter length Off, Generate and a quick reply write into the selected chapter, and Generate on the blank page starts one (#2479, #2567)", async ({
   page,
   request,
   baseURL,
@@ -925,12 +925,16 @@ test("With Chapter length Off, Generate and a quick reply write into the selecte
 
   // #2567: on the blank page after the last chapter, Generate starts chapter 3 there instead of continuing chapter 2,
   // and the next press continues the chapter it started.
-  const blankPage = root.locator(".sw-block--ghost .sw-body");
-  for (let step = 0; step < 4 && !(await blankPage.isVisible()); step += 1) {
-    await root.getByRole("button", { name: "Next chapter" }).click();
-  }
-  await blankPage.click();
+  const nextChapter = root.getByRole("button", { name: "Next chapter" });
+  for (let step = 0; step < 4 && (await nextChapter.isEnabled()); step += 1) await nextChapter.click();
   const toChapterThree = root.getByRole("button", { name: "Generate in chapter 3" });
+  if (testInfo.project.name.includes("mobile")) {
+    // One page at a time: paging onto the blank page is enough.
+    await expect(root.locator(".sw-indicator")).toContainText("Chapter 3 · A blank page");
+  } else {
+    // Two pages: chapter 2 shares the last spread with the blank page, so the author clicks into it.
+    await root.locator(".sw-block--ghost .sw-body").click();
+  }
   await expect(toChapterThree).toBeEnabled();
   reply = "Morning came grey.";
   await toChapterThree.click();

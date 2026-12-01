@@ -65,7 +65,7 @@ The page can't be edited while the model is writing.
 Set **Writing → Chapter length** to **Off (I decide)** when you want to steer the story a few paragraphs at a time and decide yourself where each chapter ends. Each story keeps its own choice.
 
 - One **Generate** button replaces **Write next chapter** and **Continue chapter N**. It continues the chapter you are on, from where its text ends. Its label names that chapter: "Generate in chapter 2".
-- On the blank page after the last chapter, **Generate** starts the next chapter there and writes its first passage. Press it again to go on in that chapter.
+- When you turn to the blank page after the last chapter, or click into it, **Generate** starts the next chapter there and writes its first passage. Press it again to go on in that chapter.
 - The chapter you are on is the one the chapter bar names, or the one you last clicked into. On the title page, it is the last chapter.
 - Your quick replies write into that chapter too.
 - The model gets no chapter length. Put how much you want in the author's note, for example "Two paragraphs, then stop." It never starts a new chapter and ends one only when you ask it to.

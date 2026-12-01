@@ -147,6 +147,14 @@ export function StoryWriterView({ capabilityProps }: { capabilityProps: Record<s
   // Generate starts a chapter.
   const [selectedChapterId, setSelectedChapterId] = useState<string | null>(null);
   const [ghostChapterId, setGhostChapterId] = useState(generateClientId);
+  // The selection belongs to the story it was made in: another story opens on its own last chapter, with its own blank
+  // page (#2567).
+  const [selectionStoryId, setSelectionStoryId] = useState(storyId);
+  if (selectionStoryId !== storyId) {
+    setSelectionStoryId(storyId);
+    setSelectedChapterId(null);
+    setGhostChapterId(generateClientId());
+  }
   const generation = useStoryGeneration({
     doc,
     streaming: preferences.streaming,

@@ -544,6 +544,14 @@ export function useStoryGeneration(args: {
             toast.warning(context.t("stories.saveFailed"));
             return;
           }
+        } else if (requested === "generate") {
+          // A chapter Generate started on the blank page is emptied in place and written again from its start, so it
+          // keeps its place, id and selection, whatever was written after it (#2567).
+          await runDoc.saveChapter(chapterId, { text: "", summary: "" }, { immediate: true });
+          if (!(await runDoc.flush())) {
+            toast.warning(context.t("stories.saveFailed"));
+            return;
+          }
         } else if (!(await runDoc.deleteChapter(chapterId))) {
           return;
         }
@@ -551,8 +559,7 @@ export function useStoryGeneration(args: {
         if (clearedNote && !context.readStory()?.story.settings.authorNote) {
           runDoc.updateSettings({ authorNote: clearedNote }, { immediate: true });
         }
-        // A chapter Generate started on the blank page is started again in its place, with its id (#2567).
-        await writeChapter(context, requested, override, setLatestGeneration, chapterId, before ? null : chapterId);
+        await writeChapter(context, requested, override, setLatestGeneration, chapterId);
       }),
     [operate, latestGeneration],
   );

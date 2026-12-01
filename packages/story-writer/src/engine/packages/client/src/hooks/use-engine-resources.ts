@@ -207,7 +207,8 @@ export function usePersonaOptions(): { items: PickerItem[]; isLoading: boolean }
 
 // ── Lorebooks ──
 
-export function useLorebookOptions(): { items: PickerItem[]; isLoading: boolean } {
+/** `loaded`: the list came back, so a lorebook missing from it no longer exists (or is hidden from the library). */
+export function useLorebookOptions(): { items: PickerItem[]; isLoading: boolean; loaded: boolean } {
   const { t } = useTranslation();
   const query = useQuery({
     queryKey: engineResourceKeys.lorebooks,
@@ -228,7 +229,7 @@ export function useLorebookOptions(): { items: PickerItem[]; isLoading: boolean 
       })
       .sort(byName);
   }, [rows, t]);
-  return { items, isLoading: query.isLoading };
+  return { items, isLoading: query.isLoading, loaded: !!rows };
 }
 
 // ── Fonts ──

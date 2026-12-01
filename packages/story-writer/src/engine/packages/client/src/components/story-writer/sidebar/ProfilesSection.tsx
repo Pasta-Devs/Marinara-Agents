@@ -5,6 +5,7 @@ import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Check, Plus, Save, Trash2 } from "lucide-react";
+import { useLorebookOptions } from "../../../hooks/use-engine-resources";
 import type { PreferencesUpdate } from "../../../hooks/use-story-writer";
 import {
   appliedProfile,
@@ -32,6 +33,12 @@ export function ProfilesSection(props: {
   const { profiles, defaultProfileId } = preferences;
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [name, setName] = useState("");
+  // Only lorebooks that still exist go into a profile or out of one (#2567): a deleted one could never be unticked
+  // under Cast & world again. Until the list has come back, the ids are kept as they are.
+  const lorebooks = useLorebookOptions();
+  const known = lorebooks.loaded ? new Set(lorebooks.items.map((item) => item.id)) : null;
+  const existing = (values: ProfileSettings): ProfileSettings =>
+    known ? { ...values, lorebookIds: values.lorebookIds.filter((lorebookId) => known.has(lorebookId)) } : values;
   const chosen =
     profiles.find((profile) => profile.id === chosenId) ??
     profiles.find((profile) => profile.id === defaultProfileId) ??
@@ -44,7 +51,7 @@ export function ProfilesSection(props: {
     );
   const add = () => {
     if (!settings || !name.trim()) return;
-    const profile = { id: createClientId("profile"), name: name.trim(), settings: profileSettings(settings) };
+    const profile = { id: createClientId("profile"), name: name.trim(), settings: existing(profileSettings(settings)) };
     onChange({ profiles: [...profiles, profile] });
     setChosenId(profile.id);
     setName("");
@@ -98,7 +105,7 @@ export function ProfilesSection(props: {
               disabled={!settings}
               onClick={() => {
                 if (!settings) return;
-                props.onApply(appliedProfile(settings, chosen.settings));
+                props.onApply(appliedProfile(settings, existing(chosen.settings)));
                 toast.success(t("profiles.applied", { name: chosen.name }));
               }}
             >
@@ -111,7 +118,7 @@ export function ProfilesSection(props: {
               disabled={!settings}
               onClick={() => {
                 if (!settings) return;
-                edit(chosen.id, { settings: profileSettings(settings) });
+                edit(chosen.id, { settings: existing(profileSettings(settings)) });
                 toast.success(t("profiles.updated", { name: chosen.name }));
               }}
             >
