@@ -35,7 +35,7 @@ import {
   type StoryProfile,
   type StorySummary,
 } from "../../lib/story-writer/model";
-import { generateTarget } from "../../lib/story-writer/prompt";
+import { generateStartsChapter, generateTarget } from "../../lib/story-writer/prompt";
 import { storyThemeVariables, type ResolvedColorMode } from "../../lib/story-writer/styles-shell";
 import { generateClientId } from "../../lib/utils";
 import { ActionBar, QuickReplyBar, type FullscreenControl } from "./ActionBar";
@@ -143,14 +143,17 @@ export function StoryWriterView({ capabilityProps }: { capabilityProps: Record<s
   const doc = useStoryDocument(storyId);
   const { connections, imageConnections, isLoading: connectionsLoading } = useStoryConnections();
   // The chapter the author is on: the one they last moved to in the reader or clicked into; until then the last one.
-  // Generate continues it.
+  // Generate continues it. It is the ghost page's id while they are on the blank page after the last chapter, where
+  // Generate starts a chapter.
   const [selectedChapterId, setSelectedChapterId] = useState<string | null>(null);
+  const [ghostChapterId, setGhostChapterId] = useState(generateClientId);
   const generation = useStoryGeneration({
     doc,
     streaming: preferences.streaming,
     debugMode: capabilityProps.debugMode === true,
     connections,
     selectedChapterId,
+    ghostChapterId,
   });
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sectionRequest, setSectionRequest] = useState<{ id: SidebarSectionId; nonce: number } | null>(null);
@@ -194,7 +197,6 @@ export function StoryWriterView({ capabilityProps }: { capabilityProps: Record<s
   const peekOpener = useRef<HTMLElement | null>(null);
   const dockRef = useRef<HTMLDivElement>(null);
   const [chapterBarHost, setChapterBarHost] = useState<HTMLDivElement | null>(null);
-  const [ghostChapterId, setGhostChapterId] = useState(generateClientId);
   const [firstStoryFailed, setFirstStoryFailed] = useState(false);
   const readerRef = useRef<StoryReaderHandle>(null);
   // The review closes into the action bar's toolbar, as the hidden note does.
@@ -283,10 +285,18 @@ export function StoryWriterView({ capabilityProps }: { capabilityProps: Record<s
         .join(" · ")
     : "";
   const showQuickReplies = preferences.showQuickReplies && preferences.quickReplies.length > 0;
-  // Chapter length "Off": Generate and the quick replies write into the selected chapter and never start one.
+  // Chapter length "Off": Generate and the quick replies write into the selected chapter, or start one on the blank
+  // page after the last.
   const writerDecides = settings?.writerDecides === true;
-  const generateChapter = writerDecides ? generateTarget(chapters, selectedChapterId) : null;
-  const generateChapterNumber = writerDecides ? (generateChapter ? chapters.indexOf(generateChapter) + 1 : 0) : null;
+  const generateStarts = writerDecides && generateStartsChapter(chapters, selectedChapterId, ghostChapterId);
+  const generateChapter = writerDecides && !generateStarts ? generateTarget(chapters, selectedChapterId) : null;
+  const generateChapterNumber = !writerDecides
+    ? null
+    : generateStarts
+      ? chapters.length + 1
+      : generateChapter
+        ? chapters.indexOf(generateChapter) + 1
+        : 0;
   const writeMode = writerDecides ? "generate" : "next";
   const fullscreen = readFullscreen(capabilityProps.browserFullscreen, {
     enter: t("actions.enterFullscreen"),
@@ -306,6 +316,12 @@ export function StoryWriterView({ capabilityProps }: { capabilityProps: Record<s
     (chapterId: string, markdown: string) => void saveChapter(chapterId, { text: markdown }),
     [saveChapter],
   );
+  // Generate on the blank page writes a chapter with the page's id. Once it has text, a new blank page follows, and the
+  // author stays on the chapter the page became; one that got no text is deleted and the page stays as it was.
+  useEffect(() => {
+    if (chapters.some((chapter) => chapter.id === ghostChapterId && chapter.text))
+      setGhostChapterId(generateClientId());
+  }, [chapters, ghostChapterId]);
 
   // On phones the drawer covers the book: show the story the author just picked.
   const showStory = (id: string) => {

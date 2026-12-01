@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Check, Plus, Save, Trash2 } from "lucide-react";
 import type { PreferencesUpdate } from "../../../hooks/use-story-writer";
 import {
+  appliedProfile,
   LIMITS,
   profileSettings,
   type ProfileSettings,
@@ -96,7 +97,8 @@ export function ProfilesSection(props: {
               data-variant="primary"
               disabled={!settings}
               onClick={() => {
-                props.onApply(chosen.settings);
+                if (!settings) return;
+                props.onApply(appliedProfile(settings, chosen.settings));
                 toast.success(t("profiles.applied", { name: chosen.name }));
               }}
             >

@@ -295,7 +295,7 @@
     "delete": "Delete quick reply {{number}}"
   },
   "profiles": {
-    "hint": "A profile keeps a story's Writing settings: its connections, picture settings, chapter length and titles, continue message, prompt, and banned words and phrases. Every story shares your profiles.",
+    "hint": "A profile keeps a story's Writing settings (its connections, picture settings, chapter length and titles, continue message, prompt, and banned words and phrases) and its lorebooks. Applying a profile adds its lorebooks to the story's own. Every story shares your profiles.",
     "empty": "No profiles yet.",
     "profile": "Profile",
     "optionDefault": "{{name}} (default)",
@@ -369,7 +369,7 @@
     "ghostWaiting": "The next chapter will begin here.",
     "emptyChapterPlaceholder": "This chapter is empty. Click here to write it, or press Write to continue it.",
     "emptyChapterGenerate": "This chapter is empty. Click here to write it, or press Generate to write into it.",
-    "ghostStartChapter": "Click here and start writing to begin the next chapter.",
+    "ghostStartChapter": "Click here and start writing, or press Generate, to begin the next chapter.",
     "generatingPlaceholder": "The story is being written…",
     "previousPage": "Previous page",
     "nextPage": "Next page",

@@ -54,7 +54,10 @@ export interface QuickReply {
   text: string;
 }
 
-/** The story settings a profile keeps: everything under Writing except the story length target and streaming. */
+/**
+ * The story settings a profile keeps: everything under Writing except the story length target and streaming, and the
+ * Cast's lorebooks (#2567), which applying a profile adds to a story's own (appliedProfile).
+ */
 export const PROFILE_SETTING_KEYS = [
   "connectionId",
   "imageConnectionId",
@@ -67,6 +70,7 @@ export const PROFILE_SETTING_KEYS = [
   "continueMessage",
   "systemPrompt",
   "bannedPhrases",
+  "lorebookIds",
 ] as const;
 export type ProfileSettings = Pick<StorySettings, (typeof PROFILE_SETTING_KEYS)[number]>;
 
@@ -418,6 +422,17 @@ export function normalizePreferences(patch: unknown, base: StoryWriterPreference
 export function profileSettings(settings: unknown): ProfileSettings {
   const full = normalizeStorySettings(settings);
   return Object.fromEntries(PROFILE_SETTING_KEYS.map((key) => [key, full[key]])) as ProfileSettings;
+}
+
+/**
+ * What applying `profile` to a story with `settings` changes: every setting the profile keeps, except that its
+ * lorebooks join the story's instead of replacing them (#2567).
+ */
+export function appliedProfile(
+  settings: Pick<StorySettings, "lorebookIds">,
+  profile: ProfileSettings,
+): ProfileSettings {
+  return { ...profile, lorebookIds: [...new Set([...settings.lorebookIds, ...profile.lorebookIds])] };
 }
 
 /** What a new story starts with: the default profile's settings over Story Writer's defaults. */

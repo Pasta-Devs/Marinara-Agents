@@ -922,6 +922,35 @@ test("With Chapter length Off, Generate and a quick reply write into the selecte
   // The model reads the story up to the chapter it continues, not the chapters after it.
   expect(second.some((message) => message.content.includes("Rain hammered the bridge."))).toBe(false);
   await page.screenshot({ path: testInfo.outputPath("10-writer-decides.png") });
+
+  // #2567: on the blank page after the last chapter, Generate starts chapter 3 there instead of continuing chapter 2,
+  // and the next press continues the chapter it started.
+  const blankPage = root.locator(".sw-block--ghost .sw-body");
+  for (let step = 0; step < 4 && !(await blankPage.isVisible()); step += 1) {
+    await root.getByRole("button", { name: "Next chapter" }).click();
+  }
+  await blankPage.click();
+  const toChapterThree = root.getByRole("button", { name: "Generate in chapter 3" });
+  await expect(toChapterThree).toBeEnabled();
+  reply = "Morning came grey.";
+  await toChapterThree.click();
+  await expect.poll(() => generations.length).toBe(3);
+  await expect.poll(storyChapters, { timeout: 30_000 }).toEqual([
+    { text: "Chapter one begins. Vimes listened to the river.", status: "complete" },
+    { text: "Chapter two begins. Rain hammered the bridge.", status: "draft" },
+    { text: "Morning came grey.", status: "draft" },
+  ]);
+  expect(generations[2]!.messages[0]!.content).toContain("You are writing the start of chapter 3.");
+  await expect(toChapterThree).toBeEnabled({ timeout: 30_000 });
+  reply = "Vimes yawned.";
+  await toChapterThree.click();
+  await expect.poll(() => generations.length).toBe(4);
+  await expect.poll(storyChapters, { timeout: 30_000 }).toEqual([
+    { text: "Chapter one begins. Vimes listened to the river.", status: "complete" },
+    { text: "Chapter two begins. Rain hammered the bridge.", status: "draft" },
+    { text: "Morning came grey. Vimes yawned.", status: "draft" },
+  ]);
+  await page.screenshot({ path: testInfo.outputPath("11-generate-new-chapter.png") });
 });
 
 /** A PNG of `width` × `height` pixels, a soft gradient, as base64: what the fake image backend paints. */

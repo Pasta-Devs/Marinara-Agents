@@ -20,6 +20,7 @@ import {
   endsMidSentence,
   findBannedPhrases,
   formatCharacterCard,
+  generateStartsChapter,
   generateTarget,
   joinContinuation,
   loreScanText,
@@ -499,22 +500,69 @@ test("Chapter length Off: Generate continues the selected chapter, and a quick r
   assert.match(start.messages[0]!.content, /Open with the chapter's title as a level-one heading/);
 });
 
-test("Generate never starts a chapter: with none it plans nothing, and its target is the selected one or the last", async () => {
+test("Generate starts a chapter only on the blank page after the last one; elsewhere it targets the selected one or the last", async () => {
   const story = settings({ writerDecides: true });
-  const none = await planChapter({
-    settings: story,
-    chapters: [],
-    requested: "generate",
-    selectedChapterId: null,
-    savedMaxTokens: null,
-    sources: recordingSources().sources,
-  });
-  assert.equal(none, null);
+  const ghost = "chapter-ghost-0000";
+  const generate = (chapters: StoryChapter[], selectedChapterId: string | null, ghostChapterId?: string) =>
+    planChapter({
+      settings: story,
+      chapters,
+      requested: "generate",
+      selectedChapterId,
+      ghostChapterId,
+      savedMaxTokens: null,
+      sources: recordingSources().sources,
+    });
+  // With no blank page to start on, a story with no chapter plans nothing.
+  assert.equal(await generate([], null), null);
   const chapters = [chapter(1), chapter(2)];
   assert.equal(generateTarget([], "anything"), null);
   assert.equal(generateTarget(chapters, chapters[0]!.id), chapters[0]);
   assert.equal(generateTarget(chapters, null), chapters[1]);
   assert.equal(generateTarget(chapters, "__title"), chapters[1]);
+
+  // #2567: on the blank page after the last chapter, Generate starts chapter 3 there, with the page's id, and reads the
+  // whole story; it no longer continues chapter 2.
+  const started = (await generate(chapters, ghost, ghost))!;
+  assert.equal(started.mode, "next");
+  assert.equal(started.target, null);
+  assert.equal(started.newChapterId, ghost);
+  assert.equal(started.writer, true);
+  assert.equal(started.chapterNumber, 3);
+  assert.deepEqual(started.messages.slice(1, 5), [
+    { role: "user", content: "Continue." },
+    { role: "assistant", content: chapters[0]!.text },
+    { role: "user", content: "Continue." },
+    { role: "assistant", content: chapters[1]!.text },
+  ]);
+  assert.match(
+    started.messages[0]!.content,
+    /You are writing the start of chapter 3\. Write the next passage of chapter 3/,
+  );
+  // A brand-new story's blank page is chapter 1.
+  const first = (await generate([], null, ghost))!;
+  assert.equal(first.newChapterId, ghost);
+  assert.equal(first.chapterNumber, 1);
+  // Anywhere else Generate continues as before, and a page that has become a chapter is that chapter.
+  for (const selected of [chapters[0]!.id, null, "chapter-gone-0000"]) {
+    const plan = (await generate(chapters, selected, ghost))!;
+    assert.equal(plan.newChapterId, null);
+    assert.equal(plan.target, generateTarget(chapters, selected));
+  }
+  assert.equal(generateStartsChapter(chapters, ghost, ghost), true);
+  assert.equal(generateStartsChapter([...chapters, chapter(3, { id: ghost })], ghost, ghost), false);
+  assert.equal(generateStartsChapter(chapters, ghost, null), false);
+  // Only Generate starts on the blank page: Write keeps its own new chapter.
+  const write = (await planChapter({
+    settings: settings(),
+    chapters,
+    requested: "next",
+    selectedChapterId: ghost,
+    ghostChapterId: ghost,
+    savedMaxTokens: null,
+    sources: recordingSources().sources,
+  }))!;
+  assert.equal(write.newChapterId, null);
 });
 
 test("Chapter length Off changes only the Off prompt; every other length keeps today's", async () => {

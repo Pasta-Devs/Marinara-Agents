@@ -234,7 +234,8 @@ export const StoryDocument = forwardRef<StoryReaderHandle, StoryReaderProps>(fun
   };
 
   const shown = blocks.find((block) => block.key === bar.key) ?? blocks[0]!;
-  const shownChapterId = shown.kind === "chapter" ? shown.key : null;
+  // The blank page after the last chapter counts too: Generate starts a chapter there (#2567).
+  const shownChapterId = shown.kind === "title" ? null : shown.key;
   const { onShownChapterChange } = props;
   // Only the author's own scrolling picks a chapter: not the story opening at its end, nor the text following a chapter
   // being written, nor the caret while they type.
