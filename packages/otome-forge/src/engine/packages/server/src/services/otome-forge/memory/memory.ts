@@ -9,9 +9,9 @@
 //   `character-story`). A love interest's own source (audience [li]) reaches a prompt beyond the overview, as a recall
 //   or recent canon, only for that love interest's own reader or a scene whose cast includes them (but the last
 //   Character Story in the storyline chapters' prompts, below). A `chat` (a phone session, a Snapshot, a Read Him
-//   set, a Claw round) stays out of the overview. Recall always says who is present: a call that names neither `cast`
-//   nor `reader` recalls as a scene with nobody in it, so no private source can reach it by omission. Care data is
-//   never a source.
+//   set, a Tarot reading, a Claw round, a Kitty Cards game, and #2572 a letter left at her home and a Cook together
+//   round) stays out of the overview. Recall always says who is present: a call that names neither `cast` nor `reader`
+//   recalls as a scene with nobody in it, so no private source can reach it by omission. Care data is never a source.
 // - Recall hands no recent canon to a story prompt: every story prompt reads the saved timeline and summaries itself
 //   (S/memory/timeline.ts savedStory), in every phase, and sends each chapter the timeline does not cover by its
 //   summary, or in full while it has none (S/story/canon.ts recallText). From recall it takes the recall pool, the
@@ -51,8 +51,8 @@
 //   a fixed context (MEMORY_CONTEXT) for every job a connection can run, so its budget only bounds a timeline that
 //   keeps failing to condense.
 // - #2066, the recall pool: recall sends no ranked chapter details. Beside the timeline go the newest small memories
-//   this prompt may know (phone sessions, Snapshots, Read Him sets, Claw rounds, Read Me notebook sets, and each date
-//   by its summary), newest first within RECALL_TOKENS and 1k of leeway, the oldest left out, and none the prompt
+//   this prompt may know (every `chat` source, S/memory/sources.ts; Read Me notebook sets; and each date by its
+//   summary), newest first within RECALL_TOKENS and 1k of leeway, the oldest left out, and none the prompt
 //   already lists in full (`listed`, P17's newest conversations). A date (the kit's `character-story`) never joins the
 //   timeline's text: it is its love interest's own, and until its summary is folded (the timeline covers it) it goes
 //   in as recent canon, by its summary or in full while it has none (S/story/canon.ts). The pool is the same in every
@@ -707,7 +707,7 @@ export function createOtomeMemory({
 
   /**
    * #2066's recall pool: the newest small memories this prompt may know, newest first within RECALL_TOKENS, returned in
-   * story order. They are the `chat` sources (a phone session, a Snapshot, a Read Him set, a Claw round), each private
+   * story order. They are the `chat` sources (S/memory/sources.ts lists every kind), each private
    * to its love interest; `told`, the dates by their summaries; and the Read Me notebook
    * sets of the love interests this recall is for (S/prompts.ts notebookMemories; live, never stored, so a deleted
    * entry never comes back). What the caller lists in full (`listed`) is left out. Each is counted as the prompt shows

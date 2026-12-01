@@ -28,7 +28,8 @@
 //   piece, and the best RECALL_MAX at RECALL_MIN_SIMILARITY or more are chosen. No index, an index of another model, or
 //   no vectors chooses none, and the prompt is as it would be without this. Debug mode logs each candidate's score.
 // - #2430, the small memories: every `chat` memory source (a Messages conversation, the group chat's too, a Snapshot, a
-//   Read Him set, a Claw round, a Tarot reading, a Kitty Cards game; S/memory/sources.ts) is indexed beside the chapter
+//   Read Him set, a Claw round, a Tarot reading, a Kitty Cards game, and #2572 a letter left at her home and a Cook
+//   together round; S/memory/sources.ts) is indexed beside the chapter
 //   summaries, by its text as written (P18 and the games already write it as a short memory), in the same map under its
 //   own source key, so it is fingerprinted, rebuilt and let go of the same way: one whose source is gone is dropped by
 //   the next job. The recall pool (S/memory/memory.ts) chooses among the ones its prompt may know, so the index decides

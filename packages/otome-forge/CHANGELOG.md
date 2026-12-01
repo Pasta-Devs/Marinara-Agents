@@ -1,5 +1,13 @@
 # Otome Hearth release notes
 
+## 0.52.7 — 2026-12-02
+
+- Love interests now remember the letters they left at your Hearth and the dishes you cooked together. Until now neither reached the story, their messages or their Home notes.
+- Only the love interest it happened with remembers each one, as with their message threads and games. A letter is remembered as written, with what they drew. A dish is remembered by what you cooked, how many of its steps went right and how it came out.
+- Letters you already keep and dishes you already cooked are remembered too: a letter while it stays under Kept letters, a dish while it is among that love interest's 40 newest.
+- A Spend time scene was already remembered: once Memory has summarized it, it joins the story's timeline as that love interest's own private chapter.
+- A chapter you have already started keeps the memories it started with, so what happens at your Hearth reaches the story from the next chapter on.
+
 ## 0.52.6 — 2026-12-01
 
 - Under NSFW: Explicit, sex scenes now fit where they happen. The place, the time the two of them have and the risk of being caught decide their positions, their pace and how quiet they keep. A hurried encounter is still written out in full.

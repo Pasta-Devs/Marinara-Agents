@@ -27,6 +27,10 @@
 //   cleanup never overlap another's: no cleanup removes a scene another request registered under the same key. The
 //   scene is written when the reader opens it, as any Character Story's, pays its beat like one, and is his own
 //   private chapter (S/story/canon.ts).
+// - Memory (#2572): what happens at home is his to remember. A home scene is a memory source as any Character Story
+//   is, summarized into the story's timeline once it is read. An opened letter (S/hearth/letters.ts
+//   letterMemorySources) and a finished Cook together round (S/minigames/cook.ts cookMemorySources) are each a `chat`
+//   source only he recalls, titled with his name as it is now (guestNames).
 import type { LiId, RunState, Unit } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { heldAgainst } from "../../../../../client/src/features/otome-forge/shared/dates.js";
 import {
@@ -53,11 +57,12 @@ import {
 } from "../../../../../client/src/features/otome-forge/shared/hearth.js";
 import { runForeground } from "../generation.js";
 import { OtomeForgeError } from "../http.js";
-import { bannerId, chapterId, runDocTarget, stateId } from "../ids.js";
+import { bannerId, chapterId, runDocTarget, stateId, unitId } from "../ids.js";
 import { homeStoryChapter } from "../items/character-story.js";
 import { assertNotHeld } from "../minigames/date-night.js";
 import { levelIn, normalizeState, readRun } from "../schemas/state.js";
 import { normalizeChapter } from "../schemas/story.js";
+import { normalizeUnit } from "../schemas/unit.js";
 import { normalizeBanner } from "../schemas/wish.js";
 import type { OtomeStore } from "../store.js";
 import { readBanners } from "../wish/banners.js";
@@ -108,6 +113,24 @@ export function guestAtHome(state: Pick<RunState, "lis" | "chapters" | "hearth">
   const free = hearthGuests(state).flatMap((guest) => (guest.held ? [] : [guest.li]));
   const chosen = hearthOf(state).guest;
   return chosen && free.includes(chosen) ? chosen : (free[0] ?? null);
+}
+
+/**
+ * The names of these love interests, as her home's memories are titled with them (a letter and a Cook together round
+ * keep no name): only those the run still has, so one who left the story has none.
+ */
+export async function guestNames(
+  store: Pick<OtomeStore, "readDoc">,
+  runId: string,
+  state: Pick<RunState, "lis">,
+  lis: Iterable<LiId>,
+): Promise<Map<LiId, string>> {
+  const names = new Map<LiId, string>();
+  for (const li of new Set(lis)) {
+    if (!state.lis[li]) continue;
+    names.set(li, (await store.readDoc(unitId(runId, li), normalizeUnit))?.name || "a love interest");
+  }
+  return names;
 }
 
 // ── Pieces and the room ──

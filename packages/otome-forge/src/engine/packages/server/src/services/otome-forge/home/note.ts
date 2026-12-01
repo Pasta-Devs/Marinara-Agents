@@ -161,12 +161,17 @@ export function checkNote(curt: boolean, recent: readonly string[]) {
   };
 }
 
-/** One thing he may know, from his own recall; "" when memory has nothing ready or fails. #2542: his letters read it too. */
+/**
+ * One thing he may know, from his own recall; "" when memory has nothing ready or fails. #2542: his letters read it
+ * too, and (#2572) name the memories their prompt already lists in full (`listed`: his earlier letters), which are
+ * never recalled beside it.
+ */
 export async function recalledLine(
   memory: Pick<OtomeMemory, "recall" | "maintain"> | undefined,
   runId: string,
   unit: Pick<Unit, "id" | "name">,
   debugMode: boolean,
+  listed: readonly string[] = [],
 ): Promise<string> {
   if (!memory) return "";
   try {
@@ -174,6 +179,7 @@ export async function recalledLine(
       runId,
       job: "chat",
       reader: unit.id,
+      ...(listed.length ? { listed: [...listed] } : {}),
       // No timeline here: his own Character Stories come as recalls (S/memory/memory.ts). No query: only the newest is
       // read, which no older memory chosen by meaning (#2430) ever replaces, so nothing is embedded for it.
       ownStories: true,

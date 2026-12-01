@@ -22,6 +22,12 @@
 //   ended meanwhile stops it unpaid), saved only onto its own record; a tap while it paints waits for that paint, a
 //   ready one is answered as it is, and a failure waits for a tap. So no tap pays twice.
 // - The state keeps the newest HEARTH_LETTERS_KEPT letters. One that leaves takes its drawing's gallery image with it.
+// - #2572: letterMemorySources makes each kept letter a `chat` memory source with `audience: [li]`, titled private as a
+//   Kitty Cards game is: only his own readers and scenes he is in recall it, never the shared overview. Its text is
+//   the letter as kept, and what he drew with it. A letter that waits has no text and is no source; one that leaves
+//   the state leaves his memory with it. The earlier letters a new letter's prompt lists are never also its recall
+//   (the recall pool's `listed`, as his Messages list their newest conversations).
+import type { ForgeMemorySource } from "@forge-kit/story-memory.mjs";
 import { forgeDayKey } from "@forge-kit/time-zone-server.mjs";
 import { z, type ZodType } from "zod";
 import type { Paint, RunState } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
@@ -50,10 +56,12 @@ import { generateJson, readOrGenerate } from "../generation.js";
 import { type NoteDeps, noteDay, recalledLine } from "../home/note.js";
 import { OtomeForgeError } from "../http.js";
 import { runDocTarget, stateId, worldId } from "../ids.js";
+import { orderOf } from "../minigames/claw.js";
 import { type ImagePrompt, LOOK_SIZE, hearthDrawingPrompt, letterMessages, ownView } from "../prompts.js";
 import { clipText, keepNewest, normalizeState, readRun } from "../schemas/state.js";
 import { normalizeWorld } from "../schemas/world.js";
-import { assertNotEnded, assertUnlocked, hearthOf, waitingLetter } from "./hearth.js";
+import type { OtomeStore } from "../store.js";
+import { assertNotEnded, assertUnlocked, guestNames, hearthOf, waitingLetter } from "./hearth.js";
 
 export type LetterDeps = ItemArtDeps & Pick<NoteDeps, "memory">;
 
@@ -67,6 +75,8 @@ const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story."
 const letterNotFound = () => new OtomeForgeError(404, "No such letter.", "not-found");
 const stateTarget = (runId: string) => runDocTarget("state", stateId(runId));
 const activeOf = (deps: ItemArtDeps) => () => !deps.art || deps.art.active();
+/** A kept letter's memory source id (letterMemorySources). */
+const letterSourceId = (letter: Pick<HearthLetter, "id">) => `letter:${letter.id}`;
 
 // ── The reply ──
 
@@ -141,11 +151,11 @@ export async function openLetter(
     if (!unit) throw new OtomeForgeError(404, "No such love interest.", "not-found");
     if (!unit.bible) throw new OtomeForgeError(409, `${unit.name}'s bible is not written yet.`, "conflict");
     const { liState, offscreen, bondPlayed } = ownView(run.state, unit.id);
-    const recent = hearthOf(run.state)
+    const earlier = hearthOf(run.state)
       .letters.filter((letter) => letter.li === unit.id && !!letter.text)
       .reverse()
-      .slice(0, RECENT_NOTES)
-      .map((letter) => oneLine(letter.text ?? ""));
+      .slice(0, RECENT_NOTES);
+    const recent = earlier.map((letter) => oneLine(letter.text ?? ""));
     const images = !!run.world.images.connectionId;
     const { value } = await generateJson(deps, {
       runId,
@@ -158,7 +168,8 @@ export async function openLetter(
         liState,
         bondPlayed,
         today: noteDay(unit, run.world, now),
-        recalled: await recalledLine(deps.memory, runId, unit, debugMode),
+        // #2572: his letters are his memories now, and the earlier ones are listed below: his recall is something else.
+        recalled: await recalledLine(deps.memory, runId, unit, debugMode, earlier.map(letterSourceId)),
         offscreen,
         recent,
         images,
@@ -345,4 +356,40 @@ export async function paintDrawingNow(
       return shown();
     },
   );
+}
+
+// ── His private memory of each letter ──
+
+/**
+ * Each opened letter of a love interest the run still has, as a `chat` memory source only he recalls (see the header),
+ * in story order by when it was opened (the day it was left, for one that kept no time).
+ */
+export async function letterMemorySources(
+  store: Pick<OtomeStore, "readDoc">,
+  runId: string,
+  state: RunState,
+): Promise<ForgeMemorySource[]> {
+  const letters = hearthOf(state).letters.filter((letter) => letter.text?.trim());
+  const names = await guestNames(
+    store,
+    runId,
+    state,
+    letters.map((letter) => letter.li),
+  );
+  return letters.flatMap((letter) => {
+    const name = names.get(letter.li);
+    if (!name) return [];
+    const drawing = letter.drawing?.tags.trim();
+    return [
+      {
+        id: letterSourceId(letter),
+        kind: "chat" as const,
+        // Private, as a Kitty Cards game is titled: a scene with others in it recalls it as theirs alone.
+        title: `A letter ${name} left at the protagonist's home (private: only ${name} and the protagonist know what it says)`,
+        content: [letter.text!, drawing ? `${name} drew with it: ${drawing}` : ""].filter(Boolean).join("\n"),
+        order: orderOf(state, letter.opened ?? letter.day),
+        audience: [letter.li],
+      },
+    ];
+  });
 }
