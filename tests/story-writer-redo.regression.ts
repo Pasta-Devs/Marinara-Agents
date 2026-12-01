@@ -100,6 +100,14 @@ test("a created chapter is remembered with nothing to put back, and the quick re
   assert.equal(redoOffer(record, written), 2);
 });
 
+test("a chapter Generate started on the blank page is remembered as created, and Redo is offered for it (#2567)", () => {
+  const found = story([chapter(1), chapter(2)]);
+  const started = chapter(3, { id: "chapter-ghost-0000", text: "A passage.", status: "draft" });
+  const record = recordGeneration(found, { requested: "generate", chapterId: started.id, after: started.text });
+  assert.equal(record.before, null);
+  assert.equal(redoOffer(record, story([...found.chapters, started])), 3);
+});
+
 test("Redo is withdrawn once the chapter or its summary is edited, it is deleted or no longer last, and in another story", () => {
   const found = story([chapter(1)]);
   const created = chapter(2, { id: "chapter-new-0000", text: "A new chapter." });

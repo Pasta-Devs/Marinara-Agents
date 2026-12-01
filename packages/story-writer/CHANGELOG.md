@@ -1,5 +1,10 @@
 # Story Writer release notes
 
+## 0.9.0 — 2026-12-01
+
+- Profiles also keep the story's lorebooks. Applying a profile adds its lorebooks to the ones the story already has, and a new story started from a profile gets them too. Profiles you saved before keep no lorebooks until you update them from a story. (#2567)
+- With Chapter length Off, **Generate** on the blank page after the last chapter starts the next chapter there. Before, it went back and continued the previous chapter. Press it again to go on in the new chapter. In a brand-new story, **Generate** starts chapter 1. (#2567)
+
 ## 0.8.0 — 2026-12-01
 
 - Profiles keep named sets of a story's Writing settings: the connections, the picture prompt and negative prompt prefixes, character pictures as references, chapter length and titles, the continue message, the prompt, and the banned words and phrases. In the sidebar under Profiles, save the open story's settings as a profile, apply a profile to a story, update it from a story, rename it or delete it. Turn on Use for new stories, and every new story starts with that profile's settings. Every story shares your profiles.

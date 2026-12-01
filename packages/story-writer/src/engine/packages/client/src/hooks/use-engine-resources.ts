@@ -207,7 +207,8 @@ export function usePersonaOptions(): { items: PickerItem[]; isLoading: boolean }
 
 // ── Lorebooks ──
 
-export function useLorebookOptions(): { items: PickerItem[]; isLoading: boolean } {
+/** `loaded`: the list came back, so a lorebook missing from it no longer exists (or is hidden from the library). */
+export function useLorebookOptions(): { items: PickerItem[]; isLoading: boolean; loaded: boolean } {
   const { t } = useTranslation();
   const query = useQuery({
     queryKey: engineResourceKeys.lorebooks,
@@ -228,7 +229,20 @@ export function useLorebookOptions(): { items: PickerItem[]; isLoading: boolean 
       })
       .sort(byName);
   }, [rows, t]);
-  return { items, isLoading: query.isLoading };
+  return { items, isLoading: query.isLoading, loaded: !!rows };
+}
+
+/**
+ * Keeps the lorebook ids that still exist, once the list has come back; until then every id (#2567). A deleted
+ * lorebook kept in a profile could never be unticked under Cast & world again.
+ */
+export function useKnownLorebooks(): (lorebookIds: string[]) => string[] {
+  const { items, loaded } = useLorebookOptions();
+  return useMemo(() => {
+    if (!loaded) return (lorebookIds) => lorebookIds;
+    const known = new Set(items.map((item) => item.id));
+    return (lorebookIds) => lorebookIds.filter((lorebookId) => known.has(lorebookId));
+  }, [items, loaded]);
 }
 
 // ── Fonts ──

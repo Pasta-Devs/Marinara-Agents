@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
 import {
+  appliedProfile,
   CLIENT_ID_PATTERN,
   DEFAULT_SYSTEM_PROMPT,
   PREFERENCES_DOCUMENT_ID,
@@ -217,6 +218,8 @@ test("profiles keep only the Writing settings, normalized, and a new story start
     continueMessage: "Go on.",
     systemPrompt: "Write the next chapter.",
     bannedPhrases: "ozone",
+    // #2567: the Cast's lorebooks too.
+    lorebookIds: ["lorebook-world-01", "lorebook-magic-01"],
   };
   const saved = await store.patchPreferences({
     profiles: [
@@ -261,6 +264,23 @@ test("profiles keep only the Writing settings, normalized, and a new story start
   const left = await store.patchPreferences({ profiles: saved.profiles.slice(1) });
   assert.equal(left.defaultProfileId, null);
   assert.equal((await store.createStory()).story.settings.systemPrompt, DEFAULT_SYSTEM_PROMPT);
+});
+
+test("applying a profile adds its lorebooks to the story's own, and a profile from before 0.9.0 has none (#2567)", async () => {
+  const { store } = setup();
+  const saved = await store.patchPreferences({
+    profiles: [
+      { id: "profile-lore-0001", name: "Lore", settings: { lorebookIds: ["lorebook-magic-01", "lorebook-city-01"] } },
+      { id: "profile-older-001", name: "Older", settings: { chapterWords: 500 } },
+    ],
+  });
+  const [lore, older] = saved.profiles;
+  assert.deepEqual(older!.settings.lorebookIds, []);
+  const story = { lorebookIds: ["lorebook-world-01", "lorebook-magic-01"] };
+  const applied = appliedProfile(story, lore!.settings);
+  assert.deepEqual(applied.lorebookIds, ["lorebook-world-01", "lorebook-magic-01", "lorebook-city-01"]);
+  assert.equal(applied.chapterWords, lore!.settings.chapterWords, "the other settings are the profile's");
+  assert.deepEqual(appliedProfile(story, older!.settings).lorebookIds, story.lorebookIds);
 });
 
 test("the author's note is shown by default, old preference documents show it, and a non-boolean keeps the saved value", async () => {
