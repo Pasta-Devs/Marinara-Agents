@@ -4847,6 +4847,7 @@ async function main() {
         const fullLine = `${url}\nSecond paragraph of the same message.\n${"More words after it. ".repeat(80)}`;
         const hiddenRequests: string[] = [];
         let failFull = true;
+        let emptyFull = false;
         await hiddenPage.route("**/api/long-term-memory/hand-hidden-messages/**", async (route) => {
           const requested = new URL(route.request().url());
           hiddenRequests.push(requested.pathname + requested.search);
@@ -4856,7 +4857,7 @@ async function main() {
             failFull = false;
             return route.fulfill({ status: 500, json: { error: "Could not read the full text." } });
           }
-          const run = hiddenRuns.find((candidate) => candidate.messageIds[0] === full);
+          const run = emptyFull ? undefined : hiddenRuns.find((candidate) => candidate.messageIds[0] === full);
           return route.fulfill({
             json: {
               runs: run
@@ -5024,6 +5025,27 @@ async function main() {
             .evaluateAll((items) => items.map((item) => item.getAttribute("aria-expanded"))),
           ["false", "false"],
           "every row is closed again when the dialog opens",
+        );
+        // The run's first message was unhidden elsewhere: ?full= finds no run. The row says it changed, the list is read
+        // again once, and no Show less over the cut text is left.
+        emptyFull = true;
+        const firstRunAgain = hiddenDialog.locator("[data-ltm-hand-hidden-run]").first();
+        await firstRunAgain.locator("[data-ltm-hand-hidden-toggle]").click();
+        const listReads = () => hiddenRequests.filter((path) => !path.includes("full=")).length;
+        const listReadsBefore = listReads();
+        await firstRunAgain.locator("[data-ltm-hand-hidden-full-toggle]").click();
+        await firstRunAgain.locator("[data-ltm-hand-hidden-changed]").waitFor();
+        assert.equal(
+          (await firstRunAgain.locator("[data-ltm-hand-hidden-changed]").innerText()).trim(),
+          "These messages changed. The list has been refreshed.",
+        );
+        assert.equal(await firstRunAgain.locator("[data-ltm-hand-hidden-changed]").getAttribute("role"), "status");
+        await hiddenPage.waitForTimeout(500);
+        assert.equal(listReads(), listReadsBefore + 1, "the list is read again, once");
+        assert.equal(
+          await firstRunAgain.locator("[data-ltm-hand-hidden-full-toggle]").count(),
+          0,
+          "no Show less is left",
         );
         await hiddenPage.close();
       }

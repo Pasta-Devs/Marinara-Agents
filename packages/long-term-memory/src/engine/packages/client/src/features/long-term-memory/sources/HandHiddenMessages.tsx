@@ -103,18 +103,26 @@ const runKey = (run: Run) => run.messageIds[0]!;
 
 /**
  * Under an open row: one line per message, with who sent it. The list cuts each text; "Show full text" (only when one was
- * cut) reads the run again whole, on demand, and "Show less" or closing the row goes back to the cut lines.
+ * cut) reads the run again whole, on demand, and "Show less" or closing the row goes back to the cut lines. If the
+ * server no longer has the run (its first message was unhidden elsewhere), the row says it changed and the list is
+ * read again, which drops the row.
  */
 function HandHiddenPreview({ chatId, run, label, id }: { chatId: string; run: Run; label: string; id: string }) {
   const { t: localizeUi } = useLtmTranslation();
+  const queryClient = useQueryClient();
   const [showFull, setShowFull] = useState(false);
   const full = useQuery({
     queryKey: queryKeys.handHiddenMessagesFull(chatId, runKey(run)),
     queryFn: () => request<LtmHandHiddenRunsResponse>(handHiddenMessagesFullPath(chatId, runKey(run))),
     enabled: showFull,
   });
+  const changed = showFull && full.data !== undefined && !full.data.runs[0];
   const lines = (showFull && full.data?.runs[0]?.messages) || run.messages;
   const fullLoading = showFull && !full.data && !full.isError;
+  // Once per empty answer: `changed` only flips on. exact, so the full query under the list's key is not read again.
+  useEffect(() => {
+    if (changed) void queryClient.invalidateQueries({ queryKey: queryKeys.handHiddenMessages(chatId), exact: true });
+  }, [changed, chatId, queryClient]);
   return (
     <div id={id} className="min-w-0 space-y-1 pb-2 text-xs" data-ltm-hand-hidden-preview>
       {/* Viewport-relative, so a short phone screen keeps the dialog's own Close in reach. */}
@@ -143,7 +151,7 @@ function HandHiddenPreview({ chatId, run, label, id }: { chatId: string; run: Ru
           </p>
         ))}
       </div>
-      {run.messages.some((line) => line.cut) ? (
+      {run.messages.some((line) => line.cut) && !changed ? (
         <button
           type="button"
           className="inline-flex min-h-11 items-center text-left text-xs font-semibold text-[var(--primary)] underline underline-offset-2"
@@ -157,6 +165,11 @@ function HandHiddenPreview({ chatId, run, label, id }: { chatId: string; run: Ru
               : "ui.longTermMemory.sourcesworkspace.handHiddenShowFull",
           )}
         </button>
+      ) : null}
+      {changed ? (
+        <p role="status" className="text-[var(--muted-foreground)]" data-ltm-hand-hidden-changed>
+          {localizeUi("ui.longTermMemory.sourcesworkspace.handHiddenChanged")}
+        </p>
       ) : null}
       {fullLoading ? (
         <p role="status" className="text-[var(--muted-foreground)]" data-ltm-hand-hidden-full-loading>

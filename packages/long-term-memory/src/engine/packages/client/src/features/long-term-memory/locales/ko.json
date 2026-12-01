@@ -735,6 +735,7 @@
   "ui.longTermMemory.sourcesworkspace.handHiddenShowLess": "간단히 보기",
   "ui.longTermMemory.sourcesworkspace.handHiddenFullLoading": "전체 내용을 불러오는 중이에요…",
   "ui.longTermMemory.sourcesworkspace.handHiddenFullCouldNotLoad": "전체 내용을 불러오지 못했어요.",
+  "ui.longTermMemory.sourcesworkspace.handHiddenChanged": "이 메시지가 바뀌었어요. 목록을 새로 불러왔어요.",
   "ui.longTermMemory.sourcesworkspace.sourceMemory": "소스 노트:",
   "ui.longTermMemory.sourcesworkspace.sourceParts": "부분",
   "ui.longTermMemory.sourcesworkspace.sourcePreviewCouldNotLoad": "소스 미리보기를 불러오지 못했어요.",

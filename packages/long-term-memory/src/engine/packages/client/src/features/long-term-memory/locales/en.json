@@ -735,6 +735,7 @@
   "ui.longTermMemory.sourcesworkspace.handHiddenShowLess": "Show less",
   "ui.longTermMemory.sourcesworkspace.handHiddenFullLoading": "Loading the full text…",
   "ui.longTermMemory.sourcesworkspace.handHiddenFullCouldNotLoad": "The full text could not load.",
+  "ui.longTermMemory.sourcesworkspace.handHiddenChanged": "These messages changed. The list has been refreshed.",
   "ui.longTermMemory.sourcesworkspace.sourceMemory": "Source note:",
   "ui.longTermMemory.sourcesworkspace.sourceParts": "parts",
   "ui.longTermMemory.sourcesworkspace.sourcePreviewCouldNotLoad": "Source preview could not load.",
