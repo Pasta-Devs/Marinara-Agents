@@ -87,8 +87,9 @@ const NSFW_WORDING = {
   language: /Language is not sanitized/,
   fade: /cut at the threshold and pick up in the aftermath/,
   explicit: /explicit, anatomically grounded, emotionally reactive and detailed/,
-  // 0.34.7, the maintainer's wording, only under Explicit Heat.
-  body: /Add holistic body engagement and tactile degradation\. Treat the characters' entire bodies as a canvas for sensory overload\. Actively incorporate primary and secondary body surfaces and orifices into the scene\. Ensure the contact reinforces the power dynamic and serves as a physical conduit\./,
+  // 0.52.6, the maintainer's: the place and situation shape the sex, only under Explicit Heat.
+  place:
+    /Where it happens shapes how: the place, the time they have and the risk of being caught decide their positions, pace and how quiet they keep, and a hurried encounter is still written in full\./,
   dark: /Villains disregard boundaries and play dirty/,
   angst: /Villains play dirty and are a genuine threat to the world/,
   darkAddition: /options always include refusing/,
@@ -129,7 +130,9 @@ test("each Heat and Darkness adds only its own wording, and only in NSFW mode (N
         has(NSFW_WORDING.win, nsfw);
         has(NSFW_WORDING.fade, heat === "fade");
         has(NSFW_WORDING.explicit, heat === "explicit");
-        has(NSFW_WORDING.body, heat === "explicit");
+        has(NSFW_WORDING.place, heat === "explicit");
+        // 0.52.6: 0.34.7's whole-body sentences are gone from every Heat.
+        has(/tactile degradation|surfaces and orifices|canvas for sensory overload/, false);
         has(NSFW_WORDING.dark, darkness === "dark");
         has(NSFW_WORDING.darkAddition, darkness === "dark");
         has(NSFW_WORDING.angst, darkness === "angst" && heat !== "sfw");
@@ -278,7 +281,10 @@ test("under NSFW: Explicit, sex is never rushed: room to unfold, dialogue throug
   assert.match(explicit, /may talk throughout, ask for a change of position, say what they feel, or simply give in/);
   // The maintainer's, 2026-11-13: the act itself is written out like explicit erotic fanfiction, never a few lines.
   assert.match(explicit, /Write the act itself as explicit erotic fanfiction would: linger on it moment by moment/);
-  assert.match(explicit, /it never jumps from the first touch or thrust to the finish in a few lines\./);
+  assert.match(
+    explicit,
+    /changing position as it goes, and vary the positions and touches from one intimate scene to the next; it never jumps from the first touch or thrust to the finish in a few lines\./,
+  );
   assert.match(explicit, /A node that reaches sex is the exception: [^\n]*up to 1500 words and 60 segments/);
   // The planners read the same Heat line, so they plan the room too.
   const plan = systemOf(
