@@ -339,11 +339,21 @@ export function StoryWriterView({ capabilityProps }: { capabilityProps: Record<s
     [saveChapter],
   );
   // Generate on the blank page writes a chapter with the page's id. Once it has text, a new blank page follows, and the
-  // author stays on the chapter the page became; one that got no text is deleted and the page stays as it was.
+  // author stays on the chapter the page became. A run that ends with no text deletes that chapter: an author still on
+  // it is back on the blank page (#2567).
+  const becameRef = useRef<string | null>(null);
   useEffect(() => {
-    if (chapters.some((chapter) => chapter.id === ghostChapterId && chapter.text))
+    if (chapters.some((chapter) => chapter.id === ghostChapterId && chapter.text.trim())) {
+      becameRef.current = ghostChapterId;
       setGhostChapterId(generateClientId());
-  }, [chapters, ghostChapterId]);
+      return;
+    }
+    const became = becameRef.current;
+    if (became && selectedChapterId === became && !chapters.some((chapter) => chapter.id === became)) {
+      becameRef.current = null;
+      setSelectedChapterId(ghostChapterId);
+    }
+  }, [chapters, ghostChapterId, selectedChapterId]);
 
   // On phones the drawer covers the book: show the story the author just picked.
   const showStory = (id: string) => {
