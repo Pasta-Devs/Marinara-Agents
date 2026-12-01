@@ -970,6 +970,12 @@
     "relationship-tracker": {
       "versions": [
         {
+          "version": "0.8.0",
+          "date": "2026-12-01",
+          "notes": "- Click a line in the relationship web, or focus it and press Enter or Space, to open it below. A line between two characters opens in the Relationship editor, and a spoke to your persona opens in the perception editor, so its full label and description show right away. The open line stays marked in the web.\n- If either editor has unsaved changes, the panel keeps them and asks you to save first. Select the same line again to discard them.\n- On touch and pen, tapping a line still shows its label too.",
+          "highlight": true
+        },
+        {
           "version": "0.7.3",
           "date": "2026-10-30",
           "notes": "- The Relationship Tracker button now opens its relationship web on phones. Close the sheet with its close button, Escape, or a tap outside; focus returns to the button. Changing chats or removing the tracker closes the old sheet.\n- Desktop keeps its existing Trackers drawer and passive preview. Opening the web reads saved relationships without running a model.",
