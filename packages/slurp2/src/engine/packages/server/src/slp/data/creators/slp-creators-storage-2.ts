@@ -1,3 +1,4 @@
+import { setSlpGenerationHours } from "../../base/model/slp-generation-hours.js";
 import { setSlurpPaused } from "../../base/model/slp-pause.js";
 import { and, desc, eq, inArray, or } from "../../../db/file-query.js";
 import { deleteSlurpCreatorPlanningRows } from "../continuity/slp-continuity-storage.js";
@@ -248,6 +249,7 @@ export function createCreatorsStorage2(context: SlurpStorageContext) {
         const next = normalizeSlurpSettings({ ...current, ...input, ...(mark ? { postsPerDayCustom: true } : {}) });
         await settingsStore.set(SLURP_SETTINGS_KEY, JSON.stringify(next));
         setSlurpPaused(next.paused);
+        setSlpGenerationHours(next.generationHours);
         if (!current.autoPostingScheduleEnabled && next.autoPostingScheduleEnabled) {
           const timestamp = now();
           const rows = await db.select().from(slpCreatorPreparedPosts);

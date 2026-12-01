@@ -65,13 +65,14 @@ The page can't be edited while the model is writing.
 Set **Writing → Chapter length** to **Off (I decide)** when you want to steer the story a few paragraphs at a time and decide yourself where each chapter ends. Each story keeps its own choice.
 
 - One **Generate** button replaces **Write next chapter** and **Continue chapter N**. It continues the chapter you are on, from where its text ends. Its label names that chapter: "Generate in chapter 2".
-- The chapter you are on is the one the chapter bar names, or the one you last clicked into. On the title page or the blank page after the last chapter, it is the last chapter.
+- When you turn to the blank page after the last chapter, or click into it, **Generate** starts the next chapter there and writes its first passage. Press it again to go on in that chapter.
+- The chapter you are on is the one the chapter bar names, or the one you last clicked into. On the title page, it is the last chapter.
 - Your quick replies write into that chapter too.
 - The model gets no chapter length. Put how much you want in the author's note, for example "Two paragraphs, then stop." It never starts a new chapter and ends one only when you ask it to.
-- Generate never marks a chapter finished. To start the next chapter, type on the blank page after the last one.
+- Generate never marks a chapter finished. To start the next chapter, go to the blank page after the last one and press **Generate**, or type there.
 - When Generate continues an earlier chapter, the model reads the story only up to the end of that chapter.
 - **Continue the last chapter** and **Finish this chapter** are not shown. **Rewrite the last chapter** and **Redo** work as before; Redo takes back what Generate last wrote, in whichever chapter it wrote.
-- A brand-new story has no chapter yet, so Generate waits until you start one on the page.
+- In a brand-new story, **Generate** starts chapter 1.
 
 Pick **Short**, **Medium**, **Long** or type a length to go back to writing chapter by chapter. The length you had before is kept.
 
@@ -121,7 +122,7 @@ A new chapter remembers the quick reply it was written from, so the model sees i
 ## The buttons at the bottom
 
 - **Write next chapter**: writes a new chapter. When the last chapter is a draft, it reads **Continue chapter N** and finishes that chapter instead.
-- **Generate in chapter N** (Chapter length Off): takes the place of **Write next chapter** and writes the next passage of the chapter you are on. See [Write a passage at a time](#write-a-passage-at-a-time).
+- **Generate in chapter N** (Chapter length Off): takes the place of **Write next chapter** and writes the next passage of the chapter you are on, or starts the next chapter on the blank page after the last one. See [Write a passage at a time](#write-a-passage-at-a-time).
 - **Stop**: shown while the model writes, with a live word count.
 - **Continue the last chapter**: asks the model for more of a finished chapter, for example when it ended too soon.
 - **Finish this chapter** (shown while the last chapter is a draft): marks it finished and writes the next chapter, for when a draft is done as it is.
@@ -145,7 +146,7 @@ Press the **Your stories** button (the bookshelf icon) at the bottom of the scre
 
 ## The sidebar
 
-Every change saves on its own after a moment. A small "Saving…" or "All changes saved" shows how it is going. The **Appearance** settings, your **Quick replies** and **Stream text** apply to all your stories; everything else belongs to the story you have open.
+Every change saves on its own after a moment. A small "Saving…" or "All changes saved" shows how it is going. The **Appearance** settings, your **Profiles**, your **Quick replies** and **Stream text** apply to all your stories; everything else belongs to the story you have open.
 
 ### Stories
 
@@ -206,6 +207,19 @@ After each chapter, Story Writer tells you if any of your banned words or phrase
 | Clear after the next chapter | Empties the author's note once the next chapter is written, or after every Generate when Chapter length is Off. | off |
 | Depth (on the sticky note) | Where the author's note goes among the messages: 0 = right before your continue message. | 0 |
 | Peek at the prompt | Shows what **Write** (or **Generate**) would send next, without writing anything. See [What the model reads](#what-the-model-reads). | |
+
+### Profiles
+
+A profile is a named copy of a story's **Writing** settings: the connection, the image connection, the picture prompt prefix, the negative prompt prefix, **Use character pictures as references**, the chapter length, chapter titles, the continue message, the prompt, and the banned words and phrases. It also keeps the lorebooks ticked under **Cast & world**. The story length target stays with each story. Profiles work like the settings profiles in Roleplay chats, and every story shares them.
+
+- **Save as profile**: type a name under **New profile from this story** and save the open story's Writing settings and lorebooks as a new profile.
+- **Apply to this story**: gives the open story the chosen profile's settings and adds the profile's lorebooks to the ones the story already has.
+- **Update from this story**: replaces the chosen profile's settings and lorebooks with the open story's.
+- **Profile name**: renames the chosen profile.
+- **Use for new stories**: new stories start with this profile's settings and lorebooks instead of the defaults in the table above. One profile at a time can be the default.
+- **Delete profile**: deletes the chosen profile (Story Writer asks first). Stories keep the settings they have.
+
+You can have up to 24 profiles.
 
 ### Quick replies
 

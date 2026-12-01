@@ -20,7 +20,15 @@ const artifactsDir = join(repoRoot, "artifacts");
 const sha256 = (value) => createHash("sha256").update(value).digest("hex");
 
 const uiEnglish = JSON.parse(await readFile(join(packageRoot, "src/locales/en.json"), "utf8"));
-for (const key of ["ui.relationshipTracker.open", "ui.relationshipTracker.close"]) {
+for (const key of [
+  "ui.relationshipTracker.open",
+  "ui.relationshipTracker.close",
+  "ui.relationshipTracker.web.relationshipLine",
+  "ui.relationshipTracker.web.perceptionLine",
+  "ui.relationshipTracker.web.unnamedRelationship",
+  "ui.relationshipTracker.web.unnamedPerception",
+  "ui.relationshipTracker.web.unsavedSwitch",
+]) {
   if (typeof uiEnglish[key] !== "string" || !uiEnglish[key].trim()) throw new Error(`Missing UI English: ${key}`);
 }
 const clientTemplate = await readFile(join(packageRoot, "src/client.js.template"), "utf8");

@@ -133,3 +133,32 @@ test("story fields remain independent of image overrides and unavailable persona
   };
   assert.equal(await withPersonaStoryAbout(t.deps.runtime, saved), saved);
 });
+
+test("a persona handed over as a character card reads the same fields as the flat row (Marinara-Agents#2554)", async () => {
+  const flat = authored("CARD");
+  // The card Engine #10015's D2 hands packages: persona values under extensions, a real boolean, `data` as JSON text.
+  const card = {
+    name: flat.name,
+    description: flat.description,
+    personality: flat.personality,
+    scenario: flat.scenario,
+    first_mes: flat.first_mes,
+    mes_example: flat.mes_example,
+    creator_notes: flat.creatorNotes,
+    extensions: {
+      backstory: flat.backstory,
+      appearance: flat.appearance,
+      imageAppearanceEnabled: true,
+      imageAppearance: flat.imageAppearance,
+    },
+  };
+  const runtime = (data: unknown) => ({
+    resources: { listPersonas: async (ids?: string[]) => (ids ?? []).map((id) => ({ id, data })) },
+  });
+  const fromFlat = await readPersona(runtime(flat) as never, flat.id);
+  assert.ok(fromFlat?.backstory, "the flat row still reads");
+  assert.deepEqual(await readPersona(runtime(JSON.stringify(card)) as never, flat.id), fromFlat);
+  assert.deepEqual(await readPersona(runtime(card) as never, flat.id), fromFlat);
+  const off = { ...card, extensions: { ...card.extensions, imageAppearanceEnabled: false } };
+  assert.equal((await readPersona(runtime(off) as never, flat.id))?.appearance, flat.appearance);
+});

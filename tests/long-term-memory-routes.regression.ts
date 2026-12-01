@@ -30,6 +30,7 @@ const EXPECTED_ROUTES = [
   "GET /api/long-term-memory/drafts/review",
   "GET /api/long-term-memory/events",
   "GET /api/long-term-memory/extraction-settings",
+  "GET /api/long-term-memory/hand-hidden-messages/:chatId",
   "GET /api/long-term-memory/integrity",
   "GET /api/long-term-memory/last-injection/:chatId",
   "GET /api/long-term-memory/links/scope",

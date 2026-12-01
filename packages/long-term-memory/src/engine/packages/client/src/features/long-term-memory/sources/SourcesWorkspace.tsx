@@ -93,6 +93,7 @@ import {
   targetDisplayLabel,
 } from "./source-shared";
 import type { ScopeTarget, Source, SourceOperation } from "./source-shared";
+import { HandHiddenMessages } from "./HandHiddenMessages";
 import { SourceOperationWorkbench } from "./SourceOperationWorkbench";
 import { SourceScopeCombobox } from "../SourceScopeCombobox";
 import { EntrySelect } from "./EntrySelect";
@@ -317,6 +318,7 @@ export default function SourcesWorkspace({
   const reimportDescriptionId = `${importReasonId}-reimport`;
   const client = useQueryClient();
   const selectAllRef = useRef<HTMLInputElement>(null);
+  const sourceSearchRef = useRef<HTMLInputElement>(null);
   const lorebookBarRef = useRef<HTMLDivElement>(null);
   const importResultRef = useRef<HTMLElement>(null);
   const sourceTask = useSyncExternalStore(subscribeLtmSourceTask, getLtmSourceTaskSnapshot, getLtmSourceTaskSnapshot);
@@ -673,6 +675,15 @@ export default function SourcesWorkspace({
     branchChats.length < 2 || branchPick === ""
       ? undefined
       : (branchChats.find((chat) => chat.id === branchPick)?.id ?? currentBranchId);
+  // The chat whose hand-hidden messages the list shows: the branch picked, else a group's only chat, else the chat
+  // picked as the source. With All branches the rows span chats the dialog would not cover, so it is not offered.
+  const allBranchesPicked = branchChats.length > 1 && branchPick === "";
+  const handHiddenChatId =
+    source === "messages" && sourceContextMatchesProps && sourceTargetResolved && !allBranchesPicked
+      ? (branchChatId ??
+        (branchChats.length === 1 ? branchChats[0]!.id : undefined) ??
+        (sourceTarget?.id.startsWith("chat:") ? sourceTarget.id.slice("chat:".length) : undefined))
+      : undefined;
   const previewQueryKey = [
     ...queryKeys.preview,
     "pages",
@@ -1664,6 +1675,14 @@ export default function SourcesWorkspace({
               >
                 {sourceStatusLabel(row, localizeUi)}
               </Chip>
+              {row.hiddenFromAI ? (
+                <Chip
+                  data-ltm-source-hidden
+                  className={`text-[0.625rem] font-semibold uppercase ${range ? "shrink-0 whitespace-nowrap" : ""}`}
+                >
+                  {localizeUi("ui.longTermMemory.sourcesworkspace.hiddenFromAi")}
+                </Chip>
+              ) : null}
             </span>
             <span className="mt-1 block truncate text-xs text-[var(--muted-foreground)]" data-ltm-source-meta>
               {metaParts.length ? metaParts.join(" · ") : row.summary}
@@ -1872,7 +1891,11 @@ export default function SourcesWorkspace({
       hint={hint}
     />
   );
-  const importAllNewIds = selectableRows.slice(0, 100).map((row) => row.sourceId);
+  // A row of messages the user hid by hand is ticked on purpose, so Import all new leaves it out.
+  const importAllNewIds = selectableRows
+    .filter((row) => !row.hiddenFromAI)
+    .slice(0, 100)
+    .map((row) => row.sourceId);
 
   // Notes whose source is gone. Keeping one needs no action; Remove goes through the delete workbench.
   const outdatedNotes = (source === "lorebooks" ? lorebookPreviewData?.outdated : previewData?.outdated) ?? [];
@@ -2773,14 +2796,26 @@ export default function SourcesWorkspace({
               selectionMode={selectionMode}
               onToggleSelection={() => void toggleSelectionMode()}
               top={
-                source === "messages" && summaryCheck.data?.totals.matches ? (
-                  <p className="text-xs text-[var(--muted-foreground)]" data-ltm-messages-summary-hint>
-                    {localizeUi("ui.longTermMemory.sourcesworkspace.chatAlsoHasSummaries")}
-                  </p>
+                source === "messages" ? (
+                  <>
+                    {summaryCheck.data?.totals.matches ? (
+                      <p className="text-xs text-[var(--muted-foreground)]" data-ltm-messages-summary-hint>
+                        {localizeUi("ui.longTermMemory.sourcesworkspace.chatAlsoHasSummaries")}
+                      </p>
+                    ) : null}
+                    {handHiddenChatId ? (
+                      <HandHiddenMessages
+                        chatId={handHiddenChatId}
+                        locked={Boolean(activeSourceTask)}
+                        fallbackFocusRef={sourceSearchRef}
+                      />
+                    ) : null}
+                  </>
                 ) : undefined
               }
               query={sourceQuery}
               onQueryChange={setSourceQuery}
+              searchRef={sourceSearchRef}
               filterStart={
                 source === "messages" && branchChats.length > 1 ? (
                   <label className="flex min-h-11 items-center gap-2 text-xs font-medium">

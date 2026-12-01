@@ -56,7 +56,7 @@ export interface StoryReaderProps {
   ghostChapterId: string;
   /** False while any generation is running. */
   editable: boolean;
-  /** Chapter length "Off": the empty pages point to Generate, and the ghost page is only for the author to start. */
+  /** Chapter length "Off": the empty pages point to Generate, which starts a chapter on the ghost page too (#2567). */
   writerDecides?: boolean;
   mariImageUrl: string;
   /** Where the chapter bar goes: the shell's band above the book. */
@@ -67,7 +67,7 @@ export interface StoryReaderProps {
   onPictureAction?(chapterId: string, illustrationId: string, action: PictureAction): void;
   /**
    * The author moved to another chapter (turned pages, swiped, used the chapter bar or jumped to it): the chapter the
-   * chapter bar names, or null on the title page and the blank next page. Opening the story, following a chapter being
+   * chapter bar names, the blank next page's ghost id on a spread with no chapter, or null on the title page. Opening the story, following a chapter being
    * written and the caret turning pages while the author types report nothing.
    */
   onShownChapterChange?(chapterId: string | null): void;
@@ -445,11 +445,12 @@ export const StoryReader = forwardRef<StoryReaderHandle, StoryReaderProps>(funct
       flipRef.current = null;
       if (options.user && state.props.generatingChapterId) followRef.current.userNavigated = true;
       if (options.user && !isEditingHere()) {
-        // The first chapter on the spread, as the chapter bar names it.
+        // The first chapter on the spread, as the chapter bar names it, else the blank page after the last chapter,
+        // where Generate starts one (#2567).
         const pages = state.layout.pagesPerSpread;
-        const shown = Array.from({ length: pages }, (_, index) => blockAtPage(state.blocks, to * pages + index)).find(
-          (block) => block?.kind === "chapter",
-        );
+        const spread = Array.from({ length: pages }, (_, index) => blockAtPage(state.blocks, to * pages + index));
+        const shown =
+          spread.find((block) => block?.kind === "chapter") ?? spread.find((block) => block?.kind === "ghost");
         state.props.onShownChapterChange?.(shown?.key ?? null);
       }
       anchorRef.current = anchorFor(to);

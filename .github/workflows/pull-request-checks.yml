@@ -68,6 +68,8 @@ jobs:
           # Memory Nag reading Roleplay whispers.
           npx tsx tests/memory-nag-selection.regression.ts
           npx tsx tests/memory-nag-range.regression.ts
+          # Memory Nag and Long-Term Memory read a persona as the flat row or the character card (#2554).
+          npx tsx tests/persona-card-or-flat.regression.ts
           node tests/pixelforge-weather-contract.regression.mjs
           npx tsx tests/roleplay-whispers.regression.ts
 

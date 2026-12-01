@@ -503,7 +503,7 @@ test("#2448: hesitation and rhythm cues never reach the voice, which would say t
   assert.equal(said("[repetition, low] I— I can't. [repetitive]").text, "[low] I— I can't.");
 });
 
-test("a scene's voices are made ahead one at a time, in order; a newer list replaces the rest, and a failure stops it", async () => {
+test("a scene's voices are made ahead one at a time, in order; a newer list replaces the rest, and a failure drops only the rest", async () => {
   const line = (ref: string): PrepLine => ({ segment: { speaker: "Kai", text: ref }, ref });
   // Each line's request waits until the test settles it, so the order and "one at a time" are checked at every step.
   const calls: Array<{ ref: string; resolve: () => void; reject: (error: Error) => void }> = [];
@@ -572,12 +572,28 @@ test("a scene's voices are made ahead one at a time, in order; a newer list repl
     await finish();
     assert.equal(asked().at(-1), "m");
 
+    // #2561: a failure drops only the lines still waiting. Before 0.52.4 it stopped every later scene and chapter for
+    // the rest of the visit, until the voice settings changed.
     prep.set(["n", "o"].map(line));
     await flush();
     await finish(new Error("rate limited"));
-    prep.set(["p"].map(line));
+    assert.equal(asked().at(-1), "n", "the lines still waiting after a failure are dropped");
+    prep.set(["o", "p"].map(line));
     await flush();
-    assert.equal(asked().at(-1), "n", "after a failure nothing more is made ahead");
+    assert.equal(asked().at(-1), "o", "the next list (the reader's next line, another chapter) is made ahead again");
+    await finish();
+    await finish();
+    assert.equal(asked().at(-1), "p");
+
+    // A list handed over while the failing line was being made (the player tapped on during a timeout) is kept.
+    prep.set(["q", "r"].map(line));
+    await flush();
+    prep.set(["r", "s"].map(line));
+    await finish(new Error("timed out"));
+    assert.equal(asked().at(-1), "r", "a list handed over during the failing request is made ahead");
+    await finish();
+    await finish();
+    assert.equal(asked().at(-1), "s");
   } finally {
     console.warn = warn;
   }
@@ -586,7 +602,7 @@ test("a scene's voices are made ahead one at a time, in order; a newer list repl
   prep.set(["a", "p"].map(line));
   await flush();
   await finish();
-  assert.deepEqual(asked().slice(-2), ["a", "p"], "until the settings change, which forgets the lines asked for");
+  assert.deepEqual(asked().slice(-2), ["a", "p"], "a change of the voice settings forgets the lines asked for");
   await finish();
   assert.equal(most, 1, "never two requests at once");
   assert.equal(pending, 0);

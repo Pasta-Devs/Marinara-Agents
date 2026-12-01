@@ -411,6 +411,10 @@ test("Otome Hearth Read Me: four guesses answered by button, key and words, paid
   await page.screenshot({ path: testInfo.outputPath("02-intro.png"), fullPage: true });
 
   await recordSpeech(page);
+  const made: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith("/api/tts/speak")) made.push(request.postDataJSON()?.text);
+  });
   await root.getByRole("button", { name: "Begin", exact: true }).click();
   const tell = root.getByRole("button", { name: "Tell Kai Ardent" });
   const words = root.getByRole("textbox", { name: "In your own words (optional)" });
@@ -428,6 +432,8 @@ test("Otome Hearth Read Me: four guesses answered by button, key and words, paid
   await expect(pressed(root)).toHaveCount(0);
   await expect(words).toHaveAttribute("maxlength", "200");
   await heard(page, `${SET}:0`);
+  // The guesses still to come are made ahead while this one plays, so each starts as it opens.
+  await expect.poll(() => made).toEqual(GUESSES.map((guess) => guess.line));
   await page.keyboard.press("1");
   await expect(root.getByRole("button", { name: "Spot on" })).toHaveAttribute("aria-pressed", "true");
   await page.screenshot({ path: testInfo.outputPath("03-guess.png") });

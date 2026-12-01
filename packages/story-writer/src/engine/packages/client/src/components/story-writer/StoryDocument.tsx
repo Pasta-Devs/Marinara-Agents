@@ -180,9 +180,24 @@ export const StoryDocument = forwardRef<StoryReaderHandle, StoryReaderProps>(fun
     [blockElement],
   );
 
-  useImperativeHandle(ref, () => ({ scrollToChapter: scrollToBlock }), [scrollToBlock]);
+  // A chapter picked from the shell's list is selected there already. The scroll to it reports nothing, even when a
+  // short last chapter leaves the bar on the blank page below it (#2567), until the author moves on themselves.
+  const pickedRef = useRef(false);
+  /** The chapter the bar names, as of the last render, for an input handler. */
+  const shownRef = useRef<string | null>(null);
+  useImperativeHandle(
+    ref,
+    () => ({
+      scrollToChapter: (key: string) => {
+        pickedRef.current = true;
+        scrollToBlock(key);
+      },
+    }),
+    [scrollToBlock],
+  );
 
   const scrollToChapterHead = (direction: -1 | 1) => {
+    pickedRef.current = false;
     const at = chapterHeads();
     const target = direction < 0 ? at?.previous : at?.next;
     if (target?.dataset.swBlock) scrollToBlock(target.dataset.swBlock);
@@ -198,7 +213,12 @@ export const StoryDocument = forwardRef<StoryReaderHandle, StoryReaderProps>(fun
 
   // Scrolling, clicking or typing in the document lets go of the end it was keeping in view.
   const letGo = (event: SyntheticEvent) => {
-    if (fromDocument(event)) pinRef.current = null;
+    if (!fromDocument(event)) return;
+    pinRef.current = null;
+    if (!pickedRef.current) return;
+    // The author moves on from the chapter picked in the list: the one the bar names is theirs now, even unchanged.
+    pickedRef.current = false;
+    if (!isEditingHere()) props.onShownChapterChange?.(shownRef.current);
   };
   // ChapterBlock blurs its body on Escape, which in the paged reader hands the keys back to page turning. Here focus
   // goes to the document itself, so PageDown, Space and the arrows scroll it instead of falling to the page.
@@ -234,12 +254,14 @@ export const StoryDocument = forwardRef<StoryReaderHandle, StoryReaderProps>(fun
   };
 
   const shown = blocks.find((block) => block.key === bar.key) ?? blocks[0]!;
-  const shownChapterId = shown.kind === "chapter" ? shown.key : null;
+  // The blank page after the last chapter counts too: Generate starts a chapter there (#2567).
+  const shownChapterId = shown.kind === "title" ? null : shown.key;
+  shownRef.current = shownChapterId;
   const { onShownChapterChange } = props;
   // Only the author's own scrolling picks a chapter: not the story opening at its end, nor the text following a chapter
   // being written, nor the caret while they type.
   useEffect(() => {
-    if (!pinRef.current && !isEditingHere()) onShownChapterChange?.(shownChapterId);
+    if (!pinRef.current && !pickedRef.current && !isEditingHere()) onShownChapterChange?.(shownChapterId);
   }, [shownChapterId, onShownChapterChange, isEditingHere]);
   const total = blocks.filter((block) => block.kind === "chapter").length;
   const [indicator, indicatorShort] =

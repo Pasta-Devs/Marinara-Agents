@@ -461,7 +461,7 @@ async function removeOwnedSourceSnapshots(excludedPaths) {
 const features = [
   {
     id: "noodle",
-    version: "1.5.19",
+    version: "1.5.20",
     minEngineVersion: HOST_COMPONENTS_BUILT_AGAINST.engineVersion,
     capabilityApi: HOST_COMPONENTS_CAPABILITY_API,
     builtAgainst: HOST_COMPONENTS_BUILT_AGAINST,
@@ -541,7 +541,7 @@ const features = [
   },
   {
     id: "slurp2",
-    version: "0.4.30",
+    version: "0.4.32",
     minEngineVersion: SHARED_PARTS_BUILT_AGAINST.engineVersion,
     maxEngineExclusive: MAX_ENGINE_EXCLUSIVE,
     name: "Slurp",
@@ -617,7 +617,7 @@ const features = [
   },
   {
     id: "long-term-memory",
-    version: "1.6.14",
+    version: "1.6.15",
     // ponytail: Engine 2.5.2 is the newest release and predates Capability API 1.820, so a version cannot tell an Engine
     // with it from one without; the capabilityApi declaration is what makes an older Engine refuse this package. Raise
     // minEngineVersion to the first Engine release that carries 1.820 once it exists.
@@ -778,7 +778,7 @@ const features = [
   {
     id: "conversation-calls",
     name: "Calls",
-    version: "1.1.10",
+    version: "1.1.11",
     minEngineVersion: HOST_CHARACTERS_BUILT_AGAINST.engineVersion,
     capabilityApi: HOST_CHARACTERS_CAPABILITY_API,
     builtAgainst: HOST_CHARACTERS_BUILT_AGAINST,
@@ -916,7 +916,7 @@ const features = [
   },
   {
     id: "story-writer",
-    version: "0.7.0",
+    version: "0.9.0",
     minEngineVersion: "2.5.1",
     // The browser tab's openConnection prop and the debugMode field of /generate/raw arrived in capability API 1.386.
     capabilityApi: Object.freeze({ major: 1, minor: 386 }),
@@ -948,7 +948,7 @@ const features = [
   },
   {
     id: "otome-forge",
-    version: "0.52.2",
+    version: "0.52.6",
     minEngineVersion: "2.5.1",
     // The browser tab's openConnection prop and the debugMode field of /generate/raw arrived in capability API 1.386.
     capabilityApi: Object.freeze({ major: 1, minor: 386 }),

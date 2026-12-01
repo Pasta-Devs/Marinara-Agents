@@ -68,6 +68,7 @@ export const SLP_BACKSTAGE_LABEL_KEYS: Partial<Record<keyof SlurpSettings, strin
   postsPerDay: "ui.slurp.settings.postsPerDay",
   autoPostingScheduleEnabled: "ui.slurp.settings.searchLabel.autoPostingScheduleEnabled",
   autoPostGenerationMode: "ui.slurp.settings.generationMode",
+  generationHours: "ui.slurp.settings.generationHours.title",
   fanActivityEnabled: "ui.slurp.settings.strip.scale",
   generationConnectionId: "ui.slurp.settings.connections.textGeneration",
   imageContextMode: "ui.slurp.settings.strip.appearance",

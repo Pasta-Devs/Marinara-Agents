@@ -1,3 +1,4 @@
+import { slpAutomaticGenerationAllowed } from "../../../base/model/slp-generation-hours.js";
 import { and, eq, inArray, lt, or } from "../../../../db/file-query.js";
 import { unlinkCreatorMedia } from "../../../base/media/slp-media.js";
 import {
@@ -149,6 +150,7 @@ export function createReserveStorage1(context: SlurpStorageContext) {
           // failures locks out image posting for the rest of the day while text keeps going.
           (row) => row.kind === kind && row.outcome !== "failed" && Date.parse(row.claimedAt) > cutoff,
         );
+        if (!slpAutomaticGenerationAllowed()) return { status: "holding" };
         if (attempts.length >= limit) return { status: "exhausted" };
         const claimId = newId();
         await tx.insert(slpCreatorAutomaticAttempts).values({
@@ -242,6 +244,7 @@ export function createReserveStorage1(context: SlurpStorageContext) {
       input: {
         generatedAt: string;
         expectedPublishAt: string;
+        publishAt?: string;
         payload: SlpCreatorPreparedPostPayload;
         policyFingerprint: string;
       },
@@ -253,6 +256,7 @@ export function createReserveStorage1(context: SlurpStorageContext) {
           .update(slpCreatorPreparedPosts)
           .set({
             generatedAt: input.generatedAt,
+            publishAt: input.publishAt ?? current.publishAt,
             payload: JSON.stringify(input.payload),
             policyFingerprint: input.policyFingerprint,
             state: "prepared",

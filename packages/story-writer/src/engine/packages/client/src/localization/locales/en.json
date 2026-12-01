@@ -20,6 +20,7 @@
       "cast": "Cast & world",
       "writing": "Writing",
       "tools": "Author tools",
+      "profiles": "Profiles",
       "quickReplies": "Quick replies",
       "appearance": "Appearance"
     }
@@ -293,6 +294,26 @@
     "replyText": "Instruction of quick reply {{number}}",
     "delete": "Delete quick reply {{number}}"
   },
+  "profiles": {
+    "hint": "A profile keeps a story's Writing settings (its connections, picture settings, chapter length and titles, continue message, prompt, and banned words and phrases) and its lorebooks. Applying a profile adds its lorebooks to the story's own. Every story shares your profiles.",
+    "empty": "No profiles yet.",
+    "profile": "Profile",
+    "optionDefault": "{{name}} (default)",
+    "name": "Profile name",
+    "default": "Use for new stories",
+    "defaultHint": "New stories start with this profile's settings.",
+    "apply": "Apply to this story",
+    "applied": "“{{name}}” is applied to this story.",
+    "update": "Update from this story",
+    "updated": "“{{name}}” now has this story's settings.",
+    "delete": "Delete profile",
+    "deleteTitle": "Delete “{{name}}”?",
+    "deleteMessage": "Stories keep the settings they have. This cannot be undone.",
+    "deleteConfirm": "Delete profile",
+    "newName": "New profile from this story",
+    "newNamePlaceholder": "e.g. Slow burn",
+    "save": "Save as profile"
+  },
   "appearance": {
     "theme": "Theme",
     "themeBook": "Book",
@@ -348,7 +369,7 @@
     "ghostWaiting": "The next chapter will begin here.",
     "emptyChapterPlaceholder": "This chapter is empty. Click here to write it, or press Write to continue it.",
     "emptyChapterGenerate": "This chapter is empty. Click here to write it, or press Generate to write into it.",
-    "ghostStartChapter": "Click here and start writing to begin the next chapter.",
+    "ghostStartChapter": "Click here, then start writing or press Generate, to begin the next chapter.",
     "generatingPlaceholder": "The story is being written…",
     "previousPage": "Previous page",
     "nextPage": "Next page",

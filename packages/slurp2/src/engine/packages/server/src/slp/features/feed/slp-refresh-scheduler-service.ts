@@ -1,3 +1,4 @@
+import { slpAutomaticGenerationAllowed, withSlpAutomaticGeneration } from "../../base/model/slp-generation-hours.js";
 import type { FastifyInstance, InjectOptions } from "fastify";
 import { logger } from "../../../lib/logger.js";
 import { createSlurpStorage } from "../../data/slp-storage.js";
@@ -91,7 +92,7 @@ export function startSlpRefreshScheduler(
     if (timer) clearTimeout(timer);
     timer = setTimeout(
       () => {
-        active = poll().finally(() => {
+        active = withSlpAutomaticGeneration(poll).finally(() => {
           active = null;
           activeRefreshPoll = null;
         });
@@ -144,6 +145,7 @@ export function startSlpRefreshScheduler(
           logger.warn(error, "[slurp-scheduler] Lorebook ad sync failed"),
         );
       }
+      if (!slpAutomaticGenerationAllowed()) return;
       // Older ads get their wide banner once (V), one picture per poll at most, paced over the day.
       if (slpInlineAdsOn(settings) && settings.inlineAdsImagesEnabled) {
         await redrawOldGarnishAdBanner(app.db, createGarnishAds(app.db).pool, now).catch((error) =>
@@ -163,6 +165,7 @@ export function startSlpRefreshScheduler(
         return;
       }
 
+      if (!slpAutomaticGenerationAllowed()) return;
       schedule = markSlpRefreshAttempt(schedule, now);
       await noodle.saveRefreshSchedule(schedule);
 
@@ -193,6 +196,7 @@ export function startSlpRefreshScheduler(
         return;
       }
 
+      if (response.statusCode === 409 && !slpAutomaticGenerationAllowed()) return;
       const failed = await persistFailure(latest, responseError(response.payload), response.statusCode, completedAt);
       nextDelay = nextSlpSchedulerPollDelayMs(failed, completedAt);
     } catch (error) {

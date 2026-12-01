@@ -29,3 +29,12 @@ export async function runSlurpAutoPostPollOperations(operations: {
   }
   return { published, reserve };
 }
+
+export function slpCreatorResumePublishTime(at: Date, keepNightQuiet: boolean): Date {
+  const hour = at.getHours();
+  if (!keepNightQuiet || (hour >= 7 && hour < 23)) return at;
+  const morning = new Date(at);
+  if (hour >= 23) morning.setDate(morning.getDate() + 1);
+  morning.setHours(7, 0, 0, 0);
+  return morning;
+}

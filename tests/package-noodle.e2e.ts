@@ -295,13 +295,13 @@ test.describe("package-owned Noodle interface", () => {
       await welcomeDialog.getByRole("button", { name: "Start reading" }).click();
     }
 
-    await page.getByRole("tab", { name: "Home" }).click();
+    await page.locator('[data-component="TopBar"]').getByRole("button", { name: "Home", exact: true }).click();
     await widget
       .getByRole("button", { name: /Open post by .* in Noodle/ })
       .first()
       .click();
     await expect(page.locator(`[data-noodle-post-id="${post.id}"]`)).toBeVisible();
-    await page.getByRole("tab", { name: "Home" }).click();
+    await page.locator('[data-component="TopBar"]').getByRole("button", { name: "Home", exact: true }).click();
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(page.locator("[data-home-grid-columns='1']")).toBeVisible();
     await expect(widget).toBeVisible();
@@ -539,7 +539,7 @@ test.describe("package-owned Noodle interface", () => {
       await expect(page.getByText("Noodle timeline refreshed")).toBeVisible();
       await expect(translations).toHaveCount(1);
       await expect(commentTranslation).toContainText("Przetłumaczone: A comment worth translating.");
-      await page.getByRole("tab", { name: "Home" }).click();
+      await page.locator('[data-component="TopBar"]').getByRole("button", { name: "Home", exact: true }).click();
       await expect(noodle).toBeHidden();
       await openNoodle(page);
       await expect(commentTranslation).toContainText("Przetłumaczone: A comment worth translating.");

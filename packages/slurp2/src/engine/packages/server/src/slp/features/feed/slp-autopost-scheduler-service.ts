@@ -1,3 +1,4 @@
+import { slpAutomaticGenerationAllowed, withSlpAutomaticGeneration } from "../../base/model/slp-generation-hours.js";
 import type { FastifyInstance } from "fastify";
 import { slpIsAdmissionFailure } from "../../base/host/slp-admission.js";
 import { logger } from "../../../lib/logger.js";
@@ -68,7 +69,7 @@ export function startSlpAutoPostScheduler(app: FastifyInstance, registerStop?: (
   const schedule = (delay = slurpPollBackoffMs(POLL_MS, consecutiveFailures)) => {
     if (stopped) return;
     timer = setTimeout(() => {
-      running = poll();
+      running = withSlpAutomaticGeneration(poll);
       activePoll = running;
     }, delay);
     timer.unref?.();
@@ -90,7 +91,7 @@ export function startSlpAutoPostScheduler(app: FastifyInstance, registerStop?: (
       const settings = await noodle.getSettings();
       // "Pause all": no posting and no artwork while Slurp is paused.
       if (settings.paused) return;
-      if (Date.now() >= imageWorkNotBefore) {
+      if (slpAutomaticGenerationAllowed() && Date.now() >= imageWorkNotBefore) {
         // Artwork is independent of the posting schedule: a creator with no picture needs one even
         // when automatic posting is off, so this runs before the idle check returns.
         const artwork = await tryBackfillNextCreatorArtwork(app.db);
@@ -98,7 +99,9 @@ export function startSlpAutoPostScheduler(app: FastifyInstance, registerStop?: (
           logger.info("[slurp-autopost] Filled in a creator %s", artwork);
         // A post whose picture failed published without it. Draw one of them per pass, so the
         // post gets its image back without a separate scheduler.
-        const redrawn = await createCreatorSlpImagesService(app.db).retryNextFailedPostImage();
+        const redrawn = slpAutomaticGenerationAllowed()
+          ? await createCreatorSlpImagesService(app.db).retryNextFailedPostImage()
+          : "idle";
         if (redrawn === "retried") logger.info("[slurp-autopost] Redrew a missing post image");
         const imageWorkFailed = artwork === "unavailable" || redrawn === "failed";
         imageWorkFailures = imageWorkFailed ? imageWorkFailures + 1 : 0;

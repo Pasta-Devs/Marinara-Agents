@@ -1,3 +1,4 @@
+import { slpAutomaticGenerationAllowed, withSlpAutomaticGeneration } from "../../base/model/slp-generation-hours.js";
 import { parseRecord } from "../../modules/creators/slp-public-support.js";
 import type { FastifyInstance } from "fastify";
 import { logger } from "../../../lib/logger.js";
@@ -49,7 +50,7 @@ export function startSlurpFollowUpScheduler(app: FastifyInstance, registerStop?:
 
   const schedule = (delayMs: number) => {
     if (stopped) return;
-    timer = setTimeout(() => poll(), delayMs);
+    timer = setTimeout(() => withSlpAutomaticGeneration(poll), delayMs);
   };
 
   const poll = async () => {
@@ -60,7 +61,7 @@ export function startSlurpFollowUpScheduler(app: FastifyInstance, registerStop?:
         const slurp = createSlurpStorage(app.db);
         const settings = await slurp.getSettings();
         // "Pause all": no follow-ups while Slurp is paused.
-        if (settings.paused) return;
+        if (settings.paused || !slpAutomaticGenerationAllowed()) return;
         const dueThreads = await messages.getThreadsWithDueFollowUps();
         // Nothing due and no earlier warning: skip the connection lookup.
         if (!dueThreads.length && !warnedNoConnection) return;
@@ -92,6 +93,7 @@ export function startSlurpFollowUpScheduler(app: FastifyInstance, registerStop?:
             const followUp: ScheduledFollowUp = threadRow.dueFollowUp;
             if (!isFollowUpDue(followUp)) continue;
 
+            if (!slpAutomaticGenerationAllowed()) return;
             if (!(await messages.claimScheduledFollowUp(followUp.id))) continue;
 
             logger.info(
@@ -352,6 +354,14 @@ export function startSlurpFollowUpScheduler(app: FastifyInstance, registerStop?:
               followUp.sequenceNumber ? ` (${followUp.sequenceNumber}/${followUp.totalInSequence})` : "",
             );
           } catch (error) {
+            if (!slpAutomaticGenerationAllowed()) {
+              await messages.postponeScheduledFollowUp(
+                threadRow.id,
+                threadRow.dueFollowUp.id,
+                slurpWorldNow().toISOString(),
+              );
+              return;
+            }
             if (error instanceof SlurpMessageBudgetUnavailableError) {
               await messages
                 .postponeScheduledFollowUp(

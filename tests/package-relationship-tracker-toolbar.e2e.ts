@@ -147,3 +147,124 @@ for (const failure of ["missing-show", "throwing-show", "throwing-close"] as con
     expect(errors).toEqual([]);
   });
 }
+
+test("Relationship Tracker web lines open in their editors without losing unsaved changes", async ({ page }, info) => {
+  const writes: string[] = [];
+  const line = (characterAId: string, characterBId: string, label: string, description: string) => ({
+    characterAId,
+    characterBId,
+    state: "defined",
+    label,
+    description,
+    colorCategory: "positive",
+    manuallyLocked: false,
+  });
+  const perception = (characterId: string, label: string, description: string) => ({
+    characterId,
+    personaId: "persona-sol",
+    state: "defined",
+    label,
+    description,
+    colorCategory: "neutral",
+    manuallyLocked: false,
+  });
+  await page.route("http://tracker.test/**", (route) => {
+    if (route.request().method() !== "GET") writes.push(route.request().url());
+    if (route.request().isNavigationRequest())
+      return route.fulfill({
+        contentType: "text/html",
+        body: '<meta name="viewport" content="width=device-width,initial-scale=1"><main></main>',
+      });
+    return route.fulfill({
+      json: {
+        configured: true,
+        settings: { injectionMode: "all", presenceLookbackMessages: 15 },
+        characters: [
+          { characterId: "card-kai", name: "Kai" },
+          { characterId: "card-mira", name: "Mira" },
+          { characterId: "card-ren", name: "Ren" },
+          { characterId: "card-tess", name: "Tess" },
+        ],
+        relationships: [
+          line("card-kai", "card-mira", "Old rivals", "Kai and Mira compete for every contract"),
+          line("card-ren", "card-tess", "Sworn allies", "Ren and Tess guard each other's backs"),
+        ],
+        persona: { id: "persona-sol", name: "Sol" },
+        showPersona: true,
+        personaPerceptions: [
+          perception("card-kai", "Wary", "Kai keeps Sol at arm's length"),
+          perception("card-tess", "Trusts Sol", "Tess trusts Sol with her secrets"),
+        ],
+        processing: false,
+        completedRevision: 0,
+      },
+    });
+  });
+  await page.goto("http://tracker.test/");
+  await page.addScriptTag({ content: client });
+  await page.evaluate((name) => {
+    const element = document.createElement(name) as HTMLElement & { capabilityProps: unknown };
+    element.setAttribute("view", "tracker");
+    element.capabilityProps = { chatId: "chat-web" };
+    document.querySelector("main")!.append(element);
+  }, tag);
+  const pairA = page.locator("[data-editor-character-a]");
+  const pairB = page.locator("[data-editor-character-b]");
+  const pairLabel = page.locator("[data-editor-label]");
+  const personaCharacter = page.locator("[data-persona-character]");
+  const allies = page.getByRole("button", { name: "Ren and Tess: Sworn allies", exact: true });
+  const rivals = page.getByRole("button", { name: "Kai and Mira: Old rivals", exact: true });
+  const tessView = page.getByRole("button", { name: "Tess's perception of Sol: Trusts Sol", exact: true });
+  const kaiView = page.getByRole("button", { name: "Kai's perception of Sol: Wary", exact: true });
+  await expect(pairA).toHaveValue("card-kai");
+  await expect(personaCharacter).toHaveValue("card-kai");
+
+  await allies.click();
+  await expect(pairA).toHaveValue("card-ren");
+  await expect(pairB).toHaveValue("card-tess");
+  await expect(pairLabel).toHaveValue("Sworn allies");
+  await expect(page.locator("[data-editor-description]")).toHaveValue("Ren and Tess guard each other's backs");
+  await expect(allies).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('[data-line-group="card-ren--card-tess"]')).toHaveClass(/line-selected/u);
+  await expect(allies).toBeFocused();
+
+  await tessView.focus();
+  await page.keyboard.press("Enter");
+  await expect(personaCharacter).toHaveValue("card-tess");
+  await expect(page.locator("[data-persona-label]")).toHaveValue("Trusts Sol");
+  await expect(page.locator("[data-persona-description]")).toHaveValue("Tess trusts Sol with her secrets");
+  await expect(tessView).toHaveAttribute("aria-pressed", "true");
+  await expect(allies).toHaveAttribute("aria-pressed", "false");
+  await expect(tessView).toBeFocused();
+
+  // An edited editor keeps its changes until the same line is selected a second time.
+  await pairLabel.fill("Uneasy allies");
+  await rivals.focus();
+  await page.keyboard.press(" ");
+  await expect(page.getByRole("status").filter({ hasText: "You have unsaved changes here." })).toBeVisible();
+  await expect(pairA).toHaveValue("card-ren");
+  await expect(pairLabel).toHaveValue("Uneasy allies");
+  await rivals.click();
+  await expect(pairA).toHaveValue("card-kai");
+  await expect(pairLabel).toHaveValue("Old rivals");
+  await expect(page.getByText("You have unsaved changes here.")).toHaveCount(0);
+
+  // A draft in the other editor is kept too, and its note is scrolled into view.
+  await pairLabel.fill("Rivals no more");
+  await kaiView.click();
+  await expect(page.getByRole("status").filter({ hasText: "You have unsaved changes here." })).toBeInViewport();
+  await expect(pairLabel).toHaveValue("Rivals no more");
+  await expect(personaCharacter).toHaveValue("card-tess");
+  await kaiView.click();
+  await expect(personaCharacter).toHaveValue("card-kai");
+  await expect(pairLabel).toHaveValue("Old rivals");
+
+  if (info.project.use.hasTouch) {
+    await kaiView.tap();
+    await expect(personaCharacter).toHaveValue("card-kai");
+    await expect(page.locator('[data-line-group="persona--card-kai--persona-sol"]')).toHaveClass(
+      /line-label-active.*line-selected|line-selected.*line-label-active/u,
+    );
+  }
+  expect(writes).toEqual([]);
+});

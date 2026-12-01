@@ -384,6 +384,53 @@ try {
   }
   unbindCharacters();
 
+  // From Pasta-Devs/Marinara-Engine#10015's D2 on, a persona's `data` is a character card with the record fields beside
+  // it (Pasta-Devs/Marinara-Agents#2554). The overlay turns it back into the flat row. The expected rows come from the
+  // Engine's own personaRowFromStored (tests/fixtures/persona-card-rows.json), so this checks the Engine's mapping,
+  // not a copy of the overlay's.
+  const { cases: cardCases } = JSON.parse(await readFile(join(root, "tests/fixtures/persona-card-rows.json"), "utf8"));
+  // Two columns differ on purpose (see characters.storage.ts): the Engine writes "undefined" and "" for a missing value,
+  // and String(value) for a non-boolean imageAppearanceEnabled ("yes" in oddTypes), which the overlay reads as "false".
+  const deliberate = { imageAppearanceEnabled: ["undefined", "false"], cardFieldAlternatives: ["", "[]"] };
+  const fromEngine = (row) =>
+    Object.fromEntries(
+      Object.entries(row).map(([key, value]) =>
+        deliberate[key]?.[0] === value ? [key, deliberate[key][1]] : [key, value],
+      ),
+    );
+  assert.deepEqual(
+    cardCases.map((entry) => entry.name),
+    ["rich", "minimal", "oddTypes"],
+  );
+  for (const { name, record, row } of cardCases) {
+    const expected = name === "oddTypes" ? { ...fromEngine(row), imageAppearanceEnabled: "false" } : fromEngine(row);
+    for (const data of [record.data, JSON.stringify(record.data)]) {
+      const unbindCard = host.bindHostRuntime({
+        logger: runtimeLogger,
+        persistence: {},
+        resources: { listPersonas: async (ids) => (!ids || ids.includes(record.id) ? [{ ...record, data }] : []) },
+      });
+      assert.deepEqual(
+        await characters.getPersona(record.id),
+        expected,
+        `${name}: a card reads as the Engine's flat row`,
+      );
+      assert.deepEqual(await characters.listPersonas(), [expected], `${name}: listPersonas too`);
+      unbindCard();
+    }
+  }
+  // A flat row passes through untouched, as an object or as JSON text; a card without record fields still reads.
+  const { personaRowFromRecord } = await load("services/storage/characters.storage.ts");
+  const flatRow = cardCases[0].row;
+  assert.equal(personaRowFromRecord({ id: flatRow.id, data: flatRow }), flatRow, "a flat row is the same object");
+  assert.deepEqual(personaRowFromRecord({ id: flatRow.id, data: JSON.stringify(flatRow) }), flatRow);
+  const bare = personaRowFromRecord({ id: "p9", data: { name: "Bare", extensions: {} } });
+  assert.deepEqual(
+    [bare.id, bare.name, bare.comment, bare.avatarPath, bare.isActive, bare.tags],
+    ["p9", "Bare", "", null, "false", "[]"],
+  );
+  assert.equal(personaRowFromRecord({ id: "p9", data: null }), null);
+
   // An Engine before 1.819 has resources but none of the character members: "needs a newer Marinara Engine".
   const unbindOld = host.bindHostRuntime({
     logger: runtimeLogger,

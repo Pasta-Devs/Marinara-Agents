@@ -113,6 +113,7 @@ export const SLP_BACKSTAGE_SETTING_PLACEMENT: Record<keyof SlurpSettings, SlpBac
   postsPerDay: slurp("general", "posts per day", "publishing pace"),
   autoPostingScheduleEnabled: slurp("general", "automatic publishing", "schedule"),
   autoPostGenerationMode: slurp("general", "prepare posts", "on demand"),
+  generationHours: slurp("general", "background generation", "work hours", "time ranges"),
   fanActivityEnabled: slurp("audience", "fan activity", "background audience"),
   generationConnectionId: place("connections", "all-slurp", "text connection", "model"),
   imageContextMode: slurp("images", "image context", "vision"),

@@ -18,8 +18,9 @@
 //   gender). Narration and thoughts are never voiced. Each line has a cache key, so a replay from the
 //   backlog plays the saved clip; a comfort line (M3's Rough day?) is voiced with none, so it never lands in the
 //   Engine's audio cache (plan §1.9). A scene's lines after the one on screen are made ahead, one at a time (prepare,
-//   on an Engine with capability API 1.835's prepareAudio), so each plays as its text starts; on an older Engine, or
-//   after one fails, a line is voiced as it appears.
+//   on an Engine with capability API 1.835's prepareAudio), so each plays as its text starts; on an older Engine a
+//   line is voiced as it appears, and after one fails the lines after it wait for the next line (lib/audio.ts
+//   VoicePrep). Tarot Night, Read Him and Read Me make the lines still to come ahead the same way.
 // - One controller per story. <OtomeAudioProvider> makes it; a provider inside another one adds nothing, so OtomeForgeView
 //   can hold one for every screen and the reader still works on its own. A screen claims its music cue with
 //   useMusicCue; the newest claim wins, and the provider's own cue plays when none is held.
