@@ -131,8 +131,9 @@ export function createCharactersStorage(_db?: unknown) {
 // a character card like `getCharacters` hands out: authored fields at the top, persona values under `data.extensions`,
 // and `comment`, `avatarPath`, `isActive`, `createdAt`, `updatedAt` on the record. The bundled code reads the flat
 // row, so a card becomes one here, column for column as the Engine's `personaRowFromStored` builds it. Two columns
-// differ on purpose: a missing `imageAppearanceEnabled` reads "false" (the Engine writes "undefined") and a missing
-// `cardFieldAlternatives` reads "[]" (the Engine writes ""), so no bundled JSON.parse meets an empty string.
+// differ on purpose: an `imageAppearanceEnabled` that is not `true` reads "false" (the Engine writes String(value), so
+// "undefined" when it is missing and "yes" for "yes"), and a missing `cardFieldAlternatives` reads "[]" (the Engine
+// writes ""), so no bundled JSON.parse meets an empty string.
 
 type PersonaRecord = { id: string; data: unknown } & Record<string, unknown>;
 type Json = Record<string, unknown>;

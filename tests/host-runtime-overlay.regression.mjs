@@ -389,7 +389,8 @@ try {
   // Engine's own personaRowFromStored (tests/fixtures/persona-card-rows.json), so this checks the Engine's mapping,
   // not a copy of the overlay's.
   const { cases: cardCases } = JSON.parse(await readFile(join(root, "tests/fixtures/persona-card-rows.json"), "utf8"));
-  // Two columns differ on purpose (see characters.storage.ts): the Engine writes "undefined" and "" for a missing value.
+  // Two columns differ on purpose (see characters.storage.ts): the Engine writes "undefined" and "" for a missing value,
+  // and String(value) for a non-boolean imageAppearanceEnabled ("yes" in oddTypes), which the overlay reads as "false".
   const deliberate = { imageAppearanceEnabled: ["undefined", "false"], cardFieldAlternatives: ["", "[]"] };
   const fromEngine = (row) =>
     Object.fromEntries(
