@@ -27,6 +27,7 @@ import { registerItemRoutes } from "./routes/items.js";
 import { registerKittyRoutes } from "./routes/kitty.js";
 import { registerMemoryRoutes } from "./routes/memory.js";
 import { registerPhoneRoutes } from "./routes/phone.js";
+import { registerPlayerRoutes } from "./routes/player.js";
 import { registerQuizRoutes } from "./routes/quiz.js";
 import { endedGuard } from "./routes/ended.js";
 import { registerFriendRoutes } from "./routes/friends.js";
@@ -87,6 +88,7 @@ export async function activate({ api }: ActivationContext) {
       const router = endedGuard(forgeTimeZoneRoutes(fastify), store);
       registerIndexRoutes(router, deps);
       registerRunRoutes(router, deps);
+      registerPlayerRoutes(router, deps);
       registerSetupRoutes(router, deps);
       registerStoryRoutes(router, deps);
       registerFriendRoutes(router, deps);

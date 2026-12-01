@@ -141,7 +141,7 @@ import { HIS_NOTE_MAX, HIS_NOTES_KEPT } from "../phone/replies.js";
 import { readChapterDelta } from "../state/relationship.js";
 import type { OtomeStore } from "../store.js";
 import { PaintSchema, field, isRecord, readFields, validItems, wornLookUrl } from "./common.js";
-import { normalizePlayer } from "./player.js";
+import { normalizePlayer, toPlayerView } from "./player.js";
 import { ARCS_MAX, normalizeArc } from "./story-arc.js";
 import { HisSideNoteSchema } from "./story.js";
 import { normalizeUnit } from "./unit.js";
@@ -922,7 +922,8 @@ export function toRunView(
   return {
     runKey,
     world: toWorldView(world),
-    player,
+    // #2570: never what the player typed for their bible, and its intimacy block only under NSFW Heat.
+    player: toPlayerView(player, world.content),
     lis: [...units]
       .sort((a, b) => rank(a) - rank(b))
       .map((unit) => {

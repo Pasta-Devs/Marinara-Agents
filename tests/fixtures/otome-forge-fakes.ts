@@ -12,6 +12,8 @@ import type {
   CapabilityRuntimeHost,
 } from "@marinara-engine/shared";
 
+import type { PlayerBible } from "../../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/api-types.ts";
+
 type Integrations = NonNullable<CapabilityRuntimeHost["integrations"]>;
 type Admission = NonNullable<Integrations["admission"]>;
 
@@ -176,6 +178,35 @@ export interface FakeRuntimeOptions {
   embeddings?: CapabilityEmbeddingHost;
   /** Capability API 1.818's runtime.embeddingsFor; absent, the runtime has none (an older Engine). */
   embeddingsFor?: (connectionId: string | null) => Promise<CapabilityEmbeddingHost | null>;
+}
+
+/** #2570: a protagonist's bible that keeps every rule, as the fake model writes it for the `player-bible` call. */
+export function fakePlayerBible(changes: Partial<PlayerBible> = {}): PlayerBible {
+  return {
+    age: 27,
+    description: "MC-DESCRIPTION: a cartographer who came back to the harbour she left.",
+    appearance: "MC-APPEARANCE: short dark hair, ink on her fingers.",
+    personality: "MC-PERSONALITY: dry, watchful, kinder than she lets on.",
+    temperament: ["keeps to herself", "slow to trust", "plans every step"],
+    backstory: "MC-BACKSTORY: raised by the lighthouse keeper's widow.",
+    traumas: ["the night the north light went dark"],
+    fears: ["being left behind"],
+    strengths: ["patient"],
+    flaws: ["proud"],
+    likes: ["salt air"],
+    dislikes: ["crowds"],
+    goal: "MC-GOAL: learn who puts the lanterns out.",
+    love: {
+      gives: "small acts of care.",
+      wants: "to be chosen first",
+      whenDrawn: "she finds reasons to stay near",
+      whenHurt: "she goes quiet",
+      inConflict: "she turns cold and exact",
+    },
+    voice: { register: "plain and low", tics: ["hm"], samples: ["I'll manage."] },
+    look: { identityLine: "short dark hair, grey eyes", outfitLine: "oilskin coat, boots", presentation: "woman" },
+    ...changes,
+  };
 }
 
 /** True for a personality quiz call (#2174): the love interests' answers, or new statements with theirs. */

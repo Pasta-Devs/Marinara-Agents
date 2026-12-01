@@ -448,8 +448,11 @@ export interface LookSubject {
 /**
  * The current persona's selected appearance, including empty, with the action's separate clothing. Only an
  * unavailable persona keeps its previously saved identity; no description is invented for a missing Appearance.
+ * #2570: a protagonist with their own bible is painted from the bible's look (saved on `look` with it), and no persona
+ * is read.
  */
 async function ensurePlayerLook(deps: ArtDeps, runId: string, player: Player): Promise<Player["look"]> {
+  if (player.bible) return { ...player.look, identityLine: player.bible.look.identityLine };
   const persona = await readPersona(deps.runtime, player.personaId).catch(() => null);
   if (persona) {
     const look = { ...player.look, identityLine: persona.appearance };

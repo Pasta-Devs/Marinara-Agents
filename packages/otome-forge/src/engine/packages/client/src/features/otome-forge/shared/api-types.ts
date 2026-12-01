@@ -12,6 +12,7 @@ import type { FriendBible, FriendState, FriendStoryKind } from "./friends";
 import type { ClawRound } from "./claw";
 import type { HearthMood, HearthState } from "./hearth";
 import type { KittyRound } from "./kitty";
+import type { McQuizAnswers, McSheet } from "./mc-quiz";
 import type { ReadHimPaid } from "./read-him";
 import type { NotebookEntry, ReadMePaid } from "./read-me";
 import type { TarotPaid } from "./tarot";
@@ -167,7 +168,10 @@ export interface ImageSettings {
 }
 
 export type ForgeStepState = "pending" | "running" | "done" | "failed" | "waiting-consent";
-/** Step ids: `world-plan`, `bible:<li>`, `paint:<li>`, `paint:player`. */
+/**
+ * Step ids: `player-bible` (#2570: the protagonist's bible, in a story begun on 0.54.0 or later), `world-plan`,
+ * `bible:<li>`, `paint:<li>`, `paint:player`.
+ */
 export interface ForgeStep {
   id: string;
   state: ForgeStepState;
@@ -350,8 +354,51 @@ export interface Noticed {
   at: string;
 }
 
-/** `${R}:player`: the protagonist, from an Engine persona. */
+/**
+ * #2570: the protagonist's own character bible (never behind a spoiler gate). Once it exists, every prompt reads it
+ * instead of the persona's text. Its rules are in SH/player-bible.ts.
+ */
+export interface PlayerBible {
+  /** 18 or older, always. */
+  age: number;
+  description: string;
+  /** How they look, as the story tells it (the world's language). */
+  appearance: string;
+  personality: string;
+  /** 3 to 6 short lines on their nature (introverted or extraverted, guarded or open, …). */
+  temperament: string[];
+  backstory: string;
+  traumas: string[];
+  fears: string[];
+  strengths: string[];
+  flaws: string[];
+  likes: string[];
+  dislikes: string[];
+  goal: string;
+  love: { gives: string; wants: string; whenDrawn: string; whenHurt: string; inConflict: string };
+  voice: { register: string; tics: string[]; samples: string[] };
+  /** English, visual-only tags. */
+  look: { identityLine: string; outfitLine: string; presentation: Presentation };
+  /** NSFW Heat only, in the shape of a love interest's. */
+  intimacy?: BibleIntimacy;
+}
+
+/**
+ * #2570: what the player gave for the protagonist's bible call, kept on the player document only until that call
+ * succeeds, so a failed forge step's Retry can run again. It reaches no other prompt and never the run view.
+ */
+export interface PlayerCreation {
+  /** A new protagonist's age, when the player set one (18 or more). */
+  age?: number;
+  quiz?: McQuizAnswers;
+  sheet?: McSheet;
+  /** "Kinks and turn-ons", the player's own words: NSFW Heat only. */
+  kinks?: string;
+}
+
+/** `${R}:player`: the protagonist, from an Engine persona or (#2570) made new with the quiz and the sheet. */
 export interface Player {
+  /** "" for a protagonist made new (`origin: "quiz"`): they have no persona. */
   personaId: string;
   name: string;
   pronouns: Pronouns;
@@ -382,7 +429,18 @@ export interface Player {
   stickers?: Partial<Record<PlayerSticker, Paint>>;
   /** 0.35.0: her Kitty Cards kitten's paint (S/art/kittens.ts), claimed once GET /play is read with images on. */
   kitten?: Paint;
+  /** #2570: their own bible; absent until it is written (the persona's text is sent until then). */
+  bible?: PlayerBible;
+  /** #2570: the player edited the bible. */
+  bibleEdited?: boolean;
+  /** #2570: how the protagonist was made; absent: from a persona. */
+  origin?: "persona" | "quiz";
+  /** #2570: see PlayerCreation. */
+  creation?: PlayerCreation;
 }
+
+/** The protagonist as the client sees them: never what the player typed for the bible call (`creation`). */
+export type PlayerView = Omit<Player, "creation">;
 
 export type ArcStageKey = "1" | "2" | "3" | "4" | "5" | "6";
 export type RevealStage = 2 | 3 | 4 | 5 | 6;
@@ -2001,7 +2059,8 @@ export interface RunLiView {
 export interface RunView {
   runKey: string;
   world: WorldView;
-  player: Player;
+  /** #2570: with their bible once it is written; its `intimacy` only while Heat is NSFW. */
+  player: PlayerView;
   lis: RunLiView[];
   forge: ForgeStatus;
   /** Free sprite cleanup is still running; poll the run until the retained look's derivative is ready. */
@@ -2057,6 +2116,25 @@ export type SetupLi =
   | { source: "card"; cardId: string; pronouns: Pronouns }
   | { source: "archetype"; archetype: string; name: string; pronouns: Pronouns; notes?: string };
 
+/**
+ * #2570: the protagonist a new story starts with, from an Engine persona (an absent `source` is a persona, as an older
+ * client sends it) or made new with the quiz and the sheet (SH/mc-quiz.ts). `kinks` is the free-text "Kinks and
+ * turn-ons", asked under NSFW Heat only: the server drops it under SFW. Limits: name ≤ MC_NAME_MAX, age a whole number
+ * of 18 or more (absent: the model picks an adult age), each sheet field ≤ MC_SHEET_MAX (backstory MC_BACKSTORY_MAX),
+ * kinks ≤ MC_KINKS_MAX; `avatar` is a PNG, JPEG or WebP data URL of at most PLAYER_AVATAR_MAX_BYTES decoded.
+ */
+export type SetupProtagonist = { pronouns: Pronouns; traits: string[]; goal: string; kinks?: string } & (
+  | { source?: "persona"; personaId: string }
+  | { source: "quiz"; name: string; age?: number; quiz: McQuizAnswers; sheet: McSheet; avatar?: string }
+);
+
+/**
+ * #2570: POST /runs/:run/player/bible, for a story whose protagonist has no bible yet: written from their persona, or
+ * from the quiz and the sheet. The story keeps the protagonist's name and pronouns either way.
+ */
+export type PlayerBibleRequest =
+  { source: "persona" } | { source: "quiz"; age?: number; quiz: McQuizAnswers; sheet: McSheet; kinks?: string };
+
 /** POST /runs {setup}. Limits: premise ≤2000, traits ≤5, goal ≤300, notes ≤500, banned phrases ≤2000, 2–5 LIs. */
 export interface SetupInput {
   title?: string;
@@ -2064,7 +2142,7 @@ export interface SetupInput {
   language: string;
   writingStyle?: string;
   bannedPhrases?: string;
-  protagonist: { personaId: string; pronouns: Pronouns; traits: string[]; goal: string };
+  protagonist: SetupProtagonist;
   lis: SetupLi[];
   content: ContentSettings;
   images: Pick<ImageSettings, "connectionId" | "rating" | "ask" | "expressions" | "styleProfileId" | "style">;

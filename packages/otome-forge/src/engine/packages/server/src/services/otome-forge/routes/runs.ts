@@ -3,7 +3,11 @@
 // ──────────────────────────────────────────────
 // POST /age-gate {confirm:true}            → {ageGate}
 // POST /age-gate/revoke                    → {ageGate:null}; every world drops to SFW Heat, Angst at most, SFW images
-// POST /runs {setup}                      → {run, view: RunView}; writes the run's documents and starts the forge (with
+// POST /runs {setup}                      → {run, view: RunView}; #2570: the protagonist comes from an Engine persona
+//                                             or is made new with the quiz and the sheet (no persona; an uploaded
+//                                             picture becomes their look), and the forge writes their bible first;
+//                                             their kinks are kept only under NSFW Heat;
+//                                             writes the run's documents and starts the forge (with
 //                                             an image connection, the cast's looks paint by themselves unless Ask
 //                                             before painting or prompt review holds them); #2424: `setup` may set
 //                                             Settings → Connections' dailyMessages, groupSquabbles and dateInvites,
@@ -47,8 +51,18 @@
 // image rating, or picking Dark romance, needs it (403 `age-gate`), lowering never does, and every stored content goes
 // through enforceContent, so a limit that cannot apply is always a Line.
 import { z } from "zod";
-import type { Presentation, RunView, Unit } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
+import type {
+  PlayerCreation,
+  Presentation,
+  RunView,
+  Unit,
+} from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { LIS_MAX, LIS_MIN } from "../../../../../client/src/features/otome-forge/shared/cast.js";
+import {
+  MC_NAME_MAX,
+  normalizeMcQuiz,
+  normalizeMcSheet,
+} from "../../../../../client/src/features/otome-forge/shared/mc-quiz.js";
 import { ARCHETYPE_IDS } from "../../../../../client/src/features/otome-forge/shared/archetypes.js";
 import { OWN_BANNED_PHRASES_MAX } from "../../../../../client/src/features/otome-forge/shared/banned-phrases.js";
 import { DAILY_MESSAGES_MAX, DATE_INVITES_MAX } from "../../../../../client/src/features/otome-forge/shared/home.js";
@@ -97,7 +111,15 @@ import {
 } from "../ids.js";
 import { PronounsSchema, field } from "../schemas/common.js";
 import { normalizeIndex } from "../schemas/index.js";
-import { PLAYER_GOAL_MAX, PLAYER_TRAITS_MAX, normalizePlayer } from "../schemas/player.js";
+import {
+  KinksSchema,
+  McQuizSchema,
+  McSheetSchema,
+  PLAYER_GOAL_MAX,
+  PLAYER_TRAITS_MAX,
+  PlayerAgeSchema,
+  normalizePlayer,
+} from "../schemas/player.js";
 import {
   defaultLiState,
   normalizeState,
@@ -126,6 +148,7 @@ import { personaStoryAbout, readCard, readPersona, withPersonaStoryAbout } from 
 import type { OtomeStore } from "../store.js";
 import { cutoutsPending, queueCutouts } from "../art/cutout.js";
 import { ensureEngineLooks, forgetEngineLook } from "../art/engine-art.js";
+import { PLAYER_AVATAR_URL_MAX, readPlayerAvatar, savePlayerAvatar } from "../art/player-avatar.js";
 import { PLAYER_STICKER_OWNER } from "../../../../../client/src/features/otome-forge/shared/stickers.js";
 import { ensureStickerSets, stickerArtUrls, stickerBook, stickersComing } from "../art/stickers.js";
 import { fillIntimacy } from "../intimacy.js";
@@ -149,6 +172,30 @@ const ImageStyleSchema = z
   .string()
   .max(IMAGE_STYLE_MAX)
   .transform((style) => style.trim());
+const ProtagonistFields = {
+  pronouns: PronounsSchema,
+  traits: z.array(z.string().max(80)).max(PLAYER_TRAITS_MAX),
+  goal: z.string().max(PLAYER_GOAL_MAX),
+  // #2570: "Kinks and turn-ons", for either kind of protagonist; kept only under NSFW Heat.
+  kinks: KinksSchema.optional(),
+};
+/** #2570: from an Engine persona (an absent `source`, as an older client sends it), or made new with the quiz. */
+const SetupProtagonistSchema = z.union([
+  z.object({
+    source: z.literal("persona").optional(),
+    personaId: z.string().min(1).max(ID_MAX),
+    ...ProtagonistFields,
+  }),
+  z.object({
+    source: z.literal("quiz"),
+    name: z.string().max(MC_NAME_MAX),
+    age: PlayerAgeSchema.optional(),
+    quiz: McQuizSchema,
+    sheet: McSheetSchema,
+    avatar: z.string().max(PLAYER_AVATAR_URL_MAX).optional(),
+    ...ProtagonistFields,
+  }),
+]);
 const SetupBody = z.object({
   setup: z.object({
     title: z.string().max(200).optional(),
@@ -157,12 +204,7 @@ const SetupBody = z.object({
     // The player wrote it: no cap.
     writingStyle: z.string().optional(),
     bannedPhrases: z.string().max(OWN_BANNED_PHRASES_MAX).optional(),
-    protagonist: z.object({
-      personaId: z.string().min(1).max(ID_MAX),
-      pronouns: PronounsSchema,
-      traits: z.array(z.string().max(80)).max(PLAYER_TRAITS_MAX),
-      goal: z.string().max(PLAYER_GOAL_MAX),
-    }),
+    protagonist: SetupProtagonistSchema,
     lis: z.array(SetupLiSchema).min(LIS_MIN).max(LIS_MAX),
     content: ContentSchema,
     images: z.object({
@@ -279,6 +321,8 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
    * A missing persona retains this protagonist's last saved copy; no other persona is substituted.
    */
   const withPersonaAbout = async (run: RunDocuments, runId: string): Promise<RunDocuments> => {
+    // #2570: their own bible replaced the persona's text, so none is read or kept current.
+    if (run.player.bible) return run;
     const about = (await withPersonaStoryAbout(runtime, run.player)).about ?? "";
     if (run.player.about === about) return run;
     const player = await store.updateDoc(runDocTarget("player", playerId(runId)), normalizePlayer, (current) =>
@@ -334,8 +378,14 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
       if (!ageGate && (contentNeedsAgeGate(setup.content) || imageRatingNeedsAgeGate(setup.images.rating))) {
         throw ageGateNeeded();
       }
-      const persona = await readPersona(runtime, setup.protagonist.personaId);
-      if (!persona?.name) throw badRequest("That persona is not available.");
+      // #2570: a protagonist made new has no persona: their name is the player's, and their picture may be uploaded.
+      const { protagonist } = setup;
+      const made = protagonist.source === "quiz" ? protagonist : null;
+      const persona = protagonist.source === "quiz" ? null : await readPersona(runtime, protagonist.personaId);
+      if (!made && !persona?.name) throw badRequest("That persona is not available.");
+      const playerName = made ? made.name.trim() : (persona?.name ?? "");
+      if (!playerName) throw badRequest("The protagonist needs a name.");
+      const picture = made?.avatar ? readPlayerAvatar(made.avatar) : null;
       const names = await Promise.all(
         setup.lis.map(async (li) =>
           li.source === "card" ? ((await readCard(runtime, li.cardId))?.name ?? "") : li.name.trim(),
@@ -365,19 +415,49 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
         }));
         units.push(created);
       }
-      const { protagonist } = setup;
       const presentation: Presentation =
         protagonist.pronouns.subject === "he" ? "man" : protagonist.pronouns.subject === "she" ? "woman" : "person";
-      const player = await store.mutateDoc(runDocTarget("player", playerId(runId)), normalizePlayer, (player) => ({
+      const content = enforceContent(setup.content, ageGate);
+      // #2570: what the forge's `player-bible` step writes the bible from. The kinks field is NSFW Heat's alone.
+      const kinks = intimacyOpen(content) ? (protagonist.kinks?.trim() ?? "") : "";
+      const creation: PlayerCreation = {
+        ...(made
+          ? {
+              ...(made.age ? { age: made.age } : {}),
+              quiz: normalizeMcQuiz(made.quiz),
+              sheet: normalizeMcSheet(made.sheet),
+            }
+          : {}),
+        ...(kinks ? { kinks } : {}),
+      };
+      let player = await store.mutateDoc(runDocTarget("player", playerId(runId)), normalizePlayer, (player) => ({
         ...player,
-        personaId: protagonist.personaId,
-        name: persona.name,
-        about: personaStoryAbout(persona),
+        personaId: protagonist.source === "quiz" ? "" : protagonist.personaId,
+        name: playerName,
+        ...(persona ? { about: personaStoryAbout(persona) } : {}),
         pronouns: protagonist.pronouns,
         traits: protagonist.traits.map((trait) => trait.trim()).filter(Boolean),
         goal: protagonist.goal.trim(),
         look: { ...player.look, presentation },
+        ...(made ? { origin: "quiz" as const } : {}),
+        ...(Object.keys(creation).length ? { creation } : {}),
       }));
+      // An uploaded picture is their look. One the gallery would not keep never stops the story from being made: it
+      // can be uploaded again from Your cast.
+      // ponytail: the client learns of a picture that was not kept only from the view's missing portrait; the upgrade
+      // path is a `warnings` list beside `view`.
+      let pictured = false;
+      if (picture) {
+        try {
+          player = await savePlayerAvatar(deps, runId, picture);
+          pictured = true;
+        } catch (error) {
+          runtime.logger.warn(
+            "[otome-forge] The protagonist's picture was not kept: %s",
+            error instanceof Error ? error.message : String(error),
+          );
+        }
+      }
       // #2147: a story with no image connection shows the Engine's art; with one, everyone is painted.
       const paints = setup.images.connectionId !== null;
       await ensureEngineLooks(deps, runId, { player, units }, setup.images.ask, paints);
@@ -395,10 +475,13 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
         ...(setup.writingStyle?.trim() ? { writingStyle: setup.writingStyle.trim() } : {}),
         ...(setup.bannedPhrases?.trim() ? { bannedPhrases: setup.bannedPhrases.trim() } : {}),
         createdAt: at,
-        content: enforceContent(setup.content, ageGate),
+        content,
         images: { ...current.images, ...setup.images },
         connections: normalizeConnections(setup.connections),
-        forge: initialForge(liIds, paints, paints && !setup.images.ask && !reviewModeOf(request)),
+        forge: initialForge(liIds, paints, paints && !setup.images.ask && !reviewModeOf(request), {
+          playerBible: true,
+          playerPictured: pictured,
+        }),
         // Absent or 0 stays off, as a story set up before #2424 has them.
         ...(setup.dailyMessages ? { dailyMessages: setup.dailyMessages } : {}),
         ...(setup.groupSquabbles ? { groupSquabbles: setup.groupSquabbles } : {}),

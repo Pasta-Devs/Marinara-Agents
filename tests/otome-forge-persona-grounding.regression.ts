@@ -6,7 +6,11 @@ import {
   runDocTarget,
   worldId,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/ids.ts";
-import { aboutLine } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
+import {
+  aboutLine,
+  protagonistBlock,
+  protagonistEntry,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
 import { normalizePlayer } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/player.ts";
 import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
 import {
@@ -14,7 +18,8 @@ import {
   withPersonaImageAppearance,
   withPersonaStoryAbout,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/setup/cast.ts";
-import { KAI, beatReply, json, planReply, storyWorld } from "./fixtures/otome-forge-story.ts";
+import { fakePlayerBible } from "./fixtures/otome-forge-fakes.ts";
+import { KAI, SHE, beatReply, json, planReply, storyWorld } from "./fixtures/otome-forge-story.ts";
 
 const body = (messages: CapabilityLanguageModelMessage[]) => messages.map((message) => message.content).join("\n");
 const authored = (version: string) => ({
@@ -161,4 +166,115 @@ test("a persona handed over as a character card reads the same fields as the fla
   assert.deepEqual(await readPersona(runtime(card) as never, flat.id), fromFlat);
   const off = { ...card, extensions: { ...card.extensions, imageAppearanceEnabled: false } };
   assert.equal((await readPersona(runtime(off) as never, flat.id))?.appearance, flat.appearance);
+});
+
+test("#2570: a protagonist with their own bible is grounded in it, and never in the persona too", async () => {
+  const bible = fakePlayerBible({ intimacy: { preferences: ["TASTE-MARK"], attractions: [] } });
+  // Without a bible, the persona's text, as it always was.
+  const persona = aboutLine({ about: "PERSONA-TEXT" });
+  const [head, canon] = persona.split("\n");
+  assert.equal(head, "Who they are (their persona): PERSONA-TEXT");
+  assert.match(canon!, /^Treat these authored fields as the protagonist's canon; .* to fit the persona\.$/u);
+  // With one, its labeled lines, then the same instruction sentences word for word.
+  assert.equal(
+    aboutLine({ about: "PERSONA-TEXT", bible }),
+    [
+      "Who they are (their character bible):",
+      "Age: 27",
+      "Description: MC-DESCRIPTION: a cartographer who came back to the harbour she left.",
+      "Appearance: MC-APPEARANCE: short dark hair, ink on her fingers.",
+      "Personality: MC-PERSONALITY: dry, watchful, kinder than she lets on.",
+      "Temperament: keeps to herself; slow to trust; plans every step",
+      "Backstory: MC-BACKSTORY: raised by the lighthouse keeper's widow.",
+      "Old wounds: the night the north light went dark",
+      "Fears: being left behind",
+      "Strengths: patient",
+      "Flaws: proud",
+      "Likes: salt air",
+      "Dislikes: crowds",
+      "Their own goal: MC-GOAL: learn who puts the lanterns out.",
+      "In love: shows it through small acts of care; wants to be chosen first; around someone they want, she finds reasons to stay near; when hurt, she goes quiet; in a fight, she turns cold and exact",
+      "How they talk: plain and low; habits: hm",
+      'Lines in their voice: "I\'ll manage."',
+      canon,
+    ].join("\n"),
+  );
+  // Their look is image tags and their tastes are NSFW Heat's own line: neither rides in this text.
+  assert.doesNotMatch(aboutLine({ bible }), /grey eyes|oilskin|TASTE-MARK/u);
+  // A field with nothing to say leaves no line.
+  const spare = aboutLine({
+    bible: fakePlayerBible({
+      backstory: "  ",
+      traumas: [],
+      fears: [],
+      likes: [],
+      dislikes: [],
+      love: { gives: "", wants: "", whenDrawn: "", whenHurt: "", inConflict: "" },
+      voice: { register: "", tics: [], samples: ["Hm."] },
+    }),
+  });
+  assert.doesNotMatch(spare, /Backstory:|Old wounds:|Fears:|Likes:|Dislikes:|In love:|How they talk:/u);
+
+  // Every protagonist block: the bible carries their traits and goal, so the lines of their own are left out.
+  const player = normalizePlayer({
+    personaId: "persona-ines",
+    name: "Ines",
+    pronouns: SHE,
+    traits: ["stubborn"],
+    goal: "PLAYER-GOAL",
+    about: "PERSONA-TEXT",
+  });
+  for (const block of [protagonistBlock(player), protagonistEntry(player)]) {
+    assert.match(
+      block,
+      /\nTraits: stubborn\nTheir own goal: PLAYER-GOAL\nWho they are \(their persona\): PERSONA-TEXT\n/u,
+    );
+    assert.doesNotMatch(block, /character bible/u);
+  }
+  for (const block of [protagonistBlock({ ...player, bible }), protagonistEntry({ ...player, bible })]) {
+    assert.doesNotMatch(block, /PERSONA-TEXT|their persona\)|Traits:|PLAYER-GOAL/u);
+    assert.equal(block.split("Their own goal:").length, 2, "one goal: the bible's");
+    assert.match(block, /^Ines \(she\/her\/her\)[^\n]*\nWho they are \(their character bible\):\nAge: 27\n/u);
+    assertPersonaVoice(block);
+  }
+
+  // A story in progress: the planner and the scene writer read the bible, and no persona is read at all.
+  const fields = authored("CURRENT");
+  const t = await storyWorld({
+    runKey: "r-personabible-dddddd",
+    replies: replies(),
+    personas: [{ id: fields.id, data: fields }],
+  });
+  await t.store.updateDoc(runDocTarget("player", playerId(t.runId)), normalizePlayer, (stored) => ({
+    ...stored,
+    about: "OLD-SAVED-DESCRIPTION",
+    bible,
+  }));
+  let reads = 0;
+  const listPersonas = t.deps.runtime.resources.listPersonas;
+  t.deps.runtime.resources.listPersonas = async (ids) => {
+    reads += 1;
+    return listPersonas(ids);
+  };
+  assert.equal((await t.call("POST", "/runs/:run/chapters/next", { lead: KAI })).status, 200);
+  assert.equal((await t.call("POST", "/runs/:run/chapters/:key/beats/:i", {}, { key: "main-1", i: "0" })).status, 200);
+  await t.settle();
+  const plan = t.calls.find((call) => body(call.messages).includes("chapter planner"));
+  const scene = t.calls.find((call) => body(call.messages).includes("Narrate node 1 of"));
+  assert.ok(plan && scene, "the real chapter planner and scene writer ran");
+  for (const call of [plan, scene]) {
+    const prompt = body(call.messages);
+    assert.match(
+      prompt,
+      /PROTAGONIST\nInes [^\n]*\nWho they are \(their character bible\):\nAge: 27\nDescription: MC-DESCRIPTION/u,
+    );
+    assertPersonaVoice(prompt);
+    assert.doesNotMatch(prompt, /CURRENT-|OLD-SAVED-DESCRIPTION|their persona\)/u);
+  }
+  assert.equal(reads, 0, "the bible replaced the persona's text: the persona is not read");
+  // Images read the bible's look, not the persona's appearance or its image-only override.
+  const stored = (await t.store.readDoc(playerId(t.runId), normalizePlayer))!;
+  assert.equal((await withPersonaImageAppearance(t.deps.runtime, stored)).look.identityLine, bible.look.identityLine);
+  assert.equal(await withPersonaStoryAbout(t.deps.runtime, stored), stored);
+  assert.equal(reads, 0);
 });

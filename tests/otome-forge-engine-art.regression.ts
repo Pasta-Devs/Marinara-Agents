@@ -324,6 +324,8 @@ test("POST /runs with no image connection: card love interests and the protagoni
   assert.equal(player.art?.url, AVA);
   assert.ok(!("expressions" in player), "the protagonist gets no faces");
   assert.deepEqual(stepsOf(created.body.view.forge), {
+    // #2570: a new story's forge writes the protagonist's bible first.
+    "player-bible": "pending",
     "world-plan": "pending",
     [`bible:${kai!.id}`]: "pending",
     [`bible:${vale!.id}`]: "pending",
