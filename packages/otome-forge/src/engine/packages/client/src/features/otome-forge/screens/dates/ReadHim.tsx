@@ -398,16 +398,31 @@ function Round({ li, set, index, label, answering, error, roundRef, nextRef, onA
   const truth = answer ? (round.readings[answer.trueIndex] ?? "") : "";
 
   // Their line is voiced once, as the moment opens (never for a moment answered before, when a set is picked up again),
-  // and leaving the moment stops it. The snapshot re-renders this when the voice settings change.
+  // and leaving the moment stops it. The snapshot re-renders this when the voice settings change. The lines of the
+  // moments still to come are made ahead after it (0.52.5), so each starts as its moment opens.
   const audio = useOtomeAudio();
   useAudioSnapshot();
   const [opened] = useState(() => !round.answer);
-  const said: Segment = { speaker: name, text: round.line, ...(round.face ? { expression: round.face } : {}) };
+  const lineOf = (moment: typeof round): Segment => ({
+    speaker: name,
+    text: moment.line,
+    ...(moment.face ? { expression: moment.face } : {}),
+  });
+  const said = lineOf(round);
   const voicedRef = opened && audio?.wouldSpeak(said) ? `readhim:${set.setId}:${index}` : "";
   useEffect(() => {
     if (!audio || !voicedRef) return;
     void audio.speak(said, voicedRef);
-    return () => audio.stopVoice();
+    audio.prepare([
+      { segment: said, ref: voicedRef },
+      ...set.rounds.flatMap((moment, at) =>
+        at > index && !moment.answer ? [{ segment: lineOf(moment), ref: `readhim:${set.setId}:${at}` }] : [],
+      ),
+    ]);
+    return () => {
+      audio.prepare([]);
+      audio.stopVoice();
+    };
     // Once per moment: the line belongs to its ref.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [audio, voicedRef]);

@@ -470,6 +470,7 @@ function Guess({
 
   // The guess is voiced once, as it opens, and the reaction once it comes (never for a guess answered before, when a
   // set is picked up again); leaving the guess stops it. The snapshot re-renders this when the voice settings change.
+  // The guesses still to come are made ahead after it (0.52.5), so each starts as it opens.
   const audio = useOtomeAudio();
   useAudioSnapshot();
   const [opened] = useState(() => !guess.answer);
@@ -478,7 +479,23 @@ function Guess({
   useEffect(() => {
     if (!audio || !voicedRef) return;
     void audio.speak(said, voicedRef);
-    return () => audio.stopVoice();
+    audio.prepare([
+      { segment: said, ref: voicedRef },
+      ...set.guesses.flatMap((next, at) =>
+        at > index && !next.answer
+          ? [
+              {
+                segment: { speaker: name, text: next.line, ...(next.face ? { expression: next.face } : {}) },
+                ref: `readme:${set.setId}:${at}`,
+              },
+            ]
+          : [],
+      ),
+    ]);
+    return () => {
+      audio.prepare([]);
+      audio.stopVoice();
+    };
     // Once per line: the line belongs to its ref.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [audio, voicedRef]);
