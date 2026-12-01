@@ -1,8 +1,10 @@
 import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import type { LtmHandHiddenRunsResponse } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
 import {
   errorMessage,
+  handHiddenMessagesFullPath,
   handHiddenMessagesPath,
   invalidateLtmQueries,
   queryKeys,
@@ -10,7 +12,7 @@ import {
   unhideHandHiddenMessages,
 } from "../api";
 import { selectLtmPluralForm, useLtmTranslation } from "../localization";
-import { Button, ModalDialog, StatusSurface, lockedActionProps } from "../shared-controls";
+import { Button, IconButton, ModalDialog, StatusSurface, lockedActionProps } from "../shared-controls";
 import { sourceCheckboxClass } from "./source-shared";
 
 type Run = LtmHandHiddenRunsResponse["runs"][number];
@@ -99,6 +101,86 @@ export function HandHiddenMessages({
 
 const runKey = (run: Run) => run.messageIds[0]!;
 
+/**
+ * Under an open row: one line per message, with who sent it. The list cuts each text; "Show full text" (only when one was
+ * cut) reads the run again whole, on demand, and "Show less" or closing the row goes back to the cut lines.
+ */
+function HandHiddenPreview({ chatId, run, label, id }: { chatId: string; run: Run; label: string; id: string }) {
+  const { t: localizeUi } = useLtmTranslation();
+  const [showFull, setShowFull] = useState(false);
+  const full = useQuery({
+    queryKey: queryKeys.handHiddenMessagesFull(chatId, runKey(run)),
+    queryFn: () => request<LtmHandHiddenRunsResponse>(handHiddenMessagesFullPath(chatId, runKey(run))),
+    enabled: showFull,
+  });
+  const lines = (showFull && full.data?.runs[0]?.messages) || run.messages;
+  const fullLoading = showFull && !full.data && !full.isError;
+  return (
+    <div id={id} className="min-w-0 space-y-1 pb-2 text-xs" data-ltm-hand-hidden-preview>
+      {/* Viewport-relative, so a short phone screen keeps the dialog's own Close in reach. */}
+      <div
+        className="min-w-0 space-y-1 overflow-y-auto"
+        style={{ maxHeight: "min(13rem, 30vh)" }}
+        data-ltm-hand-hidden-preview-lines
+      >
+        {lines.map((line) => (
+          <p
+            key={line.number}
+            className="break-words"
+            // `anywhere` also lowers the minimum width, so a long URL wraps instead of widening the dialog.
+            style={{ overflowWrap: "anywhere" }}
+            data-ltm-hand-hidden-message
+          >
+            {run.first === run.last ? null : `${line.number} · `}
+            <strong>{line.name}</strong>:{" "}
+            {line.text ? (
+              <span className={showFull ? "whitespace-pre-wrap" : undefined}>{line.text}</span>
+            ) : (
+              <span className="text-[var(--muted-foreground)]">
+                {localizeUi("ui.longTermMemory.sourcesworkspace.handHiddenEmptyMessage")}
+              </span>
+            )}
+          </p>
+        ))}
+      </div>
+      {run.messages.some((line) => line.cut) ? (
+        <button
+          type="button"
+          className="inline-flex min-h-11 items-center text-left text-xs font-semibold text-[var(--primary)] underline underline-offset-2"
+          aria-label={`${localizeUi(showFull ? "ui.longTermMemory.sourcesworkspace.handHiddenShowLess" : "ui.longTermMemory.sourcesworkspace.handHiddenShowFull")}: ${label}`}
+          onClick={() => setShowFull((current) => !current)}
+          data-ltm-hand-hidden-full-toggle
+        >
+          {localizeUi(
+            showFull
+              ? "ui.longTermMemory.sourcesworkspace.handHiddenShowLess"
+              : "ui.longTermMemory.sourcesworkspace.handHiddenShowFull",
+          )}
+        </button>
+      ) : null}
+      {fullLoading ? (
+        <p role="status" className="text-[var(--muted-foreground)]" data-ltm-hand-hidden-full-loading>
+          {localizeUi("ui.longTermMemory.sourcesworkspace.handHiddenFullLoading")}
+        </p>
+      ) : null}
+      {showFull && full.isError && !full.data ? (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center gap-2 text-[var(--destructive)]"
+          data-ltm-hand-hidden-full-error
+        >
+          <span>
+            {errorMessage(full.error, localizeUi("ui.longTermMemory.sourcesworkspace.handHiddenFullCouldNotLoad"))}
+          </span>
+          <Button {...lockedActionProps(full.isFetching)} onClick={() => void full.refetch()}>
+            {localizeUi("errors.tryAgain")}
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function HandHiddenDialog({
   chatId,
   runs,
@@ -116,6 +198,8 @@ function HandHiddenDialog({
   const selectAllRef = useRef<HTMLInputElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
+  // Every row starts closed, and the dialog is gone when it closes, so each opening starts closed again.
+  const [openRuns, setOpenRuns] = useState<ReadonlySet<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState("");
@@ -211,40 +295,70 @@ function HandHiddenDialog({
             />
             <span>{localizeUi("ui.longTermMemory.sourceoperation.selectAll")}</span>
           </label>
-          <ul aria-busy={busy} className="max-h-72 divide-y divide-[var(--border)] overflow-y-auto">
+          <ul
+            aria-busy={busy}
+            className="divide-y divide-[var(--border)] overflow-y-auto"
+            // Viewport-relative like the preview, so Close and the footer stay in reach on a short phone screen.
+            style={{ maxHeight: "min(18rem, 45vh)" }}
+          >
             {runs.map((run) => (
-              <li
-                key={runKey(run)}
-                className="flex min-h-11 items-center justify-between gap-2"
-                data-ltm-hand-hidden-run
-              >
-                <label className="flex min-h-11 flex-1 items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    className={sourceCheckboxClass}
-                    checked={ticked.has(runKey(run))}
-                    aria-disabled={busy || undefined}
-                    onChange={(event) => {
-                      if (busy) return;
-                      const checked = event.currentTarget.checked;
-                      setTicked((current) => {
+              <li key={runKey(run)} data-ltm-hand-hidden-run>
+                <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-2">
+                  <label className="flex min-h-11 min-w-32 flex-1 items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      className={sourceCheckboxClass}
+                      checked={ticked.has(runKey(run))}
+                      aria-disabled={busy || undefined}
+                      onChange={(event) => {
+                        if (busy) return;
+                        const checked = event.currentTarget.checked;
+                        setTicked((current) => {
+                          const next = new Set(current);
+                          if (checked) next.add(runKey(run));
+                          else next.delete(runKey(run));
+                          return next;
+                        });
+                      }}
+                    />
+                    <span>{runLabel(run)}</span>
+                  </label>
+                  {/* Changes nothing, so it stays usable while an unhide is busy. */}
+                  <IconButton
+                    icon={openRuns.has(runKey(run)) ? ChevronDown : ChevronRight}
+                    label={`${localizeUi(
+                      openRuns.has(runKey(run))
+                        ? "ui.longTermMemory.sourcesworkspace.handHiddenHideMessages"
+                        : "ui.longTermMemory.sourcesworkspace.handHiddenShowMessages",
+                    )}: ${runLabel(run)}`}
+                    aria-expanded={openRuns.has(runKey(run))}
+                    aria-controls={openRuns.has(runKey(run)) ? `${id}-preview-${runKey(run)}` : undefined}
+                    onClick={() =>
+                      setOpenRuns((current) => {
                         const next = new Set(current);
-                        if (checked) next.add(runKey(run));
-                        else next.delete(runKey(run));
+                        if (!next.delete(runKey(run))) next.add(runKey(run));
                         return next;
-                      });
-                    }}
+                      })
+                    }
+                    data-ltm-hand-hidden-toggle
                   />
-                  <span>{runLabel(run)}</span>
-                </label>
-                <Button
-                  {...locked}
-                  aria-label={`${localizeUi("ui.longTermMemory.sourcesworkspace.handHiddenUnhide")}: ${runLabel(run)}`}
-                  onClick={() => void unhide([run])}
-                  data-ltm-hand-hidden-unhide
-                >
-                  {localizeUi("ui.longTermMemory.sourcesworkspace.handHiddenUnhide")}
-                </Button>
+                  <Button
+                    {...locked}
+                    aria-label={`${localizeUi("ui.longTermMemory.sourcesworkspace.handHiddenUnhide")}: ${runLabel(run)}`}
+                    onClick={() => void unhide([run])}
+                    data-ltm-hand-hidden-unhide
+                  >
+                    {localizeUi("ui.longTermMemory.sourcesworkspace.handHiddenUnhide")}
+                  </Button>
+                </div>
+                {openRuns.has(runKey(run)) ? (
+                  <HandHiddenPreview
+                    chatId={chatId}
+                    run={run}
+                    label={runLabel(run)}
+                    id={`${id}-preview-${runKey(run)}`}
+                  />
+                ) : null}
               </li>
             ))}
           </ul>

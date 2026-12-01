@@ -4819,6 +4819,214 @@ async function main() {
         await assertMemoryFilteredDebug(debugPage, navigation);
         return debugPage;
       };
+      // Chat Messages, Hidden messages: each row opens to one line per message with the sender, closed by default. A cut
+      // message offers "Show full text", which reads that row whole on demand. The phone case keeps the dialog inside
+      // the screen with its Close in reach.
+      {
+        const hiddenPage = await browserContext.newPage();
+        const url = `https://example.com/${"a".repeat(260)}`;
+        const cutText = `${url.slice(0, 280)}…`;
+        const hiddenRuns = [
+          {
+            first: 3,
+            last: 5,
+            messageIds: ["hm3", "hm4", "hm5"],
+            messages: [
+              { number: 3, name: "Aster", text: "Short line.", cut: false },
+              { number: 4, name: "Kirei Moonwalker-of-the-Long-Name", text: cutText, cut: true },
+              { number: 5, name: "Kirei", text: "", cut: false },
+            ],
+          },
+          {
+            first: 8,
+            last: 8,
+            messageIds: ["hm8"],
+            messages: [{ number: 8, name: "Aster", text: "Alone.", cut: false }],
+          },
+        ];
+        const fullLine = `${url}\nSecond paragraph of the same message.\n${"More words after it. ".repeat(80)}`;
+        const hiddenRequests: string[] = [];
+        let failFull = true;
+        await hiddenPage.route("**/api/long-term-memory/hand-hidden-messages/**", async (route) => {
+          const requested = new URL(route.request().url());
+          hiddenRequests.push(requested.pathname + requested.search);
+          const full = requested.searchParams.get("full");
+          if (!full) return route.fulfill({ json: { runs: hiddenRuns } });
+          if (failFull) {
+            failFull = false;
+            return route.fulfill({ status: 500, json: { error: "Could not read the full text." } });
+          }
+          const run = hiddenRuns.find((candidate) => candidate.messageIds[0] === full);
+          return route.fulfill({
+            json: {
+              runs: run
+                ? [
+                    {
+                      ...run,
+                      messages: run.messages.map((line) => (line.cut ? { ...line, text: fullLine, cut: false } : line)),
+                    },
+                  ]
+                : [],
+            },
+          });
+        });
+        await hiddenPage.goto(`http://127.0.0.1:${address.port}/`);
+        await hiddenPage.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
+        await hiddenPage.evaluate(`(() => {
+          const element = document.createElement("marinara-capability-long-term-memory");
+          element.setAttribute("view", "detail");
+          element.capabilityProps = {
+            agent: { name: "Long-Term Memory" },
+            chatId: "desktop-chat",
+            chatName: "desktop chat",
+            chatMode: "conversation",
+            enabledForChat: true,
+            confirmAction: () => true,
+          };
+          document.body.append(element);
+        })()`);
+        await hiddenPage.locator('[data-ltm-control="navigation"][data-ltm-destination="sources"]').first().click();
+        await hiddenPage.locator("[data-ltm-hand-hidden-open]").click();
+        const hiddenDialog = hiddenPage.locator("[data-ltm-hand-hidden-dialog]");
+        await hiddenDialog.waitFor();
+        const firstRun = hiddenDialog.locator("[data-ltm-hand-hidden-run]").first();
+        const toggle = firstRun.locator("[data-ltm-hand-hidden-toggle]");
+        assert.equal(await toggle.getAttribute("aria-expanded"), "false", "a hidden-messages row starts closed");
+        assert.equal(await hiddenDialog.locator("[data-ltm-hand-hidden-preview]").count(), 0);
+        assert.equal(await toggle.getAttribute("aria-label"), "Show messages: Messages 3-5");
+        assert.equal(await touchTargetSize(toggle), "fits", "the row disclosure is a 44px target");
+        await toggle.click();
+        assert.equal(await toggle.getAttribute("aria-expanded"), "true");
+        assert.equal(await toggle.getAttribute("aria-label"), "Hide messages: Messages 3-5");
+        const lines = firstRun.locator("[data-ltm-hand-hidden-message]");
+        assert.deepEqual(
+          await lines.evaluateAll((items) => items.map((item) => item.textContent)),
+          ["3 · Aster: Short line.", `4 · Kirei Moonwalker-of-the-Long-Name: ${cutText}`, "5 · Kirei: (empty message)"],
+          "one line per message with its number and sender, and a blank message says so",
+        );
+        const fullToggle = firstRun.locator("[data-ltm-hand-hidden-full-toggle]");
+        assert.equal(await fullToggle.innerText(), "Show full text");
+        assert.equal(await touchTargetSize(fullToggle), "fits", "Show full text is a 44px target");
+        assert.equal(
+          await hiddenDialog
+            .locator("[data-ltm-hand-hidden-run]")
+            .nth(1)
+            .locator("[data-ltm-hand-hidden-toggle]")
+            .getAttribute("aria-expanded"),
+          "false",
+          "the other row stays closed",
+        );
+        assert.equal(
+          hiddenRequests.some((path) => path.includes("full=")),
+          false,
+          "nothing reads full text until asked",
+        );
+        // A failed read says so and offers Try again; the second read shows the whole message.
+        await fullToggle.click();
+        await firstRun.locator("[data-ltm-hand-hidden-full-error]").waitFor();
+        await firstRun.locator("[data-ltm-hand-hidden-full-error] button").click();
+        await hiddenPage.waitForFunction(() =>
+          [...document.querySelectorAll("[data-ltm-hand-hidden-message] .whitespace-pre-wrap")].some((line) =>
+            line.textContent?.includes("Second paragraph"),
+          ),
+        );
+        assert.deepEqual(
+          hiddenRequests
+            .filter((path) => path.includes("full="))
+            .map((path) => decodeURIComponent(path.split("full=")[1]!)),
+          ["hm3", "hm3"],
+          "the full text is read for that row's first message id",
+        );
+        assert.equal(await fullToggle.innerText(), "Show less");
+        assert.equal(await firstRun.locator("[data-ltm-hand-hidden-full-error]").count(), 0);
+        // Whole text keeps its line breaks, still inside the same bounded block, and the phone width holds it.
+        const measureDialog = () =>
+          hiddenDialog.evaluate((dialog) => {
+            const panel = dialog.querySelector("section")!;
+            const close = dialog.querySelector("[data-ltm-hand-hidden-close]")!.getBoundingClientRect();
+            const lines = dialog.querySelector("[data-ltm-hand-hidden-preview-lines]") as HTMLElement;
+            return {
+              dialogOverflow: dialog.scrollWidth - dialog.clientWidth,
+              panelOverflow: panel.scrollWidth - panel.clientWidth,
+              linesOverflow: lines.scrollWidth - lines.clientWidth,
+              linesBounded: lines.clientHeight <= Math.min(208, window.innerHeight * 0.3) + 1,
+              linesScroll: lines.scrollHeight > lines.clientHeight,
+              closeInView:
+                close.top >= 0 &&
+                close.bottom <= window.innerHeight &&
+                close.left >= 0 &&
+                close.right <= window.innerWidth,
+              closeHeight: close.height,
+            };
+          });
+        const wide = await measureDialog();
+        assert.equal(wide.linesBounded, true, `the preview is bounded at the desktop size: ${JSON.stringify(wide)}`);
+        assert.equal(wide.closeInView, true, `Close is in view at the desktop size: ${JSON.stringify(wide)}`);
+        for (const size of [
+          { width: 390, height: 844 },
+          { width: 360, height: 640 },
+        ]) {
+          await hiddenPage.setViewportSize(size);
+          const phone = await measureDialog();
+          const label = `${size.width}x${size.height}: ${JSON.stringify(phone)}`;
+          assert.ok(phone.dialogOverflow <= 0, `the dialog does not scroll sideways at ${label}`);
+          assert.ok(phone.panelOverflow <= 0, `the panel holds the long URL at ${label}`);
+          assert.ok(phone.linesOverflow <= 0, `the lines wrap the long URL at ${label}`);
+          assert.equal(phone.linesBounded, true, `the preview stays bounded at ${label}`);
+          assert.equal(phone.linesScroll, true, `the full text scrolls inside its own block at ${label}`);
+          assert.equal(phone.closeInView, true, `Close is in view with the full text shown at ${label}`);
+          assert.ok(phone.closeHeight >= 44, `Close stays a 44px target at ${label}`);
+          assert.equal(await touchTargetSize(toggle), "fits", `the disclosure fits at ${label}`);
+          assert.equal(await touchTargetSize(fullToggle), "fits", `Show less fits at ${label}`);
+          assert.equal(
+            await firstRun
+              .locator("[data-ltm-hand-hidden-unhide]")
+              .evaluate((button) => button.getBoundingClientRect().height >= 44),
+            true,
+            `Unhide from AI stays 44px tall at ${label}`,
+          );
+        }
+        await hiddenPage.setViewportSize({ width: 1280, height: 720 });
+        await fullToggle.click();
+        assert.equal(await fullToggle.innerText(), "Show full text", "Show less returns to the cut preview");
+        assert.equal(await lines.nth(1).innerText(), `4 · Kirei Moonwalker-of-the-Long-Name: ${cutText}`);
+        // Only a cut message offers the full text: the second row has none to show.
+        await hiddenDialog
+          .locator("[data-ltm-hand-hidden-run]")
+          .nth(1)
+          .locator("[data-ltm-hand-hidden-toggle]")
+          .click();
+        assert.equal(
+          await hiddenDialog
+            .locator("[data-ltm-hand-hidden-run]")
+            .nth(1)
+            .locator("[data-ltm-hand-hidden-preview]")
+            .innerText(),
+          "Aster: Alone.",
+        );
+        assert.equal(
+          await hiddenDialog
+            .locator("[data-ltm-hand-hidden-run]")
+            .nth(1)
+            .locator("[data-ltm-hand-hidden-full-toggle]")
+            .count(),
+          0,
+          "a row with nothing cut has no Show full text",
+        );
+        // Closing and opening again starts closed, and the cut text again.
+        await hiddenDialog.locator("[data-ltm-hand-hidden-close]").click();
+        await hiddenDialog.waitFor({ state: "detached" });
+        await hiddenPage.locator("[data-ltm-hand-hidden-open]").click();
+        await hiddenDialog.waitFor();
+        assert.deepEqual(
+          await hiddenDialog
+            .locator("[data-ltm-hand-hidden-toggle]")
+            .evaluateAll((items) => items.map((item) => item.getAttribute("aria-expanded"))),
+          ["false", "false"],
+          "every row is closed again when the dialog opens",
+        );
+        await hiddenPage.close();
+      }
       const desktopDebugPage = await openDebugActivity(browserContext, "desktop");
       // D31-adjacent handoff: a resolved recall-memory name opens its Vault memory.
       await desktopDebugPage.locator('[data-ltm-debug-operation="recall"]').click();

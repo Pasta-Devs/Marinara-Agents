@@ -130,6 +130,9 @@ export const queryKeys = {
   branchHiddenTail: (chatId: string | null | undefined) => ["long-term-memory", "branch-hidden-tail", chatId] as const,
   handHiddenMessages: (chatId: string | null | undefined) =>
     ["long-term-memory", "hand-hidden-messages", chatId] as const,
+  // Under the list's key, so refreshing the list also drops the whole texts read for "Show full text".
+  handHiddenMessagesFull: (chatId: string | null | undefined, firstMessageId: string) =>
+    ["long-term-memory", "hand-hidden-messages", chatId, "full", firstMessageId] as const,
   // Under `notes`, so every memory change (a save, a Find story dates apply) refreshes the date a memory shows.
   storyDate: (noteId: string) => ["long-term-memory", "notes", "story-date", noteId] as const,
 } as const;
@@ -144,6 +147,10 @@ export const branchHiddenTailPath = (chatId: string) => `/branch-hidden-tail/${e
 
 /** The runs of messages the user hid from the AI by hand in a chat. */
 export const handHiddenMessagesPath = (chatId: string) => `/hand-hidden-messages/${encodeURIComponent(chatId)}`;
+
+/** The same, for the one run that starts at this message, each message whole. */
+export const handHiddenMessagesFullPath = (chatId: string, firstMessageId: string) =>
+  `${handHiddenMessagesPath(chatId)}?full=${encodeURIComponent(firstMessageId)}`;
 
 export const ltmScopeTargetsKey = (chatId: string | null | undefined) =>
   [...queryKeys.scopeTargets(chatId), "all-chats"] as const;

@@ -77,13 +77,13 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "a008ef37d0af0b2e35a30beecda94c681201b54516069ea5ca135db9dba86fbc",
-      "bytes": 596283
+      "sha256": "e3410ccbe6d3c8229a5edbbe8618d4ce56c1b4308cdca818683a5b1657b29a83",
+      "bytes": 596902
     },
     {
       "path": "client.js",
-      "sha256": "89c1e976f76d680b7fbe0b31fc2c91a09b1885d6e76b40a8f597079b4776966a",
-      "bytes": 1115310
+      "sha256": "640e9c805d037463320a1b2142b4caa657e9779c01635d80c0dc6a8630bfa625",
+      "bytes": 1119432
     },
     {
       "path": "assets/onboarding/activity-log-small.webp",

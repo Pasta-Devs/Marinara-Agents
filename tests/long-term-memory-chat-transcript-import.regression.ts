@@ -63,6 +63,7 @@ async function main() {
     },
     {
       ltmHandHiddenRunsResponseSchema,
+      ltmHandHiddenRunFullResponseSchema,
       ltmImportSourceNotesResponseSchema,
       ltmInteropPreviewRequestSchema,
       ltmInteropPreviewResponseSchema,
@@ -1336,17 +1337,20 @@ async function main() {
       );
 
       // The dialog's list of runs (GET /hand-hidden-messages/:chatId) is the same runs, each whole, with the ids to unhide.
+      // The runs below are compared without their preview lines, which a case further down covers.
+      const bareRuns = async (chat: { id: string; characterIds: unknown }) =>
+        (await handHiddenRuns(autoRoot, chat)).map(({ messages: _lines, ...run }) => run);
       assert.deepEqual(
-        ltmHandHiddenRunsResponseSchema.parse({ runs: await handHiddenRuns(autoRoot, runChat.id) }).runs,
+        ltmHandHiddenRunsResponseSchema
+          .parse({ runs: await handHiddenRuns(autoRoot, runChat) })
+          .runs.map(({ messages: _lines, ...run }) => run),
         [
           { first: 3, last: 5, messageIds: ["hr3", "hr4", "hr5"] },
           { first: 8, last: 9, messageIds: ["hr8", "hr9"] },
         ],
         "the list shows the two runs the preview rows show",
       );
-      assert.deepEqual(await handHiddenRuns(autoRoot, handChat.id), [
-        { first: 2, last: 4, messageIds: ["hh2", "hh3", "hh4"] },
-      ]);
+      assert.deepEqual(await bareRuns(handChat), [{ first: 2, last: 4, messageIds: ["hh2", "hh3", "hh4"] }]);
       const mixedChat = { ...roleplayChat, id: "chat-hidden-mixed", name: "Hidden mixed" };
       chats.push(mixedChat);
       const hiddenFromOne = { hiddenFromAICharacterIds: ["character-kirei"] };
@@ -1370,7 +1374,7 @@ async function main() {
         message(mixedChat.id, "hm14", "user", "", handHidden),
       ]);
       assert.deepEqual(
-        await handHiddenRuns(autoRoot, mixedChat.id),
+        await bareRuns(mixedChat),
         [
           { first: 2, last: 7, messageIds: ["hm2", "hm4", "hm6", "hm7"] },
           { first: 9, last: 12, messageIds: ["hm9", "hm10", "hm12"] },
@@ -1381,11 +1385,58 @@ async function main() {
       const plainChat = { ...roleplayChat, id: "chat-no-hidden", name: "No hidden" };
       chats.push(plainChat);
       messages.set(plainChat.id, [message(plainChat.id, "pl1", "user", "Visible.")]);
+      assert.deepEqual(await bareRuns(plainChat), [], "a chat with no hand-hidden messages has none");
+
+      // Each run carries a preview line per message: its number, who sent it and its public text, cut at 280 characters
+      // with the whitespace collapsed. ?full=<first message id> returns that run alone and whole.
+      const previewChat = { ...roleplayChat, id: "chat-hidden-preview", name: "Hidden preview" };
+      chats.push(previewChat);
+      const hiddenLongText = `Start of it.\n\n${"word ".repeat(80)}End.`;
+      messages.set(previewChat.id, [
+        message(previewChat.id, "hp1", "user", "Visible."),
+        message(previewChat.id, "hp2", "user", "  Hello\n  there.  ", {
+          ...handHidden,
+          personaSnapshot: { name: "Aster" },
+        }),
+        message(previewChat.id, "hp3", "assistant", hiddenLongText, { ...handHidden }),
+        { ...message(previewChat.id, "hp4", "assistant", "", handHidden), agentContent: "Never shown." },
+        message(previewChat.id, "hp5", "user", "Visible again."),
+        message(previewChat.id, "hp6", "user", "Second run.", handHidden),
+      ]);
+      const collapsed = hiddenLongText.replace(/\s+/g, " ");
+      const previewRuns = ltmHandHiddenRunsResponseSchema.parse({
+        runs: await handHiddenRuns(autoRoot, previewChat),
+      }).runs;
       assert.deepEqual(
-        await handHiddenRuns(autoRoot, plainChat.id),
-        [],
-        "a chat with no hand-hidden messages has none",
+        previewRuns.map((run) => run.messages),
+        [
+          [
+            { number: 2, name: "Aster", text: "Hello there.", cut: false },
+            { number: 3, name: "Kirei", text: `${collapsed.slice(0, 280)}…`, cut: true },
+            { number: 4, name: "Kirei", text: "", cut: false },
+          ],
+          [{ number: 6, name: "User", text: "Second run.", cut: false }],
+        ],
+        "a user message shows its persona name, a character message the character's, a long one is cut, a blank one is empty",
       );
+      const fullRuns = ltmHandHiddenRunFullResponseSchema.parse({
+        runs: await handHiddenRuns(autoRoot, previewChat, "hp2"),
+      }).runs;
+      assert.deepEqual(
+        fullRuns.map((run) => [run.messageIds, run.messages.map(({ text, cut }) => [text, cut])]),
+        [
+          [
+            ["hp2", "hp3", "hp4"],
+            [
+              ["Hello\n  there.", false],
+              [hiddenLongText, false],
+              ["", false],
+            ],
+          ],
+        ],
+        "?full= returns that run alone with each message whole and its line breaks kept, and never agentContent",
+      );
+      assert.deepEqual(await handHiddenRuns(autoRoot, previewChat, "no-such-message"), []);
 
       // #2531: a branch's message piece is covered (#2498) when another chat of its group holds extracted pieces for every
       // message of it inside the messages the two share. The branch shares 30 messages; the parent holds 1-20 and 21-41.

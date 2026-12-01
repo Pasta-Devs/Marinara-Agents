@@ -97,6 +97,7 @@ const noteIds = z.preprocess((value) => {
   const values = Array.isArray(value) ? value : typeof value === "string" ? value.split(",") : value;
   return Array.isArray(values) ? [...new Set(values.map(String).map((item) => item.trim()))] : values;
 }, z.array(ltmNoteIdSchema).min(1).max(100).optional());
+const handHiddenMessagesQuery = z.object({ full: z.string().min(1).max(200).optional() });
 const listNotesQuery = z
   .object({
     type: ltmNoteTypeSchema.optional(),
@@ -623,12 +624,18 @@ export function registerNotesRoutes(app: FastifyInstance, runtime: LtmRouteRunti
     if (!chat) return reply.status(404).send({ error: "Chat not found" });
     return { messageIds: await branchHandHiddenTail(root, chat) };
   });
-  // The runs of messages the user hid by hand in this chat, which Sources, Chat Messages offers to show again.
-  app.get<{ Params: { chatId: string } }>("/hand-hidden-messages/:chatId", async (request, reply) => {
-    const chat = await getPackagePersistence().getChat(request.params.chatId);
-    if (!chat) return reply.status(404).send({ error: "Chat not found" });
-    return { runs: await handHiddenRuns(root, chat.id) };
-  });
+  // The runs of messages the user hid by hand in this chat, which Sources, Chat Messages offers to show again. With
+  // `full` (a run's first message id) only that run, each message whole, for the dialog's "Show full text".
+  app.get<{ Params: { chatId: string }; Querystring: unknown }>(
+    "/hand-hidden-messages/:chatId",
+    async (request, reply) => {
+      const query = handHiddenMessagesQuery.safeParse(request.query);
+      if (!query.success) return reply.status(400).send({ error: "Invalid hidden messages query" });
+      const chat = await getPackagePersistence().getChat(request.params.chatId);
+      if (!chat) return reply.status(404).send({ error: "Chat not found" });
+      return { runs: await handHiddenRuns(root, chat, query.data.full) };
+    },
+  );
   app.get<{ Params: { id: string } }>("/notes/:id", async (request, reply) => {
     const note = await storage.getNote(ltmNoteIdSchema.parse(request.params.id));
     return note ?? reply.status(404).send({ error: "Long-term memory note not found" });

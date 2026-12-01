@@ -1139,30 +1139,49 @@ async function chatPieces(
   };
 }
 
+const HAND_HIDDEN_PREVIEW_CHARS = 280;
 /**
  * Every message the user hid by hand in the chat, as the unbroken runs the Sources rows show them in, each whole (no
  * size cut), so the dialog can unhide any of them: a blank one, or one also hidden from some characters, is listed
  * though no row holds it. A run ends at a readable message, as in transcriptPieces; command-only, blank and
  * partly hidden messages do not end it, and a branch's hidden copies that stay its parent's piece (`foreign`) are
- * neither listed nor ending a run. Read-only: unhiding is the user's click in the client.
+ * neither listed nor ending a run. Each run carries a preview line per message (number, sender, public text cut to
+ * HAND_HIDDEN_PREVIEW_CHARS); `full` is a run's first message id, which returns only that run with each message whole.
+ * Read-only: unhiding is the user's click in the client.
  */
-export async function handHiddenRuns(root: string, chatId: string) {
-  const [messages, pieces] = await Promise.all([
+export async function handHiddenRuns(root: string, chat: { id: string; characterIds: unknown }, full?: string) {
+  const chatId = chat.id;
+  const [messages, pieces, speaker] = await Promise.all([
     getPackagePersistence().listMessages(chatId),
     existingMatcher(new LongTermMemoryStorage(root)).then((matchExisting) =>
       chatPieces("messages", matchExisting, root),
     ),
+    transcriptSpeaker([chat]),
   ]);
   const foreign = pieces?.foreign.get(chatId);
-  const runs: Array<{ first: number; last: number; messageIds: string[] }> = [];
+  const runs: Array<{
+    first: number;
+    last: number;
+    messageIds: string[];
+    messages: Array<{ number: number; name: string; text: string; cut: boolean }>;
+  }> = [];
   let current: (typeof runs)[number] | undefined;
   for (const [index, message] of messages.entries()) {
     const extra = object(message.extra);
     if (extra.hiddenFromAI === true && foreign?.has(message.id)) continue;
     if (extra.hiddenFromAI === true && extra.visibilityManual === true) {
-      if (!current) runs.push((current = { first: index + 1, last: index + 1, messageIds: [] }));
+      if (!current) runs.push((current = { first: index + 1, last: index + 1, messageIds: [], messages: [] }));
       current.last = index + 1;
       current.messageIds.push(message.id);
+      // Public content only, never agentContent. The list collapses whitespace and cuts; `full` keeps the line breaks.
+      const body = full ? text(message.content) : text(message.content).replace(/\s+/g, " "),
+        cut = !full && body.length > HAND_HIDDEN_PREVIEW_CHARS;
+      current.messages.push({
+        number: index + 1,
+        name: speaker(message),
+        text: cut ? `${body.slice(0, HAND_HIDDEN_PREVIEW_CHARS).replace(/[\ud800-\udbff]$/, "")}…` : body,
+        cut,
+      });
     } else if (
       text(message.content) &&
       extra.commandOnly !== true &&
@@ -1170,7 +1189,7 @@ export async function handHiddenRuns(root: string, chatId: string) {
     )
       current = undefined;
   }
-  return runs;
+  return full ? runs.filter((run) => run.messageIds[0] === full) : runs;
 }
 
 // Mirrors the Engine's normalizeSummaryTailMessages, except that unset keeps the Memory Settings tail (10 by default),
