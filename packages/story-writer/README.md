@@ -145,7 +145,7 @@ Press the **Your stories** button (the bookshelf icon) at the bottom of the scre
 
 ## The sidebar
 
-Every change saves on its own after a moment. A small "Saving…" or "All changes saved" shows how it is going. The **Appearance** settings, your **Quick replies** and **Stream text** apply to all your stories; everything else belongs to the story you have open.
+Every change saves on its own after a moment. A small "Saving…" or "All changes saved" shows how it is going. The **Appearance** settings, your **Profiles**, your **Quick replies** and **Stream text** apply to all your stories; everything else belongs to the story you have open.
 
 ### Stories
 
@@ -206,6 +206,19 @@ After each chapter, Story Writer tells you if any of your banned words or phrase
 | Clear after the next chapter | Empties the author's note once the next chapter is written, or after every Generate when Chapter length is Off. | off |
 | Depth (on the sticky note) | Where the author's note goes among the messages: 0 = right before your continue message. | 0 |
 | Peek at the prompt | Shows what **Write** (or **Generate**) would send next, without writing anything. See [What the model reads](#what-the-model-reads). | |
+
+### Profiles
+
+A profile is a named copy of a story's **Writing** settings: the connection, the image connection, the picture prompt prefix, the negative prompt prefix, **Use character pictures as references**, the chapter length, chapter titles, the continue message, the prompt, and the banned words and phrases. The story length target stays with each story. Profiles work like the settings profiles in Roleplay chats, and every story shares them.
+
+- **Save as profile**: type a name under **New profile from this story** and save the open story's Writing settings as a new profile.
+- **Apply to this story**: gives the open story the chosen profile's settings.
+- **Update from this story**: replaces the chosen profile's settings with the open story's.
+- **Profile name**: renames the chosen profile.
+- **Use for new stories**: new stories start with this profile's settings instead of the defaults in the table above. One profile at a time can be the default.
+- **Delete profile**: deletes the chosen profile (Story Writer asks first). Stories keep the settings they have.
+
+You can have up to 24 profiles.
 
 ### Quick replies
 
