@@ -4,6 +4,7 @@
 
 - Under NSFW: Explicit, sex scenes now fit where they happen. The place, the time the two of them have and the risk of being caught decide their positions, their pace and how quiet they keep. A hurried encounter is still written out in full.
 - Positions change during a sex scene and vary from one intimate scene to the next.
+- Love interests act on the kinks and tastes in their bible whenever a scene turns intimate, one or two at a time and different ones from scene to scene, within your Lines and Veils. Before, they were told the tastes were optional, so most scenes left them out. This applies under NSFW: Fade too.
 - Explicit scenes are no longer told to bring every part of the body into the act, which kept steering them to the same moves. This applies to scenes written from now on.
 
 ## 0.52.5 — 2026-12-01

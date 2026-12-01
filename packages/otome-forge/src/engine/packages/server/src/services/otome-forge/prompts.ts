@@ -899,8 +899,9 @@ export function otomeSceneCard(unit: SceneCardUnit, liState: SceneCardState): st
 // ── Intimacy (#1936) ──
 
 /**
- * His preferences beside his scene card ("" for an SFW story, or one he has none in). Told as context to use now and
- * then, so most scenes, and most intimacy, stay as they would be without it.
+ * His preferences beside his scene card ("" for an SFW story, or one he has none in). 0.52.6 (the maintainer's,
+ * 2026-12-01): he acts on them whenever a scene turns intimate, one or two at a time and different ones from scene to
+ * scene, within the content contract (whose Lines win only inside the contract, so this line names it).
  */
 export function intimacyLine(world: Pick<World, "content">, unit: Pick<Unit, "name" | "bible">): string {
   const intimacy = unit.bible?.intimacy;
@@ -910,7 +911,7 @@ export function intimacyLine(world: Pick<World, "content">, unit: Pick<Unit, "na
     intimacy.attractions.length ? `drawn to ${intimacy.attractions.join("; ")}` : "",
   ].filter(Boolean);
   if (!parts.length) return "";
-  return `${unit.name}'s tastes in sex and intimacy: ${parts.join("; ")}. Bring them in when a scene turns intimate and they fit; not every intimate scene needs them, and ${unit.name} can want other things too.`;
+  return `${unit.name}'s tastes in sex and intimacy: ${parts.join("; ")}. When a scene turns intimate, ${unit.name} acts on them, steering the scene toward them, one or two at a time and different ones from scene to scene, within the content contract; ${unit.name} can want other things too.`;
 }
 
 /**
