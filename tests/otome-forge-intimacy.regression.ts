@@ -272,7 +272,7 @@ test("scenes draw on the block now and then in an NSFW story; an SFW story's pro
       assert.ok(banner("memories").includes("Kai's tastes in sex and intimacy:"), "a Character Story may draw on it");
       assert.match(
         scene,
-        /Kai's tastes in sex and intimacy: into PREF-MARK: being praised; slow teasing; drawn to ATTR-MARK: strong hands\. Bring them in when a scene turns intimate and they fit; not every intimate scene needs them, and Kai can want other things too\./,
+        /Kai's tastes in sex and intimacy: into PREF-MARK: being praised; slow teasing; drawn to ATTR-MARK: strong hands\. When a scene turns intimate, Kai acts on them, steering the scene toward them, one or two at a time and different ones from scene to scene, within the content contract; Kai can want other things too\./,
       );
       assert.ok(plan.includes("Kai's tastes in sex and intimacy:"), "planners get it as its own line");
       assert.ok(!plan.includes('"intimacy":'), "never inside the bible's JSON");

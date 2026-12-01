@@ -543,13 +543,14 @@ export interface ContentContractInput {
 export const COMFORT_RULE =
   "Comfort only: warmth, rest, food, company. No medical advice, medication, or guesses about their body, fertility or pregnancy. Even if you are a doctor in the story, you do not diagnose or prescribe here.";
 
-// 0.34.7 (the maintainer's, 2026-11-16): Explicit's last four sentences ("Add holistic body engagement…"), verbatim. Fade
-// leaves sex off the page, so they are Explicit's alone.
+// 0.52.6 (the maintainer's, 2026-12-01): 0.34.7's four whole-body sentences are gone (they steered every scene to the
+// same moves); positions change and vary between scenes, and the place and situation shape the sex. Fade leaves sex
+// off the page, so these are Explicit's alone.
 const HEAT_TEXT: Record<Heat, string> = {
   sfw: "Heat: SFW. Romance goes as far as kisses, touch and closeness; anything sexual fades to black before it starts.",
   fade: "Heat: NSFW, fade to black. Desire, sexual tension, groping, undressing and the build-up are written openly in adult terms; the sex itself happens off the page: cut at the threshold and pick up in the aftermath, with what it changed between them.",
   explicit:
-    "Heat: NSFW, explicit. Desire, groping and undressing are written openly. When a scene reaches sex between the adult characters involved, it is written on the page: explicit, anatomically grounded, emotionally reactive and detailed, in each character's voice; never summarized, sanitized or rushed. Give it room, from the build-up and foreplay through the act to the aftermath, with dialogue woven through the intimate description: the characters are people who may talk throughout, ask for a change of position, say what they feel, or simply give in to the sensation. Write the act itself as explicit erotic fanfiction would: linger on it moment by moment, in graphic detail and plain explicit words, on what each body does and feels (hands and mouths, skin, wetness, thrusts, rhythm, sounds, the pleasure building). Let it build, shift and escalate before anyone climaxes; it never jumps from the first touch or thrust to the finish in a few lines. Add holistic body engagement and tactile degradation. Treat the characters' entire bodies as a canvas for sensory overload. Actively incorporate primary and secondary body surfaces and orifices into the scene. Ensure the contact reinforces the power dynamic and serves as a physical conduit.",
+    "Heat: NSFW, explicit. Desire, groping and undressing are written openly. When a scene reaches sex between the adult characters involved, it is written on the page: explicit, anatomically grounded, emotionally reactive and detailed, in each character's voice; never summarized, sanitized or rushed. Give it room, from the build-up and foreplay through the act to the aftermath, with dialogue woven through the intimate description: the characters are people who may talk throughout, ask for a change of position, say what they feel, or simply give in to the sensation. Write the act itself as explicit erotic fanfiction would: linger on it moment by moment, in graphic detail and plain explicit words, on what each body does and feels (hands and mouths, skin, wetness, thrusts, rhythm, sounds, the pleasure building). Let it build, shift and escalate before anyone climaxes, changing position as it goes, and vary the positions and touches from one intimate scene to the next; it never jumps from the first touch or thrust to the finish in a few lines. Where it happens shapes how: the place, the time they have and the risk of being caught decide their positions, pace and how quiet they keep, and a hurried encounter is still written in full.",
 };
 
 const DARKNESS_TEXT: Record<Darkness, string> = {
@@ -898,8 +899,9 @@ export function otomeSceneCard(unit: SceneCardUnit, liState: SceneCardState): st
 // ── Intimacy (#1936) ──
 
 /**
- * His preferences beside his scene card ("" for an SFW story, or one he has none in). Told as context to use now and
- * then, so most scenes, and most intimacy, stay as they would be without it.
+ * His preferences beside his scene card ("" for an SFW story, or one he has none in). 0.52.6 (the maintainer's,
+ * 2026-12-01): he acts on them whenever a scene turns intimate, one or two at a time and different ones from scene to
+ * scene, within the content contract (whose Lines win only inside the contract, so this line names it).
  */
 export function intimacyLine(world: Pick<World, "content">, unit: Pick<Unit, "name" | "bible">): string {
   const intimacy = unit.bible?.intimacy;
@@ -909,7 +911,7 @@ export function intimacyLine(world: Pick<World, "content">, unit: Pick<Unit, "na
     intimacy.attractions.length ? `drawn to ${intimacy.attractions.join("; ")}` : "",
   ].filter(Boolean);
   if (!parts.length) return "";
-  return `${unit.name}'s tastes in sex and intimacy: ${parts.join("; ")}. Bring them in when a scene turns intimate and they fit; not every intimate scene needs them, and ${unit.name} can want other things too.`;
+  return `${unit.name}'s tastes in sex and intimacy: ${parts.join("; ")}. When a scene turns intimate, ${unit.name} acts on them, steering the scene toward them, one or two at a time and different ones from scene to scene, within the content contract; ${unit.name} can want other things too.`;
 }
 
 /**
