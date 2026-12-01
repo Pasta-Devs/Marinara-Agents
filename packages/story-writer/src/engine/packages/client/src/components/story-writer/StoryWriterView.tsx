@@ -23,7 +23,7 @@ import {
   resolveImageConnectionId,
   useStoryConnections,
 } from "../../hooks/use-engine-resources";
-import { useKnownLorebooks } from "../../hooks/use-engine-resources";
+import { useKnownLorebooks, useLorebookOptions } from "../../hooks/use-engine-resources";
 import { useStoryGeneration } from "../../hooks/use-story-generation";
 import { useStoryIllustration } from "../../hooks/use-story-illustration";
 import { storyWriterKeys, usePreferences, useStoryDocument, useStoryList } from "../../hooks/use-story-writer";
@@ -232,11 +232,14 @@ export function StoryWriterView({ capabilityProps }: { capabilityProps: Record<s
     () => (defaultLorebookIds?.length ? { lorebookIds: knownLorebooks(defaultLorebookIds) } : undefined),
     [defaultLorebookIds, knownLorebooks],
   );
+  // The first story waits for the lorebook list when the default profile has lorebooks; a failed list does not hold it.
+  const lorebooksLoading = useLorebookOptions().isLoading;
+  const newStoryWaits = !!defaultLorebookIds?.length && lorebooksLoading;
   // Open the remembered story, else the newest. A first visit gets a fresh untitled story to write in.
   const creatingFirst = useRef(false);
   const { stories, isLoading: storiesLoading, isError: storiesError, create: createStory } = list;
   useEffect(() => {
-    if (preferencesLoading || storiesLoading || storiesError || firstStoryFailed) return;
+    if (preferencesLoading || storiesLoading || storiesError || firstStoryFailed || newStoryWaits) return;
     // The cache, not the last render: a story just created or deleted is already there.
     const current = qc.getQueryData<StorySummary[]>(storyWriterKeys.stories) ?? stories;
     if (storyId && current.some((story) => story.id === storyId)) return;
@@ -264,6 +267,7 @@ export function StoryWriterView({ capabilityProps }: { capabilityProps: Record<s
     preferences.lastStoryId,
     createStory,
     newStory,
+    newStoryWaits,
     qc,
   ]);
 
