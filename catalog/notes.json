@@ -1116,6 +1116,12 @@
     "slurp2": {
       "versions": [
         {
+          "version": "0.4.32",
+          "date": "2026-12-01",
+          "notes": "- Added: Backstage → Publishing → Background generation hours. Choose up to five daily ranges for automatic text and image generation.",
+          "highlight": false
+        },
+        {
           "version": "0.4.31",
           "date": "2026-12-01",
           "notes": "- Important: please install this update before your next Marinara Engine update. That Engine update hands packages each persona in the same card format as characters, and older Slurp versions would read a persona's creator profile, appearance and avatar there as blank. Slurp now reads personas in both formats. Your personas and chats stay as they are. (#2554)",
@@ -1227,12 +1233,6 @@
           "version": "0.4.13",
           "date": "2026-10-31",
           "notes": "- Wardrobe looks can be exported and imported as JSON. Export the whole wardrobe or a single look, and import a file back into the same review list as the AI import. No model call is needed, and {{random}} in a description stays as written.\n- Rewritten commission requests keep up to 1000 characters instead of being cut off at 400.\n- A scene's setting, action and visual direction may be up to 1500 characters, so a long visual direction no longer fails \"Post now\" on a collab.",
-          "highlight": false
-        },
-        {
-          "version": "0.4.12",
-          "date": "2026-10-30",
-          "notes": "- Wardrobe import finds looks again. It accepts untidy model replies (other list names, extra fields, long summaries, tags as one line) and has room for long replies and thinking models.\n- The \"Legacy wardrobe note\" source says \"(empty)\" when the Creator has no old note, so it is clear why you cannot pick it.\n- Long-Term Memory no longer turns people from your chats into collabs. Creators keep those people out of posts and DMs unless the brief names them, and new installs recall only the relevant memories.",
           "highlight": false
         }
       ]

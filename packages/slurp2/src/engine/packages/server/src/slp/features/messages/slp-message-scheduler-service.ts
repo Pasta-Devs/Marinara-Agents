@@ -1,3 +1,4 @@
+import { slpAutomaticGenerationAllowed, withSlpAutomaticGeneration } from "../../base/model/slp-generation-hours.js";
 import type { FastifyInstance } from "fastify";
 import { logger } from "../../../lib/logger.js";
 import { createSlurpMessagesStorage } from "../../data/slp-storage.js";
@@ -26,7 +27,7 @@ export function startSlurpMessageScheduler(app: FastifyInstance, registerStop?: 
   let delivering: Promise<void> | null = null;
   const schedule = (delay: number) => {
     if (!stopped) {
-      timer = setTimeout(() => void poll(), delay);
+      timer = setTimeout(() => void withSlpAutomaticGeneration(poll), delay);
       timer.unref?.();
     }
   };
@@ -100,7 +101,7 @@ export function startSlurpMessageScheduler(app: FastifyInstance, registerStop?: 
       // gated on it: those are already-sent and already-paid-for, and holding them back would lose
       // half a reply rather than prevent one.
       const settings = await createSlurpStorage(app.db).getSettings();
-      const awayReplies = settings.messagesAwayRepliesEnabled && !settings.paused;
+      const awayReplies = settings.messagesAwayRepliesEnabled && !settings.paused && slpAutomaticGenerationAllowed();
       // A scene that ended while its release was lost would keep its Creator busy for good.
       for (const thread of await storage.listSceneThreads())
         await reconcileSlpThreadScene(app.db, thread).catch((error) => {
@@ -110,6 +111,7 @@ export function startSlurpMessageScheduler(app: FastifyInstance, registerStop?: 
         if (stopped) break;
         // The fan's newest message is the one being answered, even when a creator bubble or
         // follow-up was stored after it.
+        if (!slpAutomaticGenerationAllowed()) break;
         const triggerMessageId = await storage.latestViewerMessageId(thread.id);
         // An obligation whose trigger already has a stored reply is finished. Without this the
         // thread is re-selected every tick and holds one of the twenty oldest-first slots forever.

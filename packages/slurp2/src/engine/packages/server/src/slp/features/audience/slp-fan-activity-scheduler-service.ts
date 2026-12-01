@@ -1,3 +1,4 @@
+import { slpAutomaticGenerationAllowed, withSlpAutomaticGeneration } from "../../base/model/slp-generation-hours.js";
 import type { FastifyInstance } from "fastify";
 import { logger } from "../../../lib/logger.js";
 import { runCreatorFanActivity, type SlpCreatorFanRunResult } from "./slp-fan-activity-operation.js";
@@ -17,13 +18,13 @@ export function startCreatorFanActivityScheduler(
   let consecutiveFailures = 0;
   const schedule = (delay: number) => {
     if (stopped) return;
-    timer = setTimeout(() => void poll(), delay);
+    timer = setTimeout(() => void withSlpAutomaticGeneration(poll), delay);
     timer.unref?.();
   };
   const poll = async () => {
     if (stopped || active) return;
     // "Pause all": no audience at all while Slurp is paused.
-    if (await slurpPausedNow(app.db)) return schedule(POLL_MS);
+    if ((await slurpPausedNow(app.db)) || !slpAutomaticGenerationAllowed()) return schedule(POLL_MS);
     if (stopped || active) return;
     active = runCreatorFanActivity({
       db: app.db,

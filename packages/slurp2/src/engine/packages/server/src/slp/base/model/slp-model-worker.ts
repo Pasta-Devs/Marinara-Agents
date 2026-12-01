@@ -1,3 +1,4 @@
+import { slpAutomaticGenerationAllowed } from "./slp-generation-hours.js";
 import { eq } from "../../../db/file-query.js";
 import type { DB } from "../../../db/connection.js";
 import { slpAccounts } from "../../../db/schema/slurp.js";
@@ -65,6 +66,7 @@ export function claimSlurpModelBudget(
     const store = createAppSettingsStorage(db);
     const current = readSlurpModelBudgetLedger(await store.get(LEDGER_KEY), at);
     // Upkeep kinds follow the day's pace; a player's request never does (fix phase 1b, R1-106).
+    if (!slpAutomaticGenerationAllowed()) return;
     const next = spendSlurpModelBudget(budget, current, kind, paced ? at : undefined);
     if (!next) return;
     await store.set(LEDGER_KEY, JSON.stringify(next));

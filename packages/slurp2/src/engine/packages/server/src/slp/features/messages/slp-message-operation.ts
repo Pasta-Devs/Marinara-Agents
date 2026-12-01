@@ -1,3 +1,4 @@
+import { slpAutomaticGenerationAllowed } from "../../base/model/slp-generation-hours.js";
 /**
  * Generate and store one creator reply in a direct-message thread.
  *
@@ -708,6 +709,7 @@ export async function replyToSlurpMessage(
     if (!locked.acquired) return { status: "busy" };
     return locked.value;
   } catch (error) {
+    if (!slpAutomaticGenerationAllowed()) return { status: "queued", pacing };
     if (error instanceof SlurpMessageBudgetUnavailableError) {
       // Only the scheduler backs itself off. A player pressing the button must never push their own
       // reply an hour further away by pressing it again.

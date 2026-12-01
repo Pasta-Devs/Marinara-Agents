@@ -108,6 +108,82 @@ test.describe("standalone Slurp package", () => {
     ).toContainText("Settings → Advanced → Admin Access");
   });
 
+  test("background generation hours validate and persist", async ({ page }, testInfo) => {
+    const original = await (await getSlurpSettings(page)).json();
+    const settingsPath = "/api/slurp2/settings";
+    try {
+      expect(original.generationHours).toEqual({ enabled: false, ranges: [] });
+      const invalid = await page.request.patch(settingsPath, {
+        data: { generationHours: { enabled: true, ranges: [] } },
+      });
+      expect(invalid.status()).toBe(400);
+      expect(
+        (
+          await page.request.patch(settingsPath, {
+            data: { onboarding: "completed", generationHours: { enabled: false, ranges: [] } },
+          })
+        ).ok(),
+      ).toBe(true);
+      await page.addInitScript(() =>
+        localStorage.setItem(
+          "marinara:slurp2:package-ui",
+          JSON.stringify({
+            navigation: { mode: "creator-settings", section: "general" },
+            onboardingState: "completed",
+          }),
+        ),
+      );
+      await page.goto("/");
+      await openSlurp(page);
+      const errors = collectUnexpectedErrors(page);
+      const toggle = page.getByRole("switch", { name: "Background generation hours" });
+      const stage = page.getByRole("button", { name: "Use these hours" });
+      const add = page.getByRole("button", { name: "Add time range" });
+      await page.setViewportSize({ width: 390, height: 900 });
+      await page.getByText("Generation & prompts", { exact: true }).click();
+      await expect(page.getByRole("group", { name: "Range 1", exact: true })).toBeVisible();
+      await expect(page.getByRole("group", { name: "Range 2", exact: true })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Remove range 1" })).toHaveCount(0);
+      await expect(stage).toBeDisabled();
+      await toggle.click();
+      await expect(stage).toBeEnabled();
+      await add.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: testInfo.outputPath("slurp2-generation-hours-one-range-390.png") });
+      await add.click();
+      await expect(page.getByRole("group", { name: "Range 2", exact: true })).toBeVisible();
+      await page.getByRole("button", { name: "Remove range 2" }).click();
+      await expect(page.getByRole("group", { name: "Range 2", exact: true })).toHaveCount(0);
+      for (let index = 0; index < 4; index++) await add.click();
+      for (const width of [390, 768, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        await expect(add).toHaveCount(0);
+        const first = page.getByRole("group", { name: "Range 1", exact: true });
+        await first.getByLabel("End").fill("22:00");
+        await expect(stage).toBeDisabled();
+        await first.getByLabel("End").fill("06:00");
+        await expect(stage).toBeEnabled();
+        await expect(page.getByText(/Engine time zone:/u)).toBeVisible();
+        await toggle.scrollIntoViewIfNeeded();
+        await page.screenshot({ path: testInfo.outputPath(`slurp2-generation-hours-${width}.png`) });
+      }
+      await stage.click();
+      await page.getByRole("button", { name: "Apply changes", exact: true }).click();
+      await expect
+        .poll(async () => (await (await page.request.get(settingsPath)).json()).generationHours)
+        .toEqual({ enabled: true, ranges: Array.from({ length: 5 }, () => ({ start: "22:00", end: "06:00" })) });
+      await page.reload();
+      await openSlurp(page);
+      if (!(await toggle.isVisible())) await page.getByText("Generation & prompts", { exact: true }).click();
+      await expect(toggle).toBeChecked();
+      await expect(page.getByRole("group", { name: "Range 5", exact: true })).toBeVisible();
+      expect(errors).toEqual([]);
+    } finally {
+      await page.request.patch(settingsPath, {
+        data: { onboarding: original.onboarding, generationHours: original.generationHours },
+      });
+    }
+  });
+
   test("image context choices persist after Apply changes", async ({ page }, testInfo) => {
     const initialSettings = await (await getSlurpSettings(page)).json();
     try {

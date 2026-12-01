@@ -358,7 +358,12 @@ export function createReserveStorage2(context: SlurpStorageContext) {
             // every status read and publish pass fail until someone edited storage by hand.
             Number.isNaN(Date.parse(item.publishAt)) ||
             Number.isNaN(Date.parse(item.generatedAt)) ||
-            Date.parse(item.publishAt) < at.getTime() - elapsedPreparedSlotMs(settings.postsPerDay) ||
+            (Date.parse(item.publishAt) < at.getTime() - elapsedPreparedSlotMs(settings.postsPerDay) &&
+              !(
+                settings.generationHours.enabled &&
+                settings.autoPostGenerationMode === "on_demand" &&
+                item.state === "scheduled"
+              )) ||
             !account ||
             !source ||
             missingSourceAccountIds.has(item.creatorAccountId) ||
@@ -373,7 +378,20 @@ export function createReserveStorage2(context: SlurpStorageContext) {
         .filter((item) => !invalidIdSet.has(item.id) && Date.parse(item.publishAt) > at.getTime())
         .sort((a, b) => Date.parse(a.publishAt) - Date.parse(b.publishAt));
       const excessIds = validFuture.slice(settings.postsPerDay).map((item) => item.id);
-      const discardedSet = new Set([...invalidIds, ...excessIds]);
+      const missedIds =
+        settings.generationHours.enabled && settings.autoPostGenerationMode === "on_demand"
+          ? active
+              .filter(
+                (item) =>
+                  item.state === "scheduled" &&
+                  !invalidIdSet.has(item.id) &&
+                  Date.parse(item.publishAt) <= at.getTime(),
+              )
+              .sort((a, b) => Date.parse(b.publishAt) - Date.parse(a.publishAt))
+              .slice(1)
+              .map((item) => item.id)
+          : [];
+      const discardedSet = new Set([...invalidIds, ...excessIds, ...missedIds]);
       const discarded = [...discardedSet];
       if (discarded.length > 0) {
         await db.transaction(async (tx) =>

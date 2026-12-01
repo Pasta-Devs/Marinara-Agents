@@ -1,3 +1,4 @@
+import { assertSlpGenerationHours } from "../model/slp-generation-hours.js";
 import type {
   CapabilityIntegrationHost,
   CapabilityIntegrationProvider,
@@ -158,6 +159,7 @@ export function generateSlurpImageWithHost(input: {
   serviceHint: string;
   request: Parameters<CapabilityIntegrationHost["images"]["generate"]>[4];
 }): Promise<ImageGenResult> | null {
+  assertSlpGenerationHours();
   return host?.images.generate(input.source, input.baseUrl, input.apiKey, input.serviceHint, input.request) ?? null;
 }
 

@@ -1,3 +1,4 @@
+import { slpAutomaticGenerationAllowed } from "../../../base/model/slp-generation-hours.js";
 import { slpImageRetryable } from "../../../base/media/slp-image-retry.js";
 import type { DB } from "../../../../db/connection.js";
 import { slpIsBackgroundBusy, slpAdmissionRejectionCause } from "../../../base/host/slp-admission.js";
@@ -66,6 +67,7 @@ export async function prepareNextCreatorReservePost(db: DB, at = slurpWorldNow()
   // "feed.posting-rate" events scale posts per day; the reserve storage reads the same value (R1-112).
   const settings = await noodle.getPostingSettings(at);
   if (!settings.autoPostingScheduleEnabled || settings.postsPerDay <= 0) return "disabled";
+  if (settings.autoPostGenerationMode === "pre_generate" && !slpAutomaticGenerationAllowed()) return "holding";
   const state = await noodle.ensureNoodlerReserveState(at);
   if (at.getTime() < Date.parse(state.preparationNotBefore)) return "holding";
 
@@ -87,7 +89,10 @@ export async function prepareNextCreatorReservePost(db: DB, at = slurpWorldNow()
       (item.state === "scheduled" || item.state === "prepared") &&
       Date.parse(item.publishAt) > at.getTime() - DAY_MS / settings.postsPerDay,
   );
-  const existingSlot = active
+  // Reconciliation retains one due on-demand slot even when the generation window outlasts it.
+  const scheduled =
+    settings.generationHours.enabled && settings.autoPostGenerationMode === "on_demand" ? items : active;
+  const existingSlot = scheduled
     .filter((item) => item.state === "scheduled" && !busy.has(item.creatorAccountId))
     .filter((item) => settings.autoPostGenerationMode === "pre_generate" || Date.parse(item.publishAt) <= at.getTime())
     .sort((left, right) => Date.parse(left.publishAt) - Date.parse(right.publishAt))[0];
@@ -174,10 +179,17 @@ export async function prepareNextCreatorReservePost(db: DB, at = slurpWorldNow()
     if (!slotId) return "holding";
     if (settings.autoPostGenerationMode === "on_demand") return "scheduled";
   }
+  if (!slpAutomaticGenerationAllowed()) return "holding";
   if (!account || !slotId || !publishAt) return "ineligible";
   const selectedAccount = account;
   const selectedSlotId = slotId;
   const selectedPublishAt = publishAt;
+  const resumedPublishAt =
+    settings.generationHours.enabled &&
+    settings.autoPostGenerationMode === "on_demand" &&
+    Date.parse(publishAt) <= at.getTime() - DAY_MS / settings.postsPerDay
+      ? at.toISOString()
+      : undefined;
 
   const locked = await tryCreatorAccountOperation(selectedAccount.id, async () => {
     const connection = await resolveSlurpTextConnection(createConnectionsStorage(db), settings.generationConnectionId);
@@ -382,6 +394,7 @@ export async function prepareNextCreatorReservePost(db: DB, at = slurpWorldNow()
         const filled = await noodle.fillNoodlerScheduledPost(selectedSlotId, {
           generatedAt: completedAt.toISOString(),
           expectedPublishAt: selectedPublishAt,
+          publishAt: resumedPublishAt,
           payload,
           policyFingerprint: await slpCreatorReserveFingerprintFor(
             db,
