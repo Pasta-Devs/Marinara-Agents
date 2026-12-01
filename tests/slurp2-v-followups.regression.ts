@@ -154,7 +154,7 @@ const names = new Map([
     "booked after the announcement is stored",
   );
   const reserve = server("features/feed/reserve/slp-reserve-operation.ts");
-  assert.match(reserve, /slurpHeldCollabDrop\(db, selectedAccount\.id, new Date\(selectedPublishAt\)\)/u);
+  assert.match(reserve, /slurpHeldCollabDrop\(db, selectedAccount\.id, publicationTime\)/u);
   assert.match(reserve, /\.\.\.\(heldCollab \? \{ allowStory: false, heldDrop: true \} : \{\}\)/u);
   assert.match(reserve, /access: heldDrop \? "locked"/u, "only a teased drop is locked");
   assert.match(server("features/feed/slp-post-plan-service.ts"), /at,\s*dueAt,\s*previewOnly,/u);
