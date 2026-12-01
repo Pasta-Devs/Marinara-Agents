@@ -1,3 +1,4 @@
+import { slpAutomaticGenerationAllowed, slpIsGenerationHoursClosed } from "../../base/model/slp-generation-hours.js";
 /**
  * Generate and store one creator reply in a direct-message thread.
  *
@@ -442,6 +443,7 @@ export async function replyToSlurpMessage(
       const image = reply.image ?? (demanded ? slurpSupportPhotoFallback(trigger?.content ?? "") : null);
       if (
         image &&
+        slpAutomaticGenerationAllowed() &&
         (demanded ||
           (reply.canSendImage &&
             !support &&
@@ -449,12 +451,8 @@ export async function replyToSlurpMessage(
             !aiFan &&
             slurpCreatorStateCanUseMedia(creatorState, thread.threadState)))
       ) {
-        // A delayed ("away") reply draws too. The scheduler only ever answers the player's own
-        // message, so the player asked; blocking it meant most chats never got a picture or a PPV
-        // (0 in a 7-day simulation). The reply itself already passed the AI budget.
-        // The Creator's own Images switch, the one its posts use. The old gate read
-        // `enableImagePrompts`, an internal flag with no control that is off on every install, so
-        // no Creator ever sent a picture in a chat (R1-122). No image connection → "unavailable".
+        // A reply to a player's message can include a picture. Use the Creator's Images switch,
+        // which also controls their post images.
         const imageAllowedBySettings = demanded || creator.settings.scheduler.autoPosting?.imagesEnabled === true;
         // Decided before the picture: a paid (PPV) picture goes as far as the Creator does, a free
         // one to somebody who has not subscribed stays a tease.
@@ -506,6 +504,7 @@ export async function replyToSlurpMessage(
                   ? creatorLevel
                   : slurpDmSpiceLevel(creatorLevel, false),
             }).catch(async (error: unknown) => {
+              if (slpIsGenerationHoursClosed(error)) return "unavailable" as const;
               await releaseSextingPicture();
               throw error;
             })
@@ -540,10 +539,7 @@ export async function replyToSlurpMessage(
           }
         }
       }
-      // After the message is safely stored. The conversation's mood and what she now knows are
-      // worth keeping, but never at the price of the reply itself.
-      // A reply to Slurp Support (the player writing as Slurp's staff) says nothing about the fan: it
-      // must not move their mood, memories or relationship.
+      // Record the outcome after the reply is stored. Support replies do not change the fan state.
       if (stored && trigger.metadata?.supportVoice !== true) {
         await messagesStore
           .recordReplyOutcome(thread.id, {
@@ -708,9 +704,13 @@ export async function replyToSlurpMessage(
     if (!locked.acquired) return { status: "busy" };
     return locked.value;
   } catch (error) {
+    if (
+      slpIsGenerationHoursClosed(error) ||
+      (error instanceof SlurpMessageBudgetUnavailableError && !slpAutomaticGenerationAllowed())
+    )
+      return { status: "queued", pacing };
     if (error instanceof SlurpMessageBudgetUnavailableError) {
-      // Only the scheduler backs itself off. A player pressing the button must never push their own
-      // reply an hour further away by pressing it again.
+      // Only the scheduler delays the next attempt.
       // The budget's retry time is real-clock; reply-not-before is compared with world time, so move it by the offset.
       const retryAt = error.retryAt
         ? new Date(Date.parse(error.retryAt) + slurpWorldOffsetMs()).toISOString()

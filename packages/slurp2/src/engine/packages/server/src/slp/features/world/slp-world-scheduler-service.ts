@@ -1,3 +1,4 @@
+import { slpAutomaticGenerationAllowed, withSlpAutomaticGeneration } from "../../base/model/slp-generation-hours.js";
 import type { FastifyInstance } from "fastify";
 import { logger } from "../../../lib/logger.js";
 import { slurpPollBackoffMs } from "../../base/model/slp-poll-backoff.js";
@@ -54,7 +55,7 @@ export function startSlurpWorldScheduler(app: FastifyInstance, registerStop?: (s
   let pollMs = POLL_MS;
   const schedule = (delay: number) => {
     if (stopped) return;
-    timer = setTimeout(() => void poll(), delay);
+    timer = setTimeout(() => void withSlpAutomaticGeneration(poll), delay);
     timer.unref?.();
   };
   const poll = async () => {
@@ -88,6 +89,7 @@ export function startSlurpWorldScheduler(app: FastifyInstance, registerStop?: (s
       await advanceSlurpTrends(app.db, slurpWorldNow()).catch((error: unknown) =>
         logger.warn(error, "[slurp-trends] Trends tick failed"),
       );
+      if (!slpAutomaticGenerationAllowed()) return;
       // A Creator who is with the player texts like a partner, a few times a day.
       await textSlurpPartners(app.db).catch((error: unknown) => logger.warn(error, "[slurp-partner] Texts failed"));
       // After the tick, and never in a way that can fail it: the bank feeds the free comments the

@@ -1,3 +1,4 @@
+import { slpIsGenerationHoursClosed } from "../../base/model/slp-generation-hours.js";
 /**
  * Artwork for pool ads.
  *
@@ -57,7 +58,7 @@ function adImagePrompt(ad: GarnishAd): string {
 const AD_IMAGE_NEGATIVE_PROMPT =
   "text, words, lettering, caption, typography, logo, watermark, signature, user interface, browser chrome, collage, border, frame";
 
-export type GarnishAdImageOutcome = "generated" | "unavailable" | "failed";
+export type GarnishAdImageOutcome = "generated" | "unavailable" | "failed" | "deferred";
 
 /**
  * Generate and store one ad's image, replacing any previous file. Returns the outcome rather
@@ -283,6 +284,7 @@ export async function generateGarnishAdImage(
     for (const { field } of files) unlinkGarnishAdImage(ad.id, previous[field]);
     return "generated";
   } catch (error) {
+    if (slpIsGenerationHoursClosed(error)) return "deferred";
     logger.warn(error, "[garnish-ads] Could not generate an image for %s", ad.brand);
     return "failed";
   }
@@ -309,7 +311,7 @@ export async function redrawOldGarnishAdBanner(
   if (!next) return "done";
   if (next === "paced") return "paced";
   const outcome = await generateGarnishAdImage(db, pool, next, [settings.inlineAdsImageConnectionId], "wideImageUrl");
-  if (outcome !== "unavailable")
+  if (outcome !== "unavailable" && outcome !== "deferred")
     await store.set(
       GARNISH_BANNER_REDRAW_KEY,
       JSON.stringify({ tried: [...state.tried, next.id], day: state.day, count: state.count + 1 }),

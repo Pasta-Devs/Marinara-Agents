@@ -16,6 +16,12 @@ All profiles, posts, subscriptions, unlocks, and audience actions are local role
 
 Turn on **Lorebook context** under **Backstage → Engine link** to use lorebook reference images in Slurp pictures. When an entry matches the caption or image prompt, Slurp can send its **Reference images** to an image service that accepts them. Existing avatar and companion references get the first slots, with up to six images in total.
 
+## Background generation hours
+
+In **Backstage → Publishing**, open **Generation & prompts** and turn on **Background generation hours**. Edit the first range. Use **Add time range** to add more, up to five total. Select **Use these hours**, then review and apply the change. The times use the Engine time zone shown next to the editor. A range such as 22:00 to 06:00 continues past midnight.
+
+**Prepare ahead of time** fills the reserve during these hours. Prepared posts still publish at their scheduled times. **Generate on demand** can generate a due post during the next allowed range. Actions you start yourself can run anytime. Turn the setting off to return to the usual schedule and keep your saved ranges.
+
 ## Autopurge
 
 Open **Slurp Settings → Autopurge** to remove old Slurp media before it fills local storage. Autopurge is off by default with a four-week retention window. It keeps posts, prompts, comments, and message history by default; you can instead remove complete old posts and optionally include old direct-message media.

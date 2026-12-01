@@ -1,3 +1,4 @@
+import { slpGenerationHoursSchema } from "../../../../../shared/src/slp/slp-generation-hours.js";
 import { SlpBootstrap } from "../../../../../shared/src/slp/slp-social.types.js";
 import { z } from "zod";
 import { slpPartialInput } from "../../../../../shared/src/slp/slp-schema-defaults.js";
@@ -343,6 +344,7 @@ export const slurpSettingsSchema = z.object({
   /** The player set "Posts per day" by hand. Otherwise it grows with the active Creators (F). */
   postsPerDayCustom: z.boolean(),
   autoPostingScheduleEnabled: z.boolean(),
+  generationHours: slpGenerationHoursSchema,
   autoPostGenerationMode: z.enum(["pre_generate", "on_demand"]),
   fanActivityEnabled: z.boolean(),
   fanActivityRunsPerDay: z.number().int().min(1).max(96),
@@ -589,6 +591,7 @@ export const DEFAULT_SLURP_SETTINGS: SlurpSettings = {
   postsPerDay: 4,
   postsPerDayCustom: false,
   autoPostingScheduleEnabled: false,
+  generationHours: { enabled: false, ranges: [] },
   autoPostGenerationMode: "on_demand",
   // On by default, and at a volume that reads as a comment section rather than a rumour of one.
   // At the old defaults this was off, and switching it on bought one reply per run across up to
@@ -655,14 +658,8 @@ export const DEFAULT_SLURP_SETTINGS: SlurpSettings = {
   viewerPersonaId: null,
 };
 
-/**
- * A persona's own Slurp identity, provisioned so its likes and replies have an author.
- *
- * It is not a Creator: it has no stage profile, no disclosure mode, and nobody authored it. Listing
- * it as one put every persona that ever tapped a heart into the Creator profiles list as "Setup
- * Needed", and into every other viewer's Discover as a browsable Creator. A Creator stage profile
- * is always written with `invited: false`; only these actor accounts are an invited persona.
- */
+// A persona's actor account gives likes and replies an author. Only these accounts are invited
+// personas. The Creator profile list and Discover use this check to exclude them.
 export function isSlurpViewerActorAccount(account: Pick<SlurpAccount, "invited" | "kind">): boolean {
   return account.invited === true && account.kind === "persona";
 }

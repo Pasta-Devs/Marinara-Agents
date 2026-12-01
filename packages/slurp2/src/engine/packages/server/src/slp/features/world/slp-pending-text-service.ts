@@ -1,3 +1,4 @@
+import { slpIsGenerationHoursClosed } from "../../base/model/slp-generation-hours.js";
 /**
  * Tier 2: rewriting what the world wrote from a template.
  *
@@ -366,11 +367,13 @@ export async function drainSlurpPendingText(
         .update(slurpPendingText)
         .set({ status: "running", attempts: String(attempts), claimedAt: new Date().toISOString() })
         .where(eq(slurpPendingText.id, id));
-      if (!(await claimSlurpModelBudget(db, settings.modelBudget, jobKind, undefined, paced ? undefined : false))) {
-        await db
+      const releaseClaim = () =>
+        db
           .update(slurpPendingText)
           .set({ status: "pending", attempts: String(attempts - 1), claimedAt: null })
           .where(eq(slurpPendingText.id, id));
+      if (!(await claimSlurpModelBudget(db, settings.modelBudget, jobKind, undefined, paced ? undefined : false))) {
+        await releaseClaim();
         break;
       }
       try {
@@ -451,6 +454,10 @@ export async function drainSlurpPendingText(
         }
         await db.delete(slurpPendingText).where(eq(slurpPendingText.id, id));
       } catch (error) {
+        if (slpIsGenerationHoursClosed(error)) {
+          await releaseClaim();
+          break;
+        }
         logger.warn(error, "[slurp-pending] Could not rewrite %s", id);
         await db
           .update(slurpPendingText)

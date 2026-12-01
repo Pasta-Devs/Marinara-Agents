@@ -6857,5 +6857,16 @@
   "ui.slurp.settings.looks.detail": "Slurp drafts each ticked Creator's look again from their card. A Stage look is saved again as their Stage look. Unticked Creators keep their look.",
   "ui.slurp.settings.looks.cost": "One AI call per Creator.",
   "ui.slurp.settings.looks.run_one": "Refresh {{count}} look",
-  "ui.slurp.settings.looks.run_other": "Refresh {{count}} looks"
+  "ui.slurp.settings.looks.run_other": "Refresh {{count}} looks",
+  "ui.slurp.settings.generationHours.title": "Background generation hours",
+  "ui.slurp.settings.generationHours.detail": "Limit automatic text and image generation to these hours. Actions you start can run anytime.",
+  "ui.slurp.settings.generationHours.ranges": "Daily time ranges",
+  "ui.slurp.settings.generationHours.zone": "Engine time zone: {{timeZone}}",
+  "ui.slurp.settings.generationHours.range": "Range {{number}}",
+  "ui.slurp.settings.generationHours.start": "Start",
+  "ui.slurp.settings.generationHours.end": "End",
+  "ui.slurp.settings.generationHours.removeRange": "Remove range {{number}}",
+  "ui.slurp.settings.generationHours.invalid": "Enter a start and end time that differ.",
+  "ui.slurp.settings.generationHours.add": "Add time range",
+  "ui.slurp.settings.generationHours.apply": "Use these hours"
 }

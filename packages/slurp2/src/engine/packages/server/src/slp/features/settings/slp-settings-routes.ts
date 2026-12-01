@@ -58,6 +58,9 @@ const slurpPromptResultPreviewSchema = slurpPromptPreviewSchema.extend({
 export async function slpSettingsRoutes(app: FastifyInstance, deps: SlpRouteDeps) {
   const { noodle } = deps;
   app.get("/settings", async () => noodle.getSlurpSettings());
+  app.get("/settings/generation-time-zone", async () => ({
+    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  }));
   // How the last read of Long-Term Memory's recall went, so the panel can say why no memories arrive.
   app.get("/settings/memory-status", async () => ({ status: lastSlurpMemoryStatus() }));
 

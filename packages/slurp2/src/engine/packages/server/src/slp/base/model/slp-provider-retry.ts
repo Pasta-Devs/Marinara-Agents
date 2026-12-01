@@ -1,3 +1,4 @@
+import { assertSlpGenerationHours } from "./slp-generation-hours.js";
 import { assertSlurpWorldEpoch, slurpWorldEpoch } from "../../../../../shared/src/slp/slp-world-clock.js";
 import { assertSlurpNotPaused } from "./slp-pause.js";
 import { lookup as dnsLookup } from "node:dns/promises";
@@ -184,7 +185,10 @@ export function slpWithProviderRetry<P extends { chatComplete: (...args: never[]
       assertSlurpNotPaused();
       // A timeline restore during the call makes its answer stale: refuse it so no caller writes it.
       const epoch = slurpWorldEpoch();
-      const answer = await slpRetryProviderCall(() => provider.chatComplete(...args), options);
+      const answer = await slpRetryProviderCall(() => {
+        assertSlpGenerationHours();
+        return provider.chatComplete(...args);
+      }, options);
       assertSlurpWorldEpoch(epoch);
       return answer;
     },
