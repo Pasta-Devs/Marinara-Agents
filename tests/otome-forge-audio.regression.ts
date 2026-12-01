@@ -584,6 +584,16 @@ test("a scene's voices are made ahead one at a time, in order; a newer list repl
     await finish();
     await finish();
     assert.equal(asked().at(-1), "p");
+
+    // A list handed over while the failing line was being made (the player tapped on during a timeout) is kept.
+    prep.set(["q", "r"].map(line));
+    await flush();
+    prep.set(["r", "s"].map(line));
+    await finish(new Error("timed out"));
+    assert.equal(asked().at(-1), "r", "a list handed over during the failing request is made ahead");
+    await finish();
+    await finish();
+    assert.equal(asked().at(-1), "s");
   } finally {
     console.warn = warn;
   }

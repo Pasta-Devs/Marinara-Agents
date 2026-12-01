@@ -722,6 +722,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.52.5",
+          "date": "2026-12-01",
+          "notes": "- In Read Him, Read Me and Tarot Night, his lines still to come are voiced ahead while the current one plays, so each new moment, guess or card starts its voice as it opens, without a pause.\n- When a voice made ahead fails, the lines you reached while it was being made are still voiced ahead. Before, tapping on during a timeout left the next lines to be voiced only as they appeared.",
+          "highlight": false
+        },
+        {
           "version": "0.52.4",
           "date": "2026-12-01",
           "notes": "- One voice that couldn't be made ahead (a rate limit or a timeout, for example) no longer stops voices ahead for the rest of your visit. Until now, Character Stories, Memories and dates read after such a failure voiced each line only once it appeared, until you switched a voice setting. Now the lines after a failed voice are made ahead again from the next line on.\n- In Tarot Night, his reaction to your reading is made while your reading plays, so it follows at once.\n- With Emotion cues on, a line that opens with a cue keeps its own ellipsis or dash: \"[whispers] …and then I\" shows as \"…and then I\", not \"and then I\". This applies to scenes written from now on.",
@@ -833,12 +839,6 @@
           "version": "0.46.2",
           "date": "2026-11-25",
           "notes": "- **Add a friend** from someone you've met lets you choose one of your characters for them, or none. The one their name matches comes chosen, and their portrait is painted from that character's picture, as a love interest's is.\n- **Settings → Stories → Your cast** lists your friends under the love interests. Each has their appearance, their character card and their bible, behind **Show spoilers**, and you can edit it. Their faces can be repainted there too.\n- A friend's portrait, looks and faces are cut out of their background, as a love interest's are, so they no longer stand on pink. A portrait painted before this is cut out the next time the story opens.",
-          "highlight": false
-        },
-        {
-          "version": "0.46.1",
-          "date": "2026-11-25",
-          "notes": "- A tag image style profile (**Danbooru / Illustrious**, **Anime**) no longer writes its own description into image prompts; its tags still apply.\n- NovelAI backgrounds follow your **Image style**: they no longer switch to NovelAI's own scenery style.\n- Memory covers stay at most Suggestive, as banner art and looks do. Only story CGs of explicit scenes can be explicit.",
           "highlight": false
         }
       ]

@@ -246,8 +246,9 @@ export interface PrepLine {
  * the lines still waiting, and a line is asked for once (until `reset`: the voice settings changed). A failure drops
  * only the lines still waiting, until the next list comes (the reader hands one over at every line): a provider that
  * refuses every line then gets one request ahead per line shown, not one per waiting line, and a refused line never
- * stops the scenes and chapters after it (0.52.4; before, one failure stopped them for the rest of the visit). A
- * stopped wait (AbortError) is no failure, and neither is one from a line asked for before the last reset.
+ * stops the scenes and chapters after it (0.52.4; before, one failure stopped them for the rest of the visit). A list
+ * handed over while the failing line was being made is kept (0.52.5). A stopped wait (AbortError) is no failure, and
+ * neither is one from a line asked for before the last reset.
  */
 export class VoicePrep {
   private waiting: PrepLine[] = [];
@@ -255,6 +256,8 @@ export class VoicePrep {
   private running = false;
   /** Counts resets, so a line asked for before one cannot drop the lines after it. */
   private settings = 0;
+  /** Counts lists, so a failure drops only a list handed over before its line was asked for. */
+  private lists = 0;
 
   constructor(
     private readonly make: (line: PrepLine) => Promise<void>,
@@ -263,6 +266,7 @@ export class VoicePrep {
 
   set(lines: readonly PrepLine[]) {
     this.waiting = lines.filter((line) => !this.asked.has(this.key(line)));
+    this.lists += 1;
     if (!this.running) void this.run();
   }
 
@@ -280,12 +284,13 @@ export class VoicePrep {
         if (this.asked.has(key)) continue;
         this.asked.add(key);
         const settings = this.settings;
+        const list = this.lists;
         try {
           await this.make(line);
         } catch (error) {
           if ((error as { name?: string })?.name === "AbortError" || settings !== this.settings) continue;
           console.warn("Otome Hearth could not voice a line ahead", error);
-          this.waiting = [];
+          if (list === this.lists) this.waiting = [];
         }
       }
     } finally {

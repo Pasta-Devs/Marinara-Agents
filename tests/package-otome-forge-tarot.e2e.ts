@@ -439,6 +439,10 @@ test("Otome Hearth Tarot night: Kai Ardent reads my cards, picked by tap or clic
   await noWider(page);
   await page.screenshot({ path: testInfo.outputPath("03-pick.png") });
   await recordSpeech(page);
+  const made: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith("/api/tts/speak")) made.push(request.postDataJSON()?.text);
+  });
   // While he lays out the cards, the personality quiz waits under the status, and takes no focus.
   const release = await hold(page, "**/runs/*/tarot");
   await press(turnCards);
@@ -456,6 +460,14 @@ test("Otome Hearth Tarot night: Kai Ardent reads my cards, picked by tap or clic
   await expect(line(root)).toHaveText("Ask, and I will read them true.");
   await expect(root.getByRole("button", { name: "Turn the Past card" })).toBeVisible();
   await heard(page, "0");
+  // The cards still to turn and the closing are made ahead while the opening plays, so each starts as it opens.
+  await expect
+    .poll(() => made)
+    .toEqual([
+      "Ask, and I will read them true.",
+      ...[1, 2, 3].map((card) => `Card ${card} turns, and Kai Ardent smiles at it.`),
+      "That is all the cards will say tonight.",
+    ]);
   await noWider(page);
   await page.screenshot({ path: testInfo.outputPath("04-opening.png") });
 
