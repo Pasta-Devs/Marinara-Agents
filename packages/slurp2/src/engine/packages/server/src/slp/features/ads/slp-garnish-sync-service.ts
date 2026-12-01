@@ -8,6 +8,8 @@ import { slpAutomaticGenerationAllowed, slpIsGenerationHoursClosed } from "../..
 import type { DB } from "../../../db/connection.js";
 import { logger } from "../../../lib/logger.js";
 import type { GarnishAdsStorage } from "../../../services/garnish-ads/garnish-ads.storage.js";
+import { createAppSettingsStorage } from "../../../services/storage/app-settings.storage.js";
+import { parseRecord } from "../../modules/creators/slp-public-support.js";
 import { createSlurpStorage } from "../../data/slp-storage.js";
 import { generateGarnishAds } from "./slp-garnish-generation-service.js";
 import { generateGarnishAdImage } from "./slp-garnish-image-service.js";
@@ -18,6 +20,7 @@ export type GarnishLorebookSyncOutcome = "disabled" | "unchanged" | "deferred" |
 /** Regenerate the pool when the selected lorebook has changed since the last sync. */
 
 /** Back-off per lorebook after a failed sync. ponytail: in memory; a restart retries once. */
+const pendingSyncKey = "slurp2.garnish-pending-images";
 const failedSyncs = new Map<string, { revision: string; tries: number; retryAt: number }>();
 export async function syncGarnishAdsWithLorebook(
   db: DB,
@@ -41,21 +44,41 @@ export async function syncGarnishAdsWithLorebook(
   if (!options.force && failed?.revision === context.revision && Date.now() < failed.retryAt) return "failed";
 
   if (!slpAutomaticGenerationAllowed()) return "deferred";
+  const store = createAppSettingsStorage(db);
   try {
-    const items = await generateGarnishAds(db, pool, {
-      connectionId: settings.generationConnectionId ?? undefined,
-      tone: settings.inlineAdsTone,
-      era: settings.inlineAdsEra,
-      contentCeiling: settings.inlineAdsContentCeiling,
-      worldContext: [context.text, settings.inlineAdsWorldContext].filter((part) => part.trim()).join("\n\n"),
-    });
+    const pending = parseRecord(await store.get(pendingSyncKey));
+    const resume =
+      !options.force &&
+      pending.lorebookId === settings.inlineAdsLorebookId &&
+      pending.revision === context.revision &&
+      Array.isArray(pending.adIds);
+    const items = resume
+      ? (await pool.listAll()).filter((ad) => (pending.adIds as unknown[]).includes(ad.id) && !ad.imageUrl)
+      : await generateGarnishAds(db, pool, {
+          connectionId: settings.generationConnectionId ?? undefined,
+          tone: settings.inlineAdsTone,
+          era: settings.inlineAdsEra,
+          contentCeiling: settings.inlineAdsContentCeiling,
+          worldContext: [context.text, settings.inlineAdsWorldContext].filter((part) => part.trim()).join("\n\n"),
+        });
     if (settings.inlineAdsImagesEnabled) {
-      for (const ad of items) {
-        await generateGarnishAdImage(db, pool, ad, [settings.inlineAdsImageConnectionId]);
+      for (const [index, ad] of items.entries()) {
+        const outcome = await generateGarnishAdImage(db, pool, ad, [settings.inlineAdsImageConnectionId]);
+        if (outcome === "deferred") {
+          await store.set(
+            pendingSyncKey,
+            JSON.stringify({
+              lorebookId: settings.inlineAdsLorebookId,
+              revision: context.revision,
+              adIds: items.slice(index).map((item) => item.id),
+            }),
+          );
+          return "deferred";
+        }
       }
     }
-    // Recorded only after the ads land, so a failed run retries on the next poll.
     await slurp.updateSettings({ inlineAdsLorebookRevision: context.revision });
+    await store.remove(pendingSyncKey);
     logger.info("[garnish-ads] Synced %d ad(s) to the updated lorebook", items.length);
     return "synced";
   } catch (error) {

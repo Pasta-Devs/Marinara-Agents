@@ -12,7 +12,10 @@ import {
 } from "../packages/slurp2/src/engine/packages/server/src/slp/base/model/slp-generation-hours.ts";
 import { slpWithProviderRetry } from "../packages/slurp2/src/engine/packages/server/src/slp/base/model/slp-provider-retry.ts";
 import { generateSlpImageWithRetry } from "../packages/slurp2/src/engine/packages/server/src/slp/base/media/slp-image-retry.ts";
-import { runSlurpAutoPostPollOperations } from "../packages/slurp2/src/engine/packages/server/src/slp/modules/feed/slp-autopost-poll.ts";
+import {
+  runSlurpAutoPostPollOperations,
+  slpCreatorResumePublishTime,
+} from "../packages/slurp2/src/engine/packages/server/src/slp/modules/feed/slp-autopost-poll.ts";
 const overnight = { start: "22:00", end: "06:00" };
 const morning = { start: "05:30", end: "07:00" };
 const at = (hours: number, minutes = 0) => new Date(2026, 11, 1, hours, minutes);
@@ -138,4 +141,11 @@ test("production reserve checks hours before preparation and preserves a due on-
     operation,
     /expectedPublishAt: selectedPublishAt,\s*publishAt:\s*limitedOnDemand && Date\.parse\(selectedPublishAt\) <= staleBefore\(completedAt\)/u,
   );
+});
+
+test("overdue Creator posts respect night quiet at their replacement time", () => {
+  assert.equal(slpCreatorResumePublishTime(at(22), true).getTime(), at(22).getTime());
+  assert.equal(slpCreatorResumePublishTime(at(23), true).getTime(), new Date(2026, 11, 2, 7).getTime());
+  assert.equal(slpCreatorResumePublishTime(at(2), true).getTime(), at(7).getTime());
+  assert.equal(slpCreatorResumePublishTime(at(2), false).getTime(), at(2).getTime());
 });

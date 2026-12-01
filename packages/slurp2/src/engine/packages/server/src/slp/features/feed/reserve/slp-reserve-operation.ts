@@ -27,6 +27,7 @@ import { createCharactersStorage } from "../../../../lib/host-characters-storage
 import { createPromptOverridesStorage } from "../../../../services/storage/prompt-overrides.storage.js";
 import {
   runSlurpAutoPostPollOperations,
+  slpCreatorResumePublishTime,
   type SlurpReservePollOutcome,
 } from "../../../modules/feed/slp-autopost-poll.js";
 import { logger } from "../../../../lib/logger.js";
@@ -186,9 +187,11 @@ export async function prepareNextCreatorReservePost(db: DB, at = slurpWorldNow()
   const selectedPublishAt = publishAt;
   const limitedOnDemand = settings.generationHours.enabled && settings.autoPostGenerationMode === "on_demand";
   const staleBefore = (time: Date) => time.getTime() - DAY_MS / settings.postsPerDay;
-  const publicationTime = new Date(
-    limitedOnDemand && Date.parse(selectedPublishAt) <= staleBefore(at) ? at.toISOString() : selectedPublishAt,
-  );
+  const keepNightQuiet = settings.nightQuiet && selectedAccount.kind === "character";
+  const publicationTime =
+    limitedOnDemand && Date.parse(selectedPublishAt) <= staleBefore(at)
+      ? slpCreatorResumePublishTime(at, keepNightQuiet)
+      : new Date(selectedPublishAt);
 
   const locked = await tryCreatorAccountOperation(selectedAccount.id, async () => {
     const connection = await resolveSlurpTextConnection(createConnectionsStorage(db), settings.generationConnectionId);
@@ -394,7 +397,7 @@ export async function prepareNextCreatorReservePost(db: DB, at = slurpWorldNow()
           expectedPublishAt: selectedPublishAt,
           publishAt:
             limitedOnDemand && Date.parse(selectedPublishAt) <= staleBefore(completedAt)
-              ? completedAt.toISOString()
+              ? slpCreatorResumePublishTime(completedAt, keepNightQuiet).toISOString()
               : undefined,
           payload,
           policyFingerprint: await slpCreatorReserveFingerprintFor(
