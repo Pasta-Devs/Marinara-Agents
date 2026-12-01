@@ -1,5 +1,11 @@
 # Otome Hearth release notes
 
+## 0.52.4 — 2026-12-01
+
+- One voice that couldn't be made ahead (a rate limit or a timeout, for example) no longer stops voices ahead for the rest of your visit. Until now, Character Stories, Memories and dates read after such a failure voiced each line only once it appeared, until you switched a voice setting. Now the lines after a failed voice are made ahead again from the next line on.
+- In Tarot Night, his reaction to your reading is made while your reading plays, so it follows at once.
+- With Emotion cues on, a line that opens with a cue keeps its own ellipsis or dash: "[whispers] …and then I" shows as "…and then I", not "and then I". This applies to scenes written from now on.
+
 ## 0.52.3 — 2026-12-01 [highlight]
 
 - Important: please install this update before your next Marinara Engine update. That Engine update hands packages each persona in the same card format as characters, and older Otome Hearth versions would read your protagonist's backstory, appearance and avatar there as blank. Otome Hearth now reads personas in both formats. Your personas and chats stay as they are. (#2554)

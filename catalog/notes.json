@@ -722,6 +722,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.52.4",
+          "date": "2026-12-01",
+          "notes": "- One voice that couldn't be made ahead (a rate limit or a timeout, for example) no longer stops voices ahead for the rest of your visit. Until now, Character Stories, Memories and dates read after such a failure voiced each line only once it appeared, until you switched a voice setting. Now the lines after a failed voice are made ahead again from the next line on.\n- In Tarot Night, his reaction to your reading is made while your reading plays, so it follows at once.\n- With Emotion cues on, a line that opens with a cue keeps its own ellipsis or dash: \"[whispers] …and then I\" shows as \"…and then I\", not \"and then I\". This applies to scenes written from now on.",
+          "highlight": false
+        },
+        {
           "version": "0.52.3",
           "date": "2026-12-01",
           "notes": "- Important: please install this update before your next Marinara Engine update. That Engine update hands packages each persona in the same card format as characters, and older Otome Hearth versions would read your protagonist's backstory, appearance and avatar there as blank. Otome Hearth now reads personas in both formats. Your personas and chats stay as they are. (#2554)",
@@ -834,12 +840,6 @@
           "date": "2026-11-25",
           "notes": "- A tag image style profile (**Danbooru / Illustrious**, **Anime**) no longer writes its own description into image prompts; its tags still apply.\n- NovelAI backgrounds follow your **Image style**: they no longer switch to NovelAI's own scenery style.\n- Memory covers stay at most Suggestive, as banner art and looks do. Only story CGs of explicit scenes can be explicit.",
           "highlight": false
-        },
-        {
-          "version": "0.46.0",
-          "date": "2026-11-24",
-          "notes": "- **Settings → Images** has **Backgrounds** and **Scene art**: another image connection for places, and for story CGs, date keepsakes, hangout mementos and photos. Both use your image connection until you choose.\n- With a NovelAI connection, pictures are written in NovelAI's style: tags with the people counts first, its quality tags and its negative preset. A scene sends NovelAI one character reference, and the prompt decides what everyone wears.\n- **Image style** now adds to your Engine image style instead of replacing it.\n- Explicit key images name what they show plainly and are drawn uncensored.",
-          "highlight": true
         }
       ]
     },
