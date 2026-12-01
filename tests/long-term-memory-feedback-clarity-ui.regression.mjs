@@ -118,6 +118,14 @@ assert.equal(
 // soup/sources-navigator: both source lists use the one navigator bar; its controls and "Load more" exist once.
 assert.equal((workspace.match(/<SourceNavigatorBar\b/gu) ?? []).length, 2, "the lorebook and flat lists share one bar");
 assert.equal((workspaceScreen.match(/data-ltm-source-search/gu) ?? []).length, 1, "one search input, in the bar");
+// #2532: a conversation with one chat has no branch picker, so the "Hidden messages" dialog takes that chat. With All
+// branches picked among several, it stays hidden.
+assert.match(
+  workspace,
+  /branchChatId \?\?\s+\(branchChats\.length === 1 \? branchChats\[0\]!?\.id : undefined\) \?\?/u,
+  "a picked one-chat group offers its hand-hidden messages",
+);
+assert.match(workspace, /allBranchesPicked = branchChats\.length > 1 && branchPick === ""/u);
 assert.equal((workspaceScreen.match(/data-ltm-source-status-filter=/gu) ?? []).length, 1, "one status tab set");
 assert.equal((workspaceScreen.match(/data-ltm-source-action="load-more"/gu) ?? []).length, 1, "one Load more");
 assert.equal((workspace.match(/<SourceLoadMore\b/gu) ?? []).length, 2, "Load more sits under each list");

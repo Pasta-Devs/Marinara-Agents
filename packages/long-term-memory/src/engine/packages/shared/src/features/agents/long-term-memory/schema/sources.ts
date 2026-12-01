@@ -47,6 +47,8 @@ const ltmInteropPreviewSampleBaseSchema = z.object({
     .strict()
     .refine((range) => range.last >= range.first)
     .optional(),
+  // Chat Messages pieces of messages the user hid from the AI by hand: listed unticked, never taken by background import.
+  hiddenFromAI: z.literal(true).optional(),
   // Chat Summaries rows without a numbered message range; a sample sets at most one of the two fields.
   summaryRange: z
     .object({ chatName: z.string().min(1).max(240), label: z.string().min(1).max(80) })
@@ -494,6 +496,36 @@ export const ltmImportSourceNotesResponseSchema = z
       });
     }
   });
+// One line of a run's preview: the message number, who sent it, and its public text (the list cuts it, `full` does not).
+const handHiddenRunsResponse = (textLimit: number) =>
+  z
+    .object({
+      runs: z.array(
+        z
+          .object({
+            first: z.number().int().min(1),
+            last: z.number().int().min(1),
+            messageIds: z.array(z.string().min(1)).min(1),
+            messages: z.array(
+              z
+                .object({
+                  number: z.number().int().min(1),
+                  name: z.string(),
+                  text: z.string().max(textLimit),
+                  cut: z.boolean(),
+                })
+                .strict(),
+            ),
+          })
+          .strict(),
+      ),
+    })
+    .strict();
+/** GET /hand-hidden-messages/:chatId: each unbroken run of messages the user hid from the AI by hand, oldest first. */
+export const ltmHandHiddenRunsResponseSchema = handHiddenRunsResponse(281);
+/** The same with `?full=<first message id>`: only that run, each message whole. */
+export const ltmHandHiddenRunFullResponseSchema = handHiddenRunsResponse(Number.MAX_SAFE_INTEGER);
+export type LtmHandHiddenRunsResponse = z.infer<typeof ltmHandHiddenRunsResponseSchema>;
 export type LtmInteropPreviewRequest = z.infer<typeof ltmInteropPreviewRequestSchema>;
 export type LtmInteropPreviewSample = z.infer<typeof ltmInteropPreviewSampleSchema>;
 export type LtmInteropPreviewFreshness = z.infer<typeof ltmInteropPreviewFreshnessSchema>;

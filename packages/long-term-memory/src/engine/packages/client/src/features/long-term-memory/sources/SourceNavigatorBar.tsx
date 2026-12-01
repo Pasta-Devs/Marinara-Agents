@@ -1,4 +1,4 @@
-import type { KeyboardEvent, ReactNode } from "react";
+import type { KeyboardEvent, ReactNode, Ref } from "react";
 import { RefreshCw, Search } from "lucide-react";
 import type { LtmMode } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
 import { Button, ShowMore, Spinner, inputClass } from "../shared-controls";
@@ -48,6 +48,7 @@ export function SourceNavigatorBar({
   top,
   query,
   onQueryChange,
+  searchRef,
   filterStart,
   modeFilter,
   modeLocked,
@@ -69,6 +70,7 @@ export function SourceNavigatorBar({
   top?: ReactNode;
   query: string;
   onQueryChange: (value: string) => void;
+  searchRef?: Ref<HTMLInputElement>;
   filterStart?: ReactNode;
   modeFilter: LtmMode | "all";
   modeLocked: boolean;
@@ -107,6 +109,7 @@ export function SourceNavigatorBar({
             className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)]"
           />
           <input
+            ref={searchRef}
             className={`${inputClass} pl-9`}
             value={query}
             placeholder={localizeUi("ui.longTermMemory.sourcesworkspace.searchSources")}
