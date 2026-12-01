@@ -849,8 +849,12 @@ function useVoiced(lines: Array<{ segment: Segment; ref: string }>, key: string)
         await audio.speak(line.segment, line.ref);
       }
     })();
+    // His reaction is made while her reading plays, so it follows at once. As in the reader, the first line's own
+    // speak asks for it first, so leaving the card stops that request.
+    audio.prepare(voiced);
     return () => {
       stopped = true;
+      audio.prepare([]);
       audio.stopVoice();
     };
     // Once per line: the lines belong to their key.

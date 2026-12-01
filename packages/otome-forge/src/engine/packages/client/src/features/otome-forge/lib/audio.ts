@@ -243,16 +243,17 @@ export interface PrepLine {
 
 /**
  * Makes lines' voices ahead, one at a time and in order, so each plays as its text appears. The newest list replaces
- * the lines still waiting, and a line is asked for once. A failure stops it until `reset` (the voice settings
- * changed), so the lines are then voiced as they appear, as before; a stopped wait (AbortError) is no failure, and
- * neither is one from a line asked for before the last reset.
+ * the lines still waiting, and a line is asked for once (until `reset`: the voice settings changed). A failure drops
+ * only the lines still waiting, until the next list comes (the reader hands one over at every line): a provider that
+ * refuses every line then gets one request ahead per line shown, not one per waiting line, and a refused line never
+ * stops the scenes and chapters after it (0.52.4; before, one failure stopped them for the rest of the visit). A
+ * stopped wait (AbortError) is no failure, and neither is one from a line asked for before the last reset.
  */
 export class VoicePrep {
   private waiting: PrepLine[] = [];
   private readonly asked = new Set<string>();
   private running = false;
-  private failed = false;
-  /** Counts resets, so a line asked for before one cannot stop the lines after it. */
+  /** Counts resets, so a line asked for before one cannot drop the lines after it. */
   private settings = 0;
 
   constructor(
@@ -261,14 +262,13 @@ export class VoicePrep {
   ) {}
 
   set(lines: readonly PrepLine[]) {
-    this.waiting = this.failed ? [] : lines.filter((line) => !this.asked.has(this.key(line)));
+    this.waiting = lines.filter((line) => !this.asked.has(this.key(line)));
     if (!this.running) void this.run();
   }
 
   reset() {
     this.waiting = [];
     this.asked.clear();
-    this.failed = false;
     this.settings += 1;
   }
 
@@ -285,7 +285,6 @@ export class VoicePrep {
         } catch (error) {
           if ((error as { name?: string })?.name === "AbortError" || settings !== this.settings) continue;
           console.warn("Otome Hearth could not voice a line ahead", error);
-          this.failed = true;
           this.waiting = [];
         }
       }
