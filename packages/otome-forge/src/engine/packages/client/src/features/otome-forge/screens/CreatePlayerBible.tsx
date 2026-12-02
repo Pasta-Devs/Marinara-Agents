@@ -37,7 +37,8 @@ export function PlayerBibleEmpty({ runKey, view, onCreated }: PlayerBibleEmptyPr
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const nsfw = intimacyOpen(view.world.content);
-  // A quiz kept from before (the dialog closed, or the page reloaded) opens again where it was left.
+  // A quiz kept from before (the dialog closed, or the page reloaded) opens again where it was left. Read once, so
+  // callers key this by runKey: another story gets its own instance and never inherits these answers.
   const [kept] = useState(() => loadBibleQuiz(runKey, nsfw, view.player.name));
   const [quizzing, setQuizzing] = useState(kept !== null);
   const [answers, setAnswers] = useState<McAnswers>(() => kept?.answers ?? emptyMcAnswers());

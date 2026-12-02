@@ -1274,7 +1274,7 @@ export function PlayerBibleView({ runKey, view }: { runKey: string; view: RunVie
         </p>
       </div>
       {!shown ? (
-        <PlayerBibleEmpty runKey={runKey} view={view} />
+        <PlayerBibleEmpty key={runKey} runKey={runKey} view={view} />
       ) : (
         <>
           <p className="of-notice">
