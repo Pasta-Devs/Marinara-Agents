@@ -82,6 +82,13 @@
 //   clear-the-air scene is never the last Character Story (isFigurineOrBirthday). A Memory's story, a Moment or a
 //   first-wear scene never hands off (the maintainer's, 2026-11-23): it is a side story set between main chapters, in
 //   the past, and its block says so (lastStoryTitle);
+// - #2572, also with `lastStory`: every home scene (time with him at her home, the Hearth's Spend time) the timeline
+//   does not cover yet, for every cast, in story order, by its summary or in full while it has none, under the usual
+//   headings ("# Recent canon summary", "# Canon in full") with lastStoryTitle: private between the protagonist and
+//   him, a side story the main story does not pick up from. Without it a chapter another love interest led was
+//   planned without the scene until its summary was folded into the timeline, and kept that plan's story context for
+//   all its scenes. It is no last Character Story and never hands off (isFigurineOrBirthday); once the timeline
+//   covers it, it goes as his own chapter there. A story without home scenes prompts as before;
 // - the recall pool (S/memory/memory.ts: the newest small memories this prompt may know, within 5k tokens, each date the
 //   timeline covers by its summary among them, and #2430's few older ones closest in meaning to its query), after the
 //   timeline or, when `cached`, as a context of its own that the prompt sends after its cached part. With `apart`
@@ -101,8 +108,9 @@
 // chapter may know, so the context is the same whatever the call's cast: the timeline, the previous chapter in full
 // (the same for every node: a main chapter's is the main story's, and a love interest is in every node of his own
 // chapter), the chapters not covered yet that are shared, or the chapter's own love interest's, and the last Character
-// Story (`lastStory`). What only some may know (another love interest's own chapters not covered yet, by summary or in
-// full, but that story) goes with the recalls, for the call's own cast, which the prompt sends after its cached part.
+// Story and the home scenes not covered yet (`lastStory`). What only some may know (another love interest's own
+// chapters not covered yet, by summary or in full, but those) goes with the recalls, for the call's own cast, which the
+// prompt sends after its cached part.
 // The rules that decide what gives way are worked out within each part, so neither follows the other: each part keeps
 // its own newest summary. The fitter is given the recalls' part first (S/generation.ts), so its optional blocks give
 // way before the cached part's.
@@ -429,7 +437,8 @@ const lastStoryOf = (chapters: readonly Completed[]) =>
  * love interest, naming anyone else who appears in it (cameosOf), and nobody else knows what happened in it. Its own
  * words, not titleOf's: that title is also its memory source's, which the summary prompt and the kit's fingerprints
  * read. One that is no bond story is a side story set between main chapters, now in the past, which the main story
- * does not pick up from (the maintainer's, 2026-11-23); a bond story hands off instead (`handOff`).
+ * does not pick up from (the maintainer's, 2026-11-23); a bond story hands off instead (`handOff`). #2572: a home
+ * scene the timeline does not cover yet goes in under it too (see the header).
  */
 function lastStoryTitle({ chapter, owner, guests }: Completed, protagonist: string): string {
   const also = guests?.length ? `; ${guests.join(" and ")} also appear${guests.length === 1 ? "s" : ""} in it` : "";
@@ -805,14 +814,31 @@ export async function recallText(
   // context stays the same whatever the call's cast, and the recall pool tags the same chapter the same way.
   const tags = chapterTags(chapters);
   const heading = (completed: Completed) => tagged(tags.get(completed.chapter.key), titleOf(completed));
-  // The last Character Story goes in whoever the prompt is for (#2126, see the header).
+  // The last Character Story goes in whoever the prompt is for (#2126, see the header), and so does every home scene
+  // the timeline does not cover yet (#2572).
   const lastStory = withLastStory ? lastStoryOf(chapters) : undefined;
-  const known = chapters.filter((entry) => entry === lastStory || mayKnow(recall, entry.audience));
+  const homeScenes = new Set(
+    withLastStory
+      ? chapters
+          .filter(
+            ({ chapter }) =>
+              homeSceneOf(chapter.key) !== null && !saved?.covered.has(JSON.stringify([kindOf(chapter), chapter.key])),
+          )
+          .map(({ chapter }) => chapter)
+      : [],
+  );
+  const known = chapters.filter(
+    (entry) => entry === lastStory || homeScenes.has(entry.chapter) || mayKnow(recall, entry.audience),
+  );
   // A `cached` prompt's own canon (see the header): a love interest's own chapter, unless it is the chapter's, or the
-  // last Character Story, which every call of the chapter is given.
+  // last Character Story or a home scene above, which every call of the chapter is given.
   const audiences = new Map(chapters.map(({ chapter, audience }) => [chapter, audience]));
   const own = (chapter: Chapter) =>
-    !!cached && chapter !== lastStory?.chapter && !!audiences.get(chapter) && audiences.get(chapter)![0] !== cached.li;
+    !!cached &&
+    chapter !== lastStory?.chapter &&
+    !homeScenes.has(chapter) &&
+    !!audiences.get(chapter) &&
+    audiences.get(chapter)![0] !== cached.li;
   // The memory context of these blocks (contextOf); when `cached`, the own blocks go with the recalls, a context of
   // their own, and each part keeps its own newest summary (`summaries`, oldest first, may give way but for it).
   const storyContext = (
@@ -947,7 +973,14 @@ export async function recallText(
             tagged(tags.get(chapter.key), lastStoryTitle(completed, protagonist)),
             content,
           )
-        : block(summary ? "Recent canon summary" : "Canon in full", heading(completed), content),
+        : block(
+            summary ? "Recent canon summary" : "Canon in full",
+            // #2572: a home scene, for every cast, says whom it is private between (see the header).
+            homeScenes.has(chapter)
+              ? tagged(tags.get(chapter.key), lastStoryTitle(completed, protagonist))
+              : heading(completed),
+            content,
+          ),
       ...(own(chapter) ? { own: true } : {}),
     };
     if (isLastStory) lastStoryKey = key;

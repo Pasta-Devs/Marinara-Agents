@@ -9,9 +9,9 @@
 //   `character-story`). A love interest's own source (audience [li]) reaches a prompt beyond the overview, as a recall
 //   or recent canon, only for that love interest's own reader or a scene whose cast includes them (but the last
 //   Character Story in the storyline chapters' prompts, below). A `chat` (a phone session, a Snapshot, a Read Him
-//   set, a Claw round) stays out of the overview. Recall always says who is present: a call that names neither `cast`
-//   nor `reader` recalls as a scene with nobody in it, so no private source can reach it by omission. Care data is
-//   never a source.
+//   set, a Tarot reading, a Claw round, a Kitty Cards game, and #2572 a letter left at her home and a Cook together
+//   round) stays out of the overview. Recall always says who is present: a call that names neither `cast` nor `reader`
+//   recalls as a scene with nobody in it, so no private source can reach it by omission. Care data is never a source.
 // - Recall hands no recent canon to a story prompt: every story prompt reads the saved timeline and summaries itself
 //   (S/memory/timeline.ts savedStory), in every phase, and sends each chapter the timeline does not cover by its
 //   summary, or in full while it has none (S/story/canon.ts recallText). From recall it takes the recall pool, the
@@ -51,8 +51,8 @@
 //   a fixed context (MEMORY_CONTEXT) for every job a connection can run, so its budget only bounds a timeline that
 //   keeps failing to condense.
 // - #2066, the recall pool: recall sends no ranked chapter details. Beside the timeline go the newest small memories
-//   this prompt may know (phone sessions, Snapshots, Read Him sets, Claw rounds, Read Me notebook sets, and each date
-//   by its summary), newest first within RECALL_TOKENS and 1k of leeway, the oldest left out, and none the prompt
+//   this prompt may know (every `chat` source, S/memory/sources.ts; Read Me notebook sets; and each date by its
+//   summary), newest first within RECALL_TOKENS and 1k of leeway, the oldest left out, and none the prompt
 //   already lists in full (`listed`, P17's newest conversations). A date (the kit's `character-story`) never joins the
 //   timeline's text: it is its love interest's own, and until its summary is folded (the timeline covers it) it goes
 //   in as recent canon, by its summary or in full while it has none (S/story/canon.ts). The pool is the same in every
@@ -69,6 +69,9 @@
 //   0.20.4, a chapter's small memories (`pool`): a story chapter's scenes recall the pool for everyone in the chapter
 //   (`cast`), chosen once and then sent as those exact memories (`ids`), so it never changes from scene to scene
 //   (S/story/beats.ts saves them on the chapter). Each is titled with who knows it.
+//   #2572, `untitled`: the Home note, Read Him, Read Me and a letter's own prompt send the newest of the pool by its
+//   text alone, so each small memory's text names who did what. A letter left at her home is the one that does not
+//   (it is his own words to her, and only its title says so): such a prompt's pool leaves letters out.
 // - A Character Story, Moment or first-wear beat (also the kit's `character-story`, a `story-<itemId>` chapter) joins
 //   the timeline in story order, as a route chapter does, titled and summarized as private to its love interest (the
 //   maintainer's, 2026-11-03: love interests must know what happened in them; as recalls they were often left out).
@@ -107,6 +110,7 @@ import {
   withRules,
 } from "../prompts.js";
 import { OUTPUT_FLOOR, generateJson, promptRoom, resolveConnectionId, type OtomeMessage } from "../generation.js";
+import { isLetterSource } from "../hearth/letters.js";
 import { OTOME_FORGE_PACKAGE_ID, isItemStoryKey, memoryId, runDocTarget, stateId, unitId, worldId } from "../ids.js";
 import {
   FIRST_SENTENCE_MAX,
@@ -295,6 +299,8 @@ export type OtomeRecallOptions = ForgeRecallOptions & {
   debugMode?: boolean;
   /** #2430: the memories chosen by meaning come back apart (`pinned`), the pool the newest alone (see the header). */
   apart?: boolean;
+  /** #2572: the caller sends a memory's text without its title, so its pool holds no letter (see the header). */
+  untitled?: boolean;
 };
 
 export interface OtomeMemory {
@@ -707,10 +713,11 @@ export function createOtomeMemory({
 
   /**
    * #2066's recall pool: the newest small memories this prompt may know, newest first within RECALL_TOKENS, returned in
-   * story order. They are the `chat` sources (a phone session, a Snapshot, a Read Him set, a Claw round), each private
+   * story order. They are the `chat` sources (S/memory/sources.ts lists every kind), each private
    * to its love interest; `told`, the dates by their summaries; and the Read Me notebook
    * sets of the love interests this recall is for (S/prompts.ts notebookMemories; live, never stored, so a deleted
-   * entry never comes back). What the caller lists in full (`listed`) is left out. Each is counted as the prompt shows
+   * entry never comes back). What the caller lists in full (`listed`) is left out, and with `untitled` every letter
+   * left at her home (see the header). Each is counted as the prompt shows
    * it (S/story/canon.ts renderMemory); one that alone could never fit is passed over, and the first other that does
    * not fit ends the pool, so only the oldest are left out. #2430: when it leaves out a `chat` source, those closest
    * in meaning go in first (see the header), or with `apart` beside it as `pinned`. With `ids` (a chapter's, see the
@@ -724,7 +731,13 @@ export function createOtomeMemory({
   ): Promise<{ recalls: RecallItem[]; pinned: RecallItem[] }> {
     const listed = new Set(options.listed ?? []);
     const exchanges: RecallItem[] = sources
-      .filter((source) => source.kind === "chat" && mayKnow(knowing, source.audience) && memoryText(source))
+      .filter(
+        (source) =>
+          source.kind === "chat" &&
+          !(options.untitled && isLetterSource(source.id)) &&
+          mayKnow(knowing, source.audience) &&
+          memoryText(source),
+      )
       .map((source) => ({ id: source.id, title: source.title, content: memoryText(source), order: source.order ?? 0 }));
     const items = [...exchanges, ...told];
     const lis = knowing.reader ? [knowing.reader] : (knowing.cast ?? []);
@@ -810,7 +823,7 @@ export function createOtomeMemory({
       const sources = await readSources(options.runId);
       const knowing = options.reader || options.cast ? options : { cast: [] };
       // A chapter's small memories are everyone's in it (see the header); the rest of the recall stays the call's own.
-      const { pool, debugMode: _debug, apart: _apart, ...kit } = options;
+      const { pool, debugMode: _debug, apart: _apart, untitled: _untitled, ...kit } = options;
       const pooled = pool ? { cast: [...pool.cast] } : knowing;
       // The caller sends the story's chapters itself (S/story/canon.ts), so the newest of all (the kit's `latest`) is
       // never ranked as a detail.
