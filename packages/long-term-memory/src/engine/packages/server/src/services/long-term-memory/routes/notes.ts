@@ -532,7 +532,10 @@ export function registerNotesRoutes(app: FastifyInstance, runtime: LtmRouteRunti
   app.get<{ Querystring: unknown }>("/notes/story-timeline", async (request, reply) => {
     try {
       const filter = listNotesFilter(storyTimelineQuery.parse(request.query));
-      const filtered = Object.values(filter).some((value) => value !== undefined);
+      // Zod 3 hosts turn a missing id list into [], which filters nothing.
+      const filtered = Object.values(filter).some((value) =>
+        Array.isArray(value) ? value.length > 0 : value !== undefined,
+      );
       // Counting a chat reads all of its pieces, so the whole vault is read even when the filter keeps a part of it.
       const all = await storage.listNotes();
       const wanted = filtered ? await storage.listNotes(filter) : all;
