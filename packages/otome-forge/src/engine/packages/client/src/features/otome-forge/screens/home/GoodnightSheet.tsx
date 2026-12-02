@@ -118,7 +118,8 @@ export function GoodnightSheet({ runKey, li, toys, onClose }: GoodnightSheetProp
     return () => {
       live = false;
     };
-    // Once per open (and per Try again): the window is one love interest's, for the night it opened on.
+    // Once per open (and per Try again): the window is one love interest's, for the night it opened on. Home keys it
+    // by both, so another love interest on Home, or midnight, opens it anew (and the old night stops with the old one).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [attempt]);
 
@@ -167,9 +168,11 @@ export function GoodnightSheet({ runKey, li, toys, onClose }: GoodnightSheetProp
     run.current = mine;
     setPlaying(true);
     void mine.done.then((stoppedAt) => {
-      // Its own end, or its voice stopped from elsewhere (a mute): a run this window halted is no longer `run`.
+      // Its own end, or its voice stopped from elsewhere (a mute): a run this window halted is no longer `run`. A
+      // sound still being made is let go with it, as at a pause: it would play after the night has ended.
       if (run.current !== mine) return;
       run.current = null;
+      for (const cancel of sounds.current.splice(0)) cancel();
       setAt(stoppedAt);
       setPlaying(false);
     });

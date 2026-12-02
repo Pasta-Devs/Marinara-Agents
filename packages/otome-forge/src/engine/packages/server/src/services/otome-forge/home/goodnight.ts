@@ -12,7 +12,8 @@
 //   reads the same one back. There is no writing another. Writes go through the run's foreground queue
 //   (readOrGenerate), which reads again inside the queue, so requests that arrive together make one call and one
 //   document. A failed call (generateJson's 503, 413, 422 or 502) saves nothing, and the next request calls again. A
-//   night written for a run deleted meanwhile is removed again.
+//   night written for a run deleted meanwhile is removed again, tried twice; one that stays fails the request and is
+//   logged, since no later sweep would find it.
 // - What the model is shown is what the note of the day is shown (his card and what stands between them as his own
 //   reader may know them, S/prompts.ts ownView; one thing he may know from his own recall; his latest off-screen line;
 //   today), the gists of his last RECENT_GOODNIGHTS nights so he does not repeat himself, and, with the story's
@@ -37,6 +38,7 @@ import {
   GOODNIGHT_LINES_MAX,
   GOODNIGHT_WORDS,
   GOODNIGHT_WORDS_MAX,
+  GOODNIGHT_WORDS_MIN,
   RECENT_GOODNIGHTS,
   goodnightOpen,
   type GoodnightView,
@@ -69,6 +71,12 @@ const LINE_TEXT_MAX = 4000;
 const SPOKEN_LINES_MIN = 3;
 /** The spoken words past which a reply is sent back: the prompt's most, and a quarter for a model that counts loosely. */
 const WORDS_KEPT = GOODNIGHT_WORDS_MAX * 1.25;
+/**
+ * Thai, Lao, Khmer and Burmese put no spaces between words, so wordCount (SH/home.ts) counts a phrase of them as one
+ * word. A night in them is held to GOODNIGHT_WORDS_MIN in characters instead, three to a word (their words run three
+ * to four), so a whole night in them is never sent back as short.
+ */
+const UNSPACED_WORDS = /[\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
 
 // ── The stored night ──
 
@@ -200,8 +208,10 @@ function lineSegments(written: string, { name, cues, sounds }: GoodnightReading)
  *   it is shown as "…".
  * - haptics on: a line's `haptic` cues (SH/haptics.ts normalizeHapticCues) stay on it, on its first part when it was
  *   cut; off, never.
- * - Sent back: no spoken line or fewer than SPOKEN_LINES_MIN (only a line with words counts as one, never a "…"),
- *   more than GOODNIGHT_LINES_MAX lines, or spoken words past WORDS_KEPT. A short night is kept.
+ * - Sent back: no spoken line, fewer than SPOKEN_LINES_MIN (only a line with words counts as one, never a "…") or
+ *   spoken words short of GOODNIGHT_WORDS_MIN (in characters for UNSPACED_WORDS' scripts), more than
+ *   GOODNIGHT_LINES_MAX lines, or spoken words past WORDS_KEPT.
+ *   A night short of GOODNIGHT_WORDS but past its least is kept.
  */
 export function normalizeGoodnightReply(
   reply: GoodnightReply,
@@ -225,11 +235,14 @@ export function normalizeGoodnightReply(
   // What he says is the lines with words: a "…" left of a line that was all cues is not one of them.
   const spoken = lines.filter((line) => line.speaker && wordCount(line.text) > 0);
   if (!spoken.length) return `lines must hold what ${reading.name} says`;
-  if (spoken.length < SPOKEN_LINES_MIN) {
+  const said = spoken.map((line) => line.text).join(" ");
+  const words = wordCount(said);
+  const short = UNSPACED_WORDS.test(said) ? said.length < GOODNIGHT_WORDS_MIN * 3 : words < GOODNIGHT_WORDS_MIN;
+  if (spoken.length < SPOKEN_LINES_MIN || short) {
     return `lines must hold the whole goodnight, a sentence or a few to a line, about ${GOODNIGHT_WORDS} words in all`;
   }
   if (lines.length > GOODNIGHT_LINES_MAX) return `lines must hold at most ${GOODNIGHT_LINES_MAX} lines`;
-  if (wordCount(spoken.map((line) => line.text).join(" ")) > WORDS_KEPT) {
+  if (words > WORDS_KEPT) {
     return `the lines must be about ${GOODNIGHT_WORDS} words in all and never more than ${GOODNIGHT_WORDS_MAX.toLocaleString("en-US")}`;
   }
   return { title, gist: oneLine(reply.gist, GIST_MAX) || title, lines };
@@ -341,9 +354,17 @@ export async function serveGoodnight(
       normalizeGoodnight,
       (current) => current ?? night,
     );
-    // The run's delete sweeps its documents after it removes the world; a night saved after the sweep goes too.
+    // The run's delete sweeps its documents after it removes the world; a night saved after the sweep goes too. Its
+    // removal is tried twice; a night that still stays is logged and fails the request, never answered as a plain
+    // 404: no later sweep would find it.
     if (!(await deps.store.readDoc(worldId(runId), normalizeWorld))) {
-      await deps.store.removeDoc(id).catch(() => false);
+      await deps.store
+        .removeDoc(id)
+        .catch(() => deps.store.removeDoc(id))
+        .catch((error: unknown) => {
+          deps.runtime.logger.warn("[otome-forge] A goodnight saved after its story was deleted stays: %s", id);
+          throw error;
+        });
       throw runNotFound();
     }
     return saved ?? night;

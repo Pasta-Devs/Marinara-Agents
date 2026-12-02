@@ -26,6 +26,8 @@ export const goodnightOpen = (level: number) => level >= GOODNIGHT_LEVEL;
 export const GOODNIGHT_WORDS = 700;
 /** The most words the prompt allows a night. */
 export const GOODNIGHT_WORDS_MAX = 1000;
+/** The fewest words a night's spoken lines may come to; a reply with fewer is sent back, as no goodnight. */
+export const GOODNIGHT_WORDS_MIN = 250;
 /** The most lines a night keeps, spoken and sound lines together; a reply with more is sent back. */
 export const GOODNIGHT_LINES_MAX = 200;
 /** The earlier nights whose gists the prompt sees, so he does not repeat himself. */

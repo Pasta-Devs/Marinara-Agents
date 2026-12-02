@@ -754,7 +754,15 @@ export function HomeScreen({ runKey, view, onOpenPhone, onOpenRemind, onOpenHear
       ) : sheet === "thoughts" ? (
         <ThoughtsSheet runKey={runKey} thoughts={thoughts} onSaved={onThoughtsSaved} onClose={() => setSheet(null)} />
       ) : sheet === "goodnight" ? (
-        <GoodnightSheet runKey={runKey} li={li} toys={hapticsOn(view.world)} onClose={() => setSheet(null)} />
+        // One love interest's night, for one local day: another tab that puts someone else on Home, or midnight, opens
+        // the window anew for his tonight (a locked one then says why, as the server answers).
+        <GoodnightSheet
+          key={`${li.id} ${day}`}
+          runKey={runKey}
+          li={li}
+          toys={hapticsOn(view.world)}
+          onClose={() => setSheet(null)}
+        />
       ) : sheet === "pick" ? (
         <HomeLiPicker
           lis={view.lis}

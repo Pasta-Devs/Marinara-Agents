@@ -12,8 +12,9 @@
 // run that does not exist, and read back on Home.
 // Goodnight (#2587): a reply becomes spoken lines and sound lines by the story's settings (pure); it opens at level 5
 // with him and never during a rupture, and changes nothing in the state; one a night per love interest and local day,
-// on the story's scene connection, with the earlier nights' gists; a failed call saves nothing; its prompt carries
-// each line only under its setting, and the note's stays without any of them.
+// on the story's scene connection, with the earlier nights' gists; a failed call saves nothing, a night of a few words
+// among them; its prompt carries each line only under its setting, and the note's stays without any of them; a night
+// saved after its run was deleted is removed again, and one that cannot be is never dropped silently.
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { CapabilityLanguageModelMessage } from "@marinara-engine/shared";
@@ -28,6 +29,7 @@ import { levelFloor } from "../packages/otome-forge/src/engine/packages/client/s
 import {
   GOODNIGHT_LEVEL,
   GOODNIGHT_LINES_MAX,
+  GOODNIGHT_WORDS_MIN,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/goodnight.ts";
 import {
   LINE_COUNTS,
@@ -1291,6 +1293,8 @@ const isGoodnight = (messages: Messages) => system(messages).includes("goodnight
 /** The affection points of the level that opens a goodnight. */
 const GOODNIGHT_POINTS = levelFloor(GOODNIGHT_LEVEL);
 const goodnight = (li: string, timeZone = "UTC") => ({ body: { li }, timeZone });
+/** A line of GOODNIGHT_WORDS_MIN words: a night that ends with it is long enough to keep. */
+const HUSH = Array.from({ length: GOODNIGHT_WORDS_MIN }, () => "Hush.").join(" ");
 
 const goodnightReply = (changes: Record<string, unknown> = {}) => ({
   title: "The Lamp Room",
@@ -1299,6 +1303,7 @@ const goodnightReply = (changes: Record<string, unknown> = {}) => ({
     { text: "Come here. The lamp can mind itself tonight." },
     { text: "Close your eyes. I will count the bells for you." },
     { text: "Sleep now. I am staying right here." },
+    { text: HUSH },
   ],
   ...changes,
 });
@@ -1346,10 +1351,13 @@ test("a goodnight's reply becomes spoken lines and sound lines by the story's se
       { title: "Tonight", gist: "Kai stayed.", lines, ...more },
       { name: "Kai", cues: false, sounds: false, haptics: false, ...reading },
     );
-  const night = (...args: Parameters<typeof read>) => {
-    const result = read(...args);
+  // A night that is kept: HUSH, added last so the words are enough, is taken off again.
+  const night = (lines: unknown[], reading: Partial<GoodnightReading> = {}, more: Record<string, unknown> = {}) => {
+    const result = read([...lines, { text: HUSH }], reading, more);
     assert.equal(typeof result, "object", String(result));
-    return result as Exclude<ReturnType<typeof read>, string>;
+    const kept = result as Exclude<ReturnType<typeof read>, string>;
+    assert.deepEqual(kept.lines.at(-1), { speaker: "Kai", text: HUSH });
+    return { ...kept, lines: kept.lines.slice(0, -1) };
   };
   const three = [{ text: "One." }, { text: "Two." }, { text: "Three." }];
   const kai = (text: string) => ({ speaker: "Kai", text });
@@ -1443,7 +1451,8 @@ test("a goodnight's reply becomes spoken lines and sound lines by the story's se
     "haptics off: never kept",
   );
 
-  // Sent back: nothing spoken, fewer than three spoken lines, too many lines, or far past the words asked for.
+  // Sent back: nothing spoken, fewer than three spoken lines or GOODNIGHT_WORDS_MIN words, too many lines, or far past
+  // the words asked for.
   // A line that was only brackets is no spoken line under any setting, so a night of them is never kept.
   const brackets = [{ text: "[rain]" }, { text: "[wind]" }, { text: "[kiss]" }, { text: "[sigh]" }];
   for (const cues of [false, true]) {
@@ -1453,8 +1462,29 @@ test("a goodnight's reply becomes spoken lines and sound lines by the story's se
   }
   assert.match(read([...three.slice(0, 2), ...brackets], { cues: true }) as string, /the whole goodnight/);
   assert.match(read(three.slice(0, 2)) as string, /the whole goodnight/);
-  assert.equal(typeof read(three), "object", "a short night is kept");
-  const many = Array.from({ length: GOODNIGHT_LINES_MAX + 1 }, () => ({ text: "Sleep." }));
+  // Three lines of a word each are no goodnight, and it is not kept for the day: the repair turn asks for the rest.
+  const sleep = Array.from({ length: 3 }, () => ({ text: "Sleep." }));
+  assert.match(read(sleep) as string, /the whole goodnight/);
+  const least = (count: number) => [...three, { text: "hush ".repeat(count - three.length) }];
+  assert.match(read(least(GOODNIGHT_WORDS_MIN - 1)) as string, /the whole goodnight/);
+  assert.equal(typeof read(least(GOODNIGHT_WORDS_MIN)), "object", "a night short of 700 words but past its least");
+  // Thai, Lao, Khmer and Burmese write no spaces between words: a whole night in them is kept (wordCount counts a phrase
+  // of them as one word), and their least is counted in characters, three to a word.
+  const unspaced = {
+    Thai: "ฉันอยู่ตรงนี้ไม่ไปไหน หายใจเข้าช้าๆ แล้วหายใจออก",
+    Lao: "ຂ້ອຍຢູ່ນີ້ບໍ່ໄປໃສ ຫາຍໃຈເຂົ້າຊ້າໆ",
+    Khmer: "ខ្ញុំនៅទីនេះមិនទៅណាទេ ដកដង្ហើមចូលយឺតៗ",
+    Burmese: "ငါဒီမှာရှိနေတယ် ဘယ်မှမသွားဘူး",
+  };
+  for (const [language, line] of Object.entries(unspaced)) {
+    const nightLines = Array.from({ length: 70 }, () => ({ text: line }));
+    assert.equal(typeof read(nightLines), "object", `a ${language} night is kept`);
+    assert.match(read(nightLines.slice(0, 3)) as string, /the whole goodnight/, `three ${language} lines`);
+  }
+  const thai = (chars: number) => [{ text: "ก" }, { text: "ก" }, { text: "ก".repeat(chars - 4) }];
+  assert.match(read(thai(GOODNIGHT_WORDS_MIN * 3 - 1)) as string, /the whole goodnight/);
+  assert.equal(typeof read(thai(GOODNIGHT_WORDS_MIN * 3)), "object");
+  const many = Array.from({ length: GOODNIGHT_LINES_MAX + 1 }, () => ({ text: "Sleep now." }));
   assert.match(read(many) as string, new RegExp(`at most ${GOODNIGHT_LINES_MAX} lines`));
   assert.equal(typeof read(many.slice(1)), "object");
   const words = (count: number) => Array.from({ length: 5 }, () => ({ text: "word ".repeat(count) }));
@@ -1566,7 +1596,8 @@ test("one goodnight a night per love interest and local day, on the story's scen
 });
 
 test("a goodnight that fails saves nothing, and the next request asks again", async () => {
-  const short = goodnightReply({ lines: [{ text: "Sleep." }, { text: "Goodnight." }] });
+  // A few words are no goodnight: kept, they would be the day's, with no way to ask again.
+  const short = goodnightReply({ lines: [{ text: "Sleep." }, { text: "Sleep." }, { text: "Sleep." }] });
   const t = await goodnightWorld("r-gnfail-aaaaaa", {
     replies: [json(short), "not a night at all", json(goodnightReply())],
   });
@@ -1580,8 +1611,48 @@ test("a goodnight that fails saves nothing, and the next request asks again", as
 
   const retried = await t.call("POST", path, goodnight(KAI));
   assert.equal(retried.status, 200, "Try again asks again");
-  assert.equal(retried.body.goodnight.lines.length, 3);
+  assert.equal(retried.body.goodnight.lines.length, 4);
   assert.equal(t.calls.length, 3);
+});
+
+test("a goodnight saved after its story was deleted goes, tried twice, and one that stays fails the request", async () => {
+  for (const [failures, runKey] of [
+    [1, "r-gngone-aaaaaa"],
+    [2, "r-gngone-bbbbbb"],
+  ] as const) {
+    const t: Awaited<ReturnType<typeof goodnightWorld>> = await goodnightWorld(runKey, {
+      reply: () => {
+        // The player deletes the story while the night is written: the world is gone before the night is saved.
+        void t.fake.documents.remove("otome-forge", worldId(t.runId), t.fake.rows.get(worldId(t.runId))!.revision);
+        return goodnightReply();
+      },
+    });
+    // The night's removal fails `failures` times (storage busy), then works.
+    let refused = 0;
+    const store: typeof t.store = {
+      ...t.store,
+      removeDoc: async (id, options) => {
+        if (id.includes(":goodnight:") && refused < failures) {
+          refused += 1;
+          throw new Error("storage is busy");
+        }
+        return t.store.removeDoc(id, options);
+      },
+    };
+    const answer = await homeRoutes({ ...t.deps, store }, runKey)("POST", "/runs/:run/home/goodnight", goodnight(KAI));
+    if (failures === 1) {
+      assert.deepEqual([answer.status, answer.body.code], [404, "not-found"], "the second try removed it");
+      assert.equal((await t.stored()).length, 0, "no night is left of a deleted story");
+    } else {
+      assert.equal(answer.status, 500, "a night that stays is never answered as a plain 404");
+      const [stays] = await t.stored();
+      assert.ok(stays, "it stays: no later sweep would find it, so it is said");
+      assert.ok(
+        t.logs.some((entry) => entry.level === "warn" && entry.args.includes(stays.id)),
+        "the night that stays is named in the log",
+      );
+    }
+  }
 });
 
 test("a goodnight's prompt carries each line only under its setting, and the note's none of them", async () => {
@@ -1606,6 +1677,7 @@ test("a goodnight's prompt carries each line only under its setting, and the not
             { text: "[sheets rustling as he pulls them up]" },
             { text: "Close your eyes." },
             { text: "[whispering] Sleep now. [soft laugh]", haptic: [{ action: "stop" }] },
+            { text: HUSH },
           ],
         }),
     },
@@ -1647,6 +1719,7 @@ test("a goodnight's prompt carries each line only under its setting, and the not
       voiced: "[whispering] Sleep now. [soft laugh]",
       haptic: [{ action: "stop" }],
     },
+    { speaker: "Kai", text: HUSH },
   ]);
 
   // The note's prompt in the same story has none of it.
@@ -1718,7 +1791,10 @@ test("a goodnight's prompt carries each line only under its setting, and the not
   // Voices off: written to be read, and a bracket the model wrote anyway is only dropped.
   const quiet = await goodnightWorld("r-gnread-aaaaaa", {
     audio: { tts: false, emotionCues: true, soundCues: true },
-    reply: () => goodnightReply({ lines: [{ text: "[softly] Come here." }, { text: "Rest." }, { text: "Sleep." }] }),
+    reply: () =>
+      goodnightReply({
+        lines: [{ text: "[softly] Come here." }, { text: "Rest." }, { text: "Sleep." }, { text: HUSH }],
+      }),
   });
   const read = await quiet.call("POST", path, goodnight(KAI));
   assert.equal(read.body.goodnight.listen, false);
