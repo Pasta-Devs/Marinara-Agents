@@ -68,13 +68,13 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "9c2c12310b12130a18a75737d12454c9a11bb752e4445fa1c3b49d7059c4274c",
-      "bytes": 921639
+      "sha256": "5c3bfefed59661a70b6c729d078f48cc2d9352e1f0b704d9373877869b94103e",
+      "bytes": 921200
     },
     {
       "path": "client.js",
-      "sha256": "ef58a762aef8e270d3ec8819a623a67edabbd1a2a359f6af156defff9093a406",
-      "bytes": 1681168
+      "sha256": "a366f3cf70c531b8eeae33f45a77e52ef687484409dbcd29462d2be4e55fa511",
+      "bytes": 1681157
     },
     {
       "path": "otome-hearth-icon.png",
