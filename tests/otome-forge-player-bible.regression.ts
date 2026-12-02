@@ -25,6 +25,7 @@ import {
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/content.ts";
 import {
   MC_PICKS,
+  MC_SHEET_MAX,
   MC_STATEMENTS,
   MC_TRAITS,
   MC_TRAIT_POLES,
@@ -296,6 +297,13 @@ test("the protagonist's bible keeps its rules: an adult, each list within its si
     assert.equal(playerBibleProblem(fakePlayerBible(changes as Partial<PlayerBible>)), problem, problem);
   }
   assert.equal(playerBibleProblem(fakePlayerBible({ traumas: [], fears: [], likes: [], dislikes: [] })), null);
+  // A sheet field kept whole in the player's own words fits the line it feeds: "How you talk" as the register, "Old
+  // wounds" as one trauma. Neither the schema nor the rules refuse it, so the bible call never fails on it.
+  const typed = "x".repeat(MC_SHEET_MAX);
+  const whole = fakePlayerBible({ traumas: [typed], voice: { register: typed, tics: [], samples: ["Hm."] } });
+  assert.equal(playerBibleProblem(whole), null);
+  assert.equal(PlayerBibleSchema.safeParse(whole).success, true);
+  assert.ok(typeof checkPlayerBible(whole, { reply: true }) !== "string");
   // Only the age is the adult rule: a backstory may tell of their school years.
   assert.equal(
     playerBibleProblem(fakePlayerBible({ backstory: "As a girl she was a student at the tide school." })),
@@ -503,7 +511,7 @@ test("a story with no bible writes one on request from the persona, with its wor
   assert.deepEqual([refused.status, refused.body.code, nobody.calls.length], [400, "bad-request", 0]);
 });
 
-test("the quiz writes an existing story's bible too: the player's age holds, and kinks reach only an NSFW story", async () => {
+test("the quiz writes an existing story's bible too: the player's age and name hold, and kinks reach only an NSFW story", async () => {
   const body = { source: "quiz", age: 31, quiz: QUIZ, sheet: SHEET, kinks: " KINKS-TEXT " };
   const sfw = await world("r-mcquizsfw-eeeeee", { replies: [json(fakePlayerBible({ age: 45, intimacy: INTIMACY }))] });
   assert.equal(
@@ -515,8 +523,10 @@ test("the quiz writes an existing story's bible too: the player's age holds, and
     (await sfw.call("POST", "/runs/:run/player/bible", { ...body, sheet: { backstory: "x".repeat(3001) } })).status,
     400,
   );
+  assert.equal((await sfw.call("POST", "/runs/:run/player/bible", { ...body, name: "x".repeat(61) })).status, 400);
   assert.equal(sfw.calls.length, 0);
-  const plain = await sfw.call("POST", "/runs/:run/player/bible", body);
+  // A name left blank keeps the one the story has.
+  const plain = await sfw.call("POST", "/runs/:run/player/bible", { ...body, name: "   " });
   assert.equal(plain.status, 200, JSON.stringify(plain.body));
   assert.equal(plain.body.bible.age, 31, "the age the player set, whatever the reply says");
   const sfwPrompt = text(sfw.calls[0].messages);
@@ -532,9 +542,13 @@ test("the quiz writes an existing story's bible too: the player's age holds, and
     content: nsfw(),
     replies: [json(fakePlayerBible({ intimacy: INTIMACY }))],
   });
-  const adult = await hot.call("POST", "/runs/:run/player/bible", body);
+  const adult = await hot.call("POST", "/runs/:run/player/bible", { ...body, name: "  Mara Quill  " });
   assert.equal(adult.status, 200, JSON.stringify(adult.body));
   assert.match(text(hot.calls[0].messages), /\nKINKS AND TURN-ONS\nKINKS-TEXT\n/u);
+  // A new name the quiz gives is the one the bible is written for, and is saved with it.
+  assert.match(text(hot.calls[0].messages), /\nTHE PROTAGONIST\nMara Quill \(/u);
+  assert.doesNotMatch(text(hot.calls[0].messages), /Ines/u);
+  assert.equal((await hot.player()).name, "Mara Quill");
   assert.deepEqual(adult.body.bible.intimacy, {
     preferences: ["PREF-MARK: being praised"],
     attractions: ["ATTR-MARK: steady hands"],

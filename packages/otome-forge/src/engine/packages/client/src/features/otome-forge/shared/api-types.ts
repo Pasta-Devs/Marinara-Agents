@@ -2130,10 +2130,12 @@ export type SetupProtagonist = { pronouns: Pronouns; traits: string[]; goal: str
 
 /**
  * #2570: POST /runs/:run/player/bible, for a story whose protagonist has no bible yet: written from their persona, or
- * from the quiz and the sheet. The story keeps the protagonist's name and pronouns either way.
+ * from the quiz and the sheet. The story keeps the protagonist's pronouns either way, and their name unless the quiz
+ * gives a new one (≤ MC_NAME_MAX), which is saved with the bible.
  */
 export type PlayerBibleRequest =
-  { source: "persona" } | { source: "quiz"; age?: number; quiz: McQuizAnswers; sheet: McSheet; kinks?: string };
+  | { source: "persona" }
+  | { source: "quiz"; name?: string; age?: number; quiz: McQuizAnswers; sheet: McSheet; kinks?: string };
 
 /** POST /runs {setup}. Limits: premise ≤2000, traits ≤5, goal ≤300, notes ≤500, banned phrases ≤2000, 2–5 LIs. */
 export interface SetupInput {

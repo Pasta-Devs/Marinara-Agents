@@ -6,6 +6,7 @@
 // which one an edit breaks. A protagonist is always an adult; a backstory may still tell of their school years.
 import type { PlayerBible } from "./api-types";
 import { MIN_AGE } from "./bible";
+import { MC_SHEET_MAX } from "./mc-quiz";
 
 export { MIN_AGE };
 /** No protagonist is older than this: a typed age above it is a slip of the hand. */
@@ -27,8 +28,12 @@ export type PlayerBibleList = keyof typeof PLAYER_BIBLE_LISTS;
 
 /** The longest a prose field is (description, appearance, personality, backstory). */
 export const PLAYER_BIBLE_TEXT_MAX = 4000;
-/** The longest a short field is: the goal, a line about love, the voice's register, a look line, one line of a list. */
-export const PLAYER_BIBLE_LINE_MAX = 600;
+/**
+ * The longest a short field is: the goal, a line about love, the voice's register, a look line, one line of a list. As
+ * long as a sheet field (SH/mc-quiz.ts MC_SHEET_MAX), so what the player typed under "How you talk" or "Old wounds"
+ * fits one line whole when the model keeps it in the player's own words.
+ */
+export const PLAYER_BIBLE_LINE_MAX = MC_SHEET_MAX;
 
 /** The most bytes an uploaded picture of the protagonist may have, once decoded (POST /runs/:run/player/avatar). */
 export const PLAYER_AVATAR_MAX_BYTES = 2 * 1024 * 1024;

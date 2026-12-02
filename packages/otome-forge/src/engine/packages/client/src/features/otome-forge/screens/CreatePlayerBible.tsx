@@ -2,10 +2,11 @@
 // Otome Hearth: "Create your bible" (#2570), for a story whose protagonist has none yet (one made before 0.54.0)
 // ──────────────────────────────────────────────
 // The empty bible, with Create your bible under it. Its dialog offers From my persona (one tap) or Take the quiz (the
-// wizard's quiz and sheet, screens/setup/McQuiz.tsx); either is one call (POST /runs/:run/player/bible), which is
-// given the story's world. The story keeps the protagonist's name and pronouns. While the call runs the dialog stays,
-// saying so; a failure is said in an alert and the answers stay for another try. Once the bible is saved the run view
-// carries it, so this block leaves, and `onCreated` lets the caller show the bible.
+// wizard's quiz and sheet, screens/setup/McQuiz.tsx, after a first part with their name); either is one call (POST
+// /runs/:run/player/bible), which is given the story's world. The story keeps the protagonist's pronouns, and their
+// name unless the quiz gives a new one. While the call runs the dialog stays, saying so; a failure is said in an alert
+// and the answers stay for another try. Once the bible is saved the run view carries it, so this block leaves, and
+// `onCreated` lets the caller show the bible.
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
@@ -15,9 +16,10 @@ import { Dialog } from "../components/Dialog";
 import { patchRun, runQueryKey } from "../hooks/use-run";
 import type { PlayerBible, PlayerBibleRequest, RunView } from "../shared/api-types";
 import { intimacyOpen } from "../shared/content";
-import { normalizeMcQuiz, normalizeMcSheet } from "../shared/mc-quiz";
+import { MC_NAME_MAX, normalizeMcQuiz, normalizeMcSheet } from "../shared/mc-quiz";
 import { ageOf } from "./setup/draft";
 import { McQuiz, emptyMcAnswers, mcQuizLastPart, type McAnswers } from "./setup/McQuiz";
+import { TextField } from "./setup/parts";
 
 interface PlayerBibleEmptyProps {
   runKey: string;
@@ -35,6 +37,8 @@ export function PlayerBibleEmpty({ runKey, view, onCreated }: PlayerBibleEmptyPr
   // them on this device per story, as the setup wizard keeps its draft.
   const [quizzing, setQuizzing] = useState(false);
   const [answers, setAnswers] = useState<McAnswers>(emptyMcAnswers);
+  // The quiz's first part: the name the story has, which the player may change.
+  const [name, setName] = useState(view.player.name);
   const [page, setPage] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -48,6 +52,7 @@ export function PlayerBibleEmpty({ runKey, view, onCreated }: PlayerBibleEmptyPr
     setOpen(false);
     setQuizzing(false);
     setAnswers(emptyMcAnswers());
+    setName(view.player.name);
     setPage(0);
     setError(null);
   };
@@ -64,7 +69,9 @@ export function PlayerBibleEmpty({ runKey, view, onCreated }: PlayerBibleEmptyPr
         ...current,
         player: {
           ...current.player,
-          ...(request.source === "quiz" ? { origin: "quiz" as const } : {}),
+          ...(request.source === "quiz"
+            ? { origin: "quiz" as const, ...(request.name ? { name: request.name } : {}) }
+            : {}),
           bible,
           bibleEdited: false,
           look: { ...bible.look },
@@ -84,12 +91,15 @@ export function PlayerBibleEmpty({ runKey, view, onCreated }: PlayerBibleEmptyPr
   const writeFromQuiz = () => {
     if (age === null) {
       // The age is on the sheet, the last part.
-      setPage(mcQuizLastPart(false));
+      setPage(mcQuizLastPart(true));
       setError(t("ui.otomeForge.setup.needAdultAge"));
       return;
     }
+    // A name left blank, or as it was, keeps the one the story has.
+    const renamed = name.trim();
     void write({
       source: "quiz",
+      ...(renamed && renamed !== view.player.name ? { name: renamed } : {}),
       ...(age ? { age } : {}),
       quiz: normalizeMcQuiz(answers.quiz),
       sheet: normalizeMcSheet(answers.sheet),
@@ -156,6 +166,20 @@ export function PlayerBibleEmpty({ runKey, view, onCreated }: PlayerBibleEmptyPr
               nsfw={nsfw}
               page={page}
               onPage={setPage}
+              basics={
+                <TextField
+                  label={t("ui.otomeForge.mcQuiz.nameLabel")}
+                  hint={t("ui.otomeForge.setup.playerBibleNameHint")}
+                  placeholder={view.player.name}
+                  max={MC_NAME_MAX}
+                  value={name}
+                  onChange={(next) => {
+                    setName(next);
+                    setError(null);
+                  }}
+                />
+              }
+              basicsHint={t("ui.otomeForge.setup.playerBibleQuizBasicsHint")}
               focusOnMount
             />
           ) : (

@@ -2,7 +2,8 @@
 // Otome Forge: the 18+ gate, runs and their settings, bibles and accents
 // ──────────────────────────────────────────────
 // POST /age-gate {confirm:true}            → {ageGate}
-// POST /age-gate/revoke                    → {ageGate:null}; every world drops to SFW Heat, Angst at most, SFW images
+// POST /age-gate/revoke                    → {ageGate:null}; every world drops to SFW Heat, Angst at most, SFW images,
+//                                             and (#2570) lets go of the kinks a bible not written yet was waiting for
 // POST /runs {setup}                      → {run, view: RunView}; #2570: the protagonist comes from an Engine persona
 //                                             or is made new with the quiz and the sheet (no persona; an uploaded
 //                                             picture becomes their look), and the forge writes their bible first;
@@ -35,7 +36,8 @@
 //      is no longer owed once the size is raised back. A new
 //      `connections.embeddings` (Memory recall embeddings) must name a connection with an embedding model (400
 //      `no-embeddings`), and rebuilds long-term recall's index with it (S/memory/recall-index.ts). Turning
-//      images.sideSprites on starts the qualifying side characters' looks and sprites in the background.
+//      images.sideSprites on starts the qualifying side characters' looks and sprites in the background. #2570: a save
+//      that leaves Heat SFW lets go of the kinks a bible not written yet was waiting for.
 // GET  /runs/:run/lis/:li/bible?spoilers=1 → {bible}
 // POST /runs/:run/lis/:li/bible {bible}    → {bible}
 // POST /runs/:run/lis/:li/intimacy          → {intimacy: true}; writes his missing intimacy block only (1 call;
@@ -332,6 +334,19 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
   };
 
   /**
+   * #2570: the kinks typed for a bible the forge has not written yet (its `player-bible` step failed and waits for
+   * Retry) are let go once the story's Heat is SFW, as POST /runs never keeps them under SFW Heat. The player document
+   * is written only when it held some.
+   */
+  const dropKinks = (runId: string) =>
+    updateIfChanged(store, runDocTarget("player", playerId(runId)), normalizePlayer, (player) => {
+      if (!player.creation?.kinks) return undefined;
+      const { kinks: _kinks, ...creation } = player.creation;
+      const { creation: _creation, ...rest } = player;
+      return Object.keys(creation).length ? { ...rest, creation } : rest;
+    });
+
+  /**
    * #2147: in a story with no image connection, owners with no look yet take their Engine art; someone new mid-story gets
    * his forge steps (forgeCast); and each paint step of an owner in Engine art is done (a connection added in Settings
    * since, too). The forge is saved only when a step changed.
@@ -529,6 +544,7 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
             content: enforceContent(world.content, false),
             images: { ...world.images, rating: DEFAULT_IMAGE_RATING },
           }));
+          await dropKinks(runIdOf(run.runKey));
         } catch (error) {
           runtime.logger.error(error, "Otome Hearth could not lower %s after the 18+ gate was revoked", run.runKey);
           failed.push(run.runKey);
@@ -755,6 +771,7 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
         };
       });
       if (!world) throw runNotFound();
+      if (!intimacyOpen(world.content)) await dropKinks(runId);
       // #2459: an ended story's settings are kept, but start no painting nor indexing.
       const ended = await runEnded(store, runId);
       // Side character sprites turned on: the recurring ones' looks and sprites start in the background.

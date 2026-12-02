@@ -7,7 +7,7 @@
 - Under NSFW Heat, **Kinks and turn-ons** is one free-text field in either mode.
 - **Upload a picture** makes a picture of your own your look, in setup or on your card in **Your cast**. Without one, a story with an image connection paints you from your bible.
 - **Your cast** starts with your card. Your bible there has no spoiler gate, and you can edit it. You are always an adult.
-- A story from before this update offers **Create your bible** on your card: **From my persona** or **Take the quiz** (1 call). Until then it reads your persona as before.
+- A story from before this update offers **Create your bible** on your card: **From my persona** or **Take the quiz** (1 call), which can also rename you. Until then it reads your persona as before.
 
 ## 0.53.0 — 2026-12-02
 

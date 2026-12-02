@@ -3,13 +3,14 @@
 // ──────────────────────────────────────────────
 // GET  /runs/:run/player/bible                → {bible}; 404 `not-found` while they have none. No spoiler gate: it is
 //                                               the player's own character.
-// POST /runs/:run/player/bible {source: "persona"} | {source: "quiz", age?, quiz, sheet, kinks?}
+// POST /runs/:run/player/bible {source: "persona"} | {source: "quiz", name?, age?, quiz, sheet, kinks?}
 //                                             → {bible}; for a story whose protagonist has no bible yet: writes it
 //                                               (1 call) from their persona, or from the quiz and the sheet, with the
 //                                               story's world. 409 `conflict` when they have one already, or while the
 //                                               story's forge still has it to write (Retry its `player-bible` step);
 //                                               400 for a persona bible when they have no persona. The story keeps
-//                                               the protagonist's name and pronouns either way.
+//                                               the protagonist's pronouns either way, and their name unless the quiz
+//                                               gives a new one, which is saved with the bible.
 // POST /runs/:run/player/bible/edit {bible}   → {bible}; the player's edit, its rules checked again (400), saved with
 //                                               `bibleEdited`. 404 `not-found` while they have none. (The package's
 //                                               router has GET and POST only, so this is no PUT.)
@@ -23,7 +24,11 @@ import { z } from "zod";
 import type { PlayerBible } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { intimacyOpen } from "../../../../../client/src/features/otome-forge/shared/content.js";
 import { PLAYER_BIBLE_STEP } from "../../../../../client/src/features/otome-forge/shared/forge.js";
-import { normalizeMcQuiz, normalizeMcSheet } from "../../../../../client/src/features/otome-forge/shared/mc-quiz.js";
+import {
+  MC_NAME_MAX,
+  normalizeMcQuiz,
+  normalizeMcSheet,
+} from "../../../../../client/src/features/otome-forge/shared/mc-quiz.js";
 import { claimPaint } from "../art/paint.js";
 import { PLAYER_AVATAR_URL_MAX, readPlayerAvatar, savePlayerAvatar } from "../art/player-avatar.js";
 import { runForeground } from "../generation.js";
@@ -47,6 +52,7 @@ const CreateBody = z.union([
   z.object({ source: z.literal("persona") }),
   z.object({
     source: z.literal("quiz"),
+    name: z.string().max(MC_NAME_MAX).optional(),
     age: PlayerAgeSchema.optional(),
     quiz: McQuizSchema,
     sheet: McSheetSchema,
@@ -94,6 +100,7 @@ export const registerPlayerRoutes: RegisterRoutes = (router, deps) => {
         body.source === "quiz"
           ? {
               source: body.source,
+              ...(body.name?.trim() ? { name: body.name.trim() } : {}),
               creation: {
                 ...(body.age ? { age: body.age } : {}),
                 quiz: normalizeMcQuiz(body.quiz),

@@ -420,6 +420,9 @@ test("Otome Forge: the wizard makes a world, asks the 18+ gate for Explicit, and
   await expect(you).toContainText("Mira Vale");
   await expect(you).toContainText("You · she/her");
   await expect(you.getByRole("button", { name: "Open your bible" })).toBeVisible();
+  // Once their look is painted, its Repaint is on their card as it is on its step.
+  await expect(you.getByRole("button", { name: "Repaint Your look" })).toBeVisible({ timeout: 30_000 });
+  await expect(root.getByRole("button", { name: "Repaint Your look" })).toHaveCount(2);
   await page.screenshot({ path: testInfo.outputPath("05-ready.png") });
   expect(pageErrors).toEqual([]);
 });
@@ -564,6 +567,8 @@ test("Otome Hearth: someone new from the quiz and the sheet, whose card and bibl
   await expect(you).toContainText("You · she/her");
   await expect(you.locator("img")).toHaveAttribute("src", /^data:image\//u);
   await expect(you.getByLabel("Upload a picture")).toBeAttached();
+  // With no image connection there is nothing to repaint, on their card or anywhere.
+  await expect(root.getByRole("button", { name: "Repaint Your look" })).toHaveCount(0);
   await noSideways();
   await page.screenshot({ path: testInfo.outputPath("quiz-5-cast.png") });
   await you.getByRole("button", { name: "Open your bible" }).click();
@@ -612,10 +617,13 @@ test("Otome Hearth: a story from before the protagonist's bible offers Create yo
   await you.getByRole("button", { name: "Create your bible" }).click();
   const dialog = page.getByRole("dialog", { name: "Create your bible" });
   await page.screenshot({ path: testInfo.outputPath("older-create.png") });
-  // Take the quiz asks the wizard's quiz and sheet (the story keeps its name and pronouns), opening at its heading.
+  // Take the quiz asks their name first, the story's own to keep or change (it keeps their pronouns), then the
+  // wizard's quiz and sheet, opening at its heading.
   await dialog.getByRole("button", { name: "Take the quiz" }).click();
-  await expect(dialog.getByRole("heading", { name: "Finish the sentence" })).toBeFocused();
-  await expect(dialog.getByText("Part 1 of 8")).toBeVisible();
+  await expect(dialog.getByRole("heading", { name: "The basics" })).toBeFocused();
+  await expect(dialog.getByText("Part 1 of 9")).toBeVisible();
+  await expect(dialog.getByLabel("Your name")).toHaveValue("Mira Vale");
+  await expect(dialog.getByRole("group", { name: "Your pronouns" })).toHaveCount(0);
   await page.screenshot({ path: testInfo.outputPath("older-quiz.png") });
   await dialog.getByRole("button", { name: "Back", exact: true }).click();
   await dialog.getByRole("button", { name: "From my persona" }).click();

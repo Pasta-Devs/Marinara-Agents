@@ -254,13 +254,25 @@ interface McQuizProps {
   onPage: (page: number) => void;
   /** The first part, before the questions (the wizard's name, pronouns and picture). */
   basics?: ReactNode;
+  /** What the first part says in place of its usual hint, when it asks less than the wizard's does. */
+  basicsHint?: string;
   /** What the sheet asks after its own fields (the wizard's traits and goal). */
   sheetExtras?: ReactNode;
   /** Focus starts on the part's heading (a dialog whose own button just left). */
   focusOnMount?: boolean;
 }
 
-export function McQuiz({ value, onChange, nsfw, page, onPage, basics, sheetExtras, focusOnMount }: McQuizProps) {
+export function McQuiz({
+  value,
+  onChange,
+  nsfw,
+  page,
+  onPage,
+  basics,
+  basicsHint,
+  sheetExtras,
+  focusOnMount,
+}: McQuizProps) {
   const { t } = useTranslation();
   const parts = partsOf(basics !== undefined);
   const index = Math.min(Math.max(page, 0), parts.length - 1);
@@ -296,7 +308,7 @@ export function McQuiz({ value, onChange, nsfw, page, onPage, basics, sheetExtra
         <h3 ref={headingRef} id={titleId} className="of-section-title" tabIndex={-1}>
           {t(PART_TITLE_KEYS[part.kind])}
         </h3>
-        <p className="of-hint">{t(PART_HINT_KEYS[part.kind])}</p>
+        <p className="of-hint">{part.kind === "basics" && basicsHint ? basicsHint : t(PART_HINT_KEYS[part.kind])}</p>
         {part.kind === "basics" ? basics : null}
         {part.kind === "picks"
           ? part.picks.map((pick) => (

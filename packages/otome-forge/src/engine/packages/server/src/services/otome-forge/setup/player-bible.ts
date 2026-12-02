@@ -94,6 +94,8 @@ export interface PlayerBibleDeps extends GenerationDeps {
 /** What a bible is written from, when the request brings it (the forge reads what POST /runs stored instead). */
 export interface PlayerBibleFrom {
   source: "persona" | "quiz";
+  /** A new name the quiz gives the protagonist, saved with the bible; absent, they keep the one they have. */
+  name?: string;
   creation?: PlayerCreation;
 }
 
@@ -123,6 +125,7 @@ export async function writePlayerBible(
   const { kinks, ...answers } = given;
   const creation: PlayerCreation = { ...answers, ...(open && kinks?.trim() ? { kinks: kinks.trim() } : {}) };
   const persona = source === "persona" ? ((await withPersonaStoryAbout(deps.runtime, player)).about?.trim() ?? "") : "";
+  const name = source === "quiz" ? from?.name?.trim() : undefined;
   if (source === "persona" && !persona && !player.personaId) {
     throw new OtomeForgeError(400, "This protagonist has no persona to write a bible from.", "bad-request");
   }
@@ -130,7 +133,7 @@ export async function writePlayerBible(
     runId,
     job: "structured",
     label: "player-bible",
-    messages: playerBibleMessages({ world, player, source, persona, creation }),
+    messages: playerBibleMessages({ world, player: name ? { ...player, name } : player, source, persona, creation }),
     schema: PlayerBibleSchema,
     normalize: (bible) =>
       checkPlayerBible(bible, {
@@ -151,6 +154,7 @@ export async function writePlayerBible(
     return {
       ...rest,
       ...(source === "quiz" ? { origin: "quiz" as const } : {}),
+      ...(name ? { name } : {}),
       bible: value,
       bibleEdited: false,
       // Their look is the bible's from here on; an uploaded or painted picture stays the picture.

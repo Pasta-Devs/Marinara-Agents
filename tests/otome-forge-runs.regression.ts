@@ -676,6 +676,44 @@ test("revoking the gate drops every world to SFW, Angst at most and SFW images; 
   assert.equal(language.body.world.images.rating, "sfw");
 });
 
+test("#2570: kinks waiting for a bible not written yet go when Heat drops to SFW, by a save or the revoked gate", async () => {
+  const { call, world, store } = await setup();
+  await call("POST", "/age-gate", { body: { confirm: true } });
+  const content = (await world())!.content;
+  // What POST /runs kept for the `player-bible` step, which failed and waits for Retry.
+  const waiting = { sheet: { backstory: "Grew up at sea." }, kinks: "KINKS-TEXT" };
+  const typed = (runKey: string) => store.readDoc(playerId(runIdOf(runKey)), normalizePlayer).then((p) => p!.creation);
+  const keep = (runKey: string, creation: object) =>
+    store.mutateDoc(runDocTarget("player", playerId(runIdOf(runKey))), normalizePlayer, (player) => ({
+      ...player,
+      creation,
+    }));
+  for (const runKey of [RUN_KEY, OTHER_KEY]) {
+    await keep(runKey, waiting);
+    const hot = await call("POST", "/runs/:run/settings", {
+      params: { run: runKey },
+      body: { content: { ...content, heat: "explicit" } },
+    });
+    assert.equal(hot.status, 200);
+  }
+  // A save that leaves Heat NSFW keeps them for the Retry.
+  await call("POST", "/runs/:run/settings", { params: { run: RUN_KEY }, body: { language: "Deutsch" } });
+  assert.deepEqual(await typed(RUN_KEY), waiting);
+  // Heat lowered in Settings → Content: the kinks go, the rest of what was typed stays for the Retry.
+  const lowered = await call("POST", "/runs/:run/settings", {
+    params: { run: RUN_KEY },
+    body: { content: { ...content, heat: "sfw" } },
+  });
+  assert.equal(lowered.status, 200);
+  assert.deepEqual(await typed(RUN_KEY), { sheet: waiting.sheet });
+  assert.deepEqual(await typed(OTHER_KEY), waiting, "another story keeps its own");
+  // The 18+ gate revoked: every story lets them go, and one that had nothing else keeps nothing.
+  await keep(RUN_KEY, { kinks: "KINKS-TEXT" });
+  assert.equal((await call("POST", "/age-gate/revoke")).status, 200);
+  assert.deepEqual(await typed(OTHER_KEY), { sheet: waiting.sheet });
+  assert.equal(await typed(RUN_KEY), undefined);
+});
+
 test("a world that cannot be lowered on revoke never stops the rest; the revoke fails and lowers it when repeated", async () => {
   const { call, world, fake, logs } = await setup();
   await call("POST", "/age-gate", { body: { confirm: true } });
