@@ -3481,7 +3481,61 @@ ${R} .of-gate-statement {
   border-radius: 4px 14px 14px 4px; background: var(--of-tint);
   font-family: var(--of-font-display); font-style: italic; font-weight: 600; font-size: 1.22rem; line-height: 1.25;
 }
-${R}[dir="rtl"] .of-gate-statement { border-radius: 14px 4px 4px 14px; }`;
+${R}[dir="rtl"] .of-gate-statement { border-radius: 14px 4px 4px 14px; }
+/* #2592: Home's guide (components/HomeGuide.tsx), in this layer as a dialog is, under Stop the toys. The catch covers
+   the stage and takes each tap as Next. The spotlight is a padded hole in the dim (its own shadow, as wide as any
+   stage), ringed and lit in the accent; the bubble stands beside it. Both glide from one step to the next; the bubble
+   jumps to its first place (data-settled comes after it), and reduced motion stops both (MOTION_RULES). Neither is
+   among the loops that rest pauses, so the guide works the same at rest. */
+${R} .of-guide {
+  position: absolute; inset: 0; z-index: 2; pointer-events: auto; cursor: pointer;
+  animation: of-fade-in 360ms var(--of-ease) both;
+}
+/* Its outline shows only under forced colours, which drop every shadow: there it is the ring that says which control. */
+${R} .of-guide-spot {
+  position: absolute; pointer-events: none; outline: 2px solid transparent;
+  box-shadow: 0 0 0 2px var(--of-accent-text), 0 0 22px 4px var(--of-glow), 0 0 0 100vmax var(--of-scrim);
+  transition: left 420ms var(--of-ease), top 420ms var(--of-ease), width 420ms var(--of-ease),
+    height 420ms var(--of-ease), border-radius 420ms var(--of-ease);
+}
+${R} .of-guide-bubble {
+  position: absolute; display: flex; flex-direction: column; gap: 8px;
+  width: min(300px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow-y: auto;
+  padding: 12px 16px 14px; border-radius: 22px; cursor: auto; text-align: start;
+  transition: opacity 360ms var(--of-ease), background-color var(--of-fade) var(--of-ease);
+}
+${R} .of-guide-bubble[data-settled] {
+  transition: opacity 360ms var(--of-ease), left 420ms var(--of-ease), top 420ms var(--of-ease),
+    background-color var(--of-fade) var(--of-ease);
+}
+${R} .of-guide-bubble:focus { outline: none; }
+/* The title beside the close button, then the words, then the count beside Back and Next. */
+${R} .of-guide-head { display: flex; align-items: flex-start; gap: 8px; }
+${R} .of-guide-title {
+  flex: 1; min-width: 0; padding-top: 5px;
+  font-family: var(--of-font-display); font-weight: 600; font-size: 1.32rem; line-height: 1.1; overflow-wrap: anywhere;
+}
+${R} .of-guide-close {
+  width: 34px; height: 34px; margin-block-start: -2px; margin-inline-end: -8px; border: 0; background: transparent;
+}
+${R} .of-guide-text { color: var(--of-text-soft); font-size: 0.92rem; line-height: 1.4; }
+${R} .of-guide-lock {
+  display: flex; align-items: flex-start; gap: 6px; font-size: 0.84rem; font-weight: 700; line-height: 1.35;
+  color: var(--of-accent-text);
+}
+${R} .of-guide-lock svg { flex: none; margin-top: 2px; }
+${R} .of-guide-actions { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
+${R} .of-guide-count {
+  margin-inline-end: auto; font-size: 0.74rem; font-weight: 800; letter-spacing: 0.06em; white-space: nowrap;
+  font-variant-numeric: tabular-nums; color: var(--of-champagne-text);
+}
+/* A short stage (a 320 x 568 phone under the Engine's header) gets a tighter bubble, so it still fits above or below a
+   control halfway down. */
+@container of-frame (max-height: 640px) {
+  ${R} .of-guide-bubble { gap: 6px; padding: 10px 14px 12px; }
+  ${R} .of-guide-title { font-size: 1.16rem; padding-top: 6px; }
+  ${R} .of-guide-text { font-size: 0.88rem; line-height: 1.35; }
+}`;
 
 // Dates (M5): pick who to spend time with, the activities, today's capped rewards, and the plush shelf.
 const DATES_RULES = `

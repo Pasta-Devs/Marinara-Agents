@@ -20,7 +20,7 @@ export function HimMeToggle({ name, show, onChange }: HimMeToggleProps) {
   const { t } = useTranslation();
   const group = useId();
   return (
-    <fieldset className="of-himme of-glass">
+    <fieldset className="of-himme of-glass" data-of-guide="him-me">
       <legend className="of-visually-hidden">{t("ui.otomeForge.home.showLabel")}</legend>
       {SIDES.map((side) => (
         <label

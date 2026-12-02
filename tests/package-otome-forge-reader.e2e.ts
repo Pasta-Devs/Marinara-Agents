@@ -13,7 +13,7 @@
 // and a recurring side character (0.20.0) standing in their own sprite while they speak, painted on a tap under Ask;
 // and Before this chapter (#2503): the plan's questions about the protagonist before the first scene, on a phone and a
 // desktop, again when a chapter planned ahead has its first scene refused for them, and closed when they were answered
-// in another tab.
+// in another tab. #2591: the ways on at an arc's end show beside a side story still open (a look's first-wear scene).
 // Run: node scripts/run-package-browser-tests.mjs otome-forge tests/package-otome-forge-reader.e2e.ts
 import { expect, test, type Locator, type Page } from "./fixtures/package-browser.ts";
 import { readFileSync } from "node:fs";
@@ -2499,6 +2499,44 @@ for (const ended of [false, true]) {
     }
   });
 }
+
+test("Otome Hearth Story (#2591): an arc's ways on show beside a side story still open", async ({ page }) => {
+  await stubRoutes(page, createStoryStub());
+  // The arc's last main chapter is read (no main chapter is open), and a Wardrobe look's first-wear scene, opened from
+  // the Wardrobe and left unfinished, waits in Open stories: an item's own story, kind "story", keyed by its item, as
+  // S/story/chapters.ts storyView lists it in `chapters` and in `open` with the item's kind. Only a 5★ look has one, and
+  // it is a single scene (S/items/character-story.ts singleStoryChapter), not begun yet.
+  const side = {
+    key: "story-item-look-0001",
+    kind: "story",
+    title: "First wear: Lantern Coat",
+    li: ILVAR,
+    lead: ILVAR,
+    state: "in-progress",
+    beatsRead: 0,
+    nodes: 1,
+  };
+  await page.route(
+    (url) => url.pathname.endsWith(`/runs/${RUN}/story`),
+    (route) =>
+      route.fulfill({
+        json: {
+          chapters: [side],
+          open: [{ ...side, item: "his-look5" }],
+          routes: [],
+          repairs: [],
+          arc: { number: 1, kind: "story", label: "The drowned bell", from: 1, endsAt: 10, read: 10, done: true },
+          next: null,
+          arcChoice: { options: ["breathe", "continue", "newcomer"], castFull: false },
+        },
+      }),
+  );
+  const root = await openStory(page);
+  await expect(root.getByRole("region", { name: "Open stories" })).toContainText("First wear: Lantern Coat");
+  const ways = root.getByRole("region", { name: "How does the story go on?" });
+  await expect(ways).toBeVisible();
+  await expect(ways.getByRole("button")).toHaveCount(3);
+});
 
 test("Otome Forge reader: a chapter with no title is named as untitled, never as loading or blank", async ({
   page,

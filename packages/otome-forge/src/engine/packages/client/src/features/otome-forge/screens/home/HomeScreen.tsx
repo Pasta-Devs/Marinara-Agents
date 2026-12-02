@@ -22,6 +22,8 @@
 // status note says the words of whichever locked button was pressed last. The server refuses both too. In a story
 // that has ended (#2459) it is locked as well, in its own words: the server refuses every goodnight there
 // (S/routes/ended.ts), the day's written one too.
+// #2592: what Home's guide (components/HomeGuide.tsx) walks through carries `data-of-guide`, the figure's cell by who
+// stands there (figure-him, figure-me), so the guide says what each side does.
 // ──────────────────────────────────────────────
 // Routes (S/routes/home.ts): GET /runs/:run/home → HomeView; POST .../home/set {li?, show?} → {home};
 // POST .../home/note {li} → {note} (written by the local day's first call, the same note after); GET
@@ -534,7 +536,7 @@ export function HomeScreen({ runKey, view, onOpenPhone, onOpenRemind, onOpenHear
     >
       <HomeLayers backdrop={about?.backdrop ?? null} figurines={data?.figurines}>
         <div className="of-home-main">
-          <div className="of-home-stage">
+          <div className="of-home-stage" data-of-guide={show === "him" ? "figure-him" : "figure-me"}>
             {show === "him" ? (
               <CutoutFigure
                 key={`him-${li.id}`}
@@ -573,7 +575,7 @@ export function HomeScreen({ runKey, view, onOpenPhone, onOpenRemind, onOpenHear
                 {saveError}
               </p>
             ) : null}
-            <div className="of-home-plate of-glass">
+            <div className="of-home-plate of-glass" data-of-guide="nameplate">
               <h1 className="of-home-name" tabIndex={-1}>
                 {show === "me" ? playerName : li.name}
               </h1>
@@ -607,7 +609,12 @@ export function HomeScreen({ runKey, view, onOpenPhone, onOpenRemind, onOpenHear
 
       <div className="of-home-rail">
         <HimMeToggle name={li.name} show={show} onChange={(next) => void save({ show: next })} />
-        <button type="button" className="of-home-action of-glass" onClick={() => onOpenPhone(null)}>
+        <button
+          type="button"
+          className="of-home-action of-glass"
+          onClick={() => onOpenPhone(null)}
+          data-of-guide="messages"
+        >
           <MessageCircleHeart size={17} strokeWidth={1.9} aria-hidden="true" />
           <span>{t("ui.otomeForge.common.screenPhone")}</span>
           {unread > 0 ? (
@@ -617,11 +624,21 @@ export function HomeScreen({ runKey, view, onOpenPhone, onOpenRemind, onOpenHear
             </span>
           ) : null}
         </button>
-        <button type="button" className="of-home-action of-glass" onClick={() => setSheet("rough")}>
+        <button
+          type="button"
+          className="of-home-action of-glass"
+          onClick={() => setSheet("rough")}
+          data-of-guide="rough-day"
+        >
           <HeartHandshake size={17} strokeWidth={1.9} aria-hidden="true" />
           <span>{t("ui.otomeForge.home.roughDay")}</span>
         </button>
-        <button type="button" className="of-home-action of-glass" onClick={() => setSheet("pick")}>
+        <button
+          type="button"
+          className="of-home-action of-glass"
+          onClick={() => setSheet("pick")}
+          data-of-guide="who-is-home"
+        >
           <UsersRound size={17} strokeWidth={1.9} aria-hidden="true" />
           <span>{t("ui.otomeForge.home.whoIsHome")}</span>
         </button>
@@ -635,6 +652,7 @@ export function HomeScreen({ runKey, view, onOpenPhone, onOpenRemind, onOpenHear
             aria-label={remindLabel}
             title={remindLabel}
             onClick={onOpenRemind}
+            data-of-guide="remind"
           >
             <CalendarDays size={18} strokeWidth={1.9} aria-hidden="true" />
             {birthdays ? <span className="of-tab-dot" aria-hidden="true" /> : null}
@@ -651,6 +669,7 @@ export function HomeScreen({ runKey, view, onOpenPhone, onOpenRemind, onOpenHear
             onClick={() => {
               if (data) setSheet("thoughts");
             }}
+            data-of-guide="thoughts"
           >
             <ThoughtBubbleIcon />
             {thoughts ? (
@@ -675,6 +694,7 @@ export function HomeScreen({ runKey, view, onOpenPhone, onOpenRemind, onOpenHear
               if (goodnightLocked) setLockedNote({ of: "goodnight" });
               else if (data) setSheet("goodnight");
             }}
+            data-of-guide="goodnight"
           >
             <ZzzIcon />
             {goodnightLocked ? (
@@ -699,6 +719,7 @@ export function HomeScreen({ runKey, view, onOpenPhone, onOpenRemind, onOpenHear
               if (hearthOpen) onOpenHearth();
               else setLockedNote({ of: "hearth" });
             }}
+            data-of-guide="hearth"
           >
             {hearthOpen ? (
               <DoorOpen size={18} strokeWidth={1.9} aria-hidden="true" />

@@ -11,12 +11,15 @@
 // A failed summary shows on every screen of the open story (components/MemoryBanner.tsx), never on the story list:
 // the index carries no memory status, and a request for each story is not worth it, so a story's banner shows once
 // it is opened.
+// #2592: on a story's Home, the top bar's question mark opens Home's guide (components/HomeGuide.tsx), held open here
+// and closed whenever the screen or the story changes beneath it.
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { Heart, RotateCcw } from "lucide-react";
 import { useOtomeApi } from "./api";
 import { Dock } from "./components/Dock";
+import { HomeGuide } from "./components/HomeGuide";
 import { MemoryBanner } from "./components/MemoryBanner";
 import { Stage } from "./components/Stage";
 import { TopBar } from "./components/TopBar";
@@ -179,6 +182,8 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
   // #2458: a friend's invitation accepted in Messages, kept with its story so another story never opens it.
   const [hangoutInvite, setHangoutInvite] = useState<(HangoutInvite & { runKey: string }) | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
+  // #2592: Home's guide is open.
+  const [guide, setGuide] = useState(false);
   const [openError, setOpenError] = useState<string | null>(null);
   const screenRef = useRef<HTMLDivElement>(null);
   const retryRef = useRef<HTMLButtonElement>(null);
@@ -203,6 +208,9 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
   // His colour from his portrait, on any screen: an LI added mid-story (#2251) is picked the moment his card is linked,
   // where the forge screen alone would have left him on the colour his name hashes to.
   useSampledAccents(view ?? undefined);
+
+  // #2592: the guide belongs to the Home it opened on: another screen or another story closes it.
+  useEffect(() => setGuide(false), [screen, activeRun]);
 
   // Kept while the Album opens a date or a story and Back returns to it, and through Settings on the way (#2302);
   // anywhere else, the Album opens as usual.
@@ -363,6 +371,8 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
     home: activeRun ? undefined : "picker",
   };
   const backTo = back[screen];
+  // #2592: the guide is offered only where Home shows a story's Home (HomeScreen shows nothing without a cast).
+  const guideHere = screen === "home" && !!activeRun && !!view && view.lis.length > 0;
 
   const content =
     screen === "picker" && index.data ? (
@@ -545,6 +555,7 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
             onBack={backTo ? () => go(backTo) : undefined}
             onHome={() => go("home")}
             onSettings={screen === "settings" ? undefined : () => openSettings()}
+            onHelp={guideHere ? () => setGuide(true) : undefined}
           />
         )}
         {activeRun && view && screen !== "picker" && screen !== "setup" ? (
@@ -594,6 +605,7 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
             locked={view?.locked}
           />
         ) : null}
+        {guide && guideHere ? <HomeGuide name={homeLi?.name ?? ""} onClose={() => setGuide(false)} /> : null}
       </OtomeHapticsProvider>
     </OtomeAudioProvider>
   );
