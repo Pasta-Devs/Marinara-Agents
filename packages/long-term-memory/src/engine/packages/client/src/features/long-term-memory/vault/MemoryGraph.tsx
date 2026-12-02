@@ -3,34 +3,26 @@ import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   Archive,
-  Clock,
   FileText,
   ExternalLink,
-  Film,
   Focus,
-  GitBranch,
-  Globe,
   LocateFixed,
   Maximize,
   Minimize,
   Minus,
   Network,
-  Palette,
   Plus,
-  User,
-  Users,
   X,
-  type LucideIcon,
 } from "lucide-react";
-import type { LtmImportance, LtmNote } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
+import type { LtmNote } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
 import { lastInjectionQueryOptions } from "../api";
 import { lastInjectionNoteIds } from "../LastInjectionSummary";
 import { labelKeys, localizedLabel } from "../display-labels";
 import { selectLtmPluralForm, useLtmTranslation } from "../localization";
 import { Button, Chip, EmptyState, lockedActionProps } from "../shared-controls";
 import { LinkedMemories } from "./LinkedMemories";
+import { FamilyFilterChips, MemoryNodeDisc, NODE_STYLE, familyColour, kindIcon, nodeRadius } from "./memory-node";
 import {
-  GRAPH_FAMILIES,
   NODE_FAMILY,
   RELATION_LINE,
   buildGraph,
@@ -82,19 +74,6 @@ const TAP_SLOP = 8;
 const ARROW_ID = "ltm-graph-arrow";
 const ARROW_LIT_ID = "ltm-graph-arrow-lit";
 
-const NODE_ICONS: Record<GraphNode["type"], LucideIcon> = {
-  character: User,
-  relationship: Users,
-  timeline_event: Clock,
-  scene: Film,
-  thread: GitBranch,
-  world: Globe,
-  tone: Palette,
-  source: FileText,
-};
-
-const IMPORTANCE_RADIUS: Record<LtmImportance, number> = { critical: 15, major: 12, moderate: 9.5, minor: 7.5 };
-const nodeRadius = (node: GraphNode) => IMPORTANCE_RADIUS[node.importance] + (node.type === "character" ? 3 : 0);
 /**
  * A memory's size on screen follows the zoom only between these two. Zoomed out past the first it stops shrinking: a
  * fitted phone canvas sits near 0.3, where full-scale discs were 2 to 5 px dots under full-size labels. Zoomed in past
@@ -239,56 +218,6 @@ const GRAPH_STYLE = `
   outline-offset: 2px;
   border-radius: 0.25rem;
 }
-[data-ltm-graph-links] {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border: 1px solid var(--ltm-graph-divider);
-  border-radius: 0.5rem;
-}
-[data-ltm-graph-link-row] {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  width: 100%;
-  min-height: 2.5rem;
-  padding: 0.25rem 0.625rem;
-  border-top: 1px solid var(--ltm-graph-divider);
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-}
-[data-ltm-graph-link-row]:first-child {
-  border-top: 0;
-}
-[data-ltm-graph-link-row]:hover {
-  background: color-mix(in srgb, var(--foreground) 6%, transparent);
-}
-[data-ltm-graph-link-row]:focus-visible {
-  outline: none;
-  box-shadow: inset 0 0 0 0.125rem var(--primary);
-}
-[data-ltm-graph-link-rel] {
-  flex: none;
-  width: 6.5rem;
-  font-size: 0.6875rem;
-  color: var(--muted-foreground);
-}
-[data-ltm-graph-link-title] {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-[data-ltm-graph-link-more] {
-  justify-content: center;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--muted-foreground);
-}
 @media (max-width: 52rem) {
   [data-ltm-graph-card],
   [data-ltm-graph-has-banner] [data-ltm-graph-card] {
@@ -353,8 +282,6 @@ const GRAPH_STYLE = `
 }
 `;
 
-const familyColour = (family: GraphFamily | "source") => `var(--ltm-graph-${family})`;
-
 type View = GraphView;
 
 const clampZoom = (value: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, value));
@@ -416,9 +343,6 @@ const GraphNodeView = memo(function GraphNodeView({
   showLabel,
   actions,
 }: GraphNodeViewProps) {
-  const radius = nodeRadius(node);
-  const Icon = NODE_ICONS[node.type];
-  const colour = familyColour(node.family);
   return (
     <g
       ref={(element) => actions.register(node.id, element)}
@@ -442,76 +366,7 @@ const GraphNodeView = memo(function GraphNodeView({
       onDoubleClick={() => actions.focusHere(node.id)}
       onKeyDown={(event) => actions.keyDown(event, node.id)}
     >
-      {recalled ? (
-        <circle
-          data-ltm-graph-recalled-ring
-          r={radius + 6}
-          fill="none"
-          stroke="var(--primary)"
-          strokeWidth={1.6}
-          strokeDasharray="3 3"
-          vectorEffect="non-scaling-stroke"
-        />
-      ) : null}
-      {ringed || keyed ? (
-        <circle
-          r={radius + 3.5}
-          fill="none"
-          stroke="var(--primary)"
-          strokeWidth={keyed ? 3 : 2.5}
-          vectorEffect="non-scaling-stroke"
-          data-ltm-graph-selected-ring
-        />
-      ) : null}
-      <circle
-        r={radius}
-        fill={
-          node.status === "resolved"
-            ? "var(--ltm-graph-surface)"
-            : `color-mix(in srgb, ${colour} 20%, var(--ltm-graph-surface))`
-        }
-        stroke={colour}
-        strokeWidth={2}
-        strokeDasharray={node.status === "resolved" ? "3 2" : undefined}
-        vectorEffect="non-scaling-stroke"
-        data-ltm-graph-disc
-      />
-      <Icon
-        aria-hidden="true"
-        x={-radius * 0.575}
-        y={-radius * 0.575}
-        width={radius * 1.15}
-        height={radius * 1.15}
-        stroke={colour}
-      />
-      {conflict ? (
-        <g transform={`translate(${radius * 0.8} ${-radius * 0.8})`} aria-hidden="true" data-ltm-graph-conflict>
-          <circle r={5.5} fill="var(--ltm-graph-ink)" />
-          <text
-            y={0.4}
-            textAnchor="middle"
-            dominantBaseline="middle"
-            fontSize={9}
-            fontWeight={800}
-            fill="var(--ltm-graph-ink-on)"
-          >
-            !
-          </text>
-        </g>
-      ) : null}
-      {node.status === "resolved" ? (
-        <g transform={`translate(${radius * 0.8} ${radius * 0.8})`} aria-hidden="true" data-ltm-graph-check>
-          <circle r={5.5} fill="var(--ltm-graph-check)" />
-          <path
-            d="M-2.4 0 l1.6 1.6 l3.2 -3.2"
-            fill="none"
-            stroke="#fff"
-            strokeWidth={1.6}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </g>
-      ) : null}
+      <MemoryNodeDisc node={node} conflict={conflict} recalled={recalled} ringed={ringed} keyed={keyed} />
       {showLabel ? (
         <text
           y={14}
@@ -893,12 +748,6 @@ export function MemoryGraph({
     setImportance("all");
   };
 
-  const familyLabel: Record<GraphFamily, string> = {
-    people: localizeUi("ui.longTermMemory.memorygraph.familyPeople"),
-    story: localizeUi("ui.longTermMemory.memorygraph.familyStory"),
-    threads: localizeUi("ui.longTermMemory.memorygraph.familyThreads"),
-    world: localizeUi("ui.longTermMemory.memorygraph.familyWorld"),
-  };
   const importanceOptions: Array<[ImportanceFilter, string]> = [
     ["all", localizeUi("ui.longTermMemory.memorygraph.importanceAll")],
     ["hide-minor", localizeUi("ui.longTermMemory.memorygraph.importanceHideMinor")],
@@ -1025,11 +874,6 @@ export function MemoryGraph({
         .find(Boolean)
         ?.split(/\n+/)[0] ?? "")
     : "";
-  const kindIcon = (note: LtmNote) => {
-    const Icon = NODE_ICONS[note.type];
-    const family = note.type === "source" ? "source" : NODE_FAMILY[note.type];
-    return <Icon aria-hidden="true" size={14} style={{ flex: "none", color: familyColour(family) }} />;
-  };
   const cardIncoming = card ? lookupNotes.filter((note) => note.links.some((link) => link.target === card.id)) : [];
 
   const labelEveryNode = shown.nodes.length <= LABEL_ALL_LIMIT || view.k >= LABEL_ZOOM;
@@ -1194,7 +1038,7 @@ export function MemoryGraph({
       aria-label={expanded ? localizeUi("ui.longTermMemory.memorygraph.canvas") : undefined}
       onKeyDown={onRootKeyDown}
     >
-      <style>{GRAPH_STYLE}</style>
+      <style>{NODE_STYLE + GRAPH_STYLE}</style>
       <div
         className="flex flex-wrap items-center gap-2"
         role="group"
@@ -1216,31 +1060,7 @@ export function MemoryGraph({
           {localizeUi("ui.longTermMemory.memorygraph.wholeVault")}
         </Button>
         <span aria-hidden="true" data-ltm-graph-divider />
-        {GRAPH_FAMILIES.map((family) => (
-          <Button
-            chip
-            className="whitespace-nowrap"
-            key={family}
-            aria-pressed={!hiddenFamilies.has(family)}
-            onClick={() => toggleFamily(family)}
-            data-ltm-graph-family={family}
-          >
-            <span
-              aria-hidden="true"
-              className="inline-block shrink-0 rounded-full"
-              style={{
-                width: "0.75rem",
-                height: "0.75rem",
-                background: familyColour(family),
-                ...(hiddenFamilies.has(family)
-                  ? { background: "transparent", boxShadow: `inset 0 0 0 2px ${familyColour(family)}`, opacity: 0.62 }
-                  : null),
-              }}
-            />
-            {familyLabel[family]}
-            <span data-ltm-graph-count>{counts.family.get(family) ?? 0}</span>
-          </Button>
-        ))}
+        <FamilyFilterChips hidden={hiddenFamilies} counts={counts.family} onToggle={toggleFamily} />
         <span aria-hidden="true" data-ltm-graph-divider />
         <div
           className="flex flex-wrap items-center gap-2"

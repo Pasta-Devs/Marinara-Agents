@@ -7,7 +7,7 @@ import { runRegressionToCompletion, runWithSafeCleanup } from "./regression-help
 const source = "../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory";
 
 async function main() {
-  const { countStoryDays, formatStoryPosition, mergeStoryTime, resolveStoryTime } = await import(
+  const { countStoryDays, formatStoryPosition, mergeStoryTime, resolveStoryTime, storyTimelineEntry } = await import(
     `${source}/persistence/story-time.ts`
   );
   const { textHashForLtmSourceMaterial } = await import(`${source}/extraction/source-hash.ts`);
@@ -296,6 +296,18 @@ async function main() {
     end: "Day 2 · Friday",
     sourceNoteIds: ["source_wren_2"],
   });
+  // The timeline route shares one count map across the vault: a piece that is in the map counts its chat once.
+  const sharedCounts = new Map();
+  assert.deepEqual(storyTimelineEntry(byId.get("source_wren_2")!, byId, sharedCounts), {
+    id: "source_wren_2",
+    text: "Day 1 · Thursday",
+    end: "Day 2 · Friday",
+    source: "counted",
+    chatId: "chat-a",
+    order: [20, 1],
+  });
+  assert.ok(sharedCounts.has("chat-a") && !sharedCounts.has("chat-b"), "the piece's chat is counted into the map");
+
   const event = memory("timeline_wren_trip", "timeline_event", [
     contribution("source_wren_3", "2026-11-19T02:00:00.000Z"),
     contribution("source_wren_2", "2026-11-19T01:00:00.000Z"),

@@ -347,7 +347,8 @@ export type LtmResolvedStoryTime = {
  * (a chat piece reads its own); else unknown. A piece's position is its stored date or, without one, its count.
  * `sourceNotesById` must hold every chat piece of the note's chat, since counting reads the earlier ones. A caller
  * resolving many notes passes one `counts` map, so each chat is counted once; it must not change the pieces between
- * calls. A chat piece is counted with itself as given, never from `counts`.
+ * calls. A chat piece is counted with itself as given; it reads `counts` only when `sourceNotesById` holds that same
+ * piece object.
  */
 export function resolveStoryTime(
   note: LtmNote,
@@ -367,10 +368,11 @@ export function resolveStoryTime(
     last = pieces.at(-1);
   if (!first || !last) return { start: UNKNOWN, sourceNoteIds: [] };
   const chatId = first.provenance.sourceId,
-    counted = isChatPiece(note)
+    given = isChatPiece(note) && !(counts && sourceNotesById.get(note.id) === note),
+    counted = given
       ? countChat(chatId, new Map(sourceNotesById).set(note.id, note).values())
       : (counts?.get(chatId) ?? countChat(chatId, sourceNotesById.values()));
-  if (counts && !isChatPiece(note)) counts.set(chatId, counted);
+  if (counts && !given) counts.set(chatId, counted);
   const sourceNoteIds = pieces.map((piece) => piece.id);
   // ponytail: a timeline event spans its pieces, not the messages it came from. Upgrade path: per-unit dates from
   // the extractor.
@@ -402,9 +404,16 @@ export type LtmStoryDateSource = LtmStoryTimeOrigin | "counted" | "unknown";
  * return the position and format it with locale keys on the client.
  */
 export function describeStoryTime(note: LtmNote, sourceNotesById: ReadonlyMap<string, LtmNote>) {
-  const resolved = resolveStoryTime(note, sourceNotesById),
-    shown = resolved.start,
-    piece = sourceNotesById.get((resolved.asOf ? resolved.sourceNoteIds.at(-1) : resolved.sourceNoteIds[0]) ?? ""),
+  return describeResolved(note, resolveStoryTime(note, sourceNotesById), sourceNotesById);
+}
+
+function describeResolved(
+  note: LtmNote,
+  resolved: LtmResolvedStoryTime,
+  sourceNotesById: ReadonlyMap<string, LtmNote>,
+) {
+  const shown = resolved.start,
+    piece = positionPiece(resolved, sourceNotesById),
     source: LtmStoryDateSource =
       shown.kind === "unknown" ? "unknown" : shown.kind === "date" ? shown.origin : (shown.origin ?? "counted"),
     evidence = source === "stated" && piece ? piece.storyTime?.evidence : undefined,
@@ -418,5 +427,32 @@ export function describeStoryTime(note: LtmNote, sourceNotesById: ReadonlyMap<st
     ...(resolved.asOf ? { asOf: true as const } : {}),
     // The date the user typed on this note, for the edit field.
     ...(note.storyTime?.origin === "manual" ? { typed: note.storyTime } : {}),
+  };
+}
+
+// The chat piece the shown position was read from.
+function positionPiece(resolved: LtmResolvedStoryTime, sourceNotesById: ReadonlyMap<string, LtmNote>) {
+  return sourceNotesById.get((resolved.asOf ? resolved.sourceNoteIds.at(-1) : resolved.sourceNoteIds[0]) ?? "");
+}
+
+/**
+ * One memory's entry in the Vault's story timeline: what `describeStoryTime` shows, plus the chat the position came
+ * from and the message order of that chat piece, which the free-text date cannot give. A note with no worked-out
+ * position has no order; a date typed on a memory has no chat piece, so no chat and no order. Pass one `counts` map
+ * for all the notes so each chat is counted once.
+ */
+export function storyTimelineEntry(
+  note: LtmNote,
+  sourceNotesById: ReadonlyMap<string, LtmNote>,
+  counts: LtmStoryDayCounts,
+) {
+  const resolved = resolveStoryTime(note, sourceNotesById, counts),
+    { evidence: _evidence, ...shown } = describeResolved(note, resolved, sourceNotesById),
+    piece = positionPiece(resolved, sourceNotesById);
+  return {
+    id: note.id,
+    ...shown,
+    ...(isChatPiece(piece) ? { chatId: piece.provenance.sourceId } : {}),
+    ...(isChatPiece(piece) && resolved.start.kind !== "unknown" ? { order: pieceOrder(piece) } : {}),
   };
 }

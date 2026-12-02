@@ -35,10 +35,11 @@ motion. See [`docs/UI.md`](docs/UI.md) for the details.
 
 ## Memory Vault
 
-The Memory Vault lists every stored memory and has a List / Graph switch in its header. The Graph opens on one memory
+The Memory Vault lists every stored memory and has a List / Graph / Timeline switch in its header. The Graph opens on one memory
 and the memories linked with it, two steps out, with "Whole Vault" for everything, filters for the kind of memory
 (People, Story, Threads, World), importance, sources and archived memories, and a "Used in the last reply" filter that rings what
-the last reply in the open chat used. It works at phone width, in both themes and in Korean. See
+the last reply in the open chat used. The Timeline lays the memories out by when they were added or by their story date (an upright list on a phone), with a details
+panel under it (a bottom sheet on a phone). It works at phone width, in both themes and in Korean. See
 [`docs/UI.md`](docs/UI.md) for the details.
 
 Each memory shows its story date (where it sits in the story's timeline) and where that date came from, and you can
