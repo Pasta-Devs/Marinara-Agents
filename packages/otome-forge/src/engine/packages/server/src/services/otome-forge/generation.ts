@@ -20,7 +20,8 @@
 //    then cut the rules. The margin kept is the Engine's (fitSafety) with some to spare, and model.fitContext checks the
 //    result: any trim there is `capacity` too.
 // 4. Log: logOtomePrompt (debugOverride in debug mode, `redact` strings replaced). In debug mode the reply's prompt
-//    cache use is logged too, when the provider reports it.
+//    cache use is logged too, when the provider reports it. `redact` covers Otome's own prompt log only: with
+//    DEBUG_AGENTS on, or a debug log level, the Engine's providers log the request in full, the care line included.
 // 5. Call: chatComplete with the reply's output size alone (the maintainer's rule): no temperature, no JSON mode, no
 //    other sampling or reasoning setting, so what the connection saves (its temperature, its reasoning effort) is what
 //    the Engine sends, and nothing of Otome's stands in for what it leaves unset. A prompt with cache marks asks for
@@ -108,11 +109,6 @@ export interface GenerateJsonRequest<T extends object> {
   lane: GenerationLane;
   /** Replaced by `[cycle state redacted]` in the logged prompt; the provider still receives them. */
   redact?: string[];
-  /**
-   * Asked before every provider call, the repair turn's included: false stops the request there with a 503, before
-   * anything is logged or sent (P27 passes careLineAllowed, so a debug switch turned on mid-call holds the line back).
-   */
-  mayCall?: () => boolean;
   /** A connection id that wins over the world's (premise suggestions and background jobs name theirs directly). */
   connectionId?: string;
   signal?: AbortSignal;
@@ -321,14 +317,8 @@ export async function generateJson<T extends object>(
         [request.memory.recalls, request.memory.pool, request.memory].filter(Boolean),
       )
     : request.messages;
-  const mayCall = () => {
-    request.signal?.throwIfAborted();
-    if (request.mayCall && !request.mayCall()) {
-      throw new OtomeForgeError(503, `${request.label} was held back before it was sent.`);
-    }
-  };
   const complete = async (prompt: OtomeMessage[], label: string) => {
-    mayCall();
+    request.signal?.throwIfAborted();
     const fitted = fitPrompt(model, prompt, budget, label, request.memory?.maxContext);
     const sent = fitted.messages;
     logOtomePrompt(runtime, label, sent, { debugMode: request.debugMode, redact: request.redact });

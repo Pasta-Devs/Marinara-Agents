@@ -4,9 +4,11 @@
 // `otome-forge:cycle:v1`      the period tracker (C/lib/cycle.ts CycleData)
 // `otome-forge:care-note:v1`  today's caring messages, dropped when the day changes
 // `otome-forge:profile:v1`    the player's own birthday, if they add one
-// None of it is ever written to a package document, a memory, a ledger or a log. Browser storage may be missing or
-// throw (private windows, blocked site data, a full quota), so every access is guarded: a read falls back to the
-// defaults and a write reports whether it was kept. Each function takes the storage to use, so tests pass their own.
+// None of it is ever written to a package document, a memory, a ledger or a log; only the one line a Caring message
+// sends about today (C/lib/cycle.ts careLine) is in the Engine's server log, while that logs model requests in full.
+// Browser storage may be missing or throw (private windows, blocked site data, a full quota), so every access is
+// guarded: a read falls back to the defaults and a write reports whether it was kept. Each function takes the storage
+// to use, so tests pass their own.
 import { realMonthDay } from "../shared/birthdays";
 import { cleanStarts, isDayKey, normalizeCycle, type CycleData } from "./cycle";
 
@@ -168,7 +170,7 @@ export interface CareNoteEntry {
   /** "model": written for today from the one line; "pool": one of their comfort lines. */
   source: "model" | "pool";
   /** Why this browser sent nothing and picked a comfort line itself; absent when the server answered. */
-  reason?: "kept-off" | "debug";
+  reason?: "kept-off";
   /** The day it answers (C/lib/cycle.ts careStateKey): a start logged later the same day makes it stale. */
   state: string;
   at: string;
@@ -194,9 +196,11 @@ function readCareNotes(todayKey: string, storage: StorageLike | null): Record<st
   const notes: Record<string, CareNoteEntry> = {};
   for (const [key, entry] of Object.entries(stored.notes)) {
     if (!isRecord(entry) || typeof entry.text !== "string" || !entry.text.trim()) continue;
+    // A legacy value, written before #2586: the Engine's debug mode then held the care line back, and the comfort
+    // line that answered was kept with reason "debug". It is not today's note any more, so the next press asks.
+    if (entry.reason === "debug") continue;
     const source = entry.source === "model" ? "model" : "pool";
-    const reason: CareNoteEntry["reason"] =
-      entry.reason === "kept-off" || entry.reason === "debug" ? entry.reason : undefined;
+    const reason: CareNoteEntry["reason"] = entry.reason === "kept-off" ? entry.reason : undefined;
     notes[key] = {
       text: entry.text,
       source,

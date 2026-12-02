@@ -5,10 +5,12 @@
 // ──────────────────────────────────────────────
 // What leaves the browser: at most the one templated line about today (C/lib/cycle.ts careLine), and only from this
 // press. The tracker is read again as the request starts, so a change made in another tab since Home drew the button
-// (Keep it off the model, the tracker turned off, Delete all) is what counts. "Keep it off the model", or the Engine's
-// debug mode, sends nothing at all: one of their comfort lines answers (written in advance, like Rough day?). The
-// server sends a comfort line too whenever it could log the request (DEBUG_AGENTS or a debug log level), and stores
-// nothing. A note is kept only for the day and the state it answers, and only while the tracker is still on.
+// (Keep it off the model, the tracker turned off, Delete all) is what counts. "Keep it off the model" sends nothing at
+// all: one of their comfort lines answers (written in advance, like Rough day?). The tracker's mode is the only
+// switch: no debug setting holds the line back (#2586), so while the server logs model requests in full (DEBUG_AGENTS
+// or a debug log level) the Engine writes the line into its server log. The server stores nothing, and answers with a
+// comfort line itself when they have no bible yet or the model call fails. A note is kept only for the day and the
+// state it answers, and only while the tracker is still on.
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { Feather, Heart, Play, RotateCcw, Square } from "lucide-react";
@@ -52,15 +54,14 @@ interface CaringMessageProps {
 export function CaringMessage({ runKey, li, player, today, dayKey, lines, onClose }: CaringMessageProps) {
   const { t } = useTranslation();
   const otome = useOtomeApi();
-  const { debugMode, timeZone } = useOtomeProps();
+  const { timeZone } = useOtomeProps();
   const voice = useLineVoice();
   const key = careNoteKey(runKey, li.id);
   const [state, setState] = useState<CareState>(() => {
     // A note kept for another state of the day (due, then a start logged) no longer answers it.
-    // A comfort line kept for a mode that is off now (Keep it off the model, debug mode) is asked for again.
+    // A comfort line kept for a mode that is off now (Keep it off the model) is asked for again.
     const kept = readCareNote(dayKey, key);
-    const holds =
-      kept?.reason === "kept-off" ? readCycle().mode === "keep-off-model" : kept?.reason === "debug" ? debugMode : true;
+    const holds = kept?.reason === "kept-off" ? readCycle().mode === "keep-off-model" : true;
     return kept && holds && kept.state === careStateKey(today) ? { kind: "ready", entry: kept } : { kind: "writing" };
   });
   const [attempt, setAttempt] = useState(0);
@@ -91,9 +92,9 @@ export function CaringMessage({ runKey, li, player, today, dayKey, lines, onClos
         if (!now) {
           // Turned off, or deleted, in another tab since: nothing is sent (and Home closes this as it hears of it).
           entry = comfort();
-        } else if (stored.mode === "keep-off-model" || debugMode) {
-          // Nothing about the day leaves this browser: the stricter mode, or the Engine's debug mode (which logs).
-          entry = comfort(stored.mode === "keep-off-model" ? "kept-off" : "debug");
+        } else if (stored.mode === "keep-off-model") {
+          // Nothing about the day leaves this browser: the stricter mode.
+          entry = comfort("kept-off");
         } else {
           const answer = await otome.post<CareNoteResult>(`${runPath(runKey)}/care-note`, {
             li: li.id,
@@ -138,16 +139,14 @@ export function CaringMessage({ runKey, li, player, today, dayKey, lines, onClos
   const playing = voice.active === voiceId;
   const entry = state.kind === "ready" ? state.entry : null;
   const said: Segment | null = entry ? { speaker: li.name, text: entry.text } : null;
-  // Said as it happened: the server may answer with a comfort line too (debug logging on the server, no bible yet).
+  // Said as it happened: the server may answer with a comfort line too (no bible yet, or the model call failed).
   const sourceHint = !entry
     ? null
     : entry.source === "model"
       ? null
       : entry.reason === "kept-off"
         ? t("ui.otomeForge.tracker.careKeptOff", { name: li.name })
-        : entry.reason === "debug"
-          ? t("ui.otomeForge.tracker.careDebug", { name: li.name })
-          : t("ui.otomeForge.tracker.careComfort", { name: li.name });
+        : t("ui.otomeForge.tracker.careComfort", { name: li.name });
 
   return (
     <Dialog
