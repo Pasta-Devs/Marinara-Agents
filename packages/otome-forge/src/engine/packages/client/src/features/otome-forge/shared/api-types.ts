@@ -215,6 +215,11 @@ export interface AudioSettings {
    */
   emotionCues: boolean;
   /**
+   * #2585: scenes may mark a sound in narration in square brackets ("[rain against the window]"); the reader never
+   * shows it and plays it as a sound effect (Segment.sound), made on a Music & Sound Effects connection. Needs no voices.
+   */
+  soundCues: boolean;
+  /**
    * 0.44.0: the Album → Soundtrack row Home plays instead of its own music: a mood's cue, or a chapter's theme
    * (`chapter-<key>`, its saved track in `homeTrack`); "" plays Home's own.
    */
@@ -1426,6 +1431,12 @@ export interface Segment {
    * `text` is the same line without them. Absent when the line had no cue.
    */
   voiced?: string;
+  /**
+   * #2585: a narration line's sound cue, written with the world's Sound cues on: the words inside its first bracketed
+   * cue, in English, as the sound-effects model gets them. `text` is the line without its cues. Never on a spoken line or
+   * a thought; absent when the line had none.
+   */
+  sound?: string;
 }
 
 export interface ChoiceOption {
@@ -2159,7 +2170,14 @@ export interface SetupInput {
 /** The voices and music the setup asks for (Settings → Audio keeps the rest at its defaults until changed there). */
 export type SetupAudio = Pick<
   AudioSettings,
-  "tts" | "otherVoices" | "emotionCues" | "generate" | "chapterThemes" | "musicFolder" | "audioConnectionId"
+  | "tts"
+  | "otherVoices"
+  | "emotionCues"
+  | "soundCues"
+  | "generate"
+  | "chapterThemes"
+  | "musicFolder"
+  | "audioConnectionId"
 >;
 
 /** POST /runs/:run/settings. Raising a gated setting needs the 18+ gate; lowering one never does. */

@@ -1,14 +1,14 @@
 // ──────────────────────────────────────────────
-// Otome Forge Settings → Audio: voiced dialogue (and everyone else), generated music on an audio connection, the
-// volumes and Mute. Saved on the story (POST /runs/:run/audio/settings); the volumes and Mute apply while they move, so
-// the player hears the level before saving. Voices, music and its connection change only once saved, so nothing is
-// generated (or paid for) on a setting the player never saved. Voices themselves are the Engine's: assigned in its TTS
-// settings.
+// Otome Forge Settings → Audio: voiced dialogue (and everyone else), sound cues (#2585: sounds marked in the narration,
+// played as sound effects), generated music on an audio connection, the volumes and Mute. Saved on the story (POST
+// /runs/:run/audio/settings); the volumes and Mute apply while they move, so the player hears the level before saving.
+// Voices, sound cues, music and its connection change only once saved, so nothing is generated (or paid for) on a
+// setting the player never saved. Voices themselves are the Engine's: assigned in its TTS settings.
 // ──────────────────────────────────────────────
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
-import { Music, Volume2 } from "lucide-react";
+import { AudioLines, Music, Volume2 } from "lucide-react";
 import { normalizeOtomeAudio } from "../../shared/audio";
 import { useOtomeApi } from "../../api";
 import { RetryNotice } from "../../components/RetryNotice";
@@ -30,6 +30,7 @@ type AudioForm = Pick<
   | "haptics"
   | "hapticsUrl"
   | "emotionCues"
+  | "soundCues"
   | "generate"
   | "chapterThemes"
   | "musicFolder"
@@ -37,6 +38,7 @@ type AudioForm = Pick<
   | "muted"
   | "musicVolume"
   | "dialogueVolume"
+  | "sfxVolume"
 >;
 
 const toForm = (audio: AudioSettings): AudioForm => ({
@@ -45,6 +47,7 @@ const toForm = (audio: AudioSettings): AudioForm => ({
   haptics: audio.haptics,
   hapticsUrl: audio.hapticsUrl,
   emotionCues: audio.emotionCues,
+  soundCues: audio.soundCues,
   generate: audio.generate,
   chapterThemes: audio.chapterThemes,
   musicFolder: audio.musicFolder,
@@ -52,6 +55,7 @@ const toForm = (audio: AudioSettings): AudioForm => ({
   muted: audio.muted,
   musicVolume: audio.musicVolume,
   dialogueVolume: audio.dialogueVolume,
+  sfxVolume: audio.sfxVolume,
 });
 
 const storedAudio = (run: RunView) => normalizeOtomeAudio(run.world.audio);
@@ -224,6 +228,24 @@ export function VoicesAndMusic({
           disabled={!form.tts}
           onChange={(emotionCues) => set({ emotionCues })}
         />
+        {/* #2585: sound cues are narration's, so they need no voices and stay switchable with voices off. */}
+        <Switch
+          label={t("ui.otomeForge.audio.soundCues")}
+          hint={
+            <>
+              {t("ui.otomeForge.audio.soundCuesHint")}
+              <span className="of-cost">
+                <AudioLines size={14} strokeWidth={2} aria-hidden="true" />
+                <span>
+                  {t("ui.otomeForge.audio.soundCuesCost")}
+                  <span className="of-cost-note"> · {t("ui.otomeForge.audio.soundCuesCostNote")}</span>
+                </span>
+              </span>
+            </>
+          }
+          checked={form.soundCues}
+          onChange={(soundCues) => set({ soundCues })}
+        />
       </Section>
       <Section title={t("ui.otomeForge.audio.musicTitle")} hint={t("ui.otomeForge.audio.musicHint")}>
         <Switch
@@ -308,11 +330,11 @@ function StoryAudio({ run, saving }: { run: RunView; saving: ReturnType<typeof u
   const set = (change: Partial<AudioForm>) => setForm((current) => ({ ...current, ...change }));
 
   // Only the volumes and Mute apply while they change, as a preview beside the saved settings (which alone decide
-  // whether music is generated); leaving without saving puts back what is saved.
-  const { muted, musicVolume, dialogueVolume } = form;
+  // whether music or, #2585, a sound cue is generated); leaving without saving puts back what is saved.
+  const { muted, musicVolume, dialogueVolume, sfxVolume } = form;
   useEffect(() => {
-    audio?.configure({ ...savedRef.current, muted, musicVolume, dialogueVolume }, savedRef.current);
-  }, [audio, muted, musicVolume, dialogueVolume, stored]);
+    audio?.configure({ ...savedRef.current, muted, musicVolume, dialogueVolume, sfxVolume }, savedRef.current);
+  }, [audio, muted, musicVolume, dialogueVolume, sfxVolume, stored]);
   useEffect(
     () => () => {
       audio?.configure(savedRef.current);
@@ -350,6 +372,12 @@ function StoryAudio({ run, saving }: { run: RunView; saving: ReturnType<typeof u
           value={form.dialogueVolume}
           disabled={form.muted || !form.tts}
           onChange={(dialogueVolume) => set({ dialogueVolume })}
+        />
+        <Volume
+          label={t("ui.otomeForge.audio.sfxVolume")}
+          value={form.sfxVolume}
+          disabled={form.muted}
+          onChange={(sfxVolume) => set({ sfxVolume })}
         />
         <p className="of-hint">
           <Volume2 size={13} strokeWidth={2} aria-hidden="true" /> {t("ui.otomeForge.audio.withoutAudio")}

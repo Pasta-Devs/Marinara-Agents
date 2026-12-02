@@ -1,6 +1,6 @@
 // Otome Forge M2b: music briefs (P14), generated tracks, the audio settings (S/audio/music.ts, S/routes/audio.ts), the
-// stock cue each story cue falls back on, and whose voice reads each line (C/lib/audio.ts lineVoice, over the kit's
-// forgeSpeakerVoice).
+// stock cue each story cue falls back on, whose voice reads each line (C/lib/audio.ts lineVoice, over the kit's
+// forgeSpeakerVoice), and (#2585) when a narration line's sound cue plays and which cues are the same sound.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { forgeSoundtrackContextKey } from "@forge-kit/audio-settings.mjs";
@@ -16,7 +16,10 @@ import {
   lineVoice,
   lineVoiceRequest,
   runIdOf,
+  soundKey,
+  soundsOn,
   VoicePrep,
+  wouldPlaySound,
   wouldVoice,
   type PrepLine,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/lib/audio.ts";
@@ -186,6 +189,48 @@ test("0.34.0: Emotion cues start off, are on only when saved as true, and surviv
   assert.equal(next.body.audio.emotionCues, true);
   assert.equal((await t.world()).audio.emotionCues, true);
   assert.equal(t.calls.length, 0, "the switch alone calls no model");
+});
+
+test("#2585: Sound cues start off, are on only when saved as true, need no voices and survive unrelated audio saves", async () => {
+  for (const value of [undefined, null, {}, { soundCues: "true" }, { soundCues: 1 }, { soundCues: false }]) {
+    assert.equal(normalizeOtomeAudio(value).soundCues, false, JSON.stringify(value));
+  }
+  assert.equal(normalizeOtomeAudio({ soundCues: true }).soundCues, true);
+  assert.equal(normalizeWorld({}).audio.soundCues, false, "a story saved before #2585 has them off");
+  const t = await audioWorld("r-sounds-eeeeee");
+  const saved = await t.call("POST", "/runs/:run/audio/settings", { audio: { soundCues: true, sfxVolume: 0.8 } });
+  assert.equal(saved.status, 200);
+  assert.deepEqual(
+    [saved.body.audio.soundCues, saved.body.audio.tts, saved.body.audio.emotionCues, saved.body.audio.sfxVolume],
+    [true, false, false, 0.8],
+    "saved with voices off, at the Sound effects level chosen",
+  );
+  const next = await t.call("POST", "/runs/:run/audio/settings", { audio: { dialogueVolume: 0.5 } });
+  assert.equal(next.body.audio.soundCues, true);
+  assert.equal((await t.world()).audio.soundCues, true);
+  assert.equal(t.calls.length, 0, "the switch alone calls no model");
+});
+
+test("#2585: a narration line's sound plays only with Sound cues on, unmuted and audible, and the same words are one sound", () => {
+  const on = normalizeOtomeAudio({ soundCues: true });
+  const rain = { sound: "rain against the window" };
+  assert.deepEqual([on.tts, soundsOn(on), wouldPlaySound(on, rain)], [false, true, true], "with voices off");
+  assert.equal(wouldPlaySound({ ...on, dialogueVolume: 0 }, rain), true, "the Voices level is not theirs");
+  for (const [change, why] of [
+    [{ soundCues: false }, "Sound cues off"],
+    [{ muted: true }, "muted"],
+    [{ sfxVolume: 0 }, "the Sound effects level at 0"],
+  ] as const) {
+    assert.deepEqual([soundsOn({ ...on, ...change }), wouldPlaySound({ ...on, ...change }, rain)], [false, false], why);
+  }
+  assert.equal(wouldPlaySound({ ...on, tts: true, emotionCues: true }, rain), true, "beside Emotion cues");
+  assert.equal(wouldPlaySound(on, {}), false, "a line with no cue");
+  assert.equal(wouldPlaySound(on, { sound: "  " }), false, "an empty cue");
+
+  // As the Engine files a generated clip: trimmed, whitespace runs as one space, lower-cased.
+  assert.equal(soundKey("  Rain against\n the  Window "), "rain against the window");
+  assert.equal(soundKey("Rain against the window"), soundKey(rain.sound));
+  assert.notEqual(soundKey("rain"), soundKey("heavy rain"));
 });
 
 test("0.44.0: Home plays the Soundtrack row chosen for it, a mood or a chapter's own theme, and keeps it", async () => {
@@ -606,4 +651,64 @@ test("a scene's voices are made ahead one at a time, in order; a newer list repl
   await finish();
   assert.equal(most, 1, "never two requests at once");
   assert.equal(pending, 0);
+});
+
+test("#2585: a scene's sound cues are made ahead by the same queue: each sound once, in order, one at a time", async () => {
+  const lines: PrepLine[] = [
+    "Rain against the window",
+    "a door slams",
+    "rain  against the window ",
+    "thunder, far off",
+    "A door slams",
+  ].map((sound, index) => ({ segment: { speaker: "", text: "…", sound }, ref: `main-1/0r0/${index}` }));
+  const flush = () => new Promise((resolve) => setImmediate(resolve));
+  const asked: string[] = [];
+  let pending = 0;
+  let most = 0;
+  const prep = new VoicePrep(
+    async ({ segment }) => {
+      asked.push(segment.sound!);
+      pending += 1;
+      most = Math.max(most, pending);
+      await flush();
+      pending -= 1;
+    },
+    ({ segment }) => soundKey(segment.sound ?? ""),
+    "make a sound",
+  );
+  const settle = async () => {
+    for (let turn = 0; turn < lines.length + 2; turn += 1) await flush();
+  };
+  prep.set(lines);
+  await settle();
+  assert.deepEqual(
+    asked,
+    ["Rain against the window", "a door slams", "thunder, far off"],
+    "the cue's words, as written",
+  );
+  assert.equal(most, 1, "never two requests at once");
+  // The reader hands the rest of the scene over again at every line: nothing is asked for twice.
+  prep.set(lines.slice(1));
+  await settle();
+  assert.equal(asked.length, 3);
+  // The sound settings changed (reset): the sounds still to come are asked for again.
+  prep.reset();
+  prep.set(lines.slice(3));
+  await settle();
+  assert.deepEqual(asked.slice(3), ["thunder, far off", "A door slams"]);
+
+  // The console names what could not be made ahead: a sound for this queue, a voiced line for the voices'.
+  const said: string[] = [];
+  const warn = console.warn;
+  console.warn = (message: unknown) => void said.push(String(message));
+  try {
+    const refuse = () => Promise.reject(new Error("refused"));
+    new VoicePrep(refuse, ({ ref }) => ref, "make a sound").set(lines.slice(0, 1));
+    await flush();
+    new VoicePrep(refuse, ({ ref }) => ref).set(lines.slice(0, 1));
+    await flush();
+  } finally {
+    console.warn = warn;
+  }
+  assert.deepEqual(said, ["Otome Hearth could not make a sound ahead", "Otome Hearth could not voice a line ahead"]);
 });

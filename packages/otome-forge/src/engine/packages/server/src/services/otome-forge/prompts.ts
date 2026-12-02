@@ -2909,13 +2909,41 @@ const EXITS_RULE =
  * 0.34.0: the world's Emotion cues (Settings, Audio, Voices). S/story/beats.ts withoutCues keeps them from the reader and
  * sends the line with them to the voice model (Segment.voiced). The scene prompts carry it only while the setting is on.
  * #2448: no hesitation or rhythm cues, which ElevenLabs performs by repeating words (C/lib/audio.ts voicedText).
+ * #2585: without its last sentence, which says where no bracket may go and is added by emotionCues.
  */
 const EMOTION_CUES_RULE =
-  "- Emotion cues: in every spoken line (a segment with a speaker that is not a thought), write in square brackets how the line is said and the sounds made while saying it: the emotion, the tone of voice, and sounds such as gasps, sighs, laughs, sobs or moans, e.g. \"[hushed, breathless whisper] I love you. [gasps]\". Put a cue before the words it colours, or where the sound happens; keep each cue a few English words, and never cue stammering, stuttering, hesitation or repetition, which the voice performs by saying words twice. Everything outside the brackets is spoken aloud as written. Never use square brackets in narration, thoughts, a choice's label or the protagonist's selection.";
+  '- Emotion cues: in every spoken line (a segment with a speaker that is not a thought), write in square brackets how the line is said and the sounds made while saying it: the emotion, the tone of voice, and sounds such as gasps, sighs, laughs, sobs or moans, e.g. "[hushed, breathless whisper] I love you. [gasps]". Put a cue before the words it colours, or where the sound happens; keep each cue a few English words, and never cue stammering, stuttering, hesitation or repetition, which the voice performs by saying words twice. Everything outside the brackets is spoken aloud as written.';
 
 /** Only while the dialogue is voiced: nothing performs a cue otherwise (Dottore on #2325). */
+const emotionCuesOn = (world: Pick<World, "audio">) => world.audio.emotionCues && world.audio.tts;
+
+/**
+ * The Emotion cues rule with its last sentence. #2585: narration is among the places no bracket may go only while the
+ * world's Sound cues are off; on, a narration segment may carry a sound cue (soundCues).
+ */
 const emotionCues = (world: Pick<World, "audio">) =>
-  world.audio.emotionCues && world.audio.tts ? [EMOTION_CUES_RULE] : [];
+  emotionCuesOn(world)
+    ? [
+        `${EMOTION_CUES_RULE} Never use square brackets in ${world.audio.soundCues ? "" : "narration, "}thoughts, a choice's label or the protagonist's selection.`,
+      ]
+    : [];
+
+/**
+ * #2585: the world's Sound cues (Settings, Audio). S/story/beats.ts keeps a narration line's cue from the reader
+ * (withoutCues) and its first cue's words on the segment (Segment.sound, soundCue), which the reader plays as a sound
+ * effect. The scene prompts carry it only while the setting is on. Without its last sentence, added by soundCues.
+ */
+const SOUND_CUES_RULE =
+  "- Sound cues: in narration only (a segment with no speaker), you may mark a sound heard in the scene by writing it in square brackets at the point where it happens: a few English words that describe the sound and what makes it, written for a sound-effects model. Use one only where a sound belongs to the moment, at most one in a segment. The cue is played as a sound and never shown, so the narration must read complete without it. Never cue a voice, spoken words or music.";
+
+/**
+ * The Sound cues rule, which needs no voices: a sound effect is not spoken. Its last sentence keeps brackets out of
+ * every other line only when the Emotion cues rule, which puts them in spoken lines, is not in the same prompt.
+ */
+const soundCues = (world: Pick<World, "audio">) =>
+  world.audio.soundCues
+    ? [`${SOUND_CUES_RULE}${emotionCuesOn(world) ? "" : " Never use square brackets anywhere else."}`]
+    : [];
 
 const VOICES_INSTRUCTION = `
 
@@ -3043,6 +3071,7 @@ export function beatMessages({
     '- speaker: who speaks the segment, written as their exact name every time; "" for narration. When the protagonist speaks, write their exact name; the prose still addresses them as "you".',
     `- Each segment is one speaker's line or one piece of narration. ${SPOKEN_LINE_RULE} Never put dialogue inside narration, and never mark it with dashes or quotes as prose.`,
     ...emotionCues(world),
+    ...soundCues(world),
     pov
       ? `- thought: true for an inner line by ${pov.name} only, in ${pov.name}'s own words, with "speaker" set to ${pov.name}, as often as the scene needs; nobody else, the protagonist included, has thought lines in this scene.`
       : `- thought: true for an inner line, in the thinker's own words, with "speaker" set to the thinker. The protagonist may think freely. ${PROTAGONIST_THOUGHTS} A love interest gets at most ONE thought line in this node, and only one the task names as far enough along.`,
@@ -3822,6 +3851,7 @@ export function confrontationMessages(input: ConfrontationMessagesInput): OtomeM
     `- musicMood: tense or angst.`,
     `- speaker: who speaks the segment, written as their exact name every time; "" for narration. Each segment is one speaker's line or one piece of narration. ${SPOKEN_LINE_RULE}`,
     ...emotionCues(world),
+    ...soundCues(world),
     `- thought: true for an inner line, with "speaker" set to the thinker. The protagonist may think freely. ${PROTAGONIST_THOUGHTS} A love interest gets at most ONE thought line in the whole confrontation, on any path a player can take through it (the opening, the rounds' lines, the answers to the stances taken and the ending together), and only ${thinkers.length ? `these, who are far enough along: ${thinkers.join(", ")}` : "none of those present: they are still behind their masks"}.`,
     `- expression: on a love interest's dialogue or thought line, or a dialogue line of one of her friends, only: ${FACES.join(", ")}. Now and then a face may contradict the words. Omit it for a neutral line and for narration.`,
     EXITS_RULE,
@@ -3940,6 +3970,7 @@ export function closerMessages(input: ConfrontationMessagesInput): OtomeMessage[
     "- musicMood: tender or confession.",
     `- speaker: who speaks the segment, written as their exact name every time; "" for narration. Each segment is one speaker's line or one piece of narration. ${SPOKEN_LINE_RULE}`,
     ...emotionCues(world),
+    ...soundCues(world),
     `- thought: true for an inner line, with "speaker" set to the thinker. The protagonist may think freely. ${PROTAGONIST_THOUGHTS} A love interest gets at most ONE thought line in the whole closer, on any path a player can take through it (the opening, the rounds' lines, the answers given and the ending together), and only ${thinkers.length ? `these, who are far enough along: ${thinkers.join(", ")}` : "none of those present: they are still behind their masks"}.`,
     `- expression: on a love interest's dialogue or thought line, or a dialogue line of one of her friends, only: ${FACES.join(", ")}. Now and then a face may contradict the words. Omit it for a neutral line and for narration.`,
     EXITS_RULE,

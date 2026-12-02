@@ -3,7 +3,7 @@ import type { AudioSettings, SoundtrackTrack } from "./api-types";
 import { MUSIC_MOODS } from "./faces";
 import { isHapticsUrl } from "./haptics";
 
-/** Otome's optional chapter themes, emotion cues and haptics leave the other games' audio settings unchanged. */
+/** Otome's optional chapter themes, emotion cues, sound cues and haptics leave the other games' audio settings unchanged. */
 export function normalizeOtomeAudio(value: unknown): AudioSettings {
   const fields = (value && typeof value === "object" ? value : {}) as Record<string, unknown>;
   return {
@@ -13,6 +13,7 @@ export function normalizeOtomeAudio(value: unknown): AudioSettings {
     hapticsUrl: isHapticsUrl(fields.hapticsUrl) ? fields.hapticsUrl : "",
     chapterThemes: !!value && typeof value === "object" && "chapterThemes" in value && value.chapterThemes === true,
     emotionCues: !!value && typeof value === "object" && "emotionCues" in value && value.emotionCues === true,
+    soundCues: fields.soundCues === true,
     musicFolder:
       value && typeof value === "object" && "musicFolder" in value && isMusicFolder(value.musicFolder)
         ? value.musicFolder

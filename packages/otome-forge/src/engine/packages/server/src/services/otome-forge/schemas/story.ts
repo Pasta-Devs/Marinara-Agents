@@ -108,6 +108,9 @@ export const SegmentSchema: ZodType<Segment> = z.object({
   exits: z.array(z.string()).optional(),
   haptic: HapticCuesSchema.optional(),
   voiced: short(4000).optional(),
+  // #2585: a narration line's sound cue: at most 200 characters between its brackets (S/story/beats.ts
+  // SOUND_CUE_MAX), each up to two UTF-16 units.
+  sound: short(400).optional(),
 });
 
 const ChoiceSchema: ZodType<ForgeChoice> = z.object({
