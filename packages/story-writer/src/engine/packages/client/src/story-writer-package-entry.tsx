@@ -60,7 +60,8 @@ function readLocale(props: Record<string, unknown>): string {
 function StoryWriterPackageRoot({ element }: { element: CapabilityElement }) {
   // The Engine's hook shows a focused field taller than the screen from its top, which jumps a long chapter of the
   // Document theme away from its caret; StoryDocument keeps that caret in view itself. The drawer's and the note's
-  // fields keep the hook.
+  // fields keep the hook. From Engine 2.5.3 the Engine also runs it for every field, the chapters too, and
+  // StoryDocument holds its place against that.
   const focusRoot = useMemo(
     () => ({
       get current() {

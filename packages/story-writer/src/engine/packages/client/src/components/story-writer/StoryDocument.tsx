@@ -16,6 +16,10 @@ import {
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { ChevronsDown, ChevronsUp } from "lucide-react";
+import {
+  CHAT_VISUAL_VIEWPORT_CHANGE_EVENT,
+  type ChatVisualViewportChangeDetail,
+} from "../../hooks/use-visual-viewport-chat-bottom";
 import { ChapterBlock } from "./ChapterBlock";
 import { prefersReducedMotion } from "./page-flip";
 import { caretRangeNear, focusEditableAt, selectionFocusRect } from "./reader-caret";
@@ -155,6 +159,40 @@ export const StoryDocument = forwardRef<StoryReaderHandle, StoryReaderProps>(fun
     observer.observe(column);
     return () => observer.disconnect();
   }, [keepPinnedInView, revealCaret, isEditingHere, measureBar]);
+
+  // Since Marinara Engine 2.5.3 the Engine moves every focused field into view when the on-screen keyboard opens, and
+  // shows one taller than the screen from its top, so a long chapter jumped away from its caret (#2569). The document
+  // keeps its place while the Engine moves it, then scrolls only as far as the caret needs.
+  // ponytail: three frames cover the Engine's two (its move and its check once layout settles), whichever listener runs
+  // first; an Engine that moved it later would still win. Upgrade: drop this once the Engine reveals a contenteditable
+  // field's caret instead of the field.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    let frame = 0;
+    let framesLeft = 0;
+    let keptTop = 0;
+    const keep = () => {
+      if (Math.abs(root.scrollTop - keptTop) >= 1) root.scrollTop = keptTop;
+      framesLeft -= 1;
+      frame = framesLeft > 0 ? requestAnimationFrame(keep) : 0;
+      if (!frame) revealCaret();
+    };
+    const hold = (event: Event) => {
+      const { detail } = event as CustomEvent<ChatVisualViewportChangeDetail>;
+      if (!detail?.keyboardOpen || pinRef.current || !isEditingHere()) return;
+      // A keyboard still opening sends more events: the place kept is the one from before the first.
+      if (frame) cancelAnimationFrame(frame);
+      else keptTop = root.scrollTop;
+      framesLeft = 3;
+      frame = requestAnimationFrame(keep);
+    };
+    window.addEventListener(CHAT_VISUAL_VIEWPORT_CHANGE_EVENT, hold);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener(CHAT_VISUAL_VIEWPORT_CHANGE_EVENT, hold);
+    };
+  }, [revealCaret, isEditingHere]);
 
   // Every new run is followed, wherever the reader was.
   useLayoutEffect(() => {
