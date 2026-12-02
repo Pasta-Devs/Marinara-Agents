@@ -1,6 +1,9 @@
 // Otome Forge M2b: music briefs (P14), generated tracks, the audio settings (S/audio/music.ts, S/routes/audio.ts), the
 // stock cue each story cue falls back on, whose voice reads each line (C/lib/audio.ts lineVoice, over the kit's
-// forgeSpeakerVoice), and (#2585) when a narration line's sound cue plays and which cues are the same sound.
+// forgeSpeakerVoice), and (#2585) when a narration line's sound cue plays and which cues are the same sound. #2587:
+// Goodnight's playthrough (C/lib/goodnight.ts) with a fake voice, fake sounds and a fake clock: the lines in order, each
+// voice waited for and no sound, the reading pause for a line left silent, failed or unvoiced, a stopped voice
+// halting it, a cancel starting no other line, a start from any line, and the toys' cue at each line it reports.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { forgeSoundtrackContextKey } from "@forge-kit/audio-settings.mjs";
@@ -23,10 +26,22 @@ import {
   wouldVoice,
   type PrepLine,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/lib/audio.ts";
+import {
+  isSoundLine,
+  playGoodnight,
+  SOUND_BEAT_MS,
+  type GoodnightPlayer,
+} from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/lib/goodnight.ts";
+import {
+  autoDelay,
+  hapticAt,
+} from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/lib/reader-state.ts";
 import { playsHomeCue } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/screens/screens.ts";
 import type {
+  HapticCue,
   RunFriendView,
   RunLiView,
+  Segment,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/api-types.ts";
 import {
   MUSIC_MEDIUM,
@@ -711,4 +726,170 @@ test("#2585: a scene's sound cues are made ahead by the same queue: each sound o
     console.warn = warn;
   }
   assert.deepEqual(said, ["Otome Hearth could not make a sound ahead", "Otome Hearth could not voice a line ahead"]);
+});
+
+// ── Goodnight's playthrough (#2587, C/lib/goodnight.ts) ──
+
+type Spoken = Awaited<ReturnType<GoodnightPlayer["speak"]>>;
+const nightLine = (text: string, more: Partial<Segment> = {}): Segment => ({ speaker: "Kai", text, ...more });
+const nightSound = (sound: string, more: Partial<Segment> = {}): Segment => ({
+  speaker: "",
+  text: "…",
+  sound,
+  ...more,
+});
+const nightFlush = () => new Promise((resolve) => setImmediate(resolve));
+
+/**
+ * A night's player that plays nothing: `log` is every call in order, a voice ends when the test says how (`end`), and a
+ * wait ends when the test turns the clock (`tick`).
+ */
+function nightPlayer(voiced: (line: Segment) => boolean = () => true) {
+  const log: string[] = [];
+  const voices: Array<(outcome: Spoken) => void> = [];
+  const waits: Array<() => void> = [];
+  const player: GoodnightPlayer = {
+    wouldSpeak: voiced,
+    speak: (_line, index) => {
+      log.push(`speak ${index}`);
+      return new Promise((resolve) => voices.push(resolve));
+    },
+    playSound: (line) => void log.push(`sound ${line.sound}`),
+    sleep: (ms) => {
+      log.push(`wait ${ms}`);
+      return new Promise((resolve) => waits.push(resolve));
+    },
+    onLine: (index) => void log.push(`line ${index}`),
+  };
+  /** The voice now speaking ends. */
+  const end = async (outcome: Spoken) => {
+    voices.shift()!(outcome);
+    await nightFlush();
+  };
+  /** The wait now held (a sound's beat, a reading pause) is over. */
+  const tick = async () => {
+    waits.shift()!();
+    await nightFlush();
+  };
+  return { log, player, end, tick };
+}
+
+test("#2587: a goodnight plays its lines in order, waiting for each voice and for no sound", async () => {
+  const lines = [nightLine("Come here."), nightSound("rain against the window"), nightLine("Close your eyes.")];
+  assert.deepEqual(lines.map(isSoundLine), [false, true, false]);
+  const { log, player, end, tick } = nightPlayer();
+  const run = playGoodnight(lines, 0, player);
+  assert.deepEqual(log, ["line 0", "speak 0"], "the first line starts before the call returns");
+  await nightFlush();
+  assert.deepEqual(log, ["line 0", "speak 0"], "the next line waits for his voice");
+  await end("spoken");
+  // Spoken: on to the next line with no pause. A sound is started, never waited for: only its beat holds the night.
+  assert.deepEqual(log.slice(2), ["line 1", "sound rain against the window", `wait ${SOUND_BEAT_MS}`]);
+  await tick();
+  assert.deepEqual(log.slice(5), ["line 2", "speak 2"]);
+  await end("spoken");
+  assert.equal(await run.done, lines.length, "it ends past the last line");
+  assert.equal(log.length, 7, "nothing after the end");
+});
+
+test("#2587: a line left silent, failed or unvoiced is held for a reading pause sized to it", async () => {
+  const long = "Slow now. In, and out, and in again, and let the day go where the tide takes it.";
+  const lines = [nightLine("Short."), nightLine(long), nightLine("Nobody voices this one."), nightLine("Last.")];
+  const { log, player, end, tick } = nightPlayer((line) => line.text !== "Nobody voices this one.");
+  const run = playGoodnight(lines, 0, player);
+  // No voice for him after all: the line is held as long as it takes to read.
+  await end("silent");
+  assert.deepEqual(log, ["line 0", "speak 0", `wait ${autoDelay("Short.")}`]);
+  await tick();
+  // The voice failed: the night goes on after the same pause, never stopping on it.
+  await end("failed");
+  assert.deepEqual(log.slice(3), ["line 1", "speak 1", `wait ${autoDelay(long)}`]);
+  assert.ok(autoDelay(long) > autoDelay("Short."), "a longer line is held longer");
+  await tick();
+  // A night read with the toys on: nobody is asked to speak, and the line is held the same way.
+  assert.deepEqual(log.slice(6), ["line 2", `wait ${autoDelay("Nobody voices this one.")}`]);
+  await tick();
+  await end("spoken");
+  assert.equal(await run.done, lines.length);
+  assert.deepEqual(log.slice(8), ["line 3", "speak 3"], "a spoken line is followed by no pause");
+});
+
+test("#2587: a goodnight halts where its voice was stopped, and a cancelled one starts no other line", async () => {
+  const lines = [nightLine("One."), nightSound("a page turns"), nightLine("Two."), nightLine("Three.")];
+
+  // His voice is stopped from elsewhere (a mute): the night halts on that line, to go on from it.
+  const stopped = nightPlayer();
+  const halted = playGoodnight(lines, 0, stopped.player);
+  await stopped.end("stopped");
+  assert.equal(await halted.done, 0);
+  assert.deepEqual(stopped.log, ["line 0", "speak 0"]);
+
+  // Pause while he speaks: it stops at once, on that line, and his voice ending later starts nothing.
+  const speaking = nightPlayer();
+  const paused = playGoodnight(lines, 0, speaking.player);
+  paused.cancel();
+  assert.equal(await paused.done, 0, "without waiting for the voice it let go");
+  await speaking.end("spoken");
+  assert.deepEqual(speaking.log, ["line 0", "speak 0"], "a cancelled run never starts another line");
+
+  // Pause during a sound's beat, and during a reading pause: the same.
+  const beat = nightPlayer();
+  const inBeat = playGoodnight(lines, 1, beat.player);
+  inBeat.cancel();
+  assert.equal(await inBeat.done, 1);
+  await beat.tick();
+  assert.deepEqual(beat.log, ["line 1", "sound a page turns", `wait ${SOUND_BEAT_MS}`]);
+  const reading = nightPlayer(() => false);
+  const inPause = playGoodnight(lines, 2, reading.player);
+  inPause.cancel();
+  assert.equal(await inPause.done, 2);
+  await reading.tick();
+  assert.deepEqual(reading.log, ["line 2", `wait ${autoDelay("Two.")}`]);
+});
+
+test("#2587: a goodnight goes on from any line, and the toys play the newest cue up to the line it is on", async () => {
+  const pulse: HapticCue[] = [{ action: "vibrate", pattern: "pulse", intensity: 0.4 }];
+  const wave: HapticCue[] = [{ action: "vibrate", pattern: "wave", intensity: 0.7 }];
+  const lines = [
+    nightLine("Lie back."),
+    nightLine("There.", { haptic: pulse }),
+    nightSound("sheets rustle"),
+    nightSound("a low hum", { haptic: wave }),
+    nightLine("Enough for tonight.", { haptic: [{ action: "stop" }] }),
+    nightLine("Sleep."),
+  ];
+  const cued = { lines: lines.map((segment) => ({ segment })) };
+  // Every line as the window hears of it, with what the toys play from then (the reader's rule, hapticAt).
+  const playFrom = async (from: number) => {
+    const { log, player, end, tick } = nightPlayer();
+    const run = playGoodnight(lines, from, player);
+    for (let index = Math.max(0, from); index < lines.length; index += 1) {
+      if (isSoundLine(lines[index]!)) await tick();
+      else await end("spoken");
+    }
+    assert.equal(await run.done, lines.length);
+    return log
+      .filter((entry) => entry.startsWith("line "))
+      .map((entry) => Number(entry.slice(5)))
+      .map((index) => [index, hapticAt(cued, index)?.cues ?? null] as const);
+  };
+  assert.deepEqual(await playFrom(0), [
+    [0, null],
+    [1, pulse],
+    [2, pulse],
+    [3, wave],
+    [4, null],
+    [5, null],
+  ]);
+  // From where a pause left it: the lines before are not played again, and the cue standing there plays on.
+  assert.deepEqual(await playFrom(2), [
+    [2, pulse],
+    [3, wave],
+    [4, null],
+    [5, null],
+  ]);
+  // Past the end there is nothing to play.
+  const { log, player } = nightPlayer();
+  assert.equal(await playGoodnight(lines, lines.length, player).done, lines.length);
+  assert.deepEqual(log, []);
 });

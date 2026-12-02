@@ -169,7 +169,7 @@ ${R}[data-resting="true"] :is(
     .of-rh-hearts [data-state="current"]
   ),
 ${R}[data-resting="true"] .of-rh-portrait::before,
-${R}[data-resting="true"] :is(.of-wish-orb, .of-home-care)::after {
+${R}[data-resting="true"] .of-wish-orb::after {
   animation-play-state: paused !important;
 }
 /* Once Home has faded in (--of-fade), the scene under its room is not drawn at all: opacity 0, which leaves the layers
@@ -2610,26 +2610,26 @@ ${R} .of-home-rail {
   display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
 }
 ${R} .of-home-rail > * { max-width: 100%; }
-/* M6's Remind Me and Caring message: round, side by side at the rail's foot; only the buttons take the pointer. */
-${R} .of-home-rail-row { display: flex; flex-wrap: wrap; gap: 8px; pointer-events: none; }
-${R} .of-home-rail-row > * { pointer-events: auto; }
-/* #2542: with the Hearth's door the row holds four on a day Caring message shows. They stand closer then, and each is
-   a quarter of the rail's own widest (its max-width, less the three gaps and a pixel for rounding), at most the usual
+/* M6's Remind Me, Your thoughts… (#2127), Goodnight (#2587) and the Hearth's door (#2542): round, side by side at the
+   rail's foot; only the buttons take the pointer. The row always holds the four. They stand 4 px apart, and each is a
+   quarter of the rail's own widest (its max-width, less the three gaps and a pixel for rounding), at most the usual
    38 px: 38 on a 360 px stage, 33 on a 320 px one, 32 in the 305 px frame a 1280 × 720 window gives. So the four keep
-   one row on every stage, and the rail is as tall as with three. */
-${R} .of-home-rail-row:has(> :nth-child(4)) { gap: 8px 4px; }
-${R} .of-home-rail-row:has(> :nth-child(4)) .of-icon-button {
+   one row on every stage. */
+${R} .of-home-rail-row { display: flex; flex-wrap: wrap; gap: 8px 4px; pointer-events: none; }
+${R} .of-home-rail-row > * { pointer-events: auto; }
+${R} .of-home-rail-row .of-icon-button {
   --of-rail-quarter: calc((min(11rem, 46cqw) - 13px) / 4);
   width: min(38px, var(--of-rail-quarter)); height: min(38px, var(--of-rail-quarter));
 }
 /* Your thoughts… (#2127): Wish's new-tab dot at its top end corner while thoughts wait for the next chapter. */
-${R} :is(.of-home-thoughts, .of-home-remind, .of-home-hearth) { position: relative; }
-/* #2542: the Hearth's door while it is locked: greyed, with a small lock at its lower end corner (a champagne chip in
-   both looks). It keeps the button's size and takes focus; only its hover stays quiet. */
-${R} .of-home-hearth[aria-disabled="true"] { cursor: default; color: var(--of-text-faint); }
-${R} .of-home-hearth[aria-disabled="true"]:hover { color: var(--of-text-faint); }
-${R} .of-home-hearth[aria-disabled="true"] > svg { opacity: 0.6; }
-/* Its words when the locked door is pressed: a bubble over his nameplate, at the foot and inline end of the figure's
+${R} :is(.of-home-thoughts, .of-home-remind, .of-home-goodnight, .of-home-hearth) { position: relative; }
+/* #2542: the Hearth's door while it is locked, and #2587's Goodnight as it is: greyed, with a small lock at its lower
+   end corner (a champagne chip in both looks). It keeps the button's size and takes focus; only its hover stays
+   quiet. */
+${R} :is(.of-home-hearth, .of-home-goodnight)[aria-disabled="true"] { cursor: default; color: var(--of-text-faint); }
+${R} :is(.of-home-hearth, .of-home-goodnight)[aria-disabled="true"]:hover { color: var(--of-text-faint); }
+${R} :is(.of-home-hearth, .of-home-goodnight)[aria-disabled="true"] > svg { opacity: 0.6; }
+/* A locked button's words when it is pressed: a bubble over his nameplate, at the foot and inline end of the figure's
    column. The nameplate only tells (his name and mood), so no button is hidden while the words show: the rail, the
    door and the tap zones stay clear. It lies in the main cell without sizing it (no minimum width, no wider than the
    cell), so Home is the same with and without it, and it lets taps through. */
@@ -2653,8 +2653,7 @@ ${R}[data-look="pearl"] .of-home-remind .of-tab-dot { background: var(--of-accen
   ${R} .of-home-rail { gap: 5px; }
   ${R} .of-home-rail .of-home-action { min-height: 36px; }
   ${R} .of-home-rail .of-himme-option { min-height: 30px; }
-  ${R} .of-home-rail-row .of-icon-button { width: 36px; height: 36px; }
-  ${R} .of-home-rail-row:has(> :nth-child(4)) .of-icon-button {
+  ${R} .of-home-rail-row .of-icon-button {
     width: min(36px, var(--of-rail-quarter)); height: min(36px, var(--of-rail-quarter));
   }
 }
@@ -2800,13 +2799,36 @@ ${R} .of-note-photo::before {
   ${R} .of-note-photo { width: 56px; padding-bottom: 6px; }
 }
 
-/* Rough day? and Who's home? */
+/* Rough day and Who's home? */
 ${R} .of-comfort { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 0; text-align: center; }
 ${R} .of-comfort-line {
   margin: 0; font-family: var(--of-font-hand); font-weight: 500; font-size: 1.62rem; line-height: 1.16;
   color: var(--of-text); overflow-wrap: anywhere;
 }
 ${R} .of-comfort-by { font-family: var(--of-font-display); font-style: italic; font-weight: 600; color: var(--of-text-soft); }
+/* #2587: the caring message's part of the Rough day window, under a hairline: its heading, what a press sends and
+   the button, then the note in their place. Focus waits on the part as a button of its own leaves. */
+${R} .of-rough-care {
+  display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 4px; padding-top: 14px;
+  border-top: 1px solid var(--of-border); text-align: center;
+}
+${R} .of-rough-care:focus-visible { outline-offset: 4px; border-radius: 6px; }
+/* Goodnight (#2587): his avatar beside the night's title (or what the window says while it waits), over the night's
+   text, which scrolls on its own as the story so far does (.of-so-far-text) in a taller box. The line being played
+   wears his accent down its inline start. */
+${R} .of-goodnight { gap: 12px; }
+${R} .of-goodnight-head { display: flex; align-items: center; gap: 12px; }
+${R} .of-goodnight-status { flex: 1; min-width: 0; }
+${R} .of-goodnight-title {
+  font-family: var(--of-font-display); font-style: italic; font-weight: 600; font-size: 1.24rem; line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+${R} .of-goodnight-text { max-height: min(24rem, 46cqh); }
+${R} .of-goodnight-text > p { padding-inline-start: 10px; border-inline-start: 2px solid transparent; }
+${R} .of-goodnight-text > .of-goodnight-now {
+  border-inline-start-color: var(--of-li-accent);
+  background: color-mix(in srgb, var(--of-li-accent) 14%, transparent);
+}
 ${R} .of-home-picks { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
 ${R} .of-home-pick {
   display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 12px; border-radius: 18px; cursor: pointer;
@@ -3302,8 +3324,8 @@ ${R} .of-range:focus-visible::-moz-range-thumb { outline: 2px solid var(--of-foc
 ${R} .of-range:disabled { opacity: 0.5; cursor: default; }`;
 
 // Remind Me (M6): the month and its hearts, the chosen day, what is coming up, the cycle and the player's birthday;
-// the period tracker's settings; and the caring message on Home. A logged period day is a filled heart on a rose wash,
-// a predicted one an outlined heart on a dashed cell, so neither depends on colour.
+// the period tracker's settings; and the caring message in Home's Rough day window (#2587). A logged period day is a
+// filled heart on a rose wash, a predicted one an outlined heart on a dashed cell, so neither depends on colour.
 const REMIND_RULES = `
 ${R} .of-month { display: flex; flex-direction: column; gap: 10px; padding: 12px 10px 14px; border-radius: 22px; }
 ${R} .of-month-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; }
@@ -3402,30 +3424,16 @@ ${R} .of-file-button { position: relative; }
 ${R} .of-file-button:has(input:focus-visible) { outline: 2px solid var(--of-focus); outline-offset: 3px; }
 ${R} .of-file-button:has(input[aria-disabled="true"]) { cursor: default; opacity: 0.6; }
 ${R} .of-delete-cycle { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
-/* Caring message: a rose rim, a light rose wash and a slow glow over the strong glass, its icon in the text colour,
-   so it reads over his look in both moods (at least 3:1, as an icon needs). */
-/* The glow is a still shadow on ::after that fades in and out: a growing box-shadow was repainted every frame. */
-${R} .of-home-care {
-  position: relative; border-color: rgb(231 166 184 / 0.7);
-  background: linear-gradient(135deg, rgb(231 166 184 / 0.2), rgb(230 201 138 / 0.12)), var(--of-surface-strong);
-}
-${R} .of-home-care::after {
-  content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; opacity: 0;
-  box-shadow: 0 0 18px 2px var(--of-glow-soft); animation: of-care-glow 3.2s ease-in-out infinite alternate;
-}
-${R} .of-care-seal { position: relative; display: inline-grid; }
-${R} .of-care-heart {
-  position: absolute; bottom: -3px; inset-inline-end: -5px; color: ${PALETTE.rose};
-  filter: drop-shadow(0 0 6px var(--of-glow));
-}
+/* The caring message, in the Rough day window (#2587): the note, or what stands in for it while it is written or
+   after it failed, then its Play and Try again, then where it came from. */
+${R} .of-care { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 ${R} .of-care-body { display: flex; align-items: center; justify-content: center; min-height: 3.4em; }
 ${R} .of-care-body > .of-notice { text-align: start; }
 ${R} .of-care-writing {
   display: flex; align-items: center; gap: 8px; font-family: var(--of-font-hand); font-size: 1.36rem; line-height: 1.15;
   color: var(--of-text-soft);
 }
-${R} .of-care-source { text-align: center; }
-@keyframes of-care-glow { from { opacity: 0; } to { opacity: 1; } }`;
+${R} .of-care-source { text-align: center; }`;
 
 // Dialogs render into the stage's own layer (Stage.tsx), over the top bar and the dock.
 const DIALOG_RULES = `

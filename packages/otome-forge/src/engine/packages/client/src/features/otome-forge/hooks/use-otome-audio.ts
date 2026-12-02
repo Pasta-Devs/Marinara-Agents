@@ -16,7 +16,7 @@
 //   cast takes the voice assigned to their name, lib/audio.ts lineVoice; the protagonist uses her persona's voice or
 //   stays silent; love interests and, with "voice everyone else", anyone else get the Engine's pool voice for their
 //   gender). Narration and thoughts are never voiced. Each line has a cache key, so a replay from the
-//   backlog plays the saved clip; a comfort line (M3's Rough day?) is voiced with none, so it never lands in the
+//   backlog plays the saved clip; a comfort line (M3's Rough day) is voiced with none, so it never lands in the
 //   Engine's audio cache (plan §1.9). A scene's lines after the one on screen are made ahead, one at a time (prepare,
 //   on an Engine with capability API 1.835's prepareAudio), so each plays as its text starts; on an older Engine a
 //   line is voiced as it appears, and after one fails the lines after it wait for the next line (lib/audio.ts

@@ -70,10 +70,16 @@ export function Dialog({ title, children, onClose, actions, initialFocus, wide, 
     if (items.length === 0) return;
     const first = items[0]!;
     const last = items[items.length - 1]!;
-    if (event.shiftKey && (document.activeElement === first || document.activeElement === panelRef.current)) {
+    const active = document.activeElement;
+    // Shift+Tab goes round to the last stop from the first one, and from wherever focus waits before it: the panel as
+    // it opens, or (#2587) a part of the body that took focus as its own button left.
+    const atStart = !items.some(
+      (item) => !!active && !!(item.compareDocumentPosition(active) & Node.DOCUMENT_POSITION_FOLLOWING),
+    );
+    if (event.shiftKey && atStart) {
       event.preventDefault();
       last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
+    } else if (!event.shiftKey && active === last) {
       event.preventDefault();
       first.focus();
     }

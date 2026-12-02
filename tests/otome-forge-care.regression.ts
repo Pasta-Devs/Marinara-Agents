@@ -504,7 +504,7 @@ test("a comfort line that prescribes or diagnoses never stands in as care, on th
   for (let round = 0; round < 40; round += 1) assert.ok(kind.includes(poolNote(unit([...medical, ...kind]))!));
   assert.equal(poolNote(unit(medical)), null, "none left: the client shows a catalog comfort line");
   const lines = (comfort: string[]) => ({ comfort }) as unknown as LinesView;
-  assert.deepEqual(comfortPool(lines([...medical, ...kind])), kind, "Rough day? and the kept-off Caring message");
+  assert.deepEqual(comfortPool(lines([...medical, ...kind])), kind, "Rough day and the kept-off Caring message");
   assert.deepEqual(comfortPool(lines(medical)), []);
 });
 

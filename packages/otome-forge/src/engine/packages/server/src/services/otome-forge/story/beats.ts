@@ -368,9 +368,11 @@ const CUES = cuesUpTo(80);
  * makes it, so it runs longer than a delivery cue; S/schemas/story.ts SegmentSchema keeps `sound` to this length.
  * ponytail: a cue longer than this stays in the narration and plays nothing; raise it, and the schema with it, if
  * writers run past it.
+ * #2587: a goodnight reads every bracket of its lines at this length (S/home/goodnight.ts), a sound's or a delivery
+ * cue's, so no line it shows keeps one.
  */
 const SOUND_CUE_MAX = 200;
-const SOUND_CUES = cuesUpTo(SOUND_CUE_MAX);
+export const SOUND_CUES = cuesUpTo(SOUND_CUE_MAX);
 
 /**
  * #2585: the words of a line's first sound cue, as a narration line's `sound` keeps them: trimmed, every run of blanks

@@ -665,7 +665,7 @@ export interface LinesView {
   faces: Partial<Record<TapZone, Face>>;
   annoyed: string[];
   cold: string[];
-  /** Empty until his fixed lines exist (Rough day? then uses the catalog's comfort lines). */
+  /** Empty until his fixed lines exist (Rough day then uses the catalog's comfort lines). */
   comfort: string[];
   /** Null until his fixed lines exist, or while they were written under NSFW settings the world has left (#2152). */
   claw: ClawLines | null;
