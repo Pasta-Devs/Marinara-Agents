@@ -1,5 +1,9 @@
 # Story Writer release notes
 
+## 0.9.1 — 2026-12-02
+
+- In the Document theme, a long chapter stays where it is when the phone keyboard opens. Before, Marinara Engine 2.5.3 and later scrolled it back to the chapter's first lines, away from where you were typing. (#2569)
+
 ## 0.9.0 — 2026-12-01
 
 - Profiles also keep the story's lorebooks. Applying a profile adds its lorebooks to the ones the story already has, and a new story started from a profile gets them too. Profiles you saved before keep no lorebooks until you update them from a story. (#2567)

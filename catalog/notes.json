@@ -1246,6 +1246,12 @@
     "story-writer": {
       "versions": [
         {
+          "version": "0.9.1",
+          "date": "2026-12-02",
+          "notes": "- In the Document theme, a long chapter stays where it is when the phone keyboard opens. Before, Marinara Engine 2.5.3 and later scrolled it back to the chapter's first lines, away from where you were typing. (#2569)",
+          "highlight": false
+        },
+        {
           "version": "0.9.0",
           "date": "2026-12-01",
           "notes": "- Profiles also keep the story's lorebooks. Applying a profile adds its lorebooks to the ones the story already has, and a new story started from a profile gets them too. Profiles you saved before keep no lorebooks until you update them from a story. (#2567)\n- With Chapter length Off, **Generate** on the blank page after the last chapter starts the next chapter there. Before, it went back and continued the previous chapter. Press it again to go on in the new chapter. In a brand-new story, **Generate** starts chapter 1. (#2567)",

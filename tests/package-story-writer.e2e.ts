@@ -610,13 +610,19 @@ test("Story Writer writes, edits, turns pages, keeps stories and returns from th
   // It scrolls up and down: a swipe on a phone, the wheel on a desktop.
   const viewBox = (await documentView.boundingBox())!;
   if (mobile) {
+    // A finger dragged down the text, one touch point at a time. Input.synthesizeScrollGesture's touch swipe scrolls
+    // nothing in Chromium on Linux, where it arrives as a tap (touchstart, then touchend, with no touchmove).
     const cdp = await page.context().newCDPSession(page);
-    await cdp.send("Input.synthesizeScrollGesture", {
-      x: viewBox.x + viewBox.width / 2,
-      y: viewBox.y + viewBox.height / 2,
-      yDistance: 500,
-      gestureSourceType: "touch",
-    });
+    const x = viewBox.x + viewBox.width / 2;
+    const y = viewBox.y + viewBox.height / 4;
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+    for (let step = 1; step <= 10; step += 1) {
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y + step * 40 }] });
+    }
+    // The finger stops before it lifts, so Chromium does not fling on past the later jumps to a chapter.
+    await page.waitForTimeout(150);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y + 400 }] });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   } else {
     await documentView.hover();
     await page.mouse.wheel(0, -800);
@@ -1211,6 +1217,11 @@ test("Illustrate paints a passage with the image connection, beside its paragrap
         lineTop: line.top,
         left: box.left,
         bottom: box.bottom,
+        page,
+        linePage: Math.floor((line.left - track.left + gap / 2) / (textWidth + gap)),
+        pageTop: track.top,
+        lineHeight: parseFloat(getComputedStyle(next).lineHeight),
+        roomBelow: track.top + textHeight - box.bottom - parseFloat(getComputedStyle(element).marginBottom),
       };
     });
     expect(placement.nextText).toBe("Morning came at last, grey and grudging.");
@@ -1219,8 +1230,17 @@ test("Illustrate paints a passage with the image connection, beside its paragrap
     expect(placement.insideHeight).toBe(true);
     expect(placement.tallest).toBe(true);
     if (mobile) {
-      // Between paragraphs: the text starts below it.
-      expect(placement.lineTop).toBeGreaterThanOrEqual(placement.bottom - 1);
+      // Between paragraphs: the text starts below it, or at the top of the next page when the picture ends its page.
+      // Where it ends depends on the fonts: Linux's serif leaves room for one line under it, and the book keeps two
+      // lines of a paragraph together (orphans: 2), so the two-line paragraph starts on the next page.
+      if (placement.linePage === placement.page) {
+        expect(placement.lineTop).toBeGreaterThanOrEqual(placement.bottom - 1);
+      } else {
+        // It moved only because two lines no longer fit under the picture.
+        expect(placement.roomBelow).toBeLessThan(placement.lineHeight * 2);
+        expect(placement.linePage).toBe(placement.page + 1);
+        expect(placement.lineTop).toBeLessThan(placement.pageTop + placement.lineHeight);
+      }
     } else {
       // Beside the text: the paragraph's first line ends before the picture starts.
       expect(placement.width).toBeLessThan(placement.textWidth * 0.5);
