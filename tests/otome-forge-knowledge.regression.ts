@@ -434,12 +434,14 @@ test("a scene knows what the protagonist wears in it, as it does a love interest
 // and the spoken-line rule gets its clause back, so the same prompts moved again.
 // 0.50.0: the scene writers write no cg brief (a key image's prompt is written from the scene): the cg line and shape
 // lose it and the language line asks for "tags in English" only, so the scenes, the confrontation and the closer moved.
+// 2026-12-02 (0.54.2, #2577): the bible asks for no sample lines (its shape and its voice field lose them), so the
+// bible moved, and the date plan's full bible lost its empty `samples`, so the date plan moved; nothing else did.
 const STAGING_OTHERS: Record<string, string> = {
   scene: "522286a9f2c30c2d",
   callScene: "129095078d3302ce",
   confrontation: "4f42d69046733fc7",
   closer: "d6585d84b0ca5f45",
-  bible: "ac05a72816d2a59f",
+  bible: "ec65bb726f1217ce",
   // #2156: P17's one exception to "no meeting the story must keep", his invitation to clear the air.
   // 0.20.2: P17 is cached: the same words, its user part split before the thread now, so both digests moved.
   // 2026-11-14 (0.29.0): P17's HARD RULES gained the no-echo line and the plain-texting line, so both moved again.
@@ -454,7 +456,7 @@ const STAGING_OTHERS: Record<string, string> = {
   note: "8b5ddfb91cc5f589",
   // Retaken 2026-11-05 when the outfit and world fixes shipped together in 0.8.7: the date plan lost its WHAT THEY
   // WEAR block (now in protagonistBlock), its only change from staging; it still never reads the premise (above).
-  datePlan: "153575579791ea55",
+  datePlan: "1b108df91848acb0",
 };
 
 test("only the arc and chapter planners read the premise, for its world alone; the world plan keeps it (0.8.7)", () => {

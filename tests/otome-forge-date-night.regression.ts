@@ -1396,8 +1396,10 @@ test("the aphrodisiac is refused under SFW Heat; under Fade or Explicit desire b
 // and the spoken-line rule gets its clause back, so the same prompts moved again.
 // 0.50.0: the scene writer writes no cg brief (a key image's prompt is written from the scene), so its language line
 // asks for "tags in English" only, and every scene moved.
+// 2026-12-02 (0.54.2, #2577): a love interest's bible holds no sample lines, so the plan's full bible lost its empty
+// `samples` and the plan moved by that alone.
 const BEFORE_GIFTS: Record<string, string> = {
-  plan: "9501917e4af5b62c",
+  plan: "e79e7a1dff8cef03",
   scene1: "a411ec8d7e5e20bb",
   scene2: "4122bce62063cb42",
   scene3: "efdd0f6e67669d62",

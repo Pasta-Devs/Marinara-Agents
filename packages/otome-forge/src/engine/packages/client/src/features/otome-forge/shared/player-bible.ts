@@ -22,7 +22,6 @@ export const PLAYER_BIBLE_LISTS = {
   likes: [0, 8],
   dislikes: [0, 8],
   tics: [0, 5],
-  samples: [1, 3],
 } as const;
 export type PlayerBibleList = keyof typeof PLAYER_BIBLE_LISTS;
 
@@ -44,8 +43,8 @@ const LOVE = ["gives", "wants", "whenDrawn", "whenHurt", "inConflict"] as const;
 /** Each of the bible's lists by its name, wherever it sits. */
 export function playerBibleLists(bible: PlayerBible): Record<PlayerBibleList, string[]> {
   const { temperament, traumas, fears, strengths, flaws, likes, dislikes } = bible;
-  const { tics, samples } = bible.voice;
-  return { temperament, traumas, fears, strengths, flaws, likes, dislikes, tics, samples };
+  const { tics } = bible.voice;
+  return { temperament, traumas, fears, strengths, flaws, likes, dislikes, tics };
 }
 
 /** The bible as it is saved: every text trimmed and each list's blank lines dropped. The rules are counted on this. */
@@ -75,7 +74,6 @@ export function cleanPlayerBible(bible: PlayerBible): PlayerBible {
     voice: {
       register: bible.voice.register.trim(),
       tics: lines(bible.voice.tics),
-      samples: lines(bible.voice.samples),
     },
     look: {
       identityLine: bible.look.identityLine.trim(),

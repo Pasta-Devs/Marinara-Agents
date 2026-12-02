@@ -2,8 +2,8 @@
 // something the protagonist knows; every list keeps at most 3 items and the card fits its token budget, in any
 // script. The writing rules carry the knowledge boundary only for prompts that write story. Tells are a few possible
 // signs among others, and the writing rules forbid reusing one, or a sentence, within a chapter. 0.49.3 (#2521): the
-// bible prompts ask for small tics and samples said on the spot. 0.49.4: the voice rule says how people's lives make
-// them speak, and that a clever person still talks in everyday words.
+// bible prompts ask for small tics. 0.49.4: the voice rule says how people's lives make them speak, and that a clever
+// person still talks in everyday words. 0.54.2 (#2577): no bible holds sample lines, and one saved with them sends none.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { estimateTextTokens } from "@forge-kit/shared-token-estimator.mjs";
@@ -12,18 +12,29 @@ import type { Bible } from "../packages/otome-forge/src/engine/packages/client/s
 import {
   SCENE_CARD_MAX_TOKENS,
   SPOKEN_LINE_RULE,
+  aboutLine,
+  bibleBlock,
   bibleMessages,
+  careCard,
   friendBibleMessages,
+  friendsBlock,
+  linePackMessages,
   otomeSceneCard,
   otomeWritingRules,
+  playerBibleMessages,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
 import { normalizePlayer } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/player.ts";
-import { remapLearnedTells } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/state.ts";
+import {
+  normalizeState,
+  remapLearnedTells,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/state.ts";
 import {
   normalizeBible,
   normalizeUnit,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/unit.ts";
 import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
+import { fakePlayerBible } from "./fixtures/otome-forge-fakes.ts";
+import { friendBible } from "./fixtures/otome-forge-story.ts";
 
 const THEY = { subject: "they", object: "them", possessive: "their" };
 
@@ -133,7 +144,6 @@ test("the card fits its token budget, in Latin and CJK text, and never leaks a t
           careLanguage: long(word),
           angerStyle: long(word),
           jealousyStyle: long(word),
-          samples: { guarded: "", tender: "", angry: "" },
         },
       }),
       { stage: 3 },
@@ -282,8 +292,8 @@ test("0.49.4: voices sound like people again, a clever one in everyday words, an
     SPOKEN_LINE_RULE,
     "A spoken line is what that person would really say at that moment, to the people there, about what is happening, so the reader always understands what they mean; it can be a single word or a few sentences, whatever they would really say. Speech uses everyday words and is said on the spot, never composed like a speech or an argument, and a conversation runs as it does between real people: they react to what was just said, chat about small things or say something silly, and lines may follow one another with no narration between them.",
   );
-  // A new bible: a tic is a small habit of word or sound, never a way of building a line, and a sample is said on the
-  // spot. The voice line names no habit and quotes no line (the maintainer: a model fixates on an example).
+  // A new bible: a tic is a small habit of word or sound, never a way of building a line. The voice line names no habit
+  // and quotes no line (the maintainer: a model fixates on an example).
   const world = normalizeWorld({ setting: "A harbour city lit by lanterns." });
   const player = normalizePlayer({ name: "Ines" });
   const member = { unit: { ...normalizeUnit({}), id: "li-kai-ab12", name: "Kai", pronouns: THEY } };
@@ -296,11 +306,77 @@ test("0.49.4: voices sound like people again, a clever one in everyday words, an
   })) {
     assert.equal(lines.length, 1, kind);
     const line = lines[0]!;
-    assert.ok(line.includes(" tics: small verbal habits of word or sound, never a way of building a line. "), kind);
-    assert.ok(line.endsWith(", in their voice, said on the spot."), kind);
+    assert.ok(line.includes(" tics: small verbal habits of word or sound, never a way of building a line."), kind);
     assert.doesNotMatch(line, EXAMPLE, `${kind}: no example to copy`);
   }
   for (const text of [VOICE, SPOKEN_LINE_RULE]) assert.doesNotMatch(text, EXAMPLE, "no quoted line to copy");
+});
+
+test("0.54.2 (#2577): no bible asks for sample lines, and one saved with them still reads but sends none", () => {
+  // The maintainer's call (2026-12-02): exact lines in a character's voice made the model repeat them and fall into
+  // patterns. Every other voice field stays.
+  const world = normalizeWorld({ setting: "A harbour city lit by lanterns." });
+  const asked = [
+    bibleMessages({
+      world,
+      player: normalizePlayer({ name: "Ines" }),
+      member: { unit: { ...normalizeUnit({}), id: "li-kai-ab12", name: "Kai", pronouns: THEY } },
+      others: [],
+    }),
+    friendBibleMessages({
+      world,
+      player: normalizePlayer({ name: "Ines" }),
+      member: { unit: { ...normalizeUnit({}), id: "li-kaveh-ab12", name: "Kaveh", pronouns: THEY } },
+      lis: [],
+      scenes: "",
+    }),
+    playerBibleMessages({ world, player: normalizePlayer({ name: "Ines" }), source: "persona", persona: "A pilot." }),
+  ];
+  for (const messages of asked) assert.doesNotMatch(messages[0]!.content, /samples/u);
+
+  // Bibles saved before 0.54.2, each with its sample lines (a protagonist's were required then).
+  const SAMPLE = /SAMPLE-/u;
+  const kai = normalizeUnit({
+    id: "li-kai-ab12",
+    name: "Kai",
+    pronouns: THEY,
+    bible: {
+      ...bible(),
+      voice: { ...bible().voice, samples: { guarded: "SAMPLE-G", tender: "SAMPLE-T", angry: "SAMPLE-A" } },
+    },
+  });
+  const kaveh = normalizeUnit({
+    id: "li-kaveh-ab12",
+    name: "Kaveh",
+    pronouns: THEY,
+    friend: {
+      ...friendBible(),
+      voice: { ...friendBible().voice, samples: { warm: "SAMPLE-W", teasing: "SAMPLE-T", worried: "SAMPLE-R" } },
+    },
+  });
+  const player = normalizePlayer({
+    name: "Ines",
+    bible: { ...fakePlayerBible(), voice: { ...fakePlayerBible().voice, samples: ["SAMPLE-MC"] } },
+  });
+  // Each still reads, every other voice field kept; the lines are gone as it is read.
+  assert.deepEqual(kai.bible?.voice, bible().voice);
+  assert.deepEqual(kaveh.friend?.voice, friendBible().voice);
+  assert.deepEqual(player.bible?.voice, fakePlayerBible().voice);
+  for (const read of [kai, kaveh, player]) assert.doesNotMatch(JSON.stringify(read), /SAMPLE-|samples/u);
+
+  // So no prompt that reads them carries one: the protagonist's block, his card, care card, Home lines and full bible
+  // for the planners, and the friends' block.
+  const state = normalizeState({ lis: { [kai.id]: {} } });
+  for (const prompt of [
+    aboutLine(player),
+    otomeSceneCard(kai, { stage: 3 }),
+    careCard(kai),
+    JSON.stringify(linePackMessages({ world, player, unit: kai, stage: 1, withFixed: true })),
+    bibleBlock(kai, state, [kai.id], world),
+    friendsBlock([{ unit: kaveh, level: 2 }], [kai]),
+  ]) {
+    assert.doesNotMatch(prompt, SAMPLE);
+  }
 });
 
 test("tells are a few possible signs among others, and the writing rules ask for variety without repeats", () => {

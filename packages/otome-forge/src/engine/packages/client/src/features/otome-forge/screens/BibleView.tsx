@@ -145,9 +145,6 @@ const SECTIONS: readonly { titleKey: string; fields: readonly FieldSpec[] }[] = 
       { path: "voice.careLanguage", labelKey: "ui.otomeForge.setup.bibleCare", kind: "long" },
       { path: "voice.angerStyle", labelKey: "ui.otomeForge.setup.bibleAnger", kind: "long" },
       { path: "voice.jealousyStyle", labelKey: "ui.otomeForge.setup.bibleJealousy", kind: "long" },
-      { path: "voice.samples.guarded", labelKey: "ui.otomeForge.setup.bibleSampleGuarded", kind: "long" },
-      { path: "voice.samples.tender", labelKey: "ui.otomeForge.setup.bibleSampleTender", kind: "long" },
-      { path: "voice.samples.angry", labelKey: "ui.otomeForge.setup.bibleSampleAngry", kind: "long" },
     ],
   },
   {
@@ -219,9 +216,6 @@ const FRIEND_SECTIONS: readonly { titleKey: string; fields: readonly FieldSpec[]
     fields: [
       { path: "voice.register", labelKey: "ui.otomeForge.setup.bibleRegister", kind: "long" },
       { path: "voice.tics", labelKey: "ui.otomeForge.setup.bibleTics", kind: "lines" },
-      { path: "voice.samples.warm", labelKey: "ui.otomeForge.setup.friendSampleWarm", kind: "long" },
-      { path: "voice.samples.teasing", labelKey: "ui.otomeForge.setup.friendSampleTeasing", kind: "long" },
-      { path: "voice.samples.worried", labelKey: "ui.otomeForge.setup.friendSampleWorried", kind: "long" },
     ],
   },
   {
@@ -1159,7 +1153,6 @@ const PLAYER_SECTIONS: readonly { titleKey: string; fields: readonly FieldSpec[]
     fields: [
       { path: "voice.register", labelKey: "ui.otomeForge.setup.bibleRegister", kind: "long" },
       { path: "voice.tics", labelKey: "ui.otomeForge.setup.bibleTics", kind: "lines" },
-      { path: "voice.samples", labelKey: "ui.otomeForge.setup.playerBibleSamples", kind: "lines" },
     ],
   },
   {
@@ -1187,7 +1180,6 @@ const PLAYER_LIST_KEYS: Record<PlayerBibleList, string> = {
   likes: "ui.otomeForge.setup.bibleLikes",
   dislikes: "ui.otomeForge.setup.bibleDislikes",
   tics: "ui.otomeForge.setup.bibleTics",
-  samples: "ui.otomeForge.setup.playerBibleSamples",
 };
 
 /**

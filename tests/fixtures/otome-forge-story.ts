@@ -109,7 +109,7 @@ export function friendBible(changes: Partial<FriendBible> = {}): FriendBible {
     fear: "Being ordinary.",
     flaws: ["stubborn"],
     virtues: ["loyal"],
-    voice: { register: "Precise and dry.", tics: ["Honestly."], samples: { warm: "W", teasing: "T", worried: "R" } },
+    voice: { register: "Precise and dry.", tics: ["Honestly."] },
     likes: ["blueprints"],
     dislikes: ["mess"],
     growth: { "1": "RANK-ONE", "2": "RANK-TWO", "3": "RANK-THREE", "4": "RANK-FOUR", "5": "RANK-FIVE" },

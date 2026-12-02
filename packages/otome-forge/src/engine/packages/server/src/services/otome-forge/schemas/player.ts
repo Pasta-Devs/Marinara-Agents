@@ -68,7 +68,7 @@ export const PlayerBibleSchema: ZodType<PlayerBible> = z.object({
   dislikes: lines(),
   goal: line(),
   love: z.object({ gives: line(), wants: line(), whenDrawn: line(), whenHurt: line(), inConflict: line() }),
-  voice: z.object({ register: line(), tics: lines(), samples: lines() }),
+  voice: z.object({ register: line(), tics: lines() }),
   look: z.object({ identityLine: line(), outfitLine: line(), presentation: z.enum(["man", "woman", "person"]) }),
   intimacy: IntimacySchema.optional(),
 });

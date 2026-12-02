@@ -267,12 +267,12 @@ const EXPECTED_ANGST: Record<string, string> = {
   bannerMine: "c4de8c79bc49ef2e",
   beat: "0aeec02dbd56701a",
   beatWithCg: "2eedb9fe90cc99c4",
-  chapterPlan: "54bf49495759d245",
+  chapterPlan: "8666e87fcac15d96",
   closer: "50ae8a02c3f410e6",
   // 0.38.3 (#2425): P12's composure line gives each stance its situation, and its disclosure field loses its example.
   confrontation: "9c8ed96eecc9ab1d",
-  repairPlan: "85832bcf7f07d4df",
-  routePlan: "d6368b03567c855b",
+  repairPlan: "58fa84839666ad2c",
+  routePlan: "d5dceae7d36f4e38",
 };
 // 0.18.1: the canon writing rule names an existing world's characters, so both sets of digests moved.
 // 0.20.2: P10 and P11 open with the story context their chapter's scenes cache, so both sets' routePlan and
@@ -306,6 +306,8 @@ const EXPECTED_ANGST: Record<string, string> = {
 // lose it and the language line asks for "tags in English" only, so both sets' beat, confrontation and closer moved.
 // #2542: every banner's plan also writes one piece for her home (the `home` field and its rule: a wallpaper on
 // Memories, a furniture piece on the others), so both sets' four banner digests moved; nothing else did.
+// 2026-12-02 (0.54.2, #2577): a love interest's bible holds no sample lines, so the planners' full bible (bibleBlock)
+// lost its empty `samples`, and both sets' chapterPlan, routePlan and repairPlan moved by that alone.
 const EXPECTED_GENTLE: Record<string, string> = {
   bannerDates: "9897bc95fd86be43",
   bannerHis: "76d5c0193b70fd25",
@@ -313,12 +315,12 @@ const EXPECTED_GENTLE: Record<string, string> = {
   bannerMine: "8a4995af6e63b5e1",
   beat: "7edbff17f5d7c706",
   beatWithCg: "8d87e9869b0c8ef8",
-  chapterPlan: "bc5afae8c2c5e507",
+  chapterPlan: "c031981f3081dec4",
   closer: "1dcb200f1562371e",
   // 0.38.3 (#2425): P12's composure line gives each stance its situation, and its disclosure field loses its example.
   confrontation: "39b8151345c05c59",
-  repairPlan: "eac480ff24ac9e3d",
-  routePlan: "e5ee1eb441532547",
+  repairPlan: "be5e9a80f4da67fc",
+  routePlan: "19cb1dd59dc92e2c",
 };
 
 test("the SFW defaults pin scene pacing and earned character change in story and banner prompts", () => {

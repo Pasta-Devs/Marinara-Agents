@@ -213,7 +213,6 @@ test("#2570: a protagonist with their own bible is grounded in it, and never in 
       "Their own goal: MC-GOAL: learn who puts the lanterns out.",
       "In love: shows it through small acts of care; wants to be chosen first; around someone they want, she finds reasons to stay near; when hurt, she goes quiet; in a fight, she turns cold and exact",
       "How they talk: plain and low; habits: hm",
-      'Lines in their voice: "I\'ll manage."',
       canon,
     ].join("\n"),
   );
@@ -228,7 +227,7 @@ test("#2570: a protagonist with their own bible is grounded in it, and never in 
       likes: [],
       dislikes: [],
       love: { gives: "", wants: "", whenDrawn: "", whenHurt: "", inConflict: "" },
-      voice: { register: "", tics: [], samples: ["Hm."] },
+      voice: { register: "", tics: [] },
     }),
   });
   assert.doesNotMatch(spare, /Backstory:|Old wounds:|Fears:|Likes:|Dislikes:|In love:|How they talk:/u);
