@@ -4,8 +4,8 @@
 // the server charges and rolls in one write and answers with what arrived, which comes in a sealed letter, a 5★ reveal
 // for each 5★, and the results. Skip always goes straight to the results. A month's seasonal banners (SH/wish.ts
 // rotationSeason) wear a badge naming the month and its theme, here and in Echoes. The Shop tab (#2128, ShopPanel.tsx)
-// spends Starlight on gifts and figurines instead: it runs no banner logic (no banner, pity or "write the new banners"),
-// and under it stay only what every tab shares, the Memory Selectors and the footer hint.
+// spends Starlight on gifts, (#2583) costumes and figurines instead: it runs no banner logic (no banner, pity or "write
+// the new banners"), and under it stay only what every tab shares, the Memory Selectors and the footer hint.
 // ──────────────────────────────────────────────
 // Routes (S/routes/wish.ts): GET /runs/:run/wish → WishView; POST .../wish/open → WishOpenResult (writes the banners
 // this fortnight is missing: one model call, and their art unless Ask before painting holds it); POST .../wish/pull
@@ -41,6 +41,7 @@ import { useSpriteDisplay } from "../../hooks/use-sprite-display";
 import { accentOf, initialsOf } from "../../lib/accent";
 import { useOtomeProps } from "../../props";
 import type { RunView } from "../../shared/api-types";
+import type { WardrobeOwner } from "../../shared/wardrobe";
 import {
   DUPLICATE_REFUNDS,
   FIVE_STAR_RATE,
@@ -134,7 +135,8 @@ interface WishScreenProps {
   view: RunView;
   /** Opens a Character Story, a Moment or a first-wear beat in the reader. */
   onOpenStory: (key: string) => void;
-  onOpenWardrobe: () => void;
+  /** Opens the Wardrobe; `owner` (#2583, a costume bought in the Shop) on that person's looks. */
+  onOpenWardrobe: (owner?: WardrobeOwner) => void;
   /** #2303: plans a pulled date (Album → Dates) for the item id. */
   onOpenDate?: (item: string) => void;
 }
@@ -279,6 +281,7 @@ export function WishScreen({ runKey, view, onOpenStory, onOpenWardrobe, onOpenDa
             headingId={`${id}-shop-title`}
             unanswered={unansweredPurchase}
             onOpenStory={onOpenStory}
+            onOpenWardrobe={onOpenWardrobe}
             actions={actions}
           />
         ) : (
@@ -318,7 +321,7 @@ export function WishScreen({ runKey, view, onOpenStory, onOpenWardrobe, onOpenDa
           onPhase={(phase) => setSequence((current) => (current ? { ...current, phase } : current))}
           onClose={() => setSequence(null)}
           onOpenStory={onOpenStory}
-          onOpenWardrobe={onOpenWardrobe}
+          onOpenWardrobe={() => onOpenWardrobe()}
           onOpenDate={onOpenDate}
         />
       ) : null}

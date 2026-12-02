@@ -425,7 +425,11 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
         runKey={activeRun}
         view={view}
         onOpenStory={openReader("wish")}
-        onOpenWardrobe={() => go("wardrobe")}
+        onOpenWardrobe={(owner) => {
+          // #2583: a costume bought in the Shop opens the Wardrobe on the looks of whoever it is for.
+          if (owner) setWardrobeOwner(owner);
+          go("wardrobe");
+        }}
         onOpenDate={(item) => openDate("wish")({ item })}
       />
     ) : screen === "wardrobe" && activeRun && view ? (

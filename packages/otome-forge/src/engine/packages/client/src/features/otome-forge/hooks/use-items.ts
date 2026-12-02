@@ -4,10 +4,11 @@
 // #2151), and the request id a wish or a Shop purchase (#2128) keeps until it is answered.
 // ──────────────────────────────────────────────
 // Routes: POST /runs/:run/items/:item/open → ItemOpenResult (S/routes/items.ts) writes a Memory's Character Story, a
-// Moment or a first-wear beat and paints its art, once; the server holds the paint for a tap under Ask before painting
-// or the Engine's prompt review. A tap paints through the target's own route (`paintPath`, with an edited prompt when
-// reviewed) and the prompt to review comes from `promptPath`; it is also the Retry of a failed or stopped paint. One
-// open per item, and one paint per target, is in flight from this page however many screens or taps ask.
+// Moment or a first-wear beat and paints its art, once (#2583: and first the look of a costume that has none, 1 model
+// call, SH/costumes.ts); the server holds the paint for a tap under Ask before painting or the Engine's prompt
+// review. A tap paints through the target's own route (`paintPath`, with an edited prompt when reviewed) and the
+// prompt to review comes from `promptPath`; it is also the Retry of a failed or stopped paint. One open per item, and
+// one paint per target, is in flight from this page however many screens or taps ask.
 // 0.21.0: POST /runs/:run/items/:item/seen lets an item won from Wish go from unseen (useMarkSeen): its dot in the
 // Wardrobe or the Album, and the count on the dock, go at once; the server's answer and a read again settle them.
 import { useEffect, useRef, useState, type FocusEvent } from "react";

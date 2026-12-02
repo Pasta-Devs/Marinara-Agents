@@ -23,7 +23,10 @@
 //                                             character sprites on, tends their looks and sprites (S/story/side-cast.ts);
 //                                             someone new mid-story gets his forge steps (setup/forge.ts forgeCast);
 //                                             the love interests', her friends' and the protagonist's looks and faces
-//                                             are cut out of their backdrops in the background (S/art/cutout.ts)
+//                                             are cut out of their backdrops in the background (S/art/cutout.ts);
+//                                             #2583: it gives the Underwear that is owed (S/items/costume.ts
+//                                             ensureUnderwear: the protagonist's at once, a love interest's at
+//                                             affection level 5), which the next read's view counts as new
 // POST /runs/:run/activate                 → {index}
 // POST /runs/:run/delete {confirmTitle}    → {index}; removes every `${R}:*` document and the run's gallery images
 // POST /runs/:run/settings {content?, images?, connections?, language?, dailyMessages?, groupSquabbles?, dateInvites?,
@@ -154,6 +157,7 @@ import { PLAYER_AVATAR_URL_MAX, readPlayerAvatar, savePlayerAvatar } from "../ar
 import { PLAYER_STICKER_OWNER } from "../../../../../client/src/features/otome-forge/shared/stickers.js";
 import { ensureStickerSets, stickerArtUrls, stickerBook, stickersComing } from "../art/stickers.js";
 import { fillIntimacy } from "../intimacy.js";
+import { ensureUnderwear } from "../items/costume.js";
 import { cancellable } from "../story/beats.js";
 import { backfillSideCast, tendSideCast } from "../story/side-cast.js";
 import { runEnded } from "./ended.js";
@@ -598,6 +602,9 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
       if (!ended) void backfillSideCast(deps, runId).then(() => tendSideCast(deps, runId, sideMode));
       // #2458: a friend's rank-5 finale gives her their look and their card, once (no model call; the card paints).
       if (!ended) await ensureFinaleRewards(deps, runId, read, sideMode);
+      // #2583: Underwear is given, once each: the protagonist's at once, a love interest's at affection level 5 (no
+      // model call and no paint; the next read's dot shows it).
+      if (!ended) await ensureUnderwear(deps, runId, read);
       const run = await withPersonaAbout(await withEngineLooks(read, runId, sideMode), runId);
       // Each image he stands on stage in, and each painted sticker (#2044), is cut out of its backdrop in the
       // background, once (free: the Engine's sprite cleanup); the view shows the cut-out from the read after it is ready.

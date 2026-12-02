@@ -11,6 +11,9 @@
 // - his-look5: one node, the first time he wears the look, with no planning call.
 // - her-look5: the same for the protagonist's 5★ look, with the love interest whose look it is a couple set with (the
 //   item's `li`, the wearer of the his-look5 it names), who sees it first.
+// - #2583, a costume bought in the Shop (S/items/costume.ts): a his-look5 or a her-look5 as above, written on the
+//   purchase once its look is; the protagonist's own is seen first by the love interest picked for it (its `li`), and
+//   is no couple set.
 // - #2128, a figurine bought in the Shop: one node, `story-figurine-<li>` (SH/shop.ts figurineSceneKey), written on
 //   the purchase with no planning call and no banner item behind it: the love interest finds out about the figurine.
 // - #2153, a birthday celebrated from Remind Me: one node, `story-birthday-<li>-<year>` (SH/birthdays.ts), built the
