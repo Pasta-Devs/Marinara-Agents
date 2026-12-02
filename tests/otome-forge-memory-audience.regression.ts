@@ -25,7 +25,11 @@
 // love interest's private memory, a `chat` source titled private, in story order, recalled only by him; a letter that
 // waits unopened is none, nor is a letter or round of a love interest the run no longer has, and a guest whose
 // grievance with her stands keeps his. A home scene is his own chapter: once read it is a memory source, and once
-// summarized it reaches a main chapter led by someone else through the timeline.
+// summarized it reaches a main chapter led by someone else through the timeline. Until the timeline covers it, the
+// storyline chapters' plans and scenes get it whoever is in them, private between her and him, and the chapter keeps
+// it in every scene; it is no last Character Story and takes no hand-off. The Home note, Read Him, Read Me and
+// a new letter's own prompt send one memory without its title, so they never take a letter, however many he left. A
+// new round and an opened letter queue memory upkeep, so a summary they landed on is written again.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { estimateTextTokens } from "@forge-kit/shared-token-estimator.mjs";
@@ -101,6 +105,7 @@ import {
   savedStory,
   serializeTimeline,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/memory/timeline.ts";
+import { recalledLine as noteRecalledLine } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/home/note.ts";
 import { finishCookRound } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/minigames/cook.ts";
 import { recalledLine } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/minigames/read-him.ts";
 import {
@@ -120,6 +125,7 @@ import {
   readRun,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/state.ts";
 import { calendarView } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/care.ts";
+import { registerHearthRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/hearth.ts";
 import {
   normalizeBeat,
   normalizeChapter,
@@ -134,10 +140,19 @@ import { recallText } from "../packages/otome-forge/src/engine/packages/server/s
 import {
   createFakeDocuments,
   createFakeRuntime,
+  within,
   type FakeReply,
   type FakeRuntimeOptions,
 } from "./fixtures/otome-forge-fakes.ts";
-import { SOL, beatReply, json, storyWorld, withMireillesPrivateRows } from "./fixtures/otome-forge-story.ts";
+import {
+  SOL,
+  beatReply,
+  json,
+  planReply,
+  saveStoryMemory,
+  storyWorld,
+  withMireillesPrivateRows,
+} from "./fixtures/otome-forge-story.ts";
 
 const RUN = runIdOf("r-memory-abcdef");
 const KAI = "li-kai-ab12";
@@ -1574,8 +1589,8 @@ async function cook(t: HearthWorld, li: string, gameId: string, dish: CookDish, 
   );
 }
 
-/** Main chapter `n` of one scene, read to its end at `completed`. */
-async function completeMain(t: HearthWorld, n: number, completed: string) {
+/** Main chapter `n` of one scene, read to its end at `completed`; `changes` make it another chapter. */
+async function completeMain(t: HearthWorld, n: number, completed: string, changes: Partial<Chapter> = {}) {
   const chapter: Chapter = {
     key: `main-${n}`,
     kind: "main",
@@ -1588,6 +1603,7 @@ async function completeMain(t: HearthWorld, n: number, completed: string) {
     ledger: { relationship: [], conflict: [], offscreen: [] },
     plannedAt: completed,
     connectionId: "conn-text",
+    ...changes,
   };
   await t.store.mutateDoc(runDocTarget("chapter", chapterId(t.runId, chapter.key)), normalizeChapter, () => chapter);
   const beat: Beat = {
@@ -1612,15 +1628,41 @@ async function completeMain(t: HearthWorld, n: number, completed: string) {
   }));
 }
 
-/** The run's real memory (or `memory`), its upkeep run to the end. */
-async function upkeep(t: HearthWorld, memory = createOtomeMemory({ runtime: t.runtime, store: t.store })) {
-  assert.equal(await memory.maintain({ runId: t.runId }), true);
+/** The memory's status once no upkeep job waits or runs. */
+async function idle(t: HearthWorld, memory: OtomeMemory) {
   for (let turn = 0; turn < 2000 && (await memory.status(t.runId)).phase === "pending"; turn += 1) {
     await new Promise((resolve) => setImmediate(resolve));
   }
-  assert.equal((await memory.status(t.runId)).phase, "ready");
+  return memory.status(t.runId);
+}
+
+/** The run's real memory (or `memory`), its upkeep run to the end. */
+async function upkeep(t: HearthWorld, memory = createOtomeMemory({ runtime: t.runtime, store: t.store })) {
+  assert.equal(await memory.maintain({ runId: t.runId }), true);
+  assert.equal((await idle(t, memory)).phase, "ready");
   return memory;
 }
+
+/** The Hearth's POST routes on a fake router, each answering with its body. */
+function hearthRoutes(t: HearthWorld, runKey: string) {
+  const routes = new Map<string, RouteHandler>();
+  registerHearthRoutes(
+    { get: () => undefined, post: (path, handler) => routes.set(path, handler as RouteHandler) },
+    t.deps,
+  );
+  const reply: OtomeReply = { status: () => reply, send: () => reply };
+  return (path: string, body: object) =>
+    routes.get(path)!({ params: { run: runKey }, body: { timeZone: "UTC", ...body } }, reply) as Promise<
+      Record<string, unknown>
+    >;
+}
+
+/** `count` opened letters from `li`, one a day from `2026-11-01`, oldest first; each reads `${mark}-${n}` and `body`. */
+const lettersFrom = (li: string, mark: string, count: number, body = ""): HearthLetter[] =>
+  Array.from({ length: count }, (_, index) => {
+    const day = `2026-11-${String(index + 1).padStart(2, "0")}`;
+    return { id: letterId(day), li, day, text: `${mark}-${index + 1}${body}`, opened: `${day}T20:00:00.000Z` };
+  });
 
 /** What a prompt for `who` recalls of the small memories, as it is told them. */
 const recalledBy = async (memory: OtomeMemory, runId: string, who: { reader?: string; cast?: string[] }) =>
@@ -1695,25 +1737,74 @@ test("#2572: an opened letter is its writer's private memory, with what he drew;
   memory.dispose();
 });
 
-test("#2572: a new letter's prompt lists his earlier letters once, and recalls something else of his", async () => {
+test("#2572: a new letter's prompt lists his newest letters once, and recalls something of his that is no letter", async () => {
   const t = await hearthWorld("r-hearthnext-aaaaaa", [json({ text: "A NEW LETTER" })]);
-  // Kai cooked with her, then left a letter: the letter is his newest small memory, the round the one before it.
-  await cook(t, KAI, "c-one-abcdef", "pancakes", 3, "2026-11-29T18:00:00.000Z");
+  // Kai cooked with her, then left nine letters: two more than a new letter's prompt lists. Mireille left one after.
+  await cook(t, KAI, "c-one-abcdef", "pancakes", 3, "2026-10-20T18:00:00.000Z");
   await keepLetters(t, [
-    { id: letterId("2026-11-29"), li: KAI, day: "2026-11-29", text: "KAI-EARLIER", opened: "2026-11-29T20:00:00.000Z" },
+    ...lettersFrom(KAI, "KAI-LETTER", 9),
     { id: letterId("2026-11-30"), li: MIR, day: "2026-11-30", text: "MIR-LETTER", opened: "2026-11-30T20:00:00.000Z" },
   ]);
-  const memory = await upkeep(t);
-  assert.match(await recalledLine(memory, t.runId, { id: KAI, name: "Kai" }, false), /KAI-EARLIER/u);
+  const real = await upkeep(t);
+  const queued: unknown[] = [];
+  const memory = { ...real, maintain: (options: { runId: string }) => (queued.push(options), real.maintain(options)) };
   const now = Date.parse("2026-12-01T09:00:00.000Z");
-  const letter = await openLetter({ runtime: t.runtime, store: t.store, memory }, t.runId, { debugMode: false, now });
+  const open = () => openLetter({ runtime: t.runtime, store: t.store, memory }, t.runId, { debugMode: false, now });
+  const letter = await open();
   assert.equal(letter.li, KAI, "the guest who left one least recently");
   const user = t.calls.at(-1)!.messages.at(-1)!.content;
-  assert.equal(user.split("KAI-EARLIER").length - 1, 1, "his earlier letter goes in once, under the earlier letters");
-  assert.match(user, /EARLIER LETTERS[^\n]*\n- KAI-EARLIER/u);
-  assert.match(user, /What Kai may know of the story[^\n]*\nInes and Kai cooked pancakes together/u);
+  // The seven newest are listed once, under their own heading; the two older ones are his memories in other prompts.
+  const [above, listed] = user.split("EARLIER LETTERS (newest first; do not repeat)\n");
+  assert.deepEqual(
+    listed!.split("\n").slice(0, 8),
+    [9, 8, 7, 6, 5, 4, 3].map((n) => `- KAI-LETTER-${n}`).concat(""),
+    "his seven newest letters, and then the list ends",
+  );
+  assert.ok(!above!.includes("KAI-LETTER"), "no letter of his is sent as what he may know of the story");
+  assert.ok(!user.includes("KAI-LETTER-2") && !user.includes("KAI-LETTER-1\n"), "nor one older than the list");
+  assert.match(
+    above!,
+    /What Kai may know of the story[^\n]*\nInes and Kai cooked pancakes together at Ines's home\. 3 of the 5 steps/u,
+    "his newest memory that is no letter",
+  );
   assert.ok(!user.includes("MIR-LETTER"), "never another love interest's letter");
-  memory.dispose();
+  // The letter kept is new canon for his memory: the write queues the upkeep, once (the day's second open reads back).
+  assert.equal(queued.length, 1, "the opened letter queues memory upkeep");
+  assert.equal((await idle(t, real)).phase, "ready");
+  assert.equal((await open()).text, "A NEW LETTER");
+  assert.equal(queued.length, 1);
+  real.dispose();
+});
+
+test("#2572: the Home note, Read Him and Read Me never send a letter as their one memory, however many he left", async () => {
+  const t = await hearthWorld("r-hearthslot-aaaaaa");
+  const kai = { id: KAI, name: "Kai" };
+  const COOKED =
+    "Ines and Kai cooked pancakes together at Ines's home. 3 of the 5 steps went right, and the dish came out fine.";
+  // Kai cooked with her, then left a letter: the letter is his newest small memory, the round the one before it.
+  await cook(t, KAI, "c-one-abcdef", "pancakes", 3, "2026-10-20T18:00:00.000Z");
+  await keepLetters(t, lettersFrom(KAI, "KAI-LETTER", 1));
+  const one = await upkeep(t);
+  // A prompt that titles its memories has both; the readers that send one by its text alone take the round.
+  assert.match(
+    await recalledBy(one, t.runId, { reader: KAI }),
+    /cooked pancakes[\s\S]*A letter Kai left[^\n]*\nKAI-LETTER-1/u,
+  );
+  assert.equal(await noteRecalledLine(one, t.runId, kai, false), COOKED, "the Home note's, and a letter's own prompt");
+  assert.equal(await recalledLine(one, t.runId, kai, false), COOKED, "Read Him's and Read Me's");
+  one.dispose();
+  // Thirty long letters, more than his whole recall pool holds: the round is still what those readers take.
+  const LONG = ` ${Array.from({ length: 150 }, (_, word) => `word${word}`).join(" ")}`;
+  await keepLetters(t, lettersFrom(KAI, "KAI-LETTER", 30, LONG));
+  const many = await upkeep(t);
+  assert.match(await recalledBy(many, t.runId, { reader: KAI }), /A letter Kai left[^\n]*\nKAI-LETTER-30 word0/u);
+  assert.equal(await noteRecalledLine(many, t.runId, kai, false), COOKED);
+  assert.equal(await recalledLine(many, t.runId, kai, false), COOKED);
+  // With nothing but letters, they send nothing.
+  await changeState(t, (state) => ({ ...state, hearth: { ...hearthOf(state), cook: { rounds: [] } } }));
+  assert.equal(await noteRecalledLine(many, t.runId, kai, false), "");
+  assert.equal(await recalledLine(many, t.runId, kai, false), "");
+  many.dispose();
 });
 
 test("#2572: a finished Cook together round is his private memory, in plain words from the round's own facts", async () => {
@@ -1828,11 +1919,20 @@ test("#2572: time at her home is his own chapter, and once summarized a main cha
 
   // The next main chapter, led by Mireille: its plan, and a scene of it Kai is not in.
   const plan = { job: "structured" as const, continues: "main" as const, cached: {}, lastStory: true, cast: [MIR] };
-  // Until its summary is written it is private canon: only a scene Kai is in is given it, in full.
-  const unsummarized = await recallText({ store: t.store }, t.runId, plan);
-  assert.ok(!`${unsummarized.text}\n${unsummarized.recalls?.text ?? ""}`.includes("How inefficient"));
-  const withHim = await recallText({ store: t.store }, t.runId, { ...plan, job: "narration", cast: [MIR, KAI] });
-  assert.ok(withHim.recalls?.text.includes(`# Canon in full: [After chapter 1] ${TITLE}`), withHim.recalls?.text);
+  // Until the timeline covers it, the storyline chapters' prompts are given it whoever is in them: in full while it has
+  // no summary, once, in the part every call of the chapter shares, private between her and him.
+  for (const cast of [[MIR], [SOL], [MIR, KAI]]) {
+    const context = await recallText({ store: t.store }, t.runId, { ...plan, cast });
+    assert.ok(context.text.includes(`# Canon in full: ${HOME_BRIDGE}\n`), context.text);
+    assert.equal(context.text.split("How inefficient").length, 2);
+    assert.ok(!context.recalls?.text.includes("How inefficient"));
+  }
+  // Any other prompt keeps it his own, as before: Kai's messages have it, Mireille's do not.
+  const his = await recallText({ store: t.store }, t.runId, { job: "chat", reader: KAI });
+  assert.ok(his.text.includes(`# Canon in full: [After chapter 1] ${TITLE}\n`), his.text);
+  assert.ok(
+    !(await recallText({ store: t.store }, t.runId, { job: "chat", reader: MIR })).text.includes("inefficient"),
+  );
 
   // Memory upkeep summarizes it and adds its summary to the timeline, after the chapter it followed.
   await upkeep(t, memory);
@@ -1842,12 +1942,156 @@ test("#2572: time at her home is his own chapter, and once summarized a main cha
     parseTimeline(saved.overview.content).entries.map((entry) => entry.key),
     [JSON.stringify(["chapter", "main-1"]), JSON.stringify(["character-story", key])],
   );
-  // Now every main prompt has it, whoever is in it: in the timeline, under its tag, titled private.
+  // Now every main prompt has it, whoever is in it: in the timeline, under its tag, titled private, and only there.
   for (const cast of [[MIR], [SOL], []]) {
     const { text } = await recallText({ store: t.store }, t.runId, { ...plan, cast });
     const timeline = text.slice(text.indexOf("# Canon to date\n"));
     assert.ok(timeline.startsWith(`# Canon to date\n[After chapter 1] ${TITLE}\n`), text);
     assert.match(timeline, /Kai: You came back\. How inefficient of you\./u, "by its summary");
+    assert.equal(text.split("How inefficient").length, 2, text);
+    assert.ok(!text.includes("private between Ines and Kai"));
+  }
+});
+
+/** A home scene's title in the storyline chapters' prompts until the timeline covers it (S/story/canon.ts). */
+const HOME_BRIDGE = `[After chapter 1] "At Home with Kai" (a side story set between main chapters, now in the past, which the main story does not pick up from; private between Ines and Kai; nobody else knows what happened in it)`;
+
+test("#2572: the next chapter another leads is planned and written with her time at home with him, before its summary", async () => {
+  // The reported path: she reads a Spend time scene to its end and plans the next main chapter straight away, before
+  // Memory has summarized the scene. The plan's story context is what every scene of the chapter sends.
+  const RUN_KEY = "r-hearthbridge-aaaaaa";
+  const plans = planReply({
+    foil: "Sol",
+    nodes: [{ kind: "beat", guide: "Mireille opens the ledger at dawn.", cast: [MIR] }, ...planReply().nodes.slice(1)],
+  });
+  const isPlan = (messages: Array<{ role: string; content: string }>) =>
+    messages.some((message) => message.role === "system" && message.content.includes("chapter planner"));
+  const t = await hearthWorld(
+    RUN_KEY,
+    Array.from(
+      { length: 20 },
+      () => (messages: Array<{ role: string; content: string }>) => json(isPlan(messages) ? plans : beatReply()),
+    ),
+  );
+  await completeMain(t, 1, "2026-11-01T10:00:00.000Z");
+  // A bond story with Mireille, then the home scene with Kai.
+  await completeMain(t, 0, "2026-11-01T10:30:00.000Z", {
+    key: `story-bond-${MIR}-11`,
+    kind: "story",
+    number: undefined,
+    li: MIR,
+    title: "The Ledger Room",
+    bond: { rank: 11, reveal: "She keeps every page she ever forged." },
+  });
+  const { key } = await startVisit(t.deps, t.runId, KAI, "talk");
+  assert.equal((await t.call("POST", "/runs/:run/chapters/:key/beats/:i", {}, { key, i: "0" })).status, 200);
+  const read = await t.call("POST", "/runs/:run/chapters/:key/beats/:i/read", { segment: 2 }, { key, i: "0" });
+  assert.equal(read.body.chapterDone, true, JSON.stringify(read.body));
+
+  const planned = await t.call("POST", "/runs/:run/chapters/next", { lead: MIR });
+  assert.equal(planned.status, 200, JSON.stringify(planned.body));
+  const main2 = (i: number) => ({ key: "main-2", i: String(i) });
+  assert.equal((await t.call("POST", "/runs/:run/chapters/:key/beats/:i", {}, main2(0))).status, 200);
+  await t.settle();
+  const planned2 = t.calls.findIndex((call) => isPlan(call.messages));
+  const plan = t.calls[planned2]!.messages;
+  const first = t.calls
+    .slice(planned2)
+    .find((call) => /Narrate node 1 of/u.test(call.messages.at(-1)!.content))!.messages;
+  const told = `# Canon in full: ${HOME_BRIDGE}\n`;
+  assert.ok(plan[0]!.content.includes(told), plan[0]!.content);
+  assert.match(plan[0]!.content, /How inefficient of you/u);
+  assert.equal(first[0]!.content, plan[0]!.content, "a scene Kai is not in shares the plan's story context");
+  // It is no last Character Story: the bond story before it still is, and still hands off to this chapter.
+  assert.match(
+    plan[0]!.content,
+    /# Last Character Story in full: \[Character Story 1, after chapter 1\] "The Ledger Room"/u,
+  );
+  assert.match(plan.at(-1)!.content, /The Ledger Room/u, "the hand-off");
+  const context = { job: "narration" as const, continues: "main" as const, cached: {}, lastStory: true, cast: [SOL] };
+  assert.equal((await recallText({ store: t.store }, t.runId, context)).handOff, "The Ledger Room");
+
+  // By its summary once it has one and the timeline does not cover it yet.
+  const homeKey = JSON.stringify(["character-story", key]);
+  await saveStoryMemory(t.store, t.runId, { summaries: { [homeKey]: "HOME-SUMMARY" } });
+  const summarized = (await recallText({ store: t.store }, t.runId, context)).text;
+  assert.ok(summarized.includes(`# Recent canon summary: ${HOME_BRIDGE}\nHOME-SUMMARY`), summarized);
+  assert.ok(!summarized.includes("How inefficient"));
+  // Once the timeline covers it, the chapter already planned keeps it in every later scene, as its plan had it.
+  const TITLE = `Kai's own story chapter "At Home with Kai" (private: only the people in its scenes know what happened in it)`;
+  await saveStoryMemory(t.store, t.runId, {
+    entries: [{ key: homeKey, title: TITLE, text: "HOME-SUMMARY" }],
+    summaries: { [homeKey]: "HOME-SUMMARY" },
+  });
+  const covered = (await recallText({ store: t.store }, t.runId, context)).text;
+  assert.ok(!covered.includes("private between Ines and Kai") && covered.includes(`${TITLE}\nHOME-SUMMARY`), covered);
+  const before = t.calls.length;
+  const read0 = await t.call("POST", "/runs/:run/chapters/:key/beats/:i/read", { segment: 2 }, main2(0));
+  assert.equal(read0.status, 200, JSON.stringify(read0.body));
+  assert.equal((await t.call("POST", "/runs/:run/chapters/:key/beats/:i", {}, main2(1))).status, 200);
+  await t.settle();
+  const later = t.calls.slice(before);
+  assert.ok(later.length > 0, "a scene written after the timeline covered it");
+  for (const call of later) assert.equal(call.messages[0]!.content, plan[0]!.content);
+});
+
+test("#2572: a round cooked while her home scene is being summarized queues the upkeep again, so the summary is written", async () => {
+  const RUN_KEY = "r-hearthrace-aaaaaa";
+  const t = await hearthWorld(RUN_KEY, [summarizer, json(beatReply()), summarizer, summarizer]);
+  const memory = createOtomeMemory({ runtime: t.runtime, store: t.store });
+  let queued = 0;
+  t.deps.memory = { ...memory, maintain: (options) => ((queued += 1), memory.maintain(options)) };
+  const hearth = hearthRoutes(t, RUN_KEY);
+  await completeMain(t, 1, "2026-11-01T10:00:00.000Z");
+  await upkeep(t, memory);
+  const { key } = await startVisit(t.deps, t.runId, KAI, "talk");
+  assert.equal((await t.call("POST", "/runs/:run/chapters/:key/beats/:i", {}, { key, i: "0" })).status, 200);
+  // The next model call is the scene's summary: its reply is held back until the round below is saved.
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  let begun!: () => void;
+  const summarizing = new Promise<void>((resolve) => (begun = resolve));
+  const resolveModel = t.runtime.languageModels.resolveForRequest;
+  t.runtime.languageModels.resolveForRequest = async (request) => {
+    const model = await resolveModel(request);
+    return {
+      ...model,
+      chatComplete: async (messages, options) => {
+        const reply = await model.chatComplete(messages, options);
+        begun();
+        await gate;
+        return reply;
+      },
+    };
+  };
+  try {
+    const read = await t.call("POST", "/runs/:run/chapters/:key/beats/:i/read", { segment: 2 }, { key, i: "0" });
+    assert.equal(read.body.chapterDone, true, JSON.stringify(read.body));
+    await within(summarizing, "the home scene's summary call");
+    assert.equal(t.calls.length, 3, "main chapter 1's summary, the scene, and the scene's summary on its way");
+    // She cooks with him meanwhile: the round is a new memory source, so the kit does not save the summary in flight.
+    const before = queued;
+    const body = { gameId: "c-race-abcdef", li: KAI, dish: "soup", hits: COOK_STEPS.map(() => true) };
+    assert.equal((await hearth("/runs/:run/hearth/cook", body)).replay, false);
+    assert.equal(queued, before + 1, "a new round queues memory upkeep");
+    // The queued upkeep folds into the job that is running, which then goes round once more.
+    for (let turn = 0; turn < 10; turn += 1) await new Promise((resolve) => setImmediate(resolve));
+    release();
+    assert.equal((await idle(t, memory)).phase, "ready", "not left stale until some later prompt's recall");
+    const saved = t.fake.rows.get(memoryId(t.runId))!.data as { overview: { content: string } };
+    assert.deepEqual(
+      parseTimeline(saved.overview.content).entries.map((entry) => entry.key),
+      [JSON.stringify(["chapter", "main-1"]), JSON.stringify(["character-story", key])],
+      "her time at home with him is in the timeline",
+    );
+    assert.equal(t.calls.length, 4, "the summary the round landed on was paid for and written again, once");
+    assert.match(await recalledBy(memory, t.runId, { reader: KAI }), /Ines and Kai cooked soup together/u);
+    // The same round sent again changes nothing, and queues nothing.
+    assert.equal((await hearth("/runs/:run/hearth/cook", body)).replay, true);
+    assert.equal(queued, before + 1);
+  } finally {
+    release();
+    memory.dispose();
   }
 });
 

@@ -343,7 +343,10 @@ async function listSets(store: Pick<OtomeStore, "listRun">, runId: string): Prom
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-/** One thing he may know, from his own recall; "" when memory has nothing ready or fails (Read Me uses it too). */
+/**
+ * One thing he may know, from his own recall; "" when memory has nothing ready or fails (Read Me uses it too). #2572:
+ * it is never a letter of his (`untitled`): the line carries a memory's text without its title.
+ */
 export async function recalledLine(
   memory: ReadHimDeps["memory"],
   runId: string,
@@ -359,6 +362,7 @@ export async function recalledLine(
       // No timeline here: his own Character Stories come as recalls (S/memory/memory.ts). No query: only the newest is
       // read, which no older memory chosen by meaning (#2430) ever replaces, so nothing is embedded for it.
       ownStories: true,
+      untitled: true,
     });
     if (result.lagging) void Promise.resolve(memory.maintain({ runId, debugMode })).catch(() => undefined);
     // #2066: the newest small memory he holds (recalls come in story order); a chapter's says which it is (its tag).

@@ -25,8 +25,12 @@
 // - #2572: letterMemorySources makes each kept letter a `chat` memory source with `audience: [li]`, titled private as a
 //   Kitty Cards game is: only his own readers and scenes he is in recall it, never the shared overview. Its text is
 //   the letter as kept, and what he drew with it. A letter that waits has no text and is no source; one that leaves
-//   the state leaves his memory with it. The earlier letters a new letter's prompt lists are never also its recall
-//   (the recall pool's `listed`, as his Messages list their newest conversations).
+//   the state leaves his memory with it. Its text is his own words to her, and only its title says so: a prompt that
+//   sends one memory without its title never takes a letter (S/memory/memory.ts `untitled`: the Home note, Read Him,
+//   Read Me, and a new letter's own prompt, which lists his newest letters itself).
+// - #2572: a letter kept is new canon for his memory, so openLetter queues the upkeep (as a finished Read Him set
+//   does). A summary being written while the letter lands is not saved (the kit's rule for sources that change under
+//   it), and without that upkeep nothing wrote it again until a later prompt's recall.
 import type { ForgeMemorySource } from "@forge-kit/story-memory.mjs";
 import { forgeDayKey } from "@forge-kit/time-zone-server.mjs";
 import { z, type ZodType } from "zod";
@@ -75,8 +79,9 @@ const runNotFound = () => new OtomeForgeError(404, "No such Otome Hearth story."
 const letterNotFound = () => new OtomeForgeError(404, "No such letter.", "not-found");
 const stateTarget = (runId: string) => runDocTarget("state", stateId(runId));
 const activeOf = (deps: ItemArtDeps) => () => !deps.art || deps.art.active();
-/** A kept letter's memory source id (letterMemorySources). */
-const letterSourceId = (letter: Pick<HearthLetter, "id">) => `letter:${letter.id}`;
+/** A kept letter's memory source id (letterMemorySources), and whether a memory source is one. */
+const LETTER_SOURCE = "letter:";
+export const isLetterSource = (id: string) => id.startsWith(LETTER_SOURCE);
 
 // ── The reply ──
 
@@ -151,11 +156,11 @@ export async function openLetter(
     if (!unit) throw new OtomeForgeError(404, "No such love interest.", "not-found");
     if (!unit.bible) throw new OtomeForgeError(409, `${unit.name}'s bible is not written yet.`, "conflict");
     const { liState, offscreen, bondPlayed } = ownView(run.state, unit.id);
-    const earlier = hearthOf(run.state)
+    const recent = hearthOf(run.state)
       .letters.filter((letter) => letter.li === unit.id && !!letter.text)
       .reverse()
-      .slice(0, RECENT_NOTES);
-    const recent = earlier.map((letter) => oneLine(letter.text ?? ""));
+      .slice(0, RECENT_NOTES)
+      .map((letter) => oneLine(letter.text ?? ""));
     const images = !!run.world.images.connectionId;
     const { value } = await generateJson(deps, {
       runId,
@@ -168,8 +173,7 @@ export async function openLetter(
         liState,
         bondPlayed,
         today: noteDay(unit, run.world, now),
-        // #2572: his letters are his memories now, and the earlier ones are listed below: his recall is something else.
-        recalled: await recalledLine(deps.memory, runId, unit, debugMode, earlier.map(letterSourceId)),
+        recalled: await recalledLine(deps.memory, runId, unit, debugMode),
         offscreen,
         recent,
         images,
@@ -199,6 +203,8 @@ export async function openLetter(
       return { ...current, hearth: { ...hearth, letters: keepNewest(letters, HEARTH_LETTERS_KEPT) } };
     });
     if (!saved) throw runNotFound();
+    // #2572: a kept letter is new canon for his memory (see the header).
+    void Promise.resolve(deps.memory?.maintain({ runId, debugMode })).catch(() => undefined);
     for (const old of dropped) await releaseReplacedImage(deps, old.drawing?.art, undefined);
     return hearthOf(saved).letters.find((kept) => kept.day === dayKey) ?? letter;
   });
@@ -382,7 +388,7 @@ export async function letterMemorySources(
     const drawing = letter.drawing?.tags.trim();
     return [
       {
-        id: letterSourceId(letter),
+        id: `${LETTER_SOURCE}${letter.id}`,
         kind: "chat" as const,
         // Private, as a Kitty Cards game is titled: a scene with others in it recalls it as theirs alone.
         title: `A letter ${name} left at the protagonist's home (private: only ${name} and the protagonist know what it says)`,

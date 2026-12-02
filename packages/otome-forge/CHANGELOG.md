@@ -2,11 +2,11 @@
 
 ## 0.52.7 — 2026-12-02
 
-- Love interests now remember the letters they left at your Hearth and the dishes you cooked together. Until now neither reached the story, their messages or their Home notes.
-- Only the love interest it happened with remembers each one, as with their message threads and games. A letter is remembered as written, with what they drew. A dish is remembered by what you cooked, how many of its steps went right and how it came out.
-- Letters you already keep and dishes you already cooked are remembered too: a letter while it stays under Kept letters, a dish while it is among that love interest's 40 newest.
-- A Spend time scene was already remembered: once Memory has summarized it, it joins the story's timeline as that love interest's own private chapter.
-- A chapter you have already started keeps the memories it started with, so what happens at your Hearth reaches the story from the next chapter on.
+- Love interests now remember the letters they left at your Hearth and the dishes you cooked together, in the chapters they're in and in their messages. Until now neither reached the story. Their Home notes, Read Them and Read Me can recall a dish but not a letter.
+- Only the love interest it happened with remembers each one: a letter as written, with what they drew, while it stays under Kept letters, and a dish by what you cooked and how it came out, for their 40 newest.
+- Letters and dishes share space with their message threads, Snapshots, games and dates, so about thirty kept letters push the older ones of those out.
+- A Spend time scene you finished now reaches the next main, route or repair chapter you start, whoever leads it, before Memory has summarized it. It's marked private between you and that love interest, and the chapter doesn't pick up from it.
+- A chapter already started keeps its memories, so what happens at home reaches the story from the next chapter on.
 
 ## 0.52.6 — 2026-12-01
 

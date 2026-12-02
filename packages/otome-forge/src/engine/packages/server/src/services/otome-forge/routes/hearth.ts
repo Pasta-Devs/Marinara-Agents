@@ -20,7 +20,8 @@
 // POST /runs/:run/hearth/art/prompt                   → {prompt, negativePrompt, design}; for the prompt review
 //                                                       (`design`: the fingerprint of the room the prompt is for)
 // POST /runs/:run/hearth/cook {gameId, li, dish, hits} → CookFinishResult {result, grants, capped, replay, starlight}:
-//                                                       a finished Cook together round, paid once per game id
+//                                                       a finished Cook together round, paid once per game id; a new
+//                                                       round queues memory upkeep (#2572)
 // POST /runs/:run/hearth/letters/open                 → {letter}: today's letter, written by ONE model call the first
 //                                                       time and read back after. 404 when none waits
 // POST /runs/:run/hearth/letters/:id/drawing {prompt?, negativePrompt?} → {letter}: the tap that paints its drawing.
@@ -233,6 +234,10 @@ export const registerHearthRoutes: RegisterRoutes = (router, deps) => {
         return finished.state;
       });
       if (!saved || !result) throw runNotFound();
+      // #2572: a new round is new canon for his memory (S/minigames/cook.ts); a replayed one changed nothing.
+      if (!result.replay) {
+        void Promise.resolve(deps.memory?.maintain({ runId, debugMode: debugModeOf(request) })).catch(() => undefined);
+      }
       return result;
     }),
   );

@@ -2,9 +2,12 @@
 // Otome Hearth: Cook together's server side (#2542): a round's pay and his memory of it
 // ──────────────────────────────────────────────
 // The round runs in the client by SH/hearth.ts's rules, with a guest at her home. Nothing here calls a model or paints
-// an image, and the route never starts memory upkeep: as a Kitty Cards game's (S/minigames/kitty.ts), a round's memory
-// is written by us, and the kit records a `chat` source as it stands on the next upkeep. His reaction lines are the
-// client's own, and no part of it.
+// an image: as a Kitty Cards game's (S/minigames/kitty.ts), a round's memory is written by us, and the kit records a
+// `chat` source as it stands, with no model call. His reaction lines are the client's own, and no part of it.
+// The route (S/routes/hearth.ts) queues memory upkeep after a new round, as a finished Read Him set does. A round is
+// played at her home right after Spend time, and a summary being written while a new source lands is not saved (the
+// kit's rule for sources that change under it): without that upkeep the home scene's summary was dropped and nothing
+// wrote it again until a later prompt's recall. With it, the job that is running goes round once more.
 //
 // finishCookRound is the whole state change of a finished round, applied inside one revision-checked write of
 // `${R}:state`, so the pay and the record land together, once:
