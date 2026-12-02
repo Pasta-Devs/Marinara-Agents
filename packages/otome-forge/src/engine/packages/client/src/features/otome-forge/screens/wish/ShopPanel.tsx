@@ -147,7 +147,7 @@ export function FigurinePaint({ runKey, view, li, name, picture, actions }: Figu
 }
 
 /** The answers that refuse a purchase before anything changes (S/routes/shop.ts applyPurchase). */
-const REFUSALS: ReadonlySet<string> = new Set(["insufficient", "locked", "conflict", "not-found"]);
+const REFUSALS: ReadonlySet<string> = new Set(["insufficient", "locked", "conflict", "not-found", "bad-request"]);
 
 /** #2583: a costume for someone, and for the protagonist's own the love interest who sees it first. */
 type CostumePurchase = Omit<CostumeBuyBody, "requestId">;
@@ -164,6 +164,12 @@ const purchaseId = (purchase: Purchase) =>
       : "costume" in purchase
         ? `costume:${purchase.costume}:${purchase.owner}`
         : `figurine:${purchase.figurine}`;
+/**
+ * What a request id stands for: the purchase and, for the protagonist's own costume, who sees it first. The same
+ * costume with someone else is a new request, which the server refuses if the first one went through.
+ */
+const requestKey = (purchase: Purchase) =>
+  "costume" in purchase && purchase.seenBy ? `${purchaseId(purchase)}:${purchase.seenBy}` : purchaseId(purchase);
 /** A purchase's route under the run, and its body without the request id (S/routes/shop.ts). */
 const purchaseRequest = (purchase: Purchase): [path: string, body: RequestBody] =>
   "gift" in purchase
@@ -315,7 +321,8 @@ export function ShopPanel({
     setBought(null);
     setArrived(null);
     const waiting = unanswered.current;
-    const request = waiting && waiting.id === id ? waiting : { id, requestId: newRequestId() };
+    const key = requestKey(purchase);
+    const request = waiting && waiting.id === key ? waiting : { id: key, requestId: newRequestId() };
     unanswered.current = request;
     try {
       const [path, body] = purchaseRequest(purchase);

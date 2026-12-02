@@ -106,7 +106,8 @@ export function tastesOf(run: Pick<RunDocuments, "units" | "player">, owner: Cos
 function wearerOf(run: Pick<RunDocuments, "units" | "player">, owner: CostumeOwner) {
   if (owner === COSTUME_ME) {
     const { name, pronouns, look } = run.player;
-    return { name, pronouns, presentation: look.presentation, outfitLine: look.outfitLine };
+    const outfitLine = look.outfitLine || run.player.bible?.look.outfitLine || "";
+    return { name, pronouns, presentation: look.presentation, outfitLine };
   }
   const unit = run.units.find((candidate) => candidate.id === owner);
   if (!unit) throw notFound("love interest");

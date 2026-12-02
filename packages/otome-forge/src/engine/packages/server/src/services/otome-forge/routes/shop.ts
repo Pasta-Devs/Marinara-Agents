@@ -148,14 +148,17 @@ const insufficient = () => new OtomeForgeError(409, "Not enough Starlight for th
 const noSeenBy = () =>
   new OtomeForgeError(400, "A costume of your own needs the love interest who sees it first.", "bad-request");
 
-/** How the state's purchase records name what was bought. */
+/**
+ * How the state's purchase records name what was bought. The protagonist's own costume names who sees it first too: a
+ * request id sent again with someone else is refused, not answered with the first one's scene.
+ */
 const whatOf = (purchase: Purchase) =>
   "gift" in purchase
     ? purchase.gift
     : "home" in purchase
       ? `home:${purchase.home.id}`
       : "costume" in purchase
-        ? `costume:${purchase.costume}:${purchase.owner}`
+        ? `costume:${purchase.costume}:${purchase.owner}${purchase.seenBy ? `:${purchase.seenBy}` : ""}`
         : `figurine:${purchase.figurine}`;
 
 /**

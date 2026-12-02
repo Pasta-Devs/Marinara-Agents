@@ -74,6 +74,7 @@ import {
   chapterId,
   isChapterKey,
   itemId,
+  playerId,
   runDocTarget,
   stateId,
   unitId,
@@ -95,6 +96,7 @@ import {
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/shop.ts";
 import { registerStoryRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/story.ts";
 import { registerWardrobeRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/wardrobe.ts";
+import { normalizePlayer } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/player.ts";
 import {
   normalizeState,
   readRun,
@@ -104,6 +106,7 @@ import { normalizeUnit } from "../packages/otome-forge/src/engine/packages/serve
 import { normalizeItem } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/wish.ts";
 import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
 import { fakeImages, setImages, until, type PaidCall } from "./fixtures/otome-forge-art.ts";
+import { fakePlayerBible } from "./fixtures/otome-forge-fakes.ts";
 import { HE, KAI, MIR, SOL, beatReply, json, storyWorld } from "./fixtures/otome-forge-story.ts";
 
 const NSFW = { ...defaultContent(), heat: "fade" as const };
@@ -866,6 +869,20 @@ test("applyPurchase sells a costume once per person, for 1,000 Starlight, and re
   });
   assert.deepEqual(mine.state.owned.items, [maid, "costume-maid-me"]);
   assert.equal(mine.state.wallet.starlight, 500);
+  // Who sees the protagonist's own first is part of the purchase: its request id sent again with someone else is
+  // refused, not answered with the first one's scene (review of #2588).
+  const seen = { costume: "bunny" as const, owner: COSTUME_ME, seenBy: MIR };
+  const first = applyPurchase(state, { purchase: seen, content: sfw, requestId: "s-cos-0002", at });
+  assert.deepEqual(first.state.purchases, [{ id: "s-cos-0002", what: `costume:bunny:me:${MIR}`, at }]);
+  assert.equal(
+    applyPurchase(first.state, { purchase: seen, content: sfw, requestId: "s-cos-0002", at }).replayed,
+    true,
+  );
+  assert.throws(
+    () => applyPurchase(first.state, { purchase: { ...seen, seenBy: KAI }, content: sfw, requestId: "s-cos-0002", at }),
+    (error) => code(error) === "bad-request",
+    "the same request id with another viewer",
+  );
   for (const [purchase, errorCode] of [
     [{ costume: "bunny", owner: COSTUME_ME }, "bad-request"],
     [{ costume: "bunny", owner: COSTUME_ME, seenBy: SOL }, "not-found"],
@@ -1178,6 +1195,34 @@ test("a costume's item is saved before the write that buys it, so a purchase sto
   const hers = await costumeOf(t, id);
   assert.deepEqual([hers.li, hers.look?.name], [MIR, "Tide Maid"], "who sees it first is the buyer's pick");
   assert.deepEqual((await t.state()).owned.items, [id]);
+});
+
+test("the protagonist's costume is designed over their everyday look: their own, or else their bible's", async () => {
+  const t = await shopWorld("r-shop15-oooooo", {
+    replies: [
+      json({ name: "Tide Maid", outfitLine: "navy maid dress, sailor collar" }),
+      json({ name: "Night Hare", outfitLine: "black latex bodysuit, satin ears" }),
+    ],
+  });
+  await t.setStarlight(2000);
+  const setPlayer = (change: (player: ReturnType<typeof normalizePlayer>) => ReturnType<typeof normalizePlayer>) =>
+    t.store.updateDoc(runDocTarget("player", playerId(t.runId)), normalizePlayer, change);
+  const fromBible = fakePlayerBible().look.outfitLine;
+  assert.ok(fromBible);
+  await setPlayer((player) => ({ ...player, look: { ...player.look, outfitLine: "" }, bible: fakePlayerBible() }));
+  const buy = (costume: string) => t.call("POST", "/runs/:run/shop/costumes", { costume, owner: "me", seenBy: MIR });
+  assert.equal((await buy("maid")).status, 200);
+  const everyday = () => /^Everyday look: (.*)$/m.exec(t.calls[0]!.messages[1]!.content)?.[1];
+  assert.equal(
+    everyday(),
+    fromBible,
+    "the bible's outfit when the protagonist has none of their own (review of #2588)",
+  );
+
+  await setPlayer((player) => ({ ...player, look: { ...player.look, outfitLine: "red scarf, grey coat" } }));
+  assert.equal((await buy("bunny")).status, 200);
+  const calls = t.calls.filter((call) => call.messages[1]!.content.includes("WHO WEARS IT: "));
+  assert.match(calls[1]!.messages[1]!.content, /^Everyday look: red scarf, grey coat$/m, "their own look comes first");
 });
 
 test("the kink suit is written from its wearer's own tastes, and sold only to someone whose tastes are written", async () => {
