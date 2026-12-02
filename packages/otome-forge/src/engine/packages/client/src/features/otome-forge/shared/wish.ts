@@ -13,6 +13,7 @@
 // 100% at pull 59, so it could not also be "guaranteed at 60"; this keeps "guaranteed at 60" (flagged for the
 // maintainer). Duplicate refunds are a proposal.
 import type { LiId, Paint } from "./api-types";
+import { COSTUME_ITEM_PATTERN, parseCostumeItemId } from "./costumes";
 import { TEN_WISH_COST, WISH_COST } from "./economy";
 import type { HomePiece } from "./hearth";
 
@@ -254,27 +255,32 @@ export type ItemSlot = "f" | `a${1 | 2 | 3}` | `s${1 | 2 | 3 | 4 | 5 | 6}` | `l$
  */
 export const itemIdOf = (key: string, slot: ItemSlot) => `${key}-${slot}`;
 
-// Only ever widened: a narrower pattern would drop owned items (S/schemas/state.ts normalizeOwned).
-const ITEM_ID = new RegExp(`^(?:${KIND_PATTERN})-(?:0|[1-9]\\d{0,5})-(?:f|a[1-3]|s[1-6]|l[1-3]|g[1-5])$`);
+// Only ever widened: a narrower pattern would drop owned items (S/schemas/state.ts normalizeOwned). #2583: a costume,
+// which no banner writes, has its own id (SH/costumes.ts costumeItemId).
+const ITEM_ID = new RegExp(
+  `^(?:(?:${KIND_PATTERN})-(?:0|[1-9]\\d{0,5})-(?:f|a[1-3]|s[1-6]|l[1-3]|g[1-5])|${COSTUME_ITEM_PATTERN})$`,
+);
 
 export function isItemId(value: unknown): value is string {
   return typeof value === "string" && ITEM_ID.test(value);
 }
 
-/** The banner key an item id belongs to. */
+/** The banner key an item id belongs to. A costume (#2583) has none: its id comes back as it is, which names no banner. */
 export const bannerKeyOfItem = (itemId: string) => itemId.replace(/-(?:f|a[1-3]|s[1-6]|l[1-3]|g[1-5])$/, "");
 
 /** #2458: the look a friend gives her at their rank-5 finale (the `n`th friend to give one, 1–5). */
 export const friendGiftItemId = (n: number) => itemIdOf("my-wardrobe-0", `g${n}` as ItemSlot);
 
 /**
- * Where an owned item is kept (0.21.0): a wardrobe banner's looks (its 5★, 4★s and, #2303, 3★ `l` looks) in the
- * Wardrobe, all else in the Album (a pulled date in its Dates tab).
+ * Where an owned item is kept (0.21.0): a wardrobe banner's looks (its 5★, 4★s and, #2303, 3★ `l` looks) and (#2583)
+ * every costume in the Wardrobe, all else in the Album (a pulled date in its Dates tab).
  */
 export type CollectionScreen = "wardrobe" | "album";
 
 export const collectionOf = (itemId: string): CollectionScreen =>
-  /^(?:his|my)-wardrobe-\d+-(?:f|a[1-3]|l[1-3]|g[1-5])$/.test(itemId) ? "wardrobe" : "album";
+  /^(?:his|my)-wardrobe-\d+-(?:f|a[1-3]|l[1-3]|g[1-5])$/.test(itemId) || parseCostumeItemId(itemId)
+    ? "wardrobe"
+    : "album";
 
 /** 0.21.0: how many items won from Wish wait unseen in each (the dock's dots). */
 export type UnseenCounts = Record<CollectionScreen, number>;
@@ -294,13 +300,18 @@ export interface ItemLook {
 /**
  * `${R}:item:${itemId}`: written with its banner (P20); `art`, `story` and `voicedLine` are filled on first open
  * (S/items/open.ts). Hidden from the client: `cg` (an English brief) and, until owned, a Snapshot's `text`.
+ * #2583: a costume is an item no banner writes (SH/costumes.ts, S/items/costume.ts): its `look` is written by its own
+ * call, at purchase or on its first open.
  */
 export interface Item {
   id: string;
   kind: ItemKind;
-  /** The banner key it was written for. */
+  /** The banner key it was written for; a costume's is COSTUME_BANNER ("shop"), which is no banner's key. */
   banner: string;
-  /** Whose item it is: the love interest it is about or for; null for a look of the protagonist's own (her-look4). */
+  /**
+   * Whose item it is: the love interest it is about or for; null for a look of the protagonist's own (her-look4). A
+   * costume bought for the protagonist (her-look5) names the love interest who sees it first.
+   */
   li: LiId | null;
   title: string;
   /** memory5 and moment4: the situation, never a plot turn; how close they are follows their stage when opened. */

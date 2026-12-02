@@ -1,5 +1,13 @@
 # Otome Hearth release notes
 
+## 0.55.0 — 2026-12-02
+
+- The Shop has a Costumes shelf: a maid costume, a latex bunny suit, a swimsuit and, under NSFW Heat, a kink suit, 1,000 Starlight each.
+- Buy asks who it is for: you or one of your love interests, one each. One model call designs it for that person, and it joins their wardrobe as a 5★ look with a first-wear scene. With an image connection it is painted as any look is. For your own, you pick which love interest sees you in it first.
+- The kink suit is designed from the wearer's own tastes, so it can only be bought for someone whose tastes are written in their bible.
+- A costume is sold out once you and every love interest have it, and on sale again when a new love interest joins.
+- Everyone gets Underwear for free: yours from the start, a love interest's at affection level 5. It is a plain look with no scene, and its outfit is written the first time you open it (1 call). Stories in progress get it on their next visit.
+
 ## 0.54.3 — 2026-12-02
 
 - Create your bible keeps your quiz answers. A tap outside the dialog, Escape or a reload used to start the quiz over; now the dialog opens again on the part you were on, with your answers and your name as you left them.

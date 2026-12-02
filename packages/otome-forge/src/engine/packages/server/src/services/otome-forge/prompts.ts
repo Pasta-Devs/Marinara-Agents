@@ -104,6 +104,8 @@
 //   storyPlanMessages: P21 a Memory's Character Story plan (S/items/character-story.ts)
 //   prestigePlanMessages: an extra story plan, #2025 (S/items/prestige.ts)
 //   noticedMessages, showMessages: P19 he noticed, P24 Show {{name}} (S/routes/wardrobe.ts)
+//   costumeMessages: a costume's look for its wearer, #2583: a Shop costume's at purchase, Underwear's on its first
+//     open, the kink suit's from the wearer's own tastes (S/items/costume.ts). OUTFIT_LINE_RULE is P20's line too
 // (l) Image prompts (positive and negative text; no model call)
 //   otomeImageTags: an image's rating and adult tags (every image prompt)
 //   memoryArtBrief: which brief a Memory's art is painted from, #1951 (S/art/outfits.ts, S/wish/banners.ts)
@@ -173,6 +175,7 @@ import type {
   ArcJudgment,
   ArcStageKey,
   Beat,
+  BibleIntimacy,
   CgWrittenPrompt,
   Chapter,
   ChapterNode,
@@ -230,6 +233,7 @@ import {
   intimacyOpen,
   limitIsFixed,
 } from "../../../../client/src/features/otome-forge/shared/content.js";
+import { COSTUME_PROMPT_NAMES, type CostumeId } from "../../../../client/src/features/otome-forge/shared/costumes.js";
 import { MUSIC_MEDIUM, MUSIC_SCENES } from "../../../../client/src/features/otome-forge/shared/cues.js";
 import {
   MC_PICKS,
@@ -6109,6 +6113,9 @@ const KIND_TEXT: Record<BannerKind, string> = {
 };
 
 const LOOK_SHAPE = `{"name": "<look name>", "outfitLine": "<English outfit tags>"}`;
+/** What an outfit line is, as P20 and (#2583) a costume's look call (costumeMessages, Items) both say it. */
+const OUTFIT_LINE_RULE =
+  "- An outfit line is English, visual-only, comma-separated tags for one complete look: clothes, shoes and accessories. Never the body, face, hair, pose, background or other people.";
 /** #2542: the piece for her home every banner's plan also writes (S/wish/replies.ts reads it; SH/hearth.ts). */
 const HOME_SHAPE = `"home": {"name": "...", "line": "...", "shape": "...", "colors": ["#rrggbb", "#rrggbb"], "tags": "..."}`;
 const SNAPSHOT_SHAPE = `{"li": "<love interest id>", "title": "<2–5 words>", "text": "<2–3 sentences>", "cgBrief": "<English illustration of this vignette, 1–4 sentences>", "cgCast": ["<this love interest's name; the protagonist only if present>"]}`;
@@ -6256,7 +6263,7 @@ export function bannerPlanMessages(input: BannerPlanInput): OtomeMessage[] {
         ? `- A place's name is how this world names it, in ${world.language || "English"}. Its tags are English, visual-only, comma-separated tags for a picture of the place with nobody in it (setting, light, time of day, weather). Every date goes somewhere different.`
         : "",
       `- Titles, premises, look names and Snapshots are written in ${world.language || "English"}. Outfit lines and the key image brief are always English.`,
-      "- An outfit line is English, visual-only, comma-separated tags for one complete look: clothes, shoes and accessories. Never the body, face, hair, pose, background or other people.",
+      OUTFIT_LINE_RULE,
       world.images.rating === "sfw"
         ? ""
         : "- Every look stays a complete clothed look: it may be revealing (lingerie, swimwear), never nude.",
@@ -6339,6 +6346,11 @@ export function bannerPlanMessages(input: BannerPlanInput): OtomeMessage[] {
 // - P19 (chat job, 0.9, `home`: SFW whatever the Heat) and P24 (chat job, 0.9, `chat` for that love interest) write
 //   one line about the protagonist's look, from his scene card as his own reader sees it (ownView in Story,
 //   as M3's P16 and P17). Neither is a scene: nothing happens because of it.
+// - A costume's look (#2583, structured, `planner` and the `image` tags): the name and English outfit line of one
+//   costume for the one person who wears it (SH/costumes.ts), a love interest or the protagonist. The maid costume, the
+//   latex bunny suit, the swimsuit and Underwear read the world and the wearer's everyday look; the kink suit reads the
+//   wearer's own tastes instead (their bible's intimacy), and is asked for only under NSFW Heat. Its wording is the
+//   maintainer's (2026-12-02), word for word. It carries no story and no bible.
 // Prompts are English and never localized; every line is written in the world's language. Outfit lines are English
 // image tags, so the prompt asks for the look in his own words. A love interest may be any gender, and so may the
 // protagonist: prompts name them or use their pronouns, never a fixed "he" or "she".
@@ -6828,6 +6840,71 @@ export function showMessages(input: LookLineInput): OtomeMessage[] {
       role: "user",
       content: lookUser(input, `Write ${name}'s line now, as the protagonist shows this look (id ${unit.id}).`, "chat"),
     },
+  ];
+}
+
+// ── #2583: a costume's look (structured, planner contract and the image tags) ──
+
+export interface CostumeInput {
+  costume: CostumeId;
+  world: Pick<World, "title" | "setting" | "language" | "content" | "images">;
+  /** Who wears it: a love interest, or the protagonist (whose name may be ""), with their everyday outfit line. */
+  wearer: { name: string; pronouns: Unit["pronouns"]; presentation: Presentation; outfitLine: string };
+  /** The kink suit: the wearer's own tastes (S/items/costume.ts tastesOf). */
+  tastes?: BibleIntimacy | null;
+}
+
+/** A costume's look for its wearer: its name and its English outfit line (S/items/costume.ts ensureCostumeLook). */
+export function costumeMessages({ costume, world, wearer, tastes }: CostumeInput): OtomeMessage[] {
+  const who = wearer.name || "The protagonist";
+  const name = wearer.name || "the protagonist";
+  const person = { name: wearer.name, presentation: wearer.presentation };
+  const thing = costume === "kink" ? "" : COSTUME_PROMPT_NAMES[costume];
+  const system = [
+    costume === "kink"
+      ? "You design one costume for a character in an adult otome story: a kink suit, a fetish outfit made for this one person from their own tastes in sex and intimacy."
+      : `You design one costume for a character in an otome story: ${thing}, made for this one person.`,
+    "Reply with ONLY this JSON object:",
+    '{"name": "<2–4 words>", "outfitLine": "<English outfit tags>"}',
+    "RULES",
+    costume === "kink"
+      ? "- The suit follows the tastes given below: its materials, cut and accessories come from them, and it suits who this person is."
+      : `- It is plainly ${thing}: its style, colours and accessories suit who this person is and the world they live in.`,
+    `- name is written in ${world.language || "English"}. outfitLine is always English.`,
+    OUTFIT_LINE_RULE,
+    "- It stays a complete clothed look: it may be revealing, never nude.",
+    "",
+    otomeContentContract({ world, lis: [person], kind: "planner" }),
+    "",
+    `IMAGE TAGS the outfit line must fit: ${otomeContentContract({ world, lis: [person], kind: "image" })}.`,
+  ].join("\n");
+  const wears = [
+    `WHO WEARS IT: ${who} (${pronounText(wearer.pronouns)}), ${wearer.presentation}.`,
+    wearer.outfitLine.trim() ? `Everyday look: ${wearer.outfitLine.trim()}` : "",
+  ];
+  const likes = [
+    tastes?.preferences.length ? `into ${tastes.preferences.join("; ")}` : "",
+    tastes?.attractions.length ? `drawn to ${tastes.attractions.join("; ")}` : "",
+  ].filter(Boolean);
+  const user = (
+    costume === "kink"
+      ? [
+          ...wears,
+          `${who.toUpperCase()}'S TASTES: ${likes.join("; ")}`,
+          `Design ${name}'s kink suit now. ${otomeContractReminder("planner")}`,
+        ]
+      : [
+          `WORLD: ${world.title}`,
+          world.setting,
+          ...wears,
+          `Design ${name}'s ${costume === "underwear" ? "underwear" : thing.replace(/^a /, "")} now. ${otomeContractReminder("planner")}`,
+        ]
+  )
+    .filter(Boolean)
+    .join("\n");
+  return [
+    { role: "system", content: system },
+    { role: "user", content: user },
   ];
 }
 
