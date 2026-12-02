@@ -15,6 +15,7 @@ import type {
   StoryArc,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/api-types.ts";
 import { defaultContent } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/content.ts";
+import { addDays } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/wish.ts";
 import {
   defaultLiState,
   normalizeState,
@@ -49,6 +50,8 @@ import {
   type ChapterPlanReply,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/replies.ts";
 import {
+  arcId,
+  bannerId,
   beatId,
   chapterId,
   runDocTarget,
@@ -56,12 +59,34 @@ import {
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/ids.ts";
 import { readRun } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/state.ts";
 import { introduceLoveInterest } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/introduce.ts";
+import { createBackgroundQueue } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/background-queue.ts";
 import {
   planArc,
   revealedSoFar,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/arc.ts";
 import { normalizeUnit } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/unit.ts";
-import { CAST, HE, KAI, MIR, SOL, bible, json, planReply, storyWorld } from "./fixtures/otome-forge-story.ts";
+import { normalizeBanner } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/wish.ts";
+import {
+  bannerItemIds,
+  readBanner,
+  readItem,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/wish/banners.ts";
+import { pullWish } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/wish/pull.ts";
+import { until } from "./fixtures/otome-forge-art.ts";
+import {
+  CAST,
+  HE,
+  KAI,
+  MIR,
+  SOL,
+  beatReply,
+  bible,
+  closerPlanReply,
+  json,
+  planReply,
+  storyWorld,
+} from "./fixtures/otome-forge-story.ts";
+import { ageWorld, rotationReplies, welcomeReply, wishRoutes } from "./fixtures/otome-forge-wish.ts";
 
 const at = "2026-10-31T10:00:00.000Z";
 
@@ -641,6 +666,311 @@ test("a failed newcomer arc takes them out of the cast but keeps their bible, an
   const run = (await readRun(t.store, t.runId))!;
   assert.deepEqual(Object.keys(run.state.lis), [...cast, kept[0]!.id], "back in the cast, last");
   assert.equal(run.world.web.filter((row) => row.a === kept[0]!.id).length, CAST.length, "with a tie to each of them");
+});
+
+// ── #2584: the newcomer's welcome banner ──
+
+type StoryWorldOptions = Parameters<typeof storyWorld>[0];
+
+/**
+ * Wren arrives with the second arc and the chapter that brings them in, the arc's first (11), is planned; `later` are
+ * the model's replies from there on. The world is created today, so Wish is in rotation 0. The story has the package's
+ * background lane, where the welcome banner is written by itself; `admissionRun` stands in for the Engine's admission
+ * (by default a background job runs at once), and `written` waits until that job has ended.
+ */
+async function wrenArrives(
+  runKey: string,
+  later: NonNullable<StoryWorldOptions["replies"]>,
+  admissionRun?: NonNullable<StoryWorldOptions["model"]>["admissionRun"],
+) {
+  // Chapter 11 holds Wren beside a love interest, and its climax is a closer (finishFirstArc's ten chapters all ended
+  // on a confrontation).
+  const debut = closerPlanReply();
+  debut.nodes[1] = { kind: "beat", guide: "Wren comes in out of the rain.", cast: [KAI, "Wren"] };
+  const t = await storyWorld({
+    runKey,
+    replies: [json(planReply()), json(bible()), json(debut), ...later],
+    arcReply: () => ARC_WITH_WREN,
+    ...(admissionRun ? { model: { admissionRun } } : {}),
+  });
+  const background = createBackgroundQueue(t.runtime);
+  t.deps.background = background;
+  await ageWorld(t, 0);
+  await finishFirstArc(t);
+  const arrived = await t.call("POST", "/runs/:run/arcs", { choice: "newcomer", newcomer: WREN });
+  assert.equal(arrived.status, 200, JSON.stringify(arrived.body));
+  const wishes = wishRoutes(t.deps, runKey);
+  // In the cast, but the story has not brought them in yet: no banner is owed.
+  assert.deepEqual((await wishes("GET", "/runs/:run/wish")).body.welcome, { owed: [], creating: false });
+  const planned = await t.call("POST", "/runs/:run/chapters/next", { lead: KAI });
+  assert.equal(planned.status, 200, JSON.stringify(planned.body));
+  assert.equal(planned.body.chapter.number, 11);
+  // Queued before the plan answered, under the key of what it makes.
+  const job = `${t.runId}:banner:welcome-2`;
+  assert.ok(background.has(job), "the welcome banner's job is queued once the chapter is planned");
+  const written = () => until(() => !background.has(job), "the welcome banner's own job");
+  if (!admissionRun) await written();
+  /** How many times the welcome banner was asked for. */
+  const asked = () =>
+    t.calls.filter((call) => call.messages.at(-1)!.content.includes("Plan the welcome banner for Wren.")).length;
+  return { ...t, wren: arrived.body.li as string, wishes, asked, job, written };
+}
+
+const utcDay = () => new Date().toISOString().slice(0, 10);
+
+test("#2584: a newcomer's welcome banner is written by itself once their chapter is planned: eight items, all theirs, live 14 days", async () => {
+  const before = utcDay();
+  const t = await wrenArrives("r-welcome-aaaaaa", [json(welcomeReply({ li: KAI }))]);
+  const banner = (await readBanner(t.store, t.runId, "welcome-2"))!;
+  assert.ok(banner, "written with no tap");
+  assert.equal(t.asked(), 1);
+  // Its number is the story arc's; its 14 days start the day it was written; no season and no piece for her home.
+  assert.deepEqual(
+    [banner.kind, banner.rotation, banner.featuredLi, banner.season, banner.home],
+    ["welcome", 2, t.wren, undefined, undefined],
+  );
+  assert.ok(banner.startsDay >= before && banner.startsDay <= utcDay(), banner.startsDay);
+  assert.equal(banner.endsDay, addDays(banner.startsDay, 13));
+  assert.deepEqual(banner.items, {
+    five: ["welcome-2-f", "welcome-2-f2"],
+    four: ["welcome-2-a1", "welcome-2-a2"],
+    three: ["welcome-2-l1", "welcome-2-l2", "welcome-2-s1", "welcome-2-s2"],
+  });
+  const items = await Promise.all(bannerItemIds(banner).map((id) => readItem(t.store, t.runId, id)));
+  assert.deepEqual(
+    items.map((item) => [item!.kind, item!.title, item!.li]),
+    [
+      ["memory5", "First Light", t.wren],
+      ["his-look5", "Ferry Coat", t.wren],
+      ["moment4", "The Spare Key", t.wren],
+      ["his-look4", "Market Day", t.wren],
+      ["his-look3", "At Home 1", t.wren],
+      ["his-look3", "At Home 2", t.wren],
+      // The reply gave these to Kai: everything on the banner is the newcomer's.
+      ["snapshot3", "Welcome 1", t.wren],
+      ["snapshot3", "Welcome 2", t.wren],
+    ],
+  );
+
+  // Wish shows it as a tab of its own beside the rotation's (none are written here: a read creates nothing).
+  const view = (await t.wishes("GET", "/runs/:run/wish")).body;
+  assert.deepEqual(view.welcome, { owed: [], creating: false });
+  assert.deepEqual(
+    view.banners.map((tab: Record<string, any>) => [tab.key, tab.echo, tab.title, tab.five.id, tab.extraFive[0].id]),
+    [["welcome-2", false, "First Light", "welcome-2-f", "welcome-2-f2"]],
+  );
+  assert.deepEqual(view.missing, ["memories", "his-wardrobe", "my-wardrobe", "dates"]);
+
+  // Its own pity counter; and a 5★ is the one she does not have yet, the Memory first, then the look.
+  await pullWish(t.deps, t.runId, { banner: "welcome-2", count: 1, random: () => 0.5 });
+  const pity = (await t.state()).pity;
+  assert.deepEqual(
+    [pity.welcome, pity.memories],
+    [
+      { count: 1, since4: 1 },
+      { count: 0, since4: 0 },
+    ],
+  );
+  const fives = [];
+  for (let pull = 0; pull < 2; pull += 1) {
+    const { results } = await pullWish(t.deps, t.runId, { banner: "welcome-2", count: 1, random: () => 0.001 });
+    fives.push([results[0]!.item.id, results[0]!.rarity, results[0]!.isNew]);
+  }
+  assert.deepEqual(fives, [
+    ["welcome-2-f", 5, true],
+    ["welcome-2-f2", 5, true],
+  ]);
+
+  // Only the newest welcome banner is live: once a later arc's is written, this one is an Echo inside its 14 days.
+  const tabs = async () => {
+    const { banners, echoes } = (await t.wishes("GET", "/runs/:run/wish")).body;
+    return [banners, echoes].map((list: Array<{ key: string; echo: boolean }>) =>
+      list.map((tab) => [tab.key, tab.echo]),
+    );
+  };
+  await t.store.mutateDoc(runDocTarget("banner", bannerId(t.runId, "welcome-3")), normalizeBanner, () => ({
+    ...banner,
+    key: "welcome-3",
+    rotation: 3,
+  }));
+  assert.deepEqual(await tabs(), [[["welcome-3", false]], [["welcome-2", true]]]);
+  // And past its own 14 days the newest is one too: off the tabs, newest first, still pulled on the same counter.
+  for (const [key, days] of [
+    ["welcome-2", 20],
+    ["welcome-3", 14],
+  ] as const) {
+    await t.store.updateDoc(runDocTarget("banner", bannerId(t.runId, key)), normalizeBanner, (stored) => ({
+      ...stored,
+      startsDay: addDays(stored.startsDay, -days),
+      endsDay: addDays(stored.endsDay, -days),
+    }));
+  }
+  assert.deepEqual(await tabs(), [
+    [],
+    [
+      ["welcome-3", true],
+      ["welcome-2", true],
+    ],
+  ]);
+  await pullWish(t.deps, t.runId, { banner: "welcome-2", count: 1, random: () => 0.5 });
+  assert.deepEqual((await t.state()).pity.welcome, { count: 1, since4: 1 });
+  assert.equal(t.asked(), 1, "one call in all");
+});
+
+test("#2584: only the newest arc's newcomer is owed a welcome banner", async () => {
+  const t = await wrenArrives("r-welcome-cccccc", [new Error("the connection dropped")]);
+  const owed = async () => (await t.wishes("GET", "/runs/:run/wish")).body.welcome.owed;
+  assert.deepEqual(await owed(), [t.wren]);
+  // The story moves on to its next arc with Wren's banner never written (a story from before it): none is offered.
+  await t.store.mutateDoc(runDocTarget("arc", arcId(t.runId, 3)), normalizeArc, () => arc({}, { number: 3, from: 21 }));
+  assert.deepEqual(await owed(), []);
+});
+
+test("#2584: a welcome banner whose call failed stays owed, and opening Wish writes it; a failure there is retried by opening again", async () => {
+  const bad = "this is not the JSON you asked for";
+  const t = await wrenArrives("r-welcome-bbbbbb", [
+    new Error("the connection dropped"),
+    ...rotationReplies(),
+    bad,
+    bad,
+    json(welcomeReply()),
+  ]);
+  // The call made by itself failed: the background lane logs it, nothing is written, and the banner is still owed.
+  assert.equal(await readBanner(t.store, t.runId, "welcome-2"), null);
+  assert.equal(t.asked(), 1);
+  assert.ok(
+    t.logs.some(
+      (entry) => entry.level === "warn" && entry.message.includes("Background job") && entry.args[0] === t.job,
+    ),
+    JSON.stringify(t.logs),
+  );
+  assert.deepEqual((await t.wishes("GET", "/runs/:run/wish")).body.welcome, { owed: [t.wren], creating: false });
+
+  // Opening Wish writes it after the rotation's four; this plan does not read (the reply, then its repair turn).
+  const opened = await t.wishes("POST", "/runs/:run/wish/open");
+  assert.equal(opened.status, 200, JSON.stringify(opened.body));
+  assert.deepEqual(opened.body.failed, [{ kind: "welcome", code: "bad-format" }]);
+  assert.deepEqual(opened.body.wish.missing, []);
+  assert.deepEqual(opened.body.wish.welcome, { owed: [t.wren], creating: false });
+
+  // Opening again is the retry, and two opens at once share it: one more call, and the banner is there beside the
+  // rotation's.
+  const calls = t.calls.length;
+  const [retried, twice] = await Promise.all([
+    t.wishes("POST", "/runs/:run/wish/open"),
+    t.wishes("POST", "/runs/:run/wish/open"),
+  ]);
+  assert.deepEqual([retried.body.failed, twice.body.failed], [[], []]);
+  assert.equal(t.calls.length - calls, 1);
+  // Once it is written, opening calls no model.
+  const after = await t.wishes("POST", "/runs/:run/wish/open");
+  assert.deepEqual(after.body.failed, []);
+  assert.equal(t.calls.length - calls, 1);
+  assert.deepEqual(
+    after.body.wish.banners.map((tab: { key: string }) => tab.key),
+    ["memories-0", "his-wardrobe-0", "my-wardrobe-0", "dates-0", "welcome-2"],
+  );
+  assert.deepEqual(after.body.wish.welcome, { owed: [], creating: false });
+});
+
+test("#2584: the welcome banner's own call never holds the newcomer's first scene up, and Wish can write it while it waits", async () => {
+  // The Engine admits a background job only once the connection has been idle: here, once `admit` is called.
+  let admit!: () => void;
+  const idle = new Promise<void>((resolve) => (admit = resolve));
+  const t = await wrenArrives(
+    "r-welcome-dddddd",
+    // The chapter's first scene, the scene written ahead of the reader, then the banner's plan.
+    [json(beatReply()), json(beatReply()), json(welcomeReply())],
+    async (operation, mode) => {
+      if (mode.kind === "background") await idle;
+      return operation();
+    },
+  );
+  // Queued behind the player's own calls: nothing was asked for yet, and until it is written Wish offers to write it.
+  assert.equal(t.asked(), 0);
+  assert.deepEqual((await t.wishes("GET", "/runs/:run/wish")).body.welcome, { owed: [t.wren], creating: false });
+  // The reader opens the chapter as soon as it is planned: its first scene is the next call, not the banner's plan.
+  const scene = await t.call("POST", "/runs/:run/chapters/:key/beats/:i", {}, { key: "main-11", i: "0" });
+  assert.equal(scene.status, 200, JSON.stringify(scene.body));
+  await t.settle();
+  assert.equal(t.asked(), 0, "the scene and the one written ahead went first");
+  // The connection falls idle: the banner is written by itself.
+  admit();
+  await t.written();
+  assert.ok(await readBanner(t.store, t.runId, "welcome-2"), "written with no tap");
+  assert.equal(t.asked(), 1);
+  assert.deepEqual((await t.wishes("GET", "/runs/:run/wish")).body.welcome, { owed: [], creating: false });
+});
+
+test("#2584: a welcome banner Wish wrote while its own call waited is not written again", async () => {
+  let admit!: () => void;
+  const idle = new Promise<void>((resolve) => (admit = resolve));
+  const t = await wrenArrives(
+    "r-welcome-eeeeee",
+    [...rotationReplies(), json(welcomeReply())],
+    async (operation, mode) => {
+      if (mode.kind === "background") await idle;
+      return operation();
+    },
+  );
+  // Her own tap, in the run's foreground queue: the fortnight's four, then the welcome banner.
+  const opened = await t.wishes("POST", "/runs/:run/wish/open");
+  assert.deepEqual(opened.body.failed, []);
+  assert.deepEqual(opened.body.wish.welcome, { owed: [], creating: false });
+  const banner = (await readBanner(t.store, t.runId, "welcome-2"))!;
+  assert.ok(banner, "written on the tap");
+  // The job is admitted after all: it finds nothing owed, and calls no model.
+  const calls = t.calls.length;
+  admit();
+  await t.written();
+  assert.equal(t.calls.length, calls);
+  assert.equal(t.asked(), 1);
+  assert.equal((await readBanner(t.store, t.runId, "welcome-2"))!.createdAt, banner.createdAt);
+});
+
+test("#2584: an open leaves the welcome banner to its own call while that is writing it", async () => {
+  let admit!: () => void;
+  const idle = new Promise<void>((resolve) => (admit = resolve));
+  const t = await wrenArrives(
+    "r-welcome-ffffff",
+    [...rotationReplies(), json(welcomeReply())],
+    async (operation, mode) => {
+      if (mode.kind === "background") await idle;
+      return operation();
+    },
+  );
+  // The banner's own call, the first to ask for its plan, stays with the model until `finish` is called.
+  let finish!: () => void;
+  const gate = new Promise<void>((resolve) => (finish = resolve));
+  let held = false;
+  const resolve = t.runtime.languageModels.resolveForRequest;
+  t.runtime.languageModels.resolveForRequest = async (request) => {
+    const model = await resolve(request);
+    return {
+      ...model,
+      chatComplete: async (messages, options) => {
+        if (!held && messages.at(-1)!.content.includes("Plan the welcome banner for Wren.")) {
+          held = true;
+          await gate;
+        }
+        return model.chatComplete(messages, options);
+      },
+    };
+  };
+  const welcome = async () => (await t.wishes("GET", "/runs/:run/wish")).body.welcome;
+  admit();
+  await until(() => held, "the welcome banner's own call");
+  assert.deepEqual(await welcome(), { owed: [t.wren], creating: true });
+  // An open meanwhile writes the fortnight's four and asks for no second welcome banner; nothing is reported failed.
+  const opened = await t.wishes("POST", "/runs/:run/wish/open");
+  assert.deepEqual(opened.body.failed, []);
+  assert.deepEqual(opened.body.wish.missing, []);
+  assert.deepEqual(opened.body.wish.welcome, { owed: [t.wren], creating: true });
+  assert.equal(t.asked(), 0);
+  finish();
+  await t.written();
+  assert.equal(t.asked(), 1, "one call in all");
+  assert.deepEqual(await welcome(), { owed: [], creating: false });
 });
 
 // ── M3: someone new arrives (#1983) ──

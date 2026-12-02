@@ -334,10 +334,12 @@ import {
   BANNER_SIZES,
   DATE_SCENES,
   WARDROBE_LOOKS3,
+  WELCOME_SIZES,
   snapshotsOf,
   type BannerKind,
   type Item,
   type ItemLook,
+  type RotationKind,
   type Season,
 } from "../../../../client/src/features/otome-forge/shared/wish.js";
 import { imageConnectionFor, type StyleProfile } from "./art/image-client.js";
@@ -6111,6 +6113,11 @@ export function stickerSetMessages({
 //   theme (SEASON_CUES), a world without the holiday taking its own version of it. The theme's earlier banners of the
 //   kind are named apart from the last twelve, so next year's October banner is not this year's again. A rotation that
 //   is not seasonal gets the prompt it got before.
+// - #2584: a newcomer's welcome banner (kind "welcome") is planned by the same prompt with a paragraph, a shape and a
+//   task line of its own, all in the maintainer's approved wording: a Memory and a look (its 5★s), a Moment and a look
+//   (its 4★s), two everyday looks and two Snapshots, every one the newcomer's. It keeps a Memories banner's key image
+//   rules and tastes lines, and has no Heat span, no brief for its Moment (painted from its premise, as an SFW story's
+//   is), no piece for her home, no partner look, no earlier titles and no season. A rotation's prompt is unchanged.
 // Prompts are English and never localized; titles, premises, look names and Snapshots are in the world's language. A
 // love interest may be any gender: the prompt names them or uses their bible's pronouns.
 
@@ -6135,7 +6142,7 @@ const SEASON_CUES: Record<Season, { month: string; theme: string }> = {
   christmas: { month: "December", theme: "Christmas" },
 };
 
-const KIND_TEXT: Record<BannerKind, string> = {
+const KIND_TEXT: Record<RotationKind, string> = {
   memories:
     "MEMORIES: the 5★ is a Memory of the featured love interest (a key image, a 3–5 scene Character Story and one voiced line, all written later from your premise); each 4★ is a one-scene Moment with one love interest of the cast.",
   "his-wardrobe": `HIS WARDROBE: the 5★ is a complete new look for the featured love interest; each 4★ is a complete look for one of the other love interests; each of the ${WARDROBE_LOOKS3} 3★ looks is an everyday look for the featured love interest.`,
@@ -6156,18 +6163,24 @@ const memoriesShape = ({ moments }: { moments: boolean }) =>
 /** #2303: a wardrobe banner's 3★ looks. */
 const LOOKS3_SHAPE = `"looks": [{"title": "<title>", "look": ${LOOK_SHAPE}} ×${WARDROBE_LOOKS3}]`;
 const PLACE_SHAPE = `"place": {"name": "<the place's name>", "tags": "<English place tags>"}`;
-const SHAPES: Record<BannerKind, string> = {
+const SHAPES: Record<RotationKind, string> = {
   memories: memoriesShape({ moments: false }),
   "his-wardrobe": `{"featured": {"title": "<title>", "look": ${LOOK_SHAPE}}, "four": [{"li": "<another love interest's id>", "title": "<title>", "look": ${LOOK_SHAPE}} ×3], ${LOOKS3_SHAPE}, "snapshots": [${SNAPSHOT_SHAPE} ×${snapshotsOf("his-wardrobe")}], ${HOME_SHAPE}}`,
   "my-wardrobe": `{"featured": {"title": "<title>", "look": ${LOOK_SHAPE}}, "four": [{"title": "<title>", "look": ${LOOK_SHAPE}} ×3], ${LOOKS3_SHAPE}, "snapshots": [${SNAPSHOT_SHAPE} ×${snapshotsOf("my-wardrobe")}], ${HOME_SHAPE}}`,
   dates: `{"featured": {"title": "<title>", "premise": "<2–3 sentences>", ${PLACE_SHAPE}, "scenes": ${DATE_SCENES.five.min}}, "four": [{"title": "<title>", "premise": "<1–2 sentences>", ${PLACE_SHAPE}, "scenes": ${DATE_SCENES.four.min}} ×3], "snapshots": [${SNAPSHOT_SHAPE} ×6], ${HOME_SHAPE}}`,
 };
 
+/** #2584: a welcome banner's paragraph, `name` the newcomer's (the maintainer's approved wording). */
+const welcomeText = (name: string) =>
+  `WELCOME: a small banner that celebrates ${name} joining the story as a new love interest; everything on it is ${name}'s. The 5★s are a Memory of ${name} (a key image, a 3–5 scene Character Story and one voiced line, all written later from your premise) and a complete new look for ${name}; the 4★s are a one-scene Moment with ${name} and another complete look for ${name}; each of the ${WELCOME_SIZES.looks3} 3★ looks is an everyday look for ${name}.`;
+/** #2584: the welcome banner's shape (S/wish/replies.ts WelcomePlanSchema). */
+const WELCOME_SHAPE = `{"featured": {"title": "<title>", "premise": "<2–3 sentences>", "cgBrief": "<English, 1–4 sentences>", "cgCast": ["<names in the key image, the featured love interest first; the protagonist only if present>"]}, "look5": {"title": "<title>", "look": ${LOOK_SHAPE}}, "moment": {"title": "<title>", "premise": "<1–2 sentences>"}, "look4": {"title": "<title>", "look": ${LOOK_SHAPE}}, "looks": [{"title": "<title>", "look": ${LOOK_SHAPE}} ×${WELCOME_SIZES.looks3}], "snapshots": [${SNAPSHOT_SHAPE} ×${WELCOME_SIZES.snapshots}]}`;
+
 /**
  * #2542: the rule for the piece for her home a banner's plan also writes: a wallpaper on the Memories banner, a
  * furniture piece on every other (SH/hearth.ts pieceKindOf), each with its kind's shapes.
  */
-function homeRule(kind: BannerKind, language: string): string {
+function homeRule(kind: RotationKind, language: string): string {
   const wallpaper = pieceKindOf(kind) === "wallpaper";
   return `- home: one ${wallpaper ? "wallpaper" : "furniture piece"} for the protagonist's own home, sold in the Shop: it fits this world and this banner. name and line (one sentence on what it is) are written in ${language}. shape: the one of these it is closest to: ${(wallpaper ? WALLPAPER_PATTERNS : FURNITURE_SHAPES).join(", ")}. colors: its two main colours as hex. tags: English, visual-only, comma-separated tags for a picture of it with nobody in it.`;
 }
@@ -6191,7 +6204,8 @@ const DATE_HEAT: Partial<Record<World["content"]["heat"], string>> = {
 
 /**
  * Whether each 4★ Moment gets its own illustration brief: above SFW Heat its premise may go further than the image
- * rating, and its art is otherwise painted from the premise (S/art/outfits.ts).
+ * rating, and its art is otherwise painted from the premise (S/art/outfits.ts). #2584: a welcome banner's Moment never
+ * does; its plan has no Heat span.
  */
 export const momentBriefs = (kind: BannerKind, world: Pick<World, "content">) =>
   kind === "memories" && world.content.heat !== "sfw";
@@ -6240,7 +6254,7 @@ export interface BannerPlanInput {
   featured: Unit;
   /** My Wardrobe: his look the 5★ pairs with. */
   partnerLook?: ItemLook & { title: string };
-  /** Earlier banner titles of this kind, newest last. */
+  /** Earlier banner titles of this kind, newest last; none for a welcome banner. */
   earlierTitles: string[];
   /** The story so far (recall as a scene with nobody in it: the overview, the main story's previous chapter). */
   memory: string;
@@ -6270,8 +6284,10 @@ export function bannerPlanMessages(input: BannerPlanInput): OtomeMessage[] {
     lis: [...lis, { name: player.name, presentation: player.look.presentation }],
     kind: "image",
   });
+  // #2584: a welcome banner is the featured love interest's own, a newcomer.
+  const welcome = kind === "welcome";
   // #2467: a Memory's cover stays clothed (at most Suggestive), as banner art and looks do; only story CGs go further.
-  const briefRule = kind === "memories" ? imageBriefRule(world, "clothed") : "";
+  const briefRule = kind === "memories" || welcome ? imageBriefRule(world, "clothed") : "";
   const moments = momentBriefs(kind, world);
   // A Moment's illustration stays clothed (at most Suggestive) whatever its premise holds.
   const momentRule = moments ? imageBriefRule(world, "clothed").replace(/^The key image at this rating: /, "") : "";
@@ -6280,8 +6296,8 @@ export function bannerPlanMessages(input: BannerPlanInput): OtomeMessage[] {
     : "every outfit line and key image brief must fit";
   const system = [
     "You plan one banner of Wish in an otome game: the collectible side stories, looks and Snapshots the player pulls for with Starlight they earned. Nothing on a banner changes the main story.",
-    KIND_TEXT[kind],
-    `Reply with ONLY this JSON object:\n${kind === "memories" ? memoriesShape({ moments }) : SHAPES[kind]}`,
+    welcome ? welcomeText(featured.name) : KIND_TEXT[kind],
+    `Reply with ONLY this JSON object:\n${welcome ? WELCOME_SHAPE : kind === "memories" ? memoriesShape({ moments }) : SHAPES[kind]}`,
     [
       "RULES",
       "- A premise is a situation: where they are, what is happening, what each of them wants from it. Never a plot turn, a reveal, a confession or anything the main story has not reached. How close they are follows their current stage; the scene itself is written later, when the item is first opened.",
@@ -6303,10 +6319,12 @@ export function bannerPlanMessages(input: BannerPlanInput): OtomeMessage[] {
       moments
         ? `- Each 4★'s cgBrief is one to four English sentences for its Moment's illustration: the place, light and what they are doing, never anyone's looks. ${BRIEF_STAGING} Whatever its premise holds, the picture follows this: ${momentRule} cgCast names only that love interest and, when shown, the protagonist.`
         : "",
-      `- Exactly ${BANNER_SIZES.four} entries in "four"${BANNER_ITEM_KINDS[kind].looks3 ? `, ${WARDROBE_LOOKS3} in "looks"` : ""} and ${snapshotsOf(kind)} in "snapshots". Use the love interest ids given below for "li".`,
-      `- Snapshots: 2–3 sentences each, a small everyday moment between one love interest and the protagonist, in the third person. Spread them across the cast, at least ${snapshotsOf(kind) >= BANNER_SIZES.three ? "two" : "one"} with ${featured.name}. Each one stays within what that love interest has seen or been told.`,
+      welcome
+        ? `- Exactly ${WELCOME_SIZES.looks3} entries in "looks" and ${WELCOME_SIZES.snapshots} in "snapshots". Use the love interest ids given below for "li".`
+        : `- Exactly ${BANNER_SIZES.four} entries in "four"${BANNER_ITEM_KINDS[kind].looks3 ? `, ${WARDROBE_LOOKS3} in "looks"` : ""} and ${snapshotsOf(kind)} in "snapshots". Use the love interest ids given below for "li".`,
+      `- Snapshots: 2–3 sentences each, a small everyday moment between one love interest and the protagonist, in the third person. ${welcome ? `Every one is with ${featured.name}.` : `Spread them across the cast, at least ${snapshotsOf(kind) >= BANNER_SIZES.three ? "two" : "one"} with ${featured.name}.`} Each one stays within what that love interest has seen or been told.`,
       `- Each Snapshot's cgBrief illustrates its saved vignette: the actual place, light and action, never an invented plot turn or anyone's looks. ${BRIEF_STAGING} Write the brief in English; cgCast names only that love interest and, when shown, the protagonist. Its picture stays clothed and within the Snapshot's SFW contract.`,
-      homeRule(kind, world.language || "English"),
+      welcome ? "" : homeRule(kind, world.language || "English"),
       "- Every love interest keeps their own voice, wants and mask; tenderness before stage 4 costs them something.",
       "- New ideas only: never repeat an earlier banner's title or situation.",
     ]
@@ -6325,7 +6343,7 @@ export function bannerPlanMessages(input: BannerPlanInput): OtomeMessage[] {
     const liState = sharedState(state.lis[unit.id] ?? defaultLiState());
     // Their tastes can shape a Character Story's or a date's premise; a wardrobe banner plans looks, which they have no
     // part in.
-    const tastes = kind === "memories" || kind === "dates" ? intimacyLine(world, unit) : "";
+    const tastes = kind === "memories" || kind === "dates" || welcome ? intimacyLine(world, unit) : "";
     return [`id ${unit.id}: ${sharedCard(unit, liState)}`, tastes, betweenYou(unit, liState)]
       .filter(Boolean)
       .join("\n");
@@ -6337,7 +6355,7 @@ export function bannerPlanMessages(input: BannerPlanInput): OtomeMessage[] {
       // #2570: with their own bible, the bible says who they are (its traits included).
       player.bible ? aboutLine(player) : player.traits.length ? `Traits: ${player.traits.join("; ")}` : "",
       // #2570: their own tastes, in the banners that carry the love interests' (see `tastes` above).
-      kind === "memories" || kind === "dates" ? protagonistIntimacyLine(world, player) : "",
+      kind === "memories" || kind === "dates" || welcome ? protagonistIntimacyLine(world, player) : "",
     ]
       .filter(Boolean)
       .join("\n"),
@@ -6351,7 +6369,7 @@ export function bannerPlanMessages(input: BannerPlanInput): OtomeMessage[] {
       : "",
     input.memory.trim() ? `THE STORY SO FAR\n${input.memory.trim()}` : "",
     input.season ? seasonText(input.season) : "",
-    `Plan the ${kind} banner featuring ${featured.name}. ${otomeContractReminder("planner")}`,
+    `Plan the ${welcome ? `welcome banner for ${featured.name}` : `${kind} banner featuring ${featured.name}`}. ${otomeContractReminder("planner")}`,
   ]
     .filter(Boolean)
     .join("\n\n");

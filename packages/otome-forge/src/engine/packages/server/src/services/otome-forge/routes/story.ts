@@ -9,7 +9,11 @@
 //                                                                 goes to the arc planner alone and is never stored)
 // POST /runs/:run/prologue                                     → {chapter: ChapterView}: the prologue, made once
 //                                                                 with no model call (its scene is a beat like any)
-// POST /runs/:run/chapters/next {lead}                         → {chapter: ChapterView}
+// POST /runs/:run/chapters/next {lead, reviewImagePrompts?}    → {chapter: ChapterView}; #2584: once the chapter that
+//                                                                 brings an arc's newcomer in is planned, their welcome
+//                                                                 banner is written by itself, with no tap: a job of
+//                                                                 the background lane, behind the player's own calls
+//                                                                 (S/wish/banners.ts startWelcomeBanner)
 // GET  /runs/:run/chapters/:key                                → ChapterDetail
 // POST /runs/:run/chapters/:key/answers {answers}              → {chapter: ChapterView}: #2503, the player's answers to
 //                                                                 its plan's questions about the protagonist, one per
@@ -68,6 +72,7 @@ import { ARC_CHOICES, toArcView } from "../schemas/story-arc.js";
 import { ensurePrologue } from "../story/prologue.js";
 import { introduceLoveInterest } from "../story/introduce.js";
 import { whoSaidWhat } from "../minigames/who-said-what.js";
+import { startWelcomeBanner } from "../wish/banners.js";
 
 const NextBody = z.object({ lead: z.string().min(1).max(80) });
 const SurveyRating = z.number().int().min(1).max(5).optional();
@@ -229,6 +234,15 @@ export const registerStoryRoutes: RegisterRoutes = (router, deps) => {
       const chapter = await cancellable(deps, runId, (signal) =>
         planNextChapter(deps, runId, lead, { debugMode, signal }),
       );
+      // #2584: a newcomer's welcome banner, queued here on the background lane: its call is never waited for, and the
+      // chapter's first scene never waits behind it. After teardown nothing more is paid for (its art).
+      if (chapter.number != null) {
+        await startWelcomeBanner(deps, runId, chapter.number, {
+          debugMode,
+          review: reviewModeOf(request),
+          active: () => !deps.art || deps.art.active(),
+        });
+      }
       return { chapter: toChapterView(chapter) };
     }),
   );

@@ -43,8 +43,11 @@ import {
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/wish/banners.ts";
 import {
   BannerPlanSchema,
+  WelcomePlanSchema,
   normalizeBannerPlan,
+  normalizeWelcomePlan,
   type BannerPlan,
+  type WelcomePlan,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/wish/replies.ts";
 import { pullWish } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/wish/pull.ts";
 import { setImages, until } from "./fixtures/otome-forge-art.ts";
@@ -55,6 +58,7 @@ import {
   ageWorld,
   bannerReply,
   rotationReplies,
+  welcomeReply,
   wishRoutes,
   wishWorld,
 } from "./fixtures/otome-forge-wish.ts";
@@ -86,6 +90,46 @@ test("a rotation is floor(days since the world was created / 14), with its first
     "album",
     "album",
   ]);
+});
+
+test("#2584: a welcome banner is live for its own 14 days and while it is the newest, and its items take the new slots", () => {
+  assert.equal(wish.welcomeBannerKey(2), "welcome-2");
+  assert.deepEqual(wish.parseBannerKey("welcome-2"), { kind: "welcome", rotation: 2 });
+  assert.deepEqual(wish.welcomeWindow("2026-12-02"), { startsDay: "2026-12-02", endsDay: "2026-12-15" });
+  // Its number is a story arc's: the fortnight's number never makes it an Echo, only its last day or a newer one.
+  const welcome = { kind: "welcome" as const, rotation: 2, endsDay: "2026-12-15" };
+  assert.equal(wish.bannerIsEcho(welcome, 40, "2026-12-15", 2), false, "its last day");
+  assert.equal(wish.bannerIsEcho(welcome, 40, "2026-12-16", 2), true, "the day after");
+  assert.equal(wish.bannerIsEcho(welcome, 0, "2026-12-03", 3), true, "a newer welcome banner is written");
+  assert.equal(wish.newestWelcome([welcome, { kind: "welcome", rotation: 3 }, { kind: "memories", rotation: 9 }]), 3);
+  assert.equal(wish.newestWelcome([{ kind: "dates", rotation: 4 }]), 0);
+  // A rotation's banner is an Echo by its number alone, as before.
+  const memories = { kind: "memories" as const, rotation: 1, endsDay: "2026-12-15" };
+  assert.equal(wish.bannerIsEcho(memories, 1, "2027-01-01"), false);
+  assert.equal(wish.bannerIsEcho(memories, 2, "2026-12-01"), true);
+
+  // The second 5★ takes slot f2; the looks go to the Wardrobe, the rest to the Album.
+  const slots = ["f", "f2", "a1", "a2", "l1", "l2", "s1", "s2"].map((slot) => `welcome-2-${slot}`);
+  assert.ok(slots.every(wish.isItemId));
+  assert.ok(!wish.isItemId("welcome-2-f3"));
+  assert.deepEqual([...new Set(slots.map(wish.bannerKeyOfItem))], ["welcome-2"]);
+  assert.deepEqual(slots.map(wish.collectionOf), [
+    "album",
+    "wardrobe",
+    "album",
+    "wardrobe",
+    "wardrobe",
+    "wardrobe",
+    "album",
+    "album",
+  ]);
+  // A rotation's own slots answer as before.
+  assert.deepEqual(["memories-2-a2", "dates-2-a2", "his-wardrobe-2-a2"].map(wish.collectionOf), [
+    "album",
+    "album",
+    "wardrobe",
+  ]);
+  assert.equal(wish.bannerKeyOfItem("memories-2-f"), "memories-2");
 });
 
 test("a read creates nothing; Wish open creates the rotation's four banners once, even when opened twice at once", async () => {
@@ -369,6 +413,39 @@ test("a Snapshot planned without a title is named by its first words, or its fir
   assert.equal(plan("The lamp hums while they share a late tea, neither saying much."), "The lamp hums while they…");
   const unspaced = "灯台の灯りがゆっくり回るあいだ、二人は黙ってお茶を飲み、どちらも本心を口にしなかった。".repeat(4);
   assert.equal(plan(unspaced), `${[...unspaced].slice(0, 12).join("")}…`, "a short label, not the whole text");
+});
+
+test("#2584: a welcome plan is held to its sizes, names what is missing, and all of it is the newcomer's", () => {
+  const wren = { id: "li-wren-ab12", name: "Wren" } as Unit;
+  const read = (reply: Record<string, unknown>) => {
+    const parsed = WelcomePlanSchema.safeParse(reply);
+    assert.ok(parsed.success, JSON.stringify(parsed.error?.issues));
+    return normalizeWelcomePlan(parsed.data, { featured: wren, playerName: "Ines" });
+  };
+  const reply = welcomeReply({ li: KAI });
+  const plan = read({
+    ...reply,
+    looks: [...reply.looks, ...reply.looks],
+    snapshots: [...reply.snapshots, ...reply.snapshots],
+  }) as WelcomePlan;
+  assert.equal(typeof plan, "object", String(plan));
+  assert.deepEqual([plan.looks.length, plan.snapshots.length], [2, 2], "what is past its sizes is dropped");
+  assert.deepEqual(
+    plan.snapshots.map((entry) => entry.li),
+    [wren.id, wren.id],
+    "the reply gave them to Kai",
+  );
+  assert.deepEqual(plan.featured.cg.cast, ["Wren", "Ines"], "the newcomer first in their Memory's key image");
+  assert.deepEqual(
+    [plan.featured.title, plan.look5.title, plan.moment.title, plan.look4.title],
+    ["First Light", "Ferry Coat", "The Spare Key", "Market Day"],
+  );
+  // What is missing is named, for the one repair turn.
+  assert.equal(read({ ...reply, looks: reply.looks.slice(0, 1) }), '"looks" needs 2 entries');
+  assert.equal(read({ ...reply, snapshots: [] }), '"snapshots" needs 2 entries');
+  assert.equal(read({ ...reply, featured: { ...reply.featured, premise: " " } }), "featured.premise is missing");
+  assert.equal(read({ ...reply, featured: { ...reply.featured, cgBrief: undefined } }), "featured.cgBrief is missing");
+  assert.equal(read({ ...reply, moment: { title: "The Spare Key" } }), "moment.premise is missing");
 });
 
 test("#2303: a date's scene count is held to its rarity's range, and one left out or null takes the middle", () => {
@@ -766,6 +843,41 @@ test("a banner tap and its 5★'s open that both claimed pay once: whichever pai
   assert.deepEqual(u.deleted, [], "and none thrown away");
   assert.equal(tapped?.state, "ready");
   assert.equal(banner?.art?.url, (await readItem(u.store, u.runId, "memories-0-f"))?.art?.url);
+});
+
+test("#2584: a welcome banner's art is its Memory's key image, shared with that item and not with its 5★ look", async () => {
+  // Ask before painting: every banner's art waits for its tap, so the only paid image here is the welcome banner's.
+  const t = await wishWorld({ runKey: "r-m4bann21-uuuuuu", images: { ask: true }, replies: rotationReplies() });
+  await t.call("POST", "/runs/:run/wish/open");
+  const item = async (id: string) => (await readItem(t.store, t.runId, id))!;
+  const write = (id: string, from: wish.Item) =>
+    t.store.mutateDoc(runDocTarget("item", itemId(t.runId, id)), normalizeItem, () => ({
+      ...from,
+      id,
+      banner: "welcome-2",
+      li: KAI,
+    }));
+  await write("welcome-2-f", await item("memories-0-f"));
+  await write("welcome-2-f2", await item("his-wardrobe-0-f"));
+  const memories = (await readBanner(t.store, t.runId, "memories-0"))!;
+  await t.store.mutateDoc(runDocTarget("banner", bannerId(t.runId, "welcome-2")), normalizeBanner, () => ({
+    ...memories,
+    key: "welcome-2",
+    kind: "welcome" as const,
+    rotation: 2,
+    featuredLi: KAI,
+    items: { five: ["welcome-2-f", "welcome-2-f2"], four: ["welcome-2-a1"], three: ["welcome-2-s1"] },
+  }));
+  const painted = await t.call("POST", "/runs/:run/wish/art", { banner: "welcome-2" });
+  assert.equal(painted.body.art.state, "ready", JSON.stringify(painted.body));
+  // A key image, as a Memories banner's art is: never a look on its wearer, though the banner holds a 5★ look too.
+  assert.deepEqual(
+    t.paid.map((call) => call.method),
+    ["generateBannerArt"],
+  );
+  assert.match(t.paid[0]!.request.prompt, /rain on the glass/i);
+  assert.equal((await item("welcome-2-f")).art?.url, painted.body.art.url, "the Memory takes the banner's picture");
+  assert.equal((await item("welcome-2-f2")).art, null, "the look keeps its own, still to be painted");
 });
 
 test("a teardown stops banner art still waiting for its paid call", async () => {
