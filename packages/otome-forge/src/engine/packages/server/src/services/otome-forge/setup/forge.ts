@@ -420,8 +420,8 @@ async function writePlayerBibleStep(deps: ForgeDeps, runId: string, debugMode: b
   await updateWorld(deps, runId, (current) => withStep(current, PLAYER_BIBLE_STEP, { state: "done" }));
 }
 
-async function runTextSteps(deps: ForgeDeps, runId: string, debugMode: boolean): Promise<void> {
-  if (!(await readWorld(deps, runId))) return;
+/** The text steps in order, each held back by a failed one before it; then, once every bible is done, the quiz. */
+async function writeTextSteps(deps: ForgeDeps, runId: string, debugMode: boolean): Promise<void> {
   // #2570: first, where the world has the step (a world from before it has none, and this does nothing).
   await runTextStep(deps, runId, PLAYER_BIBLE_STEP, () => writePlayerBibleStep(deps, runId, debugMode));
   const begun = await readWorld(deps, runId);
@@ -434,7 +434,6 @@ async function runTextSteps(deps: ForgeDeps, runId: string, debugMode: boolean):
     const li = step.id.slice("bible:".length);
     await runTextStep(deps, runId, step.id, () => writeBible(deps, runId, li, debugMode));
   }
-  // Paints the player consented to while the text was being written.
   const after = await readWorld(deps, runId);
   const bibles = after?.forge.steps.filter((step) => step.id.startsWith("bible:")) ?? [];
   if (bibles.length && bibles.every((step) => step.state === "done")) {
@@ -445,6 +444,14 @@ async function runTextSteps(deps: ForgeDeps, runId: string, debugMode: boolean):
       ),
     );
   }
+}
+
+async function runTextSteps(deps: ForgeDeps, runId: string, debugMode: boolean): Promise<void> {
+  if (!(await readWorld(deps, runId))) return;
+  await writeTextSteps(deps, runId, debugMode);
+  // Paints the player consented to while the text was being written, even when a later text step failed: #2570's
+  // protagonist's look exists once their bible does, and a paint left pending with no job is failed as stopped.
+  const after = await readWorld(deps, runId);
   if (after?.forge.steps.some((step) => step.state === "pending" && paintReady(after, step.id))) {
     schedulePaints(deps, runId, debugMode);
   }

@@ -325,11 +325,14 @@ export function readDraft(value: unknown): SetupDraft {
   const connections = isRecord(value.connections) ? value.connections : {};
   const messages = isRecord(value.messages) ? value.messages : {};
   const step = oneOf(SETUP_STEPS, value.step, draft.step);
+  const reached = oneOf(SETUP_STEPS, value.reached, step);
+  // A draft saved before #2570 (its protagonist has no mode) asked You and Cast before Content: one that got no further
+  // never opened Content, which now comes before them, so it reopens there and Next walks You and Cast again, filled in.
+  const reopen = protagonist.mode === undefined && (reached === "protagonist" || reached === "cast");
   return {
     version: 1,
-    step,
-    reached:
-      SETUP_STEPS[Math.max(SETUP_STEPS.indexOf(step), SETUP_STEPS.indexOf(oneOf(SETUP_STEPS, value.reached, step)))]!,
+    step: reopen ? "content" : step,
+    reached: reopen ? "content" : SETUP_STEPS[Math.max(SETUP_STEPS.indexOf(step), SETUP_STEPS.indexOf(reached))]!,
     title: str(value.title, TITLE_MAX),
     writingStyle: typeof value.writingStyle === "string" ? value.writingStyle : "",
     bannedPhrases: str(value.bannedPhrases, OWN_BANNED_PHRASES_MAX),

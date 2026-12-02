@@ -1321,6 +1321,47 @@ test("#2570: a failed protagonist's bible holds the plan until its Retry; then t
   assert.equal(t.paid.length, 3);
 });
 
+test("#2570: the protagonist paints once their bible is written, even when the world plan after it fails", async () => {
+  const t = await setup({
+    runKey: "r-mcpaint-aaaaaa",
+    cast: CAST.slice(0, 2),
+    playerBible: true,
+    imageConnection: "conn-image",
+    auto: true,
+    replies: [
+      JSON.stringify(fakePlayerBible()),
+      "not json",
+      "still not json",
+      JSON.stringify(plan),
+      JSON.stringify(bible()),
+      JSON.stringify(bible({ pronouns: SHE })),
+    ],
+  });
+  const states = async () => (await t.world()).forge.steps.map((step) => `${step.id}:${step.state}`);
+  startForge(t.deps, t.runId, { debugMode: false });
+  await forgeSettled(t.runId);
+  assert.equal((await t.step("world-plan"))?.error, "bad-format");
+  // Reading the run never takes their paint, ready to run, for one whose job stopped.
+  const view = (await t.get("/runs/:run")).body.view as RunView;
+  assert.equal(
+    view.forge.steps.find((step) => step.id === "paint:player")?.state,
+    "done",
+    view.forge.steps.map((step) => `${step.id}:${step.state}`).join(", "),
+  );
+  assert.deepEqual(
+    t.paid.map((request) => request.name),
+    ["Ines"],
+  );
+
+  await t.post("/runs/:run/forge/retry", { step: "world-plan" });
+  await forgeSettled(t.runId);
+  assert.ok(
+    (await states()).every((step) => step.endsWith(":done")),
+    (await states()).join(", "),
+  );
+  assert.deepEqual(t.paid.map((request) => request.name).sort(), ["Ines", "Kai", "Mireille"], "each look once");
+});
+
 test("polling runs while a step can still move by itself, and stops while the world waits on a Retry", () => {
   const forge = (...steps: Array<[string, ForgeStatus["steps"][number]["state"]]>): ForgeStatus => ({
     phase: "forging",
@@ -1472,6 +1513,25 @@ test("#2570: setup asks Content before You, and sends a persona or someone new, 
   });
   const { mode: _mode, ...older } = persona.protagonist;
   assert.equal(readDraft({ ...persona, protagonist: older }).protagonist.mode, "persona");
+  // Saved on You or Cast before #2570, it never opened Content (then after them): it reopens there, answers kept.
+  const opensOn = (stored: object) => {
+    const read = readDraft(stored);
+    return [read.step, read.reached, read.protagonist.personaId];
+  };
+  const leftOn = (step: string, protagonist: object) => ({ version: 1, step, reached: step, protagonist });
+  assert.deepEqual(opensOn(leftOn("cast", { personaId: "p" })), ["content", "content", "p"]);
+  assert.deepEqual(opensOn(leftOn("protagonist", { personaId: "p" })), ["content", "content", "p"]);
+  assert.deepEqual(opensOn({ ...leftOn("premise", { personaId: "p" }), reached: "cast" }), ["content", "content", "p"]);
+  assert.deepEqual(
+    opensOn(leftOn("connections", { personaId: "p" })),
+    ["connections", "connections", "p"],
+    "it saw Content",
+  );
+  assert.deepEqual(
+    opensOn(leftOn("cast", { personaId: "p", mode: "persona" })),
+    ["cast", "cast", "p"],
+    "a draft of now",
+  );
   assert.equal(
     readDraft({ ...made, protagonist: { ...made.protagonist, avatar: "https://x/y.png" } }).protagonist.avatar,
     "",

@@ -4438,7 +4438,8 @@ export function chatReplyMessages({
     "",
     "THE PROTAGONIST",
     `${them} (${pronounText(player.pronouns)}). Never assume a gender the pronouns do not state.`,
-    player.traits.length ? `Traits: ${player.traits.join("; ")}` : "",
+    // #2570: with their own bible, the traits are the bible's (no line, not even a blank one).
+    ...(player.bible ? [] : [player.traits.length ? `Traits: ${player.traits.join("; ")}` : ""]),
     aboutLine(player),
     "",
     story.trim()
@@ -4633,7 +4634,8 @@ export function groupChatMessages({
     "",
     "THE PROTAGONIST",
     `${them} (${pronounText(player.pronouns)}). Never assume a gender the pronouns do not state.`,
-    player.traits.length ? `Traits: ${player.traits.join("; ")}` : "",
+    // #2570: with their own bible, the traits are the bible's (no line, not even a blank one).
+    ...(player.bible ? [] : [player.traits.length ? `Traits: ${player.traits.join("; ")}` : ""]),
     aboutLine(player),
     "",
     story.trim()

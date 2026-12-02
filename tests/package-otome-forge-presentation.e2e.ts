@@ -532,6 +532,53 @@ test("Otome Hearth repaints paint in the background: Your cast can be left and t
   expect(errors).toEqual([]);
 });
 
+test("#2570: a picture uploaded on your card in Your cast reaches a Wardrobe already open before it", async ({
+  page,
+}) => {
+  const fixture = expressionRepaintFixture();
+  const calls: Call[] = [];
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  const answer = (call: Call): Answer | undefined => {
+    if (call.path.endsWith("/wardrobe"))
+      return { status: 200, json: { him: {}, me: [], couples: [], noticed: null, noticing: false } };
+    if (call.path.endsWith("/player/avatar")) {
+      // As the server does: the picture is their look, and the old one is deleted at once.
+      const url = call.body!.image;
+      Object.assign(fixture.view.player, { portrait: url, art: { state: "ready", at: now(), url } });
+      return { status: 200, json: { player: fixture.view.player, forge: fixture.view.forge } };
+    }
+    return fixture.answer(call);
+  };
+  await stubRoutes(page, answer, calls);
+  const root = await openOtome(page);
+  const reads = () => calls.filter((call) => call.method === "GET" && call.path.endsWith("/wardrobe")).length;
+  const openWardrobe = async () => {
+    await root
+      .getByRole("navigation", { name: "Game menu" })
+      .getByRole("button", { name: "Wardrobe", exact: true })
+      .click();
+    await expect(root.getByRole("heading", { name: "Wardrobe", exact: true, level: 1 })).toBeVisible();
+  };
+  await openWardrobe();
+  await expect.poll(reads).toBe(1);
+  await openCast(root);
+  const you = root.locator(".of-cast-card").first();
+  // A 1×1 PNG, as a picture the player uploads.
+  const picture = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+    "base64",
+  );
+  await you.getByLabel("Upload a picture").setInputFiles({ name: "me.png", mimeType: "image/png", buffer: picture });
+  await expect(you.getByText("Picture saved. It’s your look now.")).toBeVisible();
+  await expect(you.locator("img")).toHaveAttribute("src", /^data:image\//u);
+  await root.getByRole("button", { name: "Back", exact: true }).click();
+  // Within the cache's fresh window, the Wardrobe reads Me's look again instead of the deleted picture.
+  await openWardrobe();
+  await expect.poll(reads).toBe(2);
+  expect(errors).toEqual([]);
+});
+
 test("Otome Hearth expression repaint reviews five prompts before paying, cancels cleanly and retains edits after failure", async ({
   page,
 }, testInfo) => {

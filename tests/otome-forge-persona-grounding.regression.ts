@@ -8,10 +8,15 @@ import {
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/ids.ts";
 import {
   aboutLine,
+  chatReplyMessages,
+  groupChatMessages,
   protagonistBlock,
   protagonistEntry,
+  sharedState,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
 import { normalizePlayer } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/player.ts";
+import { defaultLiState } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/state.ts";
+import { normalizeUnit } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/unit.ts";
 import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
 import {
   readPersona,
@@ -19,7 +24,16 @@ import {
   withPersonaStoryAbout,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/setup/cast.ts";
 import { fakePlayerBible } from "./fixtures/otome-forge-fakes.ts";
-import { KAI, SHE, beatReply, json, planReply, storyWorld } from "./fixtures/otome-forge-story.ts";
+import {
+  HE,
+  KAI,
+  SHE,
+  beatReply,
+  bible as liBible,
+  json,
+  planReply,
+  storyWorld,
+} from "./fixtures/otome-forge-story.ts";
 
 const body = (messages: CapabilityLanguageModelMessage[]) => messages.map((message) => message.content).join("\n");
 const authored = (version: string) => ({
@@ -236,6 +250,37 @@ test("#2570: a protagonist with their own bible is grounded in it, and never in 
     assert.equal(block.split("Their own goal:").length, 2, "one goal: the bible's");
     assert.match(block, /^Ines \(she\/her\/her\)[^\n]*\nWho they are \(their character bible\):\nAge: 27\n/u);
     assertPersonaVoice(block);
+  }
+  // So do the Phone chats' own blocks (P17 one to one, P18 the group): no setup traits beside the bible.
+  const world = normalizeWorld({ setting: "A harbour city.", language: "English" });
+  const kai = normalizeUnit({ id: KAI, name: "Kai", pronouns: HE, source: "archetype", bible: liBible() });
+  const chats = (who: typeof player) =>
+    [
+      chatReplyMessages({
+        world,
+        player: who,
+        unit: kai,
+        liState: defaultLiState(),
+        tail: [],
+        memories: [],
+        story: "",
+      }),
+      groupChatMessages({
+        world,
+        player: who,
+        members: [{ unit: kai, liState: sharedState(defaultLiState()), stickers: [] }],
+        yours: [],
+        tail: [],
+        memories: [],
+        story: "",
+      }),
+    ].map(body);
+  for (const prompt of chats(player)) {
+    assert.match(prompt, /\nTraits: stubborn\nWho they are \(their persona\): PERSONA-TEXT\n/u);
+  }
+  for (const prompt of chats({ ...player, bible })) {
+    assert.doesNotMatch(prompt, /Traits:|PERSONA-TEXT|their persona\)/u);
+    assert.match(prompt, /THE PROTAGONIST\nInes \([^\n]*\nWho they are \(their character bible\):\nAge: 27\n/u);
   }
 
   // A story in progress: the planner and the scene writer read the bible, and no persona is read at all.

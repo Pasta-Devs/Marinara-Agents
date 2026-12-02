@@ -37,6 +37,7 @@ import { Avatar } from "../components/Avatar";
 import { CostHint } from "../components/CostHint";
 import { PictureButton } from "../components/PictureButton";
 import { PromptReviewDialog, type ImagePrompt } from "../components/PromptReviewDialog";
+import { invalidateCollection } from "../hooks/use-items";
 import { bibleQueryKey, patchCastMember, patchRun, runQueryKey, useRun } from "../hooks/use-run";
 import { accentOf } from "../lib/accent";
 import { useOtomeProps } from "../props";
@@ -708,6 +709,8 @@ function PlayerCard({
         { image },
       );
       patchRun(queryClient, runKey, (current) => ({ ...current, player: saved.player, forge: saved.forge }));
+      // The old picture is deleted already: the Wardrobe, Home and the other screens that show it read again.
+      void invalidateCollection(queryClient, runKey);
       setStatus({ error: false, text: t("ui.otomeForge.setup.playerPictureSaved") });
     } catch (failure) {
       setStatus({ error: true, text: otome.errorMessage(failure, "ui.otomeForge.setup.playerPictureFailed") });
