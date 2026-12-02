@@ -608,6 +608,8 @@ ${R} .of-pill[data-checked="true"] {
 ${R} .of-pill:has(input:focus-visible) { outline: 2px solid var(--of-focus); outline-offset: 2px; }
 ${R} .of-pills--small .of-pill { min-height: 30px; padding: 0 11px; font-size: 0.76rem; }
 ${R} .of-fieldset:disabled .of-pill { cursor: default; opacity: 0.62; }
+/* #2570: answers that may run long (the protagonist's quiz) wrap inside their pill. */
+${R} .of-pills--wrap .of-pill { white-space: normal; text-align: start; padding-block: 6px; border-radius: 18px; }
 ${R} .of-pronouns { display: flex; flex-direction: column; gap: 8px; }
 ${R} .of-pronoun-custom { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 /* Switch: a checkbox drawn as a track and a pearl knob. */
@@ -1778,7 +1780,12 @@ ${R} .of-quiz-point {
   transition: border-color 240ms var(--of-ease), background-color 240ms var(--of-ease);
 }
 ${R} .of-quiz-point:hover:not([aria-disabled="true"]) { border-color: rgb(230 201 138 / 0.85); }
-${R} .of-quiz-point[aria-pressed="true"] { border-color: rgb(230 201 138 / 0.85); background: var(--of-tint-strong); color: var(--of-accent-text); }
+${R} .of-quiz-point:is([aria-pressed="true"], [data-checked="true"]) { border-color: rgb(230 201 138 / 0.85); background: var(--of-tint-strong); color: var(--of-accent-text); }
+/* #2570: the protagonist's quiz asks on the same scale with radio groups: each point is one radio's label, and the
+   statement is the group's legend. */
+${R} label.of-quiz-point { position: relative; display: grid; place-items: center; }
+${R} .of-quiz-point:has(input:focus-visible) { outline: 2px solid var(--of-focus); outline-offset: 2px; }
+${R} legend.of-quiz-statement { padding: 0; }
 ${R} .of-quiz-point[aria-disabled="true"] { cursor: default; }
 ${R} .of-quiz-point[aria-disabled="true"]:not([aria-pressed="true"]) { opacity: 0.6; }
 ${R} .of-quiz-ends { display: flex; justify-content: space-between; gap: 8px; margin-top: -4px; font-size: 0.75rem; color: var(--of-text-soft); }

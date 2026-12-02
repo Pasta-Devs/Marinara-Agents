@@ -1,5 +1,5 @@
 // ──────────────────────────────────────────────
-// Otome Forge setup, step 4: content. Heat, Darkness, Lines & Veils and the image rating. Raising Heat to NSFW,
+// Otome Forge setup, step 2: content. Heat, Darkness, Lines & Veils and the image rating. Raising Heat to NSFW,
 // Darkness to Dark romance or the image rating above SFW asks for the 18+ confirmation first; lowering never asks.
 // The same controls serve Settings → Content and Settings → Images. The server enforces every rule again.
 // ──────────────────────────────────────────────

@@ -4,9 +4,13 @@
 // Browser storage may be missing, full or throw (private windows, blocked site data), so every access is guarded: the
 // wizard still works, the draft just isn't kept. A stored draft is read field by field, so a damaged or older one
 // keeps what it can. Nothing here is trusted by the server, which checks every limit again.
+// #2570: the protagonist is an Engine persona or someone made new with the quiz and the sheet (SH/mc-quiz.ts); the
+// draft keeps both, so switching between them loses nothing. Content comes before the protagonist, so Heat is chosen
+// before the kinks field can be offered.
 import {
   IMAGE_STYLE_MAX,
   enforceContent,
+  intimacyOpen,
   normalizeContent,
   normalizeImageRating,
   type ContentSettings,
@@ -17,6 +21,17 @@ import { normalizeOtomeAudio } from "../../shared/audio";
 import { ARCHETYPE_IDS, type ArchetypeId } from "../../shared/archetypes";
 import { OWN_BANNED_PHRASES_MAX } from "../../shared/banned-phrases";
 import { DAILY_MESSAGES_MAX, DATE_INVITES_MAX } from "../../shared/home";
+import {
+  MC_KINKS_MAX,
+  MC_NAME_MAX,
+  MC_SHEET_FIELDS,
+  normalizeMcQuiz,
+  normalizeMcSheet,
+  sheetFieldMax,
+  type McQuizAnswers,
+  type McSheet,
+} from "../../shared/mc-quiz";
+import { MIN_AGE, PLAYER_AGE_MAX, PLAYER_AVATAR_MAX_BYTES } from "../../shared/player-bible";
 
 export const SETUP_DRAFT_KEY = "otome-forge:setup-draft:v1";
 
@@ -57,7 +72,8 @@ export { LIS_MIN, LIS_MAX };
 /** Expressions are painted for love interests only in this release: five faces per look. */
 export const FACES_PER_LOOK = 5;
 
-export const SETUP_STEPS = ["premise", "protagonist", "cast", "content", "connections", "review"] as const;
+/** #2570: Content comes before the protagonist. A stored draft keeps its step by name, whatever the order was. */
+export const SETUP_STEPS = ["premise", "content", "protagonist", "cast", "connections", "review"] as const;
 export type SetupStep = (typeof SETUP_STEPS)[number];
 
 export const PRONOUN_PRESETS = {
@@ -71,6 +87,33 @@ export type PronounPreset = keyof typeof PRONOUN_PRESETS;
 export interface PronounChoice {
   preset: PronounPreset | "custom" | null;
   custom: Pronouns;
+}
+
+/**
+ * #2570: who the player plays. `mode` chooses between an Engine persona and someone made new; both sets of fields are
+ * kept. Pronouns, traits, the goal and the kinks field serve either.
+ */
+export interface DraftProtagonist {
+  mode: "persona" | "quiz";
+  personaId: string;
+  /** The chosen persona's name (shown only). */
+  name: string;
+  /** A new protagonist's name, as typed. */
+  newName: string;
+  /** A new protagonist's age as typed; "" lets the model pick an adult age. */
+  age: string;
+  pronouns: PronounChoice;
+  traits: string[];
+  goal: string;
+  quiz: McQuizAnswers;
+  /** The sheet as typed (trimmed only when sent). */
+  sheet: McSheet;
+  /** "Kinks and turn-ons" as typed: shown and sent only while Heat is NSFW. */
+  kinks: string;
+  /** A new protagonist's picture as a data URL, "" for none. Dropped from the kept draft when storage has no room. */
+  avatar: string;
+  /** The part of the quiz the player is on. */
+  page: number;
 }
 
 export interface DraftLi {
@@ -146,7 +189,7 @@ export interface SetupDraft {
   bannedPhrases: string;
   premise: string;
   language: string;
-  protagonist: { personaId: string; name: string; pronouns: PronounChoice; traits: string[]; goal: string };
+  protagonist: DraftProtagonist;
   lis: DraftLi[];
   content: ContentSettings;
   images: DraftImages;
@@ -179,7 +222,21 @@ export function emptyDraft(): SetupDraft {
     bannedPhrases: "",
     premise: "",
     language: "English",
-    protagonist: { personaId: "", name: "", pronouns: emptyPronouns(), traits: [], goal: "" },
+    protagonist: {
+      mode: "persona",
+      personaId: "",
+      name: "",
+      newName: "",
+      age: "",
+      pronouns: emptyPronouns(),
+      traits: [],
+      goal: "",
+      quiz: { picks: {}, statements: {} },
+      sheet: {},
+      kinks: "",
+      avatar: "",
+      page: 0,
+    },
     lis: [],
     content: normalizeContent(undefined),
     images: {
@@ -242,6 +299,23 @@ function readLi(value: unknown): DraftLi[] {
   return [li];
 }
 
+/** The sheet as it was typed: each field cut to its cap, untrimmed, so a draft reads back as the player left it. */
+function readSheet(value: unknown): McSheet {
+  const row = isRecord(value) ? value : {};
+  const sheet: McSheet = {};
+  for (const field of MC_SHEET_FIELDS) {
+    const text = str(row[field], sheetFieldMax(field));
+    if (text) sheet[field] = text;
+  }
+  return sheet;
+}
+
+/** A kept picture: a data URL of an image no longer than an upload may be, else none. */
+const readAvatar = (value: unknown) =>
+  typeof value === "string" && value.startsWith("data:image/") && value.length <= PLAYER_AVATAR_MAX_BYTES * 1.4
+    ? value
+    : "";
+
 /** A stored draft in its full shape: each damaged field takes its default. */
 export function readDraft(value: unknown): SetupDraft {
   const draft = emptyDraft();
@@ -262,14 +336,23 @@ export function readDraft(value: unknown): SetupDraft {
     premise: str(value.premise, PREMISE_MAX),
     language: str(value.language, LANGUAGE_MAX, draft.language),
     protagonist: {
+      // A draft from before #2570 has no mode: it chose a persona.
+      mode: protagonist.mode === "quiz" ? "quiz" : "persona",
       personaId: str(protagonist.personaId, 200),
       name: str(protagonist.name, 200),
+      newName: str(protagonist.newName, MC_NAME_MAX),
+      age: str(protagonist.age, 3),
       pronouns: readPronouns(protagonist.pronouns),
       traits: (Array.isArray(protagonist.traits) ? protagonist.traits : [])
         .filter((trait): trait is string => typeof trait === "string" && !!trait.trim())
         .map((trait) => trait.slice(0, TRAIT_MAX))
         .slice(0, TRAITS_MAX),
       goal: str(protagonist.goal, GOAL_MAX),
+      quiz: normalizeMcQuiz(protagonist.quiz),
+      sheet: readSheet(protagonist.sheet),
+      kinks: str(protagonist.kinks, MC_KINKS_MAX),
+      avatar: readAvatar(protagonist.avatar),
+      page: typeof protagonist.page === "number" && Number.isInteger(protagonist.page) ? protagonist.page : 0,
     },
     lis: (Array.isArray(value.lis) ? value.lis : []).flatMap(readLi).slice(0, LIS_MAX),
     content: normalizeContent(value.content),
@@ -312,7 +395,14 @@ export function saveDraft(draft: SetupDraft) {
   try {
     window.localStorage.setItem(SETUP_DRAFT_KEY, JSON.stringify(draft));
   } catch {
-    // Not kept; the wizard still works until the tab closes.
+    // Storage may have no room for the picture: the rest of the draft is kept without it, and the wizard still holds
+    // the picture until the tab closes.
+    try {
+      const withoutPicture = { ...draft, protagonist: { ...draft.protagonist, avatar: "" } };
+      window.localStorage.setItem(SETUP_DRAFT_KEY, JSON.stringify(withoutPicture));
+    } catch {
+      // Not kept; the wizard still works until the tab closes.
+    }
   }
 }
 
@@ -385,6 +475,20 @@ export function resolvePronouns(choice: PronounChoice): Pronouns | null {
   return custom.subject && custom.object && custom.possessive ? custom : null;
 }
 
+/**
+ * A new protagonist's age as typed: undefined when blank (the model picks an adult age), null when it is not a whole
+ * number from MIN_AGE to PLAYER_AGE_MAX. Protagonists are always adults.
+ */
+export function ageOf(text: string): number | undefined | null {
+  if (!text.trim()) return undefined;
+  const age = Number(text);
+  return Number.isInteger(age) && age >= MIN_AGE && age <= PLAYER_AGE_MAX ? age : null;
+}
+
+/** The name the protagonist goes by: the one typed for someone new, else the chosen persona's. */
+export const protagonistName = (protagonist: DraftProtagonist) =>
+  protagonist.mode === "quiz" ? protagonist.newName.trim() : protagonist.name;
+
 /** What still blocks a step, as one catalog key, or null when the step is complete. */
 export function stepProblem(draft: SetupDraft, step: SetupStep, textConnections: number): string | null {
   switch (step) {
@@ -393,6 +497,12 @@ export function stepProblem(draft: SetupDraft, step: SetupStep, textConnections:
       if (!draft.language.trim()) return "ui.otomeForge.setup.needLanguage";
       return null;
     case "protagonist":
+      if (draft.protagonist.mode === "quiz") {
+        if (!draft.protagonist.newName.trim()) return "ui.otomeForge.setup.needName";
+        if (!resolvePronouns(draft.protagonist.pronouns)) return "ui.otomeForge.setup.needPronouns";
+        if (ageOf(draft.protagonist.age) === null) return "ui.otomeForge.setup.needAdultAge";
+        return null;
+      }
       if (!draft.protagonist.personaId) return "ui.otomeForge.setup.needPersona";
       if (!resolvePronouns(draft.protagonist.pronouns)) return "ui.otomeForge.setup.needPronouns";
       return null;
@@ -441,18 +551,34 @@ export function savedConnections(form: DraftConnections, embeddings = ""): Conne
  */
 export function toSetupInput(draft: SetupDraft): SetupInput {
   const pronouns = (choice: PronounChoice) => resolvePronouns(choice) ?? { ...PRONOUN_PRESETS.they };
+  const { protagonist } = draft;
+  const content = enforceContent(draft.content, true);
+  const age = ageOf(protagonist.age);
+  // #2570: what either kind of protagonist sends. The kinks field is NSFW Heat's alone (the server drops it too).
+  const shared = {
+    pronouns: pronouns(protagonist.pronouns),
+    traits: protagonist.traits.map((trait) => trait.trim()).filter(Boolean),
+    goal: protagonist.goal.trim(),
+    ...(intimacyOpen(content) && protagonist.kinks.trim() ? { kinks: protagonist.kinks.trim() } : {}),
+  };
   return {
     ...(draft.title.trim() ? { title: draft.title.trim() } : {}),
     ...(draft.writingStyle.trim() ? { writingStyle: draft.writingStyle.trim() } : {}),
     ...(draft.bannedPhrases.trim() ? { bannedPhrases: draft.bannedPhrases.trim() } : {}),
     premise: draft.premise.trim(),
     language: draft.language.trim(),
-    protagonist: {
-      personaId: draft.protagonist.personaId,
-      pronouns: pronouns(draft.protagonist.pronouns),
-      traits: draft.protagonist.traits.map((trait) => trait.trim()).filter(Boolean),
-      goal: draft.protagonist.goal.trim(),
-    },
+    protagonist:
+      protagonist.mode === "quiz"
+        ? {
+            source: "quiz",
+            name: protagonist.newName.trim(),
+            ...(age ? { age } : {}),
+            quiz: normalizeMcQuiz(protagonist.quiz),
+            sheet: normalizeMcSheet(protagonist.sheet),
+            ...(protagonist.avatar ? { avatar: protagonist.avatar } : {}),
+            ...shared,
+          }
+        : { source: "persona", personaId: protagonist.personaId, ...shared },
     lis: draft.lis.map((li) =>
       li.source === "card"
         ? { source: "card", cardId: li.cardId, pronouns: pronouns(li.pronouns) }
@@ -464,7 +590,7 @@ export function toSetupInput(draft: SetupDraft): SetupInput {
             ...(li.notes.trim() ? { notes: li.notes.trim() } : {}),
           },
     ),
-    content: enforceContent(draft.content, true),
+    content,
     images: { ...draft.images },
     connections: savedConnections(draft.connections),
     ...messageNumbersOf(draft.messages),

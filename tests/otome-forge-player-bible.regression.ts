@@ -34,6 +34,7 @@ import {
   traitScores,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/mc-quiz.ts";
 import {
+  PLAYER_AGE_MAX,
   PLAYER_AVATAR_MAX_BYTES,
   PLAYER_BIBLE_LINE_MAX,
   PLAYER_BIBLE_TEXT_MAX,
@@ -272,6 +273,8 @@ test("the protagonist's bible keeps its rules: an adult, each list within its si
   assert.equal(playerBibleProblem(fakePlayerBible({ age: 17 })), "age");
   assert.equal(playerBibleProblem(fakePlayerBible({ age: 18 })), null);
   assert.equal(playerBibleProblem(fakePlayerBible({ age: 18.5 })), "age");
+  assert.equal(playerBibleProblem(fakePlayerBible({ age: PLAYER_AGE_MAX })), null);
+  assert.equal(playerBibleProblem(fakePlayerBible({ age: PLAYER_AGE_MAX + 1 })), "age");
   const lines = (count: number) => Array.from({ length: count }, (_, index) => `line ${index + 1}`);
   for (const [changes, problem] of [
     [{ temperament: lines(2) }, "temperament"],

@@ -1,7 +1,8 @@
 // ──────────────────────────────────────────────
-// Otome Forge: the world setup wizard. Six steps (story, you, cast, content, connections, review), a stepper that
+// Otome Forge: the world setup wizard. Six steps (story, content, you, cast, connections, review), a stepper that
 // can go back to any finished step, and a draft kept on this device (`otome-forge:setup-draft:v1`) until the world is
-// made. "Forge our story" sends POST /runs; the server checks every limit and the 18+ gate again.
+// made. "Forge our story" sends POST /runs; the server checks every limit and the 18+ gate again. #2570: content comes
+// before you, so Heat is chosen before the protagonist's kinks field can be offered.
 // ──────────────────────────────────────────────
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -32,6 +33,7 @@ import {
   type SetupDraft,
   type SetupStep,
 } from "./draft";
+import { mcQuizLastPart } from "./McQuiz";
 import { PremiseStep } from "./PremiseStep";
 import { ProtagonistStep } from "./ProtagonistStep";
 import { ReviewStep } from "./ReviewStep";
@@ -166,6 +168,12 @@ export function SetupWizard({ onCreated }: SetupWizardProps) {
   const next = () => {
     if (problemKey) {
       setAttempted(true);
+      // #2570: a new protagonist's quiz shows one part at a time, so the part holding what is missing is opened: the
+      // age is on the sheet (the last part), the name and the pronouns on the first.
+      if (draft.step === "protagonist" && draft.protagonist.mode === "quiz") {
+        const page = problemKey === "ui.otomeForge.setup.needAdultAge" ? mcQuizLastPart(true) : 0;
+        setDraft((current) => ({ ...current, protagonist: { ...current.protagonist, page } }));
+      }
       return;
     }
     const following = SETUP_STEPS[stepIndex + 1];

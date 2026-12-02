@@ -11,12 +11,16 @@
 // faces that did not land beside Repaint expressions, which paints them again. A look's Repaint stays in place, saying
 // Painting…, while its step runs. With prompt review on, a reviewed paint that did not land opens its review again
 // with the player's edits (reviewedLooks, reviewedFaces).
+// #2570: a story begun on 0.54.0 or later writes the protagonist's bible first (the `player-bible` step, with Retry
+// like any text step). Your cast starts with the protagonist's own card: their picture with Upload a picture, and
+// their bible, which has no spoiler gate; a story without one shows Create your bible there instead.
 // ──────────────────────────────────────────────
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   BookLock,
+  BookUser,
   Check,
   CircleAlert,
   Gem,
@@ -31,6 +35,7 @@ import {
 import { forgeStepErrorKey, useOtomeApi } from "../api";
 import { Avatar } from "../components/Avatar";
 import { CostHint } from "../components/CostHint";
+import { PictureButton } from "../components/PictureButton";
 import { PromptReviewDialog, type ImagePrompt } from "../components/PromptReviewDialog";
 import { bibleQueryKey, patchCastMember, patchRun, runQueryKey, useRun } from "../hooks/use-run";
 import { accentOf } from "../lib/accent";
@@ -40,14 +45,16 @@ import type {
   ForgeStep,
   ForgeStepState,
   Paint,
+  PlayerView,
   RunCastMember,
   RunLiView,
   RunView,
 } from "../shared/api-types";
 import { intimacyOpen } from "../shared/content";
 import { isEngineArt } from "../shared/engine-art";
-import { forgePrerequisite } from "../shared/forge";
+import { PLAYER_BIBLE_STEP, forgePrerequisite } from "../shared/forge";
 import { FACES, type Face } from "../shared/faces";
+import { PlayerBibleEmpty } from "./CreatePlayerBible";
 import { TextField } from "./setup/parts";
 import { SaveBar } from "./settings/ContentSettings";
 
@@ -92,6 +99,9 @@ const STATE_LABEL_KEYS: Record<ForgeStepState, string> = {
 
 const isPaint = (step: ForgeStep) => step.id.startsWith("paint:");
 
+/** What `onOpenBible` is given for the protagonist's own bible (#2570); a love interest's or a friend's id otherwise. */
+export const PLAYER_BIBLE = "player";
+
 /** The art target a paint step stands for: `paint:player` → "player", `paint:<li>` → "li:<li>". */
 function paintOwner(stepId: string): string {
   const owner = stepId.slice("paint:".length);
@@ -100,6 +110,7 @@ function paintOwner(stepId: string): string {
 
 interface ForgeProgressProps {
   runKey: string;
+  /** Opens a love interest's or a friend's bible by their id, or the protagonist's own (PLAYER_BIBLE). */
   onOpenBible: (li: string) => void;
   /** Opens the story (the prologue first); a rejection is shown beside Begin. */
   onBegin: () => Promise<void> | void;
@@ -152,6 +163,7 @@ export function ForgeProgress({ runKey, onOpenBible, onBegin }: ForgeProgressPro
   const portraitOf = (step: ForgeStep): string | undefined =>
     step.id === "paint:player" ? view.player.portrait : people.find((li) => `paint:${li.id}` === step.id)?.portrait;
   const nameOfStep = (step: ForgeStep): string => {
+    if (step.id === PLAYER_BIBLE_STEP) return t("ui.otomeForge.setup.forgeStepPlayerBible");
     if (step.id === "world-plan") return t("ui.otomeForge.setup.forgeStepWorld");
     if (step.id === "paint:player") return t("ui.otomeForge.setup.forgeStepPaintPlayer");
     const [kind, li] = step.id.split(":");
@@ -164,7 +176,7 @@ export function ForgeProgress({ runKey, onOpenBible, onBegin }: ForgeProgressPro
   const hasImages = !!view.world.images.connectionId;
   // #2147: a look adopted from Engine art is done before its bible is written; Repaint waits for that, as the server does.
   const lookWritten = (step: ForgeStep) =>
-    !steps.some((before) => before.id === forgePrerequisite(step.id) && before.state !== "done");
+    !steps.some((before) => before.id === forgePrerequisite(step.id, view.forge) && before.state !== "done");
   const doneCount = steps.filter((step) => step.state === "done").length;
 
   const applyForge = (forge: ForgeStatus) => patchRun(queryClient, runKey, (current) => ({ ...current, forge }));
@@ -646,7 +658,10 @@ function CastList({
       <h2 id={`${view.runKey}-cast`} className="of-section-title">
         {t("ui.otomeForge.setup.forgeCastTitle")}
       </h2>
-      <ul className="of-cast">{view.lis.map((li) => card(li, li))}</ul>
+      <ul className="of-cast">
+        <PlayerCard key={`${view.runKey}:player`} view={view} steps={steps} onOpenBible={onOpenBible} />
+        {view.lis.map((li) => card(li, li))}
+      </ul>
       {friends.length ? (
         <>
           <h3 id={`${view.runKey}-friends`} className="of-section-title">
@@ -658,6 +673,88 @@ function CastList({
         </>
       ) : null}
     </section>
+  );
+}
+
+/**
+ * #2570: the protagonist's own card, first in Your cast: their picture, Upload a picture (it becomes their look, and
+ * nothing is painted over it unless the player asks for a Repaint in the steps), and their bible, which has no spoiler
+ * gate. A story with no bible yet shows the empty bible with Create your bible; once written, it opens.
+ */
+function PlayerCard({
+  view,
+  steps,
+  onOpenBible,
+}: {
+  view: RunView;
+  steps: ForgeStep[];
+  onOpenBible: (li: string) => void;
+}) {
+  const { t } = useTranslation();
+  const otome = useOtomeApi();
+  const queryClient = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState<{ error: boolean; text: string } | null>(null);
+  const { player, runKey } = view;
+  const painting =
+    steps.some((step) => step.id === "paint:player" && step.state === "running") || player.art?.state === "pending";
+  const upload = async (image: string) => {
+    if (busy) return;
+    setBusy(true);
+    setStatus(null);
+    try {
+      const saved = await otome.post<{ player: PlayerView; forge: ForgeStatus }>(
+        `/runs/${encodeURIComponent(runKey)}/player/avatar`,
+        { image },
+      );
+      patchRun(queryClient, runKey, (current) => ({ ...current, player: saved.player, forge: saved.forge }));
+      setStatus({ error: false, text: t("ui.otomeForge.setup.playerPictureSaved") });
+    } catch (failure) {
+      setStatus({ error: true, text: otome.errorMessage(failure, "ui.otomeForge.setup.playerPictureFailed") });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <li className="of-cast-card" style={{ ["--of-li-accent" as string]: "var(--of-rose)" }}>
+      <Avatar name={player.name} url={player.portrait} size={64} />
+      <span className="of-cast-name">{player.name}</span>
+      <span className="of-hint">
+        {t("ui.otomeForge.setup.castYou", { pronouns: `${player.pronouns.subject}/${player.pronouns.object}` })}
+      </span>
+      {painting ? (
+        <span className="of-hint" role="status">
+          {t("ui.otomeForge.setup.castPainting")}
+        </span>
+      ) : null}
+      <div className="of-intimacy-fill">
+        <PictureButton
+          label={t(busy ? "ui.otomeForge.setup.playerPictureSaving" : "ui.otomeForge.mcQuiz.avatarUpload")}
+          busy={busy}
+          onPicture={(image) => void upload(image)}
+        />
+        <p className="of-hint">{t("ui.otomeForge.setup.playerPictureHint")}</p>
+        <div className="of-live" role="alert">
+          {status?.error ? <p className="of-notice of-notice--error">{status.text}</p> : null}
+        </div>
+        <div className="of-live" role="status">
+          {status && !status.error ? <p className="of-hint">{status.text}</p> : null}
+        </div>
+      </div>
+      {player.bible ? (
+        <button
+          type="button"
+          className="of-button of-button--text of-button--small"
+          aria-label={t("ui.otomeForge.setup.openYourBible")}
+          onClick={() => onOpenBible(PLAYER_BIBLE)}
+        >
+          <BookUser size={14} strokeWidth={2} aria-hidden="true" />
+          {t("ui.otomeForge.setup.openBible")}
+        </button>
+      ) : (
+        <PlayerBibleEmpty runKey={runKey} view={view} onCreated={() => onOpenBible(PLAYER_BIBLE)} />
+      )}
+    </li>
   );
 }
 

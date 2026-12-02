@@ -27,6 +27,7 @@ import {
   forgePrerequisite,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/forge.ts";
 import {
+  SETUP_STEPS,
   dropMissingPicks,
   emptyDraft,
   isBlankDraft,
@@ -1397,6 +1398,84 @@ test("a kept draft drops a persona or card the Engine no longer has, and keeps e
   assert.equal(dropMissingPicks(draft, null, null), draft, "lists still loading, failed or cut off change nothing");
   const kept = dropMissingPicks(draft, [{ id: "persona-gone" }], [{ id: "card-kai" }, { id: "card-gone" }]);
   assert.equal(kept, draft, "nothing missing returns the same draft, so the wizard does not re-render");
+});
+
+test("#2570: setup asks Content before You, and sends a persona or someone new, with kinks only under NSFW Heat", () => {
+  assert.deepEqual(SETUP_STEPS, ["premise", "content", "protagonist", "cast", "connections", "review"]);
+  const she = { preset: "she" as const, custom: { subject: "", object: "", possessive: "" } };
+  const base = emptyDraft();
+  const persona = {
+    ...base,
+    protagonist: { ...base.protagonist, personaId: "persona-mira", name: "Mira", pronouns: she, kinks: " Praise " },
+  };
+  // A persona: the kinks field goes only with NSFW Heat (the draft keeps it either way).
+  assert.deepEqual(toSetupInput(persona).protagonist, {
+    source: "persona",
+    personaId: "persona-mira",
+    pronouns: { subject: "she", object: "her", possessive: "her" },
+    traits: [],
+    goal: "",
+  });
+  const nsfw = { ...persona, content: { ...persona.content, heat: "explicit" as const } };
+  assert.equal(toSetupInput(nsfw).protagonist.kinks, "Praise");
+  // Someone new: a name and pronouns are all the step needs; an age, when typed, is an adult's.
+  const quiz = { ...persona, protagonist: { ...persona.protagonist, mode: "quiz" as const, personaId: "" } };
+  assert.equal(stepProblem(quiz, "protagonist", 1), "ui.otomeForge.setup.needName");
+  const named = { ...quiz, protagonist: { ...quiz.protagonist, newName: "  Wren  " } };
+  assert.equal(stepProblem(named, "protagonist", 1), null);
+  assert.equal(
+    stepProblem(
+      { ...named, protagonist: { ...named.protagonist, pronouns: base.protagonist.pronouns } },
+      "protagonist",
+      1,
+    ),
+    "ui.otomeForge.setup.needPronouns",
+  );
+  for (const age of ["17", "18.5", "1000", "x"]) {
+    assert.equal(
+      stepProblem({ ...named, protagonist: { ...named.protagonist, age } }, "protagonist", 1),
+      "ui.otomeForge.setup.needAdultAge",
+      age,
+    );
+  }
+  const made = {
+    ...named,
+    content: nsfw.content,
+    protagonist: {
+      ...named.protagonist,
+      age: "29",
+      quiz: { picks: { hurt: "quiet", nope: "x" }, statements: { social1: 5 as const } },
+      sheet: { backstory: "  A ferry pilot.  ", fears: "   " },
+      avatar: "data:image/webp;base64,AAAA",
+    },
+  };
+  assert.equal(stepProblem(made, "protagonist", 1), null);
+  assert.deepEqual(toSetupInput(made).protagonist, {
+    source: "quiz",
+    name: "Wren",
+    age: 29,
+    quiz: { picks: { hurt: "quiet" }, statements: { social1: 5 } },
+    sheet: { backstory: "A ferry pilot." },
+    avatar: "data:image/webp;base64,AAAA",
+    pronouns: { subject: "she", object: "her", possessive: "her" },
+    traits: [],
+    goal: "",
+    kinks: "Praise",
+  });
+  // Blank, the story picks an adult age; the persona is not sent for someone new.
+  assert.ok(!("age" in toSetupInput({ ...made, protagonist: { ...made.protagonist, age: "" } }).protagonist));
+  // A draft keeps both modes as typed (a pick that names no question is dropped), and one saved before #2570 chose a
+  // persona.
+  assert.deepEqual(readDraft(JSON.parse(JSON.stringify(made))).protagonist, {
+    ...made.protagonist,
+    quiz: { picks: { hurt: "quiet" }, statements: { social1: 5 } },
+  });
+  const { mode: _mode, ...older } = persona.protagonist;
+  assert.equal(readDraft({ ...persona, protagonist: older }).protagonist.mode, "persona");
+  assert.equal(
+    readDraft({ ...made, protagonist: { ...made.protagonist, avatar: "https://x/y.png" } }).protagonist.avatar,
+    "",
+  );
 });
 
 test("#2448: a job keeps the connection picked for it, even the story's own, when the story connection changes", () => {

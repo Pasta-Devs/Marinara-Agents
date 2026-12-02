@@ -21,6 +21,7 @@ import {
 } from "../../../../../client/src/features/otome-forge/shared/mc-quiz.js";
 import {
   MIN_AGE,
+  PLAYER_AGE_MAX,
   PLAYER_BIBLE_LINE_MAX,
   PLAYER_BIBLE_TEXT_MAX,
   playerBibleProblem,
@@ -47,9 +48,6 @@ import { IntimacySchema } from "./unit.js";
 
 export const PLAYER_TRAITS_MAX = 5;
 export const PLAYER_GOAL_MAX = 300;
-
-/** No protagonist is older than this: a typed age above it is a slip of the hand. */
-export const PLAYER_AGE_MAX = 999;
 
 const line = () => text(PLAYER_BIBLE_LINE_MAX);
 // Up to four times what a list holds, so a reply that overshoots is trimmed by checkPlayerBible rather than refused.

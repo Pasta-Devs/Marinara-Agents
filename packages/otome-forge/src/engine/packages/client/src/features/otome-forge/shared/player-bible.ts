@@ -8,6 +8,8 @@ import type { PlayerBible } from "./api-types";
 import { MIN_AGE } from "./bible";
 
 export { MIN_AGE };
+/** No protagonist is older than this: a typed age above it is a slip of the hand. */
+export const PLAYER_AGE_MAX = 999;
 
 /** How many lines each of the bible's lists holds, as [fewest, most]. */
 export const PLAYER_BIBLE_LISTS = {
@@ -83,7 +85,7 @@ export type PlayerBibleProblem = "age" | PlayerBibleList | "tooLong";
 
 /** The first rule the bible breaks, with its lists counted as they are saved (blank lines dropped), or null. */
 export function playerBibleProblem(bible: PlayerBible): PlayerBibleProblem | null {
-  if (!Number.isInteger(bible.age) || bible.age < MIN_AGE) return "age";
+  if (!Number.isInteger(bible.age) || bible.age < MIN_AGE || bible.age > PLAYER_AGE_MAX) return "age";
   const lists = playerBibleLists(bible);
   for (const list of Object.keys(PLAYER_BIBLE_LISTS) as PlayerBibleList[]) {
     const count = lists[list].filter((line) => line.trim()).length;

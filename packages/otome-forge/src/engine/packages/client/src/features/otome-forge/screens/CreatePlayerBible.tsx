@@ -1,0 +1,198 @@
+// ──────────────────────────────────────────────
+// Otome Hearth: "Create your bible" (#2570), for a story whose protagonist has none yet (one made before 0.54.0)
+// ──────────────────────────────────────────────
+// The empty bible, with Create your bible under it. Its dialog offers From my persona (one tap) or Take the quiz (the
+// wizard's quiz and sheet, screens/setup/McQuiz.tsx); either is one call (POST /runs/:run/player/bible), which is
+// given the story's world. The story keeps the protagonist's name and pronouns. While the call runs the dialog stays,
+// saying so; a failure is said in an alert and the answers stay for another try. Once the bible is saved the run view
+// carries it, so this block leaves, and `onCreated` lets the caller show the bible.
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useQueryClient } from "@tanstack/react-query";
+import { BookUser, Sparkles } from "lucide-react";
+import { useOtomeApi } from "../api";
+import { Dialog } from "../components/Dialog";
+import { patchRun, runQueryKey } from "../hooks/use-run";
+import type { PlayerBible, PlayerBibleRequest, RunView } from "../shared/api-types";
+import { intimacyOpen } from "../shared/content";
+import { normalizeMcQuiz, normalizeMcSheet } from "../shared/mc-quiz";
+import { ageOf } from "./setup/draft";
+import { McQuiz, emptyMcAnswers, mcQuizLastPart, type McAnswers } from "./setup/McQuiz";
+
+interface PlayerBibleEmptyProps {
+  runKey: string;
+  view: RunView;
+  /** The bible was written and is in the run view. */
+  onCreated?: () => void;
+}
+
+export function PlayerBibleEmpty({ runKey, view, onCreated }: PlayerBibleEmptyProps) {
+  const { t } = useTranslation();
+  const otome = useOtomeApi();
+  const queryClient = useQueryClient();
+  const [open, setOpen] = useState(false);
+  // ponytail: the answers live only while the dialog is open (closing it starts the quiz again). Upgrade path: keep
+  // them on this device per story, as the setup wizard keeps its draft.
+  const [quizzing, setQuizzing] = useState(false);
+  const [answers, setAnswers] = useState<McAnswers>(emptyMcAnswers);
+  const [page, setPage] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const nsfw = intimacyOpen(view.world.content);
+  // A protagonist with neither a persona nor its saved text has nothing a persona bible could be written from.
+  const hasPersona = !!view.player.personaId || !!view.player.about?.trim();
+  const age = ageOf(answers.age);
+
+  const close = () => {
+    if (busy) return;
+    setOpen(false);
+    setQuizzing(false);
+    setAnswers(emptyMcAnswers());
+    setPage(0);
+    setError(null);
+  };
+
+  const write = async (request: PlayerBibleRequest) => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const { bible } = await otome.post<{ bible: PlayerBible }>(`/runs/${encodeURIComponent(runKey)}/player/bible`, {
+        ...request,
+      });
+      patchRun(queryClient, runKey, (current) => ({
+        ...current,
+        player: {
+          ...current.player,
+          ...(request.source === "quiz" ? { origin: "quiz" as const } : {}),
+          bible,
+          bibleEdited: false,
+          look: { ...bible.look },
+        },
+      }));
+      setOpen(false);
+      onCreated?.();
+    } catch (failure) {
+      setError(otome.errorMessage(failure, "ui.otomeForge.setup.playerBibleFailed"));
+      // The story may have a bible this page has not seen yet (written from another tab): the view is read again.
+      void queryClient.invalidateQueries({ queryKey: runQueryKey(runKey) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const writeFromQuiz = () => {
+    if (age === null) {
+      // The age is on the sheet, the last part.
+      setPage(mcQuizLastPart(false));
+      setError(t("ui.otomeForge.setup.needAdultAge"));
+      return;
+    }
+    void write({
+      source: "quiz",
+      ...(age ? { age } : {}),
+      quiz: normalizeMcQuiz(answers.quiz),
+      sheet: normalizeMcSheet(answers.sheet),
+      ...(nsfw && answers.kinks.trim() ? { kinks: answers.kinks.trim() } : {}),
+    });
+  };
+
+  return (
+    <>
+      <div className="of-empty">
+        <BookUser size={22} strokeWidth={1.7} aria-hidden="true" />
+        <p>{t("ui.otomeForge.setup.playerBibleEmpty")}</p>
+        <button
+          type="button"
+          className="of-button of-button--quiet of-glass of-button--small"
+          onClick={() => setOpen(true)}
+        >
+          <Sparkles size={14} strokeWidth={2} aria-hidden="true" />
+          {t("ui.otomeForge.setup.playerBibleCreate")}
+        </button>
+      </div>
+      {open ? (
+        <Dialog
+          title={t("ui.otomeForge.setup.playerBibleCreate")}
+          wide
+          onClose={busy ? undefined : close}
+          actions={
+            <>
+              <button
+                type="button"
+                className="of-button of-button--quiet of-glass"
+                aria-disabled={busy || undefined}
+                onClick={() => {
+                  if (busy) return;
+                  if (quizzing) {
+                    setQuizzing(false);
+                    setError(null);
+                  } else close();
+                }}
+              >
+                {t(quizzing ? "ui.otomeForge.setup.back" : "ui.otomeForge.setup.bibleCancel")}
+              </button>
+              {quizzing ? (
+                <button
+                  type="button"
+                  className="of-button of-button--primary"
+                  aria-disabled={busy || undefined}
+                  onClick={writeFromQuiz}
+                >
+                  <Sparkles className={busy ? "of-pulse" : undefined} size={16} strokeWidth={2} aria-hidden="true" />
+                  {busy ? t("ui.otomeForge.setup.playerBibleWriting") : t("ui.otomeForge.setup.playerBibleWrite")}
+                </button>
+              ) : null}
+            </>
+          }
+        >
+          {quizzing ? (
+            <McQuiz
+              value={answers}
+              onChange={(patch) => {
+                setAnswers((current) => ({ ...current, ...patch }));
+                setError(null);
+              }}
+              nsfw={nsfw}
+              page={page}
+              onPage={setPage}
+              focusOnMount
+            />
+          ) : (
+            <>
+              <p className="of-body">{t("ui.otomeForge.setup.playerBibleCreateText")}</p>
+              {hasPersona ? (
+                <button
+                  type="button"
+                  className="of-button of-button--primary"
+                  aria-disabled={busy || undefined}
+                  onClick={() => void write({ source: "persona" })}
+                >
+                  <Sparkles className={busy ? "of-pulse" : undefined} size={16} strokeWidth={2} aria-hidden="true" />
+                  {busy ? t("ui.otomeForge.setup.playerBibleWriting") : t("ui.otomeForge.setup.playerBibleFromPersona")}
+                </button>
+              ) : null}
+              <button
+                type="button"
+                className={hasPersona ? "of-button of-button--quiet of-glass" : "of-button of-button--primary"}
+                aria-disabled={busy || undefined}
+                onClick={() => {
+                  if (!busy) setQuizzing(true);
+                }}
+              >
+                {t("ui.otomeForge.setup.playerBibleFromQuiz")}
+              </button>
+            </>
+          )}
+          <p className="of-hint">{t("ui.otomeForge.setup.playerBibleCost")}</p>
+          <p className="of-visually-hidden" role="status">
+            {busy ? t("ui.otomeForge.setup.playerBibleWritingStatus") : ""}
+          </p>
+          <div role="alert" className="of-live">
+            {error ? <p className="of-notice of-notice--error">{error}</p> : null}
+          </div>
+        </Dialog>
+      ) : null}
+    </>
+  );
+}

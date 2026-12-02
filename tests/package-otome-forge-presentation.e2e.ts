@@ -491,7 +491,7 @@ test("Otome Hearth repaints paint in the background: Your cast can be left and t
   const button = root.getByRole("button", { name: "Repaint expressions for Ilvar Thorne", exact: true });
   const look = root.getByRole("button", { name: "Repaint Ilvar Thorne’s look", exact: true });
   const actions = root.locator(".of-forge-retry--paints");
-  const card = root.locator(".of-cast-card").first();
+  const card = root.locator(".of-cast-card").filter({ hasText: "Ilvar Thorne" });
   await expect(button).toBeVisible();
   await expect(look).toBeVisible();
   await expect(actions.getByText("Paints 1 image", { exact: true })).toBeVisible();
@@ -836,7 +836,7 @@ for (const theme of ["dark", "light"] as const) {
     );
     try {
       const root = await openRepaintCast(page);
-      const card = root.locator(".of-cast-card").first();
+      const card = root.locator(".of-cast-card").filter({ hasText: "Ilvar Thorne" });
       const openBible = async () => {
         await card.getByRole("button", { name: "Open Ilvar Thorne’s bible (spoilers)", exact: true }).click();
         await root.getByRole("button", { name: "Show spoilers", exact: true }).click();
@@ -4437,7 +4437,11 @@ test("Otome Hearth edits image appearance above Bible without spoilers or painti
     const bible = root.getByRole("button", { name: "Open Ilvar Thorne’s bible (spoilers)", exact: true });
     const [editor, bibleBox] = await Promise.all([form.boundingBox(), bible.boundingBox()]);
     expect(editor!.y + editor!.height).toBeLessThanOrEqual(bibleBox!.y);
-    const portrait = await root.locator(".of-cast-card").first().locator("img").getAttribute("src");
+    const portrait = await root
+      .locator(".of-cast-card")
+      .filter({ hasText: "Ilvar Thorne" })
+      .locator("img")
+      .getAttribute("src");
     const first = "An adult cartographer with dark hair and round glasses.";
     await field.fill(first);
     await save.click();
@@ -4465,7 +4469,10 @@ test("Otome Hearth edits image appearance above Bible without spoilers or painti
     await save.click();
     await (await restored).finished();
     await expect(field).toHaveValue(identityLine);
-    await expect(root.locator(".of-cast-card").first().locator("img")).toHaveAttribute("src", portrait!);
+    await expect(root.locator(".of-cast-card").filter({ hasText: "Ilvar Thorne" }).locator("img")).toHaveAttribute(
+      "src",
+      portrait!,
+    );
     expect(fixture.view.lis[0].look.outfitLine).toBe("A navy winter coat.");
     expect(
       calls.filter((call) => call.method === "POST" && call.path === path).map((call) => call.body!.identityLine),
