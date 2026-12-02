@@ -10,9 +10,12 @@
 // long-term recall, Built-in (local) by default, or a connection with an embedding model of its own, which only an
 // Engine with capability API 1.818 offers (the index's status says); the server checks it on save. The index's status
 // and Retry indexing are in the memory section.
+// Memory size (#2571, SH/memory.ts): how many tokens of each story prompt memory may use, stepped by minus and plus
+// between its two ends and saved with the rest of the tab; the server condenses the timeline when it is lowered.
 // ──────────────────────────────────────────────
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Minus, Plus } from "lucide-react";
 import { RetryNotice } from "../../components/RetryNotice";
 import { useConnections } from "../../hooks/use-engine-resources";
 import { useRecallIndex } from "../../hooks/use-memory";
@@ -22,6 +25,8 @@ import { ConnectionControls, MessageNumbers } from "../setup/ConnectionsStep";
 import { messageNumbersOf, savedConnections, wholeOf, type DraftConnections, type DraftMessages } from "../setup/draft";
 import { ConnectionSelect, TextField } from "../setup/parts";
 import { DATE_INVITES_MAX } from "../../shared/home";
+import { MEMORY_TOKENS_DEFAULT, MEMORY_TOKENS_MAX, MEMORY_TOKENS_MIN, MEMORY_TOKENS_STEP } from "../../shared/memory";
+import { useOtomeProps } from "../../props";
 import { NoStory, SaveBar, storedKey } from "./ContentSettings";
 import { embeddingOptions } from "../../lib/recall-choice";
 import { MemorySection } from "./Debug";
@@ -40,6 +45,53 @@ const messagesOf = (world: RunView["world"]): DraftMessages => ({
   squabbles: String(world.groupSquabbles ?? 0),
   invites: String(world.dateInvites ?? 0),
 });
+
+/**
+ * #2571: the story's memory size. Minus and plus change it by MEMORY_TOKENS_STEP and do nothing at its ends, where
+ * they say so (aria-disabled, so the focused one keeps the focus); the new size is announced as it changes.
+ */
+function MemorySize({ value, onChange }: { value: number; onChange: (value: number) => void }) {
+  const { t } = useTranslation();
+  const { locale } = useOtomeProps().localization;
+  const id = useId();
+  const number = new Intl.NumberFormat(locale);
+  const step = number.format(MEMORY_TOKENS_STEP);
+  const button = (by: number, label: string, Icon: typeof Minus) => {
+    const next = value + by;
+    const off = next < MEMORY_TOKENS_MIN || next > MEMORY_TOKENS_MAX;
+    return (
+      <button
+        type="button"
+        className="of-icon-button of-glass"
+        aria-label={label}
+        title={label}
+        aria-disabled={off}
+        onClick={() => {
+          if (!off) onChange(next);
+        }}
+      >
+        <Icon size={18} strokeWidth={2.2} aria-hidden="true" />
+      </button>
+    );
+  };
+  return (
+    <div className="of-field" role="group" aria-labelledby={`${id}-label`} aria-describedby={`${id}-hint`}>
+      <span id={`${id}-label`} className="of-label">
+        {t("ui.otomeForge.settings.memorySize")}
+      </span>
+      <div className="of-memory-size">
+        {button(-MEMORY_TOKENS_STEP, t("ui.otomeForge.settings.memorySizeLess", { tokens: step }), Minus)}
+        <output className="of-memory-size-value" aria-live="polite">
+          {t("ui.otomeForge.settings.memorySizeValue", { tokens: number.format(value) })}
+        </output>
+        {button(MEMORY_TOKENS_STEP, t("ui.otomeForge.settings.memorySizeMore", { tokens: step }), Plus)}
+      </div>
+      <p id={`${id}-hint`} className="of-hint">
+        {t("ui.otomeForge.settings.memorySizeHint")}
+      </p>
+    </div>
+  );
+}
 
 /** Settings' way to the Memory connection (ConnectionControls revealMemory), shown once. */
 interface RevealMemory {
@@ -81,6 +133,10 @@ function StoryConnections({
       friendNumbers.friendInvites !== storedFriends.friendInvites);
   const numbers = messageNumbersOf(messagesText);
   const moved = (field: keyof typeof stored) => !!numbers && numbers[field] !== stored[field];
+  // #2571: the memory size, the default until the story has one of its own.
+  const storedMemory = run.world.memoryTokens ?? MEMORY_TOKENS_DEFAULT;
+  const [memoryTokens, setMemoryTokens] = useState(storedMemory);
+  const memoryMoved = memoryTokens !== storedMemory;
   const connectionsChanged =
     JSON.stringify(savedConnections(form, storedEmbeddings)) !==
     JSON.stringify(savedConnections(toForm(run.world.connections), storedEmbeddings));
@@ -93,7 +149,8 @@ function StoryConnections({
     moved("groupSquabbles") ||
     moved("dateInvites") ||
     !friendNumbers ||
-    friendsMoved;
+    friendsMoved ||
+    memoryMoved;
   if (connections.isLoading) {
     return (
       <p className="of-hint" role="status">
@@ -129,6 +186,7 @@ function StoryConnections({
         emptyLabel={t("ui.otomeForge.settings.embeddingsBuiltIn")}
         onChange={setEmbeddings}
       />
+      <MemorySize value={memoryTokens} onChange={setMemoryTokens} />
       <MessageNumbers value={messagesText} onChange={setMessagesText} />
       {(["friendMessages", "friendInvites"] as const).map((field) => {
         const invalid = wholeOf(friendText[field], DATE_INVITES_MAX) === null;
@@ -154,21 +212,28 @@ function StoryConnections({
         status={settings.status}
         onSave={() => {
           if (!numbers || !friendNumbers) return;
-          // The connections' note is about scenes; the embedding model and each number get their own.
+          // The connections' note is about scenes; the embedding model, the memory size and each number get their own.
           void settings.save(
-            { connections: savedConnections(form, embeddings), ...numbers, ...friendNumbers },
+            {
+              connections: savedConnections(form, embeddings),
+              ...numbers,
+              ...friendNumbers,
+              ...(memoryMoved ? { memoryTokens } : {}),
+            },
             t(
               connectionsChanged
                 ? "ui.otomeForge.settings.saved"
                 : embeddingsChanged
                   ? "ui.otomeForge.settings.embeddingsSaved"
-                  : moved("dailyMessages")
-                    ? "ui.otomeForge.settings.dailyMessagesSaved"
-                    : moved("groupSquabbles")
-                      ? "ui.otomeForge.settings.groupSquabblesSaved"
-                      : moved("dateInvites")
-                        ? "ui.otomeForge.settings.dateInvitesSaved"
-                        : "ui.otomeForge.settings.friendNumbersSaved",
+                  : memoryMoved
+                    ? "ui.otomeForge.settings.memorySizeSaved"
+                    : moved("dailyMessages")
+                      ? "ui.otomeForge.settings.dailyMessagesSaved"
+                      : moved("groupSquabbles")
+                        ? "ui.otomeForge.settings.groupSquabblesSaved"
+                        : moved("dateInvites")
+                          ? "ui.otomeForge.settings.dateInvitesSaved"
+                          : "ui.otomeForge.settings.friendNumbersSaved",
             ),
           );
         }}

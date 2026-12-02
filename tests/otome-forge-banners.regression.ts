@@ -25,6 +25,7 @@ import {
   unitId,
   worldId,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/ids.ts";
+import { createOtomeMemory } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/memory/memory.ts";
 import { readMemorySources } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/memory/sources.ts";
 import { normalizeState } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/state.ts";
 import { normalizeUnit } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/unit.ts";
@@ -803,6 +804,20 @@ test("owned Snapshots are private memory of their love interest, in the order th
     assert.deepEqual(source.audience, [item.li]);
     assert.match(source.title, /own Snapshot .*\(private: only .* and the protagonist know it\)/);
     assert.equal(source.content, item.text);
+  }
+  // #2571: recalled, each says where it falls among the main chapters (none is done here).
+  const memory = createOtomeMemory({ runtime: t.deps.runtime, store: t.store });
+  try {
+    for (const source of sources) {
+      const { recalls = [] } = await memory.recall({ runId: t.runId, job: "chat", reader: source.audience![0]! });
+      const snapshot = recalls.find((item) => item.id === source.id);
+      assert.deepEqual(
+        [snapshot?.tag, snapshot?.title],
+        ["[Before chapter 1 ended]", `[Before chapter 1 ended] ${source.title}`],
+      );
+    }
+  } finally {
+    memory.dispose();
   }
   // Banners and items go with the run when it is deleted (RUN_DOC_KINDS).
   assert.ok(normalizeBanner(t.fake.rows.get(bannerId(t.runId, "memories-0"))!.data).key);

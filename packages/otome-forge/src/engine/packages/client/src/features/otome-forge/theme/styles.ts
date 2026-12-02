@@ -555,6 +555,14 @@ ${R} .of-field-hint {
 ${R} .of-counter { flex: none; font-variant-numeric: tabular-nums; color: var(--of-text-faint); }
 ${R} .of-select-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
 ${R} .of-select-row > .of-input { flex: 1; min-width: 0; }
+/* Settings → Connections' memory size (#2571): minus, the size, plus. The buttons are 44px, for a thumb; one that can
+   go no further stays focusable and looks switched off. */
+${R} .of-memory-size { display: flex; align-items: center; gap: 10px; }
+${R} .of-memory-size .of-icon-button { width: 44px; height: 44px; }
+${R} .of-memory-size .of-icon-button[aria-disabled="true"] { opacity: 0.5; cursor: default; }
+${R} .of-memory-size-value {
+  min-width: 8.5em; text-align: center; font-size: 0.95rem; font-weight: 700; font-variant-numeric: tabular-nums;
+}
 ${R} .of-search { margin-bottom: 4px; }
 ${R} .of-fieldset { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
 ${R} .of-legend {

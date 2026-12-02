@@ -89,7 +89,7 @@ import type { OtomeStore } from "../store.js";
 import { applyFriendHurts } from "../state/friends.js";
 import { applyMessageHurts, type MessageHurt } from "../state/relationship.js";
 import { listArcs } from "../story/arc.js";
-import { recallText, type StoryMemory } from "../story/canon.js";
+import { recallText, tagAt, type StoryMemory } from "../story/canon.js";
 import { chatReplyMessages, ownView, type ChatFriend } from "../prompts.js";
 import { ChatReplySchema, HIS_NOTES_KEPT, normalizeChatReply, type ChatReply, type ReplyStickers } from "./replies.js";
 
@@ -561,7 +561,8 @@ async function writeReply(
       liState,
       bondPlayed,
       tail,
-      memories,
+      // #2571: each says where it falls among the main chapters, as every other memory in the prompt does.
+      memories: memories.map((session) => ({ ...session, tag: tagAt(run.state.chapters, session.closedAt) })),
       story: story.text,
       recalls: story.recalls?.text ?? "",
       offscreen,

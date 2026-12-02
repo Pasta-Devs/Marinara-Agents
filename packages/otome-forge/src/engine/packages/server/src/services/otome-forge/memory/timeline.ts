@@ -4,8 +4,11 @@
 // The kit keeps one record per chapter (its detail summary, written once) and asks Otome to fold each new record into
 // its overview (S/memory/memory.ts summarize). Otome's overview is this timeline: a condensed head plus the chapter
 // summaries added since, each kept whole and in story order. A new summary is only appended, which costs no model call;
-// once a new summary takes the timeline past TIMELINE_CEILING and its HEADROOM_TOKENS of leeway, everything but the
-// KEPT_ENTRIES newest entries is condensed into a new head of at most about 5000 words, and appending goes on.
+// once a new summary takes the timeline past the run's size for the story so far (SH/memory.ts memoryBudget's
+// `summaries`, three quarters of the memory size the player chose: 15k at the default), everything but the
+// KEPT_ENTRIES newest entries is condensed into a new head of at most about `foldWords` words (5000 at the default),
+// and appending goes on. A size lowered in Settings condenses a timeline already past it without waiting for a new
+// summary, or shortens its head alone when it has nothing to condense (S/memory/memory.ts condenseSaved).
 // 0.34.0, the maintainer's rule: the newest chapter goes to the next prompt in full (S/story/canon.ts recallText leaves
 // its entry out of the timeline), and the two before it stay as their summaries, so the last three chapters are always
 // remembered better than the head. A head that comes back longer than it may be is refused (S/memory/memory.ts).
@@ -16,24 +19,10 @@
 // Stored in the kit's overview content as JSON. Anything else (an overview of an earlier form) reads as a head alone.
 // Every story prompt reads it as saved (savedStory: the timeline, the sources it covers and each one's summary),
 // whatever state the memory is in (S/story/canon.ts recallText). Its size never follows a model's context: it grows
-// and is condensed at the same sizes whatever the memory model; the context that model reports only splits the
+// and is condensed at the run's own sizes whatever the memory model; the context that model reports only splits the
 // condensing into as many calls as it needs (one call when it reports none; S/memory/memory.ts summaryJob), or fails
 // it, saying so, when not even one entry fits.
 import { estimateTextTokens } from "@forge-kit/shared-token-estimator.mjs";
-
-/**
- * The timeline's size, in estimated tokens, that a new summary must cross (with HEADROOM_TOKENS) before the timeline
- * is condensed: with its leeway at most 14k, about ten chapter summaries of the longest (1000 words, some 1350
- * tokens). With the recalls' 6k at most (S/memory/memory.ts RECALL_TOKENS), a prompt's memory beside the previous
- * chapter stays within 20k (the maintainer's).
- */
-export const TIMELINE_CEILING = 13_000;
-/**
- * The leeway past each memory size before anything is condensed or left out (the maintainer's ~1k of border tokens):
- * the timeline condenses only past TIMELINE_CEILING plus this (14k), the recalls (S/memory/memory.ts RECALL_TOKENS)
- * drop their oldest only past their size plus this (6k).
- */
-export const HEADROOM_TOKENS = 1000;
 
 export interface TimelineEntry {
   /** The kit's source key, JSON [kind, id]. */
@@ -100,11 +89,13 @@ export const KEPT_ENTRIES = 3;
 const foldedCount = ({ entries }: Timeline) => Math.max(entries.length - KEPT_ENTRIES, 0);
 
 /**
- * Whether the timeline went past its ceiling and its leeway, with an entry to condense. A head alone is what condensing
- * wrote, so it is never condensed again by itself, even when it came back long.
+ * Whether the timeline went past `limit` estimated tokens (the run's size for the story so far, SH/memory.ts
+ * memoryBudget's `summaries`), with an entry to condense. A head alone is what condensing wrote, so it is never
+ * condensed again by itself, even when it came back long; only a size lowered since shortens it (S/memory/memory.ts
+ * condenseSaved).
  */
-export const crossedCeiling = (timeline: Timeline) =>
-  foldedCount(timeline) > 0 && estimateTextTokens(renderTimeline(timeline)) > TIMELINE_CEILING + HEADROOM_TOKENS;
+export const crossedCeiling = (timeline: Timeline, limit: number) =>
+  foldedCount(timeline) > 0 && estimateTextTokens(renderTimeline(timeline)) > limit;
 
 /** The part a condensing call folds: the head and every entry before the newest main chapter's (see the header). */
 export const foldedPart = (timeline: Timeline): Timeline => ({

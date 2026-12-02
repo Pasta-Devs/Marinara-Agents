@@ -36,6 +36,7 @@ import {
   type LimitId,
 } from "../../../../../client/src/features/otome-forge/shared/content.js";
 import { DAILY_MESSAGES_MAX, DATE_INVITES_MAX } from "../../../../../client/src/features/otome-forge/shared/home.js";
+import { isMemoryTokens } from "../../../../../client/src/features/otome-forge/shared/memory.js";
 import { PaintSchema, field, isRecord, readFields, text, validItems } from "./common.js";
 
 export const DEFAULT_LANGUAGE = "English";
@@ -238,6 +239,8 @@ export function normalizeWorld(data: unknown): World {
       friendInvites: z.number().int().min(0).max(DATE_INVITES_MAX).optional(),
       friendWeekly: PhoneDailySchema.optional(),
       friendInviteWeekly: PhoneDailySchema.optional(),
+      // #2571: a stored size that is none of the five reads as absent, so the story has the default.
+      memoryTokens: z.number().refine(isMemoryTokens).optional(),
     },
     defaultWorld,
     isRecord(data) ? data : undefined,

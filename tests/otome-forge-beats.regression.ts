@@ -173,7 +173,12 @@ const beatPath = "/runs/:run/chapters/:key/beats/:i";
 /** How the story names Mireille's route chapter "Mireille's Ledger" (S/story/canon.ts titleOf). */
 const MIREILLE_LEDGER =
   "Mireille's own route chapter \"Mireille's Ledger\" (private: only the people in its scenes know what happened in it)";
-/** A chapter's title as a prompt tags it with where it falls (S/story/canon.ts storyTags): "[After chapter 3] …". */
+/**
+ * A chapter's title as a prompt tags it with where it falls (S/story/canon.ts storyTags): "[After chapter 3] …".
+ * 2026-12-02 (#2571, 0.53.0): a chapter that is no main one falls "between chapters 3 and 4" once main chapter 4 is
+ * completed too, and "after chapter 3" only until then, so the expectations below whose story has that next main
+ * chapter done moved to the new words; the others stay.
+ */
 const placed = (where: string, title: string) => `[${where}] ${title}`;
 const node = (i: number) => ({ key: "main-1", i: String(i) });
 const labels = (t: Awaited<ReturnType<typeof storyWorld>>, label: string) =>
@@ -1936,7 +1941,7 @@ test("a chapter whose summary failed goes in full in every story prompt, with it
     // Whose it is and that it is private, so a scene with others in it keeps to the knowledge boundary. It completed
     // with Night 2, so it sorts before it: Night 2 is the previous chapter in full, and it the canon before.
     assert.equal(
-      text.includes(`# Canon in full: ${placed("After chapter 1", MIREILLE_LEDGER)}\nPRIVATE-LEDGER`),
+      text.includes(`# Canon in full: ${placed("Between chapters 1 and 2", MIREILLE_LEDGER)}\nPRIVATE-LEDGER`),
       sees,
       "its heading",
     );
@@ -2868,7 +2873,9 @@ test("a story saved by 0.6.16 catches up in the background: its own chapters are
         !before.text.includes("Canon in full: [Chapter 1] Night 1"),
       "a chapter the old overview covers never goes in by itself",
     );
-    assert.ok(before.text.includes(`# Canon in full: ${placed("After chapter 1", MIREILLE_LEDGER)}\nPRIVATE-LEDGER`));
+    assert.ok(
+      before.text.includes(`# Canon in full: ${placed("Between chapters 1 and 2", MIREILLE_LEDGER)}\nPRIVATE-LEDGER`),
+    );
     assert.equal((await memory.status(t.runId)).phase, "pending", "the catch-up is queued in the background");
     // A real prompt meanwhile: P5 is sent whole within the connection's context, the previous chapter in it.
     const sent = await t.call("POST", "/runs/:run/chapters/next", { lead: KAI });
@@ -2911,7 +2918,7 @@ test("a story saved by 0.6.16 catches up in the background: its own chapters are
       query: { cues: ["Do you remember the jellyfish under the pier?"] },
     });
     assert.ok(
-      kai.text.includes(`# Recalled memory: ${placed("After chapter 1", KAI_DATE)}\nSUMMARY: KAI-DATE`),
+      kai.text.includes(`# Recalled memory: ${placed("Between chapters 1 and 2", KAI_DATE)}\nSUMMARY: KAI-DATE`),
       kai.text,
     );
   } finally {
@@ -2969,13 +2976,13 @@ test("the previous chapter in full is the last of the storyline the prompt conti
   const main = await recall({ job: "structured", cast: [KAI], continues: "main" });
   assert.deepEqual(main.optional, [
     full("[Chapter 1] Night 1", "NIGHT-ONE: the quay goes dark."),
-    full(placed("After chapter 1", KAI_DATE), "KAI-DATE: Kai counts jellyfish."),
+    full(placed("Between chapters 1 and 2", KAI_DATE), "KAI-DATE: Kai counts jellyfish."),
     full(placed("After chapter 2", KAI_ROUTE), "KAI-ROUTE: Kai lights the lamp for her."),
   ]);
   const route = await recall({ job: "structured", cast: [KAI], continues: KAI });
   assert.deepEqual(route.optional, [
     full("[Chapter 1] Night 1", "NIGHT-ONE: the quay goes dark."),
-    full(placed("After chapter 1", KAI_DATE), "KAI-DATE: Kai counts jellyfish."),
+    full(placed("Between chapters 1 and 2", KAI_DATE), "KAI-DATE: Kai counts jellyfish."),
     full("[Chapter 2] Night 2", "NIGHT-TWO: the bell rings."),
   ]);
 
@@ -3065,7 +3072,7 @@ test("with memory ready, recent canon is GF's: only older chapter summaries may 
     for (const block of [
       "# Recent canon summary: [Chapter 4] Night 4\nSUMMARY: NIGHT-FOUR",
       "# Recent canon summary: [Chapter 5] Night 5\nSUMMARY: NIGHT-FIVE",
-      `# Recent canon summary: ${placed("After chapter 5", KAI_DATE)}\nSUMMARY: KAI-DATE`,
+      `# Recent canon summary: ${placed("Between chapters 5 and 6", KAI_DATE)}\nSUMMARY: KAI-DATE`,
       "# Previous chapter in full: [Chapter 6] Night 6\n\nNIGHT-SIX: dawn.",
     ]) {
       assert.ok(context.text.includes(block), `${block}\n---\n${context.text}`);
@@ -3231,7 +3238,7 @@ test("dates with no summary yet go in full beside the summaries there are, the o
     assert.ok(before.includes("# Canon to date\n[Chapters 1–2]\nSUMMARY: NIGHT-ONE SUMMARY: NIGHT-TWO"), before);
     assert.ok(!before.includes("# Recent canon summary: [Chapter 1] Night 1"), before);
     const date = (title: string) =>
-      `# Canon in full: [After chapter 1] Kai's own date chapter "${title}" (private: only the people in its scenes know what happened in it)`;
+      `# Canon in full: [Between chapters 1 and 2] Kai's own date chapter "${title}" (private: only the people in its scenes know what happened in it)`;
     assert.ok(
       before.includes(`${date("Jellyfish Hour")}\nKAI-DATE-ONE`) &&
         before.includes(`${date("Tide Pools")}\nKAI-DATE-TWO`),
@@ -3312,7 +3319,7 @@ test("memory pending after chapters complete: the previous chapter in full, the 
     assert.match(overviewOf(pending), /SUMMARY: NIGHT-ONE[^]*SUMMARY: NIGHT-TWO/u, "the timeline as saved");
     assert.ok(!pending.includes("Canon in full: [Chapter"), "a chapter with a summary never goes in full");
     assert.ok(
-      pending.includes(`# Canon in full: ${placed("After chapter 2", KAI_ROUTE)}\nKAI-ROUTE`),
+      pending.includes(`# Canon in full: ${placed("Between chapters 2 and 3", KAI_ROUTE)}\nKAI-ROUTE`),
       "his, being summarized, in full meanwhile",
     );
 
@@ -3384,7 +3391,7 @@ test("a failed summary for an older chapter: it goes in full, the chapters befor
     assert.match(failed, /# Previous chapter in full: \[Chapter 3\] Night 3\n\nNIGHT-THREE: noon\./u);
     assert.match(overviewOf(failed), /SUMMARY: NIGHT-ONE[^]*SUMMARY: NIGHT-TWO/u, "the rest by the timeline");
     assert.ok(
-      failed.includes(`# Canon in full: ${placed("After chapter 2", KAI_ROUTE)}\nKAI-ROUTE`),
+      failed.includes(`# Canon in full: ${placed("Between chapters 2 and 3", KAI_ROUTE)}\nKAI-ROUTE`),
       "the refused one in full",
     );
     assert.ok(!failed.includes("Canon in full: [Chapter"), failed);
@@ -3457,7 +3464,7 @@ test("a chapter completed after a failed summary goes in full too while it keeps
       "completed after the failure, in full",
     );
     assert.ok(
-      failed.includes(`# Canon in full: ${placed("After chapter 1", KAI_ROUTE)}\nKAI-ROUTE`),
+      failed.includes(`# Canon in full: ${placed("Between chapters 1 and 2", KAI_ROUTE)}\nKAI-ROUTE`),
       "the refused one in full",
     );
     assert.match(overviewOf(failed), /SUMMARY: NIGHT-ONE/u, "the one before it by the timeline");
@@ -3518,7 +3525,7 @@ test("memory never written: every chapter in full, fitted to the connection, the
     memory.optional.map((block) => block.split("\n")[0]),
     [
       "# Canon in full: [Chapter 1] Night 1",
-      `# Canon in full: ${placed("After chapter 1", KAI_DATE)}`,
+      `# Canon in full: ${placed("Between chapters 1 and 2", KAI_DATE)}`,
       "# Canon in full: [Chapter 2] Night 2",
     ],
   );
@@ -4214,7 +4221,9 @@ test("a cached story context is what every call of its chapter may know, whateve
   assert.ok(kai.text.includes("# Recent canon summary: [Chapter 1] Night 1\nNIGHT-ONE-SUMMARY"));
   assert.ok(!kai.text.includes("LEDGER"), "her own chapter is never in the part every scene shares");
   assert.ok(
-    mir.recalls!.text.includes(`# Recent canon summary: ${placed("After chapter 1", MIREILLE_LEDGER)}\nLEDGER-RECENT`),
+    mir.recalls!.text.includes(
+      `# Recent canon summary: ${placed("Between chapters 1 and 2", MIREILLE_LEDGER)}\nLEDGER-RECENT`,
+    ),
     mir.recalls!.text,
   );
   assert.match(kai.recalls!.text, new RegExp(`NOTE-${KAI}`, "u"));
@@ -4225,14 +4234,16 @@ test("a cached story context is what every call of its chapter may know, whateve
   assert.deepEqual(
     mir.recalls!.optional.map((text) => text.split("\n")[0]),
     [
-      `# Recent canon summary: [After chapter 1] Mireille's own route chapter "Her First" (private: only the people in its scenes know what happened in it)`,
+      `# Recent canon summary: [Between chapters 1 and 2] Mireille's own route chapter "Her First" (private: only the people in its scenes know what happened in it)`,
     ],
   );
   // In her own chapter she is in every scene: her canon is cached with the rest.
   assert.ok((await call([MIR], { li: MIR })).text.includes("LEDGER-RECENT"));
   // Once her chapter's summary is in the timeline, every call has it there, as before.
   await save(true);
-  assert.ok((await call([KAI])).text.includes(`${placed("After chapter 1", MIREILLE_LEDGER)}\nTIMELINE-LEDGER`));
+  assert.ok(
+    (await call([KAI])).text.includes(`${placed("Between chapters 1 and 2", MIREILLE_LEDGER)}\nTIMELINE-LEDGER`),
+  );
   await save(false);
   // Without `cached`, as before: her chapter in the context for her own cast, the recalls after the timeline.
   const plain = await recallText(deps, t.runId, { job: "narration", cast: [MIR], continues: "main" });

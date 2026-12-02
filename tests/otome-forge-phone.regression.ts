@@ -16,6 +16,7 @@
 // connection (never the run's foreground queue), dropped when the thread changed meanwhile, and landing unread.
 // #2504: his [note: …] and [selfie: …] in his own thread only: taken out of his message, his notes kept on his state
 // (the newest three) and read after P17's cached part, and his selfie painted once, by itself or on Paint.
+// #2571: each conversation P17 lists as over says where it falls among the main chapters, worked out, never saved.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test from "node:test";
@@ -1026,6 +1027,53 @@ test("a closed session is a chat source for its love interest only: recalled by 
   assert.equal((await t.phone("POST", send, { li: KAI, body: { text: "About the lighthouse." } })).status, 200);
   const his = JSON.stringify(t.calls.slice(next).find((call) => isReplyPrompt(call.messages))!.messages);
   assert.ok(his.includes("PRIVATE-LIGHTHOUSE") && !his.includes("PRIVATE-LEDGER"));
+});
+
+test("#2571: each conversation his messages list as over says where it falls among the main chapters", async () => {
+  // Main chapters 1 and 2 were completed on the 21st and the 23rd; he and Ines closed a conversation before, between and
+  // after them. The tags are worked out from the chapters each time, never saved on the session.
+  const t = await phoneWorld("r-phonetags-aaaaaa");
+  const day = (n: number, h = 9) => `2026-10-2${n}T${String(h).padStart(2, "0")}:00:00.000Z`;
+  await t.store.updateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, (state) => ({
+    ...state,
+    chapters: {
+      "main-1": { beatsRead: 1, completed: day(1), applied: [] },
+      "main-2": { beatsRead: 1, completed: day(3), applied: [] },
+    },
+  }));
+  const talks = ["EARLY", "MIDDLE", "LATE"];
+  await t.store.mutateDoc(chatTarget(t.runId, KAI), normalizeThread, (thread) => ({
+    ...thread,
+    li: KAI,
+    messages: talks.flatMap((text, n) => [
+      { id: `m-tags-${n}-1`, who: "player" as const, text: "Tell me.", at: day(n * 2) },
+      { id: `m-tags-${n}-2`, who: "li" as const, text, at: day(n * 2) },
+    ]),
+    sessions: talks.map((text, n) => ({
+      start: n * 2,
+      count: 2,
+      memory: { text: `They talked about ${text}.`, quote: text },
+      closedAt: day(n * 2, 10),
+      name: "Kai",
+    })),
+  }));
+  assert.equal((await t.phone("POST", send, { li: KAI, body: { text: "Hello again." } })).status, 200);
+  const prompt = t.calls.find((call) => isReplyPrompt(call.messages))!.messages;
+  const user = prompt.filter((message) => message.role === "user").map((message) => message.content);
+  assert.ok(
+    user
+      .join("\n")
+      .includes(
+        [
+          "CONVERSATIONS THAT ARE OVER",
+          '- [Before chapter 1 ended] They talked about EARLY. One line from it: "EARLY"',
+          '- [Between chapters 1 and 2] They talked about MIDDLE. One line from it: "MIDDLE"',
+          '- [After chapter 2] They talked about LATE. One line from it: "LATE"',
+        ].join("\n"),
+      ),
+    user.join("\n"),
+  );
+  assert.ok(!JSON.stringify((await t.thread(KAI))!.sessions).includes("chapter"), "nothing saved on the sessions");
 });
 
 test("history pages hold 80 messages, newest first, with archived flags; unread and seen never move back", async () => {

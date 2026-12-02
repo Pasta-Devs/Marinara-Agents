@@ -10,6 +10,13 @@
 // they may be known; a deleted one never comes back, and nothing is embedded when nothing is left out. P17 and the group
 // chat's take them apart, after their cached part, which stays the same through a conversation; a query's vectors are
 // waited for 1.5 s at most; a reader of the newest memory alone embeds nothing.
+// 2026-12-02 (#2571, 0.53.0): the recalled chapters count inside the story's part of the run's memory size (three
+// quarters of it): a plan keeps each only while the timeline it sends plus those kept stays within it, closest first,
+// and its scenes send exactly what it kept. The recall pool's room is the size's other quarter (5k at the default, where
+// it was 5k and 1k of leeway), and every small memory's title says where it falls ("[After chapter 1] …"); a chapter
+// that is no main one falls "between chapters 4 and 5" once main chapter 5 is completed.
+// 2026-12-02 (#2571 on #2572): the last Character Story and the home scenes the timeline does not cover yet, which every
+// storyline chapter's prompt gets beside the timeline, count inside that part too, so fewer recalled chapters fit.
 import {
   embeddingOptions,
   embeddingsChoosable,
@@ -19,6 +26,8 @@ import test from "node:test";
 import { estimateTextTokens } from "@forge-kit/shared-token-estimator.mjs";
 import type { ForgeMemorySource } from "@forge-kit/story-memory.mjs";
 import type { CapabilityEmbeddingHost, CapabilityLanguageModelMessage } from "@marinara-engine/shared";
+import { homeSceneKey } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/hearth.ts";
+import { memoryBudget } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/memory.ts";
 import type {
   Beat,
   Chapter,
@@ -34,10 +43,7 @@ import {
   unitId,
   worldId,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/ids.ts";
-import {
-  RECALL_TOKENS,
-  createOtomeMemory,
-} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/memory/memory.ts";
+import { createOtomeMemory } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/memory/memory.ts";
 import { readMemorySources } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/memory/sources.ts";
 import { recalledLine } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/minigames/read-him.ts";
 import { chatReplyMessages } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
@@ -64,7 +70,6 @@ import {
   toChapterView,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/story.ts";
 import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
-import { HEADROOM_TOKENS } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/memory/timeline.ts";
 import { recallText } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/canon.ts";
 import { routesOf } from "./fixtures/otome-forge-art.ts";
 import { createFakeEmbedder } from "./fixtures/otome-forge-fakes.ts";
@@ -94,7 +99,7 @@ const keyOf = (id: string, kind = "chapter") => JSON.stringify([kind, id]);
 const HEAD = "HEAD: the harbour's first nights, condensed.";
 /** The tag the prompts give the condensed head, the main chapters it holds (S/story/canon.ts headTag). */
 const HEAD_TAG = "[Chapters 1–4]";
-/** A chapter recalled by meaning: "# Chapter 3 in detail: …", "# Earlier, in detail: [After chapter 4] …". */
+/** A chapter recalled by meaning: "# Chapter 3 in detail: …", "# Earlier, in detail: [Between chapters 4 and 5] …". */
 const IN_DETAIL = /^# [^\n]* in detail[:,]/mu;
 /** How the story names Mireille's route chapter "Her First" (S/story/canon.ts titleOf). */
 const HER_FIRST =
@@ -496,7 +501,7 @@ test("only chapters the head condensed, that every scene may know, at least the 
   });
   assert.ok(offered.at(-1)!.includes(HER_FIRST));
   assert.ok(
-    forHer.text.includes(`# Earlier, in detail: [After chapter 4] ${HER_FIRST}\nHER-FIRST-SUMMARY`),
+    forHer.text.includes(`# Earlier, in detail: [Between chapters 4 and 5] ${HER_FIRST}\nHER-FIRST-SUMMARY`),
     forHer.text,
   );
   // His side of the previous chapter goes in full beside it, so it is never recalled, not even for him; nor is his date,
@@ -567,7 +572,10 @@ test("#2304: a main chapter's plan recalls only chapters its Lead led, and its s
   // Mireille led no main chapter, but her own route chapter is hers: recalled, titled private, in the shared context.
   const hers = await plan(MIR);
   assert.deepEqual(hers.recalled, [`route-${MIR}-2`]);
-  assert.ok(hers.text.includes(`# Earlier, in detail: [After chapter 4] ${HER_FIRST}\nHER-FIRST-SUMMARY`), hers.text);
+  assert.ok(
+    hers.text.includes(`# Earlier, in detail: [Between chapters 4 and 5] ${HER_FIRST}\nHER-FIRST-SUMMARY`),
+    hers.text,
+  );
   // Her chapter's scenes send it too, for every cast, as the plan saved it; without the Lead a scene could not.
   const scene = (recallLed?: string) =>
     recallText({ store: t.store }, t.runId, {
@@ -590,6 +598,123 @@ test("#2304: a main chapter's plan recalls only chapters its Lead led, and its s
   const story = storyPart(t.calls.find((call) => isPlanner(call.messages))!.messages);
   assert.ok(!story.includes(SUMMARIES[keyOf("main-2")]), "Sol's Night 2 is not recalled in detail");
   assert.ok(story.includes(SUMMARIES[keyOf("main-4")]), story);
+});
+
+/**
+ * The harbour story with a long condensed head (about 13.8k tokens) and a long summary for Night 2 (about 2.9k); every
+ * other summary is a sentence. A lighthouse plan chooses Night 1 (1), Night 2 (.71) and Night 3 (.58), closest first.
+ */
+async function longHarbour(runKey: string, summaries: Record<string, string> = {}) {
+  const t = await harbour(runKey);
+  const head = `${HEAD} ${words(8000, (w) => `tide${w % 89}`)}`;
+  const long = `${SUMMARIES[keyOf("main-2")]} ${words(1700, (w) => `tide${w % 89}`)}`;
+  await saveStoryMemory(t.store, t.runId, {
+    head,
+    entries: [
+      { key: keyOf("main-5"), title: "Night 5", text: "ENTRY-FIVE: the dark." },
+      { key: keyOf("main-6"), title: "Night 6", text: "ENTRY-SIX: lit again." },
+    ],
+    covered: ["main-1", "main-2", "main-3", "main-4", `route-${MIR}-2`, `side-${KAI}-1`]
+      .map((id) => keyOf(id))
+      .concat(keyOf("date-1", "character-story")),
+    summaries: { ...SUMMARIES, [keyOf("main-2")]: long, ...summaries },
+  });
+  await t.recall.ensure(t.runId);
+  await settled(t.recall, t.runId);
+  const options = { job: "structured" as const, cast: [KAI], continues: "main" as const, cached: {}, lastStory: true };
+  const plan = () =>
+    recallText({ store: t.store, recall: t.recall, runtime: t.runtime }, t.runId, {
+      ...options,
+      chooseBy: ["lighthouse"],
+    });
+  const resize = (memoryTokens: number) =>
+    t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({ ...world, memoryTokens }));
+  return { t, long, options, plan, resize };
+}
+
+/** The run's size for the story so far, at this memory size. */
+const room = (tokens?: number) => memoryBudget(tokens).summaries;
+
+test("#2571: recalled chapters count inside the story's part of the memory size, fitted when the plan chooses them and kept by its scenes", async () => {
+  const { t, long, options, plan, resize } = await longHarbour("r-recallfit-aaaaaa");
+  const plain = await recallText({ store: t.store }, t.runId, options);
+  const timeline = estimateTextTokens(plain.overview);
+  assert.ok(timeline > room(10_000) && timeline < room(), `the timeline alone is ${timeline} tokens`);
+  assert.ok(timeline + estimateTextTokens(long) > room(), "Night 2's summary would take it past the default size");
+  assert.ok(timeline + estimateTextTokens(long) + 200 < room(30_000), "and fits the largest");
+
+  // The default size (15k for the story so far): Night 1 fits, Night 2 would pass it and is left out, and Night 3, the
+  // next one chosen, is tried and fits.
+  const atDefault = await plan();
+  assert.deepEqual(atDefault.recalled, ["main-1", "main-3"]);
+  assert.ok(
+    atDefault.text.includes("# Chapter 1 in detail: Night 1") && atDefault.text.includes("# Chapter 3 in detail"),
+  );
+  assert.ok(!atDefault.text.includes("NIGHT-TWO-SUMMARY"), "the one that did not fit is not sent");
+  assert.ok(estimateTextTokens(atDefault.overview) <= room(), `${estimateTextTokens(atDefault.overview)} tokens`);
+  assert.ok(
+    t.logs.some((entry) => entry.level === "debug" && /Long-term recall kept %d of the %d/u.test(entry.message)),
+    "the debug log says some were left out",
+  );
+  // The largest size (22.5k): all three fit.
+  await resize(30_000);
+  const large = await plan();
+  assert.deepEqual(large.recalled, ["main-1", "main-2", "main-3"]);
+  assert.ok(estimateTextTokens(large.overview) <= room(30_000));
+  // The smallest (7.5k): the timeline alone is past it, so none goes in, and the prompt is as it is without recall.
+  await resize(10_000);
+  const small = await plan();
+  assert.equal(small.recalled, undefined);
+  assert.equal(small.text, plain.text);
+  // A chapter's scenes send exactly what its plan kept, whatever the size is by then: nothing is fitted again, so its
+  // cached story context never changes between scenes.
+  const scene = (recalled: string[], cast = [SOL]) =>
+    recallText({ store: t.store, recall: t.recall }, t.runId, { ...options, job: "narration", cast, recalled });
+  const kept = await scene(large.recalled!);
+  assert.deepEqual(kept.recalled, ["main-1", "main-2", "main-3"], "kept at the smallest size too");
+  assert.equal(kept.text, large.text, "byte for byte, as the plan cached it");
+  assert.equal((await scene(atDefault.recalled!, [KAI, MIR])).text, atDefault.text);
+});
+
+test("#2571 on #2572: a home scene the timeline does not cover yet, and the last Character Story, count inside the story's part", async () => {
+  // 2026-12-02: both go into every storyline chapter's prompt beside the timeline, so recalled chapters fit beside them.
+  // An afternoon at her home with Kai and then a Character Story, both after Night 6, summarized but not in the timeline
+  // yet: each goes in by its long summary.
+  const HOME = `HOME-SUMMARY ${words(1000, (w) => `kettle${w % 53}`)}`;
+  const STORY = `STORY-SUMMARY ${words(2000, (w) => `lantern${w % 61}`)}`;
+  const homeKey = homeSceneKey(KAI, 1);
+  const { t, long, options, plan, resize } = await longHarbour("r-recallhome-aaaaaa", {
+    [keyOf(homeKey, "character-story")]: HOME,
+    [keyOf("story-memory-kai-1", "character-story")]: STORY,
+  });
+  assert.deepEqual((await plan()).recalled, ["main-1", "main-3"], "without them, as above");
+  const timeline = estimateTextTokens((await recallText({ store: t.store }, t.runId, options)).overview);
+  await complete(
+    t,
+    { key: homeKey, kind: "story", li: KAI, lead: KAI, title: "At Home with Kai" },
+    "HOME-SCENE",
+    "2026-10-28T06:45:00.000Z",
+  );
+  const home = estimateTextTokens(HOME);
+  assert.ok(timeline + home > room() && timeline + home + estimateTextTokens(long) + 200 < room(30_000), `${home}`);
+  const withHome = await plan();
+  assert.ok(withHome.text.includes('# Recent canon summary: [After chapter 6] "At Home with Kai"'), withHome.text);
+  assert.equal(withHome.recalled, undefined, "at the default size, Night 1 and Night 3 no longer fit beside it");
+  await resize(30_000);
+  assert.deepEqual((await plan()).recalled, ["main-1", "main-2", "main-3"], "at the largest, all three still do");
+  // The last Character Story takes its room too: beside both, Night 2 no longer fits.
+  await complete(
+    t,
+    { key: "story-memory-kai-1", kind: "story", li: KAI, lead: KAI, title: "The Lantern Vow" },
+    "STORY-SCENE",
+    "2026-10-28T06:50:00.000Z",
+  );
+  const story = estimateTextTokens(STORY);
+  assert.ok(timeline + home + story + estimateTextTokens(long) > room(30_000), `${story}`);
+  assert.ok(timeline + home + story + 300 < room(30_000), "Night 1 and Night 3 still fit beside both");
+  const withStory = await plan();
+  assert.ok(withStory.text.includes("# Last Character Story, by its summary: "), withStory.text);
+  assert.deepEqual(withStory.recalled, ["main-1", "main-3"]);
 });
 
 test("a chapter's plan saves what it recalls, between the head and the newest entries, and its scenes send exactly that", async () => {
@@ -979,7 +1104,16 @@ test("#2430: an older small memory comes back by meaning, in the recall pool's o
     assert.deepEqual(got, ["kai-old", "group-old", ...newest(got.length - 2)]);
     assert.ok(got.length - 2 <= before.length && got.length - 2 >= before.length - 1, got.join());
     const shown = recalled.map((item) => `\n\n# Recalled memory: ${item.title}\n${item.content}`).join("");
-    assert.ok(estimateTextTokens(shown) <= RECALL_TOKENS + HEADROOM_TOKENS, `${estimateTextTokens(shown)} tokens`);
+    assert.ok(estimateTextTokens(shown) <= memoryBudget().memories, `${estimateTextTokens(shown)} tokens`);
+    // #2571: each says where it falls: the older ones before chapter 1 ended, his newest after it.
+    assert.deepEqual(
+      recalled.slice(0, 3).map((item) => item.title),
+      [
+        "[Before chapter 1 ended] kai-old (private)",
+        "[Before chapter 1 ended] group-old (private)",
+        `[After chapter 1] kai-${12 - (got.length - 2)} (private)`,
+      ],
+    );
     assert.equal(embedder.calls.at(-1)!.inputType, "query");
     // Each prompt's story context carries it, and debug mode logs the scores.
     const story = await recallText({ store: t.store, memory }, t.runId, {
@@ -988,7 +1122,10 @@ test("#2430: an older small memory comes back by meaning, in the recall pool's o
       query: lighthouse,
       debugMode: true,
     });
-    assert.ok(story.text.includes(`# Recalled memory: kai-old (private)\n${kaiOld.content}`), story.text.slice(0, 400));
+    assert.ok(
+      story.text.includes(`# Recalled memory: [Before chapter 1 ended] kai-old (private)\n${kaiOld.content}`),
+      story.text.slice(0, 400),
+    );
     const logged = t.logs.find((entry) => entry.level === "debugOverride" && entry.args[0] === "recall-memories");
     assert.ok(logged && logged.override === true, "logged in debug mode");
     // Each candidate by its id and first words, only those this prompt may know: never Mireille's.
@@ -1025,11 +1162,19 @@ test("#2430: an older small memory comes back by meaning, in the recall pool's o
     assert.equal(asked.messages[1]!.content, bye.messages[1]!.content, "the cached part is the same");
     assert.equal(asked.context.text, bye.context.text);
     assert.ok(!asked.context.text.includes("KAI-OLD") && !asked.context.text.includes("GROUP-OLD"));
-    assert.ok(asked.context.text.includes("# Recalled memory: kai-11 (private)"), "the newest stay in the cached part");
+    assert.ok(
+      asked.context.text.includes("# Recalled memory: [After chapter 1] kai-11 (private)"),
+      "the newest stay in the cached part",
+    );
     assert.ok(asked.messages[2]!.content.startsWith("OLDER MEMORIES THE THREAD BRINGS BACK"));
     assert.ok(asked.messages[2]!.content.includes(asked.context.recalls!.text), "the fitter finds it as it is");
     assert.ok(
       asked.context.recalls!.text.includes(kaiOld.content) && asked.context.recalls!.text.includes("GROUP-OLD"),
+    );
+    // #2571: what the thread brings back says where it falls too.
+    assert.ok(
+      asked.context.recalls!.text.startsWith("# Recalled memory: [Before chapter 1 ended] kai-old (private)\n"),
+      asked.context.recalls!.text.slice(0, 200),
     );
     assert.equal(bye.context.recalls, undefined, "nothing stands out: nothing follows");
     assert.equal(bye.messages[2]!.content, bye.without[2]!.content, "and the turn is as it was");
