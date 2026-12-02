@@ -6,7 +6,8 @@
 // storage that may be blocked, the export and import round trip (which never loosens the mode), Delete all (the cycle
 // and care-note keys only, and a caring message still on its way is not kept), every change made to the tracker as
 // stored now (so another tab's mode or Delete all is never overwritten), today's caring messages dropped when the day
-// changes and tied to today's state, the opt-in birthday; and neither key ever appears in the server bundle.
+// changes and tied to today's state (and a comfort line kept under the legacy reason "debug" no longer read, #2586),
+// the opt-in birthday; and neither key ever appears in the server bundle.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -392,6 +393,21 @@ test("today's caring messages are kept per love interest for the day only, and g
     JSON.stringify({ version: 1, dayKey: "2026-10-28", notes: { [ilvar]: { text: 3 } } }),
   );
   assert.equal(readCareNote("2026-10-28", ilvar, storage), null);
+  // #2586: a comfort line kept before the fix, while the Engine's debug mode held the care line back (the legacy
+  // reason "debug"), is not today's note any more, so Caring message asks for a written one. The day's others stay.
+  items.set(
+    CARE_NOTE_STORAGE_KEY,
+    JSON.stringify({
+      version: 1,
+      dayKey: "2026-10-28",
+      notes: {
+        [ilvar]: { text: "Rest.", source: "pool", reason: "debug", state: "day:2", at: "c" },
+        [cassian]: { text: "Rest here.", source: "pool", state: "day:2", at: "b" },
+      },
+    }),
+  );
+  assert.equal(readCareNote("2026-10-28", ilvar, storage), null);
+  assert.equal(readCareNote("2026-10-28", cassian, storage)?.text, "Rest here.");
 });
 
 test("a caring message answers one state of the day: a start logged later makes the kept one stale", () => {

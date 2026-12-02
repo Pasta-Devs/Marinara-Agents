@@ -942,9 +942,9 @@ export interface CalendarView {
 }
 
 /**
- * POST /runs/:run/care-note {li, careLine?}. `careLine` is one of C/lib/cycle.ts careLines, exactly; without it, or
- * while any debug condition holds, the server answers from their comfort lines (`note` null while those aren't written
- * yet: the client shows one of the catalog's). Nothing is stored (Cache-Control: no-store).
+ * POST /runs/:run/care-note {li, careLine?}. `careLine` is one of C/lib/cycle.ts careLines, exactly; without it, with
+ * no bible yet, or when the model call fails, the server answers from their comfort lines (`note` null while those
+ * aren't written yet: the client shows one of the catalog's). Nothing is stored (Cache-Control: no-store).
  */
 export interface CareNoteResult {
   note: string | null;
