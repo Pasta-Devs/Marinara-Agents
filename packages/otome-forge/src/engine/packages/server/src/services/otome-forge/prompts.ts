@@ -4015,8 +4015,11 @@ export interface ChatReplyInput {
   bondPlayed?: number;
   /** The open conversation's newest messages, oldest first; the last is the protagonist's unless he writes first. */
   tail: readonly PhoneMessage[];
-  /** His memories of conversations that are over, oldest first. */
-  memories: readonly PhoneSession[];
+  /**
+   * His memories of conversations that are over, oldest first, each with where it falls among the main chapters
+   * (#2571, S/story/canon.ts tagAt), worked out for this prompt and never saved.
+   */
+  memories: ReadonlyArray<PhoneSession & { tag?: string }>;
   /** The story as he may know it (recall for `reader: li`), or "". */
   story: string;
   /** #2430: the older memories the newest messages bring back (recallText's `recalls` with `apart`), or "". */
@@ -4195,7 +4198,7 @@ export function chatReplyMessages({
           "CONVERSATIONS THAT ARE OVER",
           ...memories.map(
             (session) =>
-              `- ${session.memory.text}${session.memory.quote ? ` One line from it: "${session.memory.quote}"` : ""}`,
+              `- ${[session.tag, session.memory.text].filter(Boolean).join(" ")}${session.memory.quote ? ` One line from it: "${session.memory.quote}"` : ""}`,
           ),
           "They already happened. Bring one up only where it fits; never replay it or start from it again.",
         ].join("\n")
@@ -4303,8 +4306,8 @@ export interface GroupChatInput {
   stickerName?: StickerLookup;
   /** The open conversation's newest messages, oldest first. */
   tail: readonly PhoneMessage[];
-  /** The group's conversations that are over, oldest first. */
-  memories: readonly PhoneSession[];
+  /** The group's conversations that are over, oldest first, each with where it falls (#2571, as ChatReplyInput's). */
+  memories: ReadonlyArray<PhoneSession & { tag?: string }>;
   /** The story as the group may know it (recall for reader "group"), or "". */
   story: string;
   /** #2430: the older memories the newest messages bring back (recallText's `recalls` with `apart`), or "". */
@@ -4390,7 +4393,7 @@ export function groupChatMessages({
           "CONVERSATIONS THAT ARE OVER (in this group chat)",
           ...memories.map(
             (session) =>
-              `- ${session.memory.text}${session.memory.quote ? ` One line from it: "${session.memory.quote}"` : ""}`,
+              `- ${[session.tag, session.memory.text].filter(Boolean).join(" ")}${session.memory.quote ? ` One line from it: "${session.memory.quote}"` : ""}`,
           ),
           "They already happened. Bring one up only where it fits; never replay it or start from it again.",
         ].join("\n")

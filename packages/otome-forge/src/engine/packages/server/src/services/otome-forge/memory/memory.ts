@@ -53,12 +53,14 @@
 // - #2571, the memory size (the maintainer's, 2026-12-01): the player chooses how many tokens of each story prompt
 //   memory may use (`World.memoryTokens`, Settings → Connections; SH/memory.ts memoryBudget splits it). Three quarters
 //   are the story so far: the timeline is condensed once it passes them, its head is asked for and checked at
-//   `foldWords`, the condensing call's reply room grows with a longer head, and long-term recall's chapters must fit
-//   inside them (S/story/canon.ts). One quarter is the recall pool's. Each is read from the run's world when it is
-//   needed (budgetOf), so a size saved meanwhile counts at once. A size lowered in Settings queues the upkeep
-//   (S/routes/runs.ts): the kit folds only a summary the timeline does not cover yet, so after each of its rounds a
-//   saved timeline past the run's size is condensed where it stands (condenseSaved), with no new summary to wait for.
-//   One that fails is a failed summary like any other: status `error` with its message, and Retry runs it again.
+//   `foldWords`, the condensing call's reply room grows with a longer head (and so does the room each call must leave
+//   on a small context), and long-term recall's chapters must fit inside them (S/story/canon.ts). One quarter is the
+//   recall pool's. Each is read from the run's world when it is needed (budgetOf), so a size saved meanwhile counts at
+//   once. A size changed in Settings queues the upkeep (S/routes/runs.ts): the kit folds only a summary the timeline
+//   does not cover yet, so after each of its rounds a saved timeline past the run's size is condensed where it stands,
+//   or, a head and three entries with nothing to condense, its head written for a larger size shortened alone
+//   (condenseSaved), with no new summary to wait for. One that fails is a failed summary like any other: status `error`
+//   with its message, and Retry runs it again; a size raised back clears it in the next round.
 // - #2066, the recall pool: recall sends no ranked chapter details. Beside the timeline go the newest small memories
 //   this prompt may know (every `chat` source, S/memory/sources.ts; Read Me notebook sets; and each date by its
 //   summary), newest first within the run's size for them (5k tokens at the default), the oldest left out, and none
@@ -144,7 +146,7 @@ import {
 import { normalizeUnit } from "../schemas/unit.js";
 import { normalizeWorld } from "../schemas/world.js";
 import type { OtomeStore } from "../store.js";
-import { mayKnow, tagText, whereOf, type StorySource } from "../story/canon.js";
+import { mayKnow, storyOrderAt, tagText, whereOf, type StorySource } from "../story/canon.js";
 import { MEMORY_RECALL_MARGIN, memoryKey, memoryText, type RecallIndex } from "./recall-index.js";
 import { readMemorySources } from "./sources.js";
 import {
@@ -412,14 +414,6 @@ export type OtomeRecallResult = Omit<ForgeRecallResult, "recent"> & {
   poolFailed?: true;
 };
 
-/** Where a moment sits in story order: after the main chapters completed before it, then by time (S/phone/memory.ts). */
-function storyOrderAt(chapters: Record<string, { completed?: string | null }>, at: string): number {
-  const mainDone = Object.entries(chapters).filter(
-    ([key, progress]) => key.startsWith("main-") && progress.completed && progress.completed < at,
-  ).length;
-  return mainDone * 10000 + 5000 + (Date.parse(at) || 0) / 1e13;
-}
-
 /**
  * readMemorySources, kept per run until the store writes anything. The kit reads every source before each paid summary
  * piece and twice per recall; on a 20-chapter world one read is ~300 documents and 2.5 MB, and a first summary pass
@@ -640,10 +634,15 @@ export function createOtomeMemory({
     const { runId } = request;
     const fold = (part: Timeline) =>
       withRules({ runId, kind: "timeline", messages: timelineFoldMessages(renderTimeline(part), foldWords) }, job);
+    // #2571: each call leaves the reply room a summary needs, or the longest head this size keeps when that is more
+    // (at 25,000 and 30,000), within what the connection can write at all (outputBudget never asks past its cap), so a
+    // small context takes fewer entries a call rather than cut the head off.
+    const reserve = Math.max(
+      summaryReserve(job.maxOutputTokens),
+      Math.min(headTokens(foldWords), job.maxOutputTokens || Number.POSITIVE_INFINITY),
+    );
     // A model that reports no context size is sent the whole part in one call (see the header).
-    const fits = (part: Timeline) =>
-      !job.maxContext || promptRoom(job.maxContext, fold(part)) >= summaryReserve(job.maxOutputTokens);
-    const reply = timelineOutputTokens(foldWords);
+    const fits = (part: Timeline) => !job.maxContext || promptRoom(job.maxContext, fold(part)) >= reserve;
     // As few calls as the memory model's context allows: each folds the head with the most of the oldest entries
     // that fit beside it. Not even one fitting is a model too small for the story's memory, which the status says.
     let { head, entries: pending } = foldedPart(timeline);
@@ -657,43 +656,70 @@ export function createOtomeMemory({
       const part = renderTimeline({ head, entries: pending.slice(0, take) });
       // 0.34.3: a Retry goes on from the last reply for this same part (condenseDrafts), not from a new condensing.
       const draft = condenseDrafts.get(runId);
-      let next =
+      const next =
         draft?.from === part
           ? draft.head
           : cleanSummary(
-              (await call(request, job, "timeline", fold({ head, entries: pending.slice(0, take) }), reply)).summary,
+              (
+                await call(
+                  request,
+                  job,
+                  "timeline",
+                  fold({ head, entries: pending.slice(0, take) }),
+                  timelineOutputTokens(foldWords),
+                )
+              ).summary,
             );
-      // 0.34.2 (the maintainer's): a head over its length goes back alone, told how many words to cut, up to
-      // SHORTEN_PASSES times, each from the last one's reply. Still over, it fails the condensing, so a copied-out
-      // timeline is never saved in place of a condensed one.
-      for (let pass = 0; estimateTextTokens(next) > headTokens(foldWords); pass += 1) {
-        condenseDrafts.set(runId, { from: part, head: next });
-        const tokens = estimateTextTokens(next);
-        if (pass === SHORTEN_PASSES) {
-          failures.set(runId, timelineTooLong(tokens, foldWords));
-          throw new Error("timeline-too-long");
-        }
-        const shorten = {
-          runId,
-          kind: "timeline",
-          messages: timelineShortenMessages(next, headWords(tokens), foldWords),
-        };
-        next = cleanSummary((await call(request, job, "timeline-shorten", withRules(shorten, job), reply)).summary);
-      }
-      condenseDrafts.delete(runId);
-      head = next;
+      head = await shortened(request, job, part, next, foldWords);
       pending = pending.slice(take);
     }
     return { head, entries: keptPart(timeline) };
   }
 
   /**
-   * #2571: the saved timeline condensed where it stands, when it is past the run's size for the story so far with an
-   * entry to condense: a size lowered in Settings, which the kit's own maintenance never acts on (it folds only a
-   * summary the timeline does not cover yet). Run after each round of the kit's maintenance, and only on memory that
-   * round left ready, so a rebuild or a failed summary is never condensed over. The timeline covers the same sources
-   * after it, so the kit's stamps stay. A condensing that fails is a failed summary (status `error` with its message),
-   * which Retry runs again. A write that loses to a newer one is dropped: the next upkeep looks again.
+   * `head`, a condensed head written from `from`, within the run's head length (headTokens of `foldWords`). 0.34.2 (the
+   * maintainer's): one over it goes back alone, told how many words to cut, up to SHORTEN_PASSES times, each from the
+   * last one's reply. Still over, it fails the condensing, so a copied-out timeline is never saved in place of a
+   * condensed one. The last reply is kept (condenseDrafts) until one fits, so a Retry goes on from it (0.34.3).
+   */
+  async function shortened(request: SummaryCall, job: SummaryJob, from: string, head: string, foldWords: number) {
+    const { runId } = request;
+    let next = head;
+    for (let pass = 0; estimateTextTokens(next) > headTokens(foldWords); pass += 1) {
+      condenseDrafts.set(runId, { from, head: next });
+      const tokens = estimateTextTokens(next);
+      if (pass === SHORTEN_PASSES) {
+        failures.set(runId, timelineTooLong(tokens, foldWords));
+        throw new Error("timeline-too-long");
+      }
+      const shorten = {
+        runId,
+        kind: "timeline",
+        messages: timelineShortenMessages(next, headWords(tokens), foldWords),
+      };
+      const reply = await call(
+        request,
+        job,
+        "timeline-shorten",
+        withRules(shorten, job),
+        timelineOutputTokens(foldWords),
+      );
+      next = cleanSummary(reply.summary);
+    }
+    condenseDrafts.delete(runId);
+    return next;
+  }
+
+  /**
+   * #2571: the saved timeline brought within the run's size for the story so far where it stands, when it is past it:
+   * a size lowered in Settings, which the kit's own maintenance never acts on (it folds only a summary the timeline
+   * does not cover yet). With an entry to condense it is condensed. With none (a head and the three entries every
+   * condensing leaves), a head longer than this size keeps is shortened alone (shortened), its entries as they were; a
+   * head within that length is left as it is even when its entries keep the timeline past the size, as after any
+   * condensing at this size, so a head is never shortened twice. Run after each round of the kit's maintenance, and
+   * only on memory that round left ready, so a rebuild or a failed summary is never condensed over. The timeline covers
+   * the same sources after it, so the kit's stamps stay. One that fails is a failed summary (status `error` with its
+   * message), which Retry runs again. A write that loses to a newer one is dropped: the next upkeep looks again.
    */
   async function condenseSaved(runId: string, job: SummaryJob, debugMode: boolean) {
     const document = await documents.getById(OTOME_FORGE_PACKAGE_ID, memoryId(runId));
@@ -715,11 +741,30 @@ export function createOtomeMemory({
     }
     const timeline = parseTimeline(content);
     const budget = await budgetOf(runId);
-    if (!crossedCeiling(timeline, budget.summaries)) return;
+    const crossed = crossedCeiling(timeline, budget.summaries);
+    const longHead =
+      !crossed &&
+      estimateTextTokens(timeline.head) > headTokens(budget.foldWords) &&
+      estimateTextTokens(renderTimeline(timeline)) > budget.summaries;
+    if (!crossed && !longHead) return;
     const save = (change: object) =>
       saveMemory(runId, { expectedRevision: document.revision, data: { ...data, ...change } });
+    const request = { runId, debugMode };
     try {
-      const next = await condensed({ runId, debugMode }, job, timeline, budget.foldWords);
+      // A Retry after a failed shortening goes on from its last reply (condenseDrafts), as a condensing's does.
+      const draft = condenseDrafts.get(runId);
+      const next = crossed
+        ? await condensed(request, job, timeline, budget.foldWords)
+        : {
+            head: await shortened(
+              request,
+              job,
+              timeline.head,
+              draft?.from === timeline.head ? draft.head : timeline.head,
+              budget.foldWords,
+            ),
+            entries: timeline.entries,
+          };
       await save({ overview: { ...data.overview, content: serializeTimeline(next) } });
     } catch (error) {
       // A server shutting down cut the call short: nothing failed, and the next upkeep looks again.

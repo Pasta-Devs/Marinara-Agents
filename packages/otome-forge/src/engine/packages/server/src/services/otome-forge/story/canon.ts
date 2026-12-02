@@ -130,7 +130,8 @@
 // in detail". #2571 (the maintainer's, 2026-12-01: every memory says between which chapters it happened): what is no
 // main chapter falls "between chapters 3 and 4" once main chapter 4 is completed too, "after chapter 3" until then
 // (whereOf), and every small memory of the recall pool is told under the same words ("# Recalled memory: [Between
-// chapters 3 and 4] …", S/memory/memory.ts), so a prompt reads as one timeline. The tags are worked out each time
+// chapters 3 and 4] …", S/memory/memory.ts), as is each conversation P17 and the group chat list as over (tagAt), so
+// a prompt reads as one timeline. The tags are worked out each time
 // from the keys and story order, never saved, so a story already in progress has them on its next prompt, its
 // summaries untouched; a chapter that saved its story context (0.24.2) keeps it as it was, but for one read from an
 // earlier timeline form (0.34.0, ChapterContext.form), replaced once the rebuild is done.
@@ -517,6 +518,26 @@ export function whereOf(order: number, mains: ReadonlySet<number>): string {
   const done = Math.floor(order / 10000);
   if (done <= 0) return "before chapter 1 ended";
   return mains.has(done + 1) ? `between chapters ${done} and ${done + 1}` : `after chapter ${done}`;
+}
+
+/** Where a moment sits in story order: after the main chapters completed before it, then by time (S/phone/memory.ts). */
+export function storyOrderAt(chapters: Record<string, { completed?: string | null }>, at: string): number {
+  const mainDone = Object.entries(chapters).filter(
+    ([key, progress]) => key.startsWith("main-") && progress.completed && progress.completed < at,
+  ).length;
+  return mainDone * 10000 + 5000 + (Date.parse(at) || 0) / 1e13;
+}
+
+/**
+ * #2571: the tag of a moment at `at` among the main chapters `chapters` (the run's state) has completed, as every small
+ * memory is told ("[Between chapters 3 and 4]"): P17's and the group chat's own lists of a thread's conversations that
+ * are over, whose closing time gives the same story order as their memory source.
+ */
+export function tagAt(chapters: Record<string, { completed?: string | null }>, at: string): string {
+  const mains = new Set(
+    Object.entries(chapters).flatMap(([key, progress]) => (progress.completed ? (mainChapterNumber(key) ?? []) : [])),
+  );
+  return tagText({ where: whereOf(storyOrderAt(chapters, at), mains) });
 }
 
 /** A chapter's place in the story (storyTags): its number when it has one, and where it falls when it is no main one. */

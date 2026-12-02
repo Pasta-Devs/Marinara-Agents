@@ -8,7 +8,7 @@
 // `summaries`, three quarters of the memory size the player chose: 15k at the default), everything but the
 // KEPT_ENTRIES newest entries is condensed into a new head of at most about `foldWords` words (5000 at the default),
 // and appending goes on. A size lowered in Settings condenses a timeline already past it without waiting for a new
-// summary (S/memory/memory.ts condenseSaved).
+// summary, or shortens its head alone when it has nothing to condense (S/memory/memory.ts condenseSaved).
 // 0.34.0, the maintainer's rule: the newest chapter goes to the next prompt in full (S/story/canon.ts recallText leaves
 // its entry out of the timeline), and the two before it stay as their summaries, so the last three chapters are always
 // remembered better than the head. A head that comes back longer than it may be is refused (S/memory/memory.ts).
@@ -91,7 +91,8 @@ const foldedCount = ({ entries }: Timeline) => Math.max(entries.length - KEPT_EN
 /**
  * Whether the timeline went past `limit` estimated tokens (the run's size for the story so far, SH/memory.ts
  * memoryBudget's `summaries`), with an entry to condense. A head alone is what condensing wrote, so it is never
- * condensed again by itself, even when it came back long.
+ * condensed again by itself, even when it came back long; only a size lowered since shortens it (S/memory/memory.ts
+ * condenseSaved).
  */
 export const crossedCeiling = (timeline: Timeline, limit: number) =>
   foldedCount(timeline) > 0 && estimateTextTokens(renderTimeline(timeline)) > limit;

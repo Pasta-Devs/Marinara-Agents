@@ -36,6 +36,9 @@
 // the default 20k, where it was 13k and 1k of leeway), and one quarter for the recalls (5k, where it was 5k and 1k).
 // The condensed head's words, its length check and its reply room follow the size; a size lowered in Settings
 // condenses the saved timeline with no new summary; and every recall's title says where it falls among the chapters.
+// 2026-12-02 (#2571 review): with nothing to condense, a lowered size shortens a head written for a larger one alone;
+// a size raised back clears a condensing that failed; and on a small context each condensing call leaves the room the
+// size's longest head may take.
 // 2026-12-02 (#2571 on #2572): a letter and a Cook together round are titled with where they fall as every other small
 // memory is ("[Between chapters 1 and 2] A letter …"), the one memory the Home note, Read Him and Read Me send opens
 // with it ("[Before chapter 1 ended] Ines and Kai cooked …"), and a home scene's block carries the same new wording.
@@ -1170,9 +1173,10 @@ async function condensedAt(
   chapters: number,
   summary: (n: number) => string,
   head = "CONDENSED",
+  maxContext = 1_000_000,
 ) {
   const t = await setup(undefined, {
-    maxContext: 1_000_000,
+    maxContext,
     maxOutputTokens: null,
     sources: mainChapters(chapters),
     memoryTokens,
@@ -1366,7 +1370,17 @@ test("#2571: a memory size lowered in Settings condenses the saved timeline with
     "all but the newest three",
   );
 
-  // Retry: it goes on from the last reply, and the condensed timeline is saved, covering what it covered before.
+  // Raised back (2026-12-02, #2571 review): the upkeep Settings queues owes nothing at that size, so the failure and its
+  // banner go with no call.
+  await resize(20_000);
+  const raised = calls.length;
+  const cleared = await upkeep();
+  assert.deepEqual([cleared.phase, cleared.message], ["ready", undefined]);
+  assert.equal(calls.length, raised, "no call");
+
+  // Lowered again, then Retry: it goes on from the last reply, and the condensed timeline is saved, covering what it
+  // covered before.
+  await resize(10_000);
   stubborn = false;
   const before = calls.length;
   assert.equal((await upkeep(true)).phase, "ready");
@@ -1386,6 +1400,57 @@ test("#2571: a memory size lowered in Settings condenses the saved timeline with
   const done = calls.length;
   assert.equal((await upkeep()).phase, "ready");
   assert.equal(calls.length, done);
+});
+
+test("#2571: a lowered size shortens a head written for a larger one alone when nothing is left to condense", async () => {
+  // Six chapters of about 2700 tokens condensed at the default: a head of about 6900 tokens (within the default's
+  // 8438) and the newest three entries, about 15k. Every condensing leaves a head and three, so there is no entry to
+  // condense when the size is lowered to 10,000 (7,500 for the story so far, a head of 4219 at most).
+  const long = (n: number) => filler(`CHAPTER-${n}`, 1560);
+  const head = filler("LONG-HEAD", 4000);
+  const t = await condensedAt(undefined, 6, long, head);
+  assert.deepEqual([t.saved.head, t.titles], [head, ["Night 4", "Night 5", "Night 6"]]);
+  const saved = () => t.fake.rows.get(memoryId(RUN))!.data as { overview: { content: string; sources: unknown[] } };
+  const before = { entries: t.saved.entries, sources: JSON.stringify(saved().overview.sources) };
+  await t.store.updateDoc(runDocTarget("world", worldId(RUN)), normalizeWorld, (world) => ({
+    ...world,
+    memoryTokens: 10_000,
+  }));
+  const upkeep = async () => {
+    const calls = t.calls.length;
+    assert.equal(await t.memory.maintain({ runId: RUN }), true);
+    assert.equal((await settle(t.memory)).phase, "ready");
+    return t.calls.slice(calls);
+  };
+  // The head alone goes back, told the new size's length, and the three entries stay as they were.
+  const tried = await upkeep();
+  assert.deepEqual(
+    tried.map((call) => shortening(call.messages)),
+    [true],
+    "one shortening, no condensing",
+  );
+  assert.match(tried[0]!.messages[0]!.content, /Rewrite it in at most 2500 words: cut at least \d+ words\./u);
+  assert.ok(JSON.stringify(tried[0]!.messages).includes("LONG-HEAD tide0"), "the saved head itself");
+  const timeline = parseTimeline(saved().overview.content);
+  assert.equal(timeline.head, "SHORT-HEAD");
+  assert.deepEqual(timeline.entries, before.entries, "the same three entries, as they were");
+  assert.equal(JSON.stringify(saved().overview.sources), before.sources, "the same six chapters covered");
+  // The three entries alone keep it past the size, as after a condensing at this size: nothing more is tried.
+  assert.ok(estimateTextTokens(renderTimeline(timeline)) > memoryBudget(10_000).summaries);
+  assert.deepEqual(await upkeep(), [], "a head within its length is never shortened again");
+});
+
+test("#2571: on a small context, each condensing call leaves the room the largest size's head may take", async () => {
+  // The largest size keeps a head of up to 12,656 tokens (7,500 words and a quarter), past a summary's 10,240 of reply
+  // room. A Memory model with a 30,000-token context and no output cap takes fewer of the oldest entries a call, so
+  // each call still has that room, rather than cut a long head off.
+  const long = (n: number) => filler(`CHAPTER-${n}`, 1560);
+  const small = await condensedAt(30_000, 9, long, "CONDENSED", 30_000);
+  assert.ok(small.timelineCalls.length > 1, `in ${small.timelineCalls.length} calls`);
+  for (const call of small.timelineCalls) {
+    assert.ok(call.options!.maxTokens! >= 12_656, `${call.options!.maxTokens} tokens of room`);
+  }
+  assert.deepEqual(small.titles, ["Night 7", "Night 8", "Night 9"]);
 });
 
 test("the Home note, Read Him and Read Me draw on the newest small memory he holds (#2066)", async () => {

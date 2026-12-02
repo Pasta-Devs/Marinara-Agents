@@ -3,7 +3,7 @@
 // validated on edit, and deleting a run removes every one of its documents and gallery images and nothing else.
 // Settings → Connections' love interests who message you each day (#2044) is 0 to 24, off by default, kept by every
 // other save, and its quota never reaches the client. Its memory size (#2571) is one of five, the default until saved,
-// and a smaller one queues the memory upkeep.
+// and another one queues the memory upkeep.
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Bible } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/api-types.ts";
@@ -512,7 +512,7 @@ test("settings: date invitations each week is 0 to 7, off by default, kept by ot
   assert.equal((await world())!.inviteWeekly!.days["2026-11-02"]!.attempts, 1);
 });
 
-test("settings: the memory size is one of five, the default until saved, kept by other saves, and a smaller one queues the upkeep (#2571)", async () => {
+test("settings: the memory size is one of five, the default until saved, kept by other saves, and another one queues the upkeep (#2571)", async () => {
   const queued: string[] = [];
   const memory = {
     maintain: async ({ runId }: { runId: string }) => (queued.push(runId), true),
@@ -521,17 +521,19 @@ test("settings: the memory size is one of five, the default until saved, kept by
   const save = (memoryTokens: unknown) => call("POST", "/runs/:run/settings", { params: run, body: { memoryTokens } });
   assert.equal((await world())!.memoryTokens, undefined, "none saved: the default, 20,000");
   assert.equal((await call("GET", "/runs/:run", { params: run })).body.view.world.memoryTokens, undefined);
-  // The five sizes, smallest first: only the first is smaller than what the story had (the default).
+  // The five sizes, smallest first, each another one than the story had (the default first).
+  // 2026-12-02 (#2571 review): a larger size queues the upkeep too. It owes no call, but clears a condensing that
+  // failed at the smaller size, whose banner otherwise stayed until Retry or the next chapter.
   for (const [size, upkeeps] of [
     [10_000, 1],
-    [15_000, 1],
-    [20_000, 1],
-    [25_000, 1],
-    [30_000, 1],
+    [15_000, 2],
+    [20_000, 3],
+    [25_000, 4],
+    [30_000, 5],
   ] as const) {
     const saved = await save(size);
     assert.deepEqual([saved.status, saved.body.world.memoryTokens], [200, size], JSON.stringify(saved.body));
-    assert.equal(queued.length, upkeeps, `after ${size}: a larger size queues nothing`);
+    assert.equal(queued.length, upkeeps, `after ${size}: one upkeep for each change`);
   }
   for (const bad of [5_000, 35_000, 12_500, 20_001, 20_000.5, 0, -10_000, "20000", null]) {
     const refused = await save(bad);
@@ -540,12 +542,15 @@ test("settings: the memory size is one of five, the default until saved, kept by
   assert.equal((await world())!.memoryTokens, 30_000, "a refused size saves nothing");
   // Lowered: the upkeep is queued for this run, so a timeline past the new size is condensed without a new chapter.
   assert.equal((await save(20_000)).status, 200);
-  assert.deepEqual(queued, [runIdOf(RUN_KEY), runIdOf(RUN_KEY)]);
+  assert.deepEqual(
+    queued,
+    Array.from({ length: 6 }, () => runIdOf(RUN_KEY)),
+  );
   // The same size again, and any other save, keep it and queue nothing.
   assert.equal((await save(20_000)).status, 200);
   const other = await call("POST", "/runs/:run/settings", { params: run, body: { dailyMessages: 2 } });
   assert.equal(other.body.world.memoryTokens, 20_000);
-  assert.equal(queued.length, 2);
+  assert.equal(queued.length, 6);
   assert.equal((await call("GET", "/runs/:run", { params: run })).body.view.world.memoryTokens, 20_000);
 });
 
