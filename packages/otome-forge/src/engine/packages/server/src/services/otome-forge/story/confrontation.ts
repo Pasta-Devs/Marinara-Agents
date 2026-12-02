@@ -154,7 +154,10 @@ export interface SegmentLists {
   thoughts(raw: unknown[], counts: Map<string, number>): string;
   /** The list without masked love interests' thought lines, and where an index into it moves (beats.ts withoutMaskedThoughts). */
   unmask(raw: unknown): { segments: unknown; at(index: unknown): unknown };
-  /** 0.34.0: the protagonist's own line as shown: without Emotion cues while they are on (beats.ts withoutCues). */
+  /**
+   * 0.34.0: the protagonist's own line as shown: without its cues while the world's Emotion cues or (#2585) Sound cues
+   * are on (beats.ts withoutCues).
+   */
   shown?(text: string): string;
 }
 

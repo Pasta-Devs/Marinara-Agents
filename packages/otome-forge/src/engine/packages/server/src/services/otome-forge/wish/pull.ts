@@ -12,6 +12,10 @@
 // the charge, the roll and the counter always land together and a pull is never paid twice or lost. A request id seen
 // before answers with that pull and changes nothing: a retried request (a dropped reply, a double tap) charges once.
 // A pull reads only stored documents: it never calls a model, and paints nothing (items paint on first open).
+// #2584: a welcome banner holds two 5★s and pulls on the `welcome` counter, whichever welcome banner it is. Its 5★ is
+// the first of the two the player does not own yet (the Memory before the look), so no 5★ is a duplicate while one is
+// lacking; once both are owned it is either, uniformly. A banner with one 5★ gives it without drawing a number, as
+// before.
 import type { RunState, TimelineEntry } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { MAX_LEVEL, levelOf } from "../../../../../client/src/features/otome-forge/shared/economy.js";
 import {
@@ -35,7 +39,7 @@ import { normalizeWorld } from "../schemas/world.js";
 import type { OtomeStore } from "../store.js";
 import {
   bannerItemIds,
-  currentRotation,
+  echoCheck,
   pityViews,
   readBanner,
   readBanners,
@@ -63,6 +67,13 @@ const insufficient = () => new OtomeForgeError(409, "Not enough Starlight for th
 /** Uniform over the list. */
 const pick = (ids: readonly string[], random: () => number) =>
   ids[Math.min(ids.length - 1, Math.floor(random() * ids.length))]!;
+
+/**
+ * The 5★ a pull gives. A banner with one gives it and draws no number. #2584: a welcome banner has two: the first not
+ * owned yet (`owned` counts what the same ten won before), else either, uniformly.
+ */
+const fiveStar = (ids: readonly string[], owned: ReadonlySet<string>, random: () => number) =>
+  ids.length === 1 ? ids[0]! : (ids.find((id) => !owned.has(id)) ?? pick(ids, random));
 
 /**
  * The state after one pull (pure). Throws 409 `insufficient` without rolling when the wallet cannot pay. Returns the
@@ -93,7 +104,9 @@ export function applyPull(
     pity = roll.pity;
     const rarity: Rarity = roll.rarity;
     const id =
-      rarity === 5 ? banner.items.five[0]! : pick(rarity === 4 ? banner.items.four : banner.items.three, random);
+      rarity === 5
+        ? fiveStar(banner.items.five, owned, random)
+        : pick(rarity === 4 ? banner.items.four : banner.items.three, random);
     const isNew = !owned.has(id);
     const refund = isNew ? 0 : DUPLICATE_REFUNDS[rarity];
     refunds += refund;
@@ -182,9 +195,9 @@ export async function pullWish(
 
 /**
  * POST /runs/:run/selector/:li {item}: at affection 10, once per love interest, claims one of their Memories that the
- * player does not own, from an Echo (a past rotation's banner; the live one is pulled with pity). It costs nothing and
- * moves no pity. The state records which Memory it claimed: claiming that one again answers as before; any other claim
- * once used is a 409 `conflict`.
+ * player does not own, from an Echo (a past banner, SH/wish.ts bannerIsEcho; a live one is pulled with pity). It costs
+ * nothing and moves no pity. The state records which Memory it claimed: claiming that one again answers as before; any
+ * other claim once used is a 409 `conflict`.
  */
 export async function claimSelector(
   deps: { store: OtomeStore },
@@ -198,20 +211,23 @@ export async function claimSelector(
     store.readDoc(worldId(runId), normalizeWorld),
   ]);
   if (!world) throw runNotFound();
+  const banners = await readBanners(store, runId);
+  const isEcho = echoCheck(world, banners);
   const banner =
-    memory && memory.kind === "memory5" && memory.li === li ? await readBanner(store, runId, memory.banner) : null;
-  // Rotations only move forward, so a Memory that is an Echo now stays one.
-  if (!memory || !banner || banner.rotation >= currentRotation(world).number) {
-    throw new OtomeForgeError(404, "No such Echo Memory of theirs.", "not-found");
-  }
+    memory?.kind === "memory5" && memory.li === li ? banners.find((entry) => entry.key === memory.banner) : undefined;
+  const notEcho = () => new OtomeForgeError(404, "No such Echo Memory of theirs.", "not-found");
+  if (!memory || !banner) throw notEcho();
   const saved = await updateIfChanged(store, runDocTarget("state", stateId(runId)), normalizeState, (current) => {
     const liState = current.lis[li];
     if (!liState) throw new OtomeForgeError(404, "No such love interest.", "not-found");
     if (current.selector[li]) {
-      // A retry of the claim that landed changes nothing; any other is refused.
+      // A retry of the claim that landed changes nothing, even from a time zone where its banner is still live; any
+      // other is refused.
       if (current.selector[li] === item) return undefined;
       throw new OtomeForgeError(409, "Their Memory Selector has been used.", "conflict");
     }
+    // A new claim takes only an Echo's Memory: a live one is pulled with pity.
+    if (!isEcho(banner)) throw notEcho();
     if (levelOf(liState.points) < MAX_LEVEL) {
       throw new OtomeForgeError(409, "The Memory Selector opens at affection 10.", "locked");
     }
@@ -230,14 +246,12 @@ export async function claimSelector(
   });
   if (!saved) throw runNotFound();
   const owned = new Set(saved.value.owned.items);
-  const banners = await readBanners(store, runId);
   const memories = await readItems(
     store,
     runId,
-    banners.map((banner) => banner.items.five[0]!),
+    banners.map((entry) => entry.items.five[0]!),
   );
-  const selector = selectorViews(runId, saved.value, memories.values(), owned, currentRotation(world).number).find(
-    (view) => view.li === li,
-  )!;
+  const echoes = new Set(banners.filter(isEcho).map((entry) => entry.key));
+  const selector = selectorViews(runId, saved.value, memories.values(), owned, echoes).find((view) => view.li === li)!;
   return { item: toItemView(runId, memory, owned), selector };
 }

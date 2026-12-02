@@ -504,7 +504,7 @@ test("a comfort line that prescribes or diagnoses never stands in as care, on th
   for (let round = 0; round < 40; round += 1) assert.ok(kind.includes(poolNote(unit([...medical, ...kind]))!));
   assert.equal(poolNote(unit(medical)), null, "none left: the client shows a catalog comfort line");
   const lines = (comfort: string[]) => ({ comfort }) as unknown as LinesView;
-  assert.deepEqual(comfortPool(lines([...medical, ...kind])), kind, "Rough day? and the kept-off Caring message");
+  assert.deepEqual(comfortPool(lines([...medical, ...kind])), kind, "Rough day and the kept-off Caring message");
   assert.deepEqual(comfortPool(lines(medical)), []);
 });
 
@@ -696,6 +696,23 @@ test("the calendar labels Love Timeline firsts and M4's banners from story text,
     { day: "2026-10-28", banner: "Mireille" },
     { day: "2026-11-10", banner: "Kai" },
   ]);
+  // #2584: only the newest welcome banner is live. An earlier one is an Echo though its 14 days are not over, with
+  // nothing left to end.
+  const welcome = (arc: number, endsDay: string, featuredLi: string) => ({
+    key: `welcome-${arc}`,
+    kind: "welcome",
+    rotation: arc,
+    endsDay,
+    featuredLi,
+  });
+  assert.deepEqual(
+    calendarView(run, [welcome(2, "2026-11-08", MIR), welcome(3, "2026-11-11", KAI), banners[2]], "2026-10-28")
+      .bannerEnds,
+    [
+      { day: "2026-10-28", banner: "Mireille" },
+      { day: "2026-11-11", banner: "Kai" },
+    ],
+  );
   run.world.title = "   ";
   assert.deepEqual(
     calendarView(run, [], "2026-10-28").anniversaries.map((row) => row.label),

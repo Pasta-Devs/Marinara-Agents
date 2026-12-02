@@ -86,12 +86,17 @@ export function calendarView(run: RunDocuments, banners: readonly unknown[], tod
   // featured love interest's name.
   const names = new Map(units.map((unit) => [unit.id, unit.name]));
   const bannerEnds: CalendarView["bannerEnds"] = [];
+  // #2584: a welcome banner's story arc (its `rotation`); only the newest one is live (SH/wish.ts bannerIsEcho).
+  const welcomeArc = (data: unknown) =>
+    field(data, "kind") === "welcome" ? Number(field(data, "rotation")) : Number.NaN;
+  const newestWelcome = Math.max(0, ...banners.map(welcomeArc).filter(Number.isFinite));
   for (const data of banners) {
     const day = field(data, "endsDay");
     const featured = field(data, "featuredLi");
     const banner = isLiId(featured) ? names.get(featured)?.trim() : undefined;
-    // A past rotation is an Echo: still pullable, with nothing left to end.
-    if (!isDayKey(day) || day < today || !banner) continue;
+    // A past rotation is an Echo: still pullable, with nothing left to end. So is a welcome banner after its last day,
+    // or once a newer one is written.
+    if (!isDayKey(day) || day < today || !banner || welcomeArc(data) < newestWelcome) continue;
     if (!bannerEnds.some((row) => row.day === day && row.banner === banner)) bannerEnds.push({ day, banner });
   }
   bannerEnds.sort((a, b) => a.day.localeCompare(b.day) || a.banner.localeCompare(b.banner));

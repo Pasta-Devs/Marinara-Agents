@@ -2,9 +2,9 @@
 // reduced motion and with text only, through /api/otome-forge/** answered in memory by one world: setup (premise,
 // persona, two love interests of different genders, content, connections) and the forge; a main chapter read to its
 // end; Home with his note and a tap; Reply into his thread; a wish; Wear at home; the Album; Read Them, a date won from
-// Wish (#2303, planned from Album → Dates) and a Claw round; Remind Me, the tracker and a Caring message. Starlight earned on one screen is spent and shown on the
+// Wish (#2303, planned from Album → Dates) and a Claw round; Remind Me, the tracker and a Caring message (#2587: in the Rough day window). Starlight earned on one screen is spent and shown on the
 // next. A second walk, in the other look at each size, visits the screens around the loop: Who’s home, the cast (from
-// Settings → Stories) and a bible, Rough day?, every Settings tab, the reader's Backlog and Ease off, the Album's other
+// Settings → Stories) and a bible, Rough day, every Settings tab, the reader's Backlog and Ease off, the Album's other
 // tabs and Your stories (from Settings → Stories too).
 // On every screen both check the release's accessibility rules: each control is reached by Tab and shows a focus ring,
 // nothing answers only a pointer, nothing animates at reduced motion, new lines reach a polite live region, and dialogs
@@ -1694,15 +1694,18 @@ test("Otome Hearth's whole loop, by keyboard and pointer: setup, a chapter, Home
     await expect(heading).toBeFocused();
     await expect(root.getByRole("grid").locator(`[data-day="${today}"]`)).toHaveAttribute("data-cycle", "logged");
     await root.getByRole("button", { name: "Back" }).click();
-    const caring = root.getByRole("button", { name: "Caring message" });
-    await caring.click();
-    const dialog = page.getByRole("dialog", { name: "A caring message" });
-    await expect(dialog).toContainText(CARE_NOTE);
+    // #2587: on a day the tracker marks, the Rough day window holds the caring message, and its button asks for it.
+    const rough = root.getByRole("button", { name: "Rough day", exact: true });
+    await rough.click();
+    const dialog = page.getByRole("dialog", { name: "For a rough day" });
+    const part = dialog.getByRole("region", { name: "A caring message" });
+    await part.getByRole("button", { name: "Caring message", exact: true }).click();
+    await expect(part).toContainText(CARE_NOTE);
     await expectTrapped(page, dialog);
-    await dialog.getByRole("button", { name: "Close" }).click();
-    await expect(caring).toBeFocused();
-    await auditScreen(page, root, "home: caring message");
     await shot("12-home-caring");
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await expect(rough).toBeFocused();
+    await auditScreen(page, root, "home: caring message");
   });
 
   await noSideways();
@@ -1764,8 +1767,8 @@ test("Otome Hearth's screens around the loop, by keyboard: the cast, a bible, ev
     await expect(home).toBeFocused();
   });
 
-  await test.step("Rough day?", async () => {
-    const rough = root.getByRole("button", { name: "Rough day?" });
+  await test.step("Rough day", async () => {
+    const rough = root.getByRole("button", { name: "Rough day", exact: true });
     await rough.click();
     const sheet = page.getByRole("dialog", { name: "For a rough day" });
     await expect(sheet).toContainText("Sit. Tea first, then everything else.");

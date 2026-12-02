@@ -1,5 +1,12 @@
 # Otome Hearth release notes
 
+## 0.56.0 — 2026-12-02
+
+- Sound cues, a new switch in setup and Settings → Audio: scenes can mark a sound in the narration, like [rain against the window], and it plays as a sound effect when its line appears. Each new sound is 1 generation on your music connection or the Engine's default, kept for reuse. Settings → Audio → Levels has a Sound effects slider.
+- Goodnight on Home, from affection rank 5: the love interest on Home talks you to sleep, about six minutes in which only he speaks. One a night (1 call). It is voiced with voices on, plays its sounds with Sound cues and drives your toys with Haptics; otherwise it is a message to read.
+- Rough day? is now Rough day, and holds the Caring message on days the period tracker marks.
+- A love interest who joins mid-story gets a welcome banner in Wish (1 background call): two 5★s, two 4★s and four 3★s, all theirs, with a pity count of its own. It is live for 14 days, then moves to Echoes.
+
 ## 0.55.0 — 2026-12-02
 
 - The Shop has a Costumes shelf: a maid costume, a latex bunny suit, a swimsuit and, under NSFW Heat, a kink suit, 1,000 Starlight each.

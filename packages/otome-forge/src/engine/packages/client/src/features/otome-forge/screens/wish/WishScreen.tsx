@@ -6,12 +6,20 @@
 // rotationSeason) wear a badge naming the month and its theme, here and in Echoes. The Shop tab (#2128, ShopPanel.tsx)
 // spends Starlight on gifts, (#2583) costumes and figurines instead: it runs no banner logic (no banner, pity or "write
 // the new banners"), and under it stay only what every tab shares, the Memory Selectors and the footer hint.
+// #2584: a love interest who arrived mid-story has a welcome banner of their own, on a tab named after them that comes
+// first while that banner is live (14 days, counted down on it) or still to be written. It is written by itself, in
+// the background behind the player's own calls: while that call waits the view is read again for a while
+// (C/lib/wish-poll.ts), while it runs the tab says so and the view is read again until it lands, and a live region says
+// how it came out (WelcomeOutcome). Until then (the call still waits, or it failed) the tab offers to write it, which
+// is the fortnight's open and can be tried again. It holds two 5★s (their Memory, the featured one whose key image is
+// the banner's art, and a look of theirs), pulls on the welcome banners' own pity, and joins Echoes after: the view is
+// read again when the local day turns.
 // ──────────────────────────────────────────────
 // Routes (S/routes/wish.ts): GET /runs/:run/wish → WishView; POST .../wish/open → WishOpenResult (writes the banners
-// this fortnight is missing: one model call, and their art unless Ask before painting holds it); POST .../wish/pull
-// {banner, count, requestId} → WishPullResponse; POST .../selector/:li {item} → SelectorResult. A pull carries a
-// request id, kept until it is answered: Try again after a failure sends the same one, so a wish that did land is
-// shown, not charged twice. One pull at a time from this screen.
+// this fortnight is missing and, #2584, a welcome banner still owed: one model call, and their art unless Ask before
+// painting holds it); POST .../wish/pull {banner, count, requestId} → WishPullResponse; POST .../selector/:li {item} →
+// SelectorResult. A pull carries a request id, kept until it is answered: Try again after a failure sends the same
+// one, so a wish that did land is shown, not charged twice. One pull at a time from this screen.
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -39,6 +47,8 @@ import { cancelStoryWork, runPath, useReducedMotion } from "../../hooks/use-read
 import { patchRun } from "../../hooks/use-run";
 import { useSpriteDisplay } from "../../hooks/use-sprite-display";
 import { accentOf, initialsOf } from "../../lib/accent";
+import { localDay } from "../../lib/tap-mood";
+import { owedWelcomePoll } from "../../lib/wish-poll";
 import { useOtomeProps } from "../../props";
 import type { RunView } from "../../shared/api-types";
 import type { WardrobeOwner } from "../../shared/wardrobe";
@@ -49,6 +59,7 @@ import {
   FOUR_STAR_RATE,
   HARD_PITY,
   SOFT_PITY_FROM,
+  dayNumber,
   isLookKind,
   wishCost,
   type BannerView,
@@ -62,6 +73,7 @@ import {
   type WishPullResponse,
   type WishView,
 } from "../../shared/wish";
+import { useMinute } from "../home/HomeScreen";
 import { BannerTabs, tabLabel, type WishTab } from "./BannerTabs";
 import { ShopPanel, type UnansweredPurchase } from "./ShopPanel";
 import { PityCounter } from "./PityCounter";
@@ -73,20 +85,54 @@ import { ItemArt, PaintReviewDialog, RarityStars, TenPullGrid } from "./TenPullG
 const POLL_MS = 3_000;
 const LETTER_SOUND = "sfx:ui:latch";
 
-const allItems = (banner: BannerView) => [banner.five, ...banner.four, ...banner.three];
+/** A banner's 5★s: the featured one, then (#2584) a welcome banner's look. */
+const fivesOf = (banner: BannerView) => [banner.five, ...(banner.extraFive ?? [])];
+const allItems = (banner: BannerView) => [...fivesOf(banner), ...banner.four, ...banner.three];
 const painting = (wish: WishView | undefined) =>
   !!wish &&
   (wish.creating ||
+    !!wish.welcome?.creating ||
     [...wish.banners, ...wish.echoes].some(
       (banner) => banner.art?.state === "pending" || allItems(banner).some((item) => item.art?.state === "pending"),
     ));
 
+/**
+ * #2584: what the welcome tab stands for: the live welcome banner, the newcomer still owed one (the newest story arc's,
+ * so one at most) and whether theirs is being written right now. A view read as the banner landed may hold it and
+ * still say "being written": then it is written. Null with none of them, when Wish has no such tab.
+ */
+function welcomeOf(wish: WishView | undefined) {
+  const banner = wish?.banners.find((item) => item.kind === "welcome") ?? null;
+  const owed = wish?.welcome?.owed[0] ?? null;
+  const creating = !!wish?.welcome?.creating && (!!owed || !banner);
+  return banner || owed || creating ? { banner, owed, creating } : null;
+}
+
+/**
+ * The Wish view, read again while banners are written or art paints, (#2584) while a welcome banner is owed and its own
+ * job may land (C/lib/wish-poll.ts), and once when the local day turns: a welcome banner's last day ends then.
+ */
 export function useWish(runKey: string) {
   const otome = useOtomeApi();
+  const queryClient = useQueryClient();
+  const { timeZone } = useOtomeProps();
+  const owedSince = useRef<number | null>(null);
+  // Hearth's pattern (C/screens/hearth/Hearth.tsx), in the time zone the view is read in.
+  const day = localDay(timeZone, new Date(useMinute()));
+  const shownDay = useRef(day);
+  useEffect(() => {
+    if (shownDay.current === day) return;
+    shownDay.current = day;
+    void queryClient.invalidateQueries({ queryKey: wishQueryKey(runKey) });
+  }, [day, queryClient, runKey]);
   return useQuery({
     queryKey: wishQueryKey(runKey),
     queryFn: () => otome.get<WishView>(`${runPath(runKey)}/wish`),
-    refetchInterval: (query) => (painting(query.state.data) ? POLL_MS : false),
+    refetchInterval: (query) => {
+      const owed = owedWelcomePoll(query.state.data, owedSince.current, Date.now());
+      owedSince.current = owed.since;
+      return painting(query.state.data) ? POLL_MS : owed.ms;
+    },
   });
 }
 
@@ -157,7 +203,10 @@ export function WishScreen({ runKey, view, onOpenStory, onOpenWardrobe, onOpenDa
   const actions = useItemActions(runKey);
   const opening = useOpenBanners(runKey);
   const reducedMotion = useReducedMotion();
-  const [tab, setTab] = useState<WishTab>("memories");
+  const [selected, setTab] = useState<WishTab>("memories");
+  const welcome = welcomeOf(wish.data);
+  // #2584: the welcome tab leaves once its banner is an Echo; Memories is shown in its place.
+  const tab: WishTab = selected === "welcome" && !welcome ? "memories" : selected;
   const [echo, setEcho] = useState<string | null>(null);
   const [sequence, setSequence] = useState<Sequence | null>(null);
   const [pulling, setPulling] = useState<{ banner: string; count: PullCount } | null>(null);
@@ -165,9 +214,19 @@ export function WishScreen({ runKey, view, onOpenStory, onOpenWardrobe, onOpenDa
   const pullLock = useRef(false);
   const panelRef = useRef<HTMLDivElement>(null);
   // What the panel shows changed under the control that had focus (banners written, an Echo opened or left, a wish
-  // closed whose Try again had gone): focus goes to the panel's heading.
+  // closed whose Try again had gone, #2584 the welcome banner written or its tab gone): focus goes to the panel's
+  // heading.
   const onFocus = useRefocus(
-    [tab, echo ?? "", wish.data?.missing.length ?? -1, !!wish.data?.creating, !!sequence].join("|"),
+    [
+      tab,
+      echo ?? "",
+      wish.data?.missing.length ?? -1,
+      !!wish.data?.creating,
+      welcome?.banner?.key ?? "",
+      welcome?.owed ?? "",
+      !!welcome?.creating,
+      !!sequence,
+    ].join("|"),
     () => panelRef.current?.querySelector<HTMLElement>("h2[tabindex]") ?? panelRef.current,
   );
   // The pull still waiting for an answer: the same wish again (Try again, or the button) sends it as it was, so one
@@ -213,9 +272,11 @@ export function WishScreen({ runKey, view, onOpenStory, onOpenWardrobe, onOpenDa
     [...data.banners, ...data.echoes].flatMap((banner) => allItems(banner)).map((item) => [item.id, item]),
   );
   const resolve = (item: ItemView) => items.get(item.id) ?? item;
+  const nameOf = (id: string | null | undefined) => view.lis.find((li) => li.id === id)?.name ?? null;
   const wardrobe = byKind.get("his-wardrobe");
-  const wardrobeName = wardrobe ? (view.lis.find((li) => li.id === wardrobe.featuredLi)?.name ?? null) : null;
+  const wardrobeName = wardrobe ? nameOf(wardrobe.featuredLi) : null;
   const fresh = new Set<WishTab>(data.missing);
+  if (welcome?.owed || welcome?.creating) fresh.add("welcome");
 
   const pull = async (banner: BannerView, count: PullCount) => {
     if (pullLock.current) return;
@@ -259,6 +320,7 @@ export function WishScreen({ runKey, view, onOpenStory, onOpenWardrobe, onOpenDa
         id={id}
         tab={tab}
         wardrobeName={wardrobeName}
+        welcome={welcome ? { name: nameOf(welcome.banner?.featuredLi ?? welcome.owed) } : null}
         fresh={fresh}
         onChange={(next) => {
           setTab(next);
@@ -286,7 +348,11 @@ export function WishScreen({ runKey, view, onOpenStory, onOpenWardrobe, onOpenDa
           />
         ) : (
           <>
-            {tab !== "echoes" && (data.missing.length > 0 || data.creating) ? (
+            {tab === "welcome" ? (
+              welcome?.owed || welcome?.creating ? (
+                <NewBanners view={view} wish={data} opening={opening} welcome={{ name: nameOf(welcome.owed) }} />
+              ) : null
+            ) : tab !== "echoes" && (data.missing.length > 0 || data.creating) ? (
               <NewBanners view={view} wish={data} opening={opening} />
             ) : null}
             {panelBanner ? (
@@ -302,8 +368,24 @@ export function WishScreen({ runKey, view, onOpenStory, onOpenWardrobe, onOpenDa
               />
             ) : tab === "echoes" ? (
               <EchoList view={view} wish={data} onOpen={setEcho} />
-            ) : !data.missing.includes(tab) && !data.creating ? (
+            ) : tab !== "welcome" && !data.missing.includes(tab) && !data.creating ? (
               <p className="of-empty of-glass">{t("ui.otomeForge.wish.noBanner")}</p>
+            ) : null}
+            {tab === "welcome" ? (
+              <WelcomeOutcome
+                writing={!!welcome?.creating}
+                opening={opening.busy}
+                // Still owed first: an earlier newcomer's banner may be live while this one's call fails.
+                text={
+                  welcome?.owed
+                    ? t("ui.otomeForge.wish.welcomeNewText")
+                    : welcome?.banner
+                      ? t("ui.otomeForge.wish.welcomeWritten", {
+                          title: welcome.banner.title || welcome.banner.five.title,
+                        })
+                      : ""
+                }
+              />
             ) : null}
           </>
         )}
@@ -329,11 +411,31 @@ export function WishScreen({ runKey, view, onOpenStory, onOpenWardrobe, onOpenDa
   );
 }
 
-// ── This fortnight's banners, written on the player's tap ──
+/**
+ * #2584: says how the welcome banner's own call came out, once it was seen running here: `text`, the banner it wrote
+ * or that it is still to write. That call ends with no control of this screen replaced, so no focus move says it
+ * (useRefocus), and the panel that said "writing" is gone by then; this region stays under both. Silent from an open
+ * on: what the player's own tap writes is said by its focus moves.
+ */
+function WelcomeOutcome({ writing, opening, text }: { writing: boolean; opening: boolean; text: string }) {
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    if (opening) setSeen(false);
+    else if (writing) setSeen(true);
+  }, [opening, writing]);
+  return (
+    <p className="of-visually-hidden" aria-live="polite">
+      {seen && !writing && !opening ? text : ""}
+    </p>
+  );
+}
+
+// ── This fortnight's banners, written on the player's tap, and (#2584) a welcome banner not written by itself yet ──
 
 /**
- * Opening the fortnight's banners. It lives in WishScreen, not in the tab panel (which is keyed by tab and mounts
- * again on a change), so a tab change neither offers Open again nor loses Cancel or what the open returned.
+ * Opening the fortnight's banners, and with them a welcome banner still owed (one request writes both). It lives in
+ * WishScreen, not in the tab panel (which is keyed by tab and mounts again on a change), so a tab change neither
+ * offers Open again nor loses Cancel or what the open returned.
  */
 function useOpenBanners(runKey: string) {
   const otome = useOtomeApi();
@@ -378,20 +480,33 @@ function useOpenBanners(runKey: string) {
 
 type OpenBanners = ReturnType<typeof useOpenBanners>;
 
+/**
+ * The banners still to be written: the fortnight's, or on the welcome tab (`welcome`, #2584) the newcomer's welcome
+ * banner alone (`name`: theirs, null while the cast view has not got them). That one is written by itself, so while
+ * its own call runs the panel only says so, with no Cancel for a call nothing here started; while that call still
+ * waits for an idle connection, and once it failed, the panel offers the open, which can be tried again as the
+ * fortnight's can. One open writes everything still missing, so each panel names its own failures and both show the
+ * whole cost.
+ */
 function NewBanners({
   view,
   wish,
   opening: { busy, error, failed, open, cancel },
+  welcome,
 }: {
   view: RunView;
   wish: WishView;
   opening: OpenBanners;
+  welcome?: { name: string | null };
 }) {
   const { t } = useTranslation();
   const { locale } = useOtomeProps().localization;
   const actionRef = useRef<HTMLButtonElement>(null);
-  const writing = busy || wish.creating;
+  const writing = busy || (welcome ? !!wish.welcome?.creating : wish.creating);
   const wasWriting = useRef(writing);
+  // What an open has to write besides the fortnight's: an owed welcome banner, unless its own call is writing it now.
+  const owed = wish.welcome && !wish.welcome.creating ? wish.welcome.owed.length : 0;
+  const unwritten = failed.filter((entry) => (entry.kind === "welcome") === !!welcome);
 
   // The pressed button leaves (Open becomes Cancel, then Open again): focus follows to the one that took its place.
   useEffect(() => {
@@ -406,59 +521,82 @@ function NewBanners({
     return <DeclinedPanel error={error} run={view} job="structured" onRetry={() => void open()} />;
   }
   const images = imagesOn(view);
+  const cost = (label: string) => (
+    <p className="of-cost">
+      <Feather size={14} strokeWidth={2} aria-hidden="true" />
+      <span>
+        {label}
+        <span className="of-cost-note"> · {t("ui.otomeForge.story.planCostNote")}</span>
+      </span>
+    </p>
+  );
   return (
     <section className="of-section of-glass of-banner-new" aria-labelledby="of-banner-new">
-      <p className="of-eyebrow">
-        {t("ui.otomeForge.wish.fortnight", {
-          from: formatDay(wish.rotation.startsDay, locale),
-          to: formatDay(wish.rotation.endsDay, locale),
-        })}
-      </p>
+      {welcome ? null : (
+        <p className="of-eyebrow">
+          {t("ui.otomeForge.wish.fortnight", {
+            from: formatDay(wish.rotation.startsDay, locale),
+            to: formatDay(wish.rotation.endsDay, locale),
+          })}
+        </p>
+      )}
       <h2 id="of-banner-new" className="of-section-title">
-        {writing ? t("ui.otomeForge.wish.writingTitle") : t("ui.otomeForge.wish.newTitle")}
+        {writing
+          ? t("ui.otomeForge.wish.writingTitle")
+          : welcome
+            ? tabLabel(t, "welcome", welcome.name)
+            : t("ui.otomeForge.wish.newTitle")}
       </h2>
       {writing ? (
         <div className="of-planning" role="status">
           <Feather className="of-pulse" size={24} strokeWidth={1.6} aria-hidden="true" />
-          <p className="of-body">{t("ui.otomeForge.wish.writing")}</p>
+          <p className="of-body">
+            {welcome ? t("ui.otomeForge.wish.welcomeWriting") : t("ui.otomeForge.wish.writing")}
+          </p>
         </div>
       ) : (
-        <p className="of-body">{t("ui.otomeForge.wish.newText", { count: wish.missing.length })}</p>
+        <p className="of-body">
+          {welcome
+            ? t("ui.otomeForge.wish.welcomeNewText")
+            : t("ui.otomeForge.wish.newText", { count: wish.missing.length })}
+        </p>
       )}
-      {failed.length ? (
+      {unwritten.length ? (
         <p className="of-notice of-notice--error" role="alert">
           {t("ui.otomeForge.wish.someFailed", {
-            names: failed.map((entry) => tabLabel(t, entry.kind, null)).join(", "),
+            names: unwritten.map((entry) => tabLabel(t, entry.kind, welcome?.name ?? null)).join(", "),
           })}
         </p>
       ) : null}
       {writing ? (
-        <button
-          ref={actionRef}
-          type="button"
-          className="of-button of-button--quiet of-glass"
-          onClick={() => void cancel()}
-        >
-          <X size={16} strokeWidth={2} aria-hidden="true" />
-          {t("ui.otomeForge.reader.cancel")}
-        </button>
+        // The welcome banner being written by itself is not this screen's to cancel: only an open is.
+        !welcome || busy ? (
+          <button
+            ref={actionRef}
+            type="button"
+            className="of-button of-button--quiet of-glass"
+            onClick={() => void cancel()}
+          >
+            <X size={16} strokeWidth={2} aria-hidden="true" />
+            {t("ui.otomeForge.reader.cancel")}
+          </button>
+        ) : null
       ) : (
         <>
           <button ref={actionRef} type="button" className="of-button of-button--primary" onClick={() => void open()}>
             <Gift size={16} strokeWidth={2} aria-hidden="true" />
-            {failed.length ? t("ui.otomeForge.common.retry") : t("ui.otomeForge.wish.openNew")}
+            {unwritten.length
+              ? t("ui.otomeForge.common.retry")
+              : welcome && !wish.missing.length
+                ? t("ui.otomeForge.wish.welcomeOpen")
+                : t("ui.otomeForge.wish.openNew")}
           </button>
           <div className="of-item-cost">
-            <p className="of-cost">
-              <Feather size={14} strokeWidth={2} aria-hidden="true" />
-              <span>
-                {t("ui.otomeForge.wish.costBanners")}
-                <span className="of-cost-note"> · {t("ui.otomeForge.story.planCostNote")}</span>
-              </span>
-            </p>
+            {wish.missing.length ? cost(t("ui.otomeForge.wish.costBanners")) : null}
+            {owed ? cost(t("ui.otomeForge.wish.costWelcome")) : null}
             {images ? (
               <CostHint
-                images={wish.missing.length}
+                images={wish.missing.length + owed}
                 note={
                   view.world.images.ask
                     ? t("ui.otomeForge.wish.costAskNote")
@@ -489,7 +627,15 @@ interface BannerPanelProps {
 
 function BannerPanel({ view, banner, wish, actions, pulling, error, onPull, onBack }: BannerPanelProps) {
   const { t } = useTranslation();
-  const { locale } = useOtomeProps().localization;
+  const { localization, timeZone } = useOtomeProps();
+  const { locale } = localization;
+  const now = useMinute();
+  // #2584: a live welcome banner counts down its own 14 days, today among them (its days are the player's local days,
+  // as the server's are). A view the day has overtaken names the last day instead, as the fortnight's banners do.
+  const daysLeft =
+    banner.kind === "welcome" && !banner.echo
+      ? dayNumber(banner.endsDay) - dayNumber(localDay(timeZone, new Date(now))) + 1
+      : 0;
   const number = new Intl.NumberFormat(locale);
   const li = view.lis.find((item) => item.id === banner.featuredLi) ?? null;
   const bannerTitle = banner.title || banner.five.title;
@@ -589,21 +735,25 @@ function BannerPanel({ view, banner, wish, actions, pulling, error, onPull, onBa
                   from: formatDay(banner.startsDay, locale),
                   to: formatDay(banner.endsDay, locale),
                 })
-              : t("ui.otomeForge.wish.until", { date: formatDay(banner.endsDay, locale) })}
+              : daysLeft > 0
+                ? t("ui.otomeForge.wish.welcomeEndsIn", { count: daysLeft })
+                : t("ui.otomeForge.wish.until", { date: formatDay(banner.endsDay, locale) })}
           </p>
           <h2 id={titleId} className="of-banner-title" tabIndex={-1}>
             {bannerTitle}
           </h2>
-          <p className="of-banner-featured">
-            <RarityStars rarity={5} />
-            <span>{banner.five.look?.name || banner.five.title}</span>
-            {banner.five.owned ? (
-              <span className="of-badge of-badge--soft">
-                <Check size={11} strokeWidth={3} aria-hidden="true" />
-                {t("ui.otomeForge.wish.owned")}
-              </span>
-            ) : null}
-          </p>
+          {fivesOf(banner).map((item) => (
+            <p key={item.id} className="of-banner-featured">
+              <RarityStars rarity={5} />
+              <span>{item.look?.name || item.title}</span>
+              {item.owned ? (
+                <span className="of-badge of-badge--soft">
+                  <Check size={11} strokeWidth={3} aria-hidden="true" />
+                  {t("ui.otomeForge.wish.owned")}
+                </span>
+              ) : null}
+            </p>
+          ))}
           {li && banner.kind !== "dates" ? (
             <p className="of-banner-who">{t("ui.otomeForge.wish.with", { name: li.name })}</p>
           ) : null}
@@ -710,7 +860,7 @@ function BannerContents({ view, banner }: { view: RunView; banner: BannerView })
   const number = new Intl.NumberFormat(locale);
   const percent = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 1 });
   const rows: Array<{ rarity: Rarity; items: ItemView[] }> = [
-    { rarity: 5, items: [banner.five] },
+    { rarity: 5, items: fivesOf(banner) },
     { rarity: 4, items: banner.four },
     { rarity: 3, items: banner.three },
   ];
@@ -719,7 +869,7 @@ function BannerContents({ view, banner }: { view: RunView; banner: BannerView })
       <summary className="of-summary">{t("ui.otomeForge.wish.contents")}</summary>
       <div className="of-details-body">
         <p className="of-hint">
-          {t("ui.otomeForge.wish.rates", {
+          {t(banner.kind === "welcome" ? "ui.otomeForge.wish.ratesWelcome" : "ui.otomeForge.wish.rates", {
             five: percent.format(FIVE_STAR_RATE),
             soft: SOFT_PITY_FROM,
             hard: HARD_PITY,
@@ -803,7 +953,7 @@ function EchoList({ view, wish, onOpen }: { view: RunView; wish: WishView; onOpe
                   </span>
                   <SeasonBadge season={banner.season} />
                 </span>
-                {banner.five.owned ? (
+                {fivesOf(banner).every((item) => item.owned) ? (
                   <span className="of-badge of-badge--soft">{t("ui.otomeForge.wish.owned")}</span>
                 ) : null}
               </button>
@@ -979,6 +1129,9 @@ function PullSequence({
   const { results, phase, banner } = sequence;
   const fives = results.flatMap((result, index) => (result.rarity === 5 ? [index] : []));
   const bannerArt = readyPicture(banner) ?? readyPicture(resolve(banner.five));
+  // The banner's art is its featured item's picture, so only that item borrows it (#2584: a welcome banner's other 5★,
+  // its look, shows its own).
+  const artFor = (item: ItemView) => (item.id === banner.five.id ? bannerArt : null);
   const toResults = () => onPhase({ at: "results" });
   const afterReveal = (index: number) => {
     const next = fives.indexOf(index) + 1;
@@ -1006,7 +1159,7 @@ function PullSequence({
         view={view}
         item={resolve(result.item)}
         isNew={result.isNew}
-        fallbackArt={bannerArt}
+        fallbackArt={artFor(result.item)}
         position={fives.length > 1 ? { index: fives.indexOf(phase.index) + 1, total: fives.length } : null}
         actions={actions}
         reducedMotion={reducedMotion}
@@ -1021,7 +1174,7 @@ function PullSequence({
         resolve={resolve}
         spent={sequence.spent}
         actions={actions}
-        bannerArt={bannerArt}
+        bannerArt={artFor}
         reducedMotion={reducedMotion}
         onDone={onClose}
         onOpenStory={onOpenStory}

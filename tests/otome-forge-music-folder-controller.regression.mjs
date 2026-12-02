@@ -65,15 +65,16 @@ const deferred = () => {
   return { promise, resolve };
 };
 
-function fixture(readManifest = () => manifest, brief) {
-  const calls = { manifest: 0, play: [], stop: 0, api: [], brief: [], speak: [] };
+/** `engine` (#2585) answers the Engine's audio routes in place of the defaults: `get(url)`, `post(url, body, options)`. */
+function fixture(readManifest = () => manifest, brief, engine = {}) {
+  const calls = { manifest: 0, play: [], sfx: [], stop: 0, api: [], brief: [], speak: [] };
   const player = {
     playMusic: (tag, assets) => calls.play.push({ tag, assets }),
     stopMusic: () => (calls.stop += 1),
     setMuted() {},
     setVolumes() {},
     unlock() {},
-    playSfx() {},
+    playSfx: (tag, assets) => calls.sfx.push({ tag, path: assets?.[tag]?.path }),
     dispose() {},
   };
   const module = { exports: {} };
@@ -100,10 +101,12 @@ function fixture(readManifest = () => manifest, brief) {
       api: {
         get: async (url) => {
           calls.api.push({ method: "GET", url });
+          if (engine.get) return engine.get(url);
           return { configured: true, music: true, connectionId: "connection-1", voices: ["voice-a"] };
         },
-        post: async (url) => {
+        post: async (url, body, options) => {
           calls.api.push({ method: "POST", url });
+          if (engine.post) return engine.post(url, body, options);
           assert.fail("No paid audio generation is expected");
         },
       },
@@ -338,4 +341,241 @@ test("0.34.0: with Emotion cues on, a line's cues are what the voice reads, unde
     text: line.voiced,
     cacheKey: undefined,
   });
+});
+
+// ── #2585: sound cues ──
+
+const canSound = { configured: true, music: true, soundEffects: true };
+/** An Engine whose sound-effect calls wait for the test: `posts` lists each paid call as it was sent. */
+function soundEngine(config = () => ({ ...canSound, connectionId: "connection-1" })) {
+  const posts = [];
+  const post = (url, body, { signal }) =>
+    new Promise((resolve, reject) => {
+      posts.push({ url, body: { ...body }, signal, resolve, reject });
+      signal.addEventListener("abort", () => reject(Object.assign(new Error("stopped"), { name: "AbortError" })));
+    });
+  return { posts, engine: { get: (url) => config(url), post } };
+}
+const soundLine = (sound, index) => ({
+  segment: { speaker: "", text: `Line ${index}.`, ...(sound ? { sound } : {}) },
+  ref: `main-1/0r0/${index}`,
+});
+const gets = (f) => f.calls.api.filter(({ method }) => method === "GET").map(({ url }) => url);
+/** Runs with the console's warnings collected instead of printed. */
+async function warnings(run) {
+  const warn = console.warn;
+  const said = [];
+  console.warn = (message) => said.push(String(message));
+  try {
+    await run();
+  } finally {
+    console.warn = warn;
+  }
+  return said;
+}
+
+test("#2585: a sound cue is one paid call on the story's connection, made ahead in order, and plays as its line appears", async (t) => {
+  const { posts, engine } = soundEngine();
+  const f = fixture(undefined, undefined, engine);
+  t.after(() => f.controller.dispose());
+  f.controller.setDeps({
+    post: () => assert.fail("A sound needs no brief"),
+    debugMode: true,
+    lis: [],
+    player: { name: "Ines", personaId: "" },
+    onTracks() {},
+  });
+  // Voices are off: Sound cues do not need them.
+  f.controller.configure(f.settings({ soundCues: true, audioConnectionId: "connection-1" }));
+  const lines = ["Rain against the window", "", "a door slams", "rain against the  window"].map(soundLine);
+  assert.deepEqual(
+    lines.map((line) => f.controller.wouldSound(line.segment)),
+    [true, false, true, true],
+  );
+  const leave = f.controller.playSound(lines[0].segment);
+  f.controller.prepare(lines);
+  await settle();
+  assert.deepEqual(gets(f), ["/audio/config?audioConnectionId=connection-1"]);
+  assert.equal(posts.length, 1, "the line and the look-ahead share one request");
+  assert.equal(posts[0].url, "/audio/generate");
+  assert.deepEqual(
+    posts[0].body,
+    { kind: "sfx", prompt: "Rain against the window", audioConnectionId: "connection-1", debugMode: true },
+    "the cue's words as written, and no music context",
+  );
+  assert.deepEqual(f.calls.sfx, [], "nothing plays before its clip is ready");
+  posts[0].resolve({ tag: "sfx:generated:rain", path: "sfx/generated/rain.mp3", cached: false });
+  await settle();
+  assert.deepEqual(f.calls.sfx, [{ tag: "sfx:generated:rain", path: "sfx/generated/rain.mp3" }]);
+  assert.deepEqual(
+    posts.map((call) => call.body.prompt),
+    ["Rain against the window", "a door slams"],
+    "then the next sound, one at a time",
+  );
+  leave();
+  // The reader goes on before the door's clip is ready, and leaves that line too: it never plays.
+  f.controller.playSound(lines[2].segment)();
+  posts[1].resolve({ tag: "sfx:generated:door", path: "sfx/generated/door.mp3", cached: false });
+  await settle();
+  f.controller.playSound(lines[3].segment);
+  await settle();
+  assert.deepEqual(
+    f.calls.sfx.map(({ tag }) => tag),
+    ["sfx:generated:rain", "sfx:generated:rain"],
+    "the same words again play the clip already made",
+  );
+  assert.equal(posts.length, 2);
+  assert.equal(f.calls.brief.length, 0);
+});
+
+test("#2585: the Engine's default makes the sounds when the story's connection cannot; with neither, one notice and no call", async (t) => {
+  // An older Engine leaves soundEffects out for the story's connection: anything but true cannot.
+  const own = soundEngine((url) =>
+    url.includes("audioConnectionId=")
+      ? { configured: true, music: true, connectionId: "c1" }
+      : { ...canSound, connectionId: "def" },
+  );
+  const a = fixture(undefined, undefined, own.engine);
+  t.after(() => a.controller.dispose());
+  a.controller.configure(a.settings({ soundCues: true, audioConnectionId: "c1" }));
+  a.controller.prepare([soundLine("rain", 0)]);
+  await settle();
+  assert.deepEqual(gets(a), ["/audio/config?audioConnectionId=c1", "/audio/config"]);
+  assert.equal(own.posts[0].body.audioConnectionId, "def");
+
+  const none = soundEngine((url) => {
+    if (url.includes("audioConnectionId=")) throw new Error("409: the connection is gone");
+    return { connectionId: null, configured: false, music: false, soundEffects: false };
+  });
+  const b = fixture(undefined, undefined, none.engine);
+  t.after(() => b.controller.dispose());
+  const notices = [];
+  b.controller.subscribe(() => notices.push(b.controller.getSnapshot().notice?.kind));
+  b.controller.configure(b.settings({ soundCues: true, audioConnectionId: "gone" }));
+  const lines = ["rain", "a door", "thunder", "a bell", "steps"].map(soundLine);
+  b.controller.prepare(lines);
+  for (const line of lines) b.controller.playSound(line.segment);
+  await settle();
+  assert.equal(none.posts.length, 0);
+  assert.deepEqual(notices.filter(Boolean), ["soundUnavailable"], "once, for five cues");
+  assert.equal(gets(b).length, 2, "and the Engine is not asked again for every line");
+});
+
+test("#2585: a sound that failed is said once and not asked for again until Sound cues change; a refusal lets the rest wait", async (t) => {
+  const { posts, engine } = soundEngine();
+  const f = fixture(undefined, undefined, engine);
+  t.after(() => f.controller.dispose());
+  const notices = [];
+  f.controller.subscribe(() => notices.push(f.controller.getSnapshot().notice?.kind));
+  const saved = f.settings({ soundCues: true });
+  f.controller.configure(saved);
+  const lines = ["rain", "a door", "thunder"].map(soundLine);
+  const asked = () => posts.map((call) => call.body.prompt);
+  const said = await warnings(async () => {
+    f.controller.prepare(lines);
+    await settle();
+    posts[0].reject(new Error("502"));
+    await settle();
+    assert.deepEqual(asked(), ["rain"], "the sounds still waiting are let go");
+    f.controller.prepare(lines.slice(1));
+    await settle();
+    assert.deepEqual(asked(), ["rain", "a door"], "until the next line hands them over");
+    posts[1].reject(new Error("502"));
+    await settle();
+    f.controller.playSound(lines[0].segment);
+    f.controller.prepare(lines);
+    await settle();
+    assert.deepEqual(asked(), ["rain", "a door", "thunder"], "a failed sound is not asked for again");
+  });
+  assert.deepEqual(said, Array(2).fill("Otome Hearth could not make a sound effect"));
+  assert.deepEqual(notices.filter(Boolean), ["soundFailed"], "one notice for two failures");
+  assert.deepEqual(f.calls.sfx, []);
+  f.controller.configure({ ...saved, soundCues: false });
+  assert.equal(posts[2].signal.aborted, true, "turning Sound cues off stops the request still pending");
+  f.controller.configure(saved);
+  f.controller.prepare(lines.slice(0, 1));
+  await settle();
+  assert.deepEqual(asked().slice(3), ["rain"], "asked again once the setting changed");
+});
+
+test("#2585: only the saved settings pay for a sound; a preview and the quick mute ask for nothing, and a saved silence stops a request", async (t) => {
+  const { posts, engine } = soundEngine();
+  const f = fixture(undefined, undefined, engine);
+  const saved = f.settings({ soundCues: true });
+  f.controller.configure(saved);
+  const lines = ["rain", "a door"].map(soundLine);
+  const read = async () => {
+    f.controller.playSound(lines[0].segment);
+    f.controller.prepare(lines);
+    await settle();
+  };
+  // The reader's quick mute changes only what is heard: nothing would be, so nothing new is asked for.
+  f.controller.setMuted(true);
+  assert.equal(f.controller.wouldSound(lines[0].segment), false);
+  await read();
+  f.controller.setMuted(false);
+  // Settings → Audio previews Mute off over a saved Mute: the line would be heard, but nothing is paid for.
+  f.controller.configure(saved, { ...saved, muted: true });
+  assert.equal(f.controller.wouldSound(lines[0].segment), true);
+  await read();
+  assert.equal(f.calls.api.length, 0);
+  f.controller.configure(saved);
+  await read();
+  assert.equal(posts.length, 1);
+  // A saved Sound effects level of 0 stops the pending request, and that is no failure.
+  const said = await warnings(async () => {
+    f.controller.configure({ ...saved, sfxVolume: 0 });
+    await settle();
+  });
+  assert.equal(posts[0].signal.aborted, true);
+  assert.deepEqual(said, []);
+  assert.equal(f.controller.getSnapshot().notice, null);
+  f.controller.configure(saved);
+  await read();
+  assert.deepEqual(
+    posts.map((call) => call.body.prompt),
+    ["rain", "rain"],
+    "so it is asked for again",
+  );
+  // A clip that arrives once the line is muted plays nothing, and leaving the story stops what is pending.
+  f.controller.setMuted(true);
+  posts[1].resolve({ tag: "sfx:generated:rain", path: "sfx/generated/rain.mp3", cached: false });
+  await settle();
+  assert.deepEqual(f.calls.sfx, []);
+  f.controller.setMuted(false);
+  f.controller.prepare(lines);
+  await settle();
+  assert.equal(posts[2].body.prompt, "a door");
+  f.controller.dispose();
+  assert.equal(posts[2].signal.aborted, true);
+  assert.equal(f.controller.wouldSound(lines[0].segment), false);
+});
+
+test("#2585: a line asks for its sound once: a quick mute and unmute neither loses a clip still being made nor plays one again", async (t) => {
+  const { posts, engine } = soundEngine();
+  const f = fixture(undefined, undefined, engine);
+  t.after(() => f.controller.dispose());
+  f.controller.configure(f.settings({ soundCues: true }));
+  const lines = ["rain"].map(soundLine);
+  /** The reader's quick mute and unmute on a line: it asks for the sound again only when Sound cues change. */
+  const flick = async () => {
+    for (const muted of [true, false]) {
+      f.controller.setMuted(muted);
+      assert.equal(f.controller.audioSettings.soundCues, true);
+      f.controller.prepare(lines);
+      await settle();
+    }
+  };
+  f.controller.playSound(lines[0].segment);
+  f.controller.prepare(lines);
+  await settle();
+  await flick();
+  assert.equal(posts.length, 1);
+  assert.equal(posts[0].signal.aborted, false, "the mute stops nothing being made");
+  posts[0].resolve({ tag: "sfx:generated:rain", path: "sfx/generated/rain.mp3", cached: false });
+  await settle();
+  assert.equal(f.calls.sfx.length, 1, "the sound asked for before the mute plays once it is ready");
+  await flick();
+  assert.equal(f.calls.sfx.length, 1, "and nothing plays it again");
+  assert.equal(posts.length, 1);
 });

@@ -204,9 +204,9 @@ export interface SetupDraft {
 
 /** The setup's voices and music from any stored or default audio settings (the kit bounds each field). */
 export function setupAudioOf(value: unknown): SetupAudio {
-  const { tts, otherVoices, emotionCues, generate, chapterThemes, musicFolder, audioConnectionId } =
+  const { tts, otherVoices, emotionCues, soundCues, generate, chapterThemes, musicFolder, audioConnectionId } =
     normalizeOtomeAudio(value);
-  return { tts, otherVoices, emotionCues, generate, chapterThemes, musicFolder, audioConnectionId };
+  return { tts, otherVoices, emotionCues, soundCues, generate, chapterThemes, musicFolder, audioConnectionId };
 }
 
 /** A pronoun choice nobody made yet: the picker starts blank. */

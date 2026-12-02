@@ -10,11 +10,20 @@ import test from "node:test";
 import type { RunState } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/api-types.ts";
 import * as wish from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/wish.ts";
 import {
+  bannerId,
+  itemId,
   runDocTarget,
   stateId,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/ids.ts";
 import { normalizeState } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/state.ts";
-import { readBanner } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/wish/banners.ts";
+import {
+  normalizeBanner,
+  normalizeItem,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/wish.ts";
+import {
+  readBanner,
+  readItem,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/wish/banners.ts";
 import {
   applyPull,
   claimSelector,
@@ -39,12 +48,13 @@ test("Wish's numbers are pinned", () => {
       counts: wish.PULL_COUNTS,
       sizes: wish.BANNER_SIZES,
       looks3: wish.WARDROBE_LOOKS3,
-      snapshots: wish.BANNER_KINDS.map(wish.snapshotsOf),
+      snapshots: wish.ROTATION_KINDS.map(wish.snapshotsOf),
       scenes: wish.DATE_SCENES,
       costs: [wish.wishCost(1), wish.wishCost(10)],
+      welcome: [wish.WELCOME_DAYS, wish.WELCOME_SIZES],
     },
     {
-      kinds: ["memories", "his-wardrobe", "my-wardrobe", "dates"],
+      kinds: ["memories", "his-wardrobe", "my-wardrobe", "dates", "welcome"],
       days: 14,
       five: 0.015,
       soft: 46,
@@ -58,6 +68,7 @@ test("Wish's numbers are pinned", () => {
       snapshots: [6, 3, 3, 6],
       scenes: { four: { min: 1, max: 3 }, five: { min: 4, max: 6 } },
       costs: [100, 1000],
+      welcome: [14, { five: 2, four: 2, looks3: 2, snapshots: 2 }],
     },
   );
 });
@@ -119,6 +130,56 @@ test("a seeded run of ordinary pulls agrees with both base rates", () => {
     since = roll.rarity === 5 ? 0 : since + 1;
     assert.ok(since < 60);
   }
+});
+
+test("#2584: with two 5★s a pull gives the one not owned yet, the Memory first, and either once both are owned", () => {
+  const [memory, look] = ["welcome-2-f", "welcome-2-f2"];
+  const banner = {
+    key: "welcome-2",
+    kind: "welcome",
+    rotation: 2,
+    items: { five: [memory, look], four: ["welcome-2-a1", "welcome-2-a2"], three: ["welcome-2-l1", "welcome-2-s1"] },
+  } as wish.Banner;
+  const scripted = (values: number[]) => () => values.shift() ?? 0.5;
+  const pull = (owned: string[], random: () => number, count: wish.PullCount) => {
+    const state = normalizeState({ wallet: { starlight: 5000 }, owned: { items: owned } });
+    return applyPull(state, { banner, items: new Map(), count, random });
+  };
+  const won = (results: RunState["pulls"][number]["results"]) =>
+    results.map((result) => [result.item, result.rarity, result.isNew, result.refund]);
+  // Whichever she lacks, whatever the number drawn: never a duplicate while one is missing.
+  assert.deepEqual(won(pull([look], always(0.001), 1).results), [[memory, 5, true, 0]]);
+  assert.deepEqual(won(pull([memory], always(0.001), 1).results), [[look, 5, true, 0]]);
+  // In one ten: the Memory, then the look (the Memory won a pull earlier counts), then either, by the number drawn.
+  const ten = pull([], scripted([0.001, 0.001, 0.001, 0.9, 0.001, 0.1]), 10);
+  assert.deepEqual(won(ten.results.slice(0, 4)), [
+    [memory, 5, true, 0],
+    [look, 5, true, 0],
+    [look, 5, false, 400],
+    [memory, 5, false, 400],
+  ]);
+  assert.deepEqual(ten.state.owned.items.slice(0, 2), [memory, look]);
+  // It rolls on the welcome counter, and no other.
+  assert.deepEqual(ten.state.pity, { ...normalizeState({}).pity, welcome: { count: 6, since4: 6 } });
+
+  // A banner with one 5★ gives it and draws no number for it, as before: one draw for a 5★, two for anything else.
+  const one = { ...banner, key: "memories-0", kind: "memories", items: { ...banner.items, five: ["memories-0-f"] } };
+  let draws = 0;
+  const counted = (value: number) => () => ((draws += 1), value);
+  const state = normalizeState({ wallet: { starlight: 5000 } });
+  const five = applyPull(state, { banner: one as wish.Banner, items: new Map(), count: 1, random: counted(0.001) });
+  assert.deepEqual([won(five.results), draws], [[["memories-0-f", 5, true, 0]], 1]);
+});
+
+test("#2584: a state from before the welcome banner reads with a fresh welcome counter", () => {
+  const before = { memories: { count: 7, since4: 2 }, dates: { count: 59, since4: 9 } };
+  assert.deepEqual(normalizeState({ pity: before }).pity, {
+    memories: { count: 7, since4: 2 },
+    "his-wardrobe": { count: 0, since4: 0 },
+    "my-wardrobe": { count: 0, since4: 0 },
+    dates: { count: 59, since4: 9 },
+    welcome: { count: 0, since4: 0 },
+  });
 });
 
 /** A world with this rotation's three banners created (three P20 replies, no art connection). */
@@ -254,6 +315,7 @@ test("pity is per kind, carried over to the next banner, and shared by Echoes", 
     "his-wardrobe": { count: 0, since4: 0 },
     "my-wardrobe": { count: 0, since4: 0 },
     dates: { count: 0, since4: 0 },
+    welcome: { count: 0, since4: 0 },
   });
   // A wardrobe pull moves only its own counter.
   await pullWish(t.deps, t.runId, { banner: "his-wardrobe-0", count: 1, random: always(0.5) });
@@ -347,4 +409,66 @@ test("the Memory Selector opens at level 10, once per love interest, for one of 
   assert.deepEqual(await t.state(), won);
   // A state from before the claimed Memory was recorded reads as used, and never replays.
   assert.deepEqual(normalizeState({ ...won, selector: { [KAI]: true } }).selector, { [KAI]: true });
+});
+
+test("#2584: the Memory Selector offers a welcome banner's Memory once that banner is an Echo, by a newer one or by its days", async () => {
+  const t = await openWorld("r-m4pity10-jjjjjj");
+  await t.store.updateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, (state) => ({
+    ...state,
+    lis: { ...state.lis, [KAI]: { ...state.lis[KAI]!, points: 3600 } },
+  }));
+  const [memories, memory] = [
+    (await readBanner(t.store, t.runId, "memories-0"))!,
+    (await readItem(t.store, t.runId, "memories-0-f"))!,
+  ];
+  const today = new Date().toISOString().slice(0, 10);
+  /** Kai's welcome banner of story arc `arc`, written `daysAgo` days ago, with its Memory. */
+  const welcome = async (arc: number, daysAgo: number) => {
+    const key = wish.welcomeBannerKey(arc);
+    const five = wish.itemIdOf(key, "f");
+    await t.store.mutateDoc(runDocTarget("item", itemId(t.runId, five)), normalizeItem, () => ({
+      ...memory,
+      id: five,
+      banner: key,
+      li: KAI,
+    }));
+    await t.store.mutateDoc(runDocTarget("banner", bannerId(t.runId, key)), normalizeBanner, () => ({
+      ...memories,
+      key,
+      kind: "welcome" as const,
+      rotation: arc,
+      ...wish.welcomeWindow(wish.addDays(today, -daysAgo)),
+      featuredLi: KAI,
+      items: { five: [five], four: [wish.itemIdOf(key, "a1")], three: [wish.itemIdOf(key, "s1")] },
+    }));
+  };
+  const claim = (item: string) => t.call("POST", "/runs/:run/selector/:li", { item }, { li: KAI });
+  const choices = async () =>
+    (await t.call("GET", "/runs/:run/wish")).body.selectors
+      .find((entry: { li: string }) => entry.li === KAI)
+      .choices.map((item: { id: string }) => item.id);
+
+  // Live, it is pulled with pity: not offered, and a claim of it is refused (as memories-0-f, on the live rotation).
+  await welcome(2, 0);
+  assert.deepEqual(await choices(), []);
+  assert.equal((await claim("welcome-2-f")).status, 404);
+  // A newer welcome banner makes it an Echo inside its own 14 days; the newer one's Memory is the live one now.
+  await welcome(3, 0);
+  assert.deepEqual(await choices(), ["welcome-2-f"]);
+  assert.equal((await claim("welcome-3-f")).status, 404);
+  // And the newest is one past its last day, whatever the fortnight (its number is a story arc's); oldest first.
+  await welcome(2, 20);
+  await welcome(3, 14);
+  assert.deepEqual(await choices(), ["welcome-2-f", "welcome-3-f"]);
+  const claimed = await claim("welcome-3-f");
+  assert.equal(claimed.status, 200, JSON.stringify(claimed.body));
+  assert.deepEqual((await t.state()).selector, { [KAI]: "welcome-3-f" });
+  // Its reply lost, the claim is retried where it is still the banner's last day (here its days move one later): it
+  // answers with the claim that landed, and changes nothing.
+  const landed = await t.state();
+  await welcome(3, 13);
+  const retry = await claim("welcome-3-f");
+  assert.equal(retry.status, 200, JSON.stringify(retry.body));
+  assert.deepEqual([retry.body.item.id, retry.body.item.owned, retry.body.selector.used], ["welcome-3-f", true, true]);
+  assert.deepEqual(await t.state(), landed);
 });

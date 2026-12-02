@@ -13,6 +13,11 @@
 //                                       celebrated now and is not yet (`celebrate`, absent for none)
 // POST /runs/:run/home/set {li?, show?} → {home}: the love interest Home is about, and Him or Me
 // POST /runs/:run/home/note {li}       → {note}: today's note, written by the day's first call and read back after
+// POST /runs/:run/home/goodnight {li}  → {goodnight}: tonight's goodnight from him (#2587, S/home/goodnight.ts): an
+//                                       ASMR in which only he speaks, written by the local day's first call (one
+//                                       model call, on the story's scene connection) and read back after. 404 for
+//                                       an unknown love interest, 409 `locked` below affection level
+//                                       GOODNIGHT_LEVEL with him or while a rupture stands between them
 // POST /runs/:run/home/thoughts {text} → {thoughts}: Your thoughts… (#2127), trimmed, wait with no model call for
 //                                       the next main chapter's plan (S/story/chapters.ts), which lets them go; ""
 //                                       lets them go now. 400 over THOUGHTS_MAX characters
@@ -24,8 +29,8 @@
 //                                       the world's content allows (#2152)
 // Reading Home queues what it is missing in the background and never waits for it: each love interest's line pack
 // (the first visit backfills every one), and the cut-outs of his worn look and its ready faces and of each painted
-// figurine (S/art/figurine.ts). It never paints a figurine. A note may fail with 503 `no-connection`, 422 `declined`
-// (nothing is saved) or 502 `bad-format`.
+// figurine (S/art/figurine.ts). It never paints a figurine. A note or a goodnight may fail with 503 `no-connection`,
+// 413 `capacity`, 422 `declined` or 502 `bad-format`; nothing is saved then, and the next request calls again.
 import { z } from "zod";
 import type {
   AlbumCg,
@@ -43,6 +48,7 @@ import { cutoutView, queueCutouts, type CutoutClient } from "../art/cutout.js";
 import { personaAvatarPath } from "../art/engine-art.js";
 import { figurinePicture, queueFigurineCutouts } from "../art/figurine.js";
 import { birthdayOffers, celebrateBirthday } from "../home/birthday.js";
+import { serveGoodnight, toGoodnightView } from "../home/goodnight.js";
 import { ensureLinePacks, linesView, needsLines } from "../home/lines.js";
 import { noteFits, readNote, serveNote, toNoteView, todayKey } from "../home/note.js";
 import { readItems } from "../items/open.js";
@@ -58,6 +64,7 @@ import {
 } from "../http.js";
 import { isLiId, runDocTarget, stateId, unitId, worldId } from "../ids.js";
 import { readThread, unreadCount } from "../phone/chat.js";
+import type { GoodnightResult } from "../../../../../client/src/features/otome-forge/shared/goodnight.js";
 import { GROUP_THREAD, THOUGHTS_MAX } from "../../../../../client/src/features/otome-forge/shared/home.js";
 import { isGiftId } from "../../../../../client/src/features/otome-forge/shared/shop.js";
 import { normalizeState, readRun, readyFaces } from "../schemas/state.js";
@@ -306,6 +313,19 @@ export function registerHomeRoutes(router: OtomeRouter, deps: HomeRouteDeps): vo
       if (!isLiId(li)) throw liNotFound();
       const note = await serveNote(deps, runId, li, { debugMode: debugModeOf(request) });
       return { note: toNoteView(note) };
+    }),
+  );
+
+  router.post(
+    "/runs/:run/home/goodnight",
+    handle(async (request) => {
+      // The note's body: the love interest alone. The request's time zone names the night (S/home/goodnight.ts).
+      const { li } = parseBody(NoteBody, request.body);
+      const { runId } = runParam(request);
+      if (!isLiId(li)) throw liNotFound();
+      const goodnight = await serveGoodnight(deps, runId, li, { debugMode: debugModeOf(request) });
+      const result: GoodnightResult = { goodnight: toGoodnightView(goodnight) };
+      return result;
     }),
   );
 

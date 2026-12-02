@@ -86,6 +86,10 @@
 //   noteMessages: P16 message of the day (S/home/note.ts)
 //   letterMessages: a letter a guest left at her home, #2542 (S/hearth/letters.ts): P16 with its own lines, under the
 //     chat contract
+//   goodnightMessages, goodnightMode: a love interest's goodnight, an ASMR in which only they speak, #2587
+//     (S/home/goodnight.ts): P16's user turn with the earlier nights' gists and, with haptics on, the connected toys,
+//     under the scene contract. goodnightMode says how the story's settings have it written: to be listened to or to
+//     be read, with emotion cues, sounds and haptic cues
 //   careCard, careNoteMessages: P27 Caring message (S/care/care-note.ts); its TOLD TODAY line is one of the three
 //     S/care/care-line.ts careLineFor templates (Elsewhere)
 // (h) Mini-games
@@ -247,6 +251,7 @@ import {
   traitLeaning,
   traitScores,
 } from "../../../../client/src/features/otome-forge/shared/mc-quiz.js";
+import { GOODNIGHT_WORDS, GOODNIGHT_WORDS_MAX } from "../../../../client/src/features/otome-forge/shared/goodnight.js";
 import { hapticsOn } from "../../../../client/src/features/otome-forge/shared/haptics.js";
 import {
   DATE_BEATS,
@@ -334,10 +339,12 @@ import {
   BANNER_SIZES,
   DATE_SCENES,
   WARDROBE_LOOKS3,
+  WELCOME_SIZES,
   snapshotsOf,
   type BannerKind,
   type Item,
   type ItemLook,
+  type RotationKind,
   type Season,
 } from "../../../../client/src/features/otome-forge/shared/wish.js";
 import { imageConnectionFor, type StyleProfile } from "./art/image-client.js";
@@ -2883,6 +2890,7 @@ SIDE WITH (this node): ${who} disagree here: they argue, or want to handle somet
  * 0.34.0: the haptic cues a scene may carry when the story's haptics are on (an explicit story; SH/haptics.ts). Constant,
  * so the cached instructions stay the same through the chapter; the connected toys go in the task turn (toysLines). The
  * maintainer's rules: no cap on strength (the whole 0–1, 1.0 included), and every cue loops until it is replaced.
+ * #2587: GOODNIGHT_HAPTICS_RULE is this rule for a goodnight's lines; reword the two together.
  */
 const HAPTICS_RULE =
   '- haptic: the protagonist\'s connected toys play the scene on their body. On a segment where what the toys do should start or change, add "haptic": [{"action": "vibrate|rotate|oscillate|constrict|inflate|position|stop", "pattern": "steady|tap|pulse|wave|ramp|impact", "intensity": 0.0-1.0, "device": "toy name"}], one cue for each toy. Tie each cue to what is being done to the protagonist at that line (a touch, a mouth, a thrust, a tease that stops short), building and easing with it. A cue keeps looping until a later segment\'s "haptic" replaces it, so a later cue lists every toy that should keep going; "stop" stops the toy it names, or every toy without a device. Leave "device" out to drive every toy that can do the action. Intensity uses the whole range up to 1.0. Each node starts with the toys still: when the action carries on from the node before, set its cue again on the first segment. Use cues whenever the protagonist is touched, teased or pleasured, and leave them off otherwise.';
@@ -2890,7 +2898,10 @@ const HAPTICS_RULE =
 /** The haptic rule for a story whose haptics are on (an explicit story with the setting on), else none. */
 const hapticRules = (world: Pick<World, "content" | "audio">) => (hapticsOn(world) ? [HAPTICS_RULE] : []);
 
-/** 0.34.0: the connected toys, in a scene's task turn (never the cached instructions), when haptics are on. */
+/**
+ * 0.34.0: the connected toys, in a scene's task turn (never the cached instructions), when haptics are on. #2587: a
+ * goodnight's user turn carries the same block.
+ */
 const toysLines = (world: Pick<World, "content" | "audio">, toys = "") =>
   hapticsOn(world)
     ? [
@@ -2909,13 +2920,41 @@ const EXITS_RULE =
  * 0.34.0: the world's Emotion cues (Settings, Audio, Voices). S/story/beats.ts withoutCues keeps them from the reader and
  * sends the line with them to the voice model (Segment.voiced). The scene prompts carry it only while the setting is on.
  * #2448: no hesitation or rhythm cues, which ElevenLabs performs by repeating words (C/lib/audio.ts voicedText).
+ * #2585: without its last sentence, which says where no bracket may go and is added by emotionCues.
  */
 const EMOTION_CUES_RULE =
-  "- Emotion cues: in every spoken line (a segment with a speaker that is not a thought), write in square brackets how the line is said and the sounds made while saying it: the emotion, the tone of voice, and sounds such as gasps, sighs, laughs, sobs or moans, e.g. \"[hushed, breathless whisper] I love you. [gasps]\". Put a cue before the words it colours, or where the sound happens; keep each cue a few English words, and never cue stammering, stuttering, hesitation or repetition, which the voice performs by saying words twice. Everything outside the brackets is spoken aloud as written. Never use square brackets in narration, thoughts, a choice's label or the protagonist's selection.";
+  '- Emotion cues: in every spoken line (a segment with a speaker that is not a thought), write in square brackets how the line is said and the sounds made while saying it: the emotion, the tone of voice, and sounds such as gasps, sighs, laughs, sobs or moans, e.g. "[hushed, breathless whisper] I love you. [gasps]". Put a cue before the words it colours, or where the sound happens; keep each cue a few English words, and never cue stammering, stuttering, hesitation or repetition, which the voice performs by saying words twice. Everything outside the brackets is spoken aloud as written.';
 
 /** Only while the dialogue is voiced: nothing performs a cue otherwise (Dottore on #2325). */
+const emotionCuesOn = (world: Pick<World, "audio">) => world.audio.emotionCues && world.audio.tts;
+
+/**
+ * The Emotion cues rule with its last sentence. #2585: narration is among the places no bracket may go only while the
+ * world's Sound cues are off; on, a narration segment may carry a sound cue (soundCues).
+ */
 const emotionCues = (world: Pick<World, "audio">) =>
-  world.audio.emotionCues && world.audio.tts ? [EMOTION_CUES_RULE] : [];
+  emotionCuesOn(world)
+    ? [
+        `${EMOTION_CUES_RULE} Never use square brackets in ${world.audio.soundCues ? "" : "narration, "}thoughts, a choice's label or the protagonist's selection.`,
+      ]
+    : [];
+
+/**
+ * #2585: the world's Sound cues (Settings, Audio). S/story/beats.ts keeps a narration line's cue from the reader
+ * (withoutCues) and its first cue's words on the segment (Segment.sound, soundCue), which the reader plays as a sound
+ * effect. The scene prompts carry it only while the setting is on. Without its last sentence, added by soundCues.
+ */
+const SOUND_CUES_RULE =
+  "- Sound cues: in narration only (a segment with no speaker), you may mark a sound heard in the scene by writing it in square brackets at the point where it happens: a few English words that describe the sound and what makes it, written for a sound-effects model. Use one only where a sound belongs to the moment, at most one in a segment. The cue is played as a sound and never shown, so the narration must read complete without it. Never cue a voice, spoken words or music.";
+
+/**
+ * The Sound cues rule, which needs no voices: a sound effect is not spoken. Its last sentence keeps brackets out of
+ * every other line only when the Emotion cues rule, which puts them in spoken lines, is not in the same prompt.
+ */
+const soundCues = (world: Pick<World, "audio">) =>
+  world.audio.soundCues
+    ? [`${SOUND_CUES_RULE}${emotionCuesOn(world) ? "" : " Never use square brackets anywhere else."}`]
+    : [];
 
 const VOICES_INSTRUCTION = `
 
@@ -3043,6 +3082,7 @@ export function beatMessages({
     '- speaker: who speaks the segment, written as their exact name every time; "" for narration. When the protagonist speaks, write their exact name; the prose still addresses them as "you".',
     `- Each segment is one speaker's line or one piece of narration. ${SPOKEN_LINE_RULE} Never put dialogue inside narration, and never mark it with dashes or quotes as prose.`,
     ...emotionCues(world),
+    ...soundCues(world),
     pov
       ? `- thought: true for an inner line by ${pov.name} only, in ${pov.name}'s own words, with "speaker" set to ${pov.name}, as often as the scene needs; nobody else, the protagonist included, has thought lines in this scene.`
       : `- thought: true for an inner line, in the thinker's own words, with "speaker" set to the thinker. The protagonist may think freely. ${PROTAGONIST_THOUGHTS} A love interest gets at most ONE thought line in this node, and only one the task names as far enough along.`,
@@ -3822,6 +3862,7 @@ export function confrontationMessages(input: ConfrontationMessagesInput): OtomeM
     `- musicMood: tense or angst.`,
     `- speaker: who speaks the segment, written as their exact name every time; "" for narration. Each segment is one speaker's line or one piece of narration. ${SPOKEN_LINE_RULE}`,
     ...emotionCues(world),
+    ...soundCues(world),
     `- thought: true for an inner line, with "speaker" set to the thinker. The protagonist may think freely. ${PROTAGONIST_THOUGHTS} A love interest gets at most ONE thought line in the whole confrontation, on any path a player can take through it (the opening, the rounds' lines, the answers to the stances taken and the ending together), and only ${thinkers.length ? `these, who are far enough along: ${thinkers.join(", ")}` : "none of those present: they are still behind their masks"}.`,
     `- expression: on a love interest's dialogue or thought line, or a dialogue line of one of her friends, only: ${FACES.join(", ")}. Now and then a face may contradict the words. Omit it for a neutral line and for narration.`,
     EXITS_RULE,
@@ -3940,6 +3981,7 @@ export function closerMessages(input: ConfrontationMessagesInput): OtomeMessage[
     "- musicMood: tender or confession.",
     `- speaker: who speaks the segment, written as their exact name every time; "" for narration. Each segment is one speaker's line or one piece of narration. ${SPOKEN_LINE_RULE}`,
     ...emotionCues(world),
+    ...soundCues(world),
     `- thought: true for an inner line, with "speaker" set to the thinker. The protagonist may think freely. ${PROTAGONIST_THOUGHTS} A love interest gets at most ONE thought line in the whole closer, on any path a player can take through it (the opening, the rounds' lines, the answers given and the ending together), and only ${thinkers.length ? `these, who are far enough along: ${thinkers.join(", ")}` : "none of those present: they are still behind their masks"}.`,
     `- expression: on a love interest's dialogue or thought line, or a dialogue line of one of her friends, only: ${FACES.join(", ")}. Now and then a face may contradict the words. Omit it for a neutral line and for narration.`,
     EXITS_RULE,
@@ -4920,13 +4962,19 @@ const TIME_WORDS: Record<TimeOfDay, string> = { morning: "morning", day: "aftern
 const timeWords = (hour: number) => (hour < 5 ? "late night, after midnight" : TIME_WORDS[timeOfDayOf(hour)]);
 
 /**
- * The user turn P16 and the Hearth's letter (#2542) share: the world, the protagonist, his card, today, what he may
- * know of the story, where he has been lately and what he wrote before (under `earlier`), then the task and the
- * contract reminder.
+ * The user turn P16, the Hearth's letter (#2542) and a goodnight (#2587) share: the world, the protagonist, his card,
+ * today, what he may know of the story, where he has been lately and what he wrote before (under `earlier`), then the
+ * task and the contract reminder. `before` are a prompt's own lines right before the task (a goodnight's connected
+ * toys); the note and the letter have none.
  */
 function noteUserTurn(
   { world, player, unit, liState, bondPlayed, today, recalled, offscreen, recent }: Omit<NoteInput, "curt">,
-  { earlier, task, kind }: { earlier: string; task: string; kind: ContractKind },
+  {
+    earlier,
+    task,
+    kind,
+    before = [],
+  }: { earlier: string; task: string; kind: ContractKind; before?: readonly string[] },
 ): string {
   const name = unit.name;
   const known = knowsAboutYou(unit, liState);
@@ -4950,6 +4998,7 @@ function noteUserTurn(
       : "",
     offscreen.trim() ? `\nWhere ${name} has been lately: ${offscreen.trim()}` : "",
     recent.length ? `\n${earlier}\n${recent.map((text) => `- ${text}`).join("\n")}` : "",
+    ...before,
     "",
     task,
     otomeContractReminder(kind),
@@ -5036,6 +5085,105 @@ export function letterMessages(input: LetterInput): OtomeMessage[] {
     earlier: "EARLIER LETTERS (newest first; do not repeat)",
     task: `Write ${name}'s letter now.`,
     kind: "chat",
+  });
+  return [
+    { role: "system", content: system },
+    { role: "user", content: user },
+  ];
+}
+
+// ── #2587: a love interest's goodnight (narration, the scene contract, foreground lane) ──
+
+export interface GoodnightInput extends Omit<NoteInput, "world" | "recent" | "curt"> {
+  world: NoteInput["world"] & Pick<World, "audio">;
+  /** The gists of his earlier nights, newest first (at most RECENT_GOODNIGHTS), each on one line. */
+  recent: readonly string[];
+  /** The protagonist's connected toys as S/haptics.ts devicesText lists them, or "" (with haptics on). */
+  toys?: string;
+}
+
+/**
+ * How a goodnight is written (#2587), from the story's settings as they stand when it is written: `listen` with its
+ * voices on (it is played, line after line), else it is a message to read; `cues` and `sounds` are the story's Emotion
+ * cues and Sound cues, which only a goodnight that is listened to carries; `haptics` is the story's (SH/haptics.ts
+ * hapticsOn), with or without voices. The prompt and the reply's reading (S/home/goodnight.ts) both go by it.
+ */
+export function goodnightMode(world: Pick<World, "content" | "audio">) {
+  const listen = world.audio.tts === true;
+  return {
+    listen,
+    cues: listen && world.audio.emotionCues === true,
+    sounds: listen && world.audio.soundCues === true,
+    haptics: hapticsOn(world),
+  };
+}
+
+/**
+ * The Emotion cues line of a goodnight that is listened to (S/home/goodnight.ts keeps the line as written for the
+ * voice model, Segment.voiced). Every line is spoken, so it names no line that must stay free of brackets.
+ */
+const GOODNIGHT_EMOTION_CUES_RULE =
+  "- Emotion cues: in every line, write in square brackets how it is said and the sounds made while saying it: the emotion, the tone of voice, and sounds such as gasps, sighs, laughs, sobs or moans. Put a cue before the words it colours, or where the sound happens; keep each cue a few English words, and never cue stammering, stuttering, hesitation or repetition, which the voice performs by saying words twice. Everything outside the brackets is spoken aloud as written.";
+
+/**
+ * The Sounds line of a goodnight that is listened to: there is no narration to mark a sound in, so a sound is a line
+ * of its own, which S/home/goodnight.ts keeps as a sound line (Segment.sound) and the client plays as a sound effect.
+ */
+const GOODNIGHT_SOUNDS_RULE =
+  "- Sounds: where something that happens makes a sound, put that sound between two lines as a line of its own, in square brackets and nothing else: a few English words that describe the sound and what makes it, written for a sound-effects model. It is played as a sound. Never a voice, spoken words or music.";
+
+/**
+ * The scenes' HAPTICS_RULE for a goodnight: a line for a segment and the night for the scene, without the sentence
+ * about nodes (a night is one piece). Reword the two together.
+ */
+const GOODNIGHT_HAPTICS_RULE =
+  '- haptic: the protagonist\'s connected toys play the night on their body. On a line where what the toys do should start or change, add "haptic": [{"action": "vibrate|rotate|oscillate|constrict|inflate|position|stop", "pattern": "steady|tap|pulse|wave|ramp|impact", "intensity": 0.0-1.0, "device": "toy name"}], one cue for each toy. Tie each cue to what is being done to the protagonist at that line (a touch, a mouth, a thrust, a tease that stops short), building and easing with it. A cue keeps looping until a later line\'s "haptic" replaces it, so a later cue lists every toy that should keep going; "stop" stops the toy it names, or every toy without a device. Leave "device" out to drive every toy that can do the action. Intensity uses the whole range up to 1.0. Use cues whenever the protagonist is touched, teased or pleasured, and leave them off otherwise.';
+
+/**
+ * A love interest's goodnight (S/home/goodnight.ts): an ASMR in which only they speak, written once a local day. The
+ * maintainer's wording (2026-12-02). With the story's voices on it is written to be listened to, and only then with
+ * the Emotion cues and Sounds lines; the haptic line needs the story's haptics alone; the line that lets it be sexual
+ * is there under NSFW Heat, and how far it goes is the scene contract's and the relationship lines'. The user turn is
+ * the note's (noteUserTurn), with the earlier nights' gists and, with haptics on, the connected toys before the task.
+ */
+export function goodnightMessages(input: GoodnightInput): OtomeMessage[] {
+  const { world, unit, toys } = input;
+  const name = unit.name;
+  const { listen, cues, sounds, haptics } = goodnightMode(world);
+  const system = [
+    listen
+      ? `You write ${name}'s goodnight in an otome visual novel: an ASMR. ${name} is with the protagonist as they go to bed tonight and talks them to sleep in a low, close voice. The player listens to it in bed with their eyes closed.`
+      : `You write ${name}'s goodnight in an otome visual novel: an ASMR. ${name} is with the protagonist as they go to bed tonight and talks them to sleep. The player reads it in bed.`,
+    "Reply with ONLY a JSON object of this shape:",
+    '{"title": "...", "gist": "...", "lines": [{"text": "..."}]}',
+    "FIELDS",
+    "- title: 2 to 5 words for tonight.",
+    `- gist: what ${name} did tonight, in one short sentence.`,
+    `- lines: what ${name} says, a sentence or a few to a line, about ${GOODNIGHT_WORDS} words in all and NEVER more than ${GOODNIGHT_WORDS_MAX.toLocaleString("en-US")}. Nothing but ${name} speaking to "you": no narration and no stage directions, and the protagonist never speaks.`,
+    ...(cues ? [GOODNIGHT_EMOTION_CUES_RULE] : []),
+    ...(sounds ? [GOODNIGHT_SOUNDS_RULE] : []),
+    ...(haptics ? [GOODNIGHT_HAPTICS_RULE] : []),
+    "RULES",
+    `- What ${name} does tonight is ${name}'s own choice, and suits who ${name} is and where the two of them stand: talking the day over, telling a story, a massage, holding them, anything that settles a person for the night.`,
+    ...(intimacyOpen(world.content)
+      ? [
+          `- It may be sexual when where they stand allows it: ${name} may have sex with the protagonist or pleasure them with their mouth, fingers or toys before they fall asleep.`,
+        ]
+      : []),
+    "- It slows as it goes and ends with the protagonist asleep or falling asleep: unhurried and warm, with nothing left open.",
+    "- A night, not a scene of the story: nothing in the story changes because of it. No spoilers: no hidden secret, and nothing the protagonist has not seen or been told.",
+    "- Never repeat or closely echo one of the earlier nights listed.",
+    `- Write it in ${world.language}.`,
+    "",
+    otomeWritingRules({ story: true, style: world.writingStyle, banned: world.bannedPhrases }),
+    "",
+    otomeContentContract({ world, lis: [{ name }], kind: "scene" }),
+  ].join("\n");
+  const user = noteUserTurn(input, {
+    earlier: "EARLIER NIGHTS (newest first; do not repeat)",
+    before: toysLines(world, toys),
+    task: `Write ${name}'s goodnight for tonight now.`,
+    kind: "scene",
   });
   return [
     { role: "system", content: system },
@@ -6080,6 +6228,11 @@ export function stickerSetMessages({
 //   theme (SEASON_CUES), a world without the holiday taking its own version of it. The theme's earlier banners of the
 //   kind are named apart from the last twelve, so next year's October banner is not this year's again. A rotation that
 //   is not seasonal gets the prompt it got before.
+// - #2584: a newcomer's welcome banner (kind "welcome") is planned by the same prompt with a paragraph, a shape and a
+//   task line of its own, all in the maintainer's approved wording: a Memory and a look (its 5★s), a Moment and a look
+//   (its 4★s), two everyday looks and two Snapshots, every one the newcomer's. It keeps a Memories banner's key image
+//   rules and tastes lines, and has no Heat span, no brief for its Moment (painted from its premise, as an SFW story's
+//   is), no piece for her home, no partner look, no earlier titles and no season. A rotation's prompt is unchanged.
 // Prompts are English and never localized; titles, premises, look names and Snapshots are in the world's language. A
 // love interest may be any gender: the prompt names them or uses their bible's pronouns.
 
@@ -6104,7 +6257,7 @@ const SEASON_CUES: Record<Season, { month: string; theme: string }> = {
   christmas: { month: "December", theme: "Christmas" },
 };
 
-const KIND_TEXT: Record<BannerKind, string> = {
+const KIND_TEXT: Record<RotationKind, string> = {
   memories:
     "MEMORIES: the 5★ is a Memory of the featured love interest (a key image, a 3–5 scene Character Story and one voiced line, all written later from your premise); each 4★ is a one-scene Moment with one love interest of the cast.",
   "his-wardrobe": `HIS WARDROBE: the 5★ is a complete new look for the featured love interest; each 4★ is a complete look for one of the other love interests; each of the ${WARDROBE_LOOKS3} 3★ looks is an everyday look for the featured love interest.`,
@@ -6125,18 +6278,24 @@ const memoriesShape = ({ moments }: { moments: boolean }) =>
 /** #2303: a wardrobe banner's 3★ looks. */
 const LOOKS3_SHAPE = `"looks": [{"title": "<title>", "look": ${LOOK_SHAPE}} ×${WARDROBE_LOOKS3}]`;
 const PLACE_SHAPE = `"place": {"name": "<the place's name>", "tags": "<English place tags>"}`;
-const SHAPES: Record<BannerKind, string> = {
+const SHAPES: Record<RotationKind, string> = {
   memories: memoriesShape({ moments: false }),
   "his-wardrobe": `{"featured": {"title": "<title>", "look": ${LOOK_SHAPE}}, "four": [{"li": "<another love interest's id>", "title": "<title>", "look": ${LOOK_SHAPE}} ×3], ${LOOKS3_SHAPE}, "snapshots": [${SNAPSHOT_SHAPE} ×${snapshotsOf("his-wardrobe")}], ${HOME_SHAPE}}`,
   "my-wardrobe": `{"featured": {"title": "<title>", "look": ${LOOK_SHAPE}}, "four": [{"title": "<title>", "look": ${LOOK_SHAPE}} ×3], ${LOOKS3_SHAPE}, "snapshots": [${SNAPSHOT_SHAPE} ×${snapshotsOf("my-wardrobe")}], ${HOME_SHAPE}}`,
   dates: `{"featured": {"title": "<title>", "premise": "<2–3 sentences>", ${PLACE_SHAPE}, "scenes": ${DATE_SCENES.five.min}}, "four": [{"title": "<title>", "premise": "<1–2 sentences>", ${PLACE_SHAPE}, "scenes": ${DATE_SCENES.four.min}} ×3], "snapshots": [${SNAPSHOT_SHAPE} ×6], ${HOME_SHAPE}}`,
 };
 
+/** #2584: a welcome banner's paragraph, `name` the newcomer's (the maintainer's approved wording). */
+const welcomeText = (name: string) =>
+  `WELCOME: a small banner that celebrates ${name} joining the story as a new love interest; everything on it is ${name}'s. The 5★s are a Memory of ${name} (a key image, a 3–5 scene Character Story and one voiced line, all written later from your premise) and a complete new look for ${name}; the 4★s are a one-scene Moment with ${name} and another complete look for ${name}; each of the ${WELCOME_SIZES.looks3} 3★ looks is an everyday look for ${name}.`;
+/** #2584: the welcome banner's shape (S/wish/replies.ts WelcomePlanSchema). */
+const WELCOME_SHAPE = `{"featured": {"title": "<title>", "premise": "<2–3 sentences>", "cgBrief": "<English, 1–4 sentences>", "cgCast": ["<names in the key image, the featured love interest first; the protagonist only if present>"]}, "look5": {"title": "<title>", "look": ${LOOK_SHAPE}}, "moment": {"title": "<title>", "premise": "<1–2 sentences>"}, "look4": {"title": "<title>", "look": ${LOOK_SHAPE}}, "looks": [{"title": "<title>", "look": ${LOOK_SHAPE}} ×${WELCOME_SIZES.looks3}], "snapshots": [${SNAPSHOT_SHAPE} ×${WELCOME_SIZES.snapshots}]}`;
+
 /**
  * #2542: the rule for the piece for her home a banner's plan also writes: a wallpaper on the Memories banner, a
  * furniture piece on every other (SH/hearth.ts pieceKindOf), each with its kind's shapes.
  */
-function homeRule(kind: BannerKind, language: string): string {
+function homeRule(kind: RotationKind, language: string): string {
   const wallpaper = pieceKindOf(kind) === "wallpaper";
   return `- home: one ${wallpaper ? "wallpaper" : "furniture piece"} for the protagonist's own home, sold in the Shop: it fits this world and this banner. name and line (one sentence on what it is) are written in ${language}. shape: the one of these it is closest to: ${(wallpaper ? WALLPAPER_PATTERNS : FURNITURE_SHAPES).join(", ")}. colors: its two main colours as hex. tags: English, visual-only, comma-separated tags for a picture of it with nobody in it.`;
 }
@@ -6160,7 +6319,8 @@ const DATE_HEAT: Partial<Record<World["content"]["heat"], string>> = {
 
 /**
  * Whether each 4★ Moment gets its own illustration brief: above SFW Heat its premise may go further than the image
- * rating, and its art is otherwise painted from the premise (S/art/outfits.ts).
+ * rating, and its art is otherwise painted from the premise (S/art/outfits.ts). #2584: a welcome banner's Moment never
+ * does; its plan has no Heat span.
  */
 export const momentBriefs = (kind: BannerKind, world: Pick<World, "content">) =>
   kind === "memories" && world.content.heat !== "sfw";
@@ -6209,7 +6369,7 @@ export interface BannerPlanInput {
   featured: Unit;
   /** My Wardrobe: his look the 5★ pairs with. */
   partnerLook?: ItemLook & { title: string };
-  /** Earlier banner titles of this kind, newest last. */
+  /** Earlier banner titles of this kind, newest last; none for a welcome banner. */
   earlierTitles: string[];
   /** The story so far (recall as a scene with nobody in it: the overview, the main story's previous chapter). */
   memory: string;
@@ -6239,8 +6399,10 @@ export function bannerPlanMessages(input: BannerPlanInput): OtomeMessage[] {
     lis: [...lis, { name: player.name, presentation: player.look.presentation }],
     kind: "image",
   });
+  // #2584: a welcome banner is the featured love interest's own, a newcomer.
+  const welcome = kind === "welcome";
   // #2467: a Memory's cover stays clothed (at most Suggestive), as banner art and looks do; only story CGs go further.
-  const briefRule = kind === "memories" ? imageBriefRule(world, "clothed") : "";
+  const briefRule = kind === "memories" || welcome ? imageBriefRule(world, "clothed") : "";
   const moments = momentBriefs(kind, world);
   // A Moment's illustration stays clothed (at most Suggestive) whatever its premise holds.
   const momentRule = moments ? imageBriefRule(world, "clothed").replace(/^The key image at this rating: /, "") : "";
@@ -6249,8 +6411,8 @@ export function bannerPlanMessages(input: BannerPlanInput): OtomeMessage[] {
     : "every outfit line and key image brief must fit";
   const system = [
     "You plan one banner of Wish in an otome game: the collectible side stories, looks and Snapshots the player pulls for with Starlight they earned. Nothing on a banner changes the main story.",
-    KIND_TEXT[kind],
-    `Reply with ONLY this JSON object:\n${kind === "memories" ? memoriesShape({ moments }) : SHAPES[kind]}`,
+    welcome ? welcomeText(featured.name) : KIND_TEXT[kind],
+    `Reply with ONLY this JSON object:\n${welcome ? WELCOME_SHAPE : kind === "memories" ? memoriesShape({ moments }) : SHAPES[kind]}`,
     [
       "RULES",
       "- A premise is a situation: where they are, what is happening, what each of them wants from it. Never a plot turn, a reveal, a confession or anything the main story has not reached. How close they are follows their current stage; the scene itself is written later, when the item is first opened.",
@@ -6272,10 +6434,12 @@ export function bannerPlanMessages(input: BannerPlanInput): OtomeMessage[] {
       moments
         ? `- Each 4★'s cgBrief is one to four English sentences for its Moment's illustration: the place, light and what they are doing, never anyone's looks. ${BRIEF_STAGING} Whatever its premise holds, the picture follows this: ${momentRule} cgCast names only that love interest and, when shown, the protagonist.`
         : "",
-      `- Exactly ${BANNER_SIZES.four} entries in "four"${BANNER_ITEM_KINDS[kind].looks3 ? `, ${WARDROBE_LOOKS3} in "looks"` : ""} and ${snapshotsOf(kind)} in "snapshots". Use the love interest ids given below for "li".`,
-      `- Snapshots: 2–3 sentences each, a small everyday moment between one love interest and the protagonist, in the third person. Spread them across the cast, at least ${snapshotsOf(kind) >= BANNER_SIZES.three ? "two" : "one"} with ${featured.name}. Each one stays within what that love interest has seen or been told.`,
+      welcome
+        ? `- Exactly ${WELCOME_SIZES.looks3} entries in "looks" and ${WELCOME_SIZES.snapshots} in "snapshots". Use the love interest ids given below for "li".`
+        : `- Exactly ${BANNER_SIZES.four} entries in "four"${BANNER_ITEM_KINDS[kind].looks3 ? `, ${WARDROBE_LOOKS3} in "looks"` : ""} and ${snapshotsOf(kind)} in "snapshots". Use the love interest ids given below for "li".`,
+      `- Snapshots: 2–3 sentences each, a small everyday moment between one love interest and the protagonist, in the third person. ${welcome ? `Every one is with ${featured.name}.` : `Spread them across the cast, at least ${snapshotsOf(kind) >= BANNER_SIZES.three ? "two" : "one"} with ${featured.name}.`} Each one stays within what that love interest has seen or been told.`,
       `- Each Snapshot's cgBrief illustrates its saved vignette: the actual place, light and action, never an invented plot turn or anyone's looks. ${BRIEF_STAGING} Write the brief in English; cgCast names only that love interest and, when shown, the protagonist. Its picture stays clothed and within the Snapshot's SFW contract.`,
-      homeRule(kind, world.language || "English"),
+      welcome ? "" : homeRule(kind, world.language || "English"),
       "- Every love interest keeps their own voice, wants and mask; tenderness before stage 4 costs them something.",
       "- New ideas only: never repeat an earlier banner's title or situation.",
     ]
@@ -6294,7 +6458,7 @@ export function bannerPlanMessages(input: BannerPlanInput): OtomeMessage[] {
     const liState = sharedState(state.lis[unit.id] ?? defaultLiState());
     // Their tastes can shape a Character Story's or a date's premise; a wardrobe banner plans looks, which they have no
     // part in.
-    const tastes = kind === "memories" || kind === "dates" ? intimacyLine(world, unit) : "";
+    const tastes = kind === "memories" || kind === "dates" || welcome ? intimacyLine(world, unit) : "";
     return [`id ${unit.id}: ${sharedCard(unit, liState)}`, tastes, betweenYou(unit, liState)]
       .filter(Boolean)
       .join("\n");
@@ -6306,7 +6470,7 @@ export function bannerPlanMessages(input: BannerPlanInput): OtomeMessage[] {
       // #2570: with their own bible, the bible says who they are (its traits included).
       player.bible ? aboutLine(player) : player.traits.length ? `Traits: ${player.traits.join("; ")}` : "",
       // #2570: their own tastes, in the banners that carry the love interests' (see `tastes` above).
-      kind === "memories" || kind === "dates" ? protagonistIntimacyLine(world, player) : "",
+      kind === "memories" || kind === "dates" || welcome ? protagonistIntimacyLine(world, player) : "",
     ]
       .filter(Boolean)
       .join("\n"),
@@ -6320,7 +6484,7 @@ export function bannerPlanMessages(input: BannerPlanInput): OtomeMessage[] {
       : "",
     input.memory.trim() ? `THE STORY SO FAR\n${input.memory.trim()}` : "",
     input.season ? seasonText(input.season) : "",
-    `Plan the ${kind} banner featuring ${featured.name}. ${otomeContractReminder("planner")}`,
+    `Plan the ${welcome ? `welcome banner for ${featured.name}` : `${kind} banner featuring ${featured.name}`}. ${otomeContractReminder("planner")}`,
   ]
     .filter(Boolean)
     .join("\n\n");

@@ -1094,6 +1094,7 @@ test("POST /runs takes 2–5 love interests, enforces the 18+ gate, keeps the pl
     ...setupAudioOf(undefined),
     tts: true,
     emotionCues: true,
+    soundCues: true,
     generate: true,
     audioConnectionId: "conn-music",
   };
@@ -1622,6 +1623,7 @@ test("#2448: setup asks for the voices and music, all off by default, and sends 
     tts: false,
     otherVoices: false,
     emotionCues: false,
+    soundCues: false,
     generate: false,
     chapterThemes: false,
     musicFolder: "",
@@ -1629,6 +1631,11 @@ test("#2448: setup asks for the voices and music, all off by default, and sends 
   });
   const chosen = { ...draft, audio: { ...draft.audio, tts: true, emotionCues: true } };
   assert.deepEqual(toSetupInput(chosen).audio, chosen.audio);
+  // #2585: Sound cues are chosen here too, with or without voices, and are the player's work as a voice choice is.
+  const sounds = { ...draft, audio: { ...draft.audio, soundCues: true } };
+  assert.deepEqual(toSetupInput(sounds).audio, { ...draft.audio, soundCues: true });
+  assert.equal(isBlankDraft(sounds), false);
+  assert.equal(readDraft(JSON.parse(JSON.stringify(sounds))).audio.soundCues, true);
   assert.equal(isBlankDraft(chosen), false, "a voice choice is the player's work, so the draft is kept");
   assert.deepEqual(readDraft(JSON.parse(JSON.stringify(chosen))).audio, chosen.audio);
   const { audio: _audio, ...older } = chosen;

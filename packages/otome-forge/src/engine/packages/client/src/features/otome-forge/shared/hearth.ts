@@ -8,9 +8,10 @@
 //   letters and spend time there.
 // - A home piece is a furniture piece or a wallpaper. The starter set (STARTER_PIECES) is built in, owned from the
 //   start and never sold. Every other piece is written with a banner (P20, S/wish/replies.ts): the Memories banner's
-//   plan writes the rotation's wallpaper, each other banner's one furniture piece. It is sold once in the Shop
-//   (HEARTH_PRICES) and stays on sale until bought, whatever rotation it came from. A starter piece's name and tags are
-//   English, for the prompts; the client names it through its own literal map of ui.otomeForge.hearth.* keys.
+//   plan writes the rotation's wallpaper, each other banner's one furniture piece (a welcome banner, #2584, writes
+//   none). It is sold once in the Shop (HEARTH_PRICES) and stays on sale until bought, whatever rotation it came from.
+//   A starter piece's name and tags are English, for the prompts; the client names it through its own literal map of
+//   ui.otomeForge.hearth.* keys.
 // - The room has one wallpaper and one furniture piece at most in each spot (HEARTH_SPOTS), each spot taking the
 //   shapes that fit it (SPOT_SHAPES), and a piece stands in one spot only (designProblem).
 // - Cook together is a mini-game that calls no model: five timed presses (COOK_STEPS) on a marker that crosses a track
@@ -22,7 +23,7 @@
 //   images on it may come with a drawing, painted only on a tap.
 import { mulberry32 } from "../lib/claw-physics";
 import type { ActivityGrant, HomeLook, HomeView, LiId, Paint } from "./api-types";
-import { parseBannerKey, type BannerKind } from "./wish";
+import { parseBannerKey, type RotationKind } from "./wish";
 
 /** The affection level (RunLiView.level, 1–20) at which a love interest may be at her home; the first opens the Hearth. */
 export const HEARTH_UNLOCK_LEVEL = 10;
@@ -164,8 +165,11 @@ export function bannerOfPiece(id: string): string | null {
 export const isPieceId = (value: unknown): value is string =>
   typeof value === "string" && (isStarterPiece(value) || bannerOfPiece(value) !== null);
 
-/** What a banner's plan writes for her home: the Memories banner the rotation's wallpaper, every other one a furniture piece. */
-export const pieceKindOf = (kind: BannerKind): HomePieceKind => (kind === "memories" ? "wallpaper" : "furniture");
+/**
+ * What a banner's plan writes for her home: the Memories banner the rotation's wallpaper, every other one a furniture
+ * piece. Only a rotation's banner writes one: a welcome banner (#2584) has no piece.
+ */
+export const pieceKindOf = (kind: RotationKind): HomePieceKind => (kind === "memories" ? "wallpaper" : "furniture");
 
 // ── The room ──
 

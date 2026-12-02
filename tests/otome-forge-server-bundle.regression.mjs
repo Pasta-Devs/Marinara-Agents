@@ -161,6 +161,7 @@ test("the bundle registers its routes under /api/otome-forge, keeps the id prefi
     "POST /api/otome-forge/runs/:run/hearth/letters/open",
     "POST /api/otome-forge/runs/:run/hearth/visit",
     "POST /api/otome-forge/runs/:run/home/birthday",
+    "POST /api/otome-forge/runs/:run/home/goodnight",
     "POST /api/otome-forge/runs/:run/home/note",
     "POST /api/otome-forge/runs/:run/home/set",
     "POST /api/otome-forge/runs/:run/home/thoughts",

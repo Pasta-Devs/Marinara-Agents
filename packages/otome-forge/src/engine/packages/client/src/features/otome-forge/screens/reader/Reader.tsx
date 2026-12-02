@@ -17,7 +17,8 @@
 // character sprites) stands in their one neutral sprite while they speak, in the speaker's figure slot; one whose
 // sprite waits for a tap (Ask before painting, a failure) offers Paint beside the place, with its cost. A main chapter
 // whose plan asked about the protagonist (#2503) asks it in Before this chapter (QuestionsDialog.tsx) before its first
-// scene is written.
+// scene is written. #2585: a narration line written with Sound cues on plays its sound as it appears; Auto never waits
+// for it.
 // ──────────────────────────────────────────────
 import {
   useCallback,
@@ -117,19 +118,22 @@ export function Reader(props: ReaderProps) {
   );
 }
 
-const AUDIO_NOTICE_KEYS = {
+/** What each audio notice says. #2587: Home's Goodnight window says the sound ones in the same words. */
+export const AUDIO_NOTICE_KEYS = {
   musicFailed: "ui.otomeForge.audio.musicFailed",
   chapterMusicFailed: "ui.otomeForge.audio.chapterMusicFailed",
   chapterMusicUnavailable: "ui.otomeForge.audio.chapterMusicUnavailable",
   musicFolderUnavailable: "ui.otomeForge.audio.musicFolderUnavailable",
   voiceFailed: "ui.otomeForge.audio.voiceFailed",
+  soundFailed: "ui.otomeForge.audio.soundFailed",
+  soundUnavailable: "ui.otomeForge.audio.soundUnavailable",
 } as const;
 
 function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, onHome, onFinished }: ReaderProps) {
   const { t } = useTranslation();
   const reducedMotion = useReducedMotion();
   const audio = useOtomeAudio();
-  const { notice: audioNotice, speaking, settings: voiceSettings } = useAudioSnapshot();
+  const { notice: audioNotice, speaking, settings: audioSettings } = useAudioSnapshot();
   // The current line's voice: `outcome` null while it is still to come or playing (Auto waits for it).
   const [voiceState, setVoiceState] = useState<{ key: string; outcome: SpeakOutcome | null }>({
     key: "",
@@ -363,9 +367,23 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [audio, voicedKey]);
 
+  // #2585: a narration line's sound cue plays as the line appears, as soon as its clip is ready (it is made ahead
+  // below); leaving the line lets a clip that is not ready go. Nothing waits for it: Auto goes on as without it. The
+  // line asks once: Mute and the effects volume are playSound's to ask about, as the line appears and as its clip is
+  // ready, so muting and unmuting on a line never starts its sound again (a sound that plays cannot be stopped).
+  const soundedKey =
+    !!audio && reading && !aftermath && !!current?.segment.sound && audio.audioSettings.soundCues ? reader.lineKey : "";
+  useEffect(() => {
+    if (!audio || !soundedKey || !segment) return;
+    return audio.playSound(segment);
+    // Once per line: the segment belongs to the line key.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [audio, soundedKey]);
+
   // This line and the ones after it are voiced ahead, in order, so each plays as its text starts (the controller skips
   // the ones nobody voices, and a line already asked for). This line comes first: one held by its place's backdrop is
-  // not spoken yet, so it must not wait behind the lines after it. Leaving the scene lets the rest go.
+  // not spoken yet, so it must not wait behind the lines after it. Leaving the scene lets the rest go. #2585: the
+  // controller makes their sound cues ahead from the same list.
   const { timeline, lineIndex, refBase } = reader;
   useEffect(() => {
     if (!audio || !timeline || lineIndex < 0) return;
@@ -378,7 +396,7 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
         ),
     );
     return () => audio.prepare([]);
-  }, [audio, timeline, lineIndex, refBase, voiceSettings]);
+  }, [audio, timeline, lineIndex, refBase, audioSettings]);
 
   // 0.34.0: the toys play the newest cue up to this line, from the line it is on, and loop until a later line's cue
   // replaces it; leaving the scene (or its end, or the tags card) lets them go. A beat starts still.
@@ -394,9 +412,9 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [haptics, hapticKey]);
 
-  // Music or a voice that could not play says so once per kind in this visit, and the scene goes on. The story's audio
-  // outlives the reader, so a notice it already held when this visit began (Home's music, an earlier chapter's voice)
-  // is not this visit's news.
+  // Music, a voice or (#2585) a sound cue that could not play says so once per kind in this visit, and the scene goes
+  // on. The story's audio outlives the reader, so a notice it already held when this visit began (Home's music, an
+  // earlier chapter's voice) is not this visit's news.
   const noticeId = audioNotice?.id ?? 0;
   const [noticesFrom] = useState(noticeId);
   const noticed = useRef(new Set<string>());

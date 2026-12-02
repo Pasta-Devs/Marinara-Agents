@@ -256,6 +256,8 @@ export interface BeatContext {
   haptics?: boolean;
   /** 0.34.0: the world's Emotion cues are on: a spoken line keeps its bracketed cues in `voiced`, never in `text`. */
   cues?: boolean;
+  /** #2585: the world's Sound cues are on: a narration line keeps its first bracketed cue in `sound`, never in `text`. */
+  sounds?: boolean;
 }
 
 interface NormalizeOptions {
@@ -341,22 +343,54 @@ const REPEAT_MIN = 12;
 const REPEAT_SHARE = 0.85;
 
 /**
- * 0.34.0: one delivery cue in a spoken line ("[hushed whisper]", "[gasps]"), written when the world's Emotion cues are
- * on, with the blanks before it and any punctuation right after it. The voice model performs it; the reader never shows
- * it (withoutCues).
+ * How a line's cues of at most `max` characters between their brackets are read: `each` is one cue with the blanks
+ * before it and any punctuation right after it, `first` a line's first cue and the words between its brackets, `opens`
+ * a cue that opens the line.
  */
-const CUE = /[ \t]*\[[^\[\]\n]{1,80}\]([.!?,;:…]*)/gu;
-const HAS_CUE = /\[[^\[\]\n]{1,80}\]/u;
+const cuesUpTo = (max: number) => {
+  const words = String.raw`[^\[\]\n]{1,${max}}`;
+  return {
+    each: new RegExp(String.raw`[ \t]*\[${words}\]([.!?,;:…]*)`, "gu"),
+    first: new RegExp(String.raw`\[(${words})\]`, "u"),
+    opens: new RegExp(String.raw`^\s*\[${words}\]`, "u"),
+  };
+};
+
+/**
+ * 0.34.0: a delivery cue in a spoken line ("[hushed whisper]", "[gasps]"), written when the world's Emotion cues are
+ * on. The voice model performs it; the reader never shows it (withoutCues).
+ */
+const CUES = cuesUpTo(80);
+
+/**
+ * #2585: a sound cue in narration ("[rain against the window]"), written when the world's Sound cues are on: the
+ * reader plays its words as a sound effect (soundCue) and never shows it either. It says what the sound is and what
+ * makes it, so it runs longer than a delivery cue; S/schemas/story.ts SegmentSchema keeps `sound` to this length.
+ * ponytail: a cue longer than this stays in the narration and plays nothing; raise it, and the schema with it, if
+ * writers run past it.
+ * #2587: a goodnight reads every bracket of its lines at this length (S/home/goodnight.ts), a sound's or a delivery
+ * cue's, so no line it shows keeps one.
+ */
+const SOUND_CUE_MAX = 200;
+export const SOUND_CUES = cuesUpTo(SOUND_CUE_MAX);
+
+/**
+ * #2585: the words of a line's first sound cue, as a narration line's `sound` keeps them: trimmed, every run of blanks
+ * one space. "" when the line has no cue, or its first one holds only blanks; a later cue of the line is never read.
+ */
+export const soundCue = (text: string) => (SOUND_CUES.first.exec(text)?.[1] ?? "").replace(/\s+/gu, " ").trim();
 
 /**
  * The line as shown: its cues dropped. Punctuation right after a cue (or a run of them) stays only when the words before
  * it need it ("No [whispers]..." keeps its dots; "Dottore. [gasps] [moans]." loses the second full stop). A cue between
- * two words with no space leaves one; a cue between dashes leaves one dash.
+ * two words with no space leaves one; a cue between dashes leaves one dash. #2585: `sound` drops a narration line's
+ * sound cues, at their own length (SOUND_CUES).
  */
-export function withoutCues(text: string): string {
+export function withoutCues(text: string, sound = false): string {
+  const cues = sound ? SOUND_CUES : CUES;
   let shown = "";
   let at = 0;
-  for (const match of text.matchAll(CUE)) {
+  for (const match of text.matchAll(cues.each)) {
     const index = match.index ?? 0;
     shown += text.slice(at, index);
     at = index + match[0].length;
@@ -374,7 +408,7 @@ export function withoutCues(text: string): string {
   shown = shown.replace(/ {2,}/gu, " ");
   // Punctuation left at the start goes only when a cue opened the line ("[softly] , you came back."); a line's own
   // opening stays, there too: "…and then [sighs] nothing." and "[whispers] …and then I" keep their ellipsis (or dash).
-  return (/^\s*\[[^\[\]\n]{1,80}\]/u.test(text) ? shown.replace(/^\s*(?:[,;:!?]|\.(?!\.))*\s*/u, "") : shown).trim();
+  return (cues.opens.test(text) ? shown.replace(/^\s*(?:[,;:!?]|\.(?!\.))*\s*/u, "") : shown).trim();
 }
 
 /** A line's letters and digits, lower case: what two lines are compared by (spaces, punctuation and cues aside). */
@@ -516,13 +550,22 @@ export function normalizeBeatBody(raw: unknown, options: NormalizeOptions): Beat
     const source = entry as Record<string, unknown>;
     const written = str(source.text, SEGMENT_TEXT_MAX);
     if (!written) continue;
+    const { cues, sounds } = options.context;
+    const speaker = str(source.speaker, NAME_MAX);
+    const thought = source.thought === true || source.thought === "true";
+    // #2585: with Sound cues on, narration's cues are sound cues, read at their own length.
+    const soundLine = !!sounds && !speaker && !thought;
     // A line that is only a cue ("[gasps]") stays a line, shown as "…", so no choice's `at` moves.
-    const cued = !!options.context.cues && HAS_CUE.test(written);
-    const text = cued ? withoutCues(written) || "…" : written;
-    const segment: Segment = { speaker: str(source.speaker, NAME_MAX), text };
-    if (source.thought === true || source.thought === "true") segment.thought = true;
+    const cued = !!(cues || sounds) && (soundLine ? SOUND_CUES : CUES).first.test(written);
+    const text = cued ? withoutCues(written, soundLine) || "…" : written;
+    const segment: Segment = { speaker, text };
+    if (thought) segment.thought = true;
     // Narration and thoughts are never voiced, so their cues are only dropped.
-    if (cued && segment.speaker && !segment.thought) segment.voiced = written;
+    if (cued && cues && speaker && !thought) segment.voiced = written;
+    // #2585: narration keeps its first cue's words as its sound. A spoken line or a thought never has one: with only
+    // Sound cues on, a cue written there is dropped.
+    const sound = cued && soundLine ? soundCue(written) : "";
+    if (sound) segment.sound = sound;
     const expression = segment.speaker ? normalizeForgeStoryExpression(source.expression, FACES) : "";
     if (expression) segment.expression = expression as Segment["expression"];
     const exits = exitsOf(options.context, source.exits);
@@ -720,8 +763,9 @@ export function normalizeBeatReply(written: BeatReply, context: BeatContext): No
     ].join("");
   }
   const choices = (beat.choices ?? []) as ForgeChoice[];
-  // The protagonist's own words are shown, never voiced: a cue there is only dropped (Dottore on #2325).
-  if (context.cues) {
+  // The protagonist's own words are shown, never voiced: a cue there is only dropped (Dottore on #2325), with Sound
+  // cues on too (#2585).
+  if (context.cues || context.sounds) {
     for (const choice of choices) {
       for (const option of choice.options) {
         option.text = withoutCues(option.text) || option.text;
@@ -769,7 +813,7 @@ export function segmentLists(context: BeatContext): SegmentLists {
       return typeof places === "string" ? places : "";
     },
     list: (raw, start) => normalizeBeatBody(raw, { start, context }),
-    shown: (text) => (context.cues ? withoutCues(text) || text : text),
+    shown: (text) => (context.cues || context.sounds ? withoutCues(text) || text : text),
     thoughts: (raw, counts) => thoughtProblem(context, raw, counts),
     unmask: (raw) => withoutMaskedThoughts(context, raw),
   };
@@ -1235,6 +1279,7 @@ async function generateBeat(
     cgExplicit,
     ...(hapticsOn(run.world) ? { haptics: true } : {}),
     ...(run.world.audio.emotionCues && run.world.audio.tts ? { cues: true } : {}),
+    ...(run.world.audio.soundCues ? { sounds: true } : {}),
     ...(chapter.kind === "date" ? { date: { goesWrong: chapter.date?.goesWrong ?? false } } : {}),
     ...(side ? { sideWith: side } : {}),
     ...(pov ? { pov } : {}),
