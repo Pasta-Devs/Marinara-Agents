@@ -68,7 +68,7 @@ With **Expressions** on, **Repaint expressions** beside a love interest's repain
 
 You can keep several stories. **Your stories** lists them, and deleting one asks you to type its title; open it from **Settings → Stories**. **Settings** changes a story's content, connections, images and audio later. On desktop, Settings uses the available stage space. On phones, its categories form one horizontally scrolling row, and long settings pages remain vertically scrollable.
 
-**Your cast** starts with your own card: your picture, **Upload a picture** to make another one your look, **Repaint** to paint your look again when the story has an image connection (or **Try again** when painting it failed), and **Bible**, which opens your bible with no spoiler gate. You can edit it, and the story follows your edits from then on. A story made before 0.54.0 has no bible for you, so its card shows **Create your bible** instead: **From my persona** writes it from your persona, and **Take the quiz** asks your name, the quiz and the sheet first (1 call either way). The story keeps your pronouns, and your name unless you give a new one in the quiz; chapters already written keep the name they used. Until you create your bible, the story reads your persona as before.
+**Your cast** starts with your own card: your picture, **Upload a picture** to make another one your look, **Repaint** to paint your look again when the story has an image connection (or **Try again** when painting it failed), and **Bible**, which opens your bible with no spoiler gate. You can edit it, and the story follows your edits from then on. A story made before 0.54.0 has no bible for you, so its card shows **Create your bible** instead: **From my persona** writes it from your persona, and **Take the quiz** asks your name, the quiz and the sheet first (1 call either way). Your answers are kept on this device until the bible is written or the story is deleted here, so closing the dialog or reloading the page loses none of them. The story keeps your pronouns, and your name unless you give a new one in the quiz; chapters already written keep the name they used. Until you create your bible, the story reads your persona as before.
 
 In **Your cast**, open a love interest and choose their **Character card** to link an Engine card explicitly. Its assigned voice and image references apply without replacing the love interest's story, progress or saved pictures. **No linked card** removes the association. Future paints prefer the card's **Full Body → Neutral** sprite, then its current avatar, then the retained Otome look; linking never paints automatically.
 
@@ -592,6 +592,7 @@ These never call a model or paint anything. With voices on, their lines are voic
 - **This browser:** these are kept here and nowhere else, under these keys:
   - your look (Midnight, Pearl or Follow system): `otome-forge:look:v1`;
   - an unfinished setup: `otome-forge:setup-draft:v1`;
+  - an unfinished Create your bible quiz, for each story: `otome-forge:bible-quiz:v1:<story>`;
   - the period tracker: `otome-forge:cycle:v1`;
   - today's caring messages: `otome-forge:care-note:v1`;
   - your own birthday: `otome-forge:profile:v1`.

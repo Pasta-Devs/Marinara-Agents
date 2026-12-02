@@ -804,7 +804,7 @@ function PlayerCard({
           {t("ui.otomeForge.setup.openBible")}
         </button>
       ) : (
-        <PlayerBibleEmpty runKey={runKey} view={view} onCreated={() => onOpenBible(PLAYER_BIBLE)} />
+        <PlayerBibleEmpty key={runKey} runKey={runKey} view={view} onCreated={() => onOpenBible(PLAYER_BIBLE)} />
       )}
     </li>
   );

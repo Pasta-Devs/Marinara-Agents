@@ -2,8 +2,9 @@
 // and cards), the 18+ gate when Explicit is picked, forging with Retry and paint consent, the stage at desktop and phone
 // sizes, and one visit to the real package server (beside Gacha Forge when MARINARA_PACKAGE_IDS installs it).
 // #2570: Content comes before You; a protagonist made new with the quiz and the sheet (on a 360 px phone too), whose
-// card and bible lead Your cast; and Create your bible for a story from before the protagonist had one. What is typed
-// while a bible edit saves stays to be saved, and a picture saved meanwhile neither takes another nor drops the bible.
+// card and bible lead Your cast; and Create your bible for a story from before the protagonist had one, whose quiz is
+// kept through a tap outside, Escape and a reload until a bible is written (#2576). What is typed while a bible edit
+// saves stays to be saved, and a picture saved meanwhile neither takes another nor drops the bible.
 // Run: node scripts/run-package-browser-tests.mjs otome-forge tests/package-otome-forge.e2e.ts
 import { expectCustomLimitFits } from "./fixtures/otome-forge-limits.ts";
 import { expect, test, type Locator, type Page } from "./fixtures/package-browser.ts";
@@ -632,8 +633,56 @@ test("Otome Hearth: a story from before the protagonist's bible offers Create yo
   await expect(root.getByRole("heading", { name: "Your story is ready" })).toBeVisible({ timeout: 30_000 });
   await expect(root.locator(".of-forge-step").filter({ hasText: "Your bible" })).toHaveCount(0);
 
-  const you = root.locator(".of-cast-card").first();
+  let you = root.locator(".of-cast-card").first();
   await expect(you).toContainText("You have no bible of your own yet.");
+  await you.getByRole("button", { name: "Create your bible" }).click();
+  const dialog = page.getByRole("dialog", { name: "Create your bible" });
+  await page.screenshot({ path: testInfo.outputPath("older-create.png") });
+  // Take the quiz asks their name first, the story's own to keep or change (it keeps their pronouns), then the
+  // wizard's quiz and sheet, opening at its heading.
+  await dialog.getByRole("button", { name: "Take the quiz" }).click();
+  await expect(dialog.getByRole("heading", { name: "The basics" })).toBeFocused();
+  await expect(dialog.getByText("Part 1 of 9")).toBeVisible();
+  await expect(dialog.getByLabel("Your name")).toHaveValue("Mira Vale");
+  await expect(dialog.getByRole("group", { name: "Your pronouns" })).toHaveCount(0);
+  await page.screenshot({ path: testInfo.outputPath("older-quiz.png") });
+
+  // #2576: what they answer is kept for the story on this device. A tap outside closes the dialog; it opens again on
+  // the quiz, at the part they were on, and so it does after a reload.
+  await dialog.getByLabel("Your name").fill("Wren Hollis");
+  await dialog.getByRole("button", { name: "Next part" }).click();
+  const hurt = dialog.getByRole("group", { name: "When someone hurts you, you…" });
+  await pick(hurt, "go quiet and pull back");
+  await dialog.getByRole("button", { name: "Next part" }).click();
+  await expect(dialog.getByText("Part 3 of 9")).toBeVisible();
+  const kept = async () => {
+    await expect(dialog.getByText("Part 3 of 9")).toBeVisible();
+    await dialog.getByRole("button", { name: "Previous part" }).click();
+    await expect(hurt.getByRole("radio", { name: "go quiet and pull back" })).toBeChecked();
+    await dialog.getByRole("button", { name: "Previous part" }).click();
+    await expect(dialog.getByLabel("Your name")).toHaveValue("Wren Hollis");
+  };
+  // The tap lands beside the dialog, halfway down the stage's edge.
+  const backdrop = (await page.locator(".of-dialog-backdrop").boundingBox())!;
+  await page.mouse.click(backdrop.x + 6, backdrop.y + backdrop.height / 2);
+  await expect(dialog).toHaveCount(0);
+  await you.getByRole("button", { name: "Create your bible" }).click();
+  await kept();
+  await dialog.getByRole("button", { name: "Next part" }).click();
+  await dialog.getByRole("button", { name: "Next part" }).click();
+  await page.reload();
+  await page.getByRole("tab", { name: "Open Otome Hearth" }).click();
+  await root.getByRole("button", { name: "Settings", exact: true }).click();
+  await root.getByRole("tab", { name: "Stories", exact: true }).click();
+  await root.getByRole("tabpanel").getByRole("button", { name: "Open your cast", exact: true }).click();
+  you = root.locator(".of-cast-card").first();
+  await you.getByRole("button", { name: "Create your bible" }).click();
+  await kept();
+  const keptQuiz = () => page.evaluate(() => localStorage.getItem("otome-forge:bible-quiz:v1:r-e2e-abc123"));
+  expect(await keptQuiz()).not.toBeNull();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+
   // A picture on its way, answered as the server read them before the bible below was written: while it saves, the
   // upload takes no other (aria-disabled, and its click opens no file picker). The story is not read again meanwhile,
   // so only the two answers change what is shown.
@@ -667,22 +716,15 @@ test("Otome Hearth: a story from before the protagonist's bible offers Create yo
     await upload.evaluate((input) => input.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }))),
     "its click is cancelled, so no file picker opens",
   ).toBe(false);
+  // Escape kept it too, and the bible written from the persona instead clears it.
   await you.getByRole("button", { name: "Create your bible" }).click();
-  const dialog = page.getByRole("dialog", { name: "Create your bible" });
-  await page.screenshot({ path: testInfo.outputPath("older-create.png") });
-  // Take the quiz asks their name first, the story's own to keep or change (it keeps their pronouns), then the
-  // wizard's quiz and sheet, opening at its heading.
-  await dialog.getByRole("button", { name: "Take the quiz" }).click();
-  await expect(dialog.getByRole("heading", { name: "The basics" })).toBeFocused();
-  await expect(dialog.getByText("Part 1 of 9")).toBeVisible();
-  await expect(dialog.getByLabel("Your name")).toHaveValue("Mira Vale");
-  await expect(dialog.getByRole("group", { name: "Your pronouns" })).toHaveCount(0);
-  await page.screenshot({ path: testInfo.outputPath("older-quiz.png") });
+  await expect(dialog.getByLabel("Your name")).toHaveValue("Wren Hollis");
   await dialog.getByRole("button", { name: "Back", exact: true }).click();
   await dialog.getByRole("button", { name: "From my persona" }).click();
   await expect(root.getByRole("heading", { name: "Your bible" })).toBeFocused();
   await expect(root.getByText("A night-ferry pilot who knows every canal by its sound.")).toBeVisible();
   expect(stub.calls.find((call) => call.path.endsWith("/player/bible"))?.body).toMatchObject({ source: "persona" });
+  expect(await keptQuiz()).toBeNull();
 
   // The picture's answer comes after the bible, without it: the bible stays, and the picture is theirs.
   releaseUpload();

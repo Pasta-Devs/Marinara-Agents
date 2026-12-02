@@ -7,7 +7,10 @@
 // name unless the quiz gives a new one. While the call runs the dialog stays, saying so; a failure is said in an alert
 // and the answers stay for another try. Once the bible is saved the run view carries it, so this block leaves, and
 // `onCreated` lets the caller show the bible.
-import { useState } from "react";
+// #2576: the answers, the name field and the part the player is on are kept on this device for the story as they
+// answer (screens/setup/draft.ts bibleQuizKey), so a tap outside the dialog, Escape or a reload loses none of them:
+// the dialog opens again on the quiz, at that part. They go once a bible is written, either way.
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { BookUser, Sparkles } from "lucide-react";
@@ -17,7 +20,7 @@ import { patchRun, runQueryKey } from "../hooks/use-run";
 import type { PlayerBible, PlayerBibleRequest, RunView } from "../shared/api-types";
 import { intimacyOpen } from "../shared/content";
 import { MC_NAME_MAX, normalizeMcQuiz, normalizeMcSheet } from "../shared/mc-quiz";
-import { ageOf } from "./setup/draft";
+import { ageOf, clearBibleQuiz, loadBibleQuiz, saveBibleQuiz } from "./setup/draft";
 import { McQuiz, emptyMcAnswers, mcQuizLastPart, type McAnswers } from "./setup/McQuiz";
 import { TextField } from "./setup/parts";
 
@@ -33,27 +36,34 @@ export function PlayerBibleEmpty({ runKey, view, onCreated }: PlayerBibleEmptyPr
   const otome = useOtomeApi();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
-  // ponytail: the answers live only while the dialog is open (closing it starts the quiz again). Upgrade path: keep
-  // them on this device per story, as the setup wizard keeps its draft.
-  const [quizzing, setQuizzing] = useState(false);
-  const [answers, setAnswers] = useState<McAnswers>(emptyMcAnswers);
+  const nsfw = intimacyOpen(view.world.content);
+  // A quiz kept from before (the dialog closed, or the page reloaded) opens again where it was left. Read once, so
+  // callers key this by runKey: another story gets its own instance and never inherits these answers.
+  const [kept] = useState(() => loadBibleQuiz(runKey, nsfw, view.player.name));
+  const [quizzing, setQuizzing] = useState(kept !== null);
+  const [answers, setAnswers] = useState<McAnswers>(() => kept?.answers ?? emptyMcAnswers());
   // The quiz's first part: the name the story has, which the player may change.
-  const [name, setName] = useState(view.player.name);
-  const [page, setPage] = useState(0);
+  const [name, setName] = useState(kept?.name ?? view.player.name);
+  const [page, setPage] = useState(kept?.page ?? 0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const nsfw = intimacyOpen(view.world.content);
   // A protagonist with neither a persona nor its saved text has nothing a persona bible could be written from.
   const hasPersona = !!view.player.personaId || !!view.player.about?.trim();
   const age = ageOf(answers.age);
 
+  // Kept as the player answers; nothing answered, the name as the story has it and the first part keep nothing. The
+  // kinks are kept only while Heat is NSFW, as the wizard keeps them.
+  const storyName = view.player.name;
+  useEffect(() => {
+    const blank = JSON.stringify(answers) === JSON.stringify(emptyMcAnswers());
+    if (blank && name === storyName && page === 0) clearBibleQuiz(runKey);
+    else saveBibleQuiz(runKey, { answers: nsfw ? answers : { ...answers, kinks: "" }, name, page });
+  }, [answers, name, nsfw, page, runKey, storyName]);
+
+  // Closing keeps everything: the dialog opens again as it was left.
   const close = () => {
     if (busy) return;
     setOpen(false);
-    setQuizzing(false);
-    setAnswers(emptyMcAnswers());
-    setName(view.player.name);
-    setPage(0);
     setError(null);
   };
 
@@ -77,6 +87,7 @@ export function PlayerBibleEmpty({ runKey, view, onCreated }: PlayerBibleEmptyPr
           look: { ...bible.look },
         },
       }));
+      clearBibleQuiz(runKey);
       setOpen(false);
       onCreated?.();
     } catch (failure) {
