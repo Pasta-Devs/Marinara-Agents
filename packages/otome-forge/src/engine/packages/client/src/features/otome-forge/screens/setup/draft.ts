@@ -317,9 +317,9 @@ function readSheet(value: unknown): McSheet {
  * as one to fix.
  */
 function keptAge(value: unknown): string {
-  const typed = str(value, AGE_TEXT_MAX);
-  const age = ageOf(typed);
-  return typeof age === "number" ? String(age) : typed;
+  // The whole text is read first, so a long run of leading zeros never shortens a valid age before it is parsed.
+  const age = typeof value === "string" ? ageOf(value) : undefined;
+  return typeof age === "number" ? String(age) : str(value, AGE_TEXT_MAX);
 }
 
 /** A kept picture: a data URL of an image no longer than an upload may be, else none. */

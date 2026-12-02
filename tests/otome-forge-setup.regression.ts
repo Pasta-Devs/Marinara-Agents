@@ -1540,6 +1540,8 @@ test("#2570: setup asks Content before You, and sends a persona or someone new, 
   // A valid age is kept as its number, so it reads back as typed ("00018" is 18, never "000"); one to fix stays one.
   for (const [typed, kept] of [
     ["00018", "18"],
+    // Parsed whole before any cut (review of #2575): 13 characters, past the kept text's 12, still reads as 180.
+    ["0000000000180", "180"],
     ["29", "29"],
     ["", ""],
     ["1000", "1000"],
