@@ -31,6 +31,7 @@ import {
   dropMissingPicks,
   emptyDraft,
   isBlankDraft,
+  readBibleQuiz,
   readDraft,
   savedConnections,
   setupAudioOf,
@@ -1560,6 +1561,38 @@ test("#2570: setup asks Content before You, and sends a persona or someone new, 
   assert.equal(withContent(lowered, made.content).protagonist.kinks, "");
   assert.equal(withContent(made, { ...made.content, darkness: "dark" }).protagonist.kinks, " Praise ");
   assert.equal(readDraft(JSON.parse(JSON.stringify({ ...made, content: defaultContent() }))).protagonist.kinks, "");
+});
+
+test("#2576: Create your bible's kept quiz reads back as typed, field by field, with kinks only under NSFW Heat", () => {
+  const kept = {
+    answers: {
+      quiz: { picks: { hurt: "quiet", nope: "x" }, statements: { social1: 5 } },
+      sheet: { backstory: "  A ferry pilot.  ", fears: 7 },
+      age: "00029",
+      kinks: " Praise ",
+    },
+    name: "",
+    page: 3,
+  };
+  const stored = JSON.parse(JSON.stringify(kept));
+  assert.deepEqual(readBibleQuiz(stored, true, "Mira"), {
+    answers: {
+      quiz: { picks: { hurt: "quiet" }, statements: { social1: 5 } },
+      sheet: { backstory: "  A ferry pilot.  " },
+      age: "29",
+      kinks: " Praise ",
+    },
+    name: "",
+    page: 3,
+  });
+  assert.equal(readBibleQuiz(stored, false, "Mira").answers.kinks, "", "an SFW story keeps no kinks");
+  // A damaged entry keeps what it can: the story's name, the first part, and nothing answered.
+  assert.deepEqual(readBibleQuiz({ answers: "x", name: 4, page: 1.5 }, true, "Mira"), {
+    answers: { quiz: { picks: {}, statements: {} }, sheet: {}, age: "", kinks: "" },
+    name: "Mira",
+    page: 0,
+  });
+  assert.equal(readBibleQuiz(null, true, "Mira").name, "Mira");
 });
 
 test("#2448: a job keeps the connection picked for it, even the story's own, when the story connection changes", () => {

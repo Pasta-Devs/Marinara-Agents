@@ -6,7 +6,7 @@
 // keeps what it can. Nothing here is trusted by the server, which checks every limit again.
 // #2570: the protagonist is an Engine persona or someone made new with the quiz and the sheet (SH/mc-quiz.ts); the
 // draft keeps both, so switching between them loses nothing. Content comes before the protagonist, so Heat is chosen
-// before the kinks field can be offered.
+// before the kinks field can be offered. #2576: Create your bible's quiz is kept the same way, one entry per story.
 import {
   IMAGE_STYLE_MAX,
   enforceContent,
@@ -32,6 +32,7 @@ import {
   type McSheet,
 } from "../../shared/mc-quiz";
 import { MIN_AGE, PLAYER_AGE_MAX, PLAYER_AVATAR_MAX_BYTES } from "../../shared/player-bible";
+import type { McAnswers } from "./McQuiz";
 
 export const SETUP_DRAFT_KEY = "otome-forge:setup-draft:v1";
 
@@ -326,6 +327,9 @@ function keptAge(value: unknown): string {
   return typed.length <= AGE_TEXT_MAX ? typed : "";
 }
 
+/** A kept part of the quiz: a whole number (the quiz shows the nearest part it has), else the first. */
+const readPage = (value: unknown) => (typeof value === "number" && Number.isInteger(value) ? value : 0);
+
 /** A kept picture: a data URL of an image no longer than an upload may be, else none. */
 const readAvatar = (value: unknown) =>
   typeof value === "string" && value.startsWith("data:image/") && value.length <= PLAYER_AVATAR_MAX_BYTES * 1.4
@@ -373,7 +377,7 @@ export function readDraft(value: unknown): SetupDraft {
       // Kept only while Heat is NSFW, as withContent keeps them.
       kinks: intimacyOpen(content) ? str(protagonist.kinks, MC_KINKS_MAX) : "",
       avatar: readAvatar(protagonist.avatar),
-      page: typeof protagonist.page === "number" && Number.isInteger(protagonist.page) ? protagonist.page : 0,
+      page: readPage(protagonist.page),
     },
     lis: (Array.isArray(value.lis) ? value.lis : []).flatMap(readLi).slice(0, LIS_MAX),
     content,
@@ -487,6 +491,66 @@ export function dropMissingPicks(
     protagonist: personaGone ? { ...draft.protagonist, personaId: "", name: "" } : draft.protagonist,
     lis,
   };
+}
+
+// ── #2576: Create your bible's quiz, kept per story ──
+
+/**
+ * Where "Create your bible" (screens/CreatePlayerBible.tsx) keeps a story's quiz on this device until its bible is
+ * written or the story is deleted here. A story deleted on another device leaves its entry, small and never read again
+ * (run keys are never reused).
+ */
+export const bibleQuizKey = (runKey: string) => `otome-forge:bible-quiz:v1:${runKey}`;
+
+/** What Create your bible keeps: the quiz and the sheet as typed, the name field, and the part the player is on. */
+export interface KeptBibleQuiz {
+  answers: McAnswers;
+  name: string;
+  page: number;
+}
+
+/**
+ * A kept quiz, read as the wizard reads its draft: each damaged field takes its default (`name`: the story's own), and
+ * the kinks only while the story's Heat is NSFW.
+ */
+export function readBibleQuiz(value: unknown, nsfw: boolean, name: string): KeptBibleQuiz {
+  const row = isRecord(value) ? value : {};
+  const answers = isRecord(row.answers) ? row.answers : {};
+  return {
+    answers: {
+      quiz: normalizeMcQuiz(answers.quiz),
+      sheet: readSheet(answers.sheet),
+      age: keptAge(answers.age),
+      kinks: nsfw ? str(answers.kinks, MC_KINKS_MAX) : "",
+    },
+    name: str(row.name, MC_NAME_MAX, name),
+    page: readPage(row.page),
+  };
+}
+
+export function loadBibleQuiz(runKey: string, nsfw: boolean, name: string): KeptBibleQuiz | null {
+  try {
+    const stored = window.localStorage.getItem(bibleQuizKey(runKey));
+    return stored ? readBibleQuiz(JSON.parse(stored), nsfw, name) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveBibleQuiz(runKey: string, kept: KeptBibleQuiz) {
+  try {
+    window.localStorage.setItem(bibleQuizKey(runKey), JSON.stringify(kept));
+  } catch {
+    // Not kept; the dialog still holds the answers until the page closes.
+  }
+}
+
+export function clearBibleQuiz(runKey: string) {
+  try {
+    window.localStorage.removeItem(bibleQuizKey(runKey));
+  } catch {
+    // Nothing to clear.
+  }
 }
 
 // ── Checks and the request ──

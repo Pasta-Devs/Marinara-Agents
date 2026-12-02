@@ -1,5 +1,10 @@
 # Otome Hearth release notes
 
+## 0.54.3 — 2026-12-02
+
+- Create your bible keeps your quiz answers. A tap outside the dialog, Escape or a reload used to start the quiz over; now the dialog opens again on the part you were on, with your answers and your name as you left them.
+- They are kept on this device for each story until your bible is written, or until you delete the story here.
+
 ## 0.54.2 — 2026-12-02
 
 - Character bibles no longer have sample lines: a love interest's guarded, tender and angry lines, a friend's warm, teasing and worried ones, and the lines in your own voice. The story kept repeating them and fell into patterns.

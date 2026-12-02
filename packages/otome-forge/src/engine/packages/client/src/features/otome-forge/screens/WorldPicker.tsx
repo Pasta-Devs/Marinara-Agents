@@ -11,7 +11,7 @@ import { Dialog } from "../components/Dialog";
 import { INDEX_QUERY_KEY } from "../hooks/use-index";
 import { useOtomeProps } from "../props";
 import type { OtomeIndex, OtomeRunEntry } from "../shared/api-types";
-import { hasDraft } from "./setup/draft";
+import { clearBibleQuiz, hasDraft } from "./setup/draft";
 
 interface WorldPickerProps {
   index: OtomeIndex;
@@ -51,6 +51,8 @@ function DeleteDialog({ run, onClose, onDeleted }: DeleteDialogProps) {
       });
       queryClient.setQueryData(INDEX_QUERY_KEY, index);
       queryClient.removeQueries({ queryKey: ["otome-forge", "run", run.runKey] });
+      // #2576: a Create your bible quiz kept for the story on this device goes with it.
+      clearBibleQuiz(run.runKey);
       onDeleted();
     } catch (failure) {
       setError(otome.errorMessage(failure));
