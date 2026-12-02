@@ -13,7 +13,8 @@
 // CONTENTS: each section, what each prompt makes, and the feature file that sends it (S/ is this folder, C/ is
 // client/src/features/otome-forge, SH/ is C/shared)
 // (b) Shared blocks
-//   pronounText, aboutLine: pronouns as text, and the persona's story fields (every protagonist block)
+//   pronounText, aboutLine: pronouns as text, and who the protagonist is: their own bible once it is written (#2570),
+//     the persona's story fields until then (every protagonist block)
 //   WRITING_RULES, otomeWritingRules: the WRITING RULES block, the kit's knowledge boundary first for a story prompt
 //   STORY_PACING_INSTRUCTION: the pacing line (the story planners and narrators)
 //   bannedPhrasesRule, BANNED_PHRASES_RULE: the banned-phrases line (P1, P2, P27 and the WRITING RULES block)
@@ -21,11 +22,15 @@
 //     (what a key image brief may show) and otomeContractReminder (the user turn's last line)
 //   otomeSceneCard: a love interest's scene card at a stage (every prompt but the planners')
 //   intimacyLine, groupIntimacyLine: NSFW tastes beside a card (#1936) and group intimacy (#1975)
+//   protagonistIntimacyLine: the protagonist's own NSFW tastes, from their bible (#2570), right after the PROTAGONIST
+//     block of every prompt that carries a love interest's intimacyLine or bibleBlock, but P15
 // (c) Setup
 //   castEntry, protagonistEntry: how setup introduces the cast and the protagonist (P2, P3, intimacy)
 //   premiseMessages: P1 premise suggestion (S/routes/setup.ts)
 //   worldPlanMessages: P2 world plan, the hidden truth (S/setup/forge.ts)
 //   bibleMessages: P3 one bible per love interest (S/setup/forge.ts, S/story/introduce.ts)
+//   playerBibleMessages: the protagonist's own bible, #2570 (S/setup/player-bible.ts), from their persona or from
+//     the quiz and the sheet (SH/mc-quiz.ts)
 //   intimacyMessages: an older bible's missing intimacy block (S/intimacy.ts)
 //   musicScenario: what P14, the music brief per cue, describes (the premise, then the setting). P14 itself is the
 //     kit's forgeMusicBriefMessages, sent by the kit's createForgeMusicPromptService from S/audio/music.ts
@@ -133,14 +138,16 @@
 //   seed), SH/content.ts LIMIT_PROMPT_TEXT (each content limit as the contract names it), SH/banned-phrases.ts
 //   BANNED_PHRASES, SH/faces.ts FACES, MUSIC_MOODS and FACE_LOOKS (the expression edits), SH/stickers.ts
 //   PLAYER_STICKER_LOOKS (the protagonist's five stickers), SH/arcs.ts stageRow (each stage's name and balance on the
-//   scene card).
+//   scene card), SH/mc-quiz.ts MC_PICKS, MC_STATEMENTS and MC_TRAIT_POLES (#2570: the protagonist's quiz as the bible
+//   call reads it; the client shows the same words through its catalog).
 // - P27's TOLD TODAY line: S/care/care-line.ts careLineFor, three templates ("{Name} has told you: today is day {n} of
 //   {their} period." and the two "due" lines). They mirror the client's careLine (C/lib/cycle.ts), the server accepts
 //   only those exact strings (allowedCareLines), and tests/otome-forge-care.regression.ts pins the pair, so they
 //   change only together with the client.
 // - Repair turns: S/generation.ts generateJson sends the one repair turn ("That reply did not match the required
 //   format: …"), naming the reason a feature's check returns. The checks stay with the replies they read:
-//   S/setup/cast.ts (P1, P2), S/setup/bible.ts (P3), S/schemas/unit.ts normalizeIntimacy, S/schemas/story-arc.ts
+//   S/setup/cast.ts (P1, P2), S/setup/bible.ts (P3), S/setup/player-bible.ts (the protagonist's bible),
+//   S/schemas/unit.ts normalizeIntimacy, S/schemas/story-arc.ts
 //   (arcs), S/story/chapters.ts (P5), S/story/routes-plan.ts (P10, P11), S/story/beats.ts and S/story/prologue.ts
 //   prologueProblem (P6), S/story/confrontation.ts (P12, P12c), S/phone/replies.ts (P17, P18), S/home/lines.ts,
 //   S/home/note.ts, S/care/care-note.ts, S/minigames/read-me.ts, read-him.ts, date-night.ts, quiz.ts and plush.ts (with
@@ -179,6 +186,8 @@ import type {
   PhoneSession,
   PlaceArt,
   Player,
+  PlayerBible,
+  PlayerCreation,
   Presentation,
   RunState,
   StoryArc,
@@ -222,6 +231,18 @@ import {
   limitIsFixed,
 } from "../../../../client/src/features/otome-forge/shared/content.js";
 import { MUSIC_MEDIUM, MUSIC_SCENES } from "../../../../client/src/features/otome-forge/shared/cues.js";
+import {
+  MC_PICKS,
+  MC_SHEET_FIELDS,
+  MC_STATEMENTS,
+  MC_TRAITS,
+  MC_TRAIT_POLES,
+  type McLeaning,
+  type McSheetField,
+  type McTraitPoles,
+  traitLeaning,
+  traitScores,
+} from "../../../../client/src/features/otome-forge/shared/mc-quiz.js";
 import { hapticsOn } from "../../../../client/src/features/otome-forge/shared/haptics.js";
 import {
   DATE_BEATS,
@@ -411,12 +432,65 @@ import {
 
 const pronounText = (pronouns: Unit["pronouns"]) => `${pronouns.subject}/${pronouns.object}/${pronouns.possessive}`;
 
-/** The persona's full authored story fields, as every protagonist block carries them, or "" without them. */
-export function aboutLine(player: Pick<Player, "about">): string {
+/** What follows who the protagonist is, whichever of the two says it: the persona's text or their own bible. */
+const PROTAGONIST_CANON =
+  "Treat these authored fields as the protagonist's canon; do not invent conflicting biography or permanent traits. When authoring the protagonist's dialogue, thoughts, reactions, choice-option intents/labels or performed choice selections, ground their voice, motives and behaviour in these fields. Keep choice options meaningfully distinct and preserve the player's agency; never override or rewrite an accepted choice to fit the persona.";
+
+/** One value of a list of them, without the full stop a sentence brings. */
+const noStop = (text: string) => text.trim().replace(/[.。]+$/u, "");
+
+/**
+ * #2570: the protagonist's bible as labeled lines, each left out when it has nothing to say. Their look is image tags
+ * and their intimacy is NSFW only (protagonistIntimacyLine), so neither rides here.
+ */
+function playerBibleLines(bible: PlayerBible): string {
+  const list = (label: string, items: readonly string[]) => (items.length ? `${label}: ${items.join("; ")}` : "");
+  const text = (label: string, value: string) => (value.trim() ? `${label}: ${value.trim()}` : "");
+  const love = [
+    bible.love.gives.trim() && `shows it through ${noStop(bible.love.gives)}`,
+    bible.love.wants.trim() && `wants ${noStop(bible.love.wants)}`,
+    bible.love.whenDrawn.trim() && `around someone they want, ${noStop(bible.love.whenDrawn)}`,
+    bible.love.whenHurt.trim() && `when hurt, ${noStop(bible.love.whenHurt)}`,
+    bible.love.inConflict.trim() && `in a fight, ${noStop(bible.love.inConflict)}`,
+  ].filter(Boolean);
+  const talk = [
+    noStop(bible.voice.register),
+    bible.voice.tics.length ? `habits: ${bible.voice.tics.join("; ")}` : "",
+  ].filter(Boolean);
+  return [
+    `Age: ${bible.age}`,
+    text("Description", bible.description),
+    text("Appearance", bible.appearance),
+    text("Personality", bible.personality),
+    list("Temperament", bible.temperament),
+    text("Backstory", bible.backstory),
+    list("Old wounds", bible.traumas),
+    list("Fears", bible.fears),
+    list("Strengths", bible.strengths),
+    list("Flaws", bible.flaws),
+    list("Likes", bible.likes),
+    list("Dislikes", bible.dislikes),
+    text("Their own goal", bible.goal),
+    love.length ? `In love: ${love.join("; ")}` : "",
+    talk.length ? `How they talk: ${talk.join("; ")}` : "",
+    bible.voice.samples.length
+      ? `Lines in their voice: ${bible.voice.samples.map((sample) => JSON.stringify(sample)).join(" | ")}`
+      : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+/**
+ * Who the protagonist is, as every protagonist block carries it: their own bible once it is written (#2570), else the
+ * persona's full authored story fields, never both; "" with neither.
+ */
+export function aboutLine(player: Pick<Player, "about" | "bible">): string {
+  if (player.bible) {
+    return `Who they are (their character bible):\n${playerBibleLines(player.bible)}\n${PROTAGONIST_CANON}`;
+  }
   const about = player.about?.trim();
-  return about
-    ? `Who they are (their persona): ${about}\nTreat these authored fields as the protagonist's canon; do not invent conflicting biography or permanent traits. When authoring the protagonist's dialogue, thoughts, reactions, choice-option intents/labels or performed choice selections, ground their voice, motives and behaviour in these fields. Keep choice options meaningfully distinct and preserve the player's agency; never override or rewrite an accepted choice to fit the persona.`
-    : "";
+  return about ? `Who they are (their persona): ${about}\n${PROTAGONIST_CANON}` : "";
 }
 
 // ── The writing rules, the banned phrases and the pacing line ──
@@ -915,6 +989,28 @@ export function intimacyLine(world: Pick<World, "content">, unit: Pick<Unit, "na
 }
 
 /**
+ * #2570: the protagonist's own tastes, from their bible ("" for an SFW story, or with none written). It follows the
+ * PROTAGONIST block of every prompt that carries a love interest's intimacyLine or bibleBlock, but P15's line packs.
+ */
+export function protagonistIntimacyLine(world: Pick<World, "content">, player: Pick<Player, "name" | "bible">): string {
+  const intimacy = player.bible?.intimacy;
+  if (!intimacyOpen(world.content) || !intimacy) return "";
+  const parts = [
+    intimacy.preferences.length ? `into ${intimacy.preferences.join("; ")}` : "",
+    intimacy.attractions.length ? `drawn to ${intimacy.attractions.join("; ")}` : "",
+  ].filter(Boolean);
+  if (!parts.length) return "";
+  const name = player.name || "the protagonist";
+  return `${player.name || "The protagonist"}'s own tastes in sex and intimacy: ${parts.join("; ")}. When a scene turns intimate, they show in what ${name} wants, asks for and enjoys, within the content contract; ${name} can want other things too.`;
+}
+
+/** That line as a prompt's lines: one, right after the PROTAGONIST block, or none at all. */
+const protagonistTastes = (world: Pick<World, "content">, player: Pick<Player, "name" | "bible">): string[] => {
+  const line = protagonistIntimacyLine(world, player);
+  return line ? [line] : [];
+};
+
+/**
  * The group-intimacy line (#1975): with two or more love interests present who are established with the protagonist (stage
  * 3 and up: past the mask), a scene may bring them into one intimacy together, and only them: a love interest still early
  * in her story stays out of it. Heat decides how far, as ever; an SFW story and an unestablished cast get nothing.
@@ -975,11 +1071,12 @@ export function castEntry({ unit, canon }: CastMember): string {
     .join("\n");
 }
 
+/** With their own bible (#2570) the traits and the goal are the bible's, so the lines of their own are left out. */
 export function protagonistEntry(player: Player): string {
   return [
     `${player.name || "The protagonist"} (${pronounText(player.pronouns)})`,
-    player.traits.length ? `Traits: ${player.traits.join("; ")}` : "",
-    player.goal.trim() ? `Their own goal: ${player.goal.trim()}` : "",
+    !player.bible && player.traits.length ? `Traits: ${player.traits.join("; ")}` : "",
+    !player.bible && player.goal.trim() ? `Their own goal: ${player.goal.trim()}` : "",
     aboutLine(player),
   ]
     .filter(Boolean)
@@ -1092,8 +1189,8 @@ const BIBLE_SHAPE = `{
 }`;
 
 /** The shape a bible is asked for: with the intimacy block only in a story that may have it (#1936). */
-const bibleShape = (intimacy: boolean) =>
-  intimacy ? BIBLE_SHAPE.replace(/\n\}$/u, `,\n  ${INTIMACY_SHAPE}\n}`) : BIBLE_SHAPE;
+const bibleShape = (intimacy: boolean, shape = BIBLE_SHAPE) =>
+  intimacy ? shape.replace(/\n\}$/u, `,\n  ${INTIMACY_SHAPE}\n}`) : shape;
 
 const GENTLE_DARKNESS =
   "Darkness is Gentle: darkness.kinds are interpersonal only (pride, coldness, jealousy, old hurts, secrecy); no violence or menace.";
@@ -1169,6 +1266,157 @@ export function bibleMessages({
     protagonistEntry(player),
     "",
     `Write ${unit.name}'s bible now.`,
+    otomeContractReminder("planner"),
+  ]
+    .filter((line, index, lines) => line !== "" || lines[index - 1] !== "")
+    .join("\n");
+  return [
+    { role: "system", content: system },
+    { role: "user", content: user },
+  ];
+}
+
+// ── The protagonist's own bible (#2570): structured, planner contract ──
+
+const PLAYER_BIBLE_SHAPE = `{
+  "age": 0, "description": "", "appearance": "", "personality": "", "temperament": ["", "", ""],
+  "backstory": "", "traumas": [""], "fears": [""], "strengths": [""], "flaws": [""],
+  "likes": [""], "dislikes": [""], "goal": "",
+  "love": {"gives": "", "wants": "", "whenDrawn": "", "whenHurt": "", "inConflict": ""},
+  "voice": {"register": "", "tics": [""], "samples": [""]},
+  "look": {"identityLine": "", "outfitLine": "", "presentation": "man|woman|person"}
+}`;
+
+/** A statement's answer in words, from 1 to 5 (SH/quiz.ts QUIZ_SCALE). */
+const QUIZ_ANSWER_WORDS = ["strongly disagree", "disagree", "neither", "agree", "strongly agree"] as const;
+
+/** Where a trait's score falls, in the words of its own poles. */
+const LEANING_WORDS: Record<McLeaning, (poles: McTraitPoles) => string> = {
+  "strong-first": ({ first }) => `strongly ${first}`,
+  first: ({ first }) => `leans ${first}`,
+  balanced: () => "balanced",
+  second: ({ second }) => `leans ${second}`,
+  "strong-second": ({ second }) => `strongly ${second}`,
+};
+
+/** Each sheet field as the bible call names it. */
+const SHEET_LABELS: Record<McSheetField, string> = {
+  appearance: "Appearance",
+  personality: "Personality, in their own words",
+  backstory: "Backstory",
+  traumas: "Old wounds",
+  fears: "Fears",
+  likes: "Likes",
+  dislikes: "Dislikes",
+  speech: "How they talk",
+  more: "Anything else",
+};
+
+/** THE PLAYER'S ANSWERS: the trait results, each statement and question answered, and each sheet field filled in. */
+function playerAnswers({ age, quiz, sheet }: PlayerCreation): string {
+  const scores = traitScores(quiz?.statements ?? {});
+  const traits = MC_TRAITS.flatMap((trait) => {
+    const score = scores[trait];
+    const poles = MC_TRAIT_POLES[trait];
+    return score === null ? [] : [`${poles.first} or ${poles.second}: ${LEANING_WORDS[traitLeaning(score)](poles)}`];
+  });
+  const statements = MC_STATEMENTS.flatMap(({ id, text }) => {
+    const answer = quiz?.statements[id];
+    return answer ? [`- ${JSON.stringify(text)}: ${QUIZ_ANSWER_WORDS[answer - 1]}`] : [];
+  });
+  const picks = MC_PICKS.flatMap(({ id, prompt, options }) => {
+    const option = options.find((candidate) => candidate.id === quiz?.picks[id]);
+    return option ? [`- ${prompt} ${option.text}`] : [];
+  });
+  const typed = [
+    ...(age ? [`Age: ${age}`] : []),
+    ...MC_SHEET_FIELDS.flatMap((field) => (sheet?.[field] ? [`${SHEET_LABELS[field]}: ${sheet[field]}`] : [])),
+  ];
+  const parts = [
+    traits.length ? `Their nature, from the statements below:\n${traits.join("\n")}` : "",
+    statements.length ? `The statements they answered:\n${statements.join("\n")}` : "",
+    picks.length ? `The sentences they finished:\n${picks.join("\n")}` : "",
+    typed.length ? `What they wrote about themselves:\n${typed.join("\n")}` : "",
+  ].filter(Boolean);
+  return parts.length ? parts.join("\n\n") : "(nothing: the player left every question open)";
+}
+
+export interface PlayerBibleInput {
+  world: World;
+  player: Pick<Player, "name" | "pronouns" | "traits" | "goal">;
+  /** From their Engine persona, or from the quiz and the sheet (SH/mc-quiz.ts). */
+  source: "persona" | "quiz";
+  /** `persona`: the persona's four authored fields (S/setup/cast.ts personaStoryAbout). */
+  persona?: string;
+  /** `quiz`: what the player answered; either source: their kinks, which only an NSFW story reads. */
+  creation?: PlayerCreation;
+}
+
+/**
+ * The protagonist's own bible, written with the other bibles of a new story (before the world plan, so the plan and
+ * the love interests' bibles are written knowing them) or on request for a story that has none. Whatever the player
+ * gave is canon and the model fills the rest. The kinks field and the intimacy block exist only under NSFW Heat.
+ */
+export function playerBibleMessages({
+  world,
+  player,
+  source,
+  persona,
+  creation = {},
+}: PlayerBibleInput): OtomeMessage[] {
+  const intimacy = intimacyOpen(world.content);
+  const kinks = intimacy ? (creation.kinks?.trim() ?? "") : "";
+  const age = source === "quiz" ? creation.age : undefined;
+  const name = player.name || "The protagonist";
+  const system = [
+    "You write the character bible of the protagonist of an otome game: the player's own character. Every scene is written from it, and the player reads and edits it.",
+    "Reply with ONLY a JSON object of this shape:",
+    bibleShape(intimacy, PLAYER_BIBLE_SHAPE),
+    "FIELDS",
+    "- description: who they are, in a few sentences. appearance: how they look, as the story would describe them.",
+    "- personality: who they are with other people, alone and under pressure. temperament: 3 to 6 short lines on their nature: how introverted or extraverted, guarded or open, planned or spontaneous, led by head or heart, cautious or bold, even-tempered or fiery they are.",
+    "- backstory: their life before the story. traumas: old wounds that still shape them ([] when there are none). fears: what they dread.",
+    "- strengths, flaws: 1 to 5 each. likes, dislikes: small, concrete things.",
+    "- goal: what they want for themselves.",
+    "- love.gives: how they show love. love.wants: how they want to be loved. love.whenDrawn: how they act around someone they want. love.whenHurt: what they do when someone hurts them. love.inConflict: how they fight.",
+    "- voice.register: how they speak. tics: small verbal habits of word or sound, never a way of building a line. samples: 1 to 3 lines in their voice, said on the spot.",
+    "- look: English only, visual-only comma-separated tags. identityLine: face, hair, eyes, build, skin, marks, with adult features. outfitLine: their everyday clothing in this world. presentation: how to draw them, man, woman or person.",
+    ...(intimacy
+      ? [
+          "- intimacy: their own tastes in sex and intimacy. preferences: 2 to 5 short labels for what they are into (kinks and tastes, named plainly). attractions: 2 to 4 physical traits or moments that draw them.",
+        ]
+      : []),
+    "RULES",
+    source === "persona"
+      ? "- Derive everything from THEIR PERSONA and never contradict it. Where the persona says nothing, fill the field so it fits the persona and this story."
+      : "- THE PLAYER'S ANSWERS are canon: never contradict them, and keep what the player typed in the player's own terms. Where the player left something blank, fill the field so it fits their answers and this story.",
+    ...(kinks ? ["- intimacy comes from KINKS AND TURN-ONS, in the player's own terms."] : []),
+    age ? `- age: exactly ${age}.` : `- age: a whole number, ${MIN_AGE} or older. They are an adult, always.`,
+    `- Their pronouns are exactly ${JSON.stringify(player.pronouns)}: never assume a gender they do not state.`,
+    `- Write every text field except look in ${world.language}.`,
+    "- Omit an optional field rather than writing null.",
+    "",
+    otomeWritingRules({ story: false, style: world.writingStyle, banned: world.bannedPhrases }),
+    "",
+    otomeContentContract({ world, lis: [], kind: "planner" }),
+  ].join("\n");
+  const setting = world.setting.trim();
+  const user = [
+    // A story already begun has its world; a new one has only the player's premise yet.
+    setting ? "WORLD" : "PREMISE",
+    setting || world.premise.trim() || "(none)",
+    "",
+    "THE PROTAGONIST",
+    `${name} (${pronounText(player.pronouns)})`,
+    player.traits.length ? `Traits: ${player.traits.join("; ")}` : "",
+    player.goal.trim() ? `Their own goal: ${player.goal.trim()}` : "",
+    "",
+    ...(source === "persona"
+      ? ["THEIR PERSONA", persona?.trim() || "(the persona says nothing more)"]
+      : ["THE PLAYER'S ANSWERS", playerAnswers(creation)]),
+    ...(kinks ? ["", "KINKS AND TURN-ONS", kinks] : []),
+    "",
+    `Write ${name}'s bible now.`,
     otomeContractReminder("planner"),
   ]
     .filter((line, index, lines) => line !== "" || lines[index - 1] !== "")
@@ -1798,8 +2046,9 @@ export const protagonistLook = (player: Player) =>
 export function protagonistBlock(player: Player, { wearing = true } = {}): string {
   return [
     `${player.name || "The protagonist"} (${pronounText(player.pronouns)}). Never assume a gender the pronouns do not state.`,
-    player.traits.length ? `Traits: ${player.traits.join("; ")}` : "",
-    player.goal.trim() ? `Their own goal: ${player.goal.trim()}` : "",
+    // #2570: with their own bible, the traits and the goal are the bible's.
+    !player.bible && player.traits.length ? `Traits: ${player.traits.join("; ")}` : "",
+    !player.bible && player.goal.trim() ? `Their own goal: ${player.goal.trim()}` : "",
     aboutLine(player),
     wearing ? protagonistLook(player) : "",
   ]
@@ -1988,6 +2237,8 @@ export function storyContext({ world, player, units, number, arc, memory, friend
     "",
     "PROTAGONIST",
     protagonistBlock(player, { wearing: false }),
+    // #2570: here, in the part every call of a chapter shares, so the cached prefix stays the same for all of them.
+    ...protagonistTastes(world, player),
     ...(friends.length ? ["", friendsBlock(friends, units)] : []),
     ...(arc && purpose
       ? [
@@ -2210,6 +2461,7 @@ export function arcPlanMessages(
     "",
     "PROTAGONIST",
     protagonistBlock({ ...player, wornOutfit: undefined }),
+    ...protagonistTastes(world, player),
     "",
     "THE CAST (their drives, not their prose)",
     units
@@ -4008,7 +4260,7 @@ const CHAT_HABITS_RULE =
 
 export interface ChatReplyInput {
   world: Pick<World, "language" | "content" | "images" | "writingStyle" | "bannedPhrases" | "audio">;
-  player: Pick<Player, "name" | "pronouns" | "traits" | "about">;
+  player: Pick<Player, "name" | "pronouns" | "traits" | "about" | "bible">;
   unit: Pick<Unit, "name" | "pronouns" | "bible">;
   liState: LiState;
   /** 0.23.0: the bond stories he has played, so his card names the rank he stands at (absent: the first). */
@@ -4186,7 +4438,8 @@ export function chatReplyMessages({
     "",
     "THE PROTAGONIST",
     `${them} (${pronounText(player.pronouns)}). Never assume a gender the pronouns do not state.`,
-    player.traits.length ? `Traits: ${player.traits.join("; ")}` : "",
+    // #2570: with their own bible, the traits are the bible's (no line, not even a blank one).
+    ...(player.bible ? [] : [player.traits.length ? `Traits: ${player.traits.join("; ")}` : ""]),
     aboutLine(player),
     "",
     story.trim()
@@ -4297,7 +4550,7 @@ export function chatMemoryMessages({ world, names, conversation, group }: ChatMe
 
 export interface GroupChatInput {
   world: Pick<World, "language" | "content" | "images" | "writingStyle" | "bannedPhrases" | "web">;
-  player: Pick<Player, "name" | "pronouns" | "traits" | "about">;
+  player: Pick<Player, "name" | "pronouns" | "traits" | "about" | "bible">;
   /** The members in cast order: each one's unit, state as the whole cast may know it (sharedState), own stickers. */
   members: ReadonlyArray<{ unit: Unit; liState: LiState; bondPlayed?: number; stickers: readonly ReplySticker[] }>;
   /** The protagonist's stickers, which any of them may send too. */
@@ -4381,7 +4634,8 @@ export function groupChatMessages({
     "",
     "THE PROTAGONIST",
     `${them} (${pronounText(player.pronouns)}). Never assume a gender the pronouns do not state.`,
-    player.traits.length ? `Traits: ${player.traits.join("; ")}` : "",
+    // #2570: with their own bible, the traits are the bible's (no line, not even a blank one).
+    ...(player.bible ? [] : [player.traits.length ? `Traits: ${player.traits.join("; ")}` : ""]),
     aboutLine(player),
     "",
     story.trim()
@@ -4460,7 +4714,7 @@ export function groupChatMessages({
 
 // ── What the Home prompts share ──
 
-function protagonistLine(player: Pick<Player, "name" | "pronouns" | "about">): string {
+function protagonistLine(player: Pick<Player, "name" | "pronouns" | "about" | "bible">): string {
   return [
     `${player.name || "The protagonist"} (${pronounText(player.pronouns)}), addressed as "you". Never assume a gender the pronouns do not state.`,
     aboutLine(player),
@@ -4835,7 +5089,7 @@ export function careCard(unit: Pick<Unit, "name" | "pronouns" | "bible">): strin
 
 export interface CareNoteInput {
   world: Pick<World, "content" | "images" | "language" | "setting" | "premise" | "writingStyle" | "bannedPhrases">;
-  player: Pick<Player, "name" | "pronouns" | "about">;
+  player: Pick<Player, "name" | "pronouns" | "about" | "bible">;
   unit: Pick<Unit, "name" | "pronouns" | "bible">;
   /** One of allowedCareLines(player), exactly. The caller redacts it from the logged prompt. */
   careLine: string;
@@ -5256,7 +5510,7 @@ export const READ_HIM_WORDS = { context: 60, line: 40, reading: 16, thought: 60 
 
 export interface ReadHimPromptInput {
   world: Pick<World, "content" | "images" | "language" | "setting" | "premise" | "writingStyle" | "bannedPhrases">;
-  player: Pick<Player, "name" | "pronouns" | "about">;
+  player: Pick<Player, "name" | "pronouns" | "about" | "bible">;
   unit: Pick<Unit, "name" | "pronouns" | "bible">;
   /** His state as his own reader may know it (ownView). */
   liState: LiState;
@@ -5510,6 +5764,7 @@ export function datePlanMessages({
     "",
     "PROTAGONIST",
     protagonistBlock(player),
+    ...protagonistTastes(world, player),
     "",
     group
       ? "ON THE DATE (full bibles; this date moves no one's stage)"
@@ -6055,7 +6310,10 @@ export function bannerPlanMessages(input: BannerPlanInput): OtomeMessage[] {
     `WORLD: ${world.title}\n${world.setting}\nPremise: ${world.premise}`,
     [
       `PROTAGONIST: ${player.name || "The protagonist"} (${pronounText(player.pronouns)}). Never assume a gender the pronouns do not state.`,
-      player.traits.length ? `Traits: ${player.traits.join("; ")}` : "",
+      // #2570: with their own bible, the bible says who they are (its traits included).
+      player.bible ? aboutLine(player) : player.traits.length ? `Traits: ${player.traits.join("; ")}` : "",
+      // #2570: their own tastes, in the banners that carry the love interests' (see `tastes` above).
+      kind === "memories" || kind === "dates" ? protagonistIntimacyLine(world, player) : "",
     ]
       .filter(Boolean)
       .join("\n"),
@@ -6157,6 +6415,7 @@ export function storyPlanMessages({ world, player, unit, state, item, memory }: 
     "",
     "PROTAGONIST",
     protagonistBlock({ ...player, wornOutfit: undefined }),
+    ...protagonistTastes(world, player),
     "",
     `${name.toUpperCase()} (stage ${stage}; whose Character Story this is)`,
     bibleBlock(unit, state, [li], world),
@@ -6266,6 +6525,7 @@ export function prestigePlanMessages({
     "",
     "PROTAGONIST",
     protagonistBlock({ ...player, wornOutfit: undefined }),
+    ...protagonistTastes(world, player),
     "",
     `${name.toUpperCase()} (stage ${liState.stage}; whose extra story this is)`,
     bibleBlock(unit, state, [li], world),
@@ -6349,6 +6609,7 @@ export function bondPlanMessages({ world, player, unit, state, rank, reveal, mem
     "",
     "PROTAGONIST",
     protagonistBlock({ ...player, wornOutfit: undefined }),
+    ...protagonistTastes(world, player),
     "",
     `${name.toUpperCase()} (stage ${liState.stage}, bond rank ${rank.level} of 20; whose bond story this is)`,
     bibleBlock(unit, state, [li], world),

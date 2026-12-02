@@ -3,7 +3,9 @@
 // validated on edit, and deleting a run removes every one of its documents and gallery images and nothing else.
 // Settings → Connections' love interests who message you each day (#2044) is 0 to 24, off by default, kept by every
 // other save, and its quota never reaches the client. Its memory size (#2571) is one of five, the default until saved,
-// and another one queues the memory upkeep.
+// and another one queues the memory upkeep. #2570: a new story's protagonist is an Engine persona or is made new with
+// the quiz and the sheet (no persona); their kinks are kept only under NSFW Heat, and what the player typed for the
+// bible call never reaches the client.
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Bible } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/api-types.ts";
@@ -275,6 +277,8 @@ test("POST /runs checks the setup and the 18+ gate, then writes the run and star
   assert.deepEqual(
     view.forge.steps.map((step: { id: string; state: string }) => [step.id, step.state]),
     [
+      // #2570: a new story's forge writes the protagonist's bible first, then the world plan and the bibles.
+      ["player-bible", "pending"],
       ["world-plan", "pending"],
       ...ids.map((id) => [`bible:${id}`, "pending"]),
       // With an image connection, and neither Ask before painting nor prompt review, each look paints by itself.
@@ -355,6 +359,80 @@ test("POST /runs checks the setup and the 18+ gate, then writes the run and star
       ["waiting-consent", "waiting-consent", "waiting-consent", "waiting-consent"],
     );
     await forgeSettled(runIdOf(held.body.run));
+  }
+});
+
+test("#2570: POST /runs makes a new protagonist from the quiz with no persona, and keeps kinks only under NSFW Heat", async () => {
+  const { call, fake, store } = await setup();
+  const rows = () => [...fake.rows.keys()].sort();
+  const before = rows();
+  const made = {
+    source: "quiz",
+    name: "  Wren  ",
+    age: 31,
+    pronouns: THEY,
+    traits: ["wry"],
+    goal: "Find the door.",
+    quiz: { picks: { hurt: "quiet", fear: "spiders", nope: "say" }, statements: { social1: 5, social2: 0, made1: 3 } },
+    sheet: { backstory: "  Grew up at sea. ", likes: "   " },
+    kinks: "  KINKS-TEXT  ",
+  };
+  const plain = { images: { connectionId: null, rating: "sfw", ask: false, expressions: true } };
+  const post = (protagonist: object, changes: Record<string, unknown> = {}) =>
+    call("POST", "/runs", { body: { setup: setupInput({ ...plain, ...changes, protagonist }) } });
+  for (const [why, protagonist] of [
+    ["no name", { ...made, name: "   " }],
+    ["a name too long", { ...made, name: "x".repeat(61) }],
+    ["a minor", { ...made, age: 17 }],
+    ["half an age", { ...made, age: 20.5 }],
+    ["a backstory over its cap", { ...made, sheet: { backstory: "x".repeat(3001) } }],
+    ["a sheet field over its cap", { ...made, sheet: { likes: "x".repeat(1001) } }],
+    ["kinks over their cap", { ...made, kinks: "x".repeat(1001) }],
+    ["no quiz", { ...made, quiz: undefined }],
+    ["a picture that is no image", { ...made, avatar: "data:image/png;base64,bm90IGEgcGljdHVyZQ==" }],
+    ["a source nobody has", { ...made, source: "dream" }],
+  ] as const) {
+    const refused = await post(protagonist);
+    assert.deepEqual([refused.status, refused.body.code], [400, "bad-request"], why);
+  }
+  assert.deepEqual(rows(), before, "a refused setup writes nothing");
+
+  // SFW Heat: no persona is read or needed, and the kinks typed are dropped before anything is stored.
+  const created = await post(made);
+  assert.equal(created.status, 200, JSON.stringify(created.body));
+  const { view } = created.body;
+  assert.deepEqual(
+    [view.player.name, view.player.personaId, view.player.origin, view.player.pronouns],
+    ["Wren", "", "quiz", THEY],
+  );
+  assert.ok(!("creation" in view.player) && !("about" in view.player) && !("portrait" in view.player));
+  assert.equal(view.forge.steps[0].id, "player-bible", "their bible is the forge's first step");
+  const stored = async (run: string) => (await store.readDoc(playerId(runIdOf(run)), normalizePlayer))!;
+  assert.deepEqual((await stored(created.body.run)).creation, {
+    age: 31,
+    quiz: { picks: { hurt: "quiet" }, statements: { social1: 5 } },
+    sheet: { backstory: "Grew up at sea." },
+  });
+  assert.doesNotMatch(JSON.stringify([created.body, await stored(created.body.run)]), /KINKS-TEXT/u);
+  await forgeSettled(runIdOf(created.body.run));
+  // A persona protagonist under SFW Heat stores nothing for the bible call, kinks or not.
+  const persona = await post({ ...setupInput().protagonist, source: "persona", kinks: "KINKS-TEXT" });
+  assert.equal(persona.status, 200);
+  assert.ok(!("creation" in (await stored(persona.body.run))) && !("origin" in (await stored(persona.body.run))));
+  await forgeSettled(runIdOf(persona.body.run));
+
+  // NSFW Heat (behind the 18+ gate): the kinks are kept for the bible call, for either kind of protagonist, and still
+  // never shown.
+  await call("POST", "/age-gate", { body: { confirm: true } });
+  const heat = { content: { ...defaultContent(), heat: "explicit" } };
+  for (const protagonist of [made, { ...setupInput().protagonist, kinks: made.kinks }]) {
+    const adult = await post(protagonist, heat);
+    assert.equal(adult.status, 200, JSON.stringify(adult.body));
+    assert.equal((await stored(adult.body.run)).creation?.kinks, "KINKS-TEXT");
+    assert.doesNotMatch(JSON.stringify(adult.body), /KINKS-TEXT/u);
+    const read = await call("GET", "/runs/:run", { params: { run: adult.body.run } });
+    assert.doesNotMatch(JSON.stringify(read.body), /KINKS-TEXT/u);
+    await forgeSettled(runIdOf(adult.body.run));
   }
 });
 
@@ -596,6 +674,44 @@ test("revoking the gate drops every world to SFW, Angst at most and SFW images; 
   assert.equal(language.status, 200);
   assert.equal(language.body.world.content.heat, "sfw");
   assert.equal(language.body.world.images.rating, "sfw");
+});
+
+test("#2570: kinks waiting for a bible not written yet go when Heat drops to SFW, by a save or the revoked gate", async () => {
+  const { call, world, store } = await setup();
+  await call("POST", "/age-gate", { body: { confirm: true } });
+  const content = (await world())!.content;
+  // What POST /runs kept for the `player-bible` step, which failed and waits for Retry.
+  const waiting = { sheet: { backstory: "Grew up at sea." }, kinks: "KINKS-TEXT" };
+  const typed = (runKey: string) => store.readDoc(playerId(runIdOf(runKey)), normalizePlayer).then((p) => p!.creation);
+  const keep = (runKey: string, creation: object) =>
+    store.mutateDoc(runDocTarget("player", playerId(runIdOf(runKey))), normalizePlayer, (player) => ({
+      ...player,
+      creation,
+    }));
+  for (const runKey of [RUN_KEY, OTHER_KEY]) {
+    await keep(runKey, waiting);
+    const hot = await call("POST", "/runs/:run/settings", {
+      params: { run: runKey },
+      body: { content: { ...content, heat: "explicit" } },
+    });
+    assert.equal(hot.status, 200);
+  }
+  // A save that leaves Heat NSFW keeps them for the Retry.
+  await call("POST", "/runs/:run/settings", { params: { run: RUN_KEY }, body: { language: "Deutsch" } });
+  assert.deepEqual(await typed(RUN_KEY), waiting);
+  // Heat lowered in Settings → Content: the kinks go, the rest of what was typed stays for the Retry.
+  const lowered = await call("POST", "/runs/:run/settings", {
+    params: { run: RUN_KEY },
+    body: { content: { ...content, heat: "sfw" } },
+  });
+  assert.equal(lowered.status, 200);
+  assert.deepEqual(await typed(RUN_KEY), { sheet: waiting.sheet });
+  assert.deepEqual(await typed(OTHER_KEY), waiting, "another story keeps its own");
+  // The 18+ gate revoked: every story lets them go, and one that had nothing else keeps nothing.
+  await keep(RUN_KEY, { kinks: "KINKS-TEXT" });
+  assert.equal((await call("POST", "/age-gate/revoke")).status, 200);
+  assert.deepEqual(await typed(OTHER_KEY), { sheet: waiting.sheet });
+  assert.equal(await typed(RUN_KEY), undefined);
 });
 
 test("a world that cannot be lowered on revoke never stops the rest; the revoke fails and lowers it when repeated", async () => {

@@ -29,7 +29,8 @@ const REFRESH_MS = 15_000;
 /** How often it is read while the statement on screen has none of their answers and nothing is being written. */
 const STALLED_MS = 60_000;
 
-const SCALE_KEYS: Record<QuizScore, string> = {
+/** The scale's five answers in words; the protagonist's quiz (screens/setup/McQuiz.tsx) asks on the same scale. */
+export const SCALE_KEYS: Record<QuizScore, string> = {
   1: "ui.otomeForge.quiz.scale1",
   2: "ui.otomeForge.quiz.scale2",
   3: "ui.otomeForge.quiz.scale3",

@@ -1292,13 +1292,18 @@ test("Otome Hearth's whole loop, by keyboard and pointer: setup, a chapter, Home
   const noSideways = async () =>
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 
-  await test.step("setup: premise, persona, a cast of two genders, content and a text connection", async () => {
+  await test.step("setup: premise, content, persona, a cast of two genders and a text connection", async () => {
     await root.getByRole("button", { name: "Begin a new story" }).click();
     await expect(root.getByRole("heading", { name: "Where does it begin?" })).toBeVisible();
     await auditScreen(page, root, "setup: story");
     await root.getByRole("button", { name: "Surprise me" }).click();
     await expect(root.getByLabel("Premise")).toHaveValue(PREMISE);
     await root.getByLabel("Banned phrases").fill(` ${BANNED} `);
+    await root.getByRole("button", { name: "Next" }).click();
+
+    // #2570: Content comes before You.
+    await expect(root.getByRole("heading", { name: "How tender, how dark?" })).toBeVisible();
+    await auditScreen(page, root, "setup: content");
     await root.getByRole("button", { name: "Next" }).click();
 
     await expect(root.getByRole("heading", { name: "Who are you here?" })).toBeFocused();
@@ -1313,10 +1318,6 @@ test("Otome Hearth's whole loop, by keyboard and pointer: setup, a chapter, Home
     await pick(root.getByRole("group", { name: "Pronouns for Ilvar Thorne" }), "he/him");
     await pick(root.getByRole("group", { name: "Pronouns for Rosalind Vey" }), "she/her");
     await auditScreen(page, root, "setup: cast");
-    await root.getByRole("button", { name: "Next" }).click();
-
-    await expect(root.getByRole("heading", { name: "How tender, how dark?" })).toBeVisible();
-    await auditScreen(page, root, "setup: content");
     await root.getByRole("button", { name: "Next" }).click();
     await expect(root.getByLabel("Story", { exact: true })).toHaveValue("conn-text");
     await auditScreen(page, root, "setup: connections");

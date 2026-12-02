@@ -30,7 +30,7 @@ import { accentOf } from "./lib/accent";
 import { dropStaleCareNotes } from "./lib/cycle-storage";
 import { localDay } from "./lib/tap-mood";
 import { OtomePropsContext, readOtomeProps } from "./props";
-import { BibleView, FriendBibleView } from "./screens/BibleView";
+import { BibleView, FriendBibleView, PlayerBibleView } from "./screens/BibleView";
 import { ClawMachine } from "./screens/dates/ClawMachine";
 import { DateNight, type DateOpen } from "./screens/dates/DateNight";
 import type { HangoutInvite } from "./screens/album/Hangouts";
@@ -40,7 +40,7 @@ import { PhotoShoot } from "./screens/dates/PhotoShoot";
 import { ReadHim } from "./screens/dates/ReadHim";
 import { ReadMe } from "./screens/dates/ReadMe";
 import { TarotNight } from "./screens/dates/TarotNight";
-import { ForgeProgress } from "./screens/ForgeProgress";
+import { ForgeProgress, PLAYER_BIBLE } from "./screens/ForgeProgress";
 import { Hearth } from "./screens/hearth/Hearth";
 import { HomeScreen, useHomeLi } from "./screens/home/HomeScreen";
 import { ClosesLanding } from "./screens/phone/CloseAndRemember";
@@ -385,6 +385,9 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
           setChosen("bible");
         }}
       />
+    ) : screen === "bible" && activeRun && bibleLi === PLAYER_BIBLE && view ? (
+      // #2570: the protagonist's own bible, which has no spoiler gate.
+      <PlayerBibleView runKey={activeRun} view={view} />
     ) : screen === "bible" && activeRun && bibleOf && view ? (
       <BibleView runKey={activeRun} li={bibleOf} lis={view.lis} />
     ) : screen === "bible" && activeRun && friendBibleOf && view ? (

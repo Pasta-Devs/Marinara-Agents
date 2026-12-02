@@ -1,6 +1,7 @@
 // ──────────────────────────────────────────────
 // Otome Forge setup, step 6: review. Everything chosen, each with a way back to change it, and what forging will cost:
-// one planning call, one bible per love interest, and images only when the player asks.
+// one planning call, one bible for the protagonist and one per love interest, and images only when the player asks.
+// #2570: the protagonist's card says how they were made and, for someone new, shows the six traits their answers gave.
 // ──────────────────────────────────────────────
 import { useId, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -11,7 +12,15 @@ import { useConnections } from "../../hooks/use-engine-resources";
 import { nameAccent } from "../../lib/accent";
 import type { Darkness, Heat, ImageRating } from "../../shared/content";
 import { ARCHETYPE_LABELS } from "./CastStep";
-import { FACES_PER_LOOK, resolvePronouns, type PronounChoice, type SetupDraft, type SetupStep } from "./draft";
+import {
+  FACES_PER_LOOK,
+  protagonistName,
+  resolvePronouns,
+  type PronounChoice,
+  type SetupDraft,
+  type SetupStep,
+} from "./draft";
+import { TraitResults } from "./McQuiz";
 
 const HEAT_KEYS: Record<Heat, string> = {
   sfw: "ui.otomeForge.setup.heatSfw",
@@ -77,6 +86,9 @@ export function ReviewStep({ draft, onEdit }: ReviewStepProps) {
   const nameOf = (id: string) => connections.text.find((connection) => connection.id === id)?.name ?? id;
   const imageConnection = connections.image.find((connection) => connection.id === draft.images.connectionId);
   const count = draft.lis.length;
+  const { protagonist } = draft;
+  const made = protagonist.mode === "quiz";
+  const playerName = protagonistName(protagonist);
   // With an image connection the looks paint by themselves, unless Ask before painting or prompt review holds them.
   const byItself = usePaintsByItself(draft.images);
   const lines = Object.values(draft.content.limits).filter((level) => level === "line").length;
@@ -93,16 +105,37 @@ export function ReviewStep({ draft, onEdit }: ReviewStepProps) {
         <p className="of-review-premise">{draft.premise.trim()}</p>
         <p className="of-hint">{t("ui.otomeForge.setup.reviewLanguage", { language: draft.language.trim() })}</p>
       </ReviewCard>
+      <ReviewCard title={t("ui.otomeForge.setup.stepContent")} step="content" onEdit={onEdit}>
+        <dl className="of-review-list">
+          <dt>{t("ui.otomeForge.setup.heatLegend")}</dt>
+          <dd>{t(HEAT_KEYS[draft.content.heat])}</dd>
+          <dt>{t("ui.otomeForge.setup.darknessLegend")}</dt>
+          <dd>{t(DARKNESS_KEYS[draft.content.darkness])}</dd>
+          <dt>{t("ui.otomeForge.setup.limitsLegend")}</dt>
+          <dd>{t("ui.otomeForge.setup.reviewLimits", { lines, veils, customs })}</dd>
+          <dt>{t("ui.otomeForge.setup.ratingLegend")}</dt>
+          <dd>{t(RATING_KEYS[draft.images.rating])}</dd>
+        </dl>
+      </ReviewCard>
       <ReviewCard title={t("ui.otomeForge.setup.stepProtagonist")} step="protagonist" onEdit={onEdit}>
         <div className="of-review-person">
-          <Avatar name={draft.protagonist.name} size={38} />
+          <Avatar name={playerName} url={made ? protagonist.avatar || null : null} size={38} />
           <div>
-            <p className="of-member-name">{draft.protagonist.name}</p>
-            <p className="of-hint">{pronounText(draft.protagonist.pronouns)}</p>
+            <p className="of-member-name">{playerName}</p>
+            <p className="of-hint">
+              {pronounText(protagonist.pronouns)} ·{" "}
+              {t(made ? "ui.otomeForge.setup.reviewFromQuiz" : "ui.otomeForge.setup.reviewFromPersona")}
+            </p>
           </div>
         </div>
-        {draft.protagonist.traits.length ? <p className="of-body">{draft.protagonist.traits.join(" · ")}</p> : null}
-        {draft.protagonist.goal.trim() ? <p className="of-hint">{draft.protagonist.goal.trim()}</p> : null}
+        {protagonist.traits.length ? <p className="of-body">{protagonist.traits.join(" · ")}</p> : null}
+        {protagonist.goal.trim() ? <p className="of-hint">{protagonist.goal.trim()}</p> : null}
+        {made ? (
+          <>
+            <p className="of-legend of-legend--small">{t("ui.otomeForge.setup.reviewTraits")}</p>
+            <TraitResults statements={protagonist.quiz.statements} />
+          </>
+        ) : null}
       </ReviewCard>
       <ReviewCard title={t("ui.otomeForge.setup.stepCast")} step="cast" onEdit={onEdit}>
         <ul className="of-review-cast">
@@ -129,18 +162,6 @@ export function ReviewStep({ draft, onEdit }: ReviewStepProps) {
           ))}
         </ul>
       </ReviewCard>
-      <ReviewCard title={t("ui.otomeForge.setup.stepContent")} step="content" onEdit={onEdit}>
-        <dl className="of-review-list">
-          <dt>{t("ui.otomeForge.setup.heatLegend")}</dt>
-          <dd>{t(HEAT_KEYS[draft.content.heat])}</dd>
-          <dt>{t("ui.otomeForge.setup.darknessLegend")}</dt>
-          <dd>{t(DARKNESS_KEYS[draft.content.darkness])}</dd>
-          <dt>{t("ui.otomeForge.setup.limitsLegend")}</dt>
-          <dd>{t("ui.otomeForge.setup.reviewLimits", { lines, veils, customs })}</dd>
-          <dt>{t("ui.otomeForge.setup.ratingLegend")}</dt>
-          <dd>{t(RATING_KEYS[draft.images.rating])}</dd>
-        </dl>
-      </ReviewCard>
       <ReviewCard title={t("ui.otomeForge.setup.stepConnections")} step="connections" onEdit={onEdit}>
         <dl className="of-review-list">
           <dt>{t("ui.otomeForge.setup.connectionNarration")}</dt>
@@ -153,12 +174,14 @@ export function ReviewStep({ draft, onEdit }: ReviewStepProps) {
         <h3 id={costId} className="of-section-title">
           {t("ui.otomeForge.setup.costTitle")}
         </h3>
-        {/* The world, each bible, and the personality quiz's answers in the background (#2174). */}
-        <p className="of-body">{t("ui.otomeForge.setup.costText", { count: count ? count + 2 : 1 })}</p>
+        {/* The protagonist's bible (#2570), the world, each love interest's bible, and the personality quiz's answers
+            in the background (#2174). */}
+        <p className="of-body">{t("ui.otomeForge.setup.costText", { count: count + 3 })}</p>
         {imageConnection ? (
           <>
+            {/* Everyone's look; a new protagonist's uploaded picture is theirs, so nothing is painted over it. */}
             <CostHint
-              images={count + 1}
+              images={count + (made && protagonist.avatar ? 0 : 1)}
               note={t(byItself ? "ui.otomeForge.setup.costLooksAutoNote" : "ui.otomeForge.setup.costLooksNote")}
             />
             {draft.images.expressions ? (

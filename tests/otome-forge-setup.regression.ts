@@ -3,7 +3,9 @@
 // Retry); paint steps wait for consent, paint once, and are never repainted after a failure; with neither Ask before
 // painting nor prompt review a new world paints each look by itself and queues his faces (0.22.0), and someone new
 // mid-story gets his paint step on the next read; a step left running by a restart is stored as failed; and every
-// document the setup writes keeps the `otome-forge:` prefix.
+// document the setup writes keeps the `otome-forge:` prefix. #2570: a new story's forge writes the protagonist's own
+// bible first; a failed one holds the world plan and everything after it until its Retry, and a world from before it
+// forges as it always did.
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { CapabilityLanguageModelMessage } from "@marinara-engine/shared";
@@ -20,8 +22,12 @@ import { ARCHETYPE_IDS } from "../packages/otome-forge/src/engine/packages/clien
 import { OWN_BANNED_PHRASES_MAX } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/banned-phrases.ts";
 import { bibleProblem } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/bible.ts";
 import { defaultContent } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/content.ts";
-import { forgeIsWorking } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/forge.ts";
 import {
+  forgeIsWorking,
+  forgePrerequisite,
+} from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/forge.ts";
+import {
+  SETUP_STEPS,
   dropMissingPicks,
   emptyDraft,
   isBlankDraft,
@@ -30,6 +36,7 @@ import {
   setupAudioOf,
   stepProblem,
   toSetupInput,
+  withContent,
   type DraftLi,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/screens/setup/draft.ts";
 import type {
@@ -88,7 +95,12 @@ import { removeLoveInterest } from "../packages/otome-forge/src/engine/packages/
 import { createOtomeStore } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/store.ts";
 import { createBackgroundQueue } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/background-queue.ts";
 import { normalizeQuiz } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/minigames/quiz.ts";
-import { createFakeDocuments, createFakeRuntime, type FakeReply } from "./fixtures/otome-forge-fakes.ts";
+import {
+  createFakeDocuments,
+  createFakeRuntime,
+  fakePlayerBible,
+  type FakeReply,
+} from "./fixtures/otome-forge-fakes.ts";
 
 const at = "2026-10-28T10:00:00.000Z";
 const HE = { subject: "he", object: "him", possessive: "his" };
@@ -206,6 +218,7 @@ async function setup({
   faces,
   failures = 0,
   persona = { name: "Ines", description: "A cartographer.", appearance: "" },
+  playerBible = false,
 }: {
   runKey: string;
   cast?: Seeded[];
@@ -217,6 +230,8 @@ async function setup({
   faces?: string[];
   failures?: number;
   persona?: { name: string; description: string; appearance: string };
+  /** #2570: the forge has the `player-bible` step, as a story begun on 0.54.0 or later does (POST /runs). */
+  playerBible?: boolean;
 }) {
   const fake = createFakeDocuments();
   fake.seedGachaForgeIndex();
@@ -247,6 +262,7 @@ async function setup({
       cast.map((li) => li.id),
       imageConnection !== null,
       auto,
+      { playerBible },
     ),
   }));
   await store.mutateDoc(runDocTarget("player", playerId(runId)), normalizePlayer, (player) => ({
@@ -954,6 +970,8 @@ test("POST /runs takes 2–5 love interests, enforces the 18+ gate, keeps the pl
   const { runtime, calls } = createFakeRuntime({
     documents: fake.documents,
     replies: [
+      // #2570: a new story's forge writes the protagonist's bible first.
+      JSON.stringify(fakePlayerBible()),
       JSON.stringify({
         ...plan,
         pieces: plan.pieces.map((piece, index) => ({ ...piece, li: ["Kai", "Mireille", "Sol"][index] })),
@@ -1033,10 +1051,25 @@ test("POST /runs takes 2–5 love interests, enforces the 18+ gate, keeps the pl
   assert.equal(ready.forge.phase, "ready");
   assert.equal(ready.world.title, "The Lantern Court");
   assert.ok(!("truth" in ready.world.mystery), "the run view never carries the hidden truth");
-  assert.match(text(calls[0].messages), /The player's notes: Plays the accordion\./);
-  assert.match(text(calls[0].messages), /CARD-DESCRIPTION/);
-  // The world plan and every bible avoid them, beside the built-in list.
-  assert.equal(calls.length, 4);
+  // #2570: the protagonist's bible is written first, from the persona, and the plan and the bibles then read it.
+  assert.deepEqual(
+    ready.forge.steps.map((step) => step.id.split(":")[0]),
+    ["player-bible", "world-plan", "bible", "bible", "bible"],
+  );
+  assert.match(calls[0].messages[0].content, /^You write the character bible of the protagonist of an otome game/u);
+  assert.match(text(calls[0].messages), /THEIR PERSONA\n/u);
+  assert.equal(ready.player.bible?.goal, "MC-GOAL: learn who puts the lanterns out.");
+  for (const forged of calls.slice(1)) {
+    assert.match(
+      text(forged.messages),
+      /Who they are \(their character bible\):\nAge: 27\nDescription: MC-DESCRIPTION/u,
+    );
+    assert.doesNotMatch(text(forged.messages), /Who they are \(their persona\)/u);
+  }
+  assert.match(text(calls[1].messages), /The player's notes: Plays the accordion\./);
+  assert.match(text(calls[1].messages), /CARD-DESCRIPTION/);
+  // The protagonist's bible, the world plan and every bible avoid them, beside the built-in list.
+  assert.equal(calls.length, 5);
   for (const forged of calls) assert.ok(text(forged.messages).includes(bannedPhrasesRule(banned)));
   assert.match(
     bannedPhrasesRule(banned),
@@ -1162,6 +1195,174 @@ test("a world made without images gets its paint steps, waiting for the tap, onc
   assert.equal(t.paid.length, 1);
 });
 
+test("#2570: the protagonist's bible comes first in a new world's forge; a world from before it waits as it always did", () => {
+  const older = initialForge([KAI], true);
+  const newer = initialForge([KAI], true, false, { playerBible: true });
+  const waits = (forge: ForgeStatus) =>
+    Object.fromEntries(forge.steps.map((step) => [step.id, forgePrerequisite(step.id, forge)]));
+  assert.deepEqual(waits(older), {
+    "world-plan": null,
+    [`bible:${KAI}`]: "world-plan",
+    [`paint:${KAI}`]: `bible:${KAI}`,
+    "paint:player": "world-plan",
+  });
+  assert.deepEqual(
+    Object.entries(waits(newer)),
+    [
+      ["player-bible", null],
+      ["world-plan", "player-bible"],
+      [`bible:${KAI}`, "world-plan"],
+      [`paint:${KAI}`, `bible:${KAI}`],
+      ["paint:player", "player-bible"],
+    ],
+    "in step order: their bible, the plan, his bible, then the paints",
+  );
+  assert.equal(forgePrerequisite("paint:player"), "world-plan", "with no forge given, as before");
+  assert.equal(forgePrerequisite("world-plan"), null);
+
+  // Polling: a failed protagonist's bible holds everything, so nothing moves until its Retry.
+  const withBible = (state: ForgeStatus["steps"][number]["state"]): ForgeStatus => ({
+    ...newer,
+    steps: newer.steps.map((step) => (step.id === "player-bible" ? { ...step, state } : step)),
+  });
+  assert.equal(forgeIsWorking(withBible("failed")), false, "held back");
+  assert.equal(forgeIsWorking(withBible("running")), true);
+  assert.equal(forgeIsWorking(withBible("done")), true, "the world plan is next");
+
+  // An uploaded picture is their look: its paint step starts done, and only theirs.
+  const pictured = initialForge([KAI], true, true, { playerBible: true, playerPictured: true });
+  assert.deepEqual(
+    pictured.steps.filter((step) => step.id.startsWith("paint:")).map((step) => [step.id, step.state]),
+    [
+      [`paint:${KAI}`, "pending"],
+      ["paint:player", "done"],
+    ],
+  );
+});
+
+test("#2570: a failed protagonist's bible holds the plan until its Retry; then the plan, the bibles and the paint read it", async () => {
+  const t = await setup({
+    runKey: "r-mcforge-aaaaaa",
+    cast: CAST.slice(0, 2),
+    playerBible: true,
+    imageConnection: "conn-image",
+    auto: true,
+    persona: { name: "Ines", description: "PERSONA-DESCRIPTION", appearance: "PERSONA-HAIR" },
+    replies: [
+      // A protagonist is an adult: the repair turn is asked for, and the step fails when it is no better.
+      JSON.stringify(fakePlayerBible({ age: 17 })),
+      JSON.stringify(fakePlayerBible({ age: 16 })),
+      JSON.stringify(fakePlayerBible()),
+      JSON.stringify(plan),
+      JSON.stringify(bible()),
+      JSON.stringify(bible({ pronouns: SHE })),
+    ],
+  });
+  // What POST /runs stores for the bible call (the kinks only under NSFW Heat, which this story is not).
+  await t.store.updateDoc(runDocTarget("player", playerId(t.runId)), normalizePlayer, (player) => ({
+    ...player,
+    creation: { kinks: "KINKS-TEXT" },
+  }));
+  const states = async () => (await t.world()).forge.steps.map((step) => `${step.id}:${step.state}`);
+  startForge(t.deps, t.runId, { debugMode: true });
+  await forgeSettled(t.runId);
+
+  const held = [
+    "player-bible:failed",
+    "world-plan:pending",
+    `bible:${KAI}:pending`,
+    `bible:${MIR}:pending`,
+    `paint:${KAI}:pending`,
+    `paint:${MIR}:pending`,
+    "paint:player:pending",
+  ];
+  assert.deepEqual(await states(), held);
+  assert.deepEqual(await t.step("player-bible"), { id: "player-bible", state: "failed", error: "bad-format" });
+  assert.equal(t.calls.length, 2, "one repair turn, never retried by itself, and no plan without the protagonist");
+  assert.match(t.calls[0].messages[0].content, /^You write the character bible of the protagonist/u);
+  assert.match(text(t.calls[0].messages), /THEIR PERSONA\nPERSONA-DESCRIPTION/u);
+  assert.doesNotMatch(text(t.calls[0].messages), /KINKS/u, "SFW Heat: the kinks typed are never sent");
+  assert.match(t.calls[1].messages.at(-1)?.content ?? "", /did not match the required format: age/u);
+  assert.equal(t.paid.length, 0);
+  assert.ok(!("bible" in (await t.player())));
+  // Reading the run fails nothing that is only held back, and polling stops until the Retry.
+  const view = (await t.get("/runs/:run")).body.view as RunView;
+  assert.deepEqual(
+    view.forge.steps.map((step) => `${step.id}:${step.state}`),
+    held,
+  );
+  assert.equal(view.forge.phase, "forging");
+  assert.equal(forgeIsWorking(view.forge), false);
+  assert.ok(!("creation" in view.player), "the run view never carries what the player typed");
+
+  const retried = await t.post("/runs/:run/forge/retry", { step: "player-bible" });
+  assert.equal(retried.status, 200);
+  await forgeSettled(t.runId);
+  assert.ok(
+    (await states()).every((step) => step.endsWith(":done")),
+    (await states()).join(", "),
+  );
+  assert.equal((await t.world()).forge.phase, "ready");
+  assert.equal(t.calls.length, 6, "their bible, the plan and the two bibles, in that order");
+  assert.match(t.calls[2].messages[0].content, /^You write the character bible of the protagonist/u);
+  assert.match(t.calls[3].messages[0].content, /^You are the story architect/u);
+  for (const call of t.calls.slice(3)) {
+    assert.match(text(call.messages), /Who they are \(their character bible\):\nAge: 27\nDescription: MC-DESCRIPTION/u);
+    assert.doesNotMatch(text(call.messages), /PERSONA-DESCRIPTION|Who they are \(their persona\)/u);
+  }
+  const player = await t.player();
+  assert.equal(player.bible?.goal, "MC-GOAL: learn who puts the lanterns out.");
+  assert.equal(player.bibleEdited, false);
+  assert.ok(!("creation" in player), "what was typed is let go once the bible is saved");
+  assert.deepEqual(player.look, fakePlayerBible().look);
+  // Their look is painted from the bible's, never from the persona's appearance.
+  const painted = t.paid.find((request) => request.name === "Ines");
+  assert.match(painted?.prompt ?? "", /short dark hair, grey eyes/u);
+  assert.doesNotMatch(painted?.prompt ?? "", /PERSONA-HAIR/u);
+  assert.equal(t.paid.length, 3);
+});
+
+test("#2570: the protagonist paints once their bible is written, even when the world plan after it fails", async () => {
+  const t = await setup({
+    runKey: "r-mcpaint-aaaaaa",
+    cast: CAST.slice(0, 2),
+    playerBible: true,
+    imageConnection: "conn-image",
+    auto: true,
+    replies: [
+      JSON.stringify(fakePlayerBible()),
+      "not json",
+      "still not json",
+      JSON.stringify(plan),
+      JSON.stringify(bible()),
+      JSON.stringify(bible({ pronouns: SHE })),
+    ],
+  });
+  const states = async () => (await t.world()).forge.steps.map((step) => `${step.id}:${step.state}`);
+  startForge(t.deps, t.runId, { debugMode: false });
+  await forgeSettled(t.runId);
+  assert.equal((await t.step("world-plan"))?.error, "bad-format");
+  // Reading the run never takes their paint, ready to run, for one whose job stopped.
+  const view = (await t.get("/runs/:run")).body.view as RunView;
+  assert.equal(
+    view.forge.steps.find((step) => step.id === "paint:player")?.state,
+    "done",
+    view.forge.steps.map((step) => `${step.id}:${step.state}`).join(", "),
+  );
+  assert.deepEqual(
+    t.paid.map((request) => request.name),
+    ["Ines"],
+  );
+
+  await t.post("/runs/:run/forge/retry", { step: "world-plan" });
+  await forgeSettled(t.runId);
+  assert.ok(
+    (await states()).every((step) => step.endsWith(":done")),
+    (await states()).join(", "),
+  );
+  assert.deepEqual(t.paid.map((request) => request.name).sort(), ["Ines", "Kai", "Mireille"], "each look once");
+});
+
 test("polling runs while a step can still move by itself, and stops while the world waits on a Retry", () => {
   const forge = (...steps: Array<[string, ForgeStatus["steps"][number]["state"]]>): ForgeStatus => ({
     phase: "forging",
@@ -1239,6 +1440,126 @@ test("a kept draft drops a persona or card the Engine no longer has, and keeps e
   assert.equal(dropMissingPicks(draft, null, null), draft, "lists still loading, failed or cut off change nothing");
   const kept = dropMissingPicks(draft, [{ id: "persona-gone" }], [{ id: "card-kai" }, { id: "card-gone" }]);
   assert.equal(kept, draft, "nothing missing returns the same draft, so the wizard does not re-render");
+});
+
+test("#2570: setup asks Content before You, and sends a persona or someone new, with kinks only under NSFW Heat", () => {
+  assert.deepEqual(SETUP_STEPS, ["premise", "content", "protagonist", "cast", "connections", "review"]);
+  const she = { preset: "she" as const, custom: { subject: "", object: "", possessive: "" } };
+  const base = emptyDraft();
+  const persona = {
+    ...base,
+    protagonist: { ...base.protagonist, personaId: "persona-mira", name: "Mira", pronouns: she, kinks: " Praise " },
+  };
+  // A persona: the kinks field goes only with NSFW Heat.
+  assert.deepEqual(toSetupInput(persona).protagonist, {
+    source: "persona",
+    personaId: "persona-mira",
+    pronouns: { subject: "she", object: "her", possessive: "her" },
+    traits: [],
+    goal: "",
+  });
+  const nsfw = { ...persona, content: { ...persona.content, heat: "explicit" as const } };
+  assert.equal(toSetupInput(nsfw).protagonist.kinks, "Praise");
+  // Someone new: a name and pronouns are all the step needs; an age, when typed, is an adult's.
+  const quiz = { ...persona, protagonist: { ...persona.protagonist, mode: "quiz" as const, personaId: "" } };
+  assert.equal(stepProblem(quiz, "protagonist", 1), "ui.otomeForge.setup.needName");
+  const named = { ...quiz, protagonist: { ...quiz.protagonist, newName: "  Wren  " } };
+  assert.equal(stepProblem(named, "protagonist", 1), null);
+  assert.equal(
+    stepProblem(
+      { ...named, protagonist: { ...named.protagonist, pronouns: base.protagonist.pronouns } },
+      "protagonist",
+      1,
+    ),
+    "ui.otomeForge.setup.needPronouns",
+  );
+  for (const age of ["17", "18.5", "1000", "x"]) {
+    assert.equal(
+      stepProblem({ ...named, protagonist: { ...named.protagonist, age } }, "protagonist", 1),
+      "ui.otomeForge.setup.needAdultAge",
+      age,
+    );
+  }
+  const made = {
+    ...named,
+    content: nsfw.content,
+    protagonist: {
+      ...named.protagonist,
+      age: "29",
+      quiz: { picks: { hurt: "quiet", nope: "x" }, statements: { social1: 5 as const } },
+      sheet: { backstory: "  A ferry pilot.  ", fears: "   " },
+      avatar: "data:image/webp;base64,AAAA",
+    },
+  };
+  assert.equal(stepProblem(made, "protagonist", 1), null);
+  assert.deepEqual(toSetupInput(made).protagonist, {
+    source: "quiz",
+    name: "Wren",
+    age: 29,
+    quiz: { picks: { hurt: "quiet" }, statements: { social1: 5 } },
+    sheet: { backstory: "A ferry pilot." },
+    avatar: "data:image/webp;base64,AAAA",
+    pronouns: { subject: "she", object: "her", possessive: "her" },
+    traits: [],
+    goal: "",
+    kinks: "Praise",
+  });
+  // Blank, the story picks an adult age; the persona is not sent for someone new.
+  assert.ok(!("age" in toSetupInput({ ...made, protagonist: { ...made.protagonist, age: "" } }).protagonist));
+  // A draft keeps both modes as typed (a pick that names no question is dropped), and one saved before #2570 chose a
+  // persona.
+  assert.deepEqual(readDraft(JSON.parse(JSON.stringify(made))).protagonist, {
+    ...made.protagonist,
+    quiz: { picks: { hurt: "quiet" }, statements: { social1: 5 } },
+  });
+  const { mode: _mode, ...older } = persona.protagonist;
+  assert.equal(readDraft({ ...persona, protagonist: older }).protagonist.mode, "persona");
+  // Saved on You or Cast before #2570, it never opened Content (then after them): it reopens there, answers kept.
+  const opensOn = (stored: object) => {
+    const read = readDraft(stored);
+    return [read.step, read.reached, read.protagonist.personaId];
+  };
+  const leftOn = (step: string, protagonist: object) => ({ version: 1, step, reached: step, protagonist });
+  assert.deepEqual(opensOn(leftOn("cast", { personaId: "p" })), ["content", "content", "p"]);
+  assert.deepEqual(opensOn(leftOn("protagonist", { personaId: "p" })), ["content", "content", "p"]);
+  assert.deepEqual(opensOn({ ...leftOn("premise", { personaId: "p" }), reached: "cast" }), ["content", "content", "p"]);
+  assert.deepEqual(
+    opensOn(leftOn("connections", { personaId: "p" })),
+    ["connections", "connections", "p"],
+    "it saw Content",
+  );
+  assert.deepEqual(
+    opensOn(leftOn("cast", { personaId: "p", mode: "persona" })),
+    ["cast", "cast", "p"],
+    "a draft of now",
+  );
+  assert.equal(
+    readDraft({ ...made, protagonist: { ...made.protagonist, avatar: "https://x/y.png" } }).protagonist.avatar,
+    "",
+  );
+  // A valid age is kept as its number, so it reads back as typed ("00018" is 18, never "000"); one to fix stays one.
+  for (const [typed, kept] of [
+    ["00018", "18"],
+    // Parsed whole before any cut (review of #2575): 13 characters, past the kept text's 12, still reads as 180.
+    ["0000000000180", "180"],
+    // Invalid and too long to keep: dropped, never cut into a valid age (review of #2575).
+    ["18.0000000001", ""],
+    ["abc", "abc"],
+    ["29", "29"],
+    ["", ""],
+    ["1000", "1000"],
+    ["17", "17"],
+  ] as const) {
+    const read = readDraft(JSON.parse(JSON.stringify({ ...made, protagonist: { ...made.protagonist, age: typed } })));
+    assert.equal(read.protagonist.age, kept, typed);
+  }
+  // The kinks are NSFW Heat's alone: Heat lowered to SFW clears them (raising it again brings none back), another NSFW
+  // change keeps them, and a kept SFW draft reads none.
+  const lowered = withContent(made, defaultContent());
+  assert.deepEqual([lowered.content, lowered.protagonist.kinks], [defaultContent(), ""]);
+  assert.equal(withContent(lowered, made.content).protagonist.kinks, "");
+  assert.equal(withContent(made, { ...made.content, darkness: "dark" }).protagonist.kinks, " Praise ");
+  assert.equal(readDraft(JSON.parse(JSON.stringify({ ...made, content: defaultContent() }))).protagonist.kinks, "");
 });
 
 test("#2448: a job keeps the connection picked for it, even the story's own, when the story connection changes", () => {

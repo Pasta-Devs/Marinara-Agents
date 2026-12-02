@@ -1,5 +1,5 @@
 // ──────────────────────────────────────────────
-// Otome Forge setup, step 3: the cast. Two to five love interests of any gender, from the player's Engine cards (the
+// Otome Forge setup, step 4: the cast. Two to five love interests of any gender, from the player's Engine cards (the
 // card stays canon) or from six original archetypes, each with the pronouns the player chooses.
 // ──────────────────────────────────────────────
 import { useState } from "react";

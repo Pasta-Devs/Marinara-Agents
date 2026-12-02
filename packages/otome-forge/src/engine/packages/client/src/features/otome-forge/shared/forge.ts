@@ -3,12 +3,21 @@
 // ──────────────────────────────────────────────
 import type { ForgeStatus } from "./api-types";
 
+/** #2570: the step that writes the protagonist's bible. Not `bible:player`: a `bible:` id names a love interest. */
+export const PLAYER_BIBLE_STEP = "player-bible";
+
 /**
- * The step a forge step waits for: every bible and the protagonist's paint wait for the world plan, a love interest's
- * paint for his bible; the world plan waits for nothing (null).
+ * The step a forge step waits for, or null for none. In a world that writes the protagonist's bible (#2570: `forge`
+ * has the `player-bible` step) that step comes first: the world plan and the protagonist's paint wait for it. In a
+ * world from before it (or with no `forge` given) the world plan waits for nothing and the protagonist's paint for the
+ * world plan, as they always did. Every love interest's bible waits for the world plan, and his paint for his bible.
  */
-export function forgePrerequisite(stepId: string): string | null {
-  if (stepId.startsWith("bible:") || stepId === "paint:player") return "world-plan";
+export function forgePrerequisite(stepId: string, forge?: Pick<ForgeStatus, "steps">): string | null {
+  const playerBible = !!forge?.steps.some((step) => step.id === PLAYER_BIBLE_STEP);
+  if (stepId === PLAYER_BIBLE_STEP) return null;
+  if (stepId === "world-plan") return playerBible ? PLAYER_BIBLE_STEP : null;
+  if (stepId === "paint:player") return playerBible ? PLAYER_BIBLE_STEP : "world-plan";
+  if (stepId.startsWith("bible:")) return "world-plan";
   return stepId.startsWith("paint:") ? `bible:${stepId.slice("paint:".length)}` : null;
 }
 
@@ -20,7 +29,7 @@ export function forgePrerequisite(stepId: string): string | null {
 export function forgeIsWorking(forge: ForgeStatus): boolean {
   const states = new Map(forge.steps.map((step) => [step.id, step.state]));
   const blocked = (id: string) => {
-    for (let before = forgePrerequisite(id); before; before = forgePrerequisite(before)) {
+    for (let before = forgePrerequisite(id, forge); before; before = forgePrerequisite(before, forge)) {
       if (states.get(before) === "failed") return true;
     }
     return false;

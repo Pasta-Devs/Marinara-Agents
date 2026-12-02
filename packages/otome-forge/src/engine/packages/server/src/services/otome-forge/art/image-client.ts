@@ -309,6 +309,22 @@ export function engineImage(value: string): { mime: string; base64: string } | n
   return { mime: sniffed || mime, base64 };
 }
 
+/** The picture types a player may upload (#2570). */
+const UPLOAD_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
+
+/**
+ * #2570: a picture the player uploaded as a data URL, in the shape uploadToGallery keeps: a PNG, JPEG or WebP by its
+ * own first bytes (the label is never trusted), of at most `maxBytes` once decoded. Null for anything else.
+ */
+export function uploadedImage(dataUrl: string, maxBytes: number): { mime: string; ext: string; base64: string } | null {
+  const match = DATA_URL.exec(dataUrl.trim());
+  const base64 = match?.[2]?.replace(/\s+/g, "") ?? "";
+  if (!base64 || !/^[A-Za-z0-9+/]+={0,2}$/.test(base64)) return null;
+  const bytes = Math.floor((base64.length * 3) / 4) - (base64.endsWith("==") ? 2 : base64.endsWith("=") ? 1 : 0);
+  const mime = sniffImageType(Buffer.from(base64.slice(0, 32), "base64"));
+  return bytes <= maxBytes && UPLOAD_TYPES.has(mime) ? { mime, ext: IMAGE_TYPES[mime]!, base64 } : null;
+}
+
 /** The Engine's own address: http(s)://127.0.0.1:$PORT (7860 by default; https when SSL_CERT and SSL_KEY are set). */
 export function loopbackBaseUrl(env: Record<string, string | undefined> = process.env): string {
   const port = Number.parseInt(env.PORT ?? "", 10);

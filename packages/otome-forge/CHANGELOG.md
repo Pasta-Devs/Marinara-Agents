@@ -1,8 +1,17 @@
 # Otome Hearth release notes
 
+## 0.54.0 — 2026-12-02
+
+- You have a character bible of your own, written first when a new story is forged. Once it exists, the story writes you from it instead of from your persona's text.
+- In setup, You comes after Content and offers From a persona or Create someone new: a name and pronouns, then a quiz and a sheet you can skip any part of. The quiz scores six traits as you answer, such as introverted or extraverted.
+- Under NSFW Heat, Kinks and turn-ons is one free-text field in either mode.
+- Upload a picture makes a picture of your own your look, in setup or on your card in Your cast. Without one, a story with an image connection paints you from your bible.
+- Your cast starts with your card. Your bible there has no spoiler gate, and you can edit it. You are always an adult.
+- A story from before this update offers Create your bible on your card: From my persona or Take the quiz (1 call), which can also rename you. Until then it reads your persona as before.
+
 ## 0.53.0 — 2026-12-02
 
-- **Settings → Connections** has a **Memory size**: how many tokens of each story prompt memory may use. It is 20,000 by default and goes from 10,000 to 30,000 in steps of 5,000. A smaller size costs less on every call; a larger one remembers more.
+- Settings → Connections has a Memory size: how many tokens of each story prompt memory may use. It is 20,000 by default and goes from 10,000 to 30,000 in steps of 5,000. A smaller size costs less on every call; a larger one remembers more.
 - Three quarters of the size go to the story so far (the running summary and the chapter summaries) and one quarter to smaller memories (messages, dates, games). Earlier chapters that long-term recall brings back now count inside the three quarters.
 - Lowering the size condenses the story so far in the background right away, without waiting for the next chapter.
 - Every memory in a prompt says between which chapters it happened, for example "between chapters 3 and 4". Stories in progress get this on their next prompt.
