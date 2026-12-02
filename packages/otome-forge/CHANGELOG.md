@@ -2,13 +2,10 @@
 
 ## 0.56.0 — 2026-12-02
 
-- A love interest you meet mid-story gets a welcome banner of their own in Wish. It is written by itself in the background (1 call) after the chapter that introduces them is planned, and everything on it is theirs.
-- It holds two 5★s, a Memory of them and a look with a first-wear scene; two 4★s, a Moment and a look; and four 3★s, two everyday looks and two Snapshots. A 5★ wish gives you the 5★ you don't have yet, and the Memory comes before the look. Once you have both, it gives either one.
-- The banner has a tab of its own, named after them, which comes first in Wish. Welcome banners keep a pity count of their own.
-- It is live for 14 days from the day it is written. Then it moves to Echoes and stays open to wishes, as every past banner does.
-- Until its background call starts, or if that call fails, its tab offers Write the welcome banner, and you can try again if that fails too.
-- With an image connection its picture is the Memory's key image, painted as any banner's is (1 image, or on your tap under Ask before painting or prompt review).
-- Only the newcomer of your story's newest arc gets one. In a story from before this update, Wish offers to write the banner of someone who joined in the arc you are playing. Someone who joined in an earlier arc has none.
+- Sound cues, a new switch in setup and Settings → Audio: scenes can mark a sound in the narration, like [rain against the window], and it plays as a sound effect when its line appears. Each new sound is 1 generation on your music connection or the Engine's default, kept for reuse. Settings → Audio → Levels has a Sound effects slider.
+- Goodnight on Home, from affection rank 5: the love interest on Home talks you to sleep, about six minutes in which only he speaks. One a night (1 call). It is voiced with voices on, plays its sounds with Sound cues and drives your toys with Haptics; otherwise it is a message to read.
+- Rough day? is now Rough day, and holds the Caring message on days the period tracker marks.
+- A love interest who joins mid-story gets a welcome banner in Wish (1 background call): two 5★s, two 4★s and four 3★s, all theirs, with a pity count of its own. It is live for 14 days, then moves to Echoes.
 
 ## 0.55.0 — 2026-12-02
 
