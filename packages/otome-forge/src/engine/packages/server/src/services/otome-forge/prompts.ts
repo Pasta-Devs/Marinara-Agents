@@ -4702,7 +4702,7 @@ export function groupChatMessages({
 // server accepts nothing else (allowedCareLines), so free text and the cycle's history never reach a prompt.
 // P27 writes his caring note around that line: the `care` content contract (SFW plus the comfort rule; Heat and
 // Darkness never apply), the knowledge boundary (the protagonist told him, so he may know it), and his care card, the
-// scene card without darkness: voice, never-list, how he cares, his tics and how he sounds tender. Anger, jealousy,
+// scene card without darkness: voice, never-list, how he cares and his tics. Anger, jealousy,
 // red lines, his mask's tells, hidden secrets and what stands between them stay out: the note is warmth only, whatever
 // the story is doing. Order (plan §1.7): system (role, JSON shape, rules, boundary, contract), then the user turn
 // (world, protagonist, his care card, the line, the task, the contract reminder). Prompts are English and never
