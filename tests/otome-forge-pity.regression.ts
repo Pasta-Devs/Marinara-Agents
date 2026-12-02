@@ -463,4 +463,12 @@ test("#2584: the Memory Selector offers a welcome banner's Memory once that bann
   const claimed = await claim("welcome-3-f");
   assert.equal(claimed.status, 200, JSON.stringify(claimed.body));
   assert.deepEqual((await t.state()).selector, { [KAI]: "welcome-3-f" });
+  // Its reply lost, the claim is retried where it is still the banner's last day (here its days move one later): it
+  // answers with the claim that landed, and changes nothing.
+  const landed = await t.state();
+  await welcome(3, 13);
+  const retry = await claim("welcome-3-f");
+  assert.equal(retry.status, 200, JSON.stringify(retry.body));
+  assert.deepEqual([retry.body.item.id, retry.body.item.owned, retry.body.selector.used], ["welcome-3-f", true, true]);
+  assert.deepEqual(await t.state(), landed);
 });

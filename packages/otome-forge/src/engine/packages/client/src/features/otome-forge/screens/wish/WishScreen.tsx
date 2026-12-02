@@ -8,11 +8,12 @@
 // the new banners"), and under it stay only what every tab shares, the Memory Selectors and the footer hint.
 // #2584: a love interest who arrived mid-story has a welcome banner of their own, on a tab named after them that comes
 // first while that banner is live (14 days, counted down on it) or still to be written. It is written by itself, in
-// the background behind the player's own calls: while that call runs the tab says so and the view is read again until
-// it lands, and a live region says how it came out (WelcomeOutcome). Until then (the call still waits, or it failed)
-// the tab offers to write it, which is the fortnight's open and can be tried again. It holds two 5★s (their Memory,
-// the featured one whose key image is the banner's art, and a look of theirs), pulls on the welcome banners' own pity,
-// and joins Echoes after.
+// the background behind the player's own calls: while that call waits the view is read again for a while
+// (C/lib/wish-poll.ts), while it runs the tab says so and the view is read again until it lands, and a live region says
+// how it came out (WelcomeOutcome). Until then (the call still waits, or it failed) the tab offers to write it, which
+// is the fortnight's open and can be tried again. It holds two 5★s (their Memory, the featured one whose key image is
+// the banner's art, and a look of theirs), pulls on the welcome banners' own pity, and joins Echoes after: the view is
+// read again when the local day turns.
 // ──────────────────────────────────────────────
 // Routes (S/routes/wish.ts): GET /runs/:run/wish → WishView; POST .../wish/open → WishOpenResult (writes the banners
 // this fortnight is missing and, #2584, a welcome banner still owed: one model call, and their art unless Ask before
@@ -47,6 +48,7 @@ import { patchRun } from "../../hooks/use-run";
 import { useSpriteDisplay } from "../../hooks/use-sprite-display";
 import { accentOf, initialsOf } from "../../lib/accent";
 import { localDay } from "../../lib/tap-mood";
+import { owedWelcomePoll } from "../../lib/wish-poll";
 import { useOtomeProps } from "../../props";
 import type { RunView } from "../../shared/api-types";
 import type { WardrobeOwner } from "../../shared/wardrobe";
@@ -106,12 +108,31 @@ function welcomeOf(wish: WishView | undefined) {
   return banner || owed || creating ? { banner, owed, creating } : null;
 }
 
+/**
+ * The Wish view, read again while banners are written or art paints, (#2584) while a welcome banner is owed and its own
+ * job may land (C/lib/wish-poll.ts), and once when the local day turns: a welcome banner's last day ends then.
+ */
 export function useWish(runKey: string) {
   const otome = useOtomeApi();
+  const queryClient = useQueryClient();
+  const { timeZone } = useOtomeProps();
+  const owedSince = useRef<number | null>(null);
+  // Hearth's pattern (C/screens/hearth/Hearth.tsx), in the time zone the view is read in.
+  const day = localDay(timeZone, new Date(useMinute()));
+  const shownDay = useRef(day);
+  useEffect(() => {
+    if (shownDay.current === day) return;
+    shownDay.current = day;
+    void queryClient.invalidateQueries({ queryKey: wishQueryKey(runKey) });
+  }, [day, queryClient, runKey]);
   return useQuery({
     queryKey: wishQueryKey(runKey),
     queryFn: () => otome.get<WishView>(`${runPath(runKey)}/wish`),
-    refetchInterval: (query) => (painting(query.state.data) ? POLL_MS : false),
+    refetchInterval: (query) => {
+      const owed = owedWelcomePoll(query.state.data, owedSince.current, Date.now());
+      owedSince.current = owed.since;
+      return painting(query.state.data) ? POLL_MS : owed.ms;
+    },
   });
 }
 

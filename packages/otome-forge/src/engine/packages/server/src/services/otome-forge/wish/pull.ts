@@ -215,18 +215,19 @@ export async function claimSelector(
   const isEcho = echoCheck(world, banners);
   const banner =
     memory?.kind === "memory5" && memory.li === li ? banners.find((entry) => entry.key === memory.banner) : undefined;
-  // Days and rotations only move forward, and a newer welcome banner stays: a Memory that is an Echo now stays one.
-  if (!memory || !banner || !isEcho(banner)) {
-    throw new OtomeForgeError(404, "No such Echo Memory of theirs.", "not-found");
-  }
+  const notEcho = () => new OtomeForgeError(404, "No such Echo Memory of theirs.", "not-found");
+  if (!memory || !banner) throw notEcho();
   const saved = await updateIfChanged(store, runDocTarget("state", stateId(runId)), normalizeState, (current) => {
     const liState = current.lis[li];
     if (!liState) throw new OtomeForgeError(404, "No such love interest.", "not-found");
     if (current.selector[li]) {
-      // A retry of the claim that landed changes nothing; any other is refused.
+      // A retry of the claim that landed changes nothing, even from a time zone where its banner is still live; any
+      // other is refused.
       if (current.selector[li] === item) return undefined;
       throw new OtomeForgeError(409, "Their Memory Selector has been used.", "conflict");
     }
+    // A new claim takes only an Echo's Memory: a live one is pulled with pity.
+    if (!isEcho(banner)) throw notEcho();
     if (levelOf(liState.points) < MAX_LEVEL) {
       throw new OtomeForgeError(409, "The Memory Selector opens at affection 10.", "locked");
     }

@@ -227,10 +227,15 @@ export function currentRotation(world: { createdAt: string }, now = Date.now()) 
 
 /**
  * Whether a banner of the run is an Echo now (SH/wish.ts bannerIsEcho): `banners` are all of the run's, which say
- * which welcome banner is the newest.
+ * which welcome banner is the newest. `at` is the currentRotation the caller already read, so a midnight between the
+ * two reads cannot list a banner as both live and an Echo.
  */
-export function echoCheck(world: { createdAt: string }, banners: readonly Banner[]) {
-  const { number, today } = currentRotation(world);
+export function echoCheck(
+  world: { createdAt: string },
+  banners: readonly Banner[],
+  at: Pick<ReturnType<typeof currentRotation>, "number" | "today"> = currentRotation(world),
+) {
+  const { number, today } = at;
   const newest = newestWelcome(banners);
   return (banner: Pick<Banner, "kind" | "rotation" | "endsDay">) => bannerIsEcho(banner, number, today, newest);
 }
@@ -357,7 +362,7 @@ export async function wishView(
   ]);
   if (!world || !state) throw runNotFound();
   const rotation = currentRotation(world);
-  const isEcho = echoCheck(world, banners);
+  const isEcho = echoCheck(world, banners, rotation);
   const [items, units] = await Promise.all([
     readItems(store, runId, banners.flatMap(bannerItemIds)),
     readCastUnits(store, runId, state),

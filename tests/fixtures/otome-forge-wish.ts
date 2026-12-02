@@ -203,7 +203,11 @@ export async function wishWorld(options: Parameters<typeof artWorld>[0]) {
 export async function ageWorld(t: { store: OtomeStore; runId: string }, days: number) {
   const createdAt = new Date(Date.now() - days * 86_400_000).toISOString();
   const world = await t.store.readDoc(worldId(t.runId), normalizeWorld);
-  const aged = Math.round((Date.parse(world?.createdAt ?? "") - Date.parse(createdAt)) / 86_400_000) || 0;
+  // As far as the creation day moved, in UTC calendar days (the fixture's requests are in UTC). Rounding the time
+  // instead would move them 14 days when a world created December 2 at 23:59 is aged 14 days on December 3 at 00:01,
+  // though its creation day moved 13 (to November 19).
+  const utcDay = (iso: string) => Math.floor(Date.parse(iso) / 86_400_000);
+  const aged = utcDay(world?.createdAt ?? "") - utcDay(createdAt) || 0;
   for (const record of aged ? await t.store.listRun("banner", t.runId) : []) {
     const { key } = normalizeBanner(record.data);
     await t.store.updateDoc(runDocTarget("banner", bannerId(t.runId, key)), normalizeBanner, (banner) => ({

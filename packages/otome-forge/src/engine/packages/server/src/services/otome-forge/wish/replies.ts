@@ -406,6 +406,24 @@ export function normalizeWelcomePlan(
   const memory = cleanMemory(reply.featured, featured);
   if (typeof memory === "string") return memory;
   if (!reply.moment.premise?.trim()) return "moment.premise is missing";
+  // The schema's required texts pass as whitespace, which clips to nothing (a look with no outfit, a Snapshot with no
+  // vignette): the first such one is named for the repair turn.
+  const looks: Array<[string, z.infer<typeof TitledLook>]> = [
+    ["look5", reply.look5],
+    ["look4", reply.look4],
+    ...reply.looks.slice(0, looks3).map((entry, index): [string, typeof entry] => [`looks[${index}]`, entry]),
+  ];
+  const blank = [
+    ["featured.title", reply.featured.title],
+    ["moment.title", reply.moment.title],
+    ...looks.flatMap(([at, { title, look }]) => [
+      [`${at}.title`, title],
+      [`${at}.look.name`, look.name],
+      [`${at}.look.outfitLine`, look.outfitLine],
+    ]),
+    ...reply.snapshots.slice(0, snapshots).map((entry, index) => [`snapshots[${index}].text`, entry.text]),
+  ].find(([, text]) => !text!.trim());
+  if (blank) return `${blank[0]} is missing`;
   return {
     featured: { title: clip(reply.featured.title, ITEM_LIMITS.title), ...memory },
     look5: titledLook(reply.look5),

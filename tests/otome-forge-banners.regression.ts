@@ -5,11 +5,16 @@
 // no connection); a kind that fails is reported and retried on the next open; a Cancel stops the open; a run deleted
 // meanwhile gets nothing back; owned Snapshots are private memory sources of their love interest.
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { mock } from "node:test";
 import { createForgeStoryCancellation } from "@forge-kit/story-cancel-server.mjs";
 import { forgeKnowledgeBoundary } from "@forge-kit/story-memory-integration.mjs";
 import type { Unit } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/api-types.ts";
 import * as wish from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/wish.ts";
+import {
+  OWED_POLL_FOR_MS,
+  OWED_POLL_MS,
+  owedWelcomePoll,
+} from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/lib/wish-poll.ts";
 import {
   addOutfit,
   itemArtPrompt,
@@ -130,6 +135,21 @@ test("#2584: a welcome banner is live for its own 14 days and while it is the ne
     "wardrobe",
   ]);
   assert.equal(wish.bannerKeyOfItem("memories-2-f"), "memories-2");
+});
+
+test("#2584: an open Wish reads its view again while a welcome banner is owed, for ten minutes, until it is written", () => {
+  const owed = { welcome: { owed: [KAI], creating: false } };
+  // Its own job may start and land at any time: read again, counted from when this screen first saw it owed.
+  assert.deepEqual(owedWelcomePoll(owed, null, 1_000), { ms: OWED_POLL_MS, since: 1_000 });
+  assert.deepEqual(owedWelcomePoll(owed, 1_000, OWED_POLL_FOR_MS), { ms: OWED_POLL_MS, since: 1_000 });
+  // A job that never runs: the reads stop, and the tab still offers to write it.
+  assert.deepEqual(owedWelcomePoll(owed, 1_000, 1_000 + OWED_POLL_FOR_MS), { ms: false, since: 1_000 });
+  // Being written (painting reads it again then), written, or none owed: no owed reads, and the count starts afresh.
+  const none = { ms: false, since: null };
+  assert.deepEqual(owedWelcomePoll({ welcome: { owed: [KAI], creating: true } }, 1_000, 5_000), none);
+  assert.deepEqual(owedWelcomePoll({ welcome: { owed: [], creating: false } }, 1_000, 5_000), none);
+  assert.deepEqual(owedWelcomePoll({}, 1_000, 5_000), none);
+  assert.deepEqual(owedWelcomePoll(undefined, null, 5_000), none);
 });
 
 test("a read creates nothing; Wish open creates the rotation's four banners once, even when opened twice at once", async () => {
@@ -446,6 +466,28 @@ test("#2584: a welcome plan is held to its sizes, names what is missing, and all
   assert.equal(read({ ...reply, featured: { ...reply.featured, premise: " " } }), "featured.premise is missing");
   assert.equal(read({ ...reply, featured: { ...reply.featured, cgBrief: undefined } }), "featured.cgBrief is missing");
   assert.equal(read({ ...reply, moment: { title: "The Spare Key" } }), "moment.premise is missing");
+  // A required text that is only whitespace passes the schema but is missing all the same; one with spaces around it
+  // reads, and a Snapshot may still leave out its `li`.
+  const blankOutfit = { ...reply.look5, look: { ...reply.look5.look, outfitLine: " " } };
+  assert.equal(read({ ...reply, look5: blankOutfit }), "look5.look.outfitLine is missing");
+  assert.equal(
+    read({ ...reply, looks: [reply.looks[0], { ...reply.looks[1]!, title: "\n" }] }),
+    "looks[1].title is missing",
+  );
+  assert.equal(
+    read({ ...reply, snapshots: [reply.snapshots[0], { ...reply.snapshots[1]!, text: " " }] }),
+    "snapshots[1].text is missing",
+  );
+  const padded = read({
+    ...welcomeReply(),
+    look5: { ...reply.look5, look: { ...reply.look5.look, outfitLine: "  long grey coat " } },
+  }) as WelcomePlan;
+  assert.equal(typeof padded, "object", String(padded));
+  assert.equal(padded.look5.look.outfitLine, "long grey coat");
+  assert.deepEqual(
+    padded.snapshots.map((entry) => entry.li),
+    [wren.id, wren.id],
+  );
 });
 
 test("#2303: a date's scene count is held to its rarity's range, and one left out or null takes the middle", () => {
@@ -541,6 +583,30 @@ test("a pull succeeds with a model that throws if called, and an Echo pulls on t
   const echo = await t.call("POST", "/runs/:run/wish/pull", { banner: "his-wardrobe-0", count: 1 });
   assert.equal(echo.status, 200, "an Echo is pullable");
   assert.equal(t.calls.length, 4);
+});
+
+test("a view reads the clock once: the midnight a rotation ends never lists a banner as live and as an Echo", async () => {
+  const midnight = Date.parse("2026-10-19T00:00:00.000Z");
+  // The world is created October 5th, so rotation 1 starts at `midnight`.
+  let clock = () => Date.parse("2026-10-05T09:00:00.000Z");
+  mock.method(Date, "now", () => clock());
+  try {
+    const t = await wishWorld({ runKey: "r-m4bann22-vvvvvv", images: NO_IMAGES, replies: rotationReplies() });
+    assert.deepEqual((await t.call("POST", "/runs/:run/wish/open")).body.failed, []);
+    // The view's first read is the last millisecond of rotation 0; every later one is past midnight.
+    let reads = 0;
+    clock = () => (reads++ ? midnight : midnight - 1);
+    const view = (await t.call("GET", "/runs/:run/wish")).body as wish.WishView;
+    assert.deepEqual(view.rotation, { number: 0, startsDay: "2026-10-05", endsDay: "2026-10-18" });
+    assert.deepEqual(
+      view.banners.map((banner) => banner.key),
+      ["memories-0", "his-wardrobe-0", "my-wardrobe-0", "dates-0"],
+    );
+    assert.deepEqual(view.echoes, []);
+    assert.deepEqual(view.missing, []);
+  } finally {
+    mock.restoreAll();
+  }
 });
 
 test("the next rotation features whoever was featured least recently, and My Wardrobe pairs with His Wardrobe", async () => {
