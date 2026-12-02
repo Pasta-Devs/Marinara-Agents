@@ -722,6 +722,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.54.0",
+          "date": "2026-12-02",
+          "notes": "- You have a character bible of your own, written first when a new story is forged. Once it exists, the story writes you from it instead of from your persona's text.\n- In setup, **You** comes after **Content** and offers **From a persona** or **Create someone new**: a name and pronouns, then a quiz and a sheet you can skip any part of. The quiz scores six traits as you answer, such as introverted or extraverted.\n- Under NSFW Heat, **Kinks and turn-ons** is one free-text field in either mode.\n- **Upload a picture** makes a picture of your own your look, in setup or on your card in **Your cast**. Without one, a story with an image connection paints you from your bible.\n- **Your cast** starts with your card. Your bible there has no spoiler gate, and you can edit it. You are always an adult.\n- A story from before this update offers **Create your bible** on your card: **From my persona** or **Take the quiz** (1 call), which can also rename you. Until then it reads your persona as before.",
+          "highlight": true
+        },
+        {
           "version": "0.53.0",
           "date": "2026-12-02",
           "notes": "- **Settings → Connections** has a **Memory size**: how many tokens of each story prompt memory may use. It is 20,000 by default and goes from 10,000 to 30,000 in steps of 5,000. A smaller size costs less on every call; a larger one remembers more.\n- Three quarters of the size go to the story so far (the running summary and the chapter summaries) and one quarter to smaller memories (messages, dates, games). Earlier chapters that long-term recall brings back now count inside the three quarters.\n- Lowering the size condenses the story so far in the background right away, without waiting for the next chapter.\n- Every memory in a prompt says between which chapters it happened, for example \"between chapters 3 and 4\". Stories in progress get this on their next prompt.\n- At the default size, the story so far is condensed past 15,000 tokens (it was 14,000) and smaller memories fill 5,000 (it was 6,000).",
@@ -834,12 +840,6 @@
           "date": "2026-11-27",
           "notes": "- **Album → Hangouts** shows rounded cards, as **Album → Dates** does.\n- **Close** stops a hangout while it's being planned. A friend's invitation you were accepting stays open.\n- **Plan a hangout** has an optional **What do you want to talk about?** field, for up to 300 characters.\n- Before a main chapter's first scene, its planner may ask you up to two questions about your protagonist, in **Before this chapter**. Each answer shapes the scene it was asked for.\n- In their own **Messages** thread, a love interest can note down something you tell them. They keep three notes, a new one replacing the oldest, and remember them in Messages and in the story. You don't see the notes.\n- With an image connection, a love interest can send a selfie (1 image) in their own thread. A reply's selfie paints by itself unless **Ask before painting** or prompt review is on. One in a message they write first waits for **Paint the selfie**. Explicit Heat and the Explicit image rating allow an explicit one.",
           "highlight": true
-        },
-        {
-          "version": "0.47.2",
-          "date": "2026-11-26",
-          "notes": "- With a NovelAI connection, a picture of two or more people sends NovelAI a reference for each person who has a picture, as NovelAI's own app does, so each one's own picture guides how they look. Before, it sent only the main character's reference, which gave everyone that person's face and hair.\n- On NovelAI and other tag models, a key image of a scene that isn't explicit is much less likely to come out nude, even under Explicit Heat and the Explicit image rating. Its negative prompt now also names nudity in tags (`nude, topless, nipples, sex`), which those models read.",
-          "highlight": false
         }
       ]
     },
