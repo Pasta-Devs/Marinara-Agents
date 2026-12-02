@@ -319,7 +319,11 @@ function readSheet(value: unknown): McSheet {
 function keptAge(value: unknown): string {
   // The whole text is read first, so a long run of leading zeros never shortens a valid age before it is parsed.
   const age = typeof value === "string" ? ageOf(value) : undefined;
-  return typeof age === "number" ? String(age) : str(value, AGE_TEXT_MAX);
+  if (typeof age === "number") return String(age);
+  // Text that is no valid age stays as typed while it fits; a longer one is a damaged draft and is dropped, since
+  // cutting it could leave a valid age the player never typed ("18.0000000001" cut to "18.000000000").
+  const typed = str(value, Number.POSITIVE_INFINITY);
+  return typed.length <= AGE_TEXT_MAX ? typed : "";
 }
 
 /** A kept picture: a data URL of an image no longer than an upload may be, else none. */

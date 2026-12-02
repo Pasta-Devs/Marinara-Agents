@@ -1542,6 +1542,9 @@ test("#2570: setup asks Content before You, and sends a persona or someone new, 
     ["00018", "18"],
     // Parsed whole before any cut (review of #2575): 13 characters, past the kept text's 12, still reads as 180.
     ["0000000000180", "180"],
+    // Invalid and too long to keep: dropped, never cut into a valid age (review of #2575).
+    ["18.0000000001", ""],
+    ["abc", "abc"],
     ["29", "29"],
     ["", ""],
     ["1000", "1000"],
