@@ -748,8 +748,16 @@ function PlayerCard({
         `/runs/${encodeURIComponent(runKey)}/player/avatar`,
         { image },
       );
-      patchRun(queryClient, runKey, (current) => ({ ...current, player: saved.player, forge: saved.forge }));
-      // The old picture is deleted already: the Wardrobe, Home and the other screens that show it read again.
+      // Only what the picture changed: a bible written while it was saving stays (the run view, read again below,
+      // has the rest).
+      const { portrait, portraitRef, art } = saved.player;
+      patchRun(queryClient, runKey, (current) => ({
+        ...current,
+        player: { ...current.player, portrait, portraitRef, art },
+        forge: saved.forge,
+      }));
+      // The old picture is deleted already: the Wardrobe, Home, the run view and the other screens that show it read
+      // again.
       void invalidateCollection(queryClient, runKey);
       setStatus({ error: false, text: t("ui.otomeForge.setup.playerPictureSaved") });
     } catch (failure) {

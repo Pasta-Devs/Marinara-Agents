@@ -6310,7 +6310,8 @@ export function bannerPlanMessages(input: BannerPlanInput): OtomeMessage[] {
     `WORLD: ${world.title}\n${world.setting}\nPremise: ${world.premise}`,
     [
       `PROTAGONIST: ${player.name || "The protagonist"} (${pronounText(player.pronouns)}). Never assume a gender the pronouns do not state.`,
-      player.traits.length ? `Traits: ${player.traits.join("; ")}` : "",
+      // #2570: with their own bible, the bible says who they are (its traits included).
+      player.bible ? aboutLine(player) : player.traits.length ? `Traits: ${player.traits.join("; ")}` : "",
       // #2570: their own tastes, in the banners that carry the love interests' (see `tastes` above).
       kind === "memories" || kind === "dates" ? protagonistIntimacyLine(world, player) : "",
     ]

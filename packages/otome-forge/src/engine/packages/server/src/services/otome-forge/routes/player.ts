@@ -152,7 +152,8 @@ export const registerPlayerRoutes: RegisterRoutes = (router, deps) => {
         };
       });
       if (!player?.bible) throw runNotFound();
-      return { bible: shown(player.bible, open) };
+      // Heat as it is now, read after the write as the create's answer reads it: Settings may have changed it meanwhile.
+      return { bible: shown(player.bible, intimacyOpen((await readWorld(runId)).content)) };
     }),
   );
 

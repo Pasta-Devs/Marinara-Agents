@@ -8,6 +8,7 @@ import {
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/ids.ts";
 import {
   aboutLine,
+  bannerPlanMessages,
   chatReplyMessages,
   groupChatMessages,
   protagonistBlock,
@@ -15,7 +16,10 @@ import {
   sharedState,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
 import { normalizePlayer } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/player.ts";
-import { defaultLiState } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/state.ts";
+import {
+  defaultLiState,
+  readRun,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/state.ts";
 import { normalizeUnit } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/unit.ts";
 import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
 import {
@@ -322,4 +326,27 @@ test("#2570: a protagonist with their own bible is grounded in it, and never in 
   assert.equal((await withPersonaImageAppearance(t.deps.runtime, stored)).look.identityLine, bible.look.identityLine);
   assert.equal(await withPersonaStoryAbout(t.deps.runtime, stored), stored);
   assert.equal(reads, 0);
+
+  // The banner planner's PROTAGONIST block: the bible's lines in place of the setup traits; without a bible, the
+  // traits as before and no persona text.
+  const run = (await readRun(t.store, t.runId))!;
+  const bannerProtagonist = (who: typeof stored) => {
+    const user = bannerPlanMessages({
+      ...run,
+      player: who,
+      kind: "memories",
+      featured: run.units[0]!,
+      earlierTitles: [],
+      memory: "",
+    })[1]!.content;
+    return user.slice(user.indexOf("PROTAGONIST:"), user.indexOf("\n\nTHE CAST"));
+  };
+  const { bible: _bible, ...noBible } = { ...stored, traits: ["stubborn"] };
+  assert.match(
+    bannerProtagonist(noBible),
+    /^PROTAGONIST: Ines \(she\/her\/her\)\. Never assume a gender the pronouns do not state\.\nTraits: stubborn$/u,
+  );
+  const withBible = bannerProtagonist({ ...stored, traits: ["stubborn"] });
+  assert.ok(withBible.includes(`\n${aboutLine({ bible })}`), "the bible, as every protagonist block has it");
+  assert.doesNotMatch(withBible, /Traits:|OLD-SAVED-DESCRIPTION|their persona\)/u);
 });

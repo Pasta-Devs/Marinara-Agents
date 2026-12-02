@@ -595,6 +595,18 @@ test("an edit of the bible is checked again: an adult, the lists' sizes; it stee
   const cleared = await edit(fakePlayerBible({ intimacy: { preferences: [" "], attractions: [] } }));
   assert.ok(!("intimacy" in cleared.body.bible) && !("intimacy" in (await t.player()).bible!));
 
+  // Heat lowered to SFW while the edit is written (a Settings save in between): the answer reads Heat after the write,
+  // as the create's does, so it carries no block.
+  const updateDoc = t.store.updateDoc;
+  t.store.updateDoc = (async (...args: Parameters<typeof updateDoc>) => {
+    t.store.updateDoc = updateDoc;
+    await t.setWorld((current) => ({ ...current, content: defaultContent() }));
+    return updateDoc.apply(t.store, args);
+  }) as typeof updateDoc;
+  const late = await edit(fakePlayerBible({ intimacy: { preferences: ["LATE-MARK"], attractions: [] } }));
+  assert.equal(late.status, 200, JSON.stringify(late.body));
+  assert.doesNotMatch(JSON.stringify(late.body), /LATE-MARK/u);
+
   // An SFW story takes no intimacy block from an edit.
   await t.setWorld((current) => ({ ...current, content: defaultContent() }));
   const sfw = await edit(fakePlayerBible({ intimacy: { preferences: ["NEW-MARK"], attractions: [] } }));

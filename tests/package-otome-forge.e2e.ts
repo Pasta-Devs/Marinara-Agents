@@ -2,7 +2,8 @@
 // and cards), the 18+ gate when Explicit is picked, forging with Retry and paint consent, the stage at desktop and phone
 // sizes, and one visit to the real package server (beside Gacha Forge when MARINARA_PACKAGE_IDS installs it).
 // #2570: Content comes before You; a protagonist made new with the quiz and the sheet (on a 360 px phone too), whose
-// card and bible lead Your cast; and Create your bible for a story from before the protagonist had one.
+// card and bible lead Your cast; and Create your bible for a story from before the protagonist had one. What is typed
+// while a bible edit saves stays to be saved, and a picture saved meanwhile neither takes another nor drops the bible.
 // Run: node scripts/run-package-browser-tests.mjs otome-forge tests/package-otome-forge.e2e.ts
 import { expectCustomLimitFits } from "./fixtures/otome-forge-limits.ts";
 import { expect, test, type Locator, type Page } from "./fixtures/package-browser.ts";
@@ -184,6 +185,11 @@ function createOtomeStub({ failPlayerBible = false, older = false } = {}) {
       run.player.bible = call.body!.bible;
       run.player.bibleEdited = true;
       return { status: 200, json: { bible: run.player.bible } };
+    }
+    if (run && path === `/runs/${run.runKey}/player/avatar`) {
+      const image = call.body!.image;
+      run.player = { ...run.player, portrait: image, art: { state: "ready", at: now(), url: image } };
+      return { status: 200, json: { player: structuredClone(run.player), forge: structuredClone(run.forge) } };
     }
     if (run && path === `/runs/${run.runKey}/forge/consent`) {
       for (const id of call.body!.steps) run.forge.steps.find((step: Json) => step.id === id).state = "pending";
@@ -582,11 +588,25 @@ test("Otome Hearth: someone new from the quiz and the sheet, whose card and bibl
   await root.getByRole("button", { name: "Save", exact: true }).click();
   await expect(root.getByText("You are always an adult here", { exact: false })).toBeVisible();
   expect(stub.calls.some((call) => call.path.endsWith("/player/bible/edit"))).toBe(false);
+  // What is typed while a save is on its way stays, still open to save; the editor closes on what was sent.
+  let releaseSave!: () => void;
+  const saveHeld = new Promise<void>((resolve) => (releaseSave = resolve));
+  await page.route("**/player/bible/edit**", async (route) => {
+    await saveHeld;
+    await route.fallback();
+  });
+  const edits = () => stub.calls.filter((call) => call.path.endsWith("/player/bible/edit"));
   await root.getByLabel("Age", { exact: true }).fill("28");
   await root.getByRole("button", { name: "Save", exact: true }).click();
-  await expect
-    .poll(() => stub.calls.find((call) => call.path.endsWith("/player/bible/edit"))?.body?.bible?.age)
-    .toBe(28);
+  await expect(root.getByRole("button", { name: "Saving…", exact: true })).toBeVisible();
+  await root.getByLabel("Description", { exact: true }).fill("NEWER-DESCRIPTION");
+  releaseSave();
+  await expect.poll(() => edits()[0]?.body?.bible?.age).toBe(28);
+  await expect(root.getByText("Saved. The story follows your edits from now on.")).toBeVisible();
+  await expect(root.getByLabel("Description", { exact: true })).toHaveValue("NEWER-DESCRIPTION");
+  await root.getByRole("button", { name: "Save", exact: true }).click();
+  await expect.poll(() => edits()[1]?.body?.bible?.description).toBe("NEWER-DESCRIPTION");
+  expect(edits()[1]!.body!.bible.age).toBe(28);
   await expect(root.getByRole("button", { name: "Edit", exact: true })).toBeVisible();
   await noSideways();
   await page.screenshot({ path: testInfo.outputPath("quiz-6-bible.png") });
@@ -614,6 +634,39 @@ test("Otome Hearth: a story from before the protagonist's bible offers Create yo
 
   const you = root.locator(".of-cast-card").first();
   await expect(you).toContainText("You have no bible of your own yet.");
+  // A picture on its way, answered as the server read them before the bible below was written: while it saves, the
+  // upload takes no other (aria-disabled, and its click opens no file picker). The story is not read again meanwhile,
+  // so only the two answers change what is shown.
+  let releaseRun!: () => void;
+  const runHeld = new Promise<void>((resolve) => (releaseRun = resolve));
+  await page.route(
+    (url) => url.pathname.endsWith("/runs/r-e2e-abc123"),
+    async (route) => {
+      await runHeld;
+      await route.fallback();
+    },
+  );
+  let releaseUpload!: () => void;
+  const uploadHeld = new Promise<void>((resolve) => (releaseUpload = resolve));
+  await page.route("**/player/avatar**", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const { status, json } = stub.answer({
+      method: request.method(),
+      path: url.pathname,
+      query: Object.fromEntries(url.searchParams),
+      body: request.postDataJSON(),
+    });
+    await uploadHeld;
+    await route.fulfill({ status, json });
+  });
+  const upload = you.locator('input[type="file"]');
+  await upload.setInputFiles({ name: "me.png", mimeType: "image/png", buffer: PICTURE });
+  await expect(upload).toHaveAttribute("aria-disabled", "true");
+  expect(
+    await upload.evaluate((input) => input.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }))),
+    "its click is cancelled, so no file picker opens",
+  ).toBe(false);
   await you.getByRole("button", { name: "Create your bible" }).click();
   const dialog = page.getByRole("dialog", { name: "Create your bible" });
   await page.screenshot({ path: testInfo.outputPath("older-create.png") });
@@ -630,6 +683,13 @@ test("Otome Hearth: a story from before the protagonist's bible offers Create yo
   await expect(root.getByRole("heading", { name: "Your bible" })).toBeFocused();
   await expect(root.getByText("A night-ferry pilot who knows every canal by its sound.")).toBeVisible();
   expect(stub.calls.find((call) => call.path.endsWith("/player/bible"))?.body).toMatchObject({ source: "persona" });
+
+  // The picture's answer comes after the bible, without it: the bible stays, and the picture is theirs.
+  releaseUpload();
+  await expect(root.locator(".of-page-head img")).toHaveAttribute("src", /^data:image\//u);
+  await expect(root.getByText("A night-ferry pilot who knows every canal by its sound.")).toBeVisible();
+  await expect(root.getByRole("button", { name: "Create your bible" })).toHaveCount(0);
+  releaseRun();
   expect(pageErrors).toEqual([]);
 });
 

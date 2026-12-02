@@ -3400,6 +3400,7 @@ ${R} .of-starts li > svg { color: var(--of-accent-text); }
 ${R} .of-starts-remove { width: 34px; height: 34px; border: 0; background: transparent; color: var(--of-text-soft); }
 ${R} .of-file-button { position: relative; }
 ${R} .of-file-button:has(input:focus-visible) { outline: 2px solid var(--of-focus); outline-offset: 3px; }
+${R} .of-file-button:has(input[aria-disabled="true"]) { cursor: default; opacity: 0.6; }
 ${R} .of-delete-cycle { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 /* Caring message: a rose rim, a light rose wash and a slow glow over the strong glass, its icon in the text colour,
    so it reads over his look in both moods (at least 3:1, as an icon needs). */

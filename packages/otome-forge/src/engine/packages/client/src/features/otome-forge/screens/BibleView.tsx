@@ -1253,7 +1253,8 @@ export function PlayerBibleView({ runKey, view }: { runKey: string; view: RunVie
         player: { ...current.player, bible: saved.bible, bibleEdited: true, look: { ...saved.bible.look } },
       }));
       void queryClient.invalidateQueries({ queryKey: runQueryKey(runKey) });
-      setDraft(null);
+      // Edits typed while it was saving are kept, still open to save; the editor closes only on what was sent.
+      setDraft((current) => (current === draft ? null : current));
       setStatus({ error: false, text: t("ui.otomeForge.setup.bibleSaved") });
     } catch (failure) {
       setStatus({

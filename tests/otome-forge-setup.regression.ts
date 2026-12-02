@@ -36,6 +36,7 @@ import {
   setupAudioOf,
   stepProblem,
   toSetupInput,
+  withContent,
   type DraftLi,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/screens/setup/draft.ts";
 import type {
@@ -1449,7 +1450,7 @@ test("#2570: setup asks Content before You, and sends a persona or someone new, 
     ...base,
     protagonist: { ...base.protagonist, personaId: "persona-mira", name: "Mira", pronouns: she, kinks: " Praise " },
   };
-  // A persona: the kinks field goes only with NSFW Heat (the draft keeps it either way).
+  // A persona: the kinks field goes only with NSFW Heat.
   assert.deepEqual(toSetupInput(persona).protagonist, {
     source: "persona",
     personaId: "persona-mira",
@@ -1536,6 +1537,24 @@ test("#2570: setup asks Content before You, and sends a persona or someone new, 
     readDraft({ ...made, protagonist: { ...made.protagonist, avatar: "https://x/y.png" } }).protagonist.avatar,
     "",
   );
+  // A valid age is kept as its number, so it reads back as typed ("00018" is 18, never "000"); one to fix stays one.
+  for (const [typed, kept] of [
+    ["00018", "18"],
+    ["29", "29"],
+    ["", ""],
+    ["1000", "1000"],
+    ["17", "17"],
+  ] as const) {
+    const read = readDraft(JSON.parse(JSON.stringify({ ...made, protagonist: { ...made.protagonist, age: typed } })));
+    assert.equal(read.protagonist.age, kept, typed);
+  }
+  // The kinks are NSFW Heat's alone: Heat lowered to SFW clears them (raising it again brings none back), another NSFW
+  // change keeps them, and a kept SFW draft reads none.
+  const lowered = withContent(made, defaultContent());
+  assert.deepEqual([lowered.content, lowered.protagonist.kinks], [defaultContent(), ""]);
+  assert.equal(withContent(lowered, made.content).protagonist.kinks, "");
+  assert.equal(withContent(made, { ...made.content, darkness: "dark" }).protagonist.kinks, " Praise ");
+  assert.equal(readDraft(JSON.parse(JSON.stringify({ ...made, content: defaultContent() }))).protagonist.kinks, "");
 });
 
 test("#2448: a job keeps the connection picked for it, even the story's own, when the story connection changes", () => {

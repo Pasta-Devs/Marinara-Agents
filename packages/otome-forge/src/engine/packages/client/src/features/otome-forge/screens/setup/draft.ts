@@ -43,6 +43,8 @@ export const GOAL_MAX = 300;
 export const NOTES_MAX = 500;
 export const LI_NAME_MAX = 60;
 export const PRONOUN_MAX = 40;
+/** How much of a new protagonist's age as typed a kept draft holds (a valid one is at most 3 digits). */
+const AGE_TEXT_MAX = 12;
 export const LANGUAGE_MAX = 60;
 /** Offered beside the language field; the value goes into prompts as written, so the names stay in English. */
 export const LANGUAGE_SUGGESTIONS = [
@@ -310,6 +312,16 @@ function readSheet(value: unknown): McSheet {
   return sheet;
 }
 
+/**
+ * A kept age: a valid one as its plain number ("00018" reads back as "18"), anything else as typed, so it still reads
+ * as one to fix.
+ */
+function keptAge(value: unknown): string {
+  const typed = str(value, AGE_TEXT_MAX);
+  const age = ageOf(typed);
+  return typeof age === "number" ? String(age) : typed;
+}
+
 /** A kept picture: a data URL of an image no longer than an upload may be, else none. */
 const readAvatar = (value: unknown) =>
   typeof value === "string" && value.startsWith("data:image/") && value.length <= PLAYER_AVATAR_MAX_BYTES * 1.4
@@ -329,6 +341,7 @@ export function readDraft(value: unknown): SetupDraft {
   // A draft saved before #2570 (its protagonist has no mode) asked You and Cast before Content: one that got no further
   // never opened Content, which now comes before them, so it reopens there and Next walks You and Cast again, filled in.
   const reopen = protagonist.mode === undefined && (reached === "protagonist" || reached === "cast");
+  const content = normalizeContent(value.content);
   return {
     version: 1,
     step: reopen ? "content" : step,
@@ -344,7 +357,7 @@ export function readDraft(value: unknown): SetupDraft {
       personaId: str(protagonist.personaId, 200),
       name: str(protagonist.name, 200),
       newName: str(protagonist.newName, MC_NAME_MAX),
-      age: str(protagonist.age, 3),
+      age: keptAge(protagonist.age),
       pronouns: readPronouns(protagonist.pronouns),
       traits: (Array.isArray(protagonist.traits) ? protagonist.traits : [])
         .filter((trait): trait is string => typeof trait === "string" && !!trait.trim())
@@ -353,12 +366,13 @@ export function readDraft(value: unknown): SetupDraft {
       goal: str(protagonist.goal, GOAL_MAX),
       quiz: normalizeMcQuiz(protagonist.quiz),
       sheet: readSheet(protagonist.sheet),
-      kinks: str(protagonist.kinks, MC_KINKS_MAX),
+      // Kept only while Heat is NSFW, as withContent keeps them.
+      kinks: intimacyOpen(content) ? str(protagonist.kinks, MC_KINKS_MAX) : "",
       avatar: readAvatar(protagonist.avatar),
       page: typeof protagonist.page === "number" && Number.isInteger(protagonist.page) ? protagonist.page : 0,
     },
     lis: (Array.isArray(value.lis) ? value.lis : []).flatMap(readLi).slice(0, LIS_MAX),
-    content: normalizeContent(value.content),
+    content,
     images: {
       connectionId: typeof images.connectionId === "string" && images.connectionId ? images.connectionId : null,
       rating: normalizeImageRating(images.rating),
@@ -383,6 +397,13 @@ export function readDraft(value: unknown): SetupDraft {
     // A draft saved before #2448 has none: everything starts off, as a story then did.
     audio: setupAudioOf(value.audio),
   };
+}
+
+/** The draft with new content settings: the kinks typed under NSFW Heat go when Heat is SFW (never kept there). */
+export function withContent(draft: SetupDraft, content: ContentSettings): SetupDraft {
+  return intimacyOpen(content) || !draft.protagonist.kinks
+    ? { ...draft, content }
+    : { ...draft, content, protagonist: { ...draft.protagonist, kinks: "" } };
 }
 
 export function loadDraft(): SetupDraft | null {

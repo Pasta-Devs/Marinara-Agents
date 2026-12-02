@@ -28,7 +28,7 @@ import {
   type LimitLevel,
   type McRole,
 } from "../../shared/content";
-import type { SetupDraft } from "./draft";
+import { withContent, type SetupDraft } from "./draft";
 import { ChoiceCards, Pills, Section, type Choice } from "./parts";
 
 export type AgeGate = ReturnType<typeof useAgeGate>;
@@ -313,7 +313,7 @@ export function ContentStep({ draft, update }: ContentStepProps) {
       <ContentControls
         content={draft.content}
         gate={gate}
-        onChange={(content) => update((current) => ({ ...current, content }))}
+        onChange={(content) => update((current) => withContent(current, content))}
       />
       <ImageRatingControl
         rating={draft.images.rating}
