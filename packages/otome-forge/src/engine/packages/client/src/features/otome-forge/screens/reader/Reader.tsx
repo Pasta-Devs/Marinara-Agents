@@ -118,7 +118,8 @@ export function Reader(props: ReaderProps) {
   );
 }
 
-const AUDIO_NOTICE_KEYS = {
+/** What each audio notice says. #2587: Home's Goodnight window says the sound ones in the same words. */
+export const AUDIO_NOTICE_KEYS = {
   musicFailed: "ui.otomeForge.audio.musicFailed",
   chapterMusicFailed: "ui.otomeForge.audio.chapterMusicFailed",
   chapterMusicUnavailable: "ui.otomeForge.audio.chapterMusicUnavailable",

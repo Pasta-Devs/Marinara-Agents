@@ -17,7 +17,9 @@
 // the same play and release, so Stop the toys and the server's lease work as they do there). The lines still to come
 // are made ahead (prepare), as the reader's are. While it plays, Home's music is held silent and the screen is kept
 // awake where the browser can. Pause stops the voice and the toys and keeps the place; the end, Close and leaving
-// Home stop everything.
+// Home stop everything, a sound still being made for a playthrough that has ended too.
+// A sound that could not be made is said here, once, in the reader's words: the story's audio raises each sound
+// notice once (#2585), and nothing else on Home shows it, so without this the window would use it up unseen.
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { Feather, Pause, Play, RotateCcw, SkipBack } from "lucide-react";
@@ -34,6 +36,7 @@ import { localDay } from "../../lib/tap-mood";
 import { useOtomeProps } from "../../props";
 import type { RunLiView, Segment } from "../../shared/api-types";
 import { goodnightLineRef, type GoodnightResult, type GoodnightView } from "../../shared/goodnight";
+import { AUDIO_NOTICE_KEYS } from "../reader/Reader";
 
 /** One request per run, love interest and local day on this page, while it is in flight (a second open joins it). */
 const inFlight = new Map<string, Promise<GoodnightView>>();
@@ -82,7 +85,7 @@ export function GoodnightSheet({ runKey, li, toys, onClose }: GoodnightSheetProp
   const reduced = useReducedMotion();
   const audio = useOtomeAudio();
   // Changes with the voice and sound settings, so what would play is asked again and the lines handed over again.
-  const { settings } = useAudioSnapshot();
+  const { settings, notice } = useAudioSnapshot();
   const haptics = useOtomeHaptics();
   const accent = accentOf(li);
   const statusId = useId();
@@ -132,14 +135,18 @@ export function GoodnightSheet({ runKey, li, toys, onClose }: GoodnightSheetProp
   /** Lets go of the sounds started whose clips are not ready yet (a sound that plays cannot be stopped). */
   const sounds = useRef<Array<() => void>>([]);
 
-  /** Stops the run where it stands: its voice, and the sounds still on their way. The toys follow `playing`. */
+  /**
+   * Stops the run where it stands: its voice, and the sounds still on their way. Those are let go with no run too: a
+   * run that ended by itself may have left one still being made, which would play after Close. The toys follow
+   * `playing`.
+   */
   const halt = () => {
+    for (const cancel of sounds.current.splice(0)) cancel();
     const current = run.current;
     if (!current) return;
     run.current = null;
     current.cancel();
     audio?.stopVoice();
-    for (const cancel of sounds.current.splice(0)) cancel();
   };
   const play = (from: number) => {
     halt();
@@ -175,6 +182,18 @@ export function GoodnightSheet({ runKey, li, toys, onClose }: GoodnightSheetProp
   const leave = useRef(halt);
   leave.current = halt;
   useEffect(() => () => leave.current(), []);
+
+  // A sound notice raised since the window opened (one the story's audio already held then is not this window's
+  // news, as in the reader), kept once seen: a later notice of another kind replaces it in the snapshot.
+  const noticeId = notice?.id ?? 0;
+  const [noticesFrom] = useState(noticeId);
+  const [soundNotice, setSoundNotice] = useState<"soundFailed" | "soundUnavailable" | null>(null);
+  useEffect(() => {
+    if (noticeId <= noticesFrom) return;
+    if (notice?.kind === "soundFailed" || notice?.kind === "soundUnavailable") setSoundNotice(notice.kind);
+    // Once per notice.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [noticeId]);
 
   const canPlay =
     lines.some((line) => (isSoundLine(line) ? !!audio?.wouldSound(line) : !!audio?.wouldSpeak(line))) ||
@@ -349,9 +368,11 @@ export function GoodnightSheet({ runKey, li, toys, onClose }: GoodnightSheetProp
           </div>
         ) : null}
       </div>
-      {/* Always there, so a voice that could not play is announced as it is filled in; said once. */}
+      {/* Always there, so a voice that could not play, or a sound that could not be made, is announced as it is filled
+          in; each said once. */}
       <div className="of-live" role="status" aria-live="polite">
         {voiceFailed ? <p className="of-hint">{t("ui.otomeForge.home.voiceFailed")}</p> : null}
+        {soundNotice ? <p className="of-hint">{t(AUDIO_NOTICE_KEYS[soundNotice])}</p> : null}
       </div>
     </Dialog>
   );

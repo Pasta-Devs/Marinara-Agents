@@ -19,7 +19,9 @@
 // Your thoughts…, Goodnight and the Hearth's door. Goodnight (GoodnightSheet) opens once the love interest on Home
 // stands at affection rank 5 (SH/goodnight.ts GOODNIGHT_LEVEL, by the level the run view gives him) and while no
 // rupture stands between them; until then it is locked as the door is, each lock with its own words, and the one
-// status note says the words of whichever locked button was pressed last. The server refuses both too.
+// status note says the words of whichever locked button was pressed last. The server refuses both too. In a story
+// that has ended (#2459) it is locked as well, in its own words: the server refuses every goodnight there
+// (S/routes/ended.ts), the day's written one too.
 // ──────────────────────────────────────────────
 // Routes (S/routes/home.ts): GET /runs/:run/home → HomeView; POST .../home/set {li?, show?} → {home};
 // POST .../home/note {li} → {note} (written by the local day's first call, the same note after); GET
@@ -477,13 +479,16 @@ export function HomeScreen({ runKey, view, onOpenPhone, onOpenRemind, onOpenHear
   const thoughtsLabel = t("ui.otomeForge.home.thoughts");
   const hearthLabel = t("ui.otomeForge.common.screenHearth");
   const hearthLocked = t("ui.otomeForge.home.hearthLocked");
-  // #2587: Goodnight is his, the love interest on Home: his rank opens it, and a rupture with him holds it shut.
+  // #2587: Goodnight is his, the love interest on Home: his rank opens it, and a rupture with him holds it shut. An
+  // ended story (#2459) gives none, whatever his rank: said first, since no rank reached now would open it.
   const goodnightLabel = t("ui.otomeForge.home.goodnight");
-  const goodnightLocked = !goodnightOpen(li.level)
-    ? t("ui.otomeForge.home.goodnightLockedLevel", { name: li.name })
-    : rupture
-      ? t("ui.otomeForge.home.goodnightLockedRupture", { name: li.name })
-      : null;
+  const goodnightLocked = view.ended
+    ? t("ui.otomeForge.home.goodnightLockedEnded")
+    : !goodnightOpen(li.level)
+      ? t("ui.otomeForge.home.goodnightLockedLevel", { name: li.name })
+      : rupture
+        ? t("ui.otomeForge.home.goodnightLockedRupture", { name: li.name })
+        : null;
   const lockedWords =
     lockedNote?.of === "hearth" ? (hearthOpen ? null : hearthLocked) : lockedNote ? goodnightLocked : null;
 

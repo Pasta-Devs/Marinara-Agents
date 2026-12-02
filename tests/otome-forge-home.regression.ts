@@ -1378,11 +1378,27 @@ test("a goodnight's reply becomes spoken lines and sound lines by the story's se
       rain,
     );
   }
-  // Sound cues off: the same line holds no bracket, and plays nothing.
-  for (const cues of [false, true]) {
-    const [line] = night([{ text: "[rain against the window]" }, ...three], { cues }).lines;
-    assert.ok(!/[[\]]/.test(line!.text) && line!.sound === undefined && line!.speaker === "Kai", JSON.stringify(line));
-  }
+  // Sound cues off: the same line plays nothing. With Emotion cues on the voice performs it, and it shows as "…";
+  // with them off nothing is left of it, so it is dropped rather than shown as a "…" in his name.
+  const alone = { text: "[rain against the window]" };
+  assert.deepEqual(night([alone, ...three], { cues: true }).lines[0], { ...kai("…"), voiced: alone.text });
+  assert.deepEqual(
+    night([alone, ...three]).lines,
+    three.map((line) => kai(line.text)),
+  );
+
+  // Only he speaks: a line the reply gives to someone else, or marks a thought, is left out, never said as his.
+  assert.deepEqual(
+    night([
+      { speaker: "Mira", text: "Goodnight, Kai." },
+      { speaker: "Kai", text: "One." },
+      { thought: true, text: "He is so warm." },
+      { speaker: " kai ", text: "Two." },
+      { speaker: "", text: "Three." },
+    ]).lines,
+    three.map((line) => kai(line.text)),
+  );
+  assert.match(read([{ speaker: "Mira", text: "Zero." }, ...three.slice(0, 2)]) as string, /the whole goodnight/);
 
   // A spoken line: its text without cues, and the line as written only with Emotion cues on, when it has a cue.
   const cued = "[hushed] Close your eyes. [soft laugh]";
@@ -1428,7 +1444,14 @@ test("a goodnight's reply becomes spoken lines and sound lines by the story's se
   );
 
   // Sent back: nothing spoken, fewer than three spoken lines, too many lines, or far past the words asked for.
-  assert.match(read([{ text: "[rain]" }, { text: "[wind]" }], { sounds: true }) as string, /what Kai says/);
+  // A line that was only brackets is no spoken line under any setting, so a night of them is never kept.
+  const brackets = [{ text: "[rain]" }, { text: "[wind]" }, { text: "[kiss]" }, { text: "[sigh]" }];
+  for (const cues of [false, true]) {
+    for (const sounds of [false, true]) {
+      assert.match(read(brackets, { cues, sounds }) as string, /what Kai says/, `cues ${cues}, sounds ${sounds}`);
+    }
+  }
+  assert.match(read([...three.slice(0, 2), ...brackets], { cues: true }) as string, /the whole goodnight/);
   assert.match(read(three.slice(0, 2)) as string, /the whole goodnight/);
   assert.equal(typeof read(three), "object", "a short night is kept");
   const many = Array.from({ length: GOODNIGHT_LINES_MAX + 1 }, () => ({ text: "Sleep." }));

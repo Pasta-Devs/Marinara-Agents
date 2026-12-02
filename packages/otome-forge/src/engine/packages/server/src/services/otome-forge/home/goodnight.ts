@@ -22,7 +22,8 @@
 //   relationship lines', as in a scene: nothing here gates or rates it.
 // - The reply becomes Segments (normalizeGoodnightReply; SH/goodnight.ts has the two shapes): a spoken line in his
 //   name, without its cues, and a sound line for a bracketed cue that stands alone. The brackets are read with the
-//   scenes' own patterns (S/story/beats.ts).
+//   scenes' own patterns (S/story/beats.ts). Only he speaks: a line the reply gives to someone else or marks a thought
+//   is left out, and so is a line with nothing left once its brackets are gone, unless the voice performs it.
 // - It is not a scene of the story: nothing in the run's state, ledgers, story memory or Album changes because of it,
 //   and it gives no affection. Only this document is written.
 // ponytail: every night is kept, as every note of the day is, though only the day's own is served and the newest
@@ -41,6 +42,7 @@ import {
   type GoodnightView,
 } from "../../../../../client/src/features/otome-forge/shared/goodnight.js";
 import { normalizeHapticCues } from "../../../../../client/src/features/otome-forge/shared/haptics.js";
+import { sameName } from "../../../../../client/src/features/otome-forge/shared/faces.js";
 import { wordCount } from "../../../../../client/src/features/otome-forge/shared/home.js";
 import { generateJson, readOrGenerate } from "../generation.js";
 import type { OtomeHaptics } from "../haptics.js";
@@ -154,7 +156,8 @@ const oneLine = (value: unknown, max: number) =>
 
 /**
  * One written line as its Segments, in order (see normalizeGoodnightReply). Every bracket is read at a sound cue's
- * length (S/story/beats.ts SOUND_CUES), so a line shown never keeps one. A part with nothing left is dropped.
+ * length (S/story/beats.ts SOUND_CUES), so a line shown never keeps one. A part with nothing left is dropped: a line
+ * that was only brackets too, but for the one the voice performs (Emotion cues on), which is shown as "…".
  */
 function lineSegments(written: string, { name, cues, sounds }: GoodnightReading): Segment[] {
   const sound = (words: string): Segment[] => (words ? [{ speaker: "", text: "…", sound: words }] : []);
@@ -174,9 +177,12 @@ function lineSegments(written: string, { name, cues, sounds }: GoodnightReading)
   }
   // With Emotion cues on too, only a line that is one cue and nothing else is a sound; the rest are delivery cues.
   if (found.length === 1 && !withoutCues(written, true)) return sound(soundCue(written));
-  // A line that was only brackets stays a line, as in a scene: with Emotion cues on, the voice performs it.
-  const text = withoutCues(written, true) || "…";
-  return [{ speaker: name, text, ...(cues && SOUND_CUES.first.test(written) ? { voiced: written } : {}) }];
+  const text = withoutCues(written, true);
+  const cued = cues && SOUND_CUES.first.test(written);
+  // A line that was only brackets stays a line only with Emotion cues on, where the voice performs it (as in a
+  // scene). With them off it has nothing to show or say: a window of "…" in his name is no goodnight.
+  if (!text && !cued) return [];
+  return [{ speaker: name, text: text || "…", ...(cued ? { voiced: written } : {}) }];
 }
 
 /**
@@ -184,14 +190,18 @@ function lineSegments(written: string, { name, cues, sounds }: GoodnightReading)
  * it). Pure.
  * - title and gist: on one line, cut to their lengths. A missing gist is the title; a missing title is sent back.
  * - lines: each `text` on one line; an empty one is dropped. A line may be bare text instead of `{"text": …}`.
+ * - Only he speaks: the shape asked for has no `speaker` and no `thought`, so a line that names another speaker
+ *   (SH/faces.ts sameName, as a scene's speakers are matched) or is marked a thought is left out, never said as his.
  * - Sound cues on: a line that is nothing but ONE bracketed cue is a sound line (`sound`: the cue's words).
  * - Every other line is spoken, in `reading.name`: its text without brackets, and with Emotion cues on a line that
  *   has a cue also keeps the line as written (`voiced`). With Sound cues on and Emotion cues off, a cue inside a
- *   spoken line is a sound written inline: the line is cut there into spoken, sound and spoken parts.
+ *   spoken line is a sound written inline: the line is cut there into spoken, sound and spoken parts. A line with
+ *   nothing left once its brackets are gone is dropped, unless Emotion cues are on: then the voice performs it, and
+ *   it is shown as "…".
  * - haptics on: a line's `haptic` cues (SH/haptics.ts normalizeHapticCues) stay on it, on its first part when it was
  *   cut; off, never.
- * - Sent back: no spoken line or fewer than SPOKEN_LINES_MIN, more than GOODNIGHT_LINES_MAX lines, or spoken words
- *   past WORDS_KEPT. A short night is kept.
+ * - Sent back: no spoken line or fewer than SPOKEN_LINES_MIN (only a line with words counts as one, never a "…"),
+ *   more than GOODNIGHT_LINES_MAX lines, or spoken words past WORDS_KEPT. A short night is kept.
  */
 export function normalizeGoodnightReply(
   reply: GoodnightReply,
@@ -202,6 +212,9 @@ export function normalizeGoodnightReply(
   const lines: Segment[] = [];
   for (const entry of reply.lines) {
     const source = (typeof entry === "string" ? { text: entry } : (entry ?? {})) as Record<string, unknown>;
+    // A scene's keys, which the model may add unasked: another speaker's line or a thought is not his to say.
+    const speaker = oneLine(source.speaker, LINE_TEXT_MAX);
+    if ((speaker && !sameName(speaker, reading.name)) || source.thought === true || source.thought === "true") continue;
     const written = oneLine(source.text, LINE_TEXT_MAX);
     if (!written) continue;
     const [first, ...rest] = lineSegments(written, reading);
@@ -209,7 +222,8 @@ export function normalizeGoodnightReply(
     const haptic = reading.haptics ? normalizeHapticCues(source.haptic) : [];
     lines.push(haptic.length ? { ...first, haptic } : first, ...rest);
   }
-  const spoken = lines.filter((line) => line.speaker);
+  // What he says is the lines with words: a "…" left of a line that was all cues is not one of them.
+  const spoken = lines.filter((line) => line.speaker && wordCount(line.text) > 0);
   if (!spoken.length) return `lines must hold what ${reading.name} says`;
   if (spoken.length < SPOKEN_LINES_MIN) {
     return `lines must hold the whole goodnight, a sentence or a few to a line, about ${GOODNIGHT_WORDS} words in all`;

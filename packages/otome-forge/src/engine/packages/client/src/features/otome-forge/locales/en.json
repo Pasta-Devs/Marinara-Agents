@@ -956,6 +956,7 @@
   "ui.otomeForge.home.figureMe": "You, {{name}}",
   "ui.otomeForge.home.goodnight": "Goodnight",
   "ui.otomeForge.home.goodnightFailed": "The goodnight couldn’t be written.",
+  "ui.otomeForge.home.goodnightLockedEnded": "The story has ended, so there are no more goodnights.",
   "ui.otomeForge.home.goodnightLockedLevel": "Reach affection rank 5 with {{name}} to hear a goodnight.",
   "ui.otomeForge.home.goodnightLockedRupture": "Not while something stands between you and {{name}}.",
   "ui.otomeForge.home.goodnightPause": "Pause",
