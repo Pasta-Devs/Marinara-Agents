@@ -287,9 +287,7 @@ test("the protagonist's bible keeps its rules: an adult, each list within its si
     [{ flaws: [] }, "flaws"],
     [{ likes: lines(9) }, "likes"],
     [{ dislikes: lines(9) }, "dislikes"],
-    [{ voice: { register: "plain", tics: lines(6), samples: ["Hm."] } }, "tics"],
-    [{ voice: { register: "plain", tics: [], samples: [] } }, "samples"],
-    [{ voice: { register: "plain", tics: [], samples: lines(4) } }, "samples"],
+    [{ voice: { register: "plain", tics: lines(6) } }, "tics"],
     [{ description: "x".repeat(PLAYER_BIBLE_TEXT_MAX + 1) }, "tooLong"],
     [{ goal: "x".repeat(PLAYER_BIBLE_LINE_MAX + 1) }, "tooLong"],
     [{ likes: ["x".repeat(PLAYER_BIBLE_LINE_MAX + 1)] }, "tooLong"],
@@ -300,7 +298,7 @@ test("the protagonist's bible keeps its rules: an adult, each list within its si
   // A sheet field kept whole in the player's own words fits the line it feeds: "How you talk" as the register, "Old
   // wounds" as one trauma. Neither the schema nor the rules refuse it, so the bible call never fails on it.
   const typed = "x".repeat(MC_SHEET_MAX);
-  const whole = fakePlayerBible({ traumas: [typed], voice: { register: typed, tics: [], samples: ["Hm."] } });
+  const whole = fakePlayerBible({ traumas: [typed], voice: { register: typed, tics: [] } });
   assert.equal(playerBibleProblem(whole), null);
   assert.equal(PlayerBibleSchema.safeParse(whole).success, true);
   assert.ok(typeof checkPlayerBible(whole, { reply: true }) !== "string");
@@ -316,8 +314,8 @@ test("the protagonist's bible keeps its rules: an adult, each list within its si
   assert.match(String(checkPlayerBible(fakePlayerBible({ age: 17 }))), /18 or older; the protagonist is an adult/);
   assert.match(String(checkPlayerBible(fakePlayerBible({ flaws: [" "] }))), /^flaws must hold 1 to 5 non-blank lines$/);
   assert.match(
-    String(checkPlayerBible(fakePlayerBible({ voice: { register: "", tics: [], samples: [] } }))),
-    /^voice\.samples must hold 1 to 3/,
+    String(checkPlayerBible(fakePlayerBible({ voice: { register: "", tics: lines(6) } }))),
+    /^voice\.tics must hold 0 to 5/,
   );
   // An edit with too many lines is refused; a model's reply that overshoots is cut to the most the list holds.
   assert.match(String(checkPlayerBible(fakePlayerBible({ likes: lines(9) }))), /^likes must hold 0 to 8/);

@@ -22,7 +22,10 @@ import {
   careSpeakOptions,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/lib/cycle.ts";
 import { comfortPool } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/lib/tap-mood.ts";
-import type { LinesView } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/api-types.ts";
+import type {
+  Bible,
+  LinesView,
+} from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/api-types.ts";
 import { defaultContent } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/content.ts";
 import {
   careLineAllowed,
@@ -188,8 +191,9 @@ async function careWorld(runKey: string, options: Omit<FakeRuntimeOptions, "docu
         careLanguage: "Brings tea without asking",
         angerStyle: "ANGER-MARKER",
         jealousyStyle: "JEALOUSY-MARKER",
+        // #2577: a bible saved before 0.54.2 still holds its sample lines; none of them reaches a prompt.
         samples: { guarded: "GUARDED-MARKER", tender: "Drink this. Slowly.", angry: "ANGRY-MARKER" },
-      },
+      } as Bible["voice"],
     },
     lines: {
       stages: {},
@@ -273,7 +277,7 @@ test("with nothing that could log it, the one line reaches P27 with the care con
   assert.ok(system.includes(forgeKnowledgeBoundary), "the knowledge boundary, verbatim");
   assert.ok(system.includes("CONTENT CONTRACT") && system.includes("Heat: SFW"), "the care contract");
   assert.ok(userTurn(messages).includes("Care: Brings tea without asking."), "how he cares");
-  assert.ok(userTurn(messages).includes("How Kai sounds when tender: Drink this. Slowly."));
+  assert.ok(!everything(messages).includes("Drink this. Slowly."), "no sample line (#2577)");
   for (const marker of DARK_MARKERS) assert.ok(!everything(messages).includes(marker), `no ${marker}`);
   assert.ok(!/\bperiod\b/.test(everything(messages).replace(DAY_TWO, "")), "nothing else about the cycle");
 

@@ -120,7 +120,7 @@ export interface FriendBible {
   fear: string;
   flaws: string[];
   virtues: string[];
-  voice: { register: string; tics: string[]; samples: { warm: string; teasing: string; worried: string } };
+  voice: { register: string; tics: string[] };
   likes: string[];
   dislikes: string[];
   /** What each rank of the friendship explores, "1" to "5"; "5" is their finale. */

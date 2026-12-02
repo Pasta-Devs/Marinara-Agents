@@ -3925,7 +3925,7 @@ test("#2458: Otome Hearth's Story lists her friends with stars, and Add a friend
     fear: "Being ordinary.",
     flaws: ["stubborn"],
     virtues: ["loyal"],
-    voice: { register: "Precise.", tics: ["Honestly."], samples: { warm: "W", teasing: "T", worried: "R" } },
+    voice: { register: "Precise.", tics: ["Honestly."] },
     likes: ["blueprints"],
     dislikes: ["mess"],
     growth: { "1": "RANK-ONE", "2": "RANK-TWO", "3": "RANK-THREE", "4": "RANK-FOUR", "5": "RANK-FIVE" },

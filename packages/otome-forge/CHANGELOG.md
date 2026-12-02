@@ -1,5 +1,10 @@
 # Otome Hearth release notes
 
+## 0.54.2 — 2026-12-02
+
+- Character bibles no longer have sample lines: a love interest's guarded, tender and angry lines, a friend's warm, teasing and worried ones, and the lines in your own voice. The story kept repeating them and fell into patterns.
+- Everything else about how each character speaks stays in their bible. The bible editor no longer shows sample lines, and stories in progress stop using the ones they already have. You don't need to edit anything.
+
 ## 0.54.0 — 2026-12-02
 
 - You have a character bible of your own, written first when a new story is forged. Once it exists, the story writes you from it instead of from your persona's text.

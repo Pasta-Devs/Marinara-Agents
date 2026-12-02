@@ -46,7 +46,7 @@ const playerBible = (): Json => ({
     whenHurt: "Goes quiet and pulls back",
     inConflict: "Walks out and comes back later",
   },
-  voice: { register: "Dry and brief", tics: ["Mm."], samples: ["Mind the step. The canal doesn't forgive."] },
+  voice: { register: "Dry and brief", tics: ["Mm."] },
   look: {
     identityLine: "dark tangled hair, grey eyes",
     outfitLine: "oversized ferryman's coat",

@@ -473,9 +473,6 @@ function playerBibleLines(bible: PlayerBible): string {
     text("Their own goal", bible.goal),
     love.length ? `In love: ${love.join("; ")}` : "",
     talk.length ? `How they talk: ${talk.join("; ")}` : "",
-    bible.voice.samples.length
-      ? `Lines in their voice: ${bible.voice.samples.map((sample) => JSON.stringify(sample)).join(" | ")}`
-      : "",
   ]
     .filter(Boolean)
     .join("\n");
@@ -1178,8 +1175,7 @@ const BIBLE_SHAPE = `{
   "wound": "", "ghost": "", "lie": "", "want": "", "need": "", "fear": "",
   "mask": {"presents": "", "tells": ["", "", ""]}, "trueSelf": {"is": "", "showsWhen": [""]},
   "flaws": [""], "virtues": [""], "contradictions": [""], "moralCode": "", "redLines": [""], "darkness": {"kinds": [""]},
-  "voice": {"register": "", "tics": [""], "never": [""], "careLanguage": "", "angerStyle": "", "jealousyStyle": "",
-            "samples": {"guarded": "", "tender": "", "angry": ""}},
+  "voice": {"register": "", "tics": [""], "never": [""], "careLanguage": "", "angerStyle": "", "jealousyStyle": ""},
   "likes": [""], "dislikes": [""],
   "web": {"<other love interest id>": {"history": "", "stance": "", "debt": "", "secret": ""}},
   "secrets": [{"id": "", "truth": "", "tells": [""], "revealAt": {"stage": 4}}],
@@ -1218,7 +1214,7 @@ export function bibleMessages({
     "- wound: the old hurt. ghost: the event behind it. lie: the false belief they live by. want: what they chase. need: what would heal them. fear: what they dread.",
     "- mask.presents: the face they show, which may hide something kinder or something worse; mask.tells: 3 to 5 small behaviours that betray what is under it. trueSelf.is and showsWhen: who they are, and the moments it shows.",
     "- moralCode: the code they live by, true to who they are: firm for a good person, far looser for a bad one, or none at all. redLines: what that code forbids them, if anything ([] when nothing does). darkness.kinds: the kinds of darkness in them, as dark as the card or archetype makes them within this story's Darkness, never softened: what they are (cruelty, a hunger for control), never a secret's events, which belong in secrets.",
-    "- voice.register: how they speak. tics: small verbal habits of word or sound, never a way of building a line. never: what they never say or do. careLanguage: how they show care. angerStyle, jealousyStyle: how anger and jealousy come out. samples: one line each, guarded, tender and angry, in their voice, said on the spot.",
+    "- voice.register: how they speak. tics: small verbal habits of word or sound, never a way of building a line. never: what they never say or do. careLanguage: how they show care. angerStyle, jealousyStyle: how anger and jealousy come out.",
     "- web: one entry for each other love interest, keyed by that love interest's exact id: shared history, stance, what is owed, and optionally a secret (omit it when there is none).",
     `- secrets: 2 to 4, each with a short unique id, the truth, 2 to 4 tells (behaviour that hints at it without stating it), and revealAt.stage from 2 to 6. At least one secret has revealAt.stage 4 (the Wound), and one of them carries the piece of the mystery they hold.`,
     '- arc: one entry for each stage "1" to "6" (Mask, Crack, Pull, Wound, Reckoning, Bond): wantsFromHer is what they want from the protagonist at that stage, whatever the protagonist\'s gender; seed is a story seed for that stage.',
@@ -1283,7 +1279,7 @@ const PLAYER_BIBLE_SHAPE = `{
   "backstory": "", "traumas": [""], "fears": [""], "strengths": [""], "flaws": [""],
   "likes": [""], "dislikes": [""], "goal": "",
   "love": {"gives": "", "wants": "", "whenDrawn": "", "whenHurt": "", "inConflict": ""},
-  "voice": {"register": "", "tics": [""], "samples": [""]},
+  "voice": {"register": "", "tics": [""]},
   "look": {"identityLine": "", "outfitLine": "", "presentation": "man|woman|person"}
 }`;
 
@@ -1379,7 +1375,7 @@ export function playerBibleMessages({
     "- strengths, flaws: 1 to 5 each. likes, dislikes: small, concrete things.",
     "- goal: what they want for themselves.",
     "- love.gives: how they show love. love.wants: how they want to be loved. love.whenDrawn: how they act around someone they want. love.whenHurt: what they do when someone hurts them. love.inConflict: how they fight.",
-    "- voice.register: how they speak. tics: small verbal habits of word or sound, never a way of building a line. samples: 1 to 3 lines in their voice, said on the spot.",
+    "- voice.register: how they speak. tics: small verbal habits of word or sound, never a way of building a line.",
     "- look: English only, visual-only comma-separated tags. identityLine: face, hair, eyes, build, skin, marks, with adult features. outfitLine: their everyday clothing in this world. presentation: how to draw them, man, woman or person.",
     ...(intimacy
       ? [
@@ -1432,7 +1428,7 @@ export function playerBibleMessages({
 const FRIEND_BIBLE_SHAPE = `{
   "age": 0, "role": "", "howWeMet": "", "publicFace": "", "personality": "",
   "wound": "", "want": "", "need": "", "fear": "", "flaws": [""], "virtues": [""],
-  "voice": {"register": "", "tics": [""], "samples": {"warm": "", "teasing": "", "worried": ""}},
+  "voice": {"register": "", "tics": [""]},
   "likes": [""], "dislikes": [""],
   "growth": {"1": "", "2": "", "3": "", "4": "", "5": ""},
   "onLis": {"<love interest id>": {"stance": "ships|supports|wary|against", "why": ""}},
@@ -1465,7 +1461,7 @@ export function friendBibleMessages({
     "FIELDS",
     "- howWeMet: how they and the protagonist know each other. publicFace: how the world sees them. personality: who they are, in two or three sentences.",
     "- wound, want, need, fear: the old hurt, what they chase, what would heal them, what they dread; their own growth comes from these.",
-    "- voice.register: how they speak. tics: small verbal habits of word or sound, never a way of building a line. samples: one line each, warm, teasing and worried, in their voice, said on the spot.",
+    "- voice.register: how they speak. tics: small verbal habits of word or sound, never a way of building a line.",
     '- growth: one entry for each rank "1" to "5" of the friendship: what that rank of it explores, about them and between the two of them. "5" is the finale of their story with her.',
     "- onLis: one entry for each love interest, keyed by that love interest's exact id: stance is ships (wants her with them), supports, wary or against; why is their reason, in one sentence. onHer: how they feel about her love life as a whole, for example worried, cheering her on or protective.",
     "- arcana: the Major Arcana card that fits them. look: English only, visual-only comma-separated tags. identityLine: face, hair, eyes, build, skin, marks, with adult features. outfitLine: their everyday clothing in this world. presentation: how to draw them, man, woman or person.",
@@ -4706,7 +4702,7 @@ export function groupChatMessages({
 // server accepts nothing else (allowedCareLines), so free text and the cycle's history never reach a prompt.
 // P27 writes his caring note around that line: the `care` content contract (SFW plus the comfort rule; Heat and
 // Darkness never apply), the knowledge boundary (the protagonist told him, so he may know it), and his care card, the
-// scene card without darkness: voice, never-list, how he cares, his tics and how he sounds tender. Anger, jealousy,
+// scene card without darkness: voice, never-list, how he cares and his tics. Anger, jealousy,
 // red lines, his mask's tells, hidden secrets and what stands between them stay out: the note is warmth only, whatever
 // the story is doing. Order (plan §1.7): system (role, JSON shape, rules, boundary, contract), then the user turn
 // (world, protagonist, his care card, the line, the task, the contract reminder). Prompts are English and never
@@ -4860,14 +4856,6 @@ export function linePackMessages({
     "",
     otomeContentContract({ world, lis: [{ name }], kind }),
   ].join("\n");
-  const samples = unit.bible?.voice.samples;
-  const sampleLines = samples
-    ? [
-        samples.guarded && `Guarded: ${samples.guarded}`,
-        samples.tender && `Tender: ${samples.tender}`,
-        samples.angry && `Angry: ${samples.angry}`,
-      ].filter(Boolean)
-    : [];
   const tics = unit.bible?.voice.tics ?? [];
   const user = [
     "WORLD",
@@ -4878,7 +4866,6 @@ export function linePackMessages({
     "",
     "LOVE INTEREST",
     otomeSceneCard(unit, { stage }),
-    sampleLines.length ? `How ${name} sounds:\n${sampleLines.join("\n")}` : "",
     tics.length ? `Tics: ${tics.slice(0, 4).join("; ")}` : "",
     // His tastes (#1936) under NSFW Heat only; "" otherwise.
     intimacyLine(world, unit),
@@ -5080,7 +5067,6 @@ export function careCard(unit: Pick<Unit, "name" | "pronouns" | "bible">): strin
       .filter(Boolean)
       .join(" "),
     items(voice.tics, 3) && `Tics: ${items(voice.tics, 3)}.`,
-    voice.samples.tender.trim() && `How ${name} sounds when tender: ${voice.samples.tender.trim()}`,
   ]
     .filter(Boolean)
     .join("\n");

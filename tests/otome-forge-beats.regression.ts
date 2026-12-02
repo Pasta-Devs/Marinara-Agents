@@ -1308,7 +1308,7 @@ const FRIEND_BIBLE: FriendBible = {
   fear: "Being ordinary.",
   flaws: [],
   virtues: [],
-  voice: { register: "Dry.", tics: [], samples: { warm: "W", teasing: "T", worried: "R" } },
+  voice: { register: "Dry.", tics: [] },
   likes: [],
   dislikes: [],
   growth: { "1": "1", "2": "2", "3": "3", "4": "4", "5": "5" },

@@ -252,7 +252,6 @@ function bible(name: string, pronouns: Json): Json {
       careLanguage: "fixes things",
       angerStyle: "goes quiet",
       jealousyStyle: "precise questions",
-      samples: { guarded: "Noted.", tender: "Stay.", angry: "Enough." },
     },
     likes: ["Tea"],
     dislikes: ["Rain"],

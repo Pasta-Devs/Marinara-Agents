@@ -376,7 +376,7 @@ export interface PlayerBible {
   dislikes: string[];
   goal: string;
   love: { gives: string; wants: string; whenDrawn: string; whenHurt: string; inConflict: string };
-  voice: { register: string; tics: string[]; samples: string[] };
+  voice: { register: string; tics: string[] };
   /** English, visual-only tags. */
   look: { identityLine: string; outfitLine: string; presentation: Presentation };
   /** NSFW Heat only, in the shape of a love interest's. */
@@ -497,7 +497,6 @@ export interface Bible {
     careLanguage: string;
     angerStyle: string;
     jealousyStyle: string;
-    samples: { guarded: string; tender: string; angry: string };
   };
   likes: string[];
   dislikes: string[];

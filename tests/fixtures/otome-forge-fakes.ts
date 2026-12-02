@@ -203,7 +203,7 @@ export function fakePlayerBible(changes: Partial<PlayerBible> = {}): PlayerBible
       whenHurt: "she goes quiet",
       inConflict: "she turns cold and exact",
     },
-    voice: { register: "plain and low", tics: ["hm"], samples: ["I'll manage."] },
+    voice: { register: "plain and low", tics: ["hm"] },
     look: { identityLine: "short dark hair, grey eyes", outfitLine: "oilskin coat, boots", presentation: "woman" },
     ...changes,
   };

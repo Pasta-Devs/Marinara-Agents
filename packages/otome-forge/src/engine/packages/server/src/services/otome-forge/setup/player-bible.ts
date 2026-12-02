@@ -47,7 +47,7 @@ export interface PlayerBibleContext {
   reply?: boolean;
 }
 
-const LIST_PATHS: Partial<Record<PlayerBibleList, string>> = { tics: "voice.tics", samples: "voice.samples" };
+const LIST_PATHS: Partial<Record<PlayerBibleList, string>> = { tics: "voice.tics" };
 
 /** The bible as it is saved, or the reason it is refused (a string the model is shown). */
 export function checkPlayerBible(
@@ -69,7 +69,6 @@ export function checkPlayerBible(
     voice: {
       ...trimmed.voice,
       tics: cut("tics", trimmed.voice.tics),
-      samples: cut("samples", trimmed.voice.samples),
     },
   };
   const problem = playerBibleProblem(clean);
