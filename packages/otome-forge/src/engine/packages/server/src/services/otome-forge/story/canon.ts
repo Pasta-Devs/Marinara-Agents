@@ -51,7 +51,13 @@
 //   private (`recallLed`), and its plan chooses only among its Lead's chapters. A main chapter's plan chooses them by
 //   meaning (`chooseBy`: its arc's purpose,
 //   lead and cast, the player's thoughts, and here how the previous chapter ended) and saves them on the chapter, and
-//   each of its scenes sends exactly those, in that order (`recalled`), so the cached story context stays the same. No
+//   each of its scenes sends exactly those, in that order (`recalled`), so the cached story context stays the same.
+//   #2615 (the maintainer's, 2026-12-03): so does the plan of a date, a route or repair chapter, a Character Story (a
+//   bond story and an extra story too) and a friend's story, from its own inputs, among what every scene of its
+//   chapter may know: a route or repair chapter's (`cached`) as a Lead's (#2304, `recallLed`), and the others', which
+//   are not `cached`, only what is shared or its own love interest's or friend's (`recallFor`), so a date or a
+//   Character Story never recalls another love interest's private chapter. A Moment or a first-wear scene has no plan
+//   call: its first scene chooses them, and saves them for any scene that writes it again (S/story/beats.ts). No
 //   index, no embedding model or none similar enough: none, and the context is as it was without them. #2571: they
 //   count inside the run's size for the story so far (SH/memory.ts memoryBudget's `summaries`, three quarters of the
 //   memory size, where the timeline is condensed): when the plan chooses them, each goes in only while the timeline as
@@ -458,17 +464,16 @@ const isFigurineOrBirthday = (key: string) =>
  * or birthday scene (isFigurineOrBirthday).
  */
 const lastStoryOf = (chapters: readonly Completed[]) =>
-  chapters
-    .filter(
-      ({ chapter }) =>
-        chapter.kind === "story" &&
-        isItemStoryKey(chapter.key) &&
-        !isFigurineOrBirthday(chapter.key) &&
-        // #2458, #2459: a friend's story and the epilogue are no love interest's Character Story.
-        !chapter.friendStory &&
-        !chapter.ending,
-    )
-    .at(-1);
+  chapters.filter(({ chapter }) => isCharacterStory(chapter)).at(-1);
+
+/** A love interest's Character Story: a Memory's, a Moment, a first-wear scene or a bond story (see lastStoryOf). */
+export const isCharacterStory = (chapter: Chapter) =>
+  chapter.kind === "story" &&
+  isItemStoryKey(chapter.key) &&
+  !isFigurineOrBirthday(chapter.key) &&
+  // #2458, #2459: a friend's story and the epilogue are no love interest's Character Story.
+  !chapter.friendStory &&
+  !chapter.ending;
 
 /**
  * The last Character Story's title in the storyline chapters' prompts (#2126): private between the protagonist and its
@@ -704,6 +709,12 @@ export type RecallTextOptions = Omit<ForgeRecallOptions, "runId"> & {
    */
   recallLed?: LiId;
   /**
+   * #2615, the plan of a chapter whose scenes are `cached` for this love interest or friend (a date, a Character Story,
+   * a friend's story; see the header), written without `cached`: its long-term recall chooses only among what every
+   * one of those scenes may know, the shared chapters and this one's own, so each of them sends exactly what it chose.
+   */
+  recallFor?: LiId;
+  /**
    * A chapter's small memories (see the header): the recall pool for everyone in the chapter, or exactly its saved
    * `ids`. With `cached` they are the context's `pool`, and the ones sent come back as its `memories`.
    */
@@ -896,6 +907,7 @@ export async function recallText(
     chooseBy,
     recallLed,
     fit,
+    recallFor,
     ...recall
   } = options;
   const chapterPool = !!cached && !!recall.pool;
@@ -1136,7 +1148,7 @@ export async function recallText(
   ];
   // Long-term recall (see the header): what the condensed head holds and nothing else in the prompt does. #2304: a main
   // chapter's plan chooses only among its Lead's chapters, and their own route and repair chapters may be recalled,
-  // titled private (titleOf), in every call of it.
+  // titled private (titleOf), in every call of it; #2615: so does a route or repair chapter's plan, among his.
   const ledOwn = ({ chapter }: Completed) =>
     !!recallLed && (chapter.kind === "route" || chapter.kind === "repair") && chapter.li === recallLed;
   const led = (completed: Completed) =>
@@ -1151,7 +1163,12 @@ export async function recallText(
     completed.chapter.key !== previousKey &&
     !sideKeys.includes(completed.chapter.key) &&
     completed !== lastStory &&
-    (ledOwn(completed) || (cached ? !own(completed.chapter) : mayKnow(recall, completed.audience)));
+    (ledOwn(completed) ||
+      (cached
+        ? !own(completed.chapter)
+        : mayKnow(recall, completed.audience) &&
+          // #2615: only what every scene of a chapter `cached` for them may know (`own`, above).
+          (!recallFor || !completed.audience || completed.audience[0] === recallFor)));
   const candidates = chapters.filter(recallable);
   // The timeline as the prompts tell it (storyTags): the condensed head under the main chapters it holds, each entry
   // under its chapter's tag. The saved timeline, the condensing call and What happened so far… keep it as saved.

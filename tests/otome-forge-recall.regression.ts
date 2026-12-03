@@ -24,6 +24,10 @@
 // a conversation; the timeline and they keep within three quarters less the reserve (a tenth of the size), which the
 // small memories chosen by meaning keep within there. No index, no vectors or vectors too late: the prompt as before,
 // after one wait.
+// 2026-12-03 (#2615): a date's, a route or repair chapter's, a Character Story's (bond and extra stories too) and a
+// friend's story's plan chooses them as a main chapter's does, fitted the same way, among what every scene of its
+// chapter may know (never another love interest's private chapter), and saves them for its scenes; a Moment's first
+// scene chooses them, having no plan.
 import {
   embeddingOptions,
   embeddingsChoosable,
@@ -33,12 +37,24 @@ import test from "node:test";
 import { estimateTextTokens } from "@forge-kit/shared-token-estimator.mjs";
 import type { ForgeMemorySource } from "@forge-kit/story-memory.mjs";
 import type { CapabilityEmbeddingHost, CapabilityLanguageModelMessage } from "@marinara-engine/shared";
+import {
+  BOND_RANKS,
+  bondStoryKey,
+} from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/bond.ts";
+import {
+  BOND_MAX_POINTS,
+  levelFloor,
+} from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/economy.ts";
+import { friendRankKey } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/friends.ts";
 import { homeSceneKey } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/hearth.ts";
 import { GROUP_THREAD } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/home.ts";
 import { memoryBudget } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/memory.ts";
+import { BASE_LOOK } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/wardrobe.ts";
+import type { Item } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/wish.ts";
 import type {
   Beat,
   Chapter,
+  RunState,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/api-types.ts";
 import { createBackgroundQueue } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/background-queue.ts";
 import {
@@ -73,7 +89,13 @@ import {
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/memory/recall-index.ts";
 import { registerMemoryRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/memory.ts";
 import { registerRunRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/runs.ts";
-import { normalizeState } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/state.ts";
+import { ensureItemStory } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/items/character-story.ts";
+import { ensurePrestigeStory } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/items/prestige.ts";
+import { planDate } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/minigames/date-night.ts";
+import {
+  normalizeState,
+  readRun,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/state.ts";
 import { normalizeUnit } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/unit.ts";
 import {
   normalizeBeat,
@@ -81,17 +103,30 @@ import {
   toChapterView,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/story.ts";
 import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
+import { ensureBondStory } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/bond.ts";
 import { recallText } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/canon.ts";
+import {
+  FRIEND_STORY_NODES,
+  planFriendChapter,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/friend-stories.ts";
+import {
+  planRepairChapter,
+  planRouteChapter,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/routes-plan.ts";
 import { routesOf } from "./fixtures/otome-forge-art.ts";
 import { createFakeEmbedder } from "./fixtures/otome-forge-fakes.ts";
 import {
   KAI,
+  KAVEH,
   MIR,
   SOL,
   beatReply,
+  bible,
+  friendBible,
   json,
   planReply,
   saveStoryMemory,
+  seedFriend,
   storyWorld,
 } from "./fixtures/otome-forge-story.ts";
 
@@ -182,16 +217,18 @@ async function harbour(
     older = false,
     thoughts = "lighthouse",
     modes,
+    replies = router(),
   }: {
     embedder?: ReturnType<typeof createFakeEmbedder>;
     older?: boolean;
     thoughts?: string;
     modes?: string[];
+    replies?: ReturnType<typeof router>;
   } = {},
 ) {
   const t = await storyWorld({
     runKey,
-    replies: router(),
+    replies,
     model: {
       ...(older
         ? { embeddings: embedder.host }
@@ -883,6 +920,383 @@ test("with no embeddings, or no index, the prompt is exactly what it was, and th
   // An older chapter with no `recalled` sends none.
   const scene = await recallText({ store: t.store }, t.runId, { ...options, job: "narration" });
   assert.equal(scene.text, before.text);
+});
+
+// ── #2615: every chapter's plan recalls earlier chapters by meaning ──
+
+/** Kaveh's rank 2 story (#2458), his own, which the head condensed: a lighthouse query scores it 1, as Night 1. */
+const KAVEH_TWO = friendRankKey(KAVEH, 2);
+const KAVEH_SUMMARY = "KAVEH-TWO-SUMMARY: the lighthouse bridge, sketched on the pier.";
+const KAVEH_TITLE =
+  'Kaveh\'s own story chapter "Bridge Plans" (private: only the people in its scenes know what happened in it)';
+const NIGHTS = ["Night 1", "Night 2", "Night 3", "Night 4"];
+
+/** A date scene's reply: one small choice whose options score 1, 0 and -1. */
+const dateBeat = () =>
+  beatReply({
+    musicMood: "date",
+    choices: [
+      {
+        kind: "small",
+        at: 1,
+        options: [1, 0, -1].map((score) => ({
+          text: `Answer ${score}`,
+          selection: { kind: "dialogue", text: `Line ${score}.` },
+          segments: [{ speaker: "Kai", text: "Hm." }],
+          score,
+        })),
+      },
+    ],
+  });
+
+/** A valid reply for each planner the plans below call, and a narrator's for every scene. */
+function plansRouter() {
+  const ledger = { relationship: [], conflict: [], offscreen: [] };
+  const beats = (n: number, cast: string[] = []) =>
+    Array.from({ length: n }, (_, i) => ({ kind: "beat", guide: `Scene ${i + 1}.`, cast }));
+  return Array.from({ length: 80 }, () => (messages: CapabilityLanguageModelMessage[]) => {
+    const prompt = system(messages);
+    if (prompt.includes("You plan one DATE")) {
+      return json({
+        title: "Lamp Hour",
+        place: "The Lantern Pier",
+        tags: [],
+        goesWrong: false,
+        beats: [1, 2, 3].map((n) => ({ guide: `Date scene ${n}.` })),
+        keepsake: { brief: "The pier at night, from behind." },
+      });
+    }
+    if (prompt.includes("route planner")) {
+      const nodes = beats(4, [KAI]);
+      nodes[1] = { ...nodes[1]!, kind: "moment", moment: "read-him" } as (typeof nodes)[number];
+      return json({ title: "The North Light", tags: [], summary: "Up to the lamp.", nodes, ledger });
+    }
+    if (prompt.includes("repair planner")) {
+      return json({ title: "Low Tide", tags: [], summary: "He comes back.", nodes: beats(2, [KAI]), ledger });
+    }
+    if (/(?:Character|Bond|Extra) Story planner/u.test(prompt)) {
+      return json({
+        kind: "what-if",
+        premise: "PREMISE: the lamp never went out.",
+        title: "Side Light",
+        tags: [],
+        summary: "A quiet night.",
+        voicedLine: "Stay a while.",
+        nodes: beats(3),
+        ledger,
+      });
+    }
+    if (prompt.includes("You are a story planner")) {
+      return json({ title: "Bridge Lights", tags: [], summary: "A long walk.", nodes: beats(FRIEND_STORY_NODES.rank) });
+    }
+    const date = messages.some((message) => message.content.includes("This chapter is a DATE"));
+    return json(date ? dateBeat() : beatReply());
+  });
+}
+
+/**
+ * The harbour story (above) with Kaveh, her friend, and his rank 2 story, which the head condensed with Nights 1–4. What
+ * Kai wants, his rank 11 reveal and Kaveh's rank 3 theme name the lighthouse, so each plan below chooses by it. With
+ * `long`, longHarbour's head and Night 2; with no `index`, nothing is indexed. `offered`: what each choice was offered.
+ */
+async function plansHarbour(runKey: string, { long = false, index = true } = {}) {
+  const t = await harbour(runKey, { replies: plansRouter() });
+  await seedFriend(t, {
+    friend: friendBible({ growth: { ...friendBible().growth, "3": "RANK-THREE: the lighthouse they both keep." } }),
+  });
+  const bond = BOND_RANKS.map(({ level }) => ({ level, truth: `BOND-TRUTH-${level}: the lighthouse he never left.` }));
+  await t.store.updateDoc(runDocTarget("unit", unitId(t.runId, KAI)), normalizeUnit, (unit) => ({
+    ...unit,
+    bible: bible({ want: "to keep the lighthouse burning", bond }),
+  }));
+  // His date, as a date is saved, so the dates below are the next ones.
+  await t.store.updateDoc(runDocTarget("chapter", chapterId(t.runId, "date-1")), normalizeChapter, (chapter) => ({
+    ...chapter,
+    date: {
+      li: KAI,
+      place: "aquarium",
+      placeName: "The Lantern Aquarium",
+      herLook: BASE_LOOK,
+      hisLook: BASE_LOOK,
+      goesWrong: false,
+      makeItRight: null,
+      keepsake: { brief: "The jellyfish tank." },
+    },
+  }));
+  await complete(
+    t,
+    {
+      key: KAVEH_TWO,
+      kind: "story",
+      lead: "",
+      title: "Bridge Plans",
+      friendStory: { kind: "rank", friends: [KAVEH], level: 2 },
+      nodes: [{ i: 0, kind: "beat", guide: "The pier.", cast: [] }],
+    },
+    "KAVEH-TWO",
+    "2026-10-28T04:50:00.000Z",
+  );
+  const tide = (n: number) => words(n, (w) => `tide${w % 89}`);
+  await saveStoryMemory(t.store, t.runId, {
+    head: long ? `${HEAD} ${tide(8000)}` : HEAD,
+    entries: [
+      { key: keyOf("main-5"), title: "Night 5", text: "ENTRY-FIVE: the dark." },
+      { key: keyOf("main-6"), title: "Night 6", text: "ENTRY-SIX: lit again." },
+    ],
+    covered: ["main-1", "main-2", "main-3", "main-4", `route-${MIR}-2`, `side-${KAI}-1`]
+      .map((id) => keyOf(id))
+      .concat(keyOf("date-1", "character-story"), keyOf(KAVEH_TWO, "character-story")),
+    summaries: {
+      ...SUMMARIES,
+      ...(long ? { [keyOf("main-2")]: `${SUMMARIES[keyOf("main-2")]} ${tide(1700)}` } : {}),
+      [keyOf(KAVEH_TWO, "character-story")]: KAVEH_SUMMARY,
+    },
+  });
+  if (index) {
+    await t.recall.ensure(t.runId);
+    await settled(t.recall, t.runId);
+  }
+  const offered: string[][] = [];
+  t.deps.recall = {
+    choose: async (runId: string, options: Parameters<typeof t.recall.choose>[1]) => {
+      offered.push(options.candidates.map((candidate) => candidate.title));
+      return t.recall.choose(runId, options);
+    },
+  };
+  const state = (change: (state: RunState) => RunState) =>
+    t.store.updateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, change);
+  const setLi = (li: string, changes: Partial<RunState["lis"][string]>) =>
+    state((current) => ({ ...current, lis: { ...current.lis, [li]: { ...current.lis[li]!, ...changes } } }));
+  const resize = (memoryTokens: number) =>
+    t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({ ...world, memoryTokens }));
+  return { ...t, offered, state, setLi, resize };
+}
+type PlansWorld = Awaited<ReturnType<typeof plansHarbour>>;
+
+/** Kai's date (#2424, his invitation), Mireille along. */
+async function planKaiDate(t: PlansWorld) {
+  const run = (await readRun(t.store, t.runId))!;
+  const units = [KAI, MIR].map((li) => run.units.find((unit) => unit.id === li)!);
+  const invited = { message: "msg-lamp", text: "Come up the lighthouse with me tonight." };
+  return (
+    await planDate(t.deps, t.runId, run, { units, cast: [KAI, MIR], herLook: BASE_LOOK, invited }, { debugMode: true })
+  ).chapter;
+}
+
+/** A Memory or a Moment of `li`'s, about `premise`. */
+const memoryItem = (li: string, kind: Item["kind"], premise: string): Item => ({
+  id: `memories-0-${li === KAI ? "f" : "a1"}`,
+  kind,
+  banner: "memories-0",
+  li,
+  title: kind === "memory5" ? "Archive Light" : "Dusk Watch",
+  premise,
+  art: null,
+  story: null,
+  createdAt: "2026-10-28T07:00:00.000Z",
+});
+
+/** Writes the chapter's first scene; the prompt it was written from. */
+async function firstScene(t: PlansWorld, key: string) {
+  await t.state((state) =>
+    state.chapters[key]
+      ? state
+      : { ...state, chapters: { ...state.chapters, [key]: { beatsRead: 0, completed: null, applied: [] } } },
+  );
+  const from = t.calls.length;
+  const served = await t.call("POST", "/runs/:run/chapters/:key/beats/:i", {}, { key, i: "0" });
+  assert.equal(served.status, 200, JSON.stringify(served.body));
+  await t.settle();
+  return t.calls.slice(from).find((call) => /Narrate node 1 of/u.test(call.messages.at(-1)!.content))!.messages;
+}
+
+const isPlan = (messages: CapabilityLanguageModelMessage[]) => /planner|You plan one DATE/u.test(system(messages));
+
+test("#2615: every kind of chapter's plan recalls earlier chapters by meaning, only what its scenes may know, and they send exactly those", async () => {
+  const kaiStory = { offered: NIGHTS, recalled: ["main-1", "main-2", "main-3"] };
+  const cases: Array<{
+    name: string;
+    setup?: (t: PlansWorld) => Promise<unknown>;
+    plan: (t: PlansWorld) => Promise<Chapter | null>;
+    offered: string[];
+    recalled: string[];
+  }> = [
+    // Mireille comes along, but her route chapter is hers: the date's scenes are Kai's, so it is never offered.
+    { name: "date", plan: planKaiDate, ...kaiStory },
+    {
+      name: "route",
+      setup: (t) => t.setLi(KAI, { points: levelFloor(5) }),
+      plan: (t) => planRouteChapter(t.deps, t.runId, KAI, { debugMode: true }),
+      ...kaiStory,
+    },
+    {
+      name: "repair",
+      setup: (t) =>
+        t.setLi(KAI, {
+          grievances: [
+            {
+              id: "g-main-1-4-0",
+              li: KAI,
+              by: "protagonist",
+              text: "She left the lighthouse dark.",
+              severity: "rupture",
+              opened: "main-1/4",
+              status: "open",
+            },
+          ],
+          rupture: { grievanceId: "g-main-1-4-0", since: "2026-10-28T06:00:00.000Z" },
+        }),
+      plan: (t) => planRepairChapter(t.deps, t.runId, KAI, { debugMode: true }),
+      ...kaiStory,
+    },
+    // Her own Character Story recalls her route chapter; Kai's never does.
+    {
+      name: "her Character Story",
+      plan: (t) =>
+        ensureItemStory(t.deps, t.runId, memoryItem(MIR, "memory5", "The lighthouse from her archive."), {
+          debugMode: true,
+        }),
+      offered: [...NIGHTS, HER_FIRST],
+      recalled: ["main-1", "main-2", `route-${MIR}-2`],
+    },
+    {
+      name: "his Character Story",
+      plan: (t) =>
+        ensureItemStory(t.deps, t.runId, memoryItem(KAI, "memory5", "The lighthouse at dawn."), { debugMode: true }),
+      ...kaiStory,
+    },
+    {
+      name: "bond story",
+      setup: (t) => t.setLi(KAI, { stage: 6, points: levelFloor(11) }),
+      plan: (t) => ensureBondStory(t.deps, t.runId, KAI, { debugMode: true }),
+      ...kaiStory,
+    },
+    {
+      name: "extra story",
+      setup: async (t) => {
+        await t.setLi(KAI, { stage: 6, points: BOND_MAX_POINTS + 900 });
+        await t.state((state) => ({
+          ...state,
+          chapters: {
+            ...state.chapters,
+            ...Object.fromEntries(
+              BOND_RANKS.map(({ level }) => [bondStoryKey(KAI, level), { beatsRead: 1, completed: "x", applied: [] }]),
+            ),
+          },
+        }));
+      },
+      plan: (t) => ensurePrestigeStory(t.deps, t.runId, KAI, { debugMode: true }),
+      ...kaiStory,
+    },
+    // Kaveh's own earlier story, and nobody's private chapter but his.
+    {
+      name: "friend's story",
+      plan: async (t) => {
+        const run = (await readRun(t.store, t.runId))!;
+        const unit = run.friends!.find((friend) => friend.id === KAVEH)!;
+        return planFriendChapter(
+          t.deps,
+          t.runId,
+          run,
+          {
+            key: friendRankKey(KAVEH, 3),
+            planFor: { kind: "rank", friend: { unit, level: 3 }, level: 3, look: false },
+            nodes: FRIEND_STORY_NODES.rank,
+            cast: [],
+            story: { friendStory: { kind: "rank", friends: [KAVEH], level: 3 } },
+          },
+          { debugMode: true },
+        );
+      },
+      offered: [...NIGHTS, KAVEH_TITLE],
+      recalled: ["main-1", "main-2", KAVEH_TWO],
+    },
+  ];
+  for (const [n, entry] of cases.entries()) {
+    const t = await plansHarbour(`r-plans${n}-aaaaaa`);
+    await entry.setup?.(t);
+    const from = t.calls.length;
+    const planned = (await entry.plan(t))!;
+    assert.deepEqual(t.offered, [entry.offered], entry.name);
+    const chapter = (await t.store.readDoc(chapterId(t.runId, planned.key), normalizeChapter))!;
+    assert.deepEqual(chapter.recalled, entry.recalled, `${entry.name}: saved for its scenes`);
+    const plan = storyPart(t.calls.slice(from).find((call) => isPlan(call.messages))!.messages);
+    assert.ok(plan.includes(`# Chapter 1 in detail: Night 1\n${SUMMARIES[keyOf("main-1")]}`), `${entry.name}\n${plan}`);
+    // Its first scene sends exactly the story so far its plan read, recalled chapters and all, byte for byte.
+    assert.equal(storyPart(await firstScene(t, planned.key)), plan, entry.name);
+  }
+});
+
+test("#2615: a Moment, with no plan, chooses its earlier chapters in its first scene and saves them", async () => {
+  const t = await plansHarbour("r-plansmoment-aaaaaa");
+  const moment = (await ensureItemStory(
+    t.deps,
+    t.runId,
+    memoryItem(KAI, "moment4", "MOMENT: the lighthouse at dusk."),
+    {
+      debugMode: true,
+    },
+  ))!;
+  assert.equal(moment.connectionId, "", "no planning call");
+  assert.deepEqual(t.offered, [], "nothing chosen yet");
+  const scene = storyPart(await firstScene(t, moment.key));
+  assert.deepEqual(t.offered, [NIGHTS], "his, never Mireille's");
+  const chapter = (await t.store.readDoc(chapterId(t.runId, moment.key), normalizeChapter))!;
+  assert.deepEqual(chapter.recalled, ["main-1", "main-2", "main-3"]);
+  assert.ok(scene.includes(`# Chapter 3 in detail: Night 3\n${SUMMARIES[keyOf("main-3")]}`), scene);
+  // A scene that writes it again sends the same ones, without choosing again.
+  const again = await recallText({ store: t.store, recall: t.deps.recall }, t.runId, {
+    job: "narration",
+    cast: [KAI],
+    cached: { li: KAI },
+    recalled: chapter.recalled,
+  });
+  assert.equal(t.offered.length, 1);
+  assert.deepEqual(again.recalled, chapter.recalled);
+  assert.ok(scene.startsWith(`# Canon to date\n${again.overview.trim()}`), scene);
+});
+
+test("#2615: a non-main plan's recalled chapters fit inside the story's part of the memory size; with no index it is as before", async () => {
+  const t = await plansHarbour("r-plansfit-aaaaaa", { long: true });
+  // The scenes' story so far, as each date's first scene sends it (S/story/beats.ts: his, cached).
+  const sent = async (recalled: string[] | undefined) =>
+    estimateTextTokens(
+      (
+        await recallText({ store: t.store }, t.runId, {
+          job: "narration",
+          cast: [KAI, MIR],
+          cached: { li: KAI },
+          ...(recalled ? { recalled } : {}),
+        })
+      ).overview,
+    );
+  // The default size (15k for the story so far): Night 2 would pass it and is left out.
+  const atDefault = await planKaiDate(t);
+  assert.deepEqual(atDefault.recalled, ["main-1", "main-3"]);
+  assert.ok((await sent(atDefault.recalled)) <= room(), `${await sent(atDefault.recalled)} tokens`);
+  await t.resize(30_000);
+  const large = await planKaiDate(t);
+  assert.deepEqual(large.recalled, ["main-1", "main-2", "main-3"]);
+  assert.ok((await sent(large.recalled)) <= room(30_000));
+  // The smallest (7.5k): the timeline alone is past it, so none goes in.
+  await t.resize(10_000);
+  const small = await planKaiDate(t);
+  assert.equal(small.recalled, undefined);
+  // A route chapter's plan (`cached`, with the last Character Story beside it) is fitted the same way.
+  await t.resize(20_000);
+  await t.setLi(KAI, { points: levelFloor(5) });
+  const route = await planRouteChapter(t.deps, t.runId, KAI, { debugMode: true });
+  assert.deepEqual(route.recalled, ["main-1", "main-3"]);
+
+  // No index: no chapter is recalled, and the plan and its scenes read the story as they did before.
+  const bare = await plansHarbour("r-plansbare-aaaaaa", { index: false });
+  const from = bare.calls.length;
+  const date = await planKaiDate(bare);
+  assert.equal(date.recalled, undefined);
+  const plan = storyPart(bare.calls.slice(from).find((call) => isPlan(call.messages))!.messages);
+  assert.ok(!IN_DETAIL.test(plan), plan);
+  const before = await recallText({ store: bare.store }, bare.runId, { job: "narration", cast: [KAI, MIR] });
+  assert.ok(plan.startsWith(`# Canon to date\n${before.overview.trim()}`), plan);
 });
 
 test("Memory recall embeddings: a connection is checked on save, and a new one rebuilds the index; an older Engine has only Built-in", async () => {
