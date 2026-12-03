@@ -1026,6 +1026,8 @@ test("#2610: a line keeps its closing dash or ellipsis, and a closing cue that s
     [`${said} [cut off]`, `${said}—`],
     [`${said} [interrupted]`, `${said}—`],
     [`${said} [stops herself]`, `${said}—`],
+    [`${said} [cuts himself off]`, `${said}—`],
+    [`${said} [stops short]`, `${said}—`],
     [`${said}[—]`, `${said}—`],
     [`${said} [trails off]`, `${said}…`],
     [`${said} [voice fading]`, `${said}…`],
@@ -1033,6 +1035,16 @@ test("#2610: a line keeps its closing dash or ellipsis, and a closing cue that s
     [`[dry] ${said} [cut off] [scoffs]`, `${said}—`],
     // Any other cue, the line's own punctuation after the cue, or words after it: the line as it was.
     [`${said} [gasps]`, said],
+    // A cue with "off" or "stop" in it that does not cut the line off.
+    ...[
+      "[laughs it off]",
+      "[shrugs it off]",
+      "[waves him off]",
+      "[off-key humming]",
+      "[stops smiling, steps closer]",
+      "[drops off to sleep]",
+      "[tossing the coat off]",
+    ].map((cue) => [`${said} ${cue}`, said]),
     [`${said} [cut off].`, `${said}.`],
     [`${said} [breaks off] Never mind.`, `${said} Never mind.`],
     ["[cut off]", ""],

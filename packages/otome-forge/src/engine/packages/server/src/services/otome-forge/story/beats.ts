@@ -382,12 +382,17 @@ export const soundCue = (text: string) => (SOUND_CUES.first.exec(text)?.[1] ?? "
 
 /**
  * #2610: the mark a delivery cue after a line's last words stands for when those words end with none ("…on the clear
- * understanding that [breaks off]"): an ellipsis for a cue that trails, fades or pauses, a dash for one that cuts or
- * breaks the line off, or either mark written inside the brackets. "" for any other cue ("[gasps]").
+ * understanding that [breaks off]"): an ellipsis for a cue that trails, fades or pauses, a dash for one that breaks or
+ * cuts the line off, stops the speaker short or interrupts them, or either mark written inside the brackets. "" for any
+ * other cue ("[gasps]", "[laughs it off]", "[stops smiling]").
  * ponytail: English cue words only, as the Emotion cues rule asks for; add a word here if models close lines with others.
  */
 const closingMark = (cue: string) =>
-  /trail|fad(?:e|ing)|paus|…|\.{3}/iu.test(cue) ? "…" : /\boff\b|\bstop|interrupt|[—–]/iu.test(cue) ? "—" : "";
+  /trail|fad(?:e|ing)|paus|…|\.{3}/iu.test(cue)
+    ? "…"
+    : /\b(?:break|broke|cut)\w*\s+(?:\w+\s+)?off\b|\bstop\w*\s+(?:short|\w+sel(?:f|ves))\b|interrupt|[—–]/iu.test(cue)
+      ? "—"
+      : "";
 
 /**
  * The line as shown: its cues dropped. Punctuation right after a cue (or a run of them) stays only when the words before
