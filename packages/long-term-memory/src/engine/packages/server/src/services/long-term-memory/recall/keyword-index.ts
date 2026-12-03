@@ -170,8 +170,14 @@ export function searchLtmKeywordIndex(
     existing.matchedKeywords.add(dedupeKey);
     // Best match per chunk instead of a sum: two generic exact keywords used to
     // add up to the exact-phrase ceiling on a chunk that shares nothing else.
-    existing.score = Math.max(existing.score, score * keywordFrequencyWeight(documentFrequency(keyword), totalChunks));
-    if (reason.startsWith("keyword:exact:")) existing.exactTerms.add(reason.slice("keyword:exact:".length));
+    const weight = keywordFrequencyWeight(documentFrequency(keyword), totalChunks);
+    existing.score = Math.max(existing.score, score * weight);
+    // Issue #2604: a common word (a lead's name) is not a second match, or it
+    // would lift the single-keyword cap for any word beside it. A weight under 0.5
+    // means about a third of 12 memories, a tenth of 100 or 3% of 1,000.
+    if (reason.startsWith("keyword:exact:") && (keyword.includes(" ") || weight >= 0.5)) {
+      existing.exactTerms.add(reason.slice("keyword:exact:".length));
+    }
     existing.reasons.push(reason);
     hits.set(chunkId, existing);
   };
@@ -247,7 +253,8 @@ export function searchLtmKeywordIndex(
   // Two or more distinct keywords, a multi-word phrase, or a name (capitalised in
   // the query, or a known character name, issue #1363) keep full credit.
   // Issue #1465: a keyword the cap would cut is already rare in scope, so when
-  // BM25 also rates the memory a reasonable match it scores three quarters instead.
+  // BM25 also rates the memory a reasonable match it keeps its discounted score, up
+  // to three quarters, instead of the cap (issue #2604: never more than discounted).
   const nameTerms = queryNameTerms(queryText);
   const cap = LTM_KEYWORD_MAX_SCORE / 2;
   for (const [chunkId, hit] of hits) {
@@ -255,7 +262,8 @@ export function searchLtmKeywordIndex(
     const [term] = hit.exactTerms;
     if (term!.includes(" ") || nameTerms.has(term!) || options.knownNames?.has(term!)) continue;
     const bm25Agrees = (options.lexicalScores?.get(chunkId) ?? 0) >= LTM_SINGLE_KEYWORD_BM25_AGREEMENT;
-    hit.score = hit.score >= cap && bm25Agrees ? LTM_KEYWORD_MAX_SCORE * 0.75 : Math.min(hit.score, cap);
+    hit.score =
+      hit.score >= cap && bm25Agrees ? Math.min(hit.score, LTM_KEYWORD_MAX_SCORE * 0.75) : Math.min(hit.score, cap);
   }
 
   return [...hits.entries()]

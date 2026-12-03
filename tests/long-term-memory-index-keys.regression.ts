@@ -614,6 +614,41 @@ async function main() {
     );
   }
 
+  // Issue #2604: a lead's name on most memories is not a second match beside one
+  // ordinary word, and BM25 agreement keeps a discounted keyword's own score.
+  const leadIndex = buildLtmKeywordIndex([
+    { ...chunk("lead-violin-chunk", "lead_violin_note"), keywords: ["mira", "violin"] },
+    ...Array.from({ length: 9 }, (_, index) => ({
+      ...chunk(`lead-chunk-${index}`, `lead_note_${index}`),
+      keywords: ["mira"],
+    })),
+    ...Array.from({ length: 2 }, (_, index) => ({
+      ...chunk(`cello-chunk-${index}`, `cello_note_${index}`),
+      keywords: ["cello"],
+    })),
+  ]);
+  const leadCredit = (query: string, chunkId: string, lexicalScore?: number) =>
+    (searchLtmKeywordIndex(leadIndex, query, {
+      topK: 20,
+      lexicalScores:
+        lexicalScore === undefined
+          ? undefined
+          : new Map(Object.keys(leadIndex.byChunkId).map((id) => [id, lexicalScore])),
+    }).find((hit: { chunkId: string }) => hit.chunkId === chunkId)?.score ?? 0) / LTM_KEYWORD_MAX_SCORE;
+  const violinAlone = leadCredit("She tuned the violin", "lead-violin-chunk");
+  assert.ok(violinAlone <= 0.5, "one ordinary keyword alone must stay capped");
+  assert.equal(
+    leadCredit("Then Mira tuned the violin", "lead-violin-chunk"),
+    violinAlone,
+    "a name on most memories beside one ordinary word must score as the word alone",
+  );
+  const celloDiscounted = (3 * Math.log(1 + 12 / 2)) / Math.log(1 + 12) / LTM_KEYWORD_MAX_SCORE;
+  assert.ok(celloDiscounted > 0.5 && celloDiscounted < 0.75, "the fixture's cello weight must sit above the cap");
+  assert.ok(
+    Math.abs(leadCredit("She tuned the cello", "cello-chunk-0", 0.25) - celloDiscounted) < 1e-12,
+    "BM25 agreement must keep a discounted keyword's own score, not lift it to three quarters",
+  );
+
   // Issue #1363: a known character name keeps full credit on a single keyword where
   // capitalisation cannot show it: sentence start, lowercase, or a caseless script.
   const knownNameIndex = buildLtmKeywordIndex([
@@ -783,8 +818,9 @@ async function main() {
       );
 
       // Issue #1465 wiring: retrieval passes its BM25 scores to the keyword search,
-      // so a memory sharing one distinctive word that BM25 agrees with is recalled
-      // in the balanced style, while an everyday word stays out.
+      // so a memory with one distinctive keyword that BM25 agrees with is recalled
+      // in the balanced style, while an everyday word stays out. Issue #2604: the
+      // keyword sits on one memory, because a shared one keeps its discount.
       const violinChunks = [
         {
           ...chunk("violin-smashed", "violin_smashed"),
@@ -793,7 +829,7 @@ async function main() {
         },
         {
           ...chunk("violin-shop", "violin_shop"),
-          keywords: ["violin", "station"],
+          keywords: ["shop", "station"],
           text: "A violin shop opened by the station.",
         },
         {
@@ -832,7 +868,7 @@ async function main() {
       const balancedRecall = await violinRecall(LTM_RECALL_STYLE_WEIGHTS.balanced.keywordWeight);
       assert.ok(
         balancedRecall.includes("violin-smashed"),
-        "one distinctive shared keyword with BM25 agreement must clear the default threshold",
+        "one distinctive keyword with BM25 agreement must clear the default threshold",
       );
       assert.ok(
         !(await violinRecall(0)).includes("violin-smashed"),
