@@ -222,8 +222,6 @@ export async function retrieveLongTermMemory(input: RetrieveLongTermMemoryInput)
           allowedChunks: allowed,
           stopWords,
           knownNames,
-          // Issue #1465: BM25 agreement lets one distinctive keyword past the single-keyword cap.
-          lexicalScores: new Map(lexical.map((hit) => [hit.chunkId, hit.normalizedScore])),
         })
       : [];
   if (keywords.length) {

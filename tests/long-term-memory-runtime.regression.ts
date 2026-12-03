@@ -2054,12 +2054,14 @@ async function main() {
       );
       const thresholded = await retrieveLongTermMemory({
         root: storage.root,
-        queryText: "world_visible cobalt archive",
+        queryText: "world_visible archive cobalt",
         scope: { chatId: "chat-a", chatIds: ["chat-a"] },
         mode: "roleplay",
         // Issue #1258: the calibrated scale spreads these chunks instead of
         // saturating them all at 1.0, so 0.4 keeps the two relevant memories and
         // drops the keyword-only one. This threshold used to sit at 0.75.
+        // Issue #2604: the query splits "cobalt archive", because the keyword
+        // found whole is now an exact match that clears 0.4 on its own.
         minScore: 0.4,
         maxChunks: 10,
         maxTokens: 4096,

@@ -45,9 +45,6 @@ export function buildLtmKeywordIndex(chunks: LtmMemoryChunk[]): LtmKeywordIndex 
 /** Score of a keyword hit whose normalized phrase equals the normalized query exactly. */
 export const LTM_KEYWORD_MAX_SCORE = 4;
 
-/** Issue #1465: the BM25 normalized score at which one distinctive keyword counts. */
-export const LTM_SINGLE_KEYWORD_BM25_AGREEMENT = 0.2;
-
 /**
  * Issue #1258: a keyword shared by much of the recallable vault carries little
  * signal, so a hit is scaled by an idf-like factor. A keyword unique to one chunk
@@ -124,8 +121,6 @@ export function searchLtmKeywordIndex(
     /** Issue #1363: normalized names the vault knows (character titles). Capitalisation
      * cannot flag a name at a sentence start, in lowercase, or in a caseless script. */
     knownNames?: ReadonlySet<string>;
-    /** Issue #1465: BM25 normalized score by chunk id, for the single-keyword cap. */
-    lexicalScores?: ReadonlyMap<string, number>;
   } = {},
 ) {
   const normalizedTerms = normalizeKeywordTerms(queryText, options.stopWords);
@@ -172,10 +167,10 @@ export function searchLtmKeywordIndex(
     // add up to the exact-phrase ceiling on a chunk that shares nothing else.
     const weight = keywordFrequencyWeight(documentFrequency(keyword), totalChunks);
     existing.score = Math.max(existing.score, score * weight);
-    // Issue #2604: a common word (a lead's name) is not a second match, or it
-    // would lift the single-keyword cap for any word beside it. A weight under 0.5
-    // means about a third of 12 memories, a tenth of 100 or 3% of 1,000.
-    if (reason.startsWith("keyword:exact:") && (keyword.includes(" ") || weight >= 0.5)) {
+    // Issue #2604: a common word or phrase (a lead's name) is not a second match,
+    // or it would lift the single-keyword cap for any word beside it. A weight
+    // under 0.5 means about a third of 12 memories, a tenth of 100 or 3% of 1,000.
+    if (reason.startsWith("keyword:exact:") && weight >= 0.5) {
       existing.exactTerms.add(reason.slice("keyword:exact:".length));
     }
     existing.reasons.push(reason);
@@ -222,10 +217,16 @@ export function searchLtmKeywordIndex(
   // Issue #1264: pick the bounded fuzzy catalog by overlap with the query terms
   // instead of alphabetical order, so a keyword late in a large scope is still
   // reachable. The cap still bounds how many keywords get their postings scanned.
-  const fuzzyCandidates: Array<{ keyword: string; chunkIds: string[]; score: number }> = [];
+  const fuzzyCandidates: Array<{ keyword: string; chunkIds: string[]; score: number; exact?: boolean }> = [];
   for (const [keyword, chunkIds] of Object.entries(index.byKeyword)) {
     if (inScopeCatalogKeywords && !inScopeCatalogKeywords.has(keyword)) continue;
     if (normalizedTerms.includes(keyword)) continue;
+    // Issue #2604: a multi-word keyword found whole in the query is an exact
+    // match, like a single word, not a partial one.
+    if (keyword !== normalizedQuery && keyword.includes(" ") && containsKeywordToken(normalizedQuery, keyword)) {
+      fuzzyCandidates.push({ keyword, chunkIds, score: 3, exact: true });
+      continue;
+    }
     const exactContained =
       containsKeywordToken(normalizedQuery, keyword) || containsKeywordToken(keyword, normalizedQuery);
     if (exactContained) {
@@ -245,25 +246,26 @@ export function searchLtmKeywordIndex(
   fuzzyCandidates.sort((left, right) => right.score - left.score || left.keyword.localeCompare(right.keyword));
   for (const candidate of fuzzyCandidates.slice(0, maxKeywordCatalogEntries)) {
     for (const chunkId of takeAllowed(candidate.chunkIds)) {
-      add(chunkId, candidate.keyword, candidate.score, `keyword:fuzzy:${candidate.keyword}`);
+      add(
+        chunkId,
+        candidate.keyword,
+        candidate.score,
+        `keyword:${candidate.exact ? "exact" : "fuzzy"}:${candidate.keyword}`,
+      );
     }
   }
 
   // Issue #1264: one ordinary exact keyword must not clear the threshold alone.
   // Two or more distinct keywords, a multi-word phrase, or a name (capitalised in
-  // the query, or a known character name, issue #1363) keep full credit.
-  // Issue #1465: a keyword the cap would cut is already rare in scope, so when
-  // BM25 also rates the memory a reasonable match it keeps its discounted score, up
-  // to three quarters, instead of the cap (issue #2604: never more than discounted).
+  // the query, or a known character name, issue #1363) keep full credit. Issue
+  // #2604: BM25 agreement no longer lifts a lone word; it needs a second rare match.
   const nameTerms = queryNameTerms(queryText);
   const cap = LTM_KEYWORD_MAX_SCORE / 2;
-  for (const [chunkId, hit] of hits) {
+  for (const hit of hits.values()) {
     if (hit.exactTerms.size !== 1) continue;
     const [term] = hit.exactTerms;
     if (term!.includes(" ") || nameTerms.has(term!) || options.knownNames?.has(term!)) continue;
-    const bm25Agrees = (options.lexicalScores?.get(chunkId) ?? 0) >= LTM_SINGLE_KEYWORD_BM25_AGREEMENT;
-    hit.score =
-      hit.score >= cap && bm25Agrees ? Math.min(hit.score, LTM_KEYWORD_MAX_SCORE * 0.75) : Math.min(hit.score, cap);
+    hit.score = Math.min(hit.score, cap);
   }
 
   return [...hits.entries()]
