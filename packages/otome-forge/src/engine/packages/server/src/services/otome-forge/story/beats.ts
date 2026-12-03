@@ -826,7 +826,7 @@ function wearOf(
     if (typeof look !== "string" || !riddleKey(look)) continue;
     const wearer = wearers.find((entry) => riddleKey(entry.name) === riddleKey(name));
     const id = wearer?.looks.find(
-      (entry) => riddleKey(entry.name) === riddleKey(look.replace(/ \(underwear\)$/i, "")),
+      (entry) => riddleKey(entry.name) === riddleKey(look.trim().replace(/\s*\(underwear\)$/i, "")),
     )?.id;
     if (wearer && id && id !== lookOf(now, wearer.who)) wear[wearer.who] = id;
   }

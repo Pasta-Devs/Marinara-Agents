@@ -430,8 +430,8 @@ test("#2617: the scene writer sees Underwear tagged (underwear) and is told to u
     replies: Array.from({ length: 40 }, () => (messages: Messages) => {
       if (isPlanner(messages)) return json(planReply());
       if (isConfrontationPrompt(messages)) return json(confrontationReply());
-      // Kai by the look's plain name; Ines with the list's tag copied after it.
-      const wear = { Kai: "Black Briefs", Ines: "Plain Cotton (underwear)" };
+      // Kai by the look's plain name; Ines with the list's tag copied after it, and a stray trailing space.
+      const wear = { Kai: "Black Briefs", Ines: "Plain Cotton (underwear) " };
       return json(beatReply(nodeOf(messages) === 0 ? { wear } : {}));
     }),
   });
