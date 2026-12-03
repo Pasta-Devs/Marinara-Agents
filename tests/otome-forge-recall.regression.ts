@@ -17,6 +17,11 @@
 // that is no main one falls "between chapters 4 and 5" once main chapter 5 is completed.
 // 2026-12-02 (#2571 on #2572): the last Character Story and the home scenes the timeline does not cover yet, which every
 // storyline chapter's prompt gets beside the timeline, count inside that part too, so fewer recalled chapters fit.
+// 2026-12-03 (#2615): Messages and the group chat bring earlier chapters back by their newest messages too, only those
+// their reader may know (the group chat's, shared canon alone), after their cached part, which stays the same through
+// a conversation; the timeline and they keep within three quarters less the reserve (a tenth of the size), which the
+// small memories chosen by meaning keep within there. No index, no vectors or vectors too late: the prompt as before,
+// after one wait.
 import {
   embeddingOptions,
   embeddingsChoosable,
@@ -27,6 +32,7 @@ import { estimateTextTokens } from "@forge-kit/shared-token-estimator.mjs";
 import type { ForgeMemorySource } from "@forge-kit/story-memory.mjs";
 import type { CapabilityEmbeddingHost, CapabilityLanguageModelMessage } from "@marinara-engine/shared";
 import { homeSceneKey } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/hearth.ts";
+import { GROUP_THREAD } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/home.ts";
 import { memoryBudget } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/memory.ts";
 import type {
   Beat,
@@ -46,7 +52,10 @@ import {
 import { createOtomeMemory } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/memory/memory.ts";
 import { readMemorySources } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/memory/sources.ts";
 import { recalledLine } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/minigames/read-him.ts";
-import { chatReplyMessages } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
+import {
+  chatReplyMessages,
+  groupChatMessages,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
 import {
   EMBED_CHARACTERS_MAX,
   EMBED_TEXTS_MAX,
@@ -1251,5 +1260,305 @@ test("#2430: an older small memory comes back by meaning, in the recall pool's o
   } finally {
     memory.dispose();
     recall.dispose();
+  }
+});
+
+// ── #2615: Messages and the group chat ──
+
+/** Mireille's Character Story, after Night 4 and condensed into the head: hers alone, and about the lighthouse. */
+const MIR_STORY = "story-memory-mir-1";
+const MIR_STORY_SUMMARY = "MIR-STORY-SUMMARY: the lighthouse lens she polished alone.";
+
+/**
+ * The harbour story, its head holding Mireille's Character Story too, with small memories beside it: Kai's twelve
+ * newest conversations about none of the topics (about 600 tokens each) and three older ones of his about the
+ * lighthouse (about 800 each). Its memory reads them with the story's own sources and never runs upkeep, so the saved
+ * timeline stays as written. Query vectors take `slow.ms` when set, as the built-in model's while it loads.
+ */
+async function harbourChat(runKey: string) {
+  const slow = { ms: 0 };
+  const fake = createFakeEmbedder({ vectorOf: topicVector });
+  const host: CapabilityEmbeddingHost = {
+    ...fake.host,
+    embed: async (texts, signal, inputType) => {
+      if (slow.ms && inputType === "query") await new Promise((resolve) => setTimeout(resolve, slow.ms));
+      return fake.host.embed(texts, signal, inputType);
+    },
+  };
+  const t = await harbour(runKey, { embedder: { ...fake, host } });
+  await complete(
+    t,
+    { key: MIR_STORY, kind: "story", li: MIR, lead: MIR, title: "The Lens" },
+    "MIR-STORY",
+    "2026-10-28T04:50:00.000Z",
+  );
+  await saveStoryMemory(t.store, t.runId, {
+    head: HEAD,
+    entries: [
+      { key: keyOf("main-5"), title: "Night 5", text: "ENTRY-FIVE: the dark." },
+      { key: keyOf("main-6"), title: "Night 6", text: "ENTRY-SIX: lit again." },
+    ],
+    covered: ["main-1", "main-2", "main-3", "main-4", `route-${MIR}-2`, `side-${KAI}-1`]
+      .map((id) => keyOf(id))
+      .concat(keyOf("date-1", "character-story"), keyOf(MIR_STORY, "character-story")),
+    summaries: { ...SUMMARIES, [keyOf(MIR_STORY, "character-story")]: MIR_STORY_SUMMARY },
+  });
+  const chat = (id: string, content: string, order: number): ForgeMemorySource => ({
+    id,
+    kind: "chat",
+    title: `${id} (private)`,
+    content,
+    order,
+    audience: [KAI],
+  });
+  const extra = [
+    ...[1, 2, 3].map((n) =>
+      chat(`kai-old-${n}`, `KAI-OLD-${n}: the lighthouse. ${words(380, (w) => `lamp${(n + w) % 83}`)}`, 25000 + n),
+    ),
+    ...Array.from({ length: 12 }, (_, n) =>
+      chat(`kai-${n}`, `TALK-${n} ${words(300, (w) => `lamp${(n + w) % 83}`)}`, 65000 + n),
+    ),
+  ];
+  const readSources = async (runId: string) => [...(await readMemorySources(t.store, runId)), ...extra];
+  const recall = createRecallIndex({ runtime: t.runtime, store: t.store, background: t.background, readSources });
+  const memory = createOtomeMemory({
+    runtime: t.runtime,
+    store: t.store,
+    background: t.background,
+    readSources,
+    recall,
+  });
+  assert.equal(await recall.ensure(t.runId), true);
+  await settled(recall, t.runId);
+  const deps = {
+    store: t.store,
+    runtime: t.runtime,
+    recall,
+    memory: { recall: memory.recall, maintain: async () => false },
+  };
+  const [world, state, units] = await Promise.all([
+    t.store.readDoc(worldId(t.runId), normalizeWorld),
+    t.store.readDoc(stateId(t.runId), normalizeState),
+    Promise.all([KAI, SOL].map((li) => t.store.readDoc(unitId(t.runId, li), normalizeUnit))),
+  ]);
+  const player = {
+    name: "Ines",
+    pronouns: { subject: "she", object: "her", possessive: "her" },
+    traits: [],
+    about: "",
+  };
+  /** P17's story context and prompt for `cue`, as his own reader (or `reader`'s), apart as Messages asks. */
+  const p17 = async (cue: string, reader: string = KAI) => {
+    const context = await recallText(deps, t.runId, { job: "chat", reader, apart: true, query: { cues: [cue] } });
+    const input = { world: world!, player, unit: units[0]!, liState: state!.lis[KAI]!, tail: [], memories: [] };
+    return {
+      context,
+      messages: chatReplyMessages({ ...input, story: context.text, recalls: context.recalls?.text ?? "" }),
+    };
+  };
+  /** The group chat's (P17g), with Kai and Sol in it. */
+  const group = async (cue: string) => {
+    const context = await recallText(deps, t.runId, {
+      job: "chat",
+      reader: GROUP_THREAD,
+      apart: true,
+      query: { cues: [cue] },
+    });
+    const members = units.map((unit) => ({ unit: unit!, liState: state!.lis[unit!.id]!, stickers: [] }));
+    return {
+      context,
+      messages: groupChatMessages({
+        world: world!,
+        player,
+        members,
+        yours: [],
+        tail: [],
+        memories: [],
+        story: context.text,
+        recalls: context.recalls?.text ?? "",
+      }),
+    };
+  };
+  const resize = (memoryTokens: number) =>
+    t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (saved) => ({ ...saved, memoryTokens }));
+  const dispose = () => {
+    memory.dispose();
+    recall.dispose();
+  };
+  return { t, fake, slow, deps, memory, p17, group, resize, dispose };
+}
+
+/** The earlier chapters a context sends in detail, by their headings' names, in the order they go. */
+const inDetail = (text = "") => [...text.matchAll(/^# ([^\n]*?) in detail[:,]/gmu)].map((match) => match[1]);
+
+const LIGHTHOUSE = "Do you still think about the lighthouse?";
+/** About nothing any chapter or small memory is about. */
+const BELL = "Shall we ring the bell?";
+
+test("#2615: Messages and the group chat bring earlier chapters back by meaning after their cached part, only those their reader may know", async () => {
+  const h = await harbourChat("r-recallmsg-aaaaaa");
+  try {
+    // P17: the three closest of the chapters the head condensed that he may know, in story order, after the older small
+    // memories the thread brings back, under the headings a plan sends them with.
+    const asked = await h.p17(LIGHTHOUSE);
+    const bye = await h.p17(BELL);
+    const recalls = asked.context.recalls?.text ?? "";
+    assert.deepEqual(inDetail(recalls), ["Chapter 1", "Chapter 2", "Chapter 3"]);
+    assert.ok(recalls.includes(`# Chapter 2 in detail: Night 2\n${SUMMARIES[keyOf("main-2")]}`), recalls.slice(-600));
+    assert.ok(recalls.indexOf("# Recalled memory: ") < recalls.indexOf("# Chapter 1 in detail"), "memories first");
+    // Never another love interest's private chapter: not Mireille's route chapter, nor her Character Story.
+    assert.ok(!recalls.includes("HER-FIRST-SUMMARY") && !recalls.includes("MIR-STORY-SUMMARY"), recalls.slice(-600));
+    // The cached part is the same whatever the newest messages are about, and holds none of them.
+    assert.equal(asked.context.text, bye.context.text);
+    assert.deepEqual(asked.messages.slice(0, 2), bye.messages.slice(0, 2), "byte for byte through a conversation");
+    assert.deepEqual(inDetail(asked.context.text), []);
+    assert.ok(asked.messages[2]!.content.startsWith("OLDER MEMORIES THE THREAD BRINGS BACK"));
+    assert.ok(asked.messages[2]!.content.includes(recalls), "the fitter finds it as it is");
+    assert.equal(bye.context.recalls, undefined, "nothing close: nothing follows");
+    assert.ok(bye.messages[2]!.content.startsWith("THE THREAD NOW"));
+
+    // Mireille's own reader may get hers.
+    const hers = inDetail((await h.p17(LIGHTHOUSE, MIR)).context.recalls?.text);
+    assert.ok(hers.includes("Chapter 1") && hers.some((name) => name.startsWith("Character Story")), hers.join());
+    assert.ok((await h.p17(LIGHTHOUSE, MIR)).context.recalls!.text.includes(HER_FIRST));
+
+    // The group chat: only what every member may know, so the main chapters alone; its cached part stays the same.
+    const together = await h.group(LIGHTHOUSE);
+    const groupRecalls = together.context.recalls?.text ?? "";
+    assert.deepEqual(inDetail(groupRecalls), ["Chapter 1", "Chapter 2", "Chapter 3"]);
+    for (const secret of ["HER-FIRST-SUMMARY", "MIR-STORY-SUMMARY", "KAI-SIDE-SUMMARY", "KAI-OLD-"]) {
+      assert.ok(!groupRecalls.includes(secret), secret);
+    }
+    const quiet = await h.group(BELL);
+    assert.deepEqual(together.messages.slice(0, 2), quiet.messages.slice(0, 2));
+    assert.ok(together.messages[2]!.content.startsWith("OLDER MEMORIES THE GROUP CHAT BRINGS BACK"));
+    assert.ok(together.messages[2]!.content.includes(groupRecalls));
+    assert.equal(quiet.context.recalls, undefined);
+  } finally {
+    h.dispose();
+  }
+});
+
+test("#2615: in Messages the small memories chosen by meaning keep within the reserve, a tenth of the size, and the newest keep their quarter", async () => {
+  const h = await harbourChat("r-recallres-aaaaaa");
+  try {
+    const cost = (items: Array<{ title: string; content: string }> = []) =>
+      items.reduce(
+        (total, item) => total + estimateTextTokens(`\n\n# Recalled memory: ${item.title}\n${item.content}`),
+        0,
+      );
+    for (const [size, count] of [
+      [10_000, 1],
+      [20_000, 2],
+    ] as const) {
+      await h.resize(size);
+      const { reserve, memories } = memoryBudget(size);
+      const apart = await h.memory.recall({
+        runId: h.t.runId,
+        job: "chat",
+        reader: KAI,
+        apart: true,
+        query: { cues: [LIGHTHOUSE] },
+      });
+      // Three are about the lighthouse (about 800 tokens each): only those the reserve holds come back.
+      assert.equal(apart.pinned?.length, count, `${size}: ${apart.pinned?.map((item) => item.id).join()}`);
+      assert.ok(cost(apart.pinned) <= reserve, `${size}: ${cost(apart.pinned)} tokens of ${reserve}`);
+      // The newest fill their whole quarter, as before.
+      assert.ok(cost(apart.recalls) <= memories && cost(apart.recalls) + 700 > memories, `${cost(apart.recalls)}`);
+      assert.ok(apart.recalls!.every((item) => !item.id.startsWith("kai-old")));
+      const { context } = await h.p17(LIGHTHOUSE);
+      assert.equal(context.recalls!.text.match(/^# Recalled memory: /gmu)?.length, count);
+      // Other prompts are unchanged: without `apart` the ones chosen share the pool's quarter, as before.
+      const shared = await h.memory.recall({
+        runId: h.t.runId,
+        job: "chat",
+        reader: KAI,
+        query: { cues: [LIGHTHOUSE] },
+      });
+      assert.equal(shared.recalls!.filter((item) => item.id.startsWith("kai-old")).length, 3, `${size}`);
+      assert.ok(cost(shared.recalls) <= memories);
+    }
+  } finally {
+    h.dispose();
+  }
+});
+
+test("#2615: the story so far and the chapters Messages bring back keep within three quarters less the reserve", async () => {
+  // longHarbour's story: a head of about 13.8k tokens and a long Night 2 (about 2.9k).
+  const { t, long, options, resize } = await longHarbour("r-recallmsgfit-aaaaaa");
+  const chat = () =>
+    recallText({ store: t.store, recall: t.recall, runtime: t.runtime }, t.runId, {
+      job: "chat",
+      reader: KAI,
+      apart: true,
+      query: { cues: [LIGHTHOUSE] },
+    });
+  const timeline = estimateTextTokens((await recallText({ store: t.store }, t.runId, options)).overview);
+  /** What the story so far takes as P17 sends it: the timeline in its cached part and the chapters after it. */
+  const sent = (context: Awaited<ReturnType<typeof chat>>) =>
+    estimateTextTokens([context.overview, ...(context.recalls ? [context.recalls.text] : [])].join("\n\n"));
+  const within = (size: number) => memoryBudget(size).summaries - memoryBudget(size).reserve;
+  // 25k: a plan keeps all three (18,750), but here the reserve leaves 16,250, so Night 2 is left out and Night 3 tried.
+  await resize(25_000);
+  assert.ok(timeline + estimateTextTokens(long) > within(25_000), `${timeline} + ${estimateTextTokens(long)}`);
+  assert.ok(timeline + estimateTextTokens(long) + 200 < memoryBudget(25_000).summaries);
+  const mid = await chat();
+  assert.deepEqual(inDetail(mid.recalls?.text), ["Chapter 1", "Chapter 3"]);
+  assert.ok(sent(mid) <= within(25_000), `${sent(mid)} of ${within(25_000)}`);
+  // 30k: all three fit within 19,500.
+  await resize(30_000);
+  const large = await chat();
+  assert.deepEqual(inDetail(large.recalls?.text), ["Chapter 1", "Chapter 2", "Chapter 3"]);
+  assert.ok(sent(large) <= within(30_000), `${sent(large)} of ${within(30_000)}`);
+  // 20k: the timeline alone is past 13,000, so none (a plan would still fit two within 15,000); the cached part is as
+  // it is with nothing recalled.
+  await resize(20_000);
+  assert.ok(timeline > within(20_000) && timeline < memoryBudget(20_000).summaries, `${timeline}`);
+  const small = await chat();
+  assert.equal(small.recalls, undefined);
+  assert.equal(
+    small.text,
+    (await recallText({ store: t.store }, t.runId, { job: "chat", reader: KAI, apart: true })).text,
+  );
+});
+
+test("#2615: with no index, no vectors or vectors too late, Messages send what they sent before, and wait once", async () => {
+  const h = await harbourChat("r-recallmsgno-aaaaaa");
+  try {
+    // About nothing: the prompt as it was before anything was chosen by meaning.
+    const quiet = await h.p17(BELL);
+    assert.equal(quiet.context.recalls, undefined);
+    assert.ok(inDetail((await h.p17(LIGHTHOUSE)).context.recalls?.text).length, "with an index and vectors, some");
+    const unchanged = async (what: string) => {
+      const { context, messages } = await h.p17(LIGHTHOUSE);
+      assert.equal(context.recalls, undefined, what);
+      assert.deepEqual(messages, quiet.messages, what);
+    };
+    await h.t.store.removeDoc(recallId(h.t.runId));
+    await unchanged("no index");
+    assert.equal(await h.deps.recall.ensure(h.t.runId), true);
+    await settled(h.deps.recall, h.t.runId);
+    for (const mode of ["throw", "null"] as const) {
+      h.fake.fail(mode);
+      await unchanged(mode);
+    }
+    h.fake.fail(false);
+    // Vectors that come late: the small memories and the chapters share the one wait, so the reply waits it once.
+    h.slow.ms = 4000;
+    const started = performance.now();
+    await unchanged("late");
+    const waited = performance.now() - started;
+    assert.ok(waited >= 1400 && waited < 2600, `${Math.round(waited)} ms`);
+    // A scene's story context, which chooses no chapters by its query, is as it was with the index there too.
+    h.slow.ms = 0;
+    const scene = { job: "narration" as const, cast: [KAI], continues: "main" as const, cached: {}, lastStory: true };
+    const withIndex = await recallText({ store: h.t.store, recall: h.deps.recall }, h.t.runId, {
+      ...scene,
+      query: { cues: [LIGHTHOUSE] },
+    });
+    assert.equal(withIndex.text, (await recallText({ store: h.t.store }, h.t.runId, scene)).text);
+    assert.equal(withIndex.recalls, undefined);
+  } finally {
+    h.dispose();
   }
 });

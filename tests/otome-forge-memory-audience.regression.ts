@@ -490,7 +490,7 @@ test("the timeline grows with no call and is condensed only past the story's par
     });
   // 2026-12-02 (#2571): the maintainer's sizes at the default, 20k together: the story so far at most 15k and the
   // recalls at most 5k, with no leeway past either (they were 13k and 5k, each with 1k of leeway).
-  assert.deepEqual(memoryBudget(), { summaries: 15_000, memories: 5_000, foldWords: 5000 });
+  assert.deepEqual(memoryBudget(), { summaries: 15_000, memories: 5_000, foldWords: 5000, reserve: 2_000 });
   assert.equal(KEPT_ENTRIES, 3, "the newest chapter (sent in full) and the two summaries before it");
   assert.ok(estimateTextTokens(whole(5)) <= memoryBudget().summaries, "five are within the size");
   assert.ok(estimateTextTokens(whole(6)) > memoryBudget().summaries, "the sixth takes it past");
@@ -1143,9 +1143,11 @@ test("the recalls are the newest small memories within their quarter of the memo
 });
 
 test("#2571: a memory size is three quarters the story so far and one quarter small memories, at every size", () => {
-  assert.deepEqual(memoryBudget(10_000), { summaries: 7_500, memories: 2_500, foldWords: 2_500 });
-  assert.deepEqual(memoryBudget(20_000), { summaries: 15_000, memories: 5_000, foldWords: 5_000 });
-  assert.deepEqual(memoryBudget(30_000), { summaries: 22_500, memories: 7_500, foldWords: 7_500 });
+  // #2615: the reserve is the tenth of the size Messages and the group chat take from the story so far for memories
+  // chosen by meaning.
+  assert.deepEqual(memoryBudget(10_000), { summaries: 7_500, memories: 2_500, foldWords: 2_500, reserve: 1_000 });
+  assert.deepEqual(memoryBudget(20_000), { summaries: 15_000, memories: 5_000, foldWords: 5_000, reserve: 2_000 });
+  assert.deepEqual(memoryBudget(30_000), { summaries: 22_500, memories: 7_500, foldWords: 7_500, reserve: 3_000 });
   assert.deepEqual(memoryBudget(), memoryBudget(MEMORY_TOKENS_DEFAULT), "no size saved is the default");
   assert.equal(MEMORY_TOKENS_DEFAULT, 20_000);
   for (const tokens of [10_000, 15_000, 20_000, 25_000, 30_000]) {
