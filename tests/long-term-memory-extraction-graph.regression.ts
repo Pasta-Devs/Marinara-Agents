@@ -460,6 +460,67 @@ async function main() {
   assert.equal(rawInvalidTimelineDrop?.recoveryCandidate?.sourceHash, flatSummaryTimeline.sourceHash);
   assert.deepEqual(rawInvalidTimelineDrop?.recoveryCandidate?.evidence, flatSummaryTimeline.evidence);
 
+  // Issue #2605: a thread whose only event was dropped is dropped with it. A thread with another kept event, or one
+  // that updates an existing thread, stays without the dropped link.
+  const droppedArgument = unit(chat, {
+    bucket: "timeline_event",
+    subjectId: "argument_strained_trust",
+    sectionKey: "facts",
+    text: "Alice and Rowan argued, straining their trust.",
+    links: [{ target: chat.id, relation: "extracted_from" }],
+  });
+  const keptLesson = unit(chat, {
+    bucket: "timeline_event",
+    subjectId: "mara_learned_script",
+    sectionKey: "event",
+    text: "Mara learned the observatory script.",
+    links: [{ target: chat.id, relation: "extracted_from" }],
+  });
+  const threadOn = (subjectId: string, targets: string[]) =>
+    unit(chat, {
+      bucket: "thread",
+      subjectId,
+      sectionKey: "summary",
+      text: "Whether Alice and Rowan can trust each other again after the argument.",
+      links: targets.map((target) => ({ target, relation: "evidenced_by" as const })),
+    });
+  const orphanThread = threadOn("alice_rowan_trust", ["timeline_argument_strained_trust"]);
+  const backedThread = threadOn("observatory_trust", [
+    "timeline_argument_strained_trust",
+    "timeline_mara_learned_script",
+  ]);
+  const listedThread = threadOn("listed_trust", ["timeline_argument_strained_trust"]);
+  const savedEventThread = threadOn("saved_trust", ["timeline_argument_strained_trust", "timeline_saved_quarrel"]);
+  const dependentThreads = validateLtmEvidenceUnits({
+    units: [droppedArgument, keptLesson, orphanThread, backedThread, listedThread, savedEventThread],
+    sourceText: chat.sections.source.text,
+    sourceNote: chat,
+    existingNotes: [
+      { id: "thread_listed_trust", type: "thread", sections: {} } as any,
+      { id: "timeline_saved_quarrel", type: "timeline_event", sections: {} } as any,
+    ],
+    expectedSourceHash: sourceHashForLtmSourceNote(chat),
+  });
+  assert.deepEqual(
+    dependentThreads.keptUnits.map((kept: any) => kept.subjectId),
+    ["mara_learned_script", "observatory_trust", "listed_trust", "saved_trust"],
+  );
+  const orphanDrop = dependentThreads.droppedCandidates.find((dropped: any) => dropped.index === 2);
+  assert.equal(orphanDrop?.validatorCode, "thread_event_dropped");
+  assert.equal(orphanDrop?.recoveryCandidate?.text, orphanThread.text);
+  assert.ok(
+    dependentThreads.diagnostics.some(
+      (diagnostic: any) =>
+        diagnostic.severity === "error" &&
+        diagnostic.noteId === "thread_alice_rowan_trust" &&
+        diagnostic.details?.validatorCode === "thread_event_dropped",
+    ),
+  );
+  assert.deepEqual(dependentThreads.keptUnits.find((kept: any) => kept.subjectId === "observatory_trust")?.links, [
+    { target: "timeline_mara_learned_script", relation: "evidenced_by" },
+  ]);
+  assert.deepEqual(dependentThreads.keptUnits.find((kept: any) => kept.subjectId === "listed_trust")?.links, []);
+
   const relationshipWithEvent = compile(chat, [
     unit(chat, {
       bucket: "timeline_event",

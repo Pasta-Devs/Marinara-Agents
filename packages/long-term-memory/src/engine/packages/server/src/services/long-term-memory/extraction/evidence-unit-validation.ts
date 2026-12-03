@@ -155,6 +155,26 @@ export function validateLtmEvidenceUnits({
     });
   }
 
+  const drop = (input: DroppedCandidateInput) => {
+    // Review keeps the unit exactly as the provider returned it, before any link or cause repair.
+    const providedUnit = units[input.candidateIndex]!;
+    const noteId = noteIdForEvidenceUnit(providedUnit);
+    const dropped = droppedCandidate({
+      ...input,
+      unit: providedUnit,
+    });
+    droppedCandidates.push(dropped);
+    diagnostics.push({
+      severity: "error",
+      code: dropReasonDiagnosticCode(dropped.reason),
+      candidateIndex: input.candidateIndex,
+      mutationId: providedUnit.id,
+      ...(isValidNoteId(noteId) ? { noteId } : {}),
+      message: dropped.message,
+      ...(input.code ? { details: { validatorCode: input.code, validationStage: "initial", ...input.details } } : {}),
+    });
+  };
+
   const sourceTokens = sourceTokenSet(sourceText);
   for (const [candidateIndex, providedUnit] of units.entries()) {
     const noteId = noteIdForEvidenceUnit(providedUnit);
@@ -163,23 +183,6 @@ export function validateLtmEvidenceUnits({
     const repaired = withoutUnusableLinks(providedUnit, candidateIndex, noteId, validLinkTargets);
     const unit = repaired.unit;
     unitDiagnostics.push(...repaired.diagnostics);
-    const drop = (input: DroppedCandidateInput) => {
-      // Review keeps the unit exactly as the provider returned it, before any link or cause repair.
-      const dropped = droppedCandidate({
-        ...input,
-        unit: providedUnit,
-      });
-      droppedCandidates.push(dropped);
-      diagnostics.push({
-        severity: "error",
-        code: dropReasonDiagnosticCode(dropped.reason),
-        candidateIndex,
-        mutationId: unit.id,
-        ...(isValidNoteId(noteId) ? { noteId } : {}),
-        message: dropped.message,
-        ...(input.code ? { details: { validatorCode: input.code, validationStage: "initial", ...input.details } } : {}),
-      });
-    };
 
     if (allowedBucketSet && !allowedBucketSet.has(unit.bucket)) {
       unitDiagnostics.push({
@@ -378,7 +381,7 @@ export function validateLtmEvidenceUnits({
   }
 
   const closure = closeLtmEvidenceUnitLinks({
-    units: keptUnits,
+    units: withoutThreadsOfDroppedEvents(units, keptUnits, keptCandidateIndexes, existingNotes, drop),
     sourceNote,
     existingNotes,
     candidateIndexes: keptCandidateIndexes,
@@ -407,6 +410,48 @@ export function validateLtmEvidenceUnits({
   }
 
   return { keptUnits: finalKeptUnits, diagnostics, droppedCandidates, candidateIndexes: closure.candidateIndexes };
+}
+
+/**
+ * Drops a new thread whose every event link points at an event of the same response that was dropped, since nothing
+ * is left behind it. A thread with another event link that is kept or saved, or one that updates an existing note,
+ * stays.
+ */
+function withoutThreadsOfDroppedEvents(
+  units: LtmEvidenceUnit[],
+  keptUnits: LtmEvidenceUnit[],
+  keptCandidateIndexes: ReadonlyMap<LtmEvidenceUnit, number>,
+  existingNotes: LtmNote[],
+  drop: (input: DroppedCandidateInput) => void,
+): LtmEvidenceUnit[] {
+  const keptIndexes = new Set(keptCandidateIndexes.values());
+  const existingIds = new Set(existingNotes.map((note) => note.id));
+  const survivingIds = new Set([...existingIds, ...keptUnits.map((unit) => noteIdForEvidenceUnit(unit))]);
+  const droppedEventIds = new Set(
+    units.flatMap((unit, index) => {
+      const noteId = noteIdForEvidenceUnit(unit);
+      return unit.bucket === "timeline_event" && !keptIndexes.has(index) && !survivingIds.has(noteId) ? [noteId] : [];
+    }),
+  );
+  if (droppedEventIds.size === 0) return keptUnits;
+  const eventIds = new Set([
+    ...droppedEventIds,
+    ...keptUnits.filter((unit) => unit.bucket === "timeline_event").map((unit) => noteIdForEvidenceUnit(unit)),
+    ...existingNotes.filter((note) => note.type === "timeline_event").map((note) => note.id),
+  ]);
+  return keptUnits.filter((unit) => {
+    if (unit.bucket !== "thread" || existingIds.has(noteIdForEvidenceUnit(unit))) return true;
+    const eventTargets = unit.links.map((link) => link.target).filter((target) => eventIds.has(target));
+    if (eventTargets.length === 0 || !eventTargets.every((target) => droppedEventIds.has(target))) return true;
+    drop({
+      candidateIndex: keptCandidateIndexes.get(unit)!,
+      reason: "missing_source_evidence",
+      message: "Dropped the thread because the event it depends on was dropped.",
+      code: "thread_event_dropped",
+      details: { droppedEventTargets: eventTargets, validationStage: "closure" },
+    });
+    return false;
+  });
 }
 
 /**
