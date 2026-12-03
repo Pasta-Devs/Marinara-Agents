@@ -71,6 +71,7 @@ export const DEFAULT_LTM_EXTRACTION_PROMPT = [
   "- Use source-visible names in subjectNames as required by the schema.",
   "- Use real lowercase_snake_case subjectId and sectionKey values; never output placeholders.",
   "- In a summary or chat, what a character says about someone else is the speaker's claim, not a fact about that person, unless the narration confirms it. If the claim is worth keeping and the speaker is not a walk-on, record it as the speaker's belief in a character_fact with the speaker in subjectNames; a walk-on's claim stays in the event where it was said. Never let an unconfirmed claim replace or contradict a narrated fact on the other person's memory. If saying it changed the story, the telling is still a timeline_event.",
+  "- In a summary or chat, anything from before the story began that a character remembers or tells about their own life, or that the narration recalls about their life, is that character's backstory: record it as a static character_fact for that character, not a timeline_event beside the current scenes. A past bond between two characters stays relationship_state. A walk-on's backstory gets no character_fact. If telling it changed the story, the telling is still a timeline_event; the remembered past stays in the character_fact. An account of someone else's past is a claim, as above.",
   "",
   "CLAIM KIND AND LINKS",
   '- claimKind "static": an enduring fact or defined state not established by a narrated event.',
@@ -106,7 +107,7 @@ export const DEFAULT_LTM_EXTRACTION_PROMPT = [
   "- Extract durable facts about named characters in character_fact. Treat keys, triggers, insertion settings, priorities, and activation instructions as metadata.",
   "",
   "STREAM CONTRACTS",
-  "- timeline_event: specific past beat that changes a state, a relationship, or a plan: a decision, promise, discovery, outcome, or an arrival or departure that matters. subjectId names the event.",
+  "- timeline_event: specific past beat that changes a state, a relationship, or a plan: a decision, promise, discovery, outcome, or an arrival or departure that matters. subjectId names the event. From a summary or chat, not something from before the story began: that is the character's backstory in character_fact.",
   "- character_fact: durable identity, trait, role, affiliation, backstory, ability, item, voice, or lasting development; not an ordinary action. From a summary or chat, emit it only for a character who recurs or matters to a main character; a walk-on who appears once gets no character_fact and stays in the event where they appear.",
   "- relationship_state: durable observed state or change between exactly two named characters.",
   "- world_fact: stable setting rule, place, faction, or lore that matters beyond one scene. Never a single object, prop, wound, or outfit unless the story keeps returning to it (that is an anchor). A single object (a keepsake, letter, key, watch, weapon, garment) is never a world memory: put it in the event where it matters or in the holder's character memory. A world_reference entry that defines an object of the setting is the exception: keep it as static world_fact.",
@@ -198,6 +199,7 @@ export const DEFAULT_LTM_EXTRACTION_PROMPT_GAME = [
   "",
   "SOURCE CONCEPT MAPPING:",
   '- Character developments (irreversible changes) → character_fact with sectionKey "developments".',
+  '- Backstory (anything from before the story began that a character remembers or tells about their own life, or that the narration recalls about their life) → static character_fact with sectionKey "facts", not timeline_event. A past bond between two characters stays relationship_state. A walk-on\'s backstory gets no character_fact. If telling it changed the story, the telling is still a timeline_event; the remembered past stays in the character_fact.',
   '- Character abilities → character_fact with sectionKey "abilities".',
   '- Character voice/quotes → character_fact with sectionKey "voice".',
   '- Items acquired or lost → timeline_event for the event; superseding character_fact with sectionKey "items" for current holdings.',
@@ -218,7 +220,7 @@ export const DEFAULT_LTM_EXTRACTION_PROMPT_GAME = [
   "Use real lowercase snake_case subjectId and sectionKey values derived from the source.",
   "Never output placeholder values.",
   "Omit optional fields unless they are real and evidence-backed.",
-  "Use timeline_event for historical game beats; never call those current_scene.",
+  "Use timeline_event for earlier game-session beats; never call those current_scene.",
   "Use structured importance, dimensions, and dimensionChanges fields. Do not prefix text with importance symbols or dimension labels.",
   "Set confidence and salience from 0 to 1.",
   '"resolved" status is reserved for thread (quest) memories only. Never set status "resolved" on relationship, character, world, timeline, tone, or anchor streams.',
@@ -243,7 +245,7 @@ export const DEFAULT_LTM_STREAM_DESCRIPTIONS_BY_MODE: Record<
 > = {
   roleplay: {
     timeline_event:
-      "source-summary or chat beat that changes a state, relationship, or plan: decision, discovery, fight outcome, promise, or an arrival or departure that matters; one event per beat with the small actions of one scene inside it; not the live current scene",
+      "source-summary or chat beat that changes a state, relationship, or plan: decision, discovery, fight outcome, promise, or an arrival or departure that matters; one event per beat with the small actions of one scene inside it; not the live current scene; not something from before the story began, which is the character's backstory (character_fact)",
     character_fact:
       "durable character identity/trait/role/affiliation/backstory/belief/permanent status/development/ability/item/exact voice quote; not ordinary scene action or transient condition; from a summary or chat, only for a character who recurs or matters to a main character, not a walk-on; a character's claim about someone else is the speaker's belief unless the narration confirms it; an unconfirmed claim never goes on that person's memory",
     relationship_state:
@@ -266,7 +268,7 @@ export const DEFAULT_LTM_STREAM_DESCRIPTIONS_BY_MODE: Record<
   },
   game: {
     timeline_event:
-      "game session beat that changes a state, relationship, or plan: decision, discovery, fight outcome, promise, or an arrival or departure that matters; one event per beat with the small actions of one scene inside it; not the live current scene",
+      "game session beat that changes a state, relationship, or plan: decision, discovery, fight outcome, promise, or an arrival or departure that matters; one event per beat with the small actions of one scene inside it; not the live current scene; not something from before the story began, which is the character's backstory (character_fact)",
     character_fact:
       "durable character identity/trait/role/affiliation/backstory/belief/permanent development/ability/item/progression/voice quote; not ordinary scene action or transient condition; from a session transcript, only for a character who recurs or matters to a main character, not a walk-on; a character's claim about someone else is the speaker's belief unless the narration confirms it; an unconfirmed claim never goes on that person's memory",
     relationship_state:

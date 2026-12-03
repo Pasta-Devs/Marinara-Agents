@@ -2733,6 +2733,36 @@ async function main() {
       /a character's claim about someone else is the speaker's belief unless the narration confirms it; an unconfirmed claim never goes on that person's memory/;
     assert.match(transcriptPayload.streamDescriptions.character_fact, claimDescription);
     assert.match(DEFAULT_LTM_STREAM_DESCRIPTIONS_BY_MODE.game.character_fact!, claimDescription);
+    // Something from before the story began is backstory (a static character_fact), not an event beside the
+    // current scenes, in the roleplay and game prompts and their timeline_event descriptions.
+    assert.match(
+      transcriptSystem,
+      /- In a summary or chat, anything from before the story began that a character remembers or tells about their own life, or that the narration recalls about their life, is that character's backstory: record it as a static character_fact for that character, not a timeline_event/,
+    );
+    assert.match(transcriptSystem, /An account of someone else's past is a claim, as above/);
+    // A lorebook's historical event stays a timeline_event: the contract's exclusion names summaries and chats.
+    assert.match(
+      transcriptSystem,
+      /subjectId names the event\. From a summary or chat, not something from before the story began/,
+    );
+    assert.match(
+      DEFAULT_LTM_EXTRACTION_PROMPT_GAME,
+      /- Backstory \(anything from before the story began[^)]*\) → static character_fact with sectionKey "facts", not timeline_event/,
+    );
+    for (const prompt of [transcriptSystem, DEFAULT_LTM_EXTRACTION_PROMPT_GAME]) {
+      // A walk-on still gets no character memory, a past bond stays a relationship, and a telling that changed the
+      // story is still an event.
+      assert.match(prompt, /A walk-on's backstory gets no character_fact/);
+      assert.match(prompt, /A past bond between two characters stays relationship_state/);
+      assert.match(
+        prompt,
+        /If telling it changed the story, the telling is still a timeline_event; the remembered past stays in the character_fact/,
+      );
+    }
+    const backstoryDescription =
+      /not something from before the story began, which is the character's backstory \(character_fact\)/;
+    assert.match(transcriptPayload.streamDescriptions.timeline_event, backstoryDescription);
+    assert.match(DEFAULT_LTM_STREAM_DESCRIPTIONS_BY_MODE.game.timeline_event!, backstoryDescription);
     assert.match(transcriptSystem, /For chat transcripts, prefer fewer, outcome-level events over beat coverage/);
     assert.match(transcriptPayload.unitFields.title, /^required short memory label/);
     assert.match(transcriptPayload.streamDescriptions.timeline_event, /changes a state, relationship, or plan/);
