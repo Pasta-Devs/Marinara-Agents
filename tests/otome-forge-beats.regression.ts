@@ -1014,6 +1014,72 @@ test("0.34.0: Emotion cues go to a spoken line's `voiced`, never its text; off, 
   );
 });
 
+test("#2610: a line keeps its closing dash or ellipsis, and a closing cue that stands for one leaves it", () => {
+  const said = "If that's a bill, Lambad, your pump was mended on the clear understanding that";
+  for (const [written, shown] of [
+    // The line's own mark, with a cue after it or before it.
+    [`${said}— [cut off]`, `${said}—`],
+    [`${said} [trails off]…`, `${said}…`],
+    [`${said}... [trailing off].`, `${said}...`],
+    // A closing cue in place of the mark: a dash for one that cuts the line off, an ellipsis for one that trails.
+    [`${said} [breaks off]`, `${said}—`],
+    [`${said} [cut off]`, `${said}—`],
+    [`${said} [interrupted]`, `${said}—`],
+    [`${said} [stops herself]`, `${said}—`],
+    [`${said}[—]`, `${said}—`],
+    [`${said} [trails off]`, `${said}…`],
+    [`${said} [voice fading]`, `${said}…`],
+    [`${said} [...]`, `${said}…`],
+    [`[dry] ${said} [cut off] [scoffs]`, `${said}—`],
+    // Any other cue, the line's own punctuation after the cue, or words after it: the line as it was.
+    [`${said} [gasps]`, said],
+    [`${said} [cut off].`, `${said}.`],
+    [`${said} [breaks off] Never mind.`, `${said} Never mind.`],
+    ["[cut off]", ""],
+  ]) {
+    assert.equal(withoutCues(written!), shown, written);
+  }
+  // A sound cue is a sound, never the line's mark.
+  assert.equal(withoutCues("The lamp gutters [flame dying off]", true), "The lamp gutters");
+
+  const units = [{ id: KAI, name: "Kai" }];
+  const at = { i: 0, kind: "beat", guide: "Rain.", cast: [KAI] } as ChapterNode;
+  const context = { node: at, units, state: normalizeState({ lis: { [KAI]: { stage: 2 } } }), last: false };
+  const texts = (reply: { segments: Array<{ speaker: string; text: string }> }, switches: object) => {
+    const beat = normalizeBeatReply(reply, { ...context, ...switches });
+    assert.ok(typeof beat === "object", String(beat));
+    return beat.segments.map((segment) => segment.text);
+  };
+  for (const switches of [{}, { cues: true }, { sounds: true }, { cues: true, sounds: true }]) {
+    const on = Object.keys(switches).length > 0;
+    for (const end of ["—", "–", "…", "..."]) {
+      const reply = {
+        segments: [
+          { speaker: "Maukie", text: `${said}${end}` },
+          { speaker: "Kai", text: `[dry] ${said}${end} [scoffs]` },
+          { speaker: "", text: `The pump coughs${end} [a pipe clanking]` },
+        ],
+      };
+      assert.deepEqual(
+        texts(reply, switches),
+        on ? [`${said}${end}`, `${said}${end}`, `The pump coughs${end}`] : reply.segments.map(({ text }) => text),
+        `${JSON.stringify(switches)} ${end}`,
+      );
+    }
+    const closed = {
+      segments: [
+        { speaker: "Maukie", text: `${said} [breaks off]` },
+        { speaker: "Kai", text: `${said} [trails off]` },
+      ],
+    };
+    assert.deepEqual(
+      texts(closed, switches),
+      on ? [`${said}—`, `${said}…`] : closed.segments.map(({ text }) => text),
+      JSON.stringify(switches),
+    );
+  }
+});
+
 test("0.34.0: with Emotion cues on, the scene served carries each line's cues for the voice and its words without them", async () => {
   const cued = () =>
     beatReply({

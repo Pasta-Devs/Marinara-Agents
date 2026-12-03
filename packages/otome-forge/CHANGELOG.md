@@ -1,5 +1,9 @@
 # Otome Hearth release notes
 
+## 0.57.3 — 2026-12-03
+
+- With Emotion cues on, a line that the story ends with a cue such as [breaks off] or [trails off], instead of a dash or an ellipsis, now ends in "—" or "…". "…on the clear understanding that [breaks off]" used to show as "…on the clear understanding that", as if a word were missing. This applies to scenes and goodnights written from now on.
+
 ## 0.57.1 — 2026-12-03
 
 - When a provider refuses something you asked for, for example because your credit balance is too low, the message now names the connection (Story, Planning, Messages, Memory, Image prompts, or Image for a look being painted) and gives the provider's own reason, instead of "Something went wrong". Work that runs on its own, such as the Caring message, still fails quietly.
