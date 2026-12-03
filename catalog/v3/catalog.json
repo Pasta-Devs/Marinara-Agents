@@ -4482,15 +4482,15 @@
         "schemaVersion": 2,
         "capabilityApi": {
           "major": 1,
-          "minor": 832
+          "minor": 842
         },
         "builtAgainst": {
-          "engineVersion": "2.5.2",
-          "engineCommit": "5c5cfedf6d31a09c5712422765cad3424fcaa31b"
+          "engineVersion": "2.5.3",
+          "engineCommit": "df849ad2cfce0a9651b54613af57d9043edf767b"
         },
         "id": "slurp2",
         "name": "Slurp",
-        "version": "0.4.32",
+        "version": "0.4.33",
         "description": "A private social app for your characters. Turn characters and personas into Creators, post public or locked photos, and watch a simulated audience follow, subscribe, unlock, comment, and message them. By default, it is tuned for an adult experience. Install it, restart Marinara Engine when prompted, then open Home → Slurp.",
         "localizations": {
           "de": {
@@ -4519,7 +4519,7 @@
           }
         },
         "engine": {
-          "min": "2.5.2",
+          "min": "2.5.3",
           "maxExclusive": "4.0.0"
         },
         "kind": [
@@ -4559,13 +4559,13 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "6e45bb80b2f512905ad36c3b42e462070dbf1e2dd2bc5d12cc5bdd1ad69608a8",
-            "bytes": 2174272
+            "sha256": "dd644f54c75bdeeeffa8fa5bd818acca364043ab93a870883d9d6886dd107134",
+            "bytes": 2181296
           },
           {
             "path": "client.js",
-            "sha256": "eb6e98ffa84d65869fee1b782f84abea1151e5a80987534af5acaee2652d33b3",
-            "bytes": 2925048
+            "sha256": "f7d5b9304e735d4779993975fdb16b4182b4a2f98dba80f148ead5951ee3e940",
+            "bytes": 2919911
           },
           {
             "path": "slurp2-logo.png",
@@ -4589,18 +4589,18 @@
           },
           {
             "path": "src/engine/packages/client/src/slp/locales/de.json",
-            "sha256": "60d308c6f9fcc78c37fd3d83ee1b64a5662419c50b4e896480f945bac104eeae",
-            "bytes": 248541
+            "sha256": "839740adf6f40da6b3a408f43245a5dbeecc08eb278816e96f651cefbf77018a",
+            "bytes": 248821
           },
           {
             "path": "src/engine/packages/client/src/slp/locales/ko.json",
-            "sha256": "d9131ce1e42e2d4833803dc2485d7e16f7d381a8d87030416f3d34a5584de50b",
-            "bytes": 346327
+            "sha256": "857b8e932b96aaf37246b58e5b29223cf66c760bc11fc1b96958c4f01a80c4a8",
+            "bytes": 346610
           },
           {
             "path": "src/engine/packages/client/src/slp/locales/pl.json",
-            "sha256": "1a4546c853a4e63de89ebb285753ca0fc62ea5412b84e0ebbf9f5a94db833d85",
-            "bytes": 250807
+            "sha256": "cabf100b496bd012d8787b9def5db842e8d7ec851d81da476aa0816c3726b3d7",
+            "bytes": 251074
           }
         ],
         "permissions": [
@@ -4619,9 +4619,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/slurp2.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/slurp2-0.4.32.zip",
-        "sha256": "38ed1ca861f6e5782bd37069094b3f1278b59e5fefc60e6a0375063c28fc2e93",
-        "bytes": 6177030
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/slurp2-0.4.33.zip",
+        "sha256": "9e97d3e7748472f6750981e3c699ff5388a89cd8235e09c70d1b575b679aa970",
+        "bytes": 6179747
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/slurp2/README.md"
     },
