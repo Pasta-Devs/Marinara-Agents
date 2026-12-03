@@ -722,6 +722,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.58.0",
+          "date": "2026-12-03",
+          "notes": "- Memory size in Settings now takes effect from the next scene, even in a chapter you're in the middle of, and a smaller size starts shortening the story's memory as soon as you save it. The size is now split into about two thirds for the story so far, a tenth for earlier chapters and memories brought back because they fit the moment, and a quarter for smaller memories. A story whose memory is longer than its new share gets shortened once after the update (1 Memory call).\n- Messages, the group chat, and the plans of dates, route and repair chapters, Character Stories and friends' stories now bring back the earlier chapters that fit the moment, as main chapters already did. All of them bring back as many as fit in that tenth; main chapters used to stop at three.",
+          "highlight": true
+        },
+        {
           "version": "0.57.3",
           "date": "2026-12-03",
           "notes": "- A line that the story ends with a cue such as [breaks off] or [trails off], instead of a dash or an ellipsis, now ends in \"—\" or \"…\". \"…on the clear understanding that [breaks off]\" used to show as \"…on the clear understanding that\", as if a word were missing. This applies to scenes and goodnights written from now on.",
@@ -833,12 +839,6 @@
           "version": "0.52.0",
           "date": "2026-11-30",
           "notes": "- The **Hearth**, your own home, opens from Home once a love interest reaches affection level 10. Everyone at that level can be home with you.\n- **Decorate** places wallpaper and furniture, with a free starter set. **Paint the room** paints it (1 image). Without images it is drawn from each piece's shape and colours.\n- Each new fortnight's banners add a wallpaper (600 Starlight) and three furniture pieces (800 each), each sold once, to the Shop's **For your Hearth** (no extra call).\n- **Cook together**, a mini-game with no model call, pays 20 Starlight and 30 affection a dish within the daily limits.\n- At most one letter a day waits at home, written on opening (1 call) and kept. With images it may bring a drawing (1 image, on your tap).\n- **Spend time** opens one scene at home: **Relax**, **Talk** or **Get close**, as far as your Heat goes (1 call).\n- Notes, letters, Home lines, caring messages, Read Them, Read Me and Tarot night may now say you were away or that it has been a while.",
-          "highlight": true
-        },
-        {
-          "version": "0.51.0",
-          "date": "2026-11-29",
-          "notes": "- A new story starts with **Wish** and **Games** locked and greyed out in the menu. **Wish** opens once you finish Chapter 1, and **Games** once you finish the first arc. Tap a locked one to see why. Older stories are never locked.\n- **Open stories** on the Story screen lists every story you opened and haven't finished, each with **Continue**: the chapter you're reading, then the rest, oldest first. Memories, Moments, first-wear scenes, dates and hangouts are listed too.\n- Choosing how to go on after an arc first asks **How was that arc?** Rate its story, character arcs, plot and romance from 1 to 5, and say what you liked, disliked and want more of. Explicit and Dark romance stories also ask about sex and dark themes. Every answer is optional. The next arc is planned from them, with a short note on how to write it sent to each of its chapters.\n- Route chapters now count toward the limit of two confrontations in a row. After two, a route chapter has none unless its stage needs it.",
           "highlight": true
         }
       ]

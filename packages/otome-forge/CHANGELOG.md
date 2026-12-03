@@ -1,5 +1,10 @@
 # Otome Hearth release notes
 
+## 0.58.0 — 2026-12-03
+
+- Memory size in Settings now takes effect from the next scene, even in a chapter you're in the middle of, and a smaller size starts shortening the story's memory as soon as you save it. The size is now split into about two thirds for the story so far, a tenth for earlier chapters and memories brought back because they fit the moment, and a quarter for smaller memories. A story whose memory is longer than its new share gets shortened once after the update (1 Memory call).
+- Messages, the group chat, and the plans of dates, route and repair chapters, Character Stories and friends' stories now bring back the earlier chapters that fit the moment, as main chapters already did. All of them bring back as many as fit in that tenth; main chapters used to stop at three.
+
 ## 0.57.3 — 2026-12-03
 
 - A line that the story ends with a cue such as [breaks off] or [trails off], instead of a dash or an ellipsis, now ends in "—" or "…". "…on the clear understanding that [breaks off]" used to show as "…on the clear understanding that", as if a word were missing. This applies to scenes and goodnights written from now on.
