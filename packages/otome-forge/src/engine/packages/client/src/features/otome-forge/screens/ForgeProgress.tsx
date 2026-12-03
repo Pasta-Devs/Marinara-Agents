@@ -33,7 +33,7 @@ import {
   Sparkles,
   type LucideIcon,
 } from "lucide-react";
-import { forgeStepErrorKey, useOtomeApi } from "../api";
+import { useOtomeApi } from "../api";
 import { Avatar } from "../components/Avatar";
 import { CostHint } from "../components/CostHint";
 import { PictureButton } from "../components/PictureButton";
@@ -128,14 +128,15 @@ export function ForgeProgress({ runKey, onOpenBible, onBegin }: ForgeProgressPro
   const { reviewImagePromptsBeforeSend, debugMode } = useOtomeProps();
   const run = useRun(runKey);
   const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  // An action's failure as it was thrown, put into words when shown (#2594: so a provider's names its connection).
+  const [error, setError] = useState<unknown>(null);
   // Where the last action was started, so its failure shows beside that control: the paint offer, the steps, Begin or
   // (#2570) the protagonist's card.
   const [errorAt, setErrorAt] = useState<ErrorAt>("steps");
   // Prompt review: the paint steps still to show, and the prompt for the first one.
   const [reviewQueue, setReviewQueue] = useState<string[]>([]);
   const [reviewPrompt, setReviewPrompt] = useState<ImagePrompt | null>(null);
-  const [reviewError, setReviewError] = useState<string | null>(null);
+  const [reviewError, setReviewError] = useState<unknown>(null);
   const [expressionReview, setExpressionReview] = useState<ExpressionReview | null>(null);
 
   const view = run.data;
@@ -194,7 +195,7 @@ export function ForgeProgress({ runKey, onOpenBible, onBegin }: ForgeProgressPro
     try {
       applyForge((await otome.post<{ forge: ForgeStatus }>(`${base}${path}`, body)).forge);
     } catch (failure) {
-      setError(otome.errorMessage(failure));
+      setError(failure);
     } finally {
       setBusy(null);
     }
@@ -218,7 +219,7 @@ export function ForgeProgress({ runKey, onOpenBible, onBegin }: ForgeProgressPro
       setReviewPrompt({ prompt: prompt.prompt, negativePrompt: prompt.negativePrompt });
     } catch (failure) {
       setReviewQueue([]);
-      setError(otome.errorMessage(failure));
+      setError(failure);
     } finally {
       setBusy(null);
     }
@@ -274,7 +275,7 @@ export function ForgeProgress({ runKey, onOpenBible, onBegin }: ForgeProgressPro
       await otome.post<{ paint: Paint }>(`${base}/art/paint`, { target: { kind: "look", owner: paintOwner(step.id) } });
       markRunning(step.id);
     } catch (failure) {
-      setError(otome.errorMessage(failure));
+      setError(failure);
     } finally {
       setBusy(null);
       void queryClient.invalidateQueries({ queryKey: runQueryKey(runKey) });
@@ -294,8 +295,8 @@ export function ForgeProgress({ runKey, onOpenBible, onBegin }: ForgeProgressPro
       else reviewedFaces.delete(`${runKey} ${li}`);
       setExpressionReview(null);
     } catch (failure) {
-      if (reviewed) setReviewError(otome.errorMessage(failure));
-      else setError(otome.errorMessage(failure));
+      if (reviewed) setReviewError(failure);
+      else setError(failure);
     } finally {
       setBusy(null);
       void queryClient.invalidateQueries({ queryKey: runQueryKey(runKey) });
@@ -319,7 +320,7 @@ export function ForgeProgress({ runKey, onOpenBible, onBegin }: ForgeProgressPro
       if (!again) reviewedFaces.delete(`${runKey} ${li}`);
       setExpressionReview({ ...preview, ...(again && kept ? { prompts: kept.prompts } : {}), li, index: 0 });
     } catch (failure) {
-      setError(otome.errorMessage(failure));
+      setError(failure);
     } finally {
       setBusy(null);
     }
@@ -362,7 +363,7 @@ export function ForgeProgress({ runKey, onOpenBible, onBegin }: ForgeProgressPro
       void queryClient.invalidateQueries({ queryKey: runQueryKey(runKey) });
       painted = true;
     } catch (failure) {
-      setReviewError(otome.errorMessage(failure));
+      setReviewError(failure);
     } finally {
       setBusy(null);
     }
@@ -382,7 +383,7 @@ export function ForgeProgress({ runKey, onOpenBible, onBegin }: ForgeProgressPro
     try {
       await onBegin();
     } catch (failure) {
-      setError(otome.errorMessage(failure));
+      setError(failure);
     } finally {
       setBusy(null);
     }
@@ -391,7 +392,7 @@ export function ForgeProgress({ runKey, onOpenBible, onBegin }: ForgeProgressPro
   // Always in the page (a live region that appears with its message is often not read); filled only at `at`.
   const errorAlert = (at: ErrorAt) => (
     <div role="alert" className="of-live">
-      {error && errorAt === at ? <p className="of-notice of-notice--error">{error}</p> : null}
+      {error && errorAt === at ? <p className="of-notice of-notice--error">{otome.errorMessage(error)}</p> : null}
     </div>
   );
 
@@ -483,12 +484,12 @@ export function ForgeProgress({ runKey, onOpenBible, onBegin }: ForgeProgressPro
                 </span>
                 {step.state === "failed" ? (
                   <span className="of-forge-why">
-                    {/* A repaint that failed keeps the look it had. */}
-                    {t(
-                      isPaint(step) && step.error === "failed" && portraitOf(step)
-                        ? "ui.otomeForge.setup.repaintFailed"
-                        : forgeStepErrorKey(step.error),
-                    )}
+                    {/* A repaint that failed keeps the look it had, and says why when its provider refused (#2594). */}
+                    {isPaint(step) && (step.error === "failed" || step.error === "provider") && portraitOf(step)
+                      ? `${t("ui.otomeForge.setup.repaintFailed")}${
+                          step.provider ? ` ${otome.stepErrorMessage(step.error, step.provider)}` : ""
+                        }`
+                      : otome.stepErrorMessage(step.error, step.provider)}
                   </span>
                 ) : null}
                 {step.state === "failed" && debugMode && (paintOf(step)?.error || step.error) ? (
@@ -603,7 +604,7 @@ export function ForgeProgress({ runKey, onOpenBible, onBegin }: ForgeProgressPro
           subject={reviewSubject}
           initial={reviewPrompt}
           busy={busy === "review"}
-          error={reviewError}
+          error={reviewError ? otome.errorMessage(reviewError) : null}
           onSend={(prompt) => void sendReviewed(prompt)}
           onSkip={nextReview}
         />
@@ -619,7 +620,7 @@ export function ForgeProgress({ runKey, onOpenBible, onBegin }: ForgeProgressPro
           })}
           initial={expressionReview.prompts[FACES[expressionReview.index]!]}
           busy={busy !== null}
-          error={reviewError}
+          error={reviewError ? otome.errorMessage(reviewError) : null}
           onSend={reviewExpression}
           onSkip={() => setExpressionReview(null)}
           sendLabel={t(
@@ -821,7 +822,7 @@ function IntimacyFill({ runKey, li }: { runKey: string; li: RunLiView }) {
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [added, setAdded] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const addedRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (added) addedRef.current?.focus({ preventScroll: true });
@@ -848,7 +849,7 @@ function IntimacyFill({ runKey, li }: { runKey: string; li: RunLiView }) {
       // A bible read before the fill would otherwise show without the block until it went stale.
       void queryClient.invalidateQueries({ queryKey: bibleQueryKey(runKey, li.id) });
     } catch (failure) {
-      setError(otome.errorMessage(failure));
+      setError(failure);
     } finally {
       setBusy(false);
     }
@@ -867,7 +868,7 @@ function IntimacyFill({ runKey, li }: { runKey: string; li: RunLiView }) {
       </button>
       <p className="of-hint">{t("ui.otomeForge.setup.intimacyFillHint")}</p>
       <div role="alert" className="of-live">
-        {error ? <p className="of-notice of-notice--error">{error}</p> : null}
+        {error ? <p className="of-notice of-notice--error">{otome.errorMessage(error)}</p> : null}
       </div>
     </div>
   );

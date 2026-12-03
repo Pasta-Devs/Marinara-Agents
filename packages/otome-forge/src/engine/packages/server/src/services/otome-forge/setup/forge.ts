@@ -22,7 +22,9 @@
 // - A step that reads `running` with no live owner in this process (the server restarted), or `pending` with no job
 //   left to run it, is shown and stored as `failed` (error "stopped"), with Retry.
 // A step's `error` is an OtomeErrorCode when the failure has one, "stopped" after a restart, else "failed"; the
-// English detail goes to the logs, and a failed paint keeps it on its paint record.
+// English detail goes to the logs, and a failed paint keeps it on its paint record. A `provider` failure (#2594) keeps
+// its connection and the provider's reason on the step (`provider`), for the player to read; so does a look the image
+// connection refused (S/art/paint.ts paintClaimed), whose paint record keeps them too.
 // Once every bible is done, the personality quiz's love-interest answers are queued as one background call (#2174,
 // S/minigames/quiz.ts); the story never waits for it, and the quiz asks again for whatever is still missing.
 import type {
@@ -156,7 +158,7 @@ export function withEngineSteps(
     ...forge,
     steps: forge.steps.map((step): ForgeStep => {
       if (!settles(step)) return step;
-      const { error: _error, ...rest } = step;
+      const { error: _error, provider: _provider, ...rest } = step;
       return { ...rest, state: "done" };
     }),
   };
@@ -235,7 +237,7 @@ function withStep(world: World, id: string, patch: Partial<ForgeStep>): World {
       ...world.forge,
       steps: world.forge.steps.map((step) => {
         if (step.id !== id) return step;
-        const { error: _error, ...rest } = step;
+        const { error: _error, provider: _provider, ...rest } = step;
         return { ...rest, ...patch };
       }),
     },
@@ -258,6 +260,13 @@ async function updateWorld(deps: ForgeDeps, runId: string, change: (world: World
 const readWorld = (deps: ForgeDeps, runId: string) => deps.store.readDoc(worldId(runId), normalizeWorld);
 
 const errorCode = (error: unknown) => (error instanceof OtomeForgeError && error.code) || FAILED;
+
+/** A failed step: its code, and a provider failure's connection and reason (#2594). */
+const failedStep = (error: unknown): Partial<ForgeStep> => ({
+  state: "failed",
+  error: errorCode(error),
+  ...(error instanceof OtomeForgeError && error.provider ? { provider: error.provider } : {}),
+});
 
 /** The world with every stale step failed: running with no live owner, or pending with no job left to run it. */
 function settled(world: World, runId: string): World {
@@ -313,7 +322,7 @@ async function runTextStep(deps: ForgeDeps, runId: string, stepId: string, write
       } else {
         deps.runtime.logger.error(error, "Otome Hearth: forge step %s failed", stepId);
       }
-      await updateWorld(deps, runId, (world) => withStep(world, stepId, { state: "failed", error: errorCode(error) }));
+      await updateWorld(deps, runId, (world) => withStep(world, stepId, failedStep(error)));
     }
   } finally {
     liveTextSteps.delete(key);
@@ -491,10 +500,17 @@ export async function paintWithStep(
     try {
       paint = await paintClaimed(deps, runId, owner, options);
     } catch (error) {
-      await mark({ state: "failed", error: errorCode(error) });
+      await mark(failedStep(error));
       throw error;
     }
-    await mark(paint.state === "ready" ? { state: "done" } : { state: "failed", error: FAILED });
+    // #2594: a look the image connection refused says so on its step, as a text step's provider failure does.
+    await mark(
+      paint.state === "ready"
+        ? { state: "done" }
+        : paint.provider
+          ? { state: "failed", error: "provider", provider: paint.provider }
+          : { state: "failed", error: FAILED },
+    );
     return paint;
   } finally {
     release();

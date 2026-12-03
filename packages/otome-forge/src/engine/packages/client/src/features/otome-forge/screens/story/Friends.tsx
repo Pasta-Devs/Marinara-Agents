@@ -302,7 +302,7 @@ function AddFriendDialog({ runKey, view, onClose }: { runKey: string; view: RunV
   const [notes, setNotes] = useState("");
   const [pronouns, setPronouns] = useState<PronounChoice>(emptyPronouns());
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const resolved = resolvePronouns(pronouns);
   const byItself = usePaintsByItself(view.world.images);
   const ready = !!resolved && (mode === "met" ? !!metKey : mode === "card" ? !!cardId : !!name.trim());
@@ -323,7 +323,7 @@ function AddFriendDialog({ runKey, view, onClose }: { runKey: string; view: RunV
       void queryClient.invalidateQueries({ queryKey: storyQueryKey(runKey) });
       onClose();
     } catch (failure) {
-      setError(otome.errorMessage(failure));
+      setError(failure);
       setBusy(false);
     }
   };
@@ -400,7 +400,7 @@ function AddFriendDialog({ runKey, view, onClose }: { runKey: string; view: RunV
           ) : null}
           {error ? (
             <p className="of-error" role="alert">
-              {error}
+              {otome.errorMessage(error)}
             </p>
           ) : null}
           <fieldset className="of-field">

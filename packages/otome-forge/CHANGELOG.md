@@ -1,5 +1,9 @@
 # Otome Hearth release notes
 
+## 0.57.1 — 2026-12-03
+
+- When a provider refuses something you asked for, for example because your credit balance is too low, the message now names the connection (Story, Planning, Messages, Memory, Image prompts, or Image for a look being painted) and gives the provider's own reason, instead of "Something went wrong". Work that runs on its own, such as the Caring message, still fails quietly.
+
 ## 0.57.0 — 2026-12-02
 
 - Home has a guide. The question mark beside your Starlight walks you through every button on Home and in the menu, one at a time: tap anywhere outside its box, or press Next, to go on.

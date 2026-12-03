@@ -51,7 +51,20 @@ export type OtomeErrorCode =
   | "capacity"
   | "no-embeddings"
   /** #2503: the chapter's questions about the protagonist come first (POST .../chapters/:key/answers). */
-  | "needs-answer";
+  | "needs-answer"
+  /** #2594: a connection's provider refused or failed the call; `provider` says which connection, and why. */
+  | "provider";
+
+/**
+ * #2594: what a 502 `provider` adds to `{error, code}`: the job whose Settings connection failed (the one it fell back to
+ * when its own is unset), that connection, and the provider's own reason, its first line cut short. A look's paint the
+ * image connection refused keeps the same on its record and forge step, its `job` `image` (Settings → Images).
+ */
+export interface OtomeProviderFailure {
+  job: GenerationJob | "image";
+  connectionId: string;
+  reason: string;
+}
 
 export interface OtomeRunEntry {
   runKey: string;
@@ -92,6 +105,8 @@ export interface Paint {
   url?: string;
   ref?: string;
   error?: string;
+  /** #2594: beside a `failed` look the image connection refused, that connection and the provider's reason. */
+  provider?: OtomeProviderFailure;
 }
 
 /** A free derivative of a retained look, tagged with the Engine cleanup that produced it. */
@@ -176,6 +191,8 @@ export interface ForgeStep {
   id: string;
   state: ForgeStepState;
   error?: string;
+  /** #2594: beside `error` "provider", the connection that failed (a paint step's: the image connection) and why. */
+  provider?: OtomeProviderFailure;
   paid?: boolean;
 }
 export interface ForgeStatus {

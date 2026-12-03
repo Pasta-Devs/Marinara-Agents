@@ -37,7 +37,7 @@ import {
 } from "../../../../../client/src/features/otome-forge/shared/content.js";
 import { DAILY_MESSAGES_MAX, DATE_INVITES_MAX } from "../../../../../client/src/features/otome-forge/shared/home.js";
 import { isMemoryTokens } from "../../../../../client/src/features/otome-forge/shared/memory.js";
-import { PaintSchema, field, isRecord, readFields, text, validItems } from "./common.js";
+import { PaintSchema, ProviderFailureSchema, field, isRecord, readFields, text, validItems } from "./common.js";
 
 export const DEFAULT_LANGUAGE = "English";
 export const LANGUAGE_MAX = 60;
@@ -92,6 +92,7 @@ const ForgeStepSchema: ZodType<ForgeStep> = z.object({
   id: z.string().min(1).max(80),
   state: z.enum(["pending", "running", "done", "failed", "waiting-consent"]),
   error: z.string().optional(),
+  provider: ProviderFailureSchema.optional(),
   paid: z.boolean().optional(),
 });
 

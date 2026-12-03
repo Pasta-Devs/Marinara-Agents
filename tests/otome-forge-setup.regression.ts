@@ -48,7 +48,10 @@ import type {
   ImageClient,
   PortraitRequest,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/image-client.ts";
-import { createImageClient } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/image-client.ts";
+import {
+  createImageClient,
+  ImageProviderError,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/image-client.ts";
 import {
   paintSettled,
   paintView,
@@ -540,7 +543,14 @@ test("a bible under 18 or in a school role gets one repair turn, then fails its 
   // The model call for the retry needs one more reply.
   await forgeSettled(t.runId).catch(() => undefined);
   assert.equal((await t.step(`bible:${MIR}`))?.state, "failed", "the fake model had no reply left");
-  assert.equal((await t.step(`bible:${MIR}`))?.error, "failed");
+  // #2594: what the model call threw is the provider's failure, kept with its reason for the progress screen, on the
+  // Story connection the bibles fall back to.
+  assert.deepEqual((await t.step(`bible:${MIR}`))?.provider, {
+    job: "narration",
+    connectionId: "conn-text",
+    reason: "The Otome Forge fake model has no scripted reply left",
+  });
+  assert.equal((await t.step(`bible:${MIR}`))?.error, "provider");
 });
 
 test("a retried bible runs once more and the world becomes ready", async () => {
@@ -668,6 +678,74 @@ test("paint steps wait for consent, paint once, and a failed paint is repainted 
   assert.equal((await t.unit(KAI)).art?.ref, "global-gallery:img5");
   assert.deepEqual(t.deleted, ["img3"]);
   assert.equal((await t.post("/runs/:run/art/paint", { target: { kind: "look", owner: "li:bad id" } })).status, 400);
+});
+
+test("#2594: a look the image connection refused names it and the provider's reason on its step and paint; a refused repaint keeps the old look", async () => {
+  const t = await setup({
+    runKey: "r-refuse-aaaaaa",
+    cast: CAST.slice(0, 2),
+    imageConnection: "conn-image",
+    replies: [
+      JSON.stringify(plan),
+      JSON.stringify(bible()),
+      JSON.stringify(
+        bible({ pronouns: SHE, look: { identityLine: "red hair", outfitLine: "gown", presentation: "woman" } }),
+      ),
+    ],
+  });
+  // The Engine's image route answers a provider's refusal with 500 {error: <the provider's message>}.
+  const said = "Insufficient credits for this request.\nRequest id: req_123";
+  const paint = t.deps.images.generatePortrait;
+  let refusing = true;
+  t.deps.images.generatePortrait = async (request) => {
+    if (!refusing) return paint(request);
+    t.paid.push(request);
+    throw new ImageProviderError(new Error(`engine /api/characters/avatar-generation -> 500: ${said}`), 500, said);
+  };
+  const provider = { job: "image", connectionId: "conn-image", reason: "Insufficient credits for this request." };
+  startForge(t.deps, t.runId, { debugMode: false });
+  await forgeSettled(t.runId);
+  await t.post("/runs/:run/forge/consent", { steps: [`paint:${KAI}`] });
+  await forgeSettled(t.runId);
+  assert.equal(t.paid.length, 1);
+  assert.deepEqual(await t.step(`paint:${KAI}`), {
+    id: `paint:${KAI}`,
+    state: "failed",
+    paid: true,
+    error: "provider",
+    provider,
+  });
+  const refused = (await t.unit(KAI)).art as Paint;
+  assert.equal(refused.state, "failed");
+  assert.deepEqual(refused.provider, provider, "the paint record keeps them too, through its schema");
+  assert.match(refused.error ?? "", /avatar-generation -> 500: Insufficient credits/);
+
+  // Retry paints it; the step drops the refusal.
+  refusing = false;
+  await t.post("/runs/:run/forge/retry", { step: `paint:${KAI}` });
+  await forgeSettled(t.runId);
+  assert.deepEqual(await t.step(`paint:${KAI}`), { id: `paint:${KAI}`, state: "done", paid: true });
+  const painted = await t.unit(KAI);
+  assert.equal(painted.art?.provider, undefined);
+  assert.equal(painted.portraitRef, "global-gallery:img2");
+
+  // A refused repaint keeps the old look, and says why on both.
+  refusing = true;
+  const repaint = await t.post("/runs/:run/art/paint", { target: { kind: "look", owner: `li:${KAI}` } });
+  assert.equal((repaint.body.paint as Paint).state, "pending");
+  await paintSettled(t.runId, `li:${KAI}`);
+  const kept = await t.unit(KAI);
+  assert.deepEqual([kept.portrait, kept.portraitRef], [painted.portrait, painted.portraitRef]);
+  assert.equal(kept.art?.state, "failed");
+  assert.deepEqual(kept.art?.provider, provider);
+  assert.deepEqual(await t.step(`paint:${KAI}`), {
+    id: `paint:${KAI}`,
+    state: "failed",
+    paid: true,
+    error: "provider",
+    provider,
+  });
+  assert.deepEqual(t.deleted, [], "the old look's gallery image stays");
 });
 
 test("with neither Ask before painting nor prompt review, each look paints by itself once written, then his faces queue", async () => {
@@ -854,7 +932,7 @@ test("after a restart, a step left running (or queued with no job) is stored as 
 test("premise suggestions use the connection the player picked, in their language", async () => {
   const t = await setup({
     runKey: "r-premis-gggggg",
-    replies: [JSON.stringify({ premise: "  Latarnie gasną jedna po drugiej.  " })],
+    replies: [JSON.stringify({ premise: "  Latarnie gasną jedna po drugiej.  " }), new Error("No credit left")],
   });
   const suggested = await t.post("/premise/suggest", { language: "Polski", connectionId: "conn-picked" });
   assert.deepEqual(suggested.body, { premise: "Latarnie gasną jedna po drugiej." });
@@ -866,6 +944,13 @@ test("premise suggestions use the connection the player picked, in their languag
   assert.match(text(t.calls[0].messages), /Never use these overused phrases or patterns: .*something shifted/);
   assert.ok(!text(t.calls[0].messages).includes(forgeKnowledgeBoundary), "a premise writes no story");
   assert.equal((await t.post("/premise/suggest", { language: "Polski" })).status, 400);
+  // #2594: a refusal names the Settings slot the wizard took the connection from (Story, with Planning left as Story's).
+  const refused = await t.post("/premise/suggest", {
+    language: "Polski",
+    connectionId: "conn-picked",
+    job: "narration",
+  });
+  assert.deepEqual(refused.body.provider, { job: "narration", connectionId: "conn-picked", reason: "No credit left" });
 });
 
 test("the loopback image client sends debugMode, the prompt override and the card's avatar, then keeps the image", async () => {
@@ -926,6 +1011,52 @@ test("the loopback image client sends debugMode, the prompt override and the car
     }),
     /engine returned no usable image/,
   );
+});
+
+test("#2594: the loopback client tells the image connection's refusal from a request that got no answer", async () => {
+  const said = "Your credit balance is too low.";
+  const portrait = (fetch: typeof globalThis.fetch) =>
+    createImageClient({ baseUrl: "http://127.0.0.1:7860", fetch }).generatePortrait({
+      connectionId: "conn-image",
+      name: "Nobody",
+      unit: { kind: "character" },
+      prompt: "p",
+      negativePrompt: "",
+      width: 832,
+      height: 1216,
+      debugMode: false,
+    });
+  const json = (value: unknown, status = 200) =>
+    new Response(JSON.stringify(value), { status, headers: { "content-type": "application/json" } });
+  const refusing = (async (url: string | URL) =>
+    String(url).endsWith("/api/characters/avatar-generation")
+      ? json({ error: said }, 500)
+      : json({ error: "no" }, 404)) as typeof globalThis.fetch;
+  await assert.rejects(portrait(refusing), (error: unknown) => {
+    assert.ok(error instanceof ImageProviderError);
+    assert.equal(error.status, 500);
+    assert.equal(error.reason, said);
+    assert.equal(error.message, `engine /api/characters/avatar-generation -> 500: ${said}`);
+    return true;
+  });
+  // No answer at all, the route's own 400 (a connection it can't find), or the gallery refusing the image once it is
+  // painted, is not the image connection's refusal.
+  const missing = (async () =>
+    json({ error: "Image generation connection not found or could not be decrypted" }, 400)) as typeof globalThis.fetch;
+  await assert.rejects(portrait(missing), (error: unknown) => !(error instanceof ImageProviderError));
+  const unreachable = (async () => {
+    throw new TypeError("fetch failed");
+  }) as typeof globalThis.fetch;
+  await assert.rejects(portrait(unreachable), (error: unknown) => !(error instanceof ImageProviderError));
+  const galleryDown = (async (url: string | URL) =>
+    String(url).endsWith("/api/characters/avatar-generation")
+      ? json({ image: `data:image/webp;base64,${Buffer.from("look").toString("base64")}` })
+      : json({ error: "disk full" }, 500)) as typeof globalThis.fetch;
+  await assert.rejects(portrait(galleryDown), (error: unknown) => {
+    assert.ok(!(error instanceof ImageProviderError));
+    assert.match(String((error as Error).message), /global-gallery\/upload -> 500/);
+    return true;
+  });
 });
 
 test("an archetype's look painted with no reference keeps xAI's JPEG, which the Engine wraps again as a PNG", async () => {

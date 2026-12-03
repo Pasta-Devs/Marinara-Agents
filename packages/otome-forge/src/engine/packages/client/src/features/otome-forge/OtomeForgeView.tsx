@@ -23,6 +23,7 @@ import { HomeGuide } from "./components/HomeGuide";
 import { MemoryBanner } from "./components/MemoryBanner";
 import { Stage } from "./components/Stage";
 import { TopBar } from "./components/TopBar";
+import { useConnections } from "./hooks/use-engine-resources";
 import { INDEX_QUERY_KEY, useOtomeIndex } from "./hooks/use-index";
 import { useLook, type LookPreference } from "./hooks/use-look";
 import { OtomeAudioProvider } from "./hooks/use-otome-audio";
@@ -611,6 +612,15 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
   );
 }
 
+/**
+ * #2594: keeps the Engine's connection list loaded while Otome Hearth is open, so a provider failure on any screen can
+ * name its connection (useOtomeApi reads the names from it and renders its caller again once it arrives).
+ */
+function ConnectionNames() {
+  useConnections();
+  return null;
+}
+
 export function OtomeForgeView({ capabilityProps }: { capabilityProps: Record<string, unknown> }) {
   const props = readOtomeProps(capabilityProps);
   const { look, preference, setPreference } = useLook();
@@ -634,6 +644,7 @@ export function OtomeForgeView({ capabilityProps }: { capabilityProps: Record<st
       data-otome-forge-root=""
     >
       <OtomePropsContext.Provider value={props}>
+        <ConnectionNames />
         <Stage>
           <OtomeForgeScreens lookPreference={preference} onLookPreference={setPreference} />
         </Stage>

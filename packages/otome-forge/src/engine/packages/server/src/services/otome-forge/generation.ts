@@ -24,13 +24,19 @@
 //    DEBUG_AGENTS on, or a debug log level, the Engine's providers log the request in full, the care line included.
 // 5. Call: chatComplete with the reply's output size alone (the maintainer's rule): no temperature, no JSON mode, no
 //    other sampling or reasoning setting, so what the connection saves (its temperature, its reasoning effort) is what
-//    the Engine sends, and nothing of Otome's stands in for what it leaves unset. A prompt with cache marks asks for
-//    the five-minute cache (cacheTtl "5m", capability API 1.815; an older Engine ignores it and keeps the connection's
-//    own cache time): every prompt that marks reads replays what it wrote within a minute or two (a scene's lookahead,
-//    a chapter's scenes), where the five-minute write costs 1.25x the input and the hour-long one 2x, so the hour buys
-//    almost no extra read and doubles every miss. A request may ask for the hour-long one where it knows better. A
-//    background call holds its job's connection admission slot throughout; it names that connection and never takes a
-//    second slot here.
+//    the Engine sends, and nothing of Otome's stands in for what it leaves unset. Whether anything is cached is the
+//    connection's call too (Engine #10159): with its Enable prompt caching off nothing is cached and the marks are
+//    ignored; with it on every call is cached, and the marks place the breakpoints. An older Engine caches a marked
+//    prompt whatever the switch says. A prompt with cache marks asks for the five-minute cache (cacheTtl "5m",
+//    capability API 1.815), and the connection's Extended token caching (1 hour) wins over it when on (an Engine before
+//    #10159 lets the "5m" win, and one before 1.815 ignores it): every prompt that marks reads replays what it wrote
+//    within a minute or two (a scene's lookahead, a chapter's scenes), where the five-minute write costs 1.25x the
+//    input and the hour-long one 2x, so the hour buys almost no extra read and doubles every miss. A request may ask
+//    for the hour-long one where it knows better. A background call holds its job's connection admission slot
+//    throughout; it names that connection and never takes a second slot here. A call the provider refuses or fails
+//    (#2594: an HTTP error such as a 400 for credit, a 401, a 429 or a 5xx, a stream that broke, no answer before the
+//    Engine's timeout) is a 502 `provider` that names the Settings connection that failed and carries the provider's
+//    own reason, its first line cut short; a Cancel stays a Cancel.
 // 6. Parse: parseJsonish (or the request's own `parse` for a plain-text shape), then the schema, then `normalize`. On
 //    failure exactly one repair turn (fitted the same way);
 //    if that fails too, two declines are a 422 `declined` and anything else a 502 `bad-format`. A decline is an empty
@@ -63,8 +69,14 @@ import type { OtomeStore } from "./store.js";
 
 export type OtomeMessage = PromptMessage;
 export type GenerationLane = "foreground" | "background";
-/** The codes generateJson fails with: 503 `no-connection`, 413 `capacity`, 422 `declined`, 502 `bad-format`. */
-export type GenerationFailureCode = Extract<OtomeErrorCode, "no-connection" | "capacity" | "declined" | "bad-format">;
+/**
+ * The codes generateJson fails with: 503 `no-connection`, 413 `capacity`, 422 `declined`, 502 `bad-format`, 502
+ * `provider`.
+ */
+export type GenerationFailureCode = Extract<
+  OtomeErrorCode,
+  "no-connection" | "capacity" | "declined" | "bad-format" | "provider"
+>;
 
 export interface GenerationDeps {
   runtime: Pick<CapabilityRuntimeHost, "languageModels" | "json" | "logger" | "isDebugAgentsEnabled">;
@@ -84,7 +96,10 @@ export interface GenerateJsonRequest<T extends object> {
    * the header). Without it nothing in the prompt gives way.
    */
   memory?: ForgeMemoryContext & { recalls?: ForgeMemoryContext; pool?: ForgeMemoryContext };
-  /** How long a prompt with cache marks stays cached (see the header): an hour unless it asks for five minutes. */
+  /**
+   * How long a prompt with cache marks asks to stay cached (see the header): five minutes unless it asks for an hour.
+   * The connection's Extended token caching (1 hour) wins over it when on.
+   */
   cacheTtl?: "5m" | "1h";
   schema: ZodType<T>;
   /**
@@ -121,16 +136,19 @@ export interface GenerateJsonResult<T> {
 }
 
 /**
- * The connection a job uses: its own, else narration's (image prompts: Messages', then narration's); null when the world
- * names none.
+ * The job whose Settings connection a job uses: its own, else narration's (image prompts: Messages', then
+ * narration's); null when the world names none.
  */
+export function connectionSlot(world: Pick<World, "connections"> | null, job: GenerationJob): GenerationJob | null {
+  if (world?.connections[job]) return job;
+  if (job === "imagePrompts" && world?.connections.chat) return "chat";
+  return world?.connections.narration ? "narration" : null;
+}
+
+/** The connection a job uses (connectionSlot's), or null when the world names none. */
 export function resolveConnectionId(world: Pick<World, "connections"> | null, job: GenerationJob): string | null {
-  return (
-    world?.connections[job] ||
-    (job === "imagePrompts" ? world?.connections.chat : "") ||
-    world?.connections.narration ||
-    null
-  );
+  const slot = connectionSlot(world, job);
+  return (slot && world?.connections[slot]) || null;
 }
 
 const REFUSAL =
@@ -222,6 +240,28 @@ async function resolveModel(deps: GenerationDeps, connectionId: string): Promise
     const reason = error instanceof Error ? error.message : String(error);
     throw new OtomeForgeError(503, `Otome Hearth could not use connection ${connectionId}: ${reason}`, "no-connection");
   }
+}
+
+/** #2594: the most of a provider's reason a `provider` failure carries. */
+const REASON_MAX = 300;
+
+/** #2594: the reason a provider failure gives the player: the first line of what the provider said, cut short. */
+export function providerReason(said: string): string {
+  const text = said.trim().split(/\r?\n/u)[0] ?? "";
+  return (text.length > REASON_MAX ? `${text.slice(0, REASON_MAX - 1).trimEnd()}…` : text) || "no reason given";
+}
+
+/**
+ * #2594: a call the provider refused or failed, as a 502 `provider` naming `job`'s connection. Its message is what the
+ * Engine threw, whole, so a log line or the memory's error status still reads the provider's own words; for an HTTP
+ * error that is the Engine's own "<Provider> API error <status>: <the provider's message>", built from the reply's body
+ * (never the key or the request's headers), as the Engine's own chats show it. The reason the player reads is its
+ * first line, cut short (providerReason). The Engine's error goes along as the cause.
+ */
+function providerFailure(error: unknown, job: GenerationJob, connectionId: string): OtomeForgeError {
+  const message = (error instanceof Error ? error.message : String(error)).trim();
+  const reason = providerReason(message);
+  return new OtomeForgeError(502, message || reason, "provider", { job, connectionId, reason }, error);
 }
 
 /**
@@ -317,6 +357,18 @@ export async function generateJson<T extends object>(
         [request.memory.recalls, request.memory.pool, request.memory].filter(Boolean),
       )
     : request.messages;
+  /**
+   * #2594: what chatComplete threw, as a `provider` failure naming the Settings connection that failed: the slot the
+   * world's connections took it from (Planning falls back to Story), else the job's own. A Cancel goes on as it is.
+   */
+  const failed = async (error: unknown): Promise<never> => {
+    if (request.signal?.aborted || error instanceof OtomeForgeError) throw error;
+    const known =
+      world ??
+      (request.runId ? await deps.store.readDoc(worldId(request.runId), normalizeWorld).catch(() => null) : null);
+    const slot = connectionSlot(known, request.job);
+    throw providerFailure(error, slot && known?.connections[slot] === connectionId ? slot : request.job, connectionId);
+  };
   const complete = async (prompt: OtomeMessage[], label: string) => {
     request.signal?.throwIfAborted();
     const fitted = fitPrompt(model, prompt, budget, label, request.memory?.maxContext);
@@ -324,14 +376,15 @@ export async function generateJson<T extends object>(
     logOtomePrompt(runtime, label, sent, { debugMode: request.debugMode, redact: request.redact });
     // The output size alone (see the header); debugMode and signal are the Engine's own, never sent on. A prompt with
     // cache marks asks for the five-minute cache (capability API 1.815): its reads come within a minute or two, and the
-    // hour-long write costs 2x the input against the five-minute one's 1.25x.
+    // hour-long write costs 2x the input against the five-minute one's 1.25x. Whether it is cached at all, and for an
+    // hour instead, is the connection's caching settings' call on an Engine with #10159 (see the header).
     const options = {
       maxTokens: fitted.maxTokens,
       debugMode: request.debugMode,
       signal: request.signal,
       ...(sent.some((message) => message.cacheBreakpoint) ? { cacheTtl: request.cacheTtl ?? ("5m" as const) } : {}),
     };
-    const reply = await model.chatComplete(sent, options);
+    const reply = await model.chatComplete(sent, options).catch(failed);
     logCacheUse(runtime, label, request.debugMode, reply.usage);
     return check(request, runtime.json.parseJsonish, reply.content ?? "", reply.finishReason);
   };

@@ -50,6 +50,24 @@ export class MissingLikenessError extends Error {
   }
 }
 
+/**
+ * #2594: the Engine's image route answered a paid call with a 5xx: the image provider's refusal (no credit, a bad key,
+ * a rate limit). `reason` is what the Engine said, the provider's own message; the message keeps the route and status
+ * for the logs. The route's own 4xx (no such connection, a size it refuses) stays a plain error.
+ */
+export class ImageProviderError extends Error {
+  readonly reason: string;
+  constructor(
+    answer: Error,
+    readonly status: number,
+    reason?: string,
+  ) {
+    super(answer.message, { cause: answer });
+    this.name = "ImageProviderError";
+    this.reason = reason || answer.message;
+  }
+}
+
 /** The look the subject wears, as the kit finds it (sent only with scene art). */
 function wornLookPath(subject: Pick<ImageSubject, "wornOutfit" | "outfits">): string {
   const id = str(subject.wornOutfit);
@@ -391,9 +409,11 @@ export function createImageClient({
       } catch {
         reason = "";
       }
-      // #2147: with its status, so a card that is gone (404) is told from a failed read (S/art/engine-art.ts).
+      // #2147: with its status, so a card that is gone (404) is told from a failed read (S/art/engine-art.ts); #2594:
+      // and what the Engine said, which a paid call's refusal carries to the player (ImageProviderError).
       throw Object.assign(new Error(`engine ${path} -> ${response.status}${reason ? `: ${reason}` : ""}`), {
         status: response.status,
+        reason,
       });
     }
     return response.json();
@@ -449,6 +469,13 @@ export function createImageClient({
           promptOverrides: [{ id: avatarOverrideId(name), prompt, negativePrompt }],
           ...(characterPrompts?.length ? { characterPrompts } : {}),
         }),
+      }).catch((error: unknown) => {
+        // #2594: the route answers 500 with the provider's message when the image call fails, and 400 for its own
+        // checks; only the first is the connection's refusal. A request that got no answer stays as it is.
+        const answer = error as Error & { status?: unknown; reason?: string };
+        throw typeof answer?.status === "number" && answer.status >= 500
+          ? new ImageProviderError(answer, answer.status, answer.reason)
+          : error;
       })) as { image?: unknown; prompt?: unknown } | null;
       const { mime, base64 } = engineImage(str(result?.image)) ?? { mime: "", base64: "" };
       if (!IMAGE_TYPES[mime] || !base64) throw new Error("engine returned no usable image");

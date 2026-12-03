@@ -22,6 +22,7 @@ import type {
   Presentation,
   World,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
+import { providerReason } from "../generation.js";
 import { OtomeForgeError } from "../http.js";
 import { isLiId, playerId, runDocTarget, unitId, worldId } from "../ids.js";
 import { normalizePlayer } from "../schemas/player.js";
@@ -33,6 +34,7 @@ import {
   GALLERY_REF_PREFIX,
   galleryRef,
   imageClientFor,
+  ImageProviderError,
   type ImageClient,
   type ImageSubject,
   worldStyle,
@@ -563,7 +565,9 @@ export type PaintClaimedOptions = Partial<ImagePrompt> & {
 
 /**
  * Paints the owner's look once, for a caller holding `claimPaint`. Problems found before the paid call (no image
- * connection, no such run, no bible yet) throw; a failed paint is saved and returned as `failed`.
+ * connection, no such run, no bible yet) throw; a failed paint is saved and returned as `failed`. #2594: one the image
+ * connection refused (ImageProviderError) keeps that connection and the provider's reason (`provider`, cut short as
+ * S/generation.ts cuts a text call's) for the player to read; anything else that failed keeps only its English detail.
  */
 export async function paintClaimed(
   deps: ArtDeps,
@@ -592,7 +596,14 @@ export async function paintClaimed(
   } catch (error) {
     const message = (error instanceof Error ? error.message : String(error)).slice(0, ERROR_MAX);
     deps.runtime.logger.warn("[otome-forge] painting %s failed: %s", owner, message);
-    const failed: Paint = { state: "failed", at: new Date().toISOString(), error: message };
+    const failed: Paint = {
+      state: "failed",
+      at: new Date().toISOString(),
+      error: message,
+      ...(error instanceof ImageProviderError
+        ? { provider: { job: "image" as const, connectionId, reason: providerReason(error.reason) } }
+        : {}),
+    };
     await savePaint(deps, runId, owner, failed);
     return failed;
   }

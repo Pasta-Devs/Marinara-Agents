@@ -755,7 +755,7 @@ function ShowDialog({
   const [li, setLi] = useState<LiId | null>(view.lis.length === 1 ? view.lis[0]!.id : null);
   const [result, setResult] = useState<ShowResult | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const started = useRef<string | null>(null);
   const lineRef = useRef<HTMLParagraphElement>(null);
   const person = view.lis.find((item) => item.id === li) ?? null;
@@ -772,7 +772,7 @@ function ShowDialog({
       setResult(shown);
       void invalidateCollection(queryClient, runKey);
     } catch (failure) {
-      setError(otome.errorMessage(failure));
+      setError(failure);
     } finally {
       setBusy(false);
     }
@@ -886,7 +886,7 @@ function ShowDialog({
       ) : null}
       {error ? (
         <p className="of-notice of-notice--error" role="alert">
-          {error}
+          {otome.errorMessage(error)}
         </p>
       ) : null}
     </Dialog>
