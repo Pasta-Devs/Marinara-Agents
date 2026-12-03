@@ -70,6 +70,7 @@ export const DEFAULT_LTM_EXTRACTION_PROMPT = [
   "- Follow the supplied allowed streams, statuses, dimensions, relations, and field schema.",
   "- Use source-visible names in subjectNames as required by the schema.",
   "- Use real lowercase_snake_case subjectId and sectionKey values; never output placeholders.",
+  "- In a summary or chat, what a character says about someone else is the speaker's claim, not a fact about that person, unless the narration confirms it. If the claim is worth keeping and the speaker is not a walk-on, record it as the speaker's belief in a character_fact with the speaker in subjectNames; a walk-on's claim stays in the event where it was said. Never let an unconfirmed claim replace or contradict a narrated fact on the other person's memory. If saying it changed the story, the telling is still a timeline_event.",
   "",
   "CLAIM KIND AND LINKS",
   '- claimKind "static": an enduring fact or defined state not established by a narrated event.',
@@ -185,6 +186,7 @@ export const DEFAULT_LTM_EXTRACTION_PROMPT_GAME = [
   "Scan stream groups explicitly: timeline beats (timeline_event); relationship state changes (relationship_state); open quests and objectives (thread); character facts (character_fact); world facts (world_fact); style and motifs (tone, anchor).",
   "Use one best stream per fact. If a detail fits both a timeline and character/relationship stream, emit the plot-changing action as timeline_event and link relationship_state or character_fact to it instead of duplicating the event text.",
   "Do not duplicate the same fact across streams or sections.",
+  "What a character says about someone else is the speaker's claim, not a fact about that person, unless the narration confirms it. If the claim is worth keeping and the speaker is not a walk-on, record it as the speaker's belief in a character_fact with the speaker in subjectNames; a walk-on's claim stays in the event where it was said. Never let an unconfirmed claim replace or contradict a narrated fact on the other person's memory. If saying it changed the story, the telling is still a timeline_event.",
   "Write source-extracted memories in past-tense/outcome phrasing unless the fact is a durable present-tense rule or trait.",
   "",
   "QUEST TRACKING:",
@@ -243,7 +245,7 @@ export const DEFAULT_LTM_STREAM_DESCRIPTIONS_BY_MODE: Record<
     timeline_event:
       "source-summary or chat beat that changes a state, relationship, or plan: decision, discovery, fight outcome, promise, or an arrival or departure that matters; one event per beat with the small actions of one scene inside it; not the live current scene",
     character_fact:
-      "durable character identity/trait/role/affiliation/backstory/belief/permanent status/development/ability/item/exact voice quote; not ordinary scene action or transient condition; from a summary or chat, only for a character who recurs or matters to a main character, not a walk-on",
+      "durable character identity/trait/role/affiliation/backstory/belief/permanent status/development/ability/item/exact voice quote; not ordinary scene action or transient condition; from a summary or chat, only for a character who recurs or matters to a main character, not a walk-on; a character's claim about someone else is the speaker's belief unless the narration confirms it; an unconfirmed claim never goes on that person's memory",
     relationship_state:
       "relationship state or dimension change backed by a caused_by event link or existing relationship note",
     world_fact:
@@ -266,7 +268,7 @@ export const DEFAULT_LTM_STREAM_DESCRIPTIONS_BY_MODE: Record<
     timeline_event:
       "game session beat that changes a state, relationship, or plan: decision, discovery, fight outcome, promise, or an arrival or departure that matters; one event per beat with the small actions of one scene inside it; not the live current scene",
     character_fact:
-      "durable character identity/trait/role/affiliation/backstory/belief/permanent development/ability/item/progression/voice quote; not ordinary scene action or transient condition; from a session transcript, only for a character who recurs or matters to a main character, not a walk-on",
+      "durable character identity/trait/role/affiliation/backstory/belief/permanent development/ability/item/progression/voice quote; not ordinary scene action or transient condition; from a session transcript, only for a character who recurs or matters to a main character, not a walk-on; a character's claim about someone else is the speaker's belief unless the narration confirms it; an unconfirmed claim never goes on that person's memory",
     relationship_state:
       "relationship state or dimension change backed by a caused_by event link or existing relationship note",
     world_fact: "stable world/lore fact",

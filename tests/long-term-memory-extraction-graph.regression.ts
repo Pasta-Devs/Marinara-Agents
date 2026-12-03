@@ -44,7 +44,11 @@ async function main() {
   );
   const { ltmNoteIdSchema } =
     await import("../packages/long-term-memory/src/engine/packages/shared/src/features/agents/long-term-memory/schema.ts");
-  const { DEFAULT_LTM_EXTRACTION_PROMPT_CONVERSATION, DEFAULT_LTM_STREAM_DESCRIPTIONS_BY_MODE } =
+  const {
+    DEFAULT_LTM_EXTRACTION_PROMPT_CONVERSATION,
+    DEFAULT_LTM_EXTRACTION_PROMPT_GAME,
+    DEFAULT_LTM_STREAM_DESCRIPTIONS_BY_MODE,
+  } =
     await import("../packages/long-term-memory/src/engine/packages/shared/src/features/agents/long-term-memory/constants.ts");
 
   const timestamp = "2026-07-21T00:00:00.000Z";
@@ -2708,6 +2712,27 @@ async function main() {
       DEFAULT_LTM_STREAM_DESCRIPTIONS_BY_MODE.game.character_fact!,
       /from a session transcript, only for a character who recurs or matters to a main character, not a walk-on/,
     );
+    // A character's claim about someone else is the speaker's belief, in the roleplay and game prompts and descriptions.
+    // Scoped to summaries and chats in roleplay, so a character card's own facts are not turned into beliefs.
+    assert.match(
+      transcriptSystem,
+      /- In a summary or chat, what a character says about someone else is the speaker's claim, not a fact about that person, unless the narration confirms it/,
+    );
+    for (const prompt of [transcriptSystem, DEFAULT_LTM_EXTRACTION_PROMPT_GAME]) {
+      assert.match(prompt, /record it as the speaker's belief in a character_fact with the speaker in subjectNames/);
+      // A walk-on gets no character memory for a claim either, and a claim that changed the story is still an event.
+      assert.match(prompt, /the speaker is not a walk-on[^"]*a walk-on's claim stays in the event where it was said/);
+      assert.match(
+        prompt,
+        /Never let an unconfirmed claim replace or contradict a narrated fact on the other person's memory/,
+      );
+      assert.match(prompt, /If saying it changed the story, the telling is still a timeline_event/);
+    }
+    assert.match(DEFAULT_LTM_EXTRACTION_PROMPT_GAME, /What a character says about someone else is the speaker's claim/);
+    const claimDescription =
+      /a character's claim about someone else is the speaker's belief unless the narration confirms it; an unconfirmed claim never goes on that person's memory/;
+    assert.match(transcriptPayload.streamDescriptions.character_fact, claimDescription);
+    assert.match(DEFAULT_LTM_STREAM_DESCRIPTIONS_BY_MODE.game.character_fact!, claimDescription);
     assert.match(transcriptSystem, /For chat transcripts, prefer fewer, outcome-level events over beat coverage/);
     assert.match(transcriptPayload.unitFields.title, /^required short memory label/);
     assert.match(transcriptPayload.streamDescriptions.timeline_event, /changes a state, relationship, or plan/);
