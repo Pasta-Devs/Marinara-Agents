@@ -1623,7 +1623,7 @@ async function main(routeScenario: RouteScenario) {
         url: "/api/long-term-memory/status",
         headers,
       });
-      assert.equal(rebuiltStatus.json().indexes.chunkFormatVersion, 7);
+      assert.equal(rebuiltStatus.json().indexes.chunkFormatVersion, 8);
       assert.ok(
         Number.isInteger(rebuiltStatus.json().indexes.averageMemoryTokens) &&
           rebuiltStatus.json().indexes.averageMemoryTokens >= 1,

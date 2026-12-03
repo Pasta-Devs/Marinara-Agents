@@ -206,12 +206,15 @@ export async function retrieveLongTermMemory(input: RetrieveLongTermMemoryInput)
     });
   }
   const stopWords = buildStopWordSet(triggerStopWords);
-  // Issue #1363: a character's title words are names wherever they appear, so a
-  // single keyword match on one keeps full credit without relying on capitalisation.
-  const knownNames = new Set(
+  // Issue #2604: a character's name alone recalls only its own entry's core and
+  // current_state sections. Every other section carries the same keywords.
+  const ownNames = new Map(
     Object.values(index.metadata.chunks).flatMap((chunk) =>
-      chunk.noteType === "character" && chunk.title && allowed.has(chunk.id)
-        ? normalizeKeywordTerms(chunk.title, stopWords)
+      chunk.noteType === "character" &&
+      chunk.title &&
+      allowed.has(chunk.id) &&
+      (chunk.sectionKey === "core" || chunk.sectionKey === "current_state")
+        ? [[chunk.id, new Set(normalizeKeywordTerms(chunk.title, stopWords))] as const]
         : [],
     ),
   );
@@ -221,9 +224,7 @@ export async function retrieveLongTermMemory(input: RetrieveLongTermMemoryInput)
       ? searchLtmKeywordIndex(index.keywords, query, {
           allowedChunks: allowed,
           stopWords,
-          knownNames,
-          // Issue #1465: BM25 agreement lets one distinctive keyword past the single-keyword cap.
-          lexicalScores: new Map(lexical.map((hit) => [hit.chunkId, hit.normalizedScore])),
+          ownNames,
         })
       : [];
   if (keywords.length) {

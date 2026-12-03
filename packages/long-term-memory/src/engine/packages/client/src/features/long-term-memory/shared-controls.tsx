@@ -136,7 +136,8 @@ const chipToneClass: Record<ChipTone, string> = {
   neutral: "border border-[var(--border)] bg-[var(--secondary)]",
   // A place or other secondary fact: outlined, no fill.
   muted: "border border-[var(--border)] text-[var(--muted-foreground)]",
-  success: "border border-[var(--border)] bg-[var(--marinara-editor-accent)]/15",
+  // The accent tint is an inline style in Chip: the Engine stopped serving that fill class after 2.5.3.
+  success: "border border-[var(--border)]",
   warning: "border border-[var(--marinara-editor-border-strong)]",
   // Like danger but the text stays at full strength (a missing or invalid source).
   critical: "border border-[var(--destructive)]",
@@ -147,9 +148,20 @@ const chipToneClass: Record<ChipTone, string> = {
 export function Chip({
   tone = "neutral",
   className = "",
+  style,
   ...props
 }: HTMLAttributes<HTMLSpanElement> & { tone?: ChipTone }) {
-  return <span className={`rounded px-1.5 py-0.5 ${chipToneClass[tone]} ${className}`} {...props} />;
+  return (
+    <span
+      className={`rounded px-1.5 py-0.5 ${chipToneClass[tone]} ${className}`}
+      style={
+        tone === "success"
+          ? { background: "color-mix(in oklab, var(--marinara-editor-accent) 15%, transparent)", ...style }
+          : style
+      }
+      {...props}
+    />
+  );
 }
 
 /** "Global default" (with the value when there is one) beside a setting that follows the default for all chats. */

@@ -46,8 +46,9 @@ function assertOwnKeys(record: object, message: string) {
 
 async function main() {
   const { buildLtmBm25Index, ltmHangulNameSyllables, searchLtmBm25 } = await import(`${source}/recall/bm25.ts`);
-  const { buildLtmKeywordIndex, LTM_KEYWORD_MAX_SCORE, LTM_SINGLE_KEYWORD_BM25_AGREEMENT, searchLtmKeywordIndex } =
-    await import(`${source}/recall/keyword-index.ts`);
+  const { buildLtmKeywordIndex, LTM_KEYWORD_MAX_SCORE, searchLtmKeywordIndex } = await import(
+    `${source}/recall/keyword-index.ts`
+  );
   const { buildStopWordSet, normalizeKeywordTerms } = await import(`${source}/recall/keyword-extract.ts`);
   const { buildLtmMetadataIndex, getLtmMetadataMatches } = await import(`${source}/recall/metadata-index.ts`);
   const { parseLtmRecallIndex } = await import(`${source}/recall/rebuild.ts`);
@@ -490,16 +491,21 @@ async function main() {
       `${style}: two distinct keywords must clear the default threshold`,
     );
   }
-  // Issue #1465: in every style a capped single keyword stays under the default
-  // threshold, and one lifted by BM25 agreement clears it.
+  // Issue #2604: in every style a capped single keyword stays under the default
+  // threshold and under 0.4, while an exact match worth 3 clears both.
   for (const [style, weights] of Object.entries(LTM_RECALL_STYLE_WEIGHTS)) {
-    const threshold = DEFAULT_LTM_GLOBAL_SETTINGS.longTermMemoryScoreThreshold;
-    assert.ok(weights.keywordWeight * 0.5 < threshold, `${style}: a capped single keyword must stay under`);
-    assert.ok(weights.keywordWeight * 0.75 >= threshold, `${style}: a lifted single keyword must clear`);
+    for (const threshold of [DEFAULT_LTM_GLOBAL_SETTINGS.longTermMemoryScoreThreshold, 0.4]) {
+      assert.ok(
+        weights.keywordWeight * 0.5 < threshold,
+        `${style}: a capped single keyword must stay under ${threshold}`,
+      );
+      assert.ok(weights.keywordWeight * 0.75 >= threshold, `${style}: an exact match worth 3 must clear ${threshold}`);
+    }
   }
 
-  // Issue #1264: one ordinary exact keyword must not clear the lane alone, while a
-  // name used mid-sentence, two distinct keywords, or a multi-word phrase keep full credit.
+  // Issue #1264: one ordinary exact keyword must not clear the lane alone, while
+  // two distinct keywords or a multi-word phrase keep full credit. Issue #2604: a
+  // capitalised word is not a name by itself; only a character's own entry is.
   const singleMatchIndex = buildLtmKeywordIndex([
     { ...chunk("everyday-chunk", "everyday_note"), keywords: ["half"] },
     { ...chunk("name-chunk", "name_note"), keywords: ["mira"] },
@@ -517,30 +523,26 @@ async function main() {
       keywords: ["half", "half sandwich", "half meal", "half leftovers"],
     },
   ]);
-  const fuzzyMatchHit = searchLtmKeywordIndex(fuzzyMatchIndex, "There's half sandwich meal leftovers", { topK: 10 })[0];
+  // Issue #2604: no phrase appears whole in the query, so each stays a partial hit.
+  const fuzzyMatchHit = searchLtmKeywordIndex(fuzzyMatchIndex, "Leftovers of a meal: sandwich, half", { topK: 10 })[0];
   assert.equal(fuzzyMatchHit?.chunkId, "fuzzy-match-chunk");
   assert.ok(
     (fuzzyMatchHit?.score ?? 0) / LTM_KEYWORD_MAX_SCORE <= 0.5,
     "one exact keyword must stay capped despite multiple fuzzy hits",
   );
-  const sentenceStartHit = searchLtmKeywordIndex(singleMatchIndex, "   Mira arrived", { topK: 10 })[0];
-  assert.equal(sentenceStartHit?.chunkId, "name-chunk");
-  assert.ok(
-    (sentenceStartHit?.score ?? 0) / LTM_KEYWORD_MAX_SCORE <= 0.5,
-    "capitalisation at sentence start after leading spaces must not count as a name",
-  );
-  const sentenceBoundaryHit = searchLtmKeywordIndex(singleMatchIndex, "We waited.   Mira arrived", { topK: 10 })[0];
-  assert.equal(sentenceBoundaryHit?.chunkId, "name-chunk");
-  assert.ok(
-    (sentenceBoundaryHit?.score ?? 0) / LTM_KEYWORD_MAX_SCORE <= 0.5,
-    "capitalisation after sentence punctuation and spaces must not count as a name",
-  );
-  const nameHit = searchLtmKeywordIndex(singleMatchIndex, "Meet   Mira at the bar", { topK: 10 })[0];
-  assert.equal(nameHit?.chunkId, "name-chunk");
-  assert.ok(
-    (nameHit?.score ?? 0) / LTM_KEYWORD_MAX_SCORE >= 0.75,
-    "a name used mid-sentence must keep full credit on a single keyword",
-  );
+  for (const query of [
+    "   Mira arrived",
+    "We waited.   Mira arrived",
+    "Meet   Mira at the bar",
+    "I met Captain Mira today",
+  ]) {
+    const capitalisedHit = searchLtmKeywordIndex(singleMatchIndex, query, { topK: 10 })[0];
+    assert.equal(capitalisedHit?.chunkId, "name-chunk");
+    assert.ok(
+      (capitalisedHit?.score ?? 0) / LTM_KEYWORD_MAX_SCORE <= 0.5,
+      `${query}: a capitalised word alone must stay capped like any ordinary word`,
+    );
+  }
   const pairHit = searchLtmKeywordIndex(singleMatchIndex, "tomas cobalt arrive", { topK: 10 })[0];
   assert.equal(pairHit?.chunkId, "pair-chunk");
   assert.ok((pairHit?.score ?? 0) / LTM_KEYWORD_MAX_SCORE >= 0.75, "two distinct keywords must keep full credit");
@@ -550,94 +552,180 @@ async function main() {
   assert.equal(messageStartHit?.chunkId, "everyday-chunk");
   assert.ok(
     (messageStartHit?.score ?? 0) / LTM_KEYWORD_MAX_SCORE <= 0.5,
-    "a word after a line or message break must not count as a name",
-  );
-  const adjacentNameHit = searchLtmKeywordIndex(singleMatchIndex, "I met Captain Mira today", { topK: 10 })[0];
-  assert.equal(adjacentNameHit?.chunkId, "name-chunk");
-  assert.ok(
-    (adjacentNameHit?.score ?? 0) / LTM_KEYWORD_MAX_SCORE >= 0.75,
-    "a name must keep full credit beside another capitalised word",
+    "a word after a line or message break must stay capped",
   );
 
-  // Issue #1465: a single keyword the cap would cut is already rare in scope, so
-  // BM25 agreement at the gate lifts it to three quarters of the lane. Everyday
-  // words, names and two-keyword hits score as they did without the BM25 scores.
-  const agreementIndex = buildLtmKeywordIndex([
+  // Issue #2604: one ordinary word cannot recall a memory alone, even one rare in
+  // scope; it needs a second rare exact match. A multi-word keyword found whole in
+  // the query is an exact match.
+  const singleWordIndex = buildLtmKeywordIndex([
     { ...chunk("violin-chunk", "violin_note"), keywords: ["violin"] },
+    { ...chunk("violin-storm-chunk", "violin_storm_note"), keywords: ["viola", "storm"] },
+    { ...chunk("music-box-chunk", "music_box_note"), keywords: ["music box"] },
     ...Array.from({ length: 10 }, (_, index) => ({
       ...chunk(`door-chunk-${index}`, `door_note_${index}`),
       keywords: ["door"],
     })),
-    { ...chunk("name-chunk", "name_note"), keywords: ["mira"] },
-    { ...chunk("pair-chunk", "pair_note"), keywords: ["tomas", "cobalt"] },
   ]);
-  const agreementCredit = (query: string, chunkId: string, lexicalScore?: number) =>
-    (searchLtmKeywordIndex(agreementIndex, query, {
-      topK: 20,
-      lexicalScores:
-        lexicalScore === undefined
-          ? undefined
-          : new Map(Object.keys(agreementIndex.byChunkId).map((id) => [id, lexicalScore])),
-    }).find((hit: { chunkId: string }) => hit.chunkId === chunkId)?.score ?? 0) / LTM_KEYWORD_MAX_SCORE;
-  assert.equal(LTM_SINGLE_KEYWORD_BM25_AGREEMENT, 0.2);
-  assert.equal(
-    agreementCredit("She tuned the violin", "violin-chunk", 0.25),
-    0.75,
-    "one distinctive keyword with BM25 agreement must score three quarters",
-  );
-  assert.equal(
-    agreementCredit("She tuned the violin", "violin-chunk", LTM_SINGLE_KEYWORD_BM25_AGREEMENT),
-    0.75,
-    "BM25 agreement must count from the gate itself",
-  );
-  for (const lexicalScore of [0.15, undefined]) {
-    assert.ok(
-      agreementCredit("She tuned the violin", "violin-chunk", lexicalScore) <= 0.5,
-      `one distinctive keyword must stay capped with BM25 score ${lexicalScore ?? "missing"}`,
+  const singleWordHit = (query: string, chunkId: string) =>
+    searchLtmKeywordIndex(singleWordIndex, query, { topK: 20 }).find(
+      (hit: { chunkId: string }) => hit.chunkId === chunkId,
     );
-  }
-  const everydayCredit = agreementCredit("Shut the door", "door-chunk-0");
+  const singleWordCredit = (query: string, chunkId: string) =>
+    (singleWordHit(query, chunkId)?.score ?? 0) / LTM_KEYWORD_MAX_SCORE;
+  assert.equal(
+    singleWordCredit("She tuned the violin", "violin-chunk"),
+    0.5,
+    "one rare ordinary word alone must stay capped at half the lane",
+  );
+  const everydayCredit = singleWordCredit("Shut the door", "door-chunk-0");
   assert.ok(everydayCredit > 0 && everydayCredit < 0.5, "an everyday keyword must sit under the cap");
   assert.equal(
-    agreementCredit("Shut the door", "door-chunk-0", 0.9),
-    everydayCredit,
-    "a keyword the cap does not cut must not be lifted, even with high BM25 agreement",
+    singleWordCredit("The storm broke her viola", "violin-storm-chunk"),
+    0.75,
+    "two rare exact words must keep full credit",
   );
-  for (const [query, chunkId] of [
-    ["Meet   Mira at the bar", "name-chunk"],
-    ["tomas cobalt arrive", "pair-chunk"],
+  assert.equal(
+    singleWordCredit("She wound the old music box again", "music-box-chunk"),
+    0.75,
+    "a two-word keyword found whole in the query must score as an exact match",
+  );
+  assert.ok(
+    singleWordHit("She wound the old music box again", "music-box-chunk")?.reasons.includes("keyword:exact:music box"),
+    "a verbatim phrase must be reported as an exact keyword",
+  );
+  assert.ok(
+    singleWordCredit("The box played no music", "music-box-chunk") < 0.5,
+    "a phrase whose words are apart in the query must stay a partial hit",
+  );
+  for (const query of [
+    "She played music, but the box stayed closed.",
+    "Put the music in the box",
+    "She hummed the music. Box after box went by.",
   ]) {
-    assert.equal(
-      agreementCredit(query!, chunkId!, 0.9),
-      agreementCredit(query!, chunkId!),
-      `${chunkId}: names and two-keyword hits must not change with BM25 scores`,
+    assert.ok(
+      !singleWordHit(query, "music-box-chunk")?.reasons.includes("keyword:exact:music box"),
+      `a phrase split by a removed word or punctuation must not be exact: ${query}`,
+    );
+    assert.ok(singleWordCredit(query, "music-box-chunk") < 0.5, `a split phrase must stay a partial hit: ${query}`);
+  }
+  for (const [style, weights] of Object.entries(LTM_RECALL_STYLE_WEIGHTS)) {
+    assert.ok(
+      singleWordCredit("She tuned the violin", "violin-chunk") * weights.keywordWeight < 0.4,
+      `${style}: one ordinary word alone must stay under 0.4`,
+    );
+    for (const [query, chunkId] of [
+      ["The storm broke her viola", "violin-storm-chunk"],
+      ["She wound the old music box again", "music-box-chunk"],
+    ]) {
+      assert.ok(
+        singleWordCredit(query!, chunkId!) * weights.keywordWeight >= 0.4,
+        `${style}: ${chunkId} must clear 0.4`,
+      );
+    }
+  }
+
+  // Issue #2604: a lead's name on most memories is not a second match beside one
+  // ordinary word, and a word several memories share stays capped.
+  const leadIndex = buildLtmKeywordIndex([
+    { ...chunk("lead-violin-chunk", "lead_violin_note"), keywords: ["mira", "violin"] },
+    ...Array.from({ length: 9 }, (_, index) => ({
+      ...chunk(`lead-chunk-${index}`, `lead_note_${index}`),
+      keywords: ["mira"],
+    })),
+    ...Array.from({ length: 2 }, (_, index) => ({
+      ...chunk(`cello-chunk-${index}`, `cello_note_${index}`),
+      keywords: ["cello"],
+    })),
+  ]);
+  const leadCredit = (query: string, chunkId: string) =>
+    (searchLtmKeywordIndex(leadIndex, query, { topK: 20 }).find((hit: { chunkId: string }) => hit.chunkId === chunkId)
+      ?.score ?? 0) / LTM_KEYWORD_MAX_SCORE;
+  const violinAlone = leadCredit("She tuned the violin", "lead-violin-chunk");
+  assert.ok(violinAlone <= 0.5, "one ordinary keyword alone must stay capped");
+  assert.equal(
+    leadCredit("Then Mira tuned the violin", "lead-violin-chunk"),
+    violinAlone,
+    "a name on most memories beside one ordinary word must score as the word alone",
+  );
+  assert.equal(
+    leadCredit("She tuned the cello", "cello-chunk-0"),
+    0.5,
+    "a shared ordinary word alone must stay capped",
+  );
+  // The same holds when the lead's full name is stored as one phrase.
+  const fullNameIndex = buildLtmKeywordIndex([
+    { ...chunk("full-name-violin-chunk", "full_name_violin_note"), keywords: ["mira vale", "violin"] },
+    ...Array.from({ length: 9 }, (_, index) => ({
+      ...chunk(`full-name-chunk-${index}`, `full_name_note_${index}`),
+      keywords: ["mira vale"],
+    })),
+  ]);
+  const fullNameCredit = (query: string) =>
+    (searchLtmKeywordIndex(fullNameIndex, query, { topK: 20 }).find(
+      (hit: { chunkId: string }) => hit.chunkId === "full-name-violin-chunk",
+    )?.score ?? 0) / LTM_KEYWORD_MAX_SCORE;
+  assert.equal(
+    fullNameCredit("Then Mira Vale tuned the violin"),
+    fullNameCredit("She tuned the violin"),
+    "a full name on most memories beside one ordinary word must score as the word alone",
+  );
+
+  // Issue #2604: a name alone gives full credit on its own character entry only, in
+  // any case or script, with no commonness discount, matched by the title even when
+  // the entry lists only the full name. Elsewhere the name is an ordinary word.
+  const ownNameIndex = buildLtmKeywordIndex([
+    { ...chunk("everyday-chunk", "everyday_note"), keywords: ["half"] },
+    { ...chunk("name-chunk", "name_note"), keywords: ["mira vale"] },
+    { ...chunk("korean-name-chunk", "korean_name_note"), keywords: ["서래"] },
+    ...Array.from({ length: 9 }, (_, index) => ({
+      ...chunk(`mentions-mira-${index}`, `mentions_mira_${index}`),
+      keywords: ["mira"],
+    })),
+  ]);
+  const ownNames = new Map([
+    ["name-chunk", new Set(["mira", "vale"])],
+    ["korean-name-chunk", new Set(["서래"])],
+  ]);
+  const ownNameCredit = (query: string, chunkId: string, names?: ReadonlyMap<string, ReadonlySet<string>>) =>
+    (searchLtmKeywordIndex(ownNameIndex, query, { topK: 20, ownNames: names }).find(
+      (hit: { chunkId: string }) => hit.chunkId === chunkId,
+    )?.score ?? 0) / LTM_KEYWORD_MAX_SCORE;
+  for (const [query, chunkId] of [
+    ["Mira walked in.", "name-chunk"],
+    ["i told mira already", "name-chunk"],
+    ["Then Mira walked in.", "name-chunk"],
+    ["Where is Mira's ring?", "name-chunk"],
+    ["서래가 왔다", "korean-name-chunk"],
+  ] as const) {
+    assert.ok(ownNameCredit(query, chunkId) <= 0.5, `${query}: without its own entry a name stays capped`);
+    assert.equal(ownNameCredit(query, chunkId, ownNames), 0.75, `${query}: a name must give its own entry full credit`);
+    assert.ok(
+      ownNameCredit(query, "mentions-mira-0", ownNames) < 0.5,
+      `${query}: another memory that lists the name must not get the name's credit`,
     );
   }
-
-  // Issue #1363: a known character name keeps full credit on a single keyword where
-  // capitalisation cannot show it: sentence start, lowercase, or a caseless script.
-  const knownNameIndex = buildLtmKeywordIndex([
-    { ...chunk("everyday-chunk", "everyday_note"), keywords: ["half"] },
-    { ...chunk("name-chunk", "name_note"), keywords: ["mira"] },
-    { ...chunk("korean-name-chunk", "korean_name_note"), keywords: ["서래"] },
-  ]);
-  const knownNames = new Set(["mira", "서래"]);
-  const keywordCredit = (query: string, names?: ReadonlySet<string>) =>
-    (searchLtmKeywordIndex(knownNameIndex, query, { topK: 10, knownNames: names })[0]?.score ?? 0) /
-    LTM_KEYWORD_MAX_SCORE;
-  for (const query of ["Mira walked in.", "i told mira already", "Then Mira walked in.", "서래가 왔다"]) {
-    assert.ok(keywordCredit(query) > 0, `${query}: the name chunk must still match`);
-    if (!/^Then/.test(query)) {
-      assert.ok(keywordCredit(query) <= 0.5, `${query}: without a known name this stays capped`);
-    }
-    assert.ok(keywordCredit(query, knownNames) >= 0.75, `${query}: a known name must keep full credit`);
-  }
   assert.ok(
-    keywordCredit("There's half a sandwich left", knownNames) <= 0.5,
-    "a known name set must not lift an ordinary single keyword",
+    searchLtmKeywordIndex(ownNameIndex, "Then Mira walked in.", { topK: 20, ownNames })
+      .find((hit: { chunkId: string }) => hit.chunkId === "name-chunk")
+      ?.reasons.includes("keyword:name:mira"),
+    "a name hit must be reported as a name",
+  );
+  assert.ok(
+    ownNameCredit("There's half a sandwich left", "everyday-chunk", ownNames) <= 0.5,
+    "own entries must not lift an ordinary single keyword",
+  );
+  assert.ok(
+    !searchLtmKeywordIndex(ownNameIndex, "Mira walked in.", {
+      topK: 20,
+      ownNames,
+      allowedChunks: new Set(["everyday-chunk", "mentions-mira-0"]),
+    }).some((hit: { chunkId: string }) => hit.chunkId === "name-chunk"),
+    "an own entry outside the allowed chunks must not be recalled",
   );
 
-  // Issue #1363: retrieval builds the known names from allowed character chunks only.
+  // Issue #1363: retrieval builds the names from allowed character chunks only.
+  // Issue #2604: only their core and current_state sections take a name alone.
   {
     const lookupRoot = await mkdtemp(join(tmpdir(), "marinara-ltm-known-names-"));
     try {
@@ -647,6 +735,7 @@ async function main() {
         { ...chunk("half-world", "half_world"), title: "Half", keywords: ["half"], text: "a world note" },
         {
           ...chunk("mira-character", "mira_character"),
+          sectionKey: "core" as const,
           title: "Mira",
           noteType: "character" as const,
           keywords: ["mira"],
@@ -654,6 +743,7 @@ async function main() {
         },
         {
           ...chunk("half-character-elsewhere", "half_character_elsewhere"),
+          sectionKey: "core" as const,
           title: "Half",
           noteType: "character" as const,
           keywords: ["half"],
@@ -662,6 +752,7 @@ async function main() {
         },
         {
           ...chunk("seo-character", "seo_character"),
+          sectionKey: "current_state" as const,
           title: "서래",
           noteType: "character" as const,
           keywords: ["서래"],
@@ -716,11 +807,11 @@ async function main() {
       assert.equal(await recallScore("i told mira already", "mira-character"), midSentence);
       const koreanScore = await recallScore("서래가 왔다", "seo-character");
       assert.ok(koreanScore >= midSentence, "a Korean character name must keep full credit");
-      // "Half" titles a world note here and a character note outside the chat, so
-      // neither the noteType filter nor the allowed filter may make it a known name.
+      // "Half" titles a world note here and a character note outside the chat: a
+      // character title outside the chat, or on a world note, lifts no other chunk.
       assert.ok(
         (await recallScore("There's half a sandwich left", "half-world")) < midSentence,
-        "an ordinary single keyword must stay below a known name",
+        "an ordinary single keyword must stay below a character's own entry",
       );
       // Issue #1438 wiring: retrieval passes the character names to BM25, so a one-syllable
       // name with a different particle still reaches the memory through the bm25 lane.
@@ -782,9 +873,9 @@ async function main() {
         "skipping the keyword search must not change the selection",
       );
 
-      // Issue #1465 wiring: retrieval passes its BM25 scores to the keyword search,
-      // so a memory sharing one distinctive word that BM25 agrees with is recalled
-      // in the balanced style, while an everyday word stays out.
+      // Issue #2604 wiring: in the balanced style one ordinary word stays out even
+      // when the chat's wording agrees, while two rare words or a verbatim phrase
+      // recall the memory, and an everyday shared word stays out.
       const violinChunks = [
         {
           ...chunk("violin-smashed", "violin_smashed"),
@@ -793,8 +884,13 @@ async function main() {
         },
         {
           ...chunk("violin-shop", "violin_shop"),
-          keywords: ["violin", "station"],
+          keywords: ["shop", "station"],
           text: "A violin shop opened by the station.",
+        },
+        {
+          ...chunk("violin-music-box", "violin_music_box"),
+          keywords: ["music box"],
+          text: "The toy on the shelf plays a violin tune.",
         },
         {
           ...chunk("cellar-door", "cellar_door"),
@@ -814,13 +910,16 @@ async function main() {
         graph: buildLtmGraphIndex([], violinChunks),
         keywords: buildLtmKeywordIndex(violinChunks),
       };
-      const violinRecall = async (keywordWeight: number) =>
+      const violinRecall = async (
+        keywordWeight: number,
+        queryText = "Want to hear me play the violin? Shut the door first.",
+      ) =>
         (
           await retrieveLongTermMemory({
             root: lookupRoot,
             index: violinIndex,
             embeddingAdapter: null,
-            queryText: "Want to hear me play the violin? Shut the door first.",
+            queryText,
             mode: "roleplay",
             ...LTM_RECALL_STYLE_WEIGHTS.balanced,
             keywordWeight,
@@ -829,18 +928,98 @@ async function main() {
             maxTokens: 4096,
           })
         ).chunks.map((entry: { chunk: { id: string } }) => entry.chunk.id);
-      const balancedRecall = await violinRecall(LTM_RECALL_STYLE_WEIGHTS.balanced.keywordWeight);
+      const balancedKeywordWeight = LTM_RECALL_STYLE_WEIGHTS.balanced.keywordWeight;
+      const ordinaryRecall = await violinRecall(balancedKeywordWeight);
       assert.ok(
-        balancedRecall.includes("violin-smashed"),
-        "one distinctive shared keyword with BM25 agreement must clear the default threshold",
+        !ordinaryRecall.includes("violin-smashed"),
+        "one ordinary word with BM25 agreement must stay under the default threshold",
       );
       assert.ok(
-        !(await violinRecall(0)).includes("violin-smashed"),
-        "BM25 alone must stay under the threshold, so the keyword lane is what recalls it",
+        ordinaryRecall.every((id: string) => id.startsWith("violin-")),
+        "an everyday shared word must stay under the default threshold",
       );
+      const stormQuery = "The storm took her violin.";
       assert.ok(
-        balancedRecall.every((id: string) => id.startsWith("violin-")),
-        "an everyday shared keyword must stay under the default threshold",
+        (await violinRecall(balancedKeywordWeight, stormQuery)).includes("violin-smashed"),
+        "two rare exact words must clear the default threshold",
+      );
+      const musicBoxQuery = "Wind up her music box.";
+      assert.ok(
+        (await violinRecall(balancedKeywordWeight, musicBoxQuery)).includes("violin-music-box"),
+        "a verbatim two-word keyword must clear the default threshold",
+      );
+      for (const query of [stormQuery, musicBoxQuery]) {
+        assert.deepEqual(
+          await violinRecall(0, query),
+          [],
+          `${query} BM25 alone must stay under the threshold, so the keyword lane is what recalls it`,
+        );
+      }
+
+      // Issue #2604 wiring: a name alone recalls its own character entry's core and
+      // current_state chunks, matched by a first name against a full-name title, and
+      // not its backstory, another character's entry that lists the name, a world
+      // note, or a capitalised word that names no character.
+      const character = (id: string, title: string, sectionKey: "core" | "current_state" | "backstory") => ({
+        ...chunk(id, id.replace(/-(core|state|backstory)$/, "")),
+        noteType: "character" as const,
+        sectionKey,
+        title,
+      });
+      const nameChunks = [
+        { ...character("mira-core", "Mira Vale", "core"), keywords: ["mira vale"], text: "Keeps the lamp lit." },
+        {
+          ...character("mira-state", "Mira Vale", "current_state"),
+          keywords: ["mira vale"],
+          text: "Waiting at the pier.",
+        },
+        {
+          ...character("mira-backstory", "Mira Vale", "backstory"),
+          keywords: ["mira vale", "mira"],
+          text: "Raised by a ferryman.",
+        },
+        { ...character("tomas-core", "Tomas", "core"), keywords: ["tomas", "mira"], text: "Sails the night ferry." },
+        { ...chunk("harbour-lantern", "harbour_lantern"), keywords: ["mira", "lantern"], text: "A green light." },
+        { ...chunk("spring-fair", "spring_fair"), keywords: ["march", "fair"], text: "Stalls fill the square." },
+      ];
+      const nameIndex = {
+        ...recallIndex,
+        metadata: buildLtmMetadataIndex(nameChunks),
+        bm25: buildLtmBm25Index(nameChunks),
+        graph: buildLtmGraphIndex([], nameChunks),
+        keywords: buildLtmKeywordIndex(nameChunks),
+      };
+      const nameRecall = async (queryText: string, minScore: number) =>
+        (
+          await retrieveLongTermMemory({
+            root: lookupRoot,
+            index: nameIndex,
+            embeddingAdapter: null,
+            queryText,
+            mode: "roleplay",
+            ...LTM_RECALL_STYLE_WEIGHTS.balanced,
+            minScore,
+            maxChunks: 12,
+            maxTokens: 4096,
+          })
+        ).chunks
+          .map((entry: { chunk: { id: string } }) => entry.chunk.id)
+          .sort();
+      for (const minScore of [DEFAULT_LTM_GLOBAL_SETTINGS.longTermMemoryScoreThreshold, 0.4]) {
+        assert.deepEqual(
+          await nameRecall("Did Mira say anything?", minScore),
+          ["mira-core", "mira-state"],
+          `a name alone must recall only its own entry's core and current_state at ${minScore}`,
+        );
+        assert.deepEqual(
+          await nameRecall("Then March came.", minScore),
+          [],
+          `a capitalised word that names no character must stay out at ${minScore}`,
+        );
+      }
+      assert.ok(
+        (await nameRecall("Mira lit the lantern.", 0.4)).includes("harbour-lantern"),
+        "a name beside a second rare keyword must still recall another memory",
       );
     } finally {
       await rm(lookupRoot, { recursive: true, force: true });

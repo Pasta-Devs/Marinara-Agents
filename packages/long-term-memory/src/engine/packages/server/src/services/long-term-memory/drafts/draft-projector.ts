@@ -16,6 +16,8 @@ import {
   withMergedLtmScopeLinks,
 } from "../../../../../shared/src/features/agents/long-term-memory/scope.js";
 import {
+  getLtmActiveKeywords,
+  ltmKeywordKey,
   normalizeLtmKeywordIntent,
   uniqueLtmKeywords,
 } from "../../../../../shared/src/features/agents/long-term-memory/keywords.js";
@@ -25,6 +27,7 @@ import { uniqueStrings } from "../ltm-utils.js";
 import { canUpdateLtmScopedTarget, isSharedLtmScopedTarget } from "../extraction/scoped-targets.js";
 import { subjectsEqual } from "../identity/subject-equality.js";
 import { LtmServiceError } from "../service-error.js";
+import { logger } from "../package-runtime.js";
 import {
   renderSectionContributions,
   sectionContributions,
@@ -82,12 +85,27 @@ export function groupLtmDraftMutationsByNote(mutations: LtmDraftMutation[]) {
   }));
 }
 
-export function projectLtmDraftMutationGroup(options: {
+type LtmDraftMutationGroupOptions = {
   existing: LtmNote | null;
   mutations: LtmDraftMutation[];
   context: LtmDraftProjectionContext;
   timestamp: string;
-}): LtmProjectedNoteMutationGroup {
+};
+
+export function projectLtmDraftMutationGroup(options: LtmDraftMutationGroupOptions): LtmProjectedNoteMutationGroup {
+  try {
+    return projectMutationGroup(options);
+  } catch (error) {
+    // The client gets the blocker; the server log keeps the code and note id (no memory text) to trace a lost piece.
+    if (error instanceof LtmDraftProjectionError) {
+      const noteId = options.mutations[0] ? noteIdForLtmDraftMutation(options.mutations[0]) : "none";
+      logger.warn("[ltm] Draft projection failed for %s: %s", noteId, error.code);
+    }
+    throw error;
+  }
+}
+
+function projectMutationGroup(options: LtmDraftMutationGroupOptions): LtmProjectedNoteMutationGroup {
   if (!options.mutations.length)
     throw new LtmDraftProjectionError("Cannot project an empty mutation group.", "empty_mutation_group");
   const noteId = noteIdForLtmDraftMutation(options.mutations[0]!);
@@ -230,17 +248,25 @@ function projectMutation(
       );
     const currentKeywordIntent = normalizeLtmKeywordIntent(current);
     const incomingKeywordIntent = normalizeLtmKeywordIntent(incoming);
-    const keywordIntent = normalizeLtmKeywordIntent({
-      keywords: uniqueLtmKeywords([...currentKeywordIntent.keywords, ...incomingKeywordIntent.keywords]),
-      manualKeywords: uniqueLtmKeywords([
-        ...currentKeywordIntent.manualKeywords,
-        ...incomingKeywordIntent.manualKeywords,
-      ]),
-      suppressedKeywords: uniqueLtmKeywords([
-        ...currentKeywordIntent.suppressedKeywords,
-        ...incomingKeywordIntent.suppressedKeywords,
-      ]),
-    });
+    const manualKeywords = uniqueLtmKeywords([
+      ...currentKeywordIntent.manualKeywords,
+      ...incomingKeywordIntent.manualKeywords,
+    ]);
+    // A keyword the user typed stays manual only, even when extraction proposes it again.
+    const manualKeys = new Set(manualKeywords.map(ltmKeywordKey));
+    const keywordIntent = withinLtmKeywordLimit(
+      {
+        keywords: uniqueLtmKeywords([...currentKeywordIntent.keywords, ...incomingKeywordIntent.keywords]).filter(
+          (keyword) => !manualKeys.has(ltmKeywordKey(keyword)),
+        ),
+        manualKeywords,
+        suppressedKeywords: uniqueLtmKeywords([
+          ...currentKeywordIntent.suppressedKeywords,
+          ...incomingKeywordIntent.suppressedKeywords,
+        ]),
+      },
+      currentKeywordIntent.keywords,
+    );
     return {
       ...current,
       title: current.title ?? incoming.title,
@@ -311,8 +337,16 @@ function projectMutation(
       },
     };
   if (mutation.kind === "add_link") return { ...current, links: uniqueLinks([...current.links, mutation.link]) };
-  if (mutation.kind === "set_keywords")
-    return { ...current, keywords: uniqueLtmKeywords([...current.keywords, ...mutation.keywords]) };
+  if (mutation.kind === "set_keywords") {
+    // Settle a note saved before origin tracking first: its keywords stay manual, extracted ones stay generated,
+    // and a keyword the user typed is not copied into the generated list.
+    const intent = normalizeLtmKeywordIntent(current);
+    const manualKeys = new Set(intent.manualKeywords.map(ltmKeywordKey));
+    const keywords = uniqueLtmKeywords([...intent.keywords, ...mutation.keywords]).filter(
+      (keyword) => !manualKeys.has(ltmKeywordKey(keyword)),
+    );
+    return { ...current, ...withinLtmKeywordLimit({ ...intent, keywords }, intent.keywords) };
+  }
   if (mutation.kind === "set_status") return { ...current, status: mutation.status };
   if (mutation.kind === "set_title") {
     if (current.type !== "character" || !current.subjects)
@@ -333,6 +367,34 @@ function projectMutation(
       "subject_identity_mismatch",
     );
   return { ...current, subjects: current.subjects ?? mutation.subjects };
+}
+
+// A memory holds at most 30 keywords in all, as the note schema allows per list. Stacked drafts trim instead of
+// failing the piece: manual keywords and the note's own generated ones stay, and new ones fill the room left, in
+// arrival order. Removed keywords stay listed but leave room, as recall skips them.
+const LTM_NOTE_KEYWORD_LIMIT = 30;
+function withinLtmKeywordLimit(
+  intent: { keywords: string[]; manualKeywords: string[]; suppressedKeywords: string[] },
+  existingKeywords: string[],
+) {
+  const manualKeywords = intent.manualKeywords.slice(0, LTM_NOTE_KEYWORD_LIMIT);
+  const existingKeys = new Set(existingKeywords.map(ltmKeywordKey));
+  // Only the removals that are kept leave room, so the count matches the note that is returned.
+  const suppressedKeywords = intent.suppressedKeywords.slice(0, LTM_NOTE_KEYWORD_LIMIT);
+  const suppressedKeys = new Set(suppressedKeywords.map(ltmKeywordKey));
+  const keywords = intent.keywords.filter((keyword) => existingKeys.has(ltmKeywordKey(keyword)));
+  const isActive = (keyword: string) => !suppressedKeys.has(ltmKeywordKey(keyword));
+  let active = manualKeywords.filter(isActive).length + keywords.filter(isActive).length;
+  for (const keyword of intent.keywords) {
+    const key = ltmKeywordKey(keyword);
+    if (existingKeys.has(key) || keywords.length >= LTM_NOTE_KEYWORD_LIMIT) continue;
+    if (suppressedKeys.has(key)) keywords.push(keyword);
+    else if (active < LTM_NOTE_KEYWORD_LIMIT) {
+      keywords.push(keyword);
+      active += 1;
+    }
+  }
+  return { keywords, manualKeywords, suppressedKeywords };
 }
 
 function assertCompatibleCreate(existing: LtmNote, incoming: LtmNote) {
@@ -435,7 +497,11 @@ function changesForMutation(before: LtmNote | null, after: LtmNote, mutation: Lt
           },
         ];
   if (mutation.kind === "set_keywords")
-    return textChange("keywords", before?.keywords.join(", "), after.keywords.join(", "));
+    return textChange(
+      "keywords",
+      before ? getLtmActiveKeywords(before).join(", ") : undefined,
+      getLtmActiveKeywords(after).join(", "),
+    );
   if (mutation.kind === "set_status") return textChange("status", before?.status, after.status);
   if (mutation.kind === "set_title") return textChange("title", before?.title, after.title!);
   if (mutation.kind === "set_subjects")
