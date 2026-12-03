@@ -3016,15 +3016,18 @@ export interface BeatMessagesInput {
 export interface SceneLooks {
   /** Someone in the chapter may change looks: the writer gets the `wear` rule, the same for each of its scenes. */
   change: boolean;
-  /** The protagonist and the node's love interests with more than one look: the one worn now, and all of theirs. */
-  people: Array<{ name: string; now: string; can: string[] }>;
+  /**
+   * The protagonist and the node's love interests with more than one look: the one worn now, all of theirs, and the
+   * name of their Underwear among them, tagged "(underwear)" in the list.
+   */
+  people: Array<{ name: string; now: string; can: string[]; underwear?: string | undefined }>;
   /** A date's love interests who choose what to wear for it, in its first scene. */
   choosing?: string[];
 }
 
 /** #2509: P6's `wear` (S/story/beats.ts wearOf). */
 const WEAR_RULE =
-  '- wear: everyone in this node who is in other clothes than they wear now, changing on the page or coming in already changed: {"<exact name>": "<a look from their list under WHAT THEY WEAR>"}, else {}. Only "wear" dresses them and changes their picture, for this whole node and the ones after, so never write a change of clothes without it. Change clothes only when it makes sense.';
+  '- wear: everyone in this node who is in other clothes than they wear now, changing on the page or coming in already changed: {"<exact name>": "<a look from their list under WHAT THEY WEAR>"}, else {}. Only "wear" dresses them and changes their picture, for this whole node and the ones after, so never write a change of clothes without it. Change clothes only when it makes sense, and when someone undresses in a sex scene, put them in their underwear look.';
 
 export function beatMessages({
   world,
@@ -3226,8 +3229,8 @@ const listNames = (names: readonly string[]) =>
 function wearingLines(player: Player, looks: SceneLooks | undefined): string[] {
   const hers = protagonistLook(player);
   const lists = (looks?.people ?? []).map(
-    ({ name, now, can }) =>
-      `- ${name}, in ${JSON.stringify(now)} now; their looks: ${can.map((look) => JSON.stringify(look)).join(", ")}.`,
+    ({ name, now, can, underwear }) =>
+      `- ${name}, in ${JSON.stringify(now)} now; their looks: ${can.map((look) => `${JSON.stringify(look)}${look === underwear ? " (underwear)" : ""}`).join(", ")}.`,
   );
   return hers || lists.length ? ["", "WHAT THEY WEAR", ...(hers ? [hers] : []), ...lists] : [];
 }
