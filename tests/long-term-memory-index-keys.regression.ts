@@ -503,8 +503,9 @@ async function main() {
     }
   }
 
-  // Issue #1264: one ordinary exact keyword must not clear the lane alone, while a
-  // name used mid-sentence, two distinct keywords, or a multi-word phrase keep full credit.
+  // Issue #1264: one ordinary exact keyword must not clear the lane alone, while
+  // two distinct keywords or a multi-word phrase keep full credit. Issue #2604: a
+  // capitalised word is not a name by itself; only a character's own entry is.
   const singleMatchIndex = buildLtmKeywordIndex([
     { ...chunk("everyday-chunk", "everyday_note"), keywords: ["half"] },
     { ...chunk("name-chunk", "name_note"), keywords: ["mira"] },
@@ -529,24 +530,19 @@ async function main() {
     (fuzzyMatchHit?.score ?? 0) / LTM_KEYWORD_MAX_SCORE <= 0.5,
     "one exact keyword must stay capped despite multiple fuzzy hits",
   );
-  const sentenceStartHit = searchLtmKeywordIndex(singleMatchIndex, "   Mira arrived", { topK: 10 })[0];
-  assert.equal(sentenceStartHit?.chunkId, "name-chunk");
-  assert.ok(
-    (sentenceStartHit?.score ?? 0) / LTM_KEYWORD_MAX_SCORE <= 0.5,
-    "capitalisation at sentence start after leading spaces must not count as a name",
-  );
-  const sentenceBoundaryHit = searchLtmKeywordIndex(singleMatchIndex, "We waited.   Mira arrived", { topK: 10 })[0];
-  assert.equal(sentenceBoundaryHit?.chunkId, "name-chunk");
-  assert.ok(
-    (sentenceBoundaryHit?.score ?? 0) / LTM_KEYWORD_MAX_SCORE <= 0.5,
-    "capitalisation after sentence punctuation and spaces must not count as a name",
-  );
-  const nameHit = searchLtmKeywordIndex(singleMatchIndex, "Meet   Mira at the bar", { topK: 10 })[0];
-  assert.equal(nameHit?.chunkId, "name-chunk");
-  assert.ok(
-    (nameHit?.score ?? 0) / LTM_KEYWORD_MAX_SCORE >= 0.75,
-    "a name used mid-sentence must keep full credit on a single keyword",
-  );
+  for (const query of [
+    "   Mira arrived",
+    "We waited.   Mira arrived",
+    "Meet   Mira at the bar",
+    "I met Captain Mira today",
+  ]) {
+    const capitalisedHit = searchLtmKeywordIndex(singleMatchIndex, query, { topK: 10 })[0];
+    assert.equal(capitalisedHit?.chunkId, "name-chunk");
+    assert.ok(
+      (capitalisedHit?.score ?? 0) / LTM_KEYWORD_MAX_SCORE <= 0.5,
+      `${query}: a capitalised word alone must stay capped like any ordinary word`,
+    );
+  }
   const pairHit = searchLtmKeywordIndex(singleMatchIndex, "tomas cobalt arrive", { topK: 10 })[0];
   assert.equal(pairHit?.chunkId, "pair-chunk");
   assert.ok((pairHit?.score ?? 0) / LTM_KEYWORD_MAX_SCORE >= 0.75, "two distinct keywords must keep full credit");
@@ -556,18 +552,12 @@ async function main() {
   assert.equal(messageStartHit?.chunkId, "everyday-chunk");
   assert.ok(
     (messageStartHit?.score ?? 0) / LTM_KEYWORD_MAX_SCORE <= 0.5,
-    "a word after a line or message break must not count as a name",
-  );
-  const adjacentNameHit = searchLtmKeywordIndex(singleMatchIndex, "I met Captain Mira today", { topK: 10 })[0];
-  assert.equal(adjacentNameHit?.chunkId, "name-chunk");
-  assert.ok(
-    (adjacentNameHit?.score ?? 0) / LTM_KEYWORD_MAX_SCORE >= 0.75,
-    "a name must keep full credit beside another capitalised word",
+    "a word after a line or message break must stay capped",
   );
 
   // Issue #2604: one ordinary word cannot recall a memory alone, even one rare in
   // scope; it needs a second rare exact match. A multi-word keyword found whole in
-  // the query is an exact match. Names keep full credit (issue #1264).
+  // the query is an exact match.
   const singleWordIndex = buildLtmKeywordIndex([
     { ...chunk("violin-chunk", "violin_note"), keywords: ["violin"] },
     { ...chunk("violin-storm-chunk", "violin_storm_note"), keywords: ["viola", "storm"] },
@@ -670,30 +660,61 @@ async function main() {
     "a full name on most memories beside one ordinary word must score as the word alone",
   );
 
-  // Issue #1363: a known character name keeps full credit on a single keyword where
-  // capitalisation cannot show it: sentence start, lowercase, or a caseless script.
-  const knownNameIndex = buildLtmKeywordIndex([
+  // Issue #2604: a name alone gives full credit on its own character entry only, in
+  // any case or script, with no commonness discount, matched by the title even when
+  // the entry lists only the full name. Elsewhere the name is an ordinary word.
+  const ownNameIndex = buildLtmKeywordIndex([
     { ...chunk("everyday-chunk", "everyday_note"), keywords: ["half"] },
-    { ...chunk("name-chunk", "name_note"), keywords: ["mira"] },
+    { ...chunk("name-chunk", "name_note"), keywords: ["mira vale"] },
     { ...chunk("korean-name-chunk", "korean_name_note"), keywords: ["서래"] },
+    ...Array.from({ length: 9 }, (_, index) => ({
+      ...chunk(`mentions-mira-${index}`, `mentions_mira_${index}`),
+      keywords: ["mira"],
+    })),
   ]);
-  const knownNames = new Set(["mira", "서래"]);
-  const keywordCredit = (query: string, names?: ReadonlySet<string>) =>
-    (searchLtmKeywordIndex(knownNameIndex, query, { topK: 10, knownNames: names })[0]?.score ?? 0) /
-    LTM_KEYWORD_MAX_SCORE;
-  for (const query of ["Mira walked in.", "i told mira already", "Then Mira walked in.", "서래가 왔다"]) {
-    assert.ok(keywordCredit(query) > 0, `${query}: the name chunk must still match`);
-    if (!/^Then/.test(query)) {
-      assert.ok(keywordCredit(query) <= 0.5, `${query}: without a known name this stays capped`);
-    }
-    assert.ok(keywordCredit(query, knownNames) >= 0.75, `${query}: a known name must keep full credit`);
+  const ownNames = new Map([
+    ["name-chunk", new Set(["mira", "vale"])],
+    ["korean-name-chunk", new Set(["서래"])],
+  ]);
+  const ownNameCredit = (query: string, chunkId: string, names?: ReadonlyMap<string, ReadonlySet<string>>) =>
+    (searchLtmKeywordIndex(ownNameIndex, query, { topK: 20, ownNames: names }).find(
+      (hit: { chunkId: string }) => hit.chunkId === chunkId,
+    )?.score ?? 0) / LTM_KEYWORD_MAX_SCORE;
+  for (const [query, chunkId] of [
+    ["Mira walked in.", "name-chunk"],
+    ["i told mira already", "name-chunk"],
+    ["Then Mira walked in.", "name-chunk"],
+    ["Where is Mira's ring?", "name-chunk"],
+    ["서래가 왔다", "korean-name-chunk"],
+  ] as const) {
+    assert.ok(ownNameCredit(query, chunkId) <= 0.5, `${query}: without its own entry a name stays capped`);
+    assert.equal(ownNameCredit(query, chunkId, ownNames), 0.75, `${query}: a name must give its own entry full credit`);
+    assert.ok(
+      ownNameCredit(query, "mentions-mira-0", ownNames) < 0.5,
+      `${query}: another memory that lists the name must not get the name's credit`,
+    );
   }
   assert.ok(
-    keywordCredit("There's half a sandwich left", knownNames) <= 0.5,
-    "a known name set must not lift an ordinary single keyword",
+    searchLtmKeywordIndex(ownNameIndex, "Then Mira walked in.", { topK: 20, ownNames })
+      .find((hit: { chunkId: string }) => hit.chunkId === "name-chunk")
+      ?.reasons.includes("keyword:name:mira"),
+    "a name hit must be reported as a name",
+  );
+  assert.ok(
+    ownNameCredit("There's half a sandwich left", "everyday-chunk", ownNames) <= 0.5,
+    "own entries must not lift an ordinary single keyword",
+  );
+  assert.ok(
+    !searchLtmKeywordIndex(ownNameIndex, "Mira walked in.", {
+      topK: 20,
+      ownNames,
+      allowedChunks: new Set(["everyday-chunk", "mentions-mira-0"]),
+    }).some((hit: { chunkId: string }) => hit.chunkId === "name-chunk"),
+    "an own entry outside the allowed chunks must not be recalled",
   );
 
-  // Issue #1363: retrieval builds the known names from allowed character chunks only.
+  // Issue #1363: retrieval builds the names from allowed character chunks only.
+  // Issue #2604: only their core and current_state sections take a name alone.
   {
     const lookupRoot = await mkdtemp(join(tmpdir(), "marinara-ltm-known-names-"));
     try {
@@ -703,6 +724,7 @@ async function main() {
         { ...chunk("half-world", "half_world"), title: "Half", keywords: ["half"], text: "a world note" },
         {
           ...chunk("mira-character", "mira_character"),
+          sectionKey: "core" as const,
           title: "Mira",
           noteType: "character" as const,
           keywords: ["mira"],
@@ -710,6 +732,7 @@ async function main() {
         },
         {
           ...chunk("half-character-elsewhere", "half_character_elsewhere"),
+          sectionKey: "core" as const,
           title: "Half",
           noteType: "character" as const,
           keywords: ["half"],
@@ -718,6 +741,7 @@ async function main() {
         },
         {
           ...chunk("seo-character", "seo_character"),
+          sectionKey: "current_state" as const,
           title: "서래",
           noteType: "character" as const,
           keywords: ["서래"],
@@ -772,11 +796,11 @@ async function main() {
       assert.equal(await recallScore("i told mira already", "mira-character"), midSentence);
       const koreanScore = await recallScore("서래가 왔다", "seo-character");
       assert.ok(koreanScore >= midSentence, "a Korean character name must keep full credit");
-      // "Half" titles a world note here and a character note outside the chat, so
-      // neither the noteType filter nor the allowed filter may make it a known name.
+      // "Half" titles a world note here and a character note outside the chat: a
+      // character title outside the chat, or on a world note, lifts no other chunk.
       assert.ok(
         (await recallScore("There's half a sandwich left", "half-world")) < midSentence,
-        "an ordinary single keyword must stay below a known name",
+        "an ordinary single keyword must stay below a character's own entry",
       );
       // Issue #1438 wiring: retrieval passes the character names to BM25, so a one-syllable
       // name with a different particle still reaches the memory through the bm25 lane.
@@ -920,6 +944,72 @@ async function main() {
           `${query} BM25 alone must stay under the threshold, so the keyword lane is what recalls it`,
         );
       }
+
+      // Issue #2604 wiring: a name alone recalls its own character entry's core and
+      // current_state chunks, matched by a first name against a full-name title, and
+      // not its backstory, another character's entry that lists the name, a world
+      // note, or a capitalised word that names no character.
+      const character = (id: string, title: string, sectionKey: "core" | "current_state" | "backstory") => ({
+        ...chunk(id, id.replace(/-(core|state|backstory)$/, "")),
+        noteType: "character" as const,
+        sectionKey,
+        title,
+      });
+      const nameChunks = [
+        { ...character("mira-core", "Mira Vale", "core"), keywords: ["mira vale"], text: "Keeps the lamp lit." },
+        {
+          ...character("mira-state", "Mira Vale", "current_state"),
+          keywords: ["mira vale"],
+          text: "Waiting at the pier.",
+        },
+        {
+          ...character("mira-backstory", "Mira Vale", "backstory"),
+          keywords: ["mira vale", "mira"],
+          text: "Raised by a ferryman.",
+        },
+        { ...character("tomas-core", "Tomas", "core"), keywords: ["tomas", "mira"], text: "Sails the night ferry." },
+        { ...chunk("harbour-lantern", "harbour_lantern"), keywords: ["mira", "lantern"], text: "A green light." },
+        { ...chunk("spring-fair", "spring_fair"), keywords: ["march", "fair"], text: "Stalls fill the square." },
+      ];
+      const nameIndex = {
+        ...recallIndex,
+        metadata: buildLtmMetadataIndex(nameChunks),
+        bm25: buildLtmBm25Index(nameChunks),
+        graph: buildLtmGraphIndex([], nameChunks),
+        keywords: buildLtmKeywordIndex(nameChunks),
+      };
+      const nameRecall = async (queryText: string, minScore: number) =>
+        (
+          await retrieveLongTermMemory({
+            root: lookupRoot,
+            index: nameIndex,
+            embeddingAdapter: null,
+            queryText,
+            mode: "roleplay",
+            ...LTM_RECALL_STYLE_WEIGHTS.balanced,
+            minScore,
+            maxChunks: 12,
+            maxTokens: 4096,
+          })
+        ).chunks
+          .map((entry: { chunk: { id: string } }) => entry.chunk.id)
+          .sort();
+      for (const minScore of [DEFAULT_LTM_GLOBAL_SETTINGS.longTermMemoryScoreThreshold, 0.4]) {
+        assert.deepEqual(
+          await nameRecall("Did Mira say anything?", minScore),
+          ["mira-core", "mira-state"],
+          `a name alone must recall only its own entry's core and current_state at ${minScore}`,
+        );
+        assert.deepEqual(
+          await nameRecall("Then March came.", minScore),
+          [],
+          `a capitalised word that names no character must stay out at ${minScore}`,
+        );
+      }
+      assert.ok(
+        (await nameRecall("Mira lit the lantern.", 0.4)).includes("harbour-lantern"),
+        "a name beside a second rare keyword must still recall another memory",
+      );
     } finally {
       await rm(lookupRoot, { recursive: true, force: true });
     }

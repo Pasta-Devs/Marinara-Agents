@@ -95,19 +95,6 @@ function containsKeywordToken(haystack: string, needle: string) {
   return false;
 }
 
-/** Issue #1264: names the query uses, i.e. a capitalised word that is not the
- * start of a sentence, quote, or line. Names keep full keyword credit on a single
- * match. Check the context before horizontal whitespace without consuming it. */
-function queryNameTerms(queryText: string) {
-  const names = new Set<string>();
-  for (const match of queryText.matchAll(/[^\S\r\n]+(\p{Lu}[\p{L}'-]*)/gu)) {
-    const precedingContext = queryText.slice(0, match.index).replace(/[^\S\r\n]+$/u, "");
-    if (/(?:^|[.!?"\r\n*(])$/u.test(precedingContext)) continue;
-    names.add(match[1]!.toLocaleLowerCase().replace(/'s$/, ""));
-  }
-  return names;
-}
-
 export function searchLtmKeywordIndex(
   index: LtmKeywordIndex,
   queryText: string,
@@ -118,9 +105,9 @@ export function searchLtmKeywordIndex(
     maxCandidates?: number;
     allowedChunks?: Set<string>;
     stopWords?: ReadonlySet<string>;
-    /** Issue #1363: normalized names the vault knows (character titles). Capitalisation
-     * cannot flag a name at a sentence start, in lowercase, or in a caseless script. */
-    knownNames?: ReadonlySet<string>;
+    /** Issue #2604: a character's own entry (chunk id) and the normalized words of
+     * its title. A name alone recalls only these chunks. */
+    ownNames?: ReadonlyMap<string, ReadonlySet<string>>;
   } = {},
 ) {
   const normalizedTerms = normalizeKeywordTerms(queryText, options.stopWords);
@@ -256,16 +243,32 @@ export function searchLtmKeywordIndex(
   }
 
   // Issue #1264: one ordinary exact keyword must not clear the threshold alone.
-  // Two or more distinct keywords, a multi-word phrase, or a name (capitalised in
-  // the query, or a known character name, issue #1363) keep full credit. Issue
-  // #2604: BM25 agreement no longer lifts a lone word; it needs a second rare match.
-  const nameTerms = queryNameTerms(queryText);
+  // Two or more distinct keywords or a multi-word phrase keep full credit. Issue
+  // #2604: BM25 agreement no longer lifts a lone word, and a name is an ordinary
+  // word everywhere except on its own character entry, below.
   const cap = LTM_KEYWORD_MAX_SCORE / 2;
   for (const hit of hits.values()) {
     if (hit.exactTerms.size !== 1) continue;
     const [term] = hit.exactTerms;
-    if (term!.includes(" ") || nameTerms.has(term!) || options.knownNames?.has(term!)) continue;
+    if (term!.includes(" ")) continue;
     hit.score = Math.min(hit.score, cap);
+  }
+
+  // Issue #2604: a name alone recalls its own character entry, matched by title
+  // whether or not the entry lists it as a keyword, with no commonness discount.
+  for (const [chunkId, names] of options.ownNames ?? []) {
+    if (options.allowedChunks && !options.allowedChunks.has(chunkId)) continue;
+    const name = normalizedTerms.find((term) => names.has(term) || names.has(term.replace(/'s$/u, "")));
+    if (!name) continue;
+    const hit = hits.get(chunkId) ?? {
+      score: 0,
+      reasons: [],
+      matchedKeywords: new Set<string>(),
+      exactTerms: new Set<string>(),
+    };
+    hit.score = Math.max(hit.score, 3);
+    hit.reasons.push(`keyword:name:${name}`);
+    hits.set(chunkId, hit);
   }
 
   return [...hits.entries()]
