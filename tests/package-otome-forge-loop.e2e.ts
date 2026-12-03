@@ -1052,8 +1052,11 @@ async function within<T, U>(ms: number, work: Promise<T>, otherwise: U): Promise
   }
 }
 
-/** Each page's CDP session for `walkWatchdog`, with the debugger on from the page's first walk. */
-const debuggers = new WeakMap<Page, Promise<CDPSession>>();
+/**
+ * Each page's CDP session for `walkWatchdog`, with the debugger on from the page's first walk, and each parsed script's
+ * URL by id (a paused frame's own `url` is deprecated and comes empty).
+ */
+const debuggers = new WeakMap<Page, Promise<{ cdp: CDPSession; scripts: Map<string, string> }>>();
 
 /**
  * Watches a keyboard walk for #2619's hang: on the phone, a key press's focus read once had no answer until the test's
@@ -1076,13 +1079,15 @@ async function walkWatchdog(page: Page, trace: boolean) {
         .context()
         .newCDPSession(page)
         .then(async (cdp) => {
+          const scripts = new Map<string, string>();
+          cdp.on("Debugger.scriptParsed", ({ scriptId, url }) => scripts.set(scriptId, url));
           await cdp.send("Debugger.enable");
           await cdp.send("Debugger.setBreakpointsActive", { active: false });
-          return cdp;
+          return { cdp, scripts };
         }),
     );
   }
-  const cdp = await debuggers.get(page)!;
+  const { cdp, scripts } = await debuggers.get(page)!;
   if (trace) {
     await browser.startTracing(undefined, {
       categories: ["toplevel", "devtools.timeline", "disabled-by-default-devtools.timeline.frame", "cc", "viz", "gpu"],
@@ -1100,20 +1105,26 @@ async function walkWatchdog(page: Page, trace: boolean) {
             callFrames
               .map(
                 ({ functionName, url, location }) =>
-                  `  at ${functionName || "(anonymous)"} (${url}:${location.lineNumber + 1}:${(location.columnNumber ?? 0) + 1})`,
+                  `  at ${functionName || "(anonymous)"} (${url || scripts.get(location.scriptId) || `script ${location.scriptId}`}:${location.lineNumber + 1}:${(location.columnNumber ?? 0) + 1})`,
               )
               .join("\n"),
           ),
         ),
       );
-      cdp.send("Debugger.pause").catch(() => undefined);
+      // A refused pause (a crashed page's session refuses every request) leaves what the page ran unknown.
+      const pause: { refused: string | null } = { refused: null };
+      cdp.send("Debugger.pause").catch((error: unknown) => {
+        pause.refused = error instanceof Error ? error.message : String(error);
+      });
       const stack = await within(5_000, paused, null);
       // Detached, the page runs on, so the failure's own screenshot and video can still be taken.
       cdp.detach().catch(() => undefined);
       const report = `Keyboard walk: ${name} had no answer in 20 s. ${
-        stack === null
-          ? "The page did not pause within 5 s of Debugger.pause, so its main thread ran no script: it was blocked outside script (as when a frame never finishes) or idle."
-          : `The page was running script:\n${stack}`
+        stack !== null
+          ? `The page was running script:\n${stack}`
+          : pause.refused !== null
+            ? `Debugger.pause was refused (${pause.refused}), so what the page was running is unknown; the page may have crashed.`
+            : "The page did not pause within 5 s of Debugger.pause, so its main thread most likely ran no script: it was blocked outside script (as when a frame never finishes) or idle."
       }`;
       await test.info().attach("keyboard walk hang", { body: report, contentType: "text/plain" });
       const recorded = trace ? await within(15_000, browser.stopTracing(), null) : null;
