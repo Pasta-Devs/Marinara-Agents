@@ -235,7 +235,8 @@ export async function planRouteChapter(
     const state = (await deps.store.readDoc(stateId(runId), normalizeState)) ?? run.state;
     const now = routeStatus(li, state.lis[li] ?? defaultLiState()).next;
     if (!now || now.key !== next.key || !now.unlocked) throw locked(`${unit.name}'s route chapter is not open now.`);
-    const seed = unit.bible?.arc[String(next.stage) as ArcStageKey]?.seed ?? unit.bible?.want ?? "";
+    // His stage's arc seed, or what he wants when it is blank (a saved bible may hold an empty one).
+    const seed = unit.bible?.arc[String(next.stage) as ArcStageKey]?.seed?.trim() || unit.bible?.want || "";
     const memory = await recallText(deps, runId, {
       job: "structured",
       cast: [li],

@@ -26,11 +26,11 @@
 //   upkeep, never for a story being opened; otherwise ready, with how many of the summaries are indexed.
 // - Choosing (`choose`, a chapter's plan, and #2615 P17 and the group chat's by their newest messages): the query's
 //   pieces are embedded and averaged, each candidate scores its best piece, and the best at RECALL_MIN_SIMILARITY or
-//   more are chosen, each with its score, closest first: RECALL_MAX of them, or (`max`) as many as the caller fits in
-//   its room (#2615, the maintainer's, 2026-12-03: earlier chapters, and P17's and the group chat's small memories,
-//   have no count of their own, only the tenth of the memory size recalled by meaning, SH/memory.ts memoryBudget's
-//   `recall`). No index, an index of another model, or no vectors chooses none, and the prompt is as it would be
-//   without this. Debug mode logs each candidate's score.
+//   more are chosen, each with its score, closest first: RECALL_MAX of them, or (`max`, every candidate) as many as the
+//   caller fits in its room (#2615, the maintainer's, 2026-12-03: earlier chapters, and P17's and the group chat's
+//   small memories, have no count of their own, only the tenth of the memory size recalled by meaning, SH/memory.ts
+//   memoryBudget's `recall`). No index, an index of another model, or no vectors chooses none, and the prompt is as it
+//   would be without this. Debug mode logs each candidate's score.
 // - #2430, the small memories: every `chat` memory source (a Messages conversation, the group chat's too, a Snapshot, a
 //   Read Him set, a Claw round, a Tarot reading, a Kitty Cards game, and #2572 a letter left at her home and a Cook
 //   together round; S/memory/sources.ts) is indexed beside the chapter
@@ -61,11 +61,12 @@ export const RECALL_CHUNK_WORDS = 180;
  */
 export const RECALL_MAX = 3;
 /**
- * #2615: the most earlier chapters a chapter saves (`recalled`, S/schemas/story.ts) or a choice by `max` returns. No
- * count of the maintainer's: the room decides (a tenth of the memory size, at most 3,000 tokens), and a chapter's summary
- * runs to hundreds of tokens, so this only bounds a saved list.
+ * #2615: the most earlier chapters a chapter saves (`recalled`, S/schemas/story.ts). No count of the maintainer's: the
+ * room decides (a tenth of the memory size, at most 3,000 tokens), and a chapter in detail takes at least 7 tokens for
+ * its heading alone ("# Chapter 1 in detail: ", a title and a summary), so no list that fits the room is longer than
+ * about 430. A choice of earlier chapters asks for every candidate close enough (`max`), never this.
  */
-export const RECALLED_MAX = 30;
+export const RECALLED_MAX = 500;
 /**
  * The least similarity (cosine, best piece) a chapter needs to be recalled. Measured on the built-in MiniLM over a
  * harbour story's summaries: a chapter about what the query is about scored 0.50–0.69, the same story's other chapters
@@ -84,13 +85,15 @@ export const MEMORY_RECALL_MARGIN = 0.15;
  * #2430: the longest a prompt waits for its query's vectors before it goes on without what they would choose, as the
  * kit's own recall never holds a generation up for more than 1.5 s (forgeQueryVectors).
  */
-const MEMORY_QUERY_MS = 1500;
+export const MEMORY_QUERY_MS = 1500;
 
 /**
  * #2430, #2615: a prompt's wait for its query's vectors, MEMORY_QUERY_MS from when it asks, shared by everything it
  * chooses by meaning: P17 and the group chat choose their earlier chapters and their small memories under one, so a
  * reply never waits twice. `signal` aborts once it passes (or `signal` given does); `by` races a choice against it,
- * since the built-in model loads and embeds without heeding the signal (as the kit's forgeQueryVectors races it).
+ * since the built-in model loads and embeds without heeding the signal (as the kit's forgeQueryVectors races it). A
+ * plan's choice of earlier chapters waits under one too (S/story/canon.ts recallText), so a slow embedder never holds
+ * the plan up. Timed by setTimeout, unref'd as AbortSignal.timeout's timer is, so a test's mocked clock runs it.
  */
 export interface QueryDeadline {
   signal: AbortSignal;
@@ -99,10 +102,16 @@ export interface QueryDeadline {
 }
 
 export function queryDeadline(signal?: AbortSignal): QueryDeadline {
-  const timeout = AbortSignal.timeout(MEMORY_QUERY_MS);
-  const passed = new Promise<[]>((resolve) => timeout.addEventListener("abort", () => resolve([]), { once: true }));
+  const timeout = new AbortController();
+  const passed = new Promise<[]>((resolve) => {
+    const timer = setTimeout(() => {
+      timeout.abort(new DOMException("The recall query's vectors took too long.", "TimeoutError"));
+      resolve([]);
+    }, MEMORY_QUERY_MS);
+    timer.unref?.();
+  });
   return {
-    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+    signal: signal ? AbortSignal.any([signal, timeout.signal]) : timeout.signal,
     by: (choosing) => Promise.race([choosing, passed]),
   };
 }

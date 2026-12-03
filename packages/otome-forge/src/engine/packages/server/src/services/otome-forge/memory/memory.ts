@@ -160,7 +160,6 @@ import type { OtomeStore } from "../store.js";
 import { mayKnow, storyOrderAt, tagText, whereOf, type StorySource } from "../story/canon.js";
 import {
   MEMORY_RECALL_MARGIN,
-  RECALLED_MAX,
   memoryKey,
   memoryText,
   queryDeadline,
@@ -1039,8 +1038,8 @@ export function createOtomeMemory({
             summary: item.content,
           })),
           margin: MEMORY_RECALL_MARGIN,
-          // #2615: apart, as many as are close enough (S/story/canon.ts fits them).
-          ...(options.apart ? { max: RECALLED_MAX } : {}),
+          // #2615: apart, every one close enough, with no count (S/story/canon.ts fits them in its room).
+          ...(options.apart ? { max: offered.length } : {}),
           label: "recall-memories",
           debugMode: options.debugMode === true,
           signal: deadline.signal,

@@ -58,10 +58,11 @@
 //   are not `cached`, only what is shared or its own love interest's or friend's (`recallFor`), so a date or a
 //   Character Story never recalls another love interest's private chapter. A Moment or a first-wear scene has no plan
 //   call: its first scene chooses them, and saves them for any scene that writes it again (S/story/beats.ts). No
-//   index, no embedding model or none similar enough: none, and the context is as it was without them. #2571, #2615
+//   index, no embedding model, no vectors within the wait every choice by meaning has (queryDeadline) or none similar
+//   enough: none, and the context is as it was without them. #2571, #2615
 //   (the maintainer's, 2026-12-03): they have their own room, a tenth of the memory size (SH/memory.ts memoryBudget's
 //   `recall`), beside the story so far's 65% (`summaries`, where the timeline is condensed): when the plan chooses
-//   them, as many as are close enough (RECALLED_MAX bounds a saved list, not the maintainer's count, which is gone),
+//   them, as many as are close enough (no count: RECALLED_MAX only bounds a saved list, and the room is always less),
 //   each goes in, closest first, only while the story so far as that prompt sends it, with the ones kept, stays within
 //   that tenth past its own part, or past where it stands when it is over that part already (owed the upkeep, or at
 //   its floor), one that does not fit left out and the next tried. The blocks every call of a storyline chapter gets
@@ -193,7 +194,7 @@ import {
   worldId,
 } from "../ids.js";
 import type { OtomeMemory, RecallItem, RecallPoolOptions } from "../memory/memory.js";
-import { RECALLED_MAX, lastWords, queryDeadline, recallQueryText, type RecallIndex } from "../memory/recall-index.js";
+import { lastWords, queryDeadline, recallQueryText, type RecallIndex } from "../memory/recall-index.js";
 import { OVERVIEW_STYLE, owedAt, parseTimeline, renderTimeline, savedStory } from "../memory/timeline.js";
 import { normalizePlayer } from "../schemas/player.js";
 import { normalizeState } from "../schemas/state.js";
@@ -693,10 +694,11 @@ export type RecallTextOptions = Omit<ForgeRecallOptions, "runId"> & {
   /** Long-term recall (see the header): the earlier chapters a chapter's plan chose, by key, as its scenes send them. */
   recalled?: readonly string[];
   /**
-   * #2614, a chapter's scene whose saved story context was read at a larger memory size than the run's now: when this
-   * context is settled (the one that replaces the chapter's), `recalled` is fitted to the room of what is recalled by
-   * meaning as a plan fits its choice, and the pool's `ids` to its quarter, newest first; the context's `recalled` and
-   * `memories` are what is left, which S/story/beats.ts saves with it.
+   * #2614, a chapter's scene that saves its story context in place of none or of one not current at the run's memory
+   * size (read at a larger size, or #2615 none yet since its plan chose at a size that may have been lowered since):
+   * when this context is settled, `recalled` is fitted to the room of what is recalled by meaning as a plan fits its
+   * choice, and the pool's `ids` to its quarter, newest first; the context's `recalled` and `memories` are what is
+   * left, which S/story/beats.ts saves with it.
    */
   fit?: boolean;
   /**
@@ -861,7 +863,7 @@ export const chapterContextOf = ({
 });
 
 /** #2614: the memory size a saved chapter context was read at; one saved before it was read at the default. */
-export const contextTokens = (context: ChapterContext) => context.memoryTokens ?? MEMORY_TOKENS_DEFAULT;
+const contextTokens = (context: ChapterContext) => context.memoryTokens ?? MEMORY_TOKENS_DEFAULT;
 
 /**
  * 0.34.0: a saved chapter context read from the timeline in its current form (chapterContextOf); #2614: at no larger a
@@ -948,7 +950,7 @@ export async function recallText(
   // unsettled, as a rebuild does, so a chapter that saves it replaces it from its first scene after the upkeep.
   const owed = !!saved && !saved.rebuilding && owedAt(parseTimeline(saved.timeline), budget) !== null;
   const settled = !unread && !saved?.rebuilding && !owed;
-  // #2614: a chapter's lists chosen at a larger size are fitted only in the context that replaces its own.
+  // #2614: a chapter's saved lists are fitted only in a settled context that is saved in place of its own (`fit`).
   const fitting = !!fit && settled;
   // Each chapter's tag (chapterTags): from every completed chapter, whoever the prompt is for, so a cached story
   // context stays the same whatever the call's cast, and the recall pool tags the same chapter the same way.
@@ -1226,7 +1228,7 @@ export async function recallText(
   let earlier: Completed[] = [];
   if (recalled) {
     earlier = recalled.flatMap((key) => candidates.filter(({ chapter }) => chapter.key === key));
-    // #2614: chosen at a larger size, they are fitted again, once, to this one.
+    // #2614: saved at a size that may be larger than this one, they are fitted again, once, to this one (`fitting`).
     // ponytail: a chapter saves them in story order, not how close each was, so a lowered size keeps the earliest that
     // fit rather than the closest. Ceiling: a tenth of the size, one refit per lowering. Upgrade path: save them
     // closest first, and send them in story order.
@@ -1234,23 +1236,29 @@ export async function recallText(
   } else if (chooseBy && deps.recall && candidates.some(led)) {
     // How the previous chapter ended, its last scene's last words, with what the chapter is about.
     const ending = lastWords(scenes.at(-1) ?? "", ENDING_WORDS);
-    const chosen = await deps.recall.choose(runId, {
-      query: [...chooseBy, ending]
-        .map((part) => part.trim())
-        .filter(Boolean)
-        .join("\n"),
-      candidates: candidates.filter(led).map((completed) => ({
-        completed,
-        key: sourceKey(completed),
-        title: titleOf(completed),
-        summary: saved!.summaries.get(sourceKey(completed))!,
-      })),
-      // #2615: as many as are close enough; the room decides how many go (fitted).
-      max: RECALLED_MAX,
-      ...(recall.signal ? { signal: recall.signal } : {}),
-      debugMode: debugMode === true,
-      label: "recall",
-    });
+    const offered = candidates.filter(led);
+    // #2615: under the wait for the query's vectors every choice by meaning has (queryDeadline), so a slow embedder
+    // never holds the plan up: past it, none is chosen.
+    const wait = deadline ?? queryDeadline(recall.signal);
+    const chosen = await wait.by(
+      deps.recall.choose(runId, {
+        query: [...chooseBy, ending]
+          .map((part) => part.trim())
+          .filter(Boolean)
+          .join("\n"),
+        candidates: offered.map((completed) => ({
+          completed,
+          key: sourceKey(completed),
+          title: titleOf(completed),
+          summary: saved!.summaries.get(sourceKey(completed))!,
+        })),
+        // #2615: every one close enough, with no count; the room decides how many go (fitted).
+        max: offered.length,
+        signal: wait.signal,
+        debugMode: debugMode === true,
+        label: "recall",
+      }),
+    );
     // Chosen and fitted once, here (fitted); the chapter's scenes send exactly these (`recalled`).
     earlier = fitted(chosen.map(({ completed }) => completed));
   }
@@ -1272,7 +1280,8 @@ export async function recallText(
               title: titleOf(completed),
               summary: saved!.summaries.get(sourceKey(completed))!,
             })),
-            max: RECALLED_MAX,
+            // Every one close enough, with no count: the room decides how many go (apart, below).
+            max: candidates.length,
             signal: deadline.signal,
             debugMode: debugMode === true,
             label: "recall",

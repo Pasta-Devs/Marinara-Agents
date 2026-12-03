@@ -39,7 +39,7 @@ import {
   embeddingsChoosable,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/lib/recall-choice.ts";
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { mock } from "node:test";
 import { estimateTextTokens } from "@forge-kit/shared-token-estimator.mjs";
 import type { ForgeMemorySource } from "@forge-kit/story-memory.mjs";
 import type { CapabilityEmbeddingHost, CapabilityLanguageModelMessage } from "@marinara-engine/shared";
@@ -84,6 +84,7 @@ import {
   EMBED_CHARACTERS_MAX,
   EMBED_TEXTS_MAX,
   LOCAL_LANE,
+  MEMORY_QUERY_MS,
   MEMORY_RECALL_MARGIN,
   RECALL_CHUNK_WORDS,
   RECALL_MIN_SIMILARITY,
@@ -1759,16 +1760,19 @@ const MIR_STORY_SUMMARY = "MIR-STORY-SUMMARY: the lighthouse lens she polished a
  * The harbour story, its head holding Mireille's Character Story too, with small memories beside it: Kai's twelve
  * newest conversations about none of the topics (about 600 tokens each) and three older ones of his about the
  * lighthouse (about 660 each). Its memory reads them with the story's own sources and never runs upkeep, so the saved
- * timeline stays as written. Query vectors take `slow.ms` when set, as the built-in model's while it loads. `night2`:
- * Night 2's summary in place of its sentence.
+ * timeline stays as written. Query vectors take `slow.ms` when set, as the built-in model's while it loads, and
+ * `slow.asked` is called as each query starts embedding. `night2`: Night 2's summary in place of its sentence.
  */
 async function harbourChat(runKey: string, { night2 }: { night2?: string } = {}) {
-  const slow = { ms: 0 };
+  const slow = { ms: 0, asked: (): void => undefined };
   const fake = createFakeEmbedder({ vectorOf: topicVector });
   const host: CapabilityEmbeddingHost = {
     ...fake.host,
     embed: async (texts, signal, inputType) => {
-      if (slow.ms && inputType === "query") await new Promise((resolve) => setTimeout(resolve, slow.ms));
+      if (inputType === "query") {
+        slow.asked();
+        if (slow.ms) await new Promise((resolve) => setTimeout(resolve, slow.ms));
+      }
       return fake.host.embed(texts, signal, inputType);
     },
   };
@@ -1830,18 +1834,19 @@ async function harbourChat(runKey: string, { night2 }: { night2?: string } = {})
   const [world, state, units] = await Promise.all([
     t.store.readDoc(worldId(t.runId), normalizeWorld),
     t.store.readDoc(stateId(t.runId), normalizeState),
-    Promise.all([KAI, SOL].map((li) => t.store.readDoc(unitId(t.runId, li), normalizeUnit))),
+    Promise.all([KAI, SOL, MIR].map((li) => t.store.readDoc(unitId(t.runId, li), normalizeUnit))),
   ]);
+  const unitOf = (li: string) => units.find((unit) => unit?.id === li)!;
   const player = {
     name: "Ines",
     pronouns: { subject: "she", object: "her", possessive: "her" },
     traits: [],
     about: "",
   };
-  /** P17's story context and prompt for `cue`, as his own reader (or `reader`'s), apart as Messages asks. */
+  /** P17's story context and prompt for `cue`, in Kai's thread (or `reader`'s), apart as Messages asks. */
   const p17 = async (cue: string, reader: string = KAI) => {
     const context = await recallText(deps, t.runId, { job: "chat", reader, apart: true, query: { cues: [cue] } });
-    const input = { world: world!, player, unit: units[0]!, liState: state!.lis[KAI]!, tail: [], memories: [] };
+    const input = { world: world!, player, unit: unitOf(reader), liState: state!.lis[reader]!, tail: [], memories: [] };
     return {
       context,
       messages: chatReplyMessages({ ...input, story: context.text, recalls: context.recalls?.text ?? "" }),
@@ -1855,7 +1860,7 @@ async function harbourChat(runKey: string, { night2 }: { night2?: string } = {})
       apart: true,
       query: { cues: [cue] },
     });
-    const members = units.map((unit) => ({ unit: unit!, liState: state!.lis[unit!.id]!, stickers: [] }));
+    const members = [KAI, SOL].map((li) => ({ unit: unitOf(li), liState: state!.lis[li]!, stickers: [] }));
     return {
       context,
       messages: groupChatMessages({
@@ -1908,10 +1913,16 @@ test("#2615: Messages and the group chat bring earlier chapters back by meaning 
     assert.equal(bye.context.recalls, undefined, "nothing close: nothing follows");
     assert.ok(bye.messages[2]!.content.startsWith("THE THREAD NOW"));
 
-    // Mireille's own reader may get hers.
-    const hers = inDetail((await h.p17(LIGHTHOUSE, MIR)).context.recalls?.text);
+    // Mireille's own thread may get hers, in the prompt written as her.
+    const mine = await h.p17(LIGHTHOUSE, MIR);
+    const hers = inDetail(mine.context.recalls?.text);
     assert.ok(hers.includes("Chapter 1") && hers.some((name) => name.startsWith("Character Story")), hers.join());
-    assert.ok((await h.p17(LIGHTHOUSE, MIR)).context.recalls!.text.includes(HER_FIRST));
+    assert.ok(
+      mine.messages.some((message) => message.content.includes("You are Mireille (")),
+      "written as her",
+    );
+    assert.ok(mine.messages[2]!.content.includes(mine.context.recalls!.text), "the fitter finds it as it is");
+    assert.ok(mine.messages[2]!.content.includes(`${HER_FIRST}\nHER-FIRST-SUMMARY`), mine.messages[2]!.content);
 
     // The group chat: only what every member may know, so the main chapters alone; its cached part stays the same.
     const together = await h.group(LIGHTHOUSE);
@@ -2058,12 +2069,26 @@ test("#2615: with no index, no vectors or vectors too late, Messages send what t
       await unchanged(mode);
     }
     h.fake.fail(false);
-    // Vectors that come late: the small memories and the chapters share the one wait, so the reply waits it once.
-    h.slow.ms = 4000;
-    const started = performance.now();
-    await unchanged("late");
-    const waited = performance.now() - started;
-    assert.ok(waited >= 1400 && waited < 2600, `${Math.round(waited)} ms`);
+    // Vectors that come late, on a mocked clock: the small memories and the chapters share the one wait, so once it
+    // passes the reply goes on, and the chapters never ask for vectors of their own.
+    mock.timers.enable({ apis: ["setTimeout"] });
+    try {
+      h.slow.ms = 4 * MEMORY_QUERY_MS;
+      const asked = () => new Promise<"asked">((resolve) => (h.slow.asked = () => resolve("asked")));
+      const first = asked();
+      const late = h.p17(LIGHTHOUSE);
+      await first;
+      const again = asked();
+      mock.timers.tick(MEMORY_QUERY_MS);
+      const replied = await Promise.race([late, again]);
+      assert.notEqual(replied, "asked", "the chapters waited for vectors of their own");
+      const { context, messages } = replied as Awaited<typeof late>;
+      assert.equal(context.recalls, undefined);
+      assert.deepEqual(messages, quiet.messages);
+    } finally {
+      mock.timers.reset();
+      h.slow.asked = () => undefined;
+    }
     // A scene's story context, which chooses no chapters by its query, is as it was with the index there too.
     h.slow.ms = 0;
     const scene = { job: "narration" as const, cast: [KAI], continues: "main" as const, cached: {}, lastStory: true };
@@ -2076,4 +2101,137 @@ test("#2615: with no index, no vectors or vectors too late, Messages send what t
   } finally {
     h.dispose();
   }
+});
+
+test("#2615: a plan's choice of earlier chapters waits for its vectors no longer than any choice by meaning does", async () => {
+  // Before: a Character Story's plan, as every plan, waited for the embedder however long it took.
+  const t = await plansHarbour("r-plansslow-aaaaaa");
+  let choosing!: () => void;
+  const chosen = new Promise<void>((resolve) => (choosing = resolve));
+  const held = {
+    choose: () => {
+      choosing();
+      return new Promise<never>(() => undefined);
+    },
+  };
+  const flushed = async () => {
+    for (let turn = 0; turn < 50; turn += 1) await new Promise((resolve) => setImmediate(resolve));
+    return "held" as const;
+  };
+  mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    // As the plan of his Character Story asks for its story context (S/items/character-story.ts ensureItemStory).
+    const planning = recallText({ store: t.store, recall: held }, t.runId, {
+      job: "narration",
+      cast: [KAI],
+      query: { plan: "The lighthouse at dawn.", speakers: ["Kai"] },
+      recallFor: KAI,
+      chooseBy: ["Archive Light", "The lighthouse at dawn.", "Kai"],
+    });
+    await chosen;
+    mock.timers.tick(MEMORY_QUERY_MS);
+    const memory = await Promise.race([planning, flushed()]);
+    if (memory === "held") assert.fail("the plan still waits for the vectors");
+    assert.equal(memory.recalled, undefined);
+    assert.ok(!IN_DETAIL.test(memory.text), memory.text);
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test("#2614, #2615: a size lowered between a plan and its first scene fits the earlier chapters the plan recalled", async () => {
+  // Before: a plan that saves no story context (a date here) kept what it chose at 30k for every scene at 20k: all
+  // four, 2.4k of earlier chapters against 20k's 2k.
+  const t = await plansHarbour("r-plansrefit-aaaaaa", { long: true });
+  await t.resize(30_000);
+  const date = await planKaiDate(t);
+  assert.deepEqual(date.recalled, ["main-1", "main-2", "main-3", "main-4"]);
+  await t.resize(20_000);
+  // The date's scenes' story so far (S/story/beats.ts: his, cached), with nothing recalled.
+  const scenes = { job: "narration" as const, cast: [KAI, MIR], cached: { li: KAI } };
+  const timeline = estimateTextTokens((await recallText({ store: t.store }, t.runId, scenes)).overview);
+  const first = storyPart(await firstScene(t, date.key));
+  assert.deepEqual(inDetail(first), ["Chapter 1", "Chapter 3", "Chapter 4"], first);
+  const saved = (await t.store.readDoc(chapterId(t.runId, date.key), normalizeChapter))!;
+  assert.deepEqual([saved.recalled, saved.context?.memoryTokens], [["main-1", "main-3", "main-4"], 20_000]);
+  const sent = (await recallText({ store: t.store }, t.runId, { ...scenes, recalled: saved.recalled })).overview;
+  assert.ok(estimateTextTokens(sent) <= timeline + recallRoom(), `${estimateTextTokens(sent)} of ${timeline}`);
+});
+
+test("#2615: a route chapter whose stage has a blank seed chooses its earlier chapters by what he wants", async () => {
+  // Before: a seed of spaces left the choice only his name and how the last chapter ended, about nothing.
+  const t = await plansHarbour("r-plansseed-aaaaaa");
+  await t.setLi(KAI, { points: levelFloor(5) });
+  await t.store.updateDoc(runDocTarget("unit", unitId(t.runId, KAI)), normalizeUnit, (unit) =>
+    unit?.bible
+      ? {
+          ...unit,
+          bible: {
+            ...unit.bible,
+            arc: Object.fromEntries(
+              Object.entries(unit.bible.arc).map(([stage, step]) => [stage, { ...step, seed: "  " }]),
+            ) as typeof unit.bible.arc,
+          },
+        }
+      : unit,
+  );
+  const route = await planRouteChapter(t.deps, t.runId, KAI, { debugMode: true });
+  assert.deepEqual(route.recalled, ["main-1", "main-2", "main-3", "main-4"]);
+});
+
+test("#2615: every earlier chapter close enough comes back while the room holds it, with no count", async () => {
+  // Before: a choice kept the 30 closest, so a long story's 31st was never tried against the room. 40 short nights,
+  // all about the lighthouse; the head condensed the first 38.
+  const embedder = createFakeEmbedder({ vectorOf: topicVector });
+  const t = await storyWorld({
+    runKey: "r-recallmany-aaaaaa",
+    replies: router(),
+    model: { embeddingsFor: async (id) => (id === null ? embedder.host : null) },
+  });
+  const nights = Array.from({ length: 40 }, (_, k) => k + 1);
+  for (const n of nights) {
+    const at = new Date(Date.UTC(2026, 9, 28, 0, n)).toISOString();
+    await complete(t, { key: `main-${n}`, kind: "main", number: n, lead: KAI, title: `Night ${n}` }, `NIGHT-${n}`, at);
+  }
+  await saveStoryMemory(t.store, t.runId, {
+    head: HEAD,
+    entries: [39, 40].map((n) => ({ key: keyOf(`main-${n}`), title: `Night ${n}`, text: `ENTRY-${n}.` })),
+    covered: nights.slice(0, 38).map((n) => keyOf(`main-${n}`)),
+    summaries: Object.fromEntries(nights.map((n) => [keyOf(`main-${n}`), `NIGHT-${n}-SUMMARY: the lighthouse.`])),
+  });
+  const recall = createRecallIndex({
+    runtime: t.runtime,
+    store: t.store,
+    background: createBackgroundQueue(t.runtime),
+  });
+  assert.equal(await recall.ensure(t.runId), true);
+  await settled(recall, t.runId);
+  const deps = { store: t.store, recall, runtime: t.runtime };
+  const all = nights.slice(0, 38).map((n) => `main-${n}`);
+  // A main chapter's plan, and the chapter that saves them.
+  const plan = await recallText(deps, t.runId, {
+    job: "structured",
+    cast: [KAI],
+    continues: "main",
+    cached: {},
+    lastStory: true,
+    recallLed: KAI,
+    chooseBy: ["the lighthouse"],
+  });
+  assert.deepEqual(plan.recalled, all);
+  assert.ok(estimateTextTokens(plan.overview) < room() + recallRoom());
+  await t.store.updateDoc(runDocTarget("chapter", chapterId(t.runId, "main-40")), normalizeChapter, (chapter) =>
+    chapter ? { ...chapter, recalled: plan.recalled } : chapter,
+  );
+  assert.deepEqual((await t.store.readDoc(chapterId(t.runId, "main-40"), normalizeChapter))?.recalled, all);
+  // His messages, by their newest.
+  const chat = await recallText(deps, t.runId, {
+    job: "chat",
+    reader: KAI,
+    apart: true,
+    query: { cues: [LIGHTHOUSE] },
+  });
+  assert.equal(inDetail(chat.recalls?.text).length, 38);
+  assert.ok(estimateTextTokens(chat.recalls!.text) <= recallRoom());
+  recall.dispose();
 });

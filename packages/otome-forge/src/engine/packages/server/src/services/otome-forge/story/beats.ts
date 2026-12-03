@@ -147,7 +147,6 @@ import {
   OWN_ANSWER_LABEL,
   type StoryContext,
   chapterContextOf,
-  contextTokens,
   currentContext,
   frozenContext,
   chapterScenes,
@@ -1186,9 +1185,11 @@ async function generateBeat(
   // #2458: a friend's own story (or a hangout) is theirs: they are in every scene of it, as a love interest is in his.
   const friendly = chapter.friendStory?.friends ?? [];
   const everyone = [...new Set([...chapter.nodes.flatMap((entry) => entry.cast), ...friendly])];
-  // #2614: the chapter's saved context (and the lists saved with it) was read at a larger memory size than the run's.
-  const lowered =
-    !!chapter.context && contextTokens(chapter.context) > (run.world.memoryTokens ?? MEMORY_TOKENS_DEFAULT);
+  // #2614: the chapter's saved lists are fitted to the run's memory size by the scene that saves its context, in place
+  // of one not current at that size (read at a larger size, or while the upkeep owed the timeline) or, #2615, of none:
+  // a plan saves the earlier chapters it chose with no context (but a main chapter's), at a size that may have been
+  // lowered since.
+  const fit = !currentContext(chapter.context, run.world.memoryTokens ?? MEMORY_TOKENS_DEFAULT);
   // #2615: a Character Story with no plan call (S/items/character-story.ts singleStoryChapter: a Moment, a first-wear
   // scene) chooses its earlier chapters in its first scene, by what its plan would (its title and premise, him), saved
   // below.
@@ -1209,7 +1210,7 @@ async function generateBeat(
       ...(choosing ? { chooseBy: [chapter.title, node.guide] } : {}),
       ...(chapter.kind === "main" && chapter.recalled ? { recallLed: chapter.lead } : {}),
       pool: { cast: everyone, ...(memories ? { ids: memories } : {}) },
-      ...(lowered ? { fit: true } : {}),
+      ...(fit ? { fit: true } : {}),
       query: {
         cues: [storySoFar.join("\n\n").slice(-2000), node.guide].filter(Boolean),
         plan: node.guide,
@@ -1258,7 +1259,9 @@ async function generateBeat(
   // the upkeep owes it nothing at the new size (`settled`, S/memory/timeline.ts owedAt). That scene's small memories
   // and recalled chapters are the chapter's saved ones fitted to the new size (recallText `fit`), saved with the new
   // context, so every later scene sends the same: one cache miss for each lowering, and nothing changes at an
-  // unchanged or raised size.
+  // unchanged or raised size. #2615: a chapter whose plan saved the earlier chapters it chose and no context (all but a
+  // main chapter's) has them fitted the same way by the scene that saves its first settled context, so a size lowered
+  // between its plan and that scene reaches them too.
   if (!told) {
     const live = memory;
     const keeps = (context: ChapterContext | undefined) =>
@@ -1274,10 +1277,10 @@ async function generateBeat(
                 : {
                     ...current,
                     context: chapterContextOf(live),
-                    // #2614: the lists it was read with, fitted to the new size. A pool that could not be read
+                    // #2614: the lists it was read with, fitted to the size (`fit`). A pool that could not be read
                     // fits nothing, so its ids go and the next scene chooses again at the new size, as a first
                     // scene's does (S/story/canon.ts).
-                    ...(lowered ? { recalled: live.recalled, memories: live.memories } : {}),
+                    ...(fit ? { recalled: live.recalled, memories: live.memories } : {}),
                   },
             )
           )?.context ?? chapter.context)
