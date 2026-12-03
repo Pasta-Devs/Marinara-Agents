@@ -2508,14 +2508,14 @@ test("Otome Hearth Home guide (#2592): the question mark between Starlight and f
   };
   const size = mobile ? "390x844" : "1280x800";
 
-  // It opens on the Home chip, as a modal dialog named by its step, with focus on Next and no Back yet.
+  // It opens on the Home button, as a modal dialog named by its step, with focus on Next and no Back yet.
   await press(open);
   await showing("home", 1, size);
   await expect(bubble).toHaveAttribute("role", "dialog");
   await expect(bubble).toHaveAttribute("aria-modal", "true");
   await expect(bubble).toHaveAccessibleName("Home");
   await expect(bubble).toHaveAccessibleDescription(
-    "Who is home with you. Tap it on any other screen to come back here.",
+    "Its colour shows who is home. Tap it on any other screen to come back here.",
   );
   await expect(next).toBeFocused();
   await expect(bubble.getByRole("button", { name: "Back" })).toHaveCount(0);

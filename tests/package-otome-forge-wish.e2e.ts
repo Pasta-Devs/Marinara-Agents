@@ -1456,12 +1456,31 @@ test("Otome Hearth 0.21.0: a house leads Home, and an item won from Wish has a d
   );
   const root = await openOtome(page);
 
-  // The Home chip is a house in the colour of whoever is on Home, beside their name; never their portrait.
-  const chip = root.locator(".of-topbar").getByRole("button", { name: "Home with Ilvar Thorne", exact: true });
-  await expect(chip.locator(".of-avatar svg")).toBeVisible();
-  await expect(chip.locator("img")).toHaveCount(0);
-  const accent = /--of-li-accent:\s*([^;]+)/u.exec((await chip.locator(".of-avatar").getAttribute("style")) ?? "")?.[1];
+  // 0.57.0: the Home button is a round button the size of Settings, only a house in the colour of whoever is on Home
+  // (a step deeper on Pearl's pale glass): no name beside it, never their portrait. Its name and tooltip say who.
+  const bar = root.locator(".of-topbar");
+  const home = bar.getByRole("button", { name: "Home with Ilvar Thorne", exact: true });
+  await expect(home).toHaveAttribute("title", "Home with Ilvar Thorne");
+  await expect(home.locator("svg")).toBeVisible();
+  await expect(home.locator("img")).toHaveCount(0);
+  await expect(home).toHaveText("");
+  const [homeBox, settingsBox] = await Promise.all([
+    home.boundingBox(),
+    bar.getByRole("button", { name: "Settings", exact: true }).boundingBox(),
+  ]);
+  expect(homeBox).toMatchObject({ width: settingsBox!.width, height: settingsBox!.height });
+  const accent = /--of-li-accent:\s*([^;]+)/u.exec((await home.getAttribute("style")) ?? "")?.[1];
   expect(accent, "the house is drawn in an accent").toBeTruthy();
+  const house = await home.evaluate((button, colour) => {
+    const look = button.closest(".of-root")!.getAttribute("data-look");
+    const probe = button.ownerDocument.createElement("span");
+    probe.style.color = look === "pearl" ? `color-mix(in srgb, ${colour} 50%, var(--of-text))` : colour;
+    button.parentElement!.append(probe);
+    const expected = getComputedStyle(probe).color;
+    probe.remove();
+    return { drawn: getComputedStyle(button.querySelector("svg")!).color, expected };
+  }, accent!);
+  expect(house.drawn).toBe(house.expected);
 
   // The dock: a dot on the Wardrobe and on the Album, said to screen readers.
   const dock = root.getByRole("navigation", { name: "Game menu" });

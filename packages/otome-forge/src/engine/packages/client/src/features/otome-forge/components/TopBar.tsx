@@ -1,8 +1,9 @@
 // ──────────────────────────────────────────────
-// Otome Forge: the top bar. Back, when the screen has one; inside a run, the Home chip (0.21.0: a house in the colour of
-// the love interest on Home, with their name) and the Starlight counter; on Home, the guide's question mark (#2592,
-// components/HomeGuide.tsx); always fullscreen; the settings gear everywhere but Settings. When a pressed button leaves
-// with its screen, OtomeForgeView moves focus to the new screen's heading. `data-of-guide` names what the guide shows.
+// Otome Forge: the top bar. Back, when the screen has one; inside a run, the Home button (0.57.0: round like the rest,
+// only a house in the colour of the love interest on Home, with no name beside it; its label and tooltip say who is
+// home) and the Starlight counter; on Home, the guide's question mark (#2592, components/HomeGuide.tsx); always
+// fullscreen; the settings gear everywhere but Settings. When a pressed button leaves with its screen, OtomeForgeView
+// moves focus to the new screen's heading. `data-of-guide` names what the guide shows.
 // ──────────────────────────────────────────────
 import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
@@ -34,30 +35,23 @@ interface TopBarProps {
   onHelp?: () => void;
 }
 
-function LoveInterestChip({ li, onHome }: { li: TopBarLoveInterest | null; onHome?: () => void }) {
+function HomeButton({ li, onHome }: { li: TopBarLoveInterest | null; onHome?: () => void }) {
   const { t } = useTranslation();
   const label = li ? t("ui.otomeForge.common.homeWith", { name: li.name }) : t("ui.otomeForge.common.screenHome");
-  const avatarStyle = li?.accent ? ({ "--of-li-accent": li.accent } as CSSProperties) : undefined;
+  const style = li?.accent ? ({ "--of-li-accent": li.accent } as CSSProperties) : undefined;
   return (
     <button
       type="button"
-      className="of-chip of-glass"
+      className={
+        li ? "of-icon-button of-glass of-home-button" : "of-icon-button of-glass of-home-button of-home-button--empty"
+      }
+      style={style}
       aria-label={label}
       title={label}
       onClick={onHome}
       data-of-guide="home"
     >
-      {/* A house, so the chip reads as the way Home; in the colour of whoever is there. */}
-      <span
-        className={li ? "of-avatar of-avatar--home" : "of-avatar of-avatar--empty"}
-        style={avatarStyle}
-        aria-hidden="true"
-      >
-        <House size={17} strokeWidth={2} />
-      </span>
-      <span className={li ? "of-chip-name" : "of-chip-name of-chip-name--empty"} aria-hidden="true">
-        {li ? li.name : t("ui.otomeForge.common.noLoveInterest")}
-      </span>
+      <House size={18} strokeWidth={1.9} aria-hidden="true" />
     </button>
   );
 }
@@ -102,7 +96,7 @@ export function TopBar({ run, onBack, onHome, onSettings, onHelp }: TopBarProps)
           <ChevronLeft className="of-back-icon" size={20} strokeWidth={2.1} aria-hidden="true" />
         </button>
       ) : null}
-      {run ? <LoveInterestChip li={run.li} onHome={onHome} /> : null}
+      {run ? <HomeButton li={run.li} onHome={onHome} /> : null}
       <div className="of-topbar-spacer" />
       {run ? <StarlightCounter amount={run.starlight} /> : null}
       {onHelp ? (

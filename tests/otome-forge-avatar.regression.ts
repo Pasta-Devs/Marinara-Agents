@@ -44,7 +44,7 @@ test("every hand-drawn portrait circle frames its image through FaceImage, never
     dirname(fileURLToPath(import.meta.url)),
     "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge",
   );
-  // 0.21.0: the top bar's Home chip draws a house, no portrait (checked below).
+  // 0.21.0: the top bar's Home button draws a house, no portrait (checked below).
   for (const file of ["screens/wardrobe/Wardrobe.tsx"]) {
     const source = readFileSync(join(client, file), "utf8");
     const circles = [...source.matchAll(/<span className="of-avatar[^"]*"[^>]*>\s*\{[^}]*\?\s*(<[A-Za-z]+)/gu)];
@@ -52,6 +52,6 @@ test("every hand-drawn portrait circle frames its image through FaceImage, never
     for (const [, tag] of circles) assert.equal(tag, "<FaceImage", `${file}: a circle's image is framed at the face`);
   }
   const topBar = readFileSync(join(client, "components/TopBar.tsx"), "utf8");
-  assert.match(topBar, /<House size=/u, "the Home chip is a house");
+  assert.match(topBar, /<House size=/u, "the Home button is a house");
   assert.doesNotMatch(topBar, /FaceImage|<img/u, "never a portrait");
 });

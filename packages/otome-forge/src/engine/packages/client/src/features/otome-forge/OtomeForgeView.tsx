@@ -192,7 +192,7 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
   // heading (every screen starts with an <h1 tabIndex={-1}>), which also announces it; after a failed retry, on Try again.
   const navigated = useRef(false);
   const view: RunView | null = run.data ?? null;
-  // The top bar's chip shows whoever Home is about (the player's pick, else the first love interest).
+  // The top bar's Home button takes the colour of whoever Home is about (the player's pick, else the first LI).
   const homeLi = useHomeLi(activeRun, view);
   // With no choice made, the active story opens where it is: forging, or Home once it is ready.
   const wanted: ScreenId =

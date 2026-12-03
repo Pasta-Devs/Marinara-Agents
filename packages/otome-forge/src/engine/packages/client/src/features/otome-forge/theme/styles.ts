@@ -214,11 +214,6 @@ ${R} .of-topbar {
   padding: max(12px, env(safe-area-inset-top)) 12px 6px;
 }
 ${R} .of-topbar-spacer { flex: 1; }
-${R} .of-chip {
-  display: inline-flex; align-items: center; gap: 9px; min-width: 0; max-width: 58%; height: 42px;
-  padding-block: 3px; padding-inline: 3px 15px; border-radius: 999px; cursor: pointer;
-}
-${R} .of-chip:hover { background: var(--of-surface-strong); }
 ${R} .of-avatar {
   position: relative; flex: none; display: grid; place-items: center; width: 34px; height: 34px; overflow: hidden;
   border-radius: 50%;
@@ -241,15 +236,6 @@ ${R} .of-avatar img.of-avatar-face {
      crop's inline style already guards against). */
   max-width: none; max-height: none;
 }
-${R} .of-avatar--empty {
-  background: transparent; color: var(--of-accent-text); box-shadow: none;
-  border: 1.5px dashed var(--of-border-strong);
-}
-${R} .of-chip-name {
-  min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
-  font-family: var(--of-font-display); font-weight: 600; font-size: 1.14rem; line-height: 1;
-}
-${R} .of-chip-name--empty { font-style: italic; color: var(--of-text-soft); }
 ${R} .of-starlight {
   display: inline-flex; align-items: center; gap: 6px; height: 34px; padding-block: 0; padding-inline: 10px 13px;
   border-radius: 999px;
@@ -261,6 +247,16 @@ ${R} .of-icon-button {
   cursor: pointer;
 }
 ${R} .of-icon-button:hover { background: var(--of-surface-strong); color: var(--of-accent-text); }
+/* The Home button (TopBar.tsx): its house in the colour of the love interest on Home, hovered or not; with nobody home,
+   the accent ink on a dashed ring. Every accent is a light pastel, so on Pearl's pale glass the house takes it half and
+   half with the ink to clear 3:1 as a mark (lowest 3.6:1 on the plain glass, 3.3:1 over Story's rose glow, at a yellow
+   hue; 60% fell to 2.6:1). */
+${R} .of-home-button, ${R} .of-home-button:hover { color: var(--of-li-accent, var(--of-accent-text)); }
+${R}[data-look="pearl"] .of-home-button:not(.of-home-button--empty),
+${R}[data-look="pearl"] .of-home-button:not(.of-home-button--empty):hover {
+  color: color-mix(in srgb, var(--of-li-accent) 50%, var(--of-text));
+}
+${R} .of-home-button--empty { border-style: dashed; border-color: var(--of-border-strong); }
 /* A failed summary (components/MemoryBanner.tsx): in the stage's flow below the top bar, or first on a full-stage
    screen (the reader), so it pushes the screen down and covers none of its controls. Its actions go below the text
    when the row is too narrow for both, sharing one row; the provider's words keep to two lines (Settings → Connections

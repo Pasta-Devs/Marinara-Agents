@@ -133,7 +133,7 @@ export function useHome(runKey: string) {
 }
 
 /**
- * The love interest Home is about (the player's pick, else the first of the cast), for the top bar's chip. Reads
+ * The love interest Home is about (the player's pick, else the first of the cast), for the top bar's Home button. Reads
  * Home's cached answer without asking for it.
  */
 export function useHomeLi(runKey: string | null, view: RunView | null): RunLiView | null {
