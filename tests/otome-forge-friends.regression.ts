@@ -5,11 +5,16 @@
 // (S/story/ending.ts) and an ended story's lock (S/routes/ended.ts). #2475: a met friend's card, a friend in Your cast
 // (their bible, card link and appearance), no newcomer on a cast member's card, and their portrait cut out on opening
 // the story. #2502: what she wants to talk about on a hangout reaches its plan, and a plan stopped keeps nothing.
+// #2608: a hangout's friendship keeps the day's cap that a date's affection no longer has.
 // Run: npx tsx --tsconfig tests/tsconfig.regressions.json --test tests/otome-forge-friends.regression.ts
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test from "node:test";
 import type { RunState } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/api-types.ts";
+import {
+  ACTIVITY_STARLIGHT_DAILY_CAP,
+  OUTSIDE_AFFECTION_DAILY_CAP,
+} from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/economy.ts";
 import {
   FRIEND_CHAPTER_AFFECTION,
   defaultFriendState,
@@ -288,6 +293,25 @@ test("a friend's own stories pay as their kind does; the epilogue's end ends the
     { source: "friend", li: KAVEH, affection: 50 },
     { source: "friend", li: MEI, affection: 50 },
   ]);
+  // #2608: unlike a date's affection, a hangout's friendship keeps the day's cap, as its Starlight does.
+  const full = {
+    dayKey: day,
+    starlight: ACTIVITY_STARLIGHT_DAILY_CAP,
+    affection: { [KAVEH]: OUTSIDE_AFFECTION_DAILY_CAP, [MEI]: OUTSIDE_AFFECTION_DAILY_CAP - 20 },
+  };
+  const late = readBeatToEnd({ ...two, daily: full }, story({ kind: "hangout", friends: [KAVEH, MEI] }), 0, {
+    at: "b",
+    dayKey: day,
+  });
+  assert.deepEqual(late.grants, [{ source: "friend", li: MEI, affection: 20 }]);
+  assert.deepEqual(late.state.daily.affection, {
+    [KAVEH]: OUTSIDE_AFFECTION_DAILY_CAP,
+    [MEI]: OUTSIDE_AFFECTION_DAILY_CAP,
+  });
+  // A friend whose grievance with her stands earns nothing from it.
+  const held = friendsState({ grievance: { text: "Hurt.", severity: "major", opened: "x", space: 0 } });
+  const cold = readBeatToEnd(held, story({ kind: "hangout", friends: [KAVEH] }), 0, { at: "e", dayKey: day });
+  assert.deepEqual(cold.grants, [{ source: "chapter", starlight: 120 }]);
   const air = readBeatToEnd(friendsState({ asked: "x" }), story({ kind: "clear-air", friends: [KAVEH] }), 0, {
     at: "c",
   });

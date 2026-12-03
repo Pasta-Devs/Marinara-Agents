@@ -728,6 +728,12 @@
           "highlight": false
         },
         {
+          "version": "0.57.2",
+          "date": "2026-12-03",
+          "notes": "- A finished date always pays its full affection now. Before, it shared the daily 150 affection with the games, so after a few games with a love interest a date with them could pay nothing. A date's affection has no daily limit any more and doesn't count toward the games' 150. A date's Starlight still counts toward the day's Starlight limit, and a hangout's friendship keeps its daily limit.",
+          "highlight": false
+        },
+        {
           "version": "0.57.1",
           "date": "2026-12-03",
           "notes": "- When a provider refuses something you asked for, for example because your credit balance is too low, the message now names the connection (Story, Planning, Messages, Memory, Image prompts, or Image for a look being painted) and gives the provider's own reason, instead of \"Something went wrong\". Work that runs on its own, such as the Caring message, still fails quietly.",
@@ -834,12 +840,6 @@
           "date": "2026-11-29",
           "notes": "- A new story starts with **Wish** and **Games** locked and greyed out in the menu. **Wish** opens once you finish Chapter 1, and **Games** once you finish the first arc. Tap a locked one to see why. Older stories are never locked.\n- **Open stories** on the Story screen lists every story you opened and haven't finished, each with **Continue**: the chapter you're reading, then the rest, oldest first. Memories, Moments, first-wear scenes, dates and hangouts are listed too.\n- Choosing how to go on after an arc first asks **How was that arc?** Rate its story, character arcs, plot and romance from 1 to 5, and say what you liked, disliked and want more of. Explicit and Dark romance stories also ask about sex and dark themes. Every answer is optional. The next arc is planned from them, with a short note on how to write it sent to each of its chapters.\n- Route chapters now count toward the limit of two confrontations in a row. After two, a route chapter has none unless its stage needs it.",
           "highlight": true
-        },
-        {
-          "version": "0.50.2",
-          "date": "2026-11-29",
-          "notes": "- On NovelAI with **Review image prompts** on, a key image's reviewed prompt is painted as shown. A look with a blank line in it, such as a persona's Appearance written in paragraphs, no longer splits that person's prompt and moves half of it into the shared scene.\n- A long reviewed key image prompt can be sent. With each person's prompt shown, the text could pass the 4,000-character limit and fail even unedited; the limit now has room for every person.\n- A scene whose key image mark names no line is no key image, and pays for nothing.",
-          "highlight": false
         }
       ]
     },
