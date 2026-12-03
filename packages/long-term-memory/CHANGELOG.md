@@ -1,5 +1,14 @@
 # Long-Term Memory changelog
 
+## Unreleased
+
+- Keywords that extraction writes are saved as generated, so the Vault no longer labels them "Added manually", and a keyword you typed stays manual when a later import updates the memory.
+- A memory that many import pieces update no longer fails to save when its keywords pass 30; the newest extracted keywords are left out, and the ones you typed and the ones it already had are kept.
+- A memory is found by its own keywords instead of up to 30 words taken from its text, so ordinary words in a chat no longer recall it; a memory with no keywords gets a few from its text, and the memory index rebuilds once after the update.
+- A word on many memories, such as a main character's name, no longer counts as a second match, and a keyword that several memories share keeps its lower score when the chat's wording also matches, so fewer unrelated memories are recalled.
+- One ordinary word in the chat no longer recalls a memory by itself, even when the chat's wording also matches; it takes a second uncommon keyword or a name. A keyword phrase that appears whole in the chat, such as "music box", now counts as a full match.
+- A character's name alone now recalls that character's own memory (its core and current state) instead of every memory that mentions the name, and a word is no longer treated as a name just because it starts with a capital letter.
+
 ## 1.6.15 — 2026-12-02
 
 - The Memory Vault has a Timeline view: memories laid out in the order they were added, or by story date.
