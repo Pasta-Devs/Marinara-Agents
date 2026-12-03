@@ -16,7 +16,12 @@ export async function slpImageWardrobe(
       : undefined;
   if (!wardrobe) return { referenceImages, hasForm: false };
   if (input.settings.imageGenerationUseAvatarReferences && allowReferences) {
-    const { outfit, form } = await slpWardrobePictureReferences(wardrobe.ownerId, wardrobe.outfit, wardrobe.form);
+    const { outfit, form } = await slpWardrobePictureReferences(
+      wardrobe.ownerId,
+      wardrobe.outfit,
+      wardrobe.form,
+      wardrobe.formDescription,
+    );
     const identity = form.length ? form : (referenceImages?.slice(0, 6 - outfit.length) ?? []);
     if (outfit.length || form.length) referenceImages = [...new Set([...identity, ...outfit])].slice(0, 6);
   }

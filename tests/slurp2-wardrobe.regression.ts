@@ -1,3 +1,4 @@
+import { slpResponseFormat } from "../packages/slurp2/src/engine/packages/server/src/slp/base/prompting/slp-response-format";
 import {
   slpEngineLook,
   slpEngineLookId,
@@ -321,3 +322,13 @@ assert.equal(slpWardrobeChatMatches(owner, chat), true);
 assert.equal(slpWardrobeChatMatches({ ...owner, entityId: "card-b" }, chat), false);
 assert.equal(slpWardrobeChatMatches({ ...owner, kind: "persona", entityId: "persona-a" }, chat), true);
 assert.equal(slpWardrobeChatMatches({ ...owner, kind: "persona" }, chat), false);
+
+const overrideFormat = slpResponseFormat("gpt-5.6", "noodler_post", {
+  allowImagePrompt: true,
+  wardrobeOverride: true,
+});
+assert.equal(overrideFormat.type, "json_schema");
+const overrideSchema = overrideFormat.schema as { required: string[]; properties: Record<string, unknown> };
+assert.ok(overrideSchema.required.includes("wardrobeOverride"));
+assert.deepEqual(overrideSchema.properties.wardrobeOverride, { anyOf: [{ type: "boolean" }, { type: "null" }] });
+assert.deepEqual(slpResponseFormat("local-model", "noodler_post", { wardrobeOverride: true }), { type: "json_object" });

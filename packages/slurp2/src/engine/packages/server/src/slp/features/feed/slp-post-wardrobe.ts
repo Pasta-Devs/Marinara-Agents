@@ -45,6 +45,11 @@ export function planSlpPostWardrobe(
   });
   const eligible = wearable.filter((look) => slpWardrobeLookFits(look, post.access));
   const explicitLook = lookId ? (postImages ? eligible : looks).find((look) => look.id === lookId) : undefined;
+  if (lookId && postImages && shoot) {
+    throw new SlpGuidedLookUnavailable(
+      "This post continues an existing shoot. Clear your wardrobe choice or pick a new shoot.",
+    );
+  }
   if (lookId && !explicitLook) throw new SlpGuidedLookUnavailable();
   const chatLook = !engine.outfitOff ? eligible.find((look) => look.id === engine.activeId) : undefined;
   const fixedLook = !shoot && postImages ? (explicitLook ?? chatLook) : undefined;
@@ -53,6 +58,7 @@ export function planSlpPostWardrobe(
   const form = postImages && !shoot ? engine.form : null;
   return {
     bare,
+    allowDirectionOverride,
     fixedLook: (override?: true) => (allowDirectionOverride && override ? undefined : fixedLook),
     looks: rotation,
     stageFacts: engine.outfitOff ? { ...post.stageFacts, wardrobe: "" } : post.stageFacts,

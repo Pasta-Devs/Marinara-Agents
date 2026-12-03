@@ -435,6 +435,7 @@ export async function generateCreatorPost(
     responseFormat: slpResponseFormat(input.connection.model, "noodler_post", {
       allowImagePrompt: askModelForImagePrompt,
       allowScenePlan: askModelForScene,
+      wardrobeOverride: postWardrobe.allowDirectionOverride,
       contentMaxLength: settings.postMaxLength,
       sceneShots,
       claims: Boolean(beat),

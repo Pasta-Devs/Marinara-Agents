@@ -153,6 +153,10 @@ export function SlpWardrobeManager({ creatorId, legacyWardrobe }: { creatorId: s
   const [reviewSource, setReviewSource] = useState<{ kind: ImportKind; label: string } | null>(null);
   const looks = wardrobe.data?.looks ?? [];
   const engine = wardrobe.data;
+  const owner = engine?.owner;
+  const openCard = useUIStore((state) =>
+    owner?.kind === "persona" ? state.openPersonaDetail : state.openCharacterDetail,
+  );
   const pending = mutations.create.isPending || mutations.update.isPending || mutations.remove.isPending;
   const selectedCount = useMemo(() => review.filter((look) => look.selected).length, [review]);
 
@@ -306,20 +310,15 @@ export function SlpWardrobeManager({ creatorId, legacyWardrobe }: { creatorId: s
         <section className="space-y-2 rounded-lg p-3 ring-1 ring-inset ring-[var(--slurp-outline)]">
           {engine.owner && (
             <>
-              <button
-                type="button"
-                className="min-h-11 text-sm font-bold underline"
-                onClick={() => {
-                  const ui = useUIStore.getState();
-                  if (engine.owner?.kind === "persona") {
-                    ui.openPersonaDetail?.(engine.owner.entityId, { initialTab: "card" });
-                  } else if (engine.owner) {
-                    ui.openCharacterDetail?.(engine.owner.entityId, { initialTab: "card" });
-                  }
-                }}
-              >
-                {t("ui.slurp.wardrobe.openEngineCard", { defaultValue: "Open wardrobe in Marinara" })}
-              </button>
+              {owner && openCard && (
+                <button
+                  type="button"
+                  className="min-h-11 text-sm font-bold underline"
+                  onClick={() => openCard(owner.entityId, { initialTab: "card" })}
+                >
+                  {t("ui.slurp.wardrobe.openEngineCard", { defaultValue: "Open wardrobe in Marinara" })}
+                </button>
+              )}
               {engine.engineLooks.length > 0 && (
                 <ul className="space-y-1 text-sm">
                   {engine.engineLooks.map((look) => (

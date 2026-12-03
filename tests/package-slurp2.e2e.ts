@@ -621,7 +621,12 @@ test.describe("standalone Slurp package", () => {
     const suffix = Date.now();
     const personaName = `Slurp viewer ${suffix}`;
     const personaResponse = await page.request.post("/api/characters/personas", {
-      data: { name: personaName },
+      data: {
+        name: personaName,
+        wardrobe: {
+          items: [{ id: "red-coat", name: "Red coat", mode: "outfit", prose: "Wool coat", default: true }],
+        },
+      },
     });
     expect(personaResponse.ok()).toBe(true);
     const persona = (await personaResponse.json()) as { id: string };
@@ -672,9 +677,16 @@ test.describe("standalone Slurp package", () => {
           },
         },
       });
-      expect(personaStageProfileResponse.ok()).toBe(true);
+      expect(personaStageProfileResponse.ok(), await personaStageProfileResponse.text()).toBe(true);
       const personaStageProfile = (await personaStageProfileResponse.json()) as { id: string };
       personaStageProfileId = personaStageProfile.id;
+
+      const personaWardrobe = await page.request.get(`/api/slurp2/slurp/accounts/${personaStageProfileId}/wardrobe`);
+      expect(personaWardrobe.ok(), await personaWardrobe.text()).toBeTruthy();
+      expect(await personaWardrobe.json()).toMatchObject({
+        owner: { kind: "persona", entityId: persona.id },
+        engineLooks: [{ name: "Red coat" }],
+      });
 
       for (const [name, isDefault] of [
         [`Slurp image default ${suffix}`, true],

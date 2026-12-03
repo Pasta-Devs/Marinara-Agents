@@ -463,7 +463,7 @@ export async function draftSlpPost(
     });
   } catch (error) {
     if (error instanceof SlpGuidedLookUnavailable)
-      return fail(400, "That look is no longer available for this post. Choose another look.");
+      return fail(400, error.message || "That look is no longer available for this post. Choose another look.");
     logger.warn(error, "[slurp] The guided post could not be drafted");
     return fail(502, "The post could not be drafted. Try again.");
   }

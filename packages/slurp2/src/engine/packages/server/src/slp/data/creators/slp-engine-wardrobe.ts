@@ -100,7 +100,12 @@ export function slpWardrobeImageSelection(value: unknown, ownerId: string | unde
   return data?.ownerId === ownerId ? data : undefined;
 }
 
-export async function slpWardrobePictureReferences(ownerId: string, outfitId?: string, formId?: string) {
+export async function slpWardrobePictureReferences(
+  ownerId: string,
+  outfitId?: string,
+  formId?: string,
+  formDescription?: string,
+) {
   const wardrobe = slpWardrobeRuntime()?.wardrobe;
   if (!wardrobe) return { outfit: [], form: [] };
   try {
@@ -119,9 +124,12 @@ export async function slpWardrobePictureReferences(ownerId: string, outfitId?: s
       );
       return refs.filter((ref) => ref !== null);
     };
+    const formItem = items.find((item) => item.id === formId && item.kind === "form");
+    // A redraw keeps the saved form. An edited description can make new reference pictures contradict it.
+    const matchingForm = formItem?.description.slice(0, 2000) === formDescription ? formItem : undefined;
     const [outfit, form] = await Promise.all([
       pictures(items.find((item) => item.id === outfitId && item.kind === "outfit")),
-      pictures(items.find((item) => item.id === formId && item.kind === "form")),
+      pictures(matchingForm),
     ]);
     return { outfit, form };
   } catch (error) {
