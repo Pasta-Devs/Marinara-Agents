@@ -91,6 +91,12 @@ export interface LtmPreviousPieceContext {
    */
   characters: LtmNote[];
   relationships: LtmNote[];
+  /**
+   * The world and tone memories every earlier piece of the chat saved, including ones still waiting in Review. Not
+   * listed under previousPiece: existingWorld and existingTone list them with the vault's, under the same caps.
+   */
+  world?: LtmNote[];
+  tone?: LtmNote[];
 }
 
 /** The chat's active world and tone memories, listed so the model grows one instead of saving a lookalike. */

@@ -350,7 +350,7 @@ const LISTED_THREAD_LIMIT = 20;
  * LISTED_THREAD_LIMIT are returned; an older open thread is not offered for closing. To offer more, list older
  * threads by title only. Characters and relationships accumulate over the chain and are all returned, because identity
  * matching needs every one to keep a shared first name unmatched; the prompt lists the newest LISTED_MEMORY_LIMIT of
- * each kind.
+ * each kind. World and tone memories are returned for existingWorld and existingTone, which cap them with the vault's.
  * Like a listed thread or event, a pending character a later piece updates must be approved before that update.
  */
 async function previousPieceContext(
@@ -367,7 +367,7 @@ async function previousPieceContext(
   const extractedFrom = (note: LtmNote, sourceIds: ReadonlySet<string>) =>
     note.links.some((link) => link.relation === "extracted_from" && sourceIds.has(link.target));
   const fromPrevious = usable.filter((note) => extractedFrom(note, new Set([previous.sourceNoteId])));
-  const newestFromChain = (type: "character" | "relationship" | "thread") =>
+  const newestFromChain = (type: "character" | "relationship" | "thread" | "world" | "tone") =>
     usable
       .filter((note) => note.type === type && extractedFrom(note, chainSourceIds))
       .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt) || left.id.localeCompare(right.id));
@@ -377,6 +377,8 @@ async function previousPieceContext(
     threads: newestFromChain("thread").slice(0, LISTED_THREAD_LIMIT),
     characters: newestFromChain("character"),
     relationships: newestFromChain("relationship"),
+    world: newestFromChain("world"),
+    tone: newestFromChain("tone"),
   };
 }
 

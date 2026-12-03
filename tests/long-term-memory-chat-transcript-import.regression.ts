@@ -919,8 +919,10 @@ async function main() {
       );
 
       // World and tone memories: a later piece lists the chat's existing ones, and reusing a listed subjectId grows
-      // that note instead of saving the same rule again. A different subjectId still creates a note.
-      let worldMode: "reuse" | "new" = "reuse";
+      // that note instead of saving the same rule again. A different subjectId still creates a note. With the first
+      // piece's draft still waiting in Review, the second piece lists and grows its memories all the same. A doubled
+      // full stop in unit text is made single; an ellipsis stays.
+      let worldMode: "reuse" | "new" | "pending" = "reuse";
       respond = (prompt) => {
         const from = { target: prompt.sourceNote.id, relation: "extracted_from" };
         if (prompt.sourceText.includes("The seal cracks")) {
@@ -930,7 +932,7 @@ async function main() {
               subjectId: "front_rule",
               sectionKey: "facts",
               title: "Rule of the Front",
-              text: "Nobody crosses the Front after dark.",
+              text: "Nobody crosses the Front . . . after dark.",
               links: [from],
             }),
             unit({
@@ -938,7 +940,7 @@ async function main() {
               subjectId: "dread",
               sectionKey: "observations",
               title: "Creeping Dread",
-              text: "The story keeps a creeping dread.",
+              text: "The story keeps a creeping dread...",
               links: [from],
             }),
           ];
@@ -947,10 +949,10 @@ async function main() {
         return [
           unit({
             bucket: "world_fact",
-            subjectId: worldMode === "reuse" ? listed.subjectId : "salt_roads",
+            subjectId: worldMode === "new" ? "salt_roads" : listed.subjectId,
             sectionKey: "facts",
-            title: worldMode === "reuse" ? "Rule of the Front" : "The Salt Roads",
-            text: worldMode === "reuse" ? "Patrols enforce the Front's curfew." : "The salt roads belong to the guild.",
+            title: worldMode === "new" ? "The Salt Roads" : "Rule of the Front",
+            text: worldMode === "new" ? "The salt roads belong to the guild." : "Patrols enforce the Front's curfew. .",
             links: [from],
           }),
           unit({
@@ -958,30 +960,68 @@ async function main() {
             subjectId: prompt.existingTone[0].subjectId,
             sectionKey: "observations",
             title: "Creeping Dread",
-            text: "The dread deepens near the Front.",
+            text: "The dread deepens near the Front..",
             links: [from],
           }),
         ];
       };
-      for (const mode of ["reuse", "new"] as const) {
+      for (const mode of ["reuse", "new", "pending"] as const) {
         worldMode = mode;
         const chatId = `chat-world-${mode}`;
         prompts.length = 0;
         // Its own store, so no other scenario's world or tone memories sit in the scope.
         const worldRoot = join(dataDir, `world-${mode}`, "long-term-memory");
-        await importPieces(chatId, `${mode}-1`, `${mode}-2`, true, worldRoot);
+        const worldImport = await importPieces(chatId, `${mode}-1`, `${mode}-2`, mode !== "pending", worldRoot);
         assert.equal("existingWorld" in prompts[0], false, "a scope with no world memories omits the list");
         assert.equal("existingTone" in prompts[0], false, "a scope with no tone memories omits the list");
         assert.deepEqual(
-          prompts[1].existingWorld.map((item: { title: string }) => item.title),
+          (prompts[1].existingWorld ?? []).map((item: { title: string }) => item.title),
           ["Rule of the Front"],
           "the second piece lists the world memory the first saved",
         );
         assert.deepEqual(
-          prompts[1].existingTone.map((item: { title: string }) => item.title),
+          (prompts[1].existingTone ?? []).map((item: { title: string }) => item.title),
           ["Creeping Dread"],
           "the second piece lists the tone memory the first saved",
         );
+        if (mode === "pending") {
+          const typed = (index: number) =>
+            (worldImport.imported[index].draft?.mutations ?? []).filter((mutation: any) =>
+              /^(world|tone)_/.test(noteIdOf(mutation) ?? ""),
+            );
+          const firstIds = typed(0)
+            .filter((mutation: any) => mutation.note)
+            .map(noteIdOf)
+            .sort();
+          assert.equal(firstIds.length, 2, "the first piece's draft creates one world and one tone memory");
+          const firstTone = typed(0).find((mutation: any) => mutation.note?.type === "tone");
+          assert.equal(
+            firstTone?.note.sections.profile?.text,
+            "Tone profile: The story keeps a creeping dread...",
+            "a tone profile ending in an ellipsis gets no extra full stop",
+          );
+          assert.equal(
+            (await new LongTermMemoryStorage(worldRoot).listNotes()).some((note) => /^(world|tone)_/.test(note.id)),
+            false,
+            "the first piece's memories are still waiting in Review",
+          );
+          const second = typed(1);
+          assert.deepEqual(
+            second.filter((mutation: any) => mutation.note),
+            [],
+            `the second piece creates no second world or tone memory: ${JSON.stringify(second)}`,
+          );
+          assert.deepEqual(
+            [...new Set(second.map(noteIdOf))].sort(),
+            firstIds,
+            "the second piece grows the first piece's pending world and tone memories",
+          );
+          assert.ok(
+            JSON.stringify(second).includes("near the Front.") && !JSON.stringify(second).includes("Front.."),
+            `a doubled full stop is made single: ${JSON.stringify(second)}`,
+          );
+          continue;
+        }
         const added = await new LongTermMemoryStorage(worldRoot).listNotes();
         const worlds = added.filter((note) => note.type === "world");
         const tones = added.filter((note) => note.type === "tone");
@@ -997,6 +1037,21 @@ async function main() {
           assert.ok(
             JSON.stringify(worlds[0]!.sections).includes("curfew"),
             "the reused world note carries the second piece's claim",
+          );
+          const worldText = JSON.stringify(worlds[0]!.sections);
+          assert.ok(worldText.includes("Front . . . after dark"), `a spaced ellipsis is unchanged: ${worldText}`);
+          assert.ok(
+            worldText.includes("curfew.") && !worldText.includes("curfew. ."),
+            `"word. ." compiles to "word.": ${worldText}`,
+          );
+          const toneText = JSON.stringify(tones[0]!.sections);
+          assert.ok(
+            toneText.includes("near the Front.") && !toneText.includes("Front.."),
+            `"word.." compiles to "word.": ${toneText}`,
+          );
+          assert.ok(
+            toneText.includes("creeping dread...") && !toneText.includes("dread...."),
+            `an ellipsis is unchanged: ${toneText}`,
           );
         }
       }
