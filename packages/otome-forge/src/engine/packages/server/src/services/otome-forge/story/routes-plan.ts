@@ -15,6 +15,10 @@
 // queue, which reads again first, so two taps plan once. Both are private to him (memory audience [li]), pay as their
 // kind (route 300 Starlight; repair as a main chapter; the Lead's affection by the chapter's climax, as in a main
 // chapter: S/state/rewards.ts) and have no Foil.
+// #2615: each plan chooses the earlier chapters closest in meaning (long-term recall, S/story/canon.ts), by his stage's
+// arc seed or the grievance, and how the previous chapter ended, among the chapters he led (#2304: main chapters he led,
+// his route and repair chapters) and (the maintainer's, 2026-12-03) his own Character Stories, never another love
+// interest's, and saves them (`recalled`), so each of its scenes sends exactly those.
 import type {
   ArcStageKey,
   Chapter,
@@ -232,6 +236,8 @@ export async function planRouteChapter(
     const state = (await deps.store.readDoc(stateId(runId), normalizeState)) ?? run.state;
     const now = routeStatus(li, state.lis[li] ?? defaultLiState()).next;
     if (!now || now.key !== next.key || !now.unlocked) throw locked(`${unit.name}'s route chapter is not open now.`);
+    // His stage's arc seed, or what he wants when it is blank (a saved bible may hold an empty one).
+    const seed = unit.bible?.arc[String(next.stage) as ArcStageKey]?.seed?.trim() || unit.bible?.want || "";
     const memory = await recallText(deps, runId, {
       job: "structured",
       cast: [li],
@@ -240,10 +246,11 @@ export async function planRouteChapter(
       cached: { li },
       // The last Character Story, whoever's it is, as the route chapter's scenes are given it (#2126).
       lastStory: true,
-      query: {
-        plan: unit.bible?.arc[String(next.stage) as ArcStageKey]?.seed ?? unit.bible?.want ?? "",
-        speakers: [unit.name],
-      },
+      query: { plan: seed, speakers: [unit.name] },
+      // #2615, long-term recall (S/story/canon.ts): the earlier chapters this one is about, among those he led (#2304)
+      // and his own Character Stories, saved below for its scenes.
+      recallLed: li,
+      chooseBy: [seed, unit.name],
       signal,
       debugMode,
     });
@@ -298,6 +305,7 @@ export async function planRouteChapter(
       ...plan,
       plannedAt: new Date().toISOString(),
       connectionId,
+      ...(memory.recalled ? { recalled: memory.recalled } : {}),
     });
   });
 }
@@ -347,6 +355,9 @@ export async function planRepairChapter(
       // The last Character Story, whoever's it is, as the repair chapter's scenes are given it (#2126).
       lastStory: true,
       query: { plan: grievance.text, speakers: [unit.name] },
+      // #2615, long-term recall, as a route chapter's (above).
+      recallLed: li,
+      chooseBy: [grievance.text, unit.name],
       signal,
       debugMode,
     });
@@ -398,6 +409,7 @@ export async function planRepairChapter(
       ...plan,
       plannedAt: new Date().toISOString(),
       connectionId,
+      ...(memory.recalled ? { recalled: memory.recalled } : {}),
     });
   });
 }

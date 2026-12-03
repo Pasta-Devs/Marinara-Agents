@@ -141,6 +141,7 @@ export const slpGeneratedCreatorPostSchema = z
     title: slpCreatorPostTitleSchema,
     content: z.string().trim().min(1).max(SLP_CREATOR_POST_CONTENT_MAX_LENGTH),
     imagePrompt: z.string().max(2000).nullable().optional(),
+    wardrobeOverride: z.literal(true).optional().catch(undefined),
     scene: slpWardrobeSceneSchema.nullable().optional(),
     // Extra pictures are a bonus: a malformed list falls back to generic alternates, never fails the post.
     shots: z.array(slpSceneShotSchema).max(3).nullable().optional().catch(null),
@@ -149,10 +150,11 @@ export const slpGeneratedCreatorPostSchema = z
     teaser: z.string().trim().min(1).max(SLP_LOCKED_TEASER_MAX_LENGTH).nullable().optional().catch(null),
   })
   .strip()
-  .transform(({ title, content, imagePrompt, scene, shots, teaser }) => ({
+  .transform(({ title, content, imagePrompt, wardrobeOverride, scene, shots, teaser }) => ({
     title,
     content,
     imagePrompt: imagePrompt ?? null,
+    ...(wardrobeOverride ? { wardrobeOverride } : {}),
     scene: scene ?? null,
     shots: shots ?? [],
     teaser: teaser ?? null,

@@ -38,6 +38,10 @@ Slurp has no API client of its own. Its requests, and those of the Engine-generi
 `hooks/use-creator-personas.ts`, go through the Engine's client, which the feature build stacks over
 `packages/client/src/lib/api-client.ts` from `sources/host-client-overlay`.
 
+Engine wardrobe reads enter through the capability host. Slurp stores a Creator's optional chat
+link and the wardrobe choice attached to a shoot or post. The card supplies the live outfits and
+reference pictures. Local wardrobe storage continues to own Slurp looks.
+
 ## Client layers
 
 ```text

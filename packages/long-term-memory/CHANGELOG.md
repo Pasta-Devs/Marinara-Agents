@@ -1,12 +1,20 @@
 # Long-Term Memory changelog
 
-## 1.6.16 — 2026-12-03
+## 1.6.17 — 2026-12-04
 
 - A later piece of a chat import now adds to the character, relationship, world and tone memories earlier pieces saved instead of creating a second one, even when it calls someone by first name, and for world and tone memories still in Review. A first name two of those characters share is left for you to choose.
 - A later piece can now continue or close a thread any earlier piece opened. A new thread that depends only on a dropped event is dropped too; you can still recover it in Review.
 - An event from a chat import now links the characters who take part in it and keeps one link to its message.
 - The built-in extraction prompt now saves one event for each moment that changes something, no character memory for someone who appears only once, a character's claim about someone as the speaker's belief unless the narration confirms it, and memories from before the story as backstory. Reset a copied prompt to get these changes.
 - A doubled full stop in memory text is now made single.
+
+## 1.6.16 — 2026-12-03
+
+- Keywords from extraction are saved as generated, so the Vault no longer labels them "Added manually", and keywords you typed stay manual after a later import.
+- A memory that many import pieces update no longer fails to save when its keywords pass 30.
+- A memory is found by its own keywords instead of up to 30 words from its text, so ordinary words in a chat no longer recall it; one with no keywords gets a few from its text. The memory index rebuilds once after the update.
+- One ordinary word, or a word on many memories such as a main character's name, no longer recalls a memory by itself; it takes a second uncommon keyword or a name. A keyword phrase that appears whole in the chat, such as "music box", counts as a full match.
+- A character's name alone recalls that character's own memory instead of every memory that mentions the name, and a word is no longer treated as a name just because it starts with a capital letter.
 
 ## 1.6.15 — 2026-12-02
 

@@ -7,6 +7,8 @@ import {
 import { newId, now } from "../../../utils/id-generator.js";
 import type { SlurpStorageContext } from "../host/slp-storage-context.js";
 
+export const slurpWardrobeChatKey = (creatorAccountId: string) => `slurp2.creator.${creatorAccountId}.wardrobeChat`;
+
 export const slurpWardrobeKey = (creatorAccountId: string) => `slurp2.creator.${creatorAccountId}.wardrobe`;
 
 export function createWardrobeStorage(context: SlurpStorageContext) {
@@ -57,6 +59,7 @@ export function createWardrobeStorage(context: SlurpStorageContext) {
     },
     async clearWardrobe(creatorAccountId: string): Promise<void> {
       await settingsStore.remove(slurpWardrobeKey(creatorAccountId));
+      await settingsStore.remove(slurpWardrobeChatKey(creatorAccountId));
     },
   };
 }

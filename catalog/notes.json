@@ -434,9 +434,15 @@
     "long-term-memory": {
       "versions": [
         {
+          "version": "1.6.17",
+          "date": "2026-12-04",
+          "notes": "- A later piece of a chat import now adds to the character, relationship, world and tone memories earlier pieces saved instead of creating a second one, even when it calls someone by first name, and for world and tone memories still in Review. A first name two of those characters share is left for you to choose.\n- A later piece can now continue or close a thread any earlier piece opened. A new thread that depends only on a dropped event is dropped too; you can still recover it in Review.\n- An event from a chat import now links the characters who take part in it and keeps one link to its message.\n- The built-in extraction prompt now saves one event for each moment that changes something, no character memory for someone who appears only once, a character's claim about someone as the speaker's belief unless the narration confirms it, and memories from before the story as backstory. Reset a copied prompt to get these changes.\n- A doubled full stop in memory text is now made single.",
+          "highlight": false
+        },
+        {
           "version": "1.6.16",
           "date": "2026-12-03",
-          "notes": "- A later piece of a chat import now adds to the character, relationship, world and tone memories earlier pieces saved instead of creating a second one, even when it calls someone by first name, and for world and tone memories still in Review. A first name two of those characters share is left for you to choose.\n- A later piece can now continue or close a thread any earlier piece opened. A new thread that depends only on a dropped event is dropped too; you can still recover it in Review.\n- An event from a chat import now links the characters who take part in it and keeps one link to its message.\n- The built-in extraction prompt now saves one event for each moment that changes something, no character memory for someone who appears only once, a character's claim about someone as the speaker's belief unless the narration confirms it, and memories from before the story as backstory. Reset a copied prompt to get these changes.\n- A doubled full stop in memory text is now made single.",
+          "notes": "- Keywords from extraction are saved as generated, so the Vault no longer labels them \"Added manually\", and keywords you typed stay manual after a later import.\n- A memory that many import pieces update no longer fails to save when its keywords pass 30.\n- A memory is found by its own keywords instead of up to 30 words from its text, so ordinary words in a chat no longer recall it; one with no keywords gets a few from its text. The memory index rebuilds once after the update.\n- One ordinary word, or a word on many memories such as a main character's name, no longer recalls a memory by itself; it takes a second uncommon keyword or a name. A keyword phrase that appears whole in the chat, such as \"music box\", counts as a full match.\n- A character's name alone recalls that character's own memory instead of every memory that mentions the name, and a word is no longer treated as a name just because it starts with a capital letter.",
           "highlight": false
         },
         {
@@ -545,12 +551,6 @@
           "version": "1.5.28",
           "date": "2026-11-01",
           "notes": "- In a hands-off mode, one memory worded like a scene action now waits in Review on its own while the rest of that batch is still saved. Everyday habits such as \"keeps\", \"carries\" or \"wears\" no longer trigger the warning.",
-          "highlight": false
-        },
-        {
-          "version": "1.5.27",
-          "date": "2026-11-01",
-          "notes": "- Memory Settings → Sharing shows how many memories each other Agent added this week, and lists an Agent that has only added memories.",
           "highlight": false
         }
       ]
@@ -722,6 +722,30 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.58.1",
+          "date": "2026-12-03",
+          "notes": "- In a sex scene, someone who undresses now changes into their Underwear look, and their picture changes with it. Every chapter now offers the story each person's Underwear once it has been opened in the Wardrobe and painted, on top of the looks it picks at random. Chapters already started keep the looks they had; chapters that start after the update offer it.",
+          "highlight": false
+        },
+        {
+          "version": "0.58.0",
+          "date": "2026-12-03",
+          "notes": "- A smaller Memory size in Settings now starts shortening story memory when you save it, and a chapter you're in the middle of follows it from the first scene after that shortening finishes. A larger size reaches that chapter when it ends; everything else follows a new size from its next prompt. The size is now split into about two thirds for the story so far, a tenth for earlier chapters and memories that fit the moment, and a quarter for smaller memories. At small sizes fewer recent summaries are kept word for word. A story whose memory is over its new share gets shortened once after the update (1 Memory call, more if a reply runs long).\n- Messages, the group chat, the End the Story epilogue, and the plans of dates, route and repair chapters, Character Stories and friends' stories now bring back earlier chapters that fit the moment, as many as fit in that tenth; route and repair chapters also bring back his Character Stories. Main chapters already did, but stopped at three.",
+          "highlight": true
+        },
+        {
+          "version": "0.57.3",
+          "date": "2026-12-03",
+          "notes": "- A line that the story ends with a cue such as [breaks off] or [trails off], instead of a dash or an ellipsis, now ends in \"—\" or \"…\". \"…on the clear understanding that [breaks off]\" used to show as \"…on the clear understanding that\", as if a word were missing. This applies to scenes and goodnights written from now on.",
+          "highlight": false
+        },
+        {
+          "version": "0.57.2",
+          "date": "2026-12-03",
+          "notes": "- A finished date always pays its full affection now. Before, it shared the daily 150 affection with the games, so after a few games with a love interest a date with them could pay nothing. A date's affection has no daily limit any more and doesn't count toward the games' 150. A date's Starlight still counts toward the day's Starlight limit, and a hangout's friendship keeps its daily limit.",
+          "highlight": false
+        },
+        {
           "version": "0.57.1",
           "date": "2026-12-03",
           "notes": "- When a provider refuses something you asked for, for example because your credit balance is too low, the message now names the connection (Story, Planning, Messages, Memory, Image prompts, or Image for a look being painted) and gives the provider's own reason, instead of \"Something went wrong\". Work that runs on its own, such as the Caring message, still fails quietly.",
@@ -815,30 +839,6 @@
           "version": "0.52.1",
           "date": "2026-11-30",
           "notes": "- Pressing the locked Hearth door on Home no longer pushes him up or shrinks him: its message now floats over his nameplate for a few seconds and takes no room.\n- Switching Home to **Me** no longer flashes your outfit on its green backdrop: your cleaned picture shows at once.\n- **Cook together** keeps its track, its button and its hint on screen through a whole dish, on a phone and in a desktop window, and its step row no longer jumps as steps are judged.\n- The drawn room shows whole on every screen; its rug and table legs were cut off on phones.\n- **Decorate** keeps the room's preview and **Cancel** / **Save** in view while you scroll the pieces, and **Spend time** shows its cost and **Begin** as it opens.\n- A lamp in a corner no longer overlaps the picture above it, long piece names break at spaces, and the Hearth's smaller buttons are easier to tap.",
-          "highlight": false
-        },
-        {
-          "version": "0.52.0",
-          "date": "2026-11-30",
-          "notes": "- The **Hearth**, your own home, opens from Home once a love interest reaches affection level 10. Everyone at that level can be home with you.\n- **Decorate** places wallpaper and furniture, with a free starter set. **Paint the room** paints it (1 image). Without images it is drawn from each piece's shape and colours.\n- Each new fortnight's banners add a wallpaper (600 Starlight) and three furniture pieces (800 each), each sold once, to the Shop's **For your Hearth** (no extra call).\n- **Cook together**, a mini-game with no model call, pays 20 Starlight and 30 affection a dish within the daily limits.\n- At most one letter a day waits at home, written on opening (1 call) and kept. With images it may bring a drawing (1 image, on your tap).\n- **Spend time** opens one scene at home: **Relax**, **Talk** or **Get close**, as far as your Heat goes (1 call).\n- Notes, letters, Home lines, caring messages, Read Them, Read Me and Tarot night may now say you were away or that it has been a while.",
-          "highlight": true
-        },
-        {
-          "version": "0.51.0",
-          "date": "2026-11-29",
-          "notes": "- A new story starts with **Wish** and **Games** locked and greyed out in the menu. **Wish** opens once you finish Chapter 1, and **Games** once you finish the first arc. Tap a locked one to see why. Older stories are never locked.\n- **Open stories** on the Story screen lists every story you opened and haven't finished, each with **Continue**: the chapter you're reading, then the rest, oldest first. Memories, Moments, first-wear scenes, dates and hangouts are listed too.\n- Choosing how to go on after an arc first asks **How was that arc?** Rate its story, character arcs, plot and romance from 1 to 5, and say what you liked, disliked and want more of. Explicit and Dark romance stories also ask about sex and dark themes. Every answer is optional. The next arc is planned from them, with a short note on how to write it sent to each of its chapters.\n- Route chapters now count toward the limit of two confrontations in a row. After two, a route chapter has none unless its stage needs it.",
-          "highlight": true
-        },
-        {
-          "version": "0.50.2",
-          "date": "2026-11-29",
-          "notes": "- On NovelAI with **Review image prompts** on, a key image's reviewed prompt is painted as shown. A look with a blank line in it, such as a persona's Appearance written in paragraphs, no longer splits that person's prompt and moves half of it into the shared scene.\n- A long reviewed key image prompt can be sent. With each person's prompt shown, the text could pass the 4,000-character limit and fail even unedited; the limit now has room for every person.\n- A scene whose key image mark names no line is no key image, and pays for nothing.",
-          "highlight": false
-        },
-        {
-          "version": "0.50.1",
-          "date": "2026-11-29",
-          "notes": "- A key image is never paid for after its scene changed while its prompt was being written. If you rewrite or ease off the scene, turn on **Ask before painting** or change the image connection in that time, the painting stops before the image is paid for.\n- **Repaint** with **Review image prompts** on now shows the new prompt and paints that one. On NovelAI, the review shows each person's prompt on its own line, and your edits to it are painted.\n- A key image's prompt is written again when its image connection, prompt style or someone's look changes, not only its rating.\n- A scene that marks a key image without saying where no longer pays for one, and on NovelAI each person's prompt is asked for in English tags.",
           "highlight": false
         }
       ]
@@ -1122,6 +1122,12 @@
     "slurp2": {
       "versions": [
         {
+          "version": "0.4.33",
+          "date": "2026-12-03",
+          "notes": "- Linked Marinara card outfits join Slurp’s photo rotation and Guided picker. In Creator settings, you can follow a chat’s wardrobe for new photos.\n- Requires Marinara Engine 2.5.3 with Capability API 1.842.",
+          "highlight": false
+        },
+        {
           "version": "0.4.32",
           "date": "2026-12-01",
           "notes": "- Added: Backstage → Publishing → Background generation hours. Choose up to five daily ranges for automatic text and image generation.",
@@ -1233,12 +1239,6 @@
           "version": "0.4.14",
           "date": "2026-10-31",
           "notes": "- Fixed: nude and explicit pictures showed everyday clothes. A post at the nudity or explicit level (after access and intent) now picks only intimate wardrobe looks (lingerie, swimwear, a towel, nude and similar by name, summary, description or tag), never falls back to an everyday look, and the writer may return no look.\n- At those levels the writer is told the outfit is nothing or only what the scene needs, the Creator's usual wardrobe note is not a fallback, and an outfit of \"nothing\" adds no `Wearing` line to the picture prompt. Clothed and suggestive posts are unchanged.",
-          "highlight": false
-        },
-        {
-          "version": "0.4.13",
-          "date": "2026-10-31",
-          "notes": "- Wardrobe looks can be exported and imported as JSON. Export the whole wardrobe or a single look, and import a file back into the same review list as the AI import. No model call is needed, and {{random}} in a description stays as written.\n- Rewritten commission requests keep up to 1000 characters instead of being cut off at 400.\n- A scene's setting, action and visual direction may be up to 1500 characters, so a long visual direction no longer fails \"Post now\" on a collab.",
           "highlight": false
         }
       ]

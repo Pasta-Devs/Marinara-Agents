@@ -1433,6 +1433,26 @@ test("a goodnight's reply becomes spoken lines and sound lines by the story's se
     text: "Listen. It is raining.",
     voiced: both,
   });
+  // #2610: a line's own closing dash or ellipsis stays under every setting. With Emotion cues on, a closing cue that
+  // stands for one leaves it; with Sound cues alone the bracket is a sound, and the words stay as they are.
+  for (const cues of [false, true]) {
+    for (const sounds of [false, true]) {
+      for (const end of ["—", "–", "…", "..."]) {
+        const line = `Stay until I${end}`;
+        assert.equal(night([{ text: line }, ...three], { cues, sounds }).lines[0]!.text, line, `${cues} ${sounds}`);
+      }
+    }
+  }
+  const trailing = "Stay until I [trails off]";
+  assert.deepEqual(night([{ text: trailing }, ...three], { cues: true }).lines[0], {
+    speaker: "Kai",
+    text: "Stay until I…",
+    voiced: trailing,
+  });
+  assert.deepEqual(night([{ text: "Stay until I [footsteps fading]" }, ...three], { sounds: true }).lines.slice(0, 2), [
+    kai("Stay until I"),
+    { speaker: "", text: "…", sound: "footsteps fading" },
+  ]);
 
   // Haptic cues stay only with the story's haptics on: on the line, or on its first part when it was cut.
   const cue = { action: "vibrate", pattern: "steady", intensity: 0.6, device: "Lush" };

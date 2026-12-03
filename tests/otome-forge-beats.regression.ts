@@ -33,6 +33,11 @@
 // #2146: a chapter's closing decision takes the player's own words: saved as one more option of that big choice, with no
 // effects, carried into the next chapter's cached story context; every other choice, a blank, too long or mismatched
 // body, and a beat not being read are refused and save nothing.
+// #2614: a chapter in progress takes a lowered memory size from its first scene after the upkeep, once, its story
+// context within 65% of it and its small memories within a quarter; a chapter planned before the upkeep ran
+// too; at an unchanged or a raised size, every scene sends what the chapter saved, byte for byte. Strict 65% (the
+// maintainer's): at 10k with long summaries, and with the last Character Story beside the timeline, the story so far a
+// scene sends stays within it, fewer summaries kept whole.
 // 0.34.0, Emotion cues: with the world's switch on, P6, P12 and P12c ask for bracketed cues in spoken lines (and only
 // then); a spoken line keeps them in `voiced` and shows its words without them, narration and thoughts lose theirs, a
 // cue-only line stays as "…" so no choice moves, a repeat that differs only by cues still goes; off, a line is kept as
@@ -50,6 +55,7 @@ import test from "node:test";
 import type { CapabilityLanguageModelMessage } from "@marinara-engine/shared";
 import { forgeChoiceMessages } from "@forge-kit/player-choices-server.mjs";
 import { forgeKnowledgeBoundary } from "@forge-kit/story-memory-integration.mjs";
+import type { ForgeMemorySource } from "@forge-kit/story-memory.mjs";
 import type {
   Beat,
   Chapter,
@@ -68,6 +74,7 @@ import {
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/arcs.ts";
 import { birthdaySceneKey } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/birthdays.ts";
 import { figurineSceneKey } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/shop.ts";
+import { memoryBudget } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/memory.ts";
 import { estimateTextTokens } from "@forge-kit/shared-token-estimator.mjs";
 import { z } from "zod";
 import { generateJson } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/generation.ts";
@@ -83,7 +90,12 @@ import {
   storyHandOff,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
 import { createOtomeMemory } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/memory/memory.ts";
-import { OVERVIEW_STYLE } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/memory/timeline.ts";
+import {
+  KEPT_ENTRIES,
+  OVERVIEW_STYLE,
+  parseTimeline,
+  savedStory,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/memory/timeline.ts";
 import { readMemorySources } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/memory/sources.ts";
 import {
   WHO_SAID_WHAT_BATCH,
@@ -119,6 +131,7 @@ import { normalizeConfrontationReply } from "../packages/otome-forge/src/engine/
 import {
   EASE_OFF_MARKER,
   OWN_ANSWER_LABEL,
+  POOL_HEADING,
   canonicalSegments,
   readChapter,
   readStorySources,
@@ -1012,6 +1025,84 @@ test("0.34.0: Emotion cues go to a spoken line's `voiced`, never its text; off, 
       ["I let it go dark.", "[sobs] I let it go dark."],
     ],
   );
+});
+
+test("#2610: a line keeps its closing dash or ellipsis, and a closing cue that stands for one leaves it", () => {
+  const said = "If that's a bill, Lambad, your pump was mended on the clear understanding that";
+  for (const [written, shown] of [
+    // The line's own mark, with a cue after it or before it.
+    [`${said}— [cut off]`, `${said}—`],
+    [`${said} [trails off]…`, `${said}…`],
+    [`${said}... [trailing off].`, `${said}...`],
+    // A closing cue in place of the mark: a dash for one that cuts the line off, an ellipsis for one that trails.
+    [`${said} [breaks off]`, `${said}—`],
+    [`${said} [cut off]`, `${said}—`],
+    [`${said} [interrupted]`, `${said}—`],
+    [`${said} [stops herself]`, `${said}—`],
+    [`${said} [cuts himself off]`, `${said}—`],
+    [`${said} [stops short]`, `${said}—`],
+    [`${said}[—]`, `${said}—`],
+    [`${said} [trails off]`, `${said}…`],
+    [`${said} [voice fading]`, `${said}…`],
+    [`${said} [...]`, `${said}…`],
+    [`[dry] ${said} [cut off] [scoffs]`, `${said}—`],
+    // Any other cue, the line's own punctuation after the cue, or words after it: the line as it was.
+    [`${said} [gasps]`, said],
+    // A cue with "off" or "stop" in it that does not cut the line off.
+    ...[
+      "[laughs it off]",
+      "[shrugs it off]",
+      "[waves him off]",
+      "[off-key humming]",
+      "[stops smiling, steps closer]",
+      "[drops off to sleep]",
+      "[tossing the coat off]",
+    ].map((cue) => [`${said} ${cue}`, said]),
+    [`${said} [cut off].`, `${said}.`],
+    [`${said} [breaks off] Never mind.`, `${said} Never mind.`],
+    ["[cut off]", ""],
+  ]) {
+    assert.equal(withoutCues(written!), shown, written);
+  }
+  // A sound cue is a sound, never the line's mark.
+  assert.equal(withoutCues("The lamp gutters [flame dying off]", true), "The lamp gutters");
+
+  const units = [{ id: KAI, name: "Kai" }];
+  const at = { i: 0, kind: "beat", guide: "Rain.", cast: [KAI] } as ChapterNode;
+  const context = { node: at, units, state: normalizeState({ lis: { [KAI]: { stage: 2 } } }), last: false };
+  const texts = (reply: { segments: Array<{ speaker: string; text: string }> }, switches: object) => {
+    const beat = normalizeBeatReply(reply, { ...context, ...switches });
+    assert.ok(typeof beat === "object", String(beat));
+    return beat.segments.map((segment) => segment.text);
+  };
+  for (const switches of [{}, { cues: true }, { sounds: true }, { cues: true, sounds: true }]) {
+    const on = Object.keys(switches).length > 0;
+    for (const end of ["—", "–", "…", "..."]) {
+      const reply = {
+        segments: [
+          { speaker: "Maukie", text: `${said}${end}` },
+          { speaker: "Kai", text: `[dry] ${said}${end} [scoffs]` },
+          { speaker: "", text: `The pump coughs${end} [a pipe clanking]` },
+        ],
+      };
+      assert.deepEqual(
+        texts(reply, switches),
+        on ? [`${said}${end}`, `${said}${end}`, `The pump coughs${end}`] : reply.segments.map(({ text }) => text),
+        `${JSON.stringify(switches)} ${end}`,
+      );
+    }
+    const closed = {
+      segments: [
+        { speaker: "Maukie", text: `${said} [breaks off]` },
+        { speaker: "Kai", text: `${said} [trails off]` },
+      ],
+    };
+    assert.deepEqual(
+      texts(closed, switches),
+      on ? [`${said}—`, `${said}…`] : closed.segments.map(({ text }) => text),
+      JSON.stringify(switches),
+    );
+  }
 });
 
 test("0.34.0: with Emotion cues on, the scene served carries each line's cues for the voice and its words without them", async () => {
@@ -3296,9 +3387,10 @@ test("the previous chapter in full is the last of the storyline the prompt conti
 });
 
 test("with memory ready, recent canon is GF's: only older chapter summaries may give way, nothing twice", async () => {
-  // Summaries long enough that the timeline is past its ceiling from Night 2, and a condensing call that is refused:
-  // condensing waits until the newest three entries have one before them (0.34.0, Night 4), so the timeline holds
-  // Nights 1–3, and everything after them is recent canon beside it (#2066).
+  // Summaries long enough that the timeline is past its ceiling from Night 2, and a condensing call that is refused.
+  // #2614 (strict 65%): no summary this long fits beside a head at its longest, so the condensing is due from Night 2
+  // (0.34.0 waited for a fourth entry), and the timeline holds Night 1 alone; everything after it is recent canon beside
+  // it (#2066).
   const ebb = Array.from({ length: 6000 }, (_, n) => `ebb${n % 89}`).join(" ");
   const replies = Array.from({ length: 40 }, () => (messages: CapabilityLanguageModelMessage[]) => {
     const input = JSON.parse(messages.at(-1)!.content);
@@ -3359,10 +3451,13 @@ test("with memory ready, recent canon is GF's: only older chapter summaries may 
     });
     assert.match(
       overviewOf(context.text),
-      /^\[Chapter 1\] Night 1\nSUMMARY: NIGHT-ONE ebb[\s\S]*\[Chapter 3\] Night 3\nSUMMARY: NIGHT-THREE ebb/u,
-      "the timeline holds Nights 1–3",
+      /^\[Chapter 1\] Night 1\nSUMMARY: NIGHT-ONE ebb/u,
+      "the timeline holds Night 1",
     );
+    assert.ok(!overviewOf(context.text).includes("Night 2"), "and Night 1 alone");
     for (const block of [
+      "# Recent canon summary: [Chapter 2] Night 2\nSUMMARY: NIGHT-TWO",
+      "# Recent canon summary: [Chapter 3] Night 3\nSUMMARY: NIGHT-THREE",
       "# Recent canon summary: [Chapter 4] Night 4\nSUMMARY: NIGHT-FOUR",
       "# Recent canon summary: [Chapter 5] Night 5\nSUMMARY: NIGHT-FIVE",
       `# Recent canon summary: ${placed("Between chapters 5 and 6", KAI_DATE)}\nSUMMARY: KAI-DATE`,
@@ -3374,7 +3469,11 @@ test("with memory ready, recent canon is GF's: only older chapter summaries may 
     // Night 5 is the newest chapter summary though his date is newer, and the date is a Character Story: both stay.
     assert.deepEqual(
       context.optional.map((block) => block.split("\n")[0]),
-      ["# Recent canon summary: [Chapter 4] Night 4"],
+      [
+        "# Recent canon summary: [Chapter 2] Night 2",
+        "# Recent canon summary: [Chapter 3] Night 3",
+        "# Recent canon summary: [Chapter 4] Night 4",
+      ],
     );
   } finally {
     memory.dispose();
@@ -5165,6 +5264,238 @@ test("a chapter opened on an earlier timeline form gets the rebuilt one once, fr
   const later = await scene(2);
   assert.ok(later.includes("HEAD: he took the device out."), "from then on it is kept, as every chapter's is");
   assert.ok(!later.includes("HEAD: MOVED BY UPKEEP."));
+});
+
+// ── #2614 (the maintainer's, 2026-12-03): a lowered memory size reaches the chapter in progress ──
+
+/**
+ * A story at the default memory size kept by the real upkeep (S/memory/memory.ts): fourteen main chapters' summaries of
+ * about 1,125 tokens (`summaryWords`, 900), condensed once at the default's 13k (a head of 4,300 words and five entries,
+ * about 11k), and ten of Kai's closed conversations of about 600 tokens fill the small memories' 5k. Its Memory model
+ * writes a condensed head as long as it is asked for. With `story`, Kai's Character Story, completed before them all
+ * and summarized among them, is the last Character Story. After `hold`, no upkeep job is admitted until `release`.
+ */
+async function sizedWorld(runKey: string, { summaryWords = 900, story = false } = {}) {
+  const words = (marker: string, n: number) => `${marker} ${Array.from({ length: n }, () => "abcd").join(" ")}`;
+  const sources: ForgeMemorySource[] = [
+    ...(story
+      ? [
+          {
+            id: SIZED_STORY,
+            kind: "character-story" as const,
+            title: 'Kai\'s own story chapter "The Lamp Room"',
+            content: "STORY: the lamp room.",
+            order: 5000,
+            audience: [KAI],
+          },
+        ]
+      : []),
+    ...Array.from({ length: 14 }, (_, n) => ({
+      id: `main-${n + 1}`,
+      kind: "chapter" as const,
+      title: `Night ${n + 1}`,
+      content: `NIGHT-${n + 1}: the bell rings.`,
+      order: (n + 1) * 10000,
+    })),
+    ...Array.from({ length: 10 }, (_, n) => ({
+      id: `chat-${n + 1}`,
+      kind: "chat" as const,
+      title: `Kai's messages ${n + 1}`,
+      content: words(`CHAT-${n + 1}`, 480),
+      order: (n + 5) * 10000 + 5,
+      audience: [KAI],
+    })),
+  ];
+  const condensing = (messages: CapabilityLanguageModelMessage[]) =>
+    /^(Condense only the supplied story timeline|Shorten only the supplied)/u.test(messages[0]!.content);
+  /** The source a chapter summary's call summarizes. */
+  const summarizing = (messages: CapabilityLanguageModelMessage[]) => {
+    const user = messages.find((message) => message.role === "user")?.content ?? "";
+    return user.startsWith("{")
+      ? (JSON.parse(user.split("\n\n")[0]!) as { source?: { id: string } }).source
+      : undefined;
+  };
+  const replies = Array.from({ length: 200 }, () => (messages: CapabilityLanguageModelMessage[]) => {
+    if (condensing(messages)) {
+      const asked = Number(/at most (\d+) words/u.exec(messages[0]!.content)![1]);
+      return json({ summary: words(`HEAD@${asked}`, asked) });
+    }
+    const source = summarizing(messages);
+    if (source) return json({ summary: words(`SUMMARY-${source.id}`, summaryWords) });
+    if (isPlanner(messages)) return json(planReply());
+    return json(isConfrontationPrompt(messages) ? confrontationReply() : beatReply());
+  });
+  let waiting: Array<() => void> | null = null;
+  const t = await storyWorld({
+    runKey,
+    replies,
+    model: {
+      maxContext: 1_000_000,
+      maxOutputTokens: null,
+      admissionRun: async (operation) => {
+        if (waiting) await new Promise<void>((resolve) => waiting!.push(resolve));
+        return operation();
+      },
+    },
+  });
+  if (story) {
+    await completeChapter(
+      t,
+      { key: SIZED_STORY, kind: "story", li: KAI, lead: KAI, title: "The Lamp Room" },
+      "STORY: the lamp room.",
+      "2026-10-28T08:00:00.000Z",
+    );
+  }
+  const memory = createOtomeMemory({ runtime: t.runtime, store: t.store, readSources: async () => sources });
+  t.deps.memory = memory;
+  const settled = async () => {
+    for (let turn = 0; turn < 4000 && (await memory.status(t.runId)).phase === "pending"; turn += 1) {
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+    return (await memory.status(t.runId)).phase;
+  };
+  assert.equal(await memory.maintain({ runId: t.runId }), true);
+  assert.equal(await settled(), "ready");
+  return {
+    ...t,
+    memory,
+    settled,
+    chapter: async () => (await t.store.readDoc(chapterId(t.runId, "main-1"), normalizeChapter))!,
+    /** The calls to the Memory model so far. */
+    memoryCalls: () => t.calls.filter((call) => condensing(call.messages) || !!summarizing(call.messages)),
+    hold() {
+      waiting ??= [];
+    },
+    release() {
+      for (const resolve of waiting ?? []) resolve();
+      waiting = null;
+    },
+    /** Saved as Settings saves it: a lowered size queues the upkeep as the player's own request (S/routes/runs.ts). */
+    async resize(memoryTokens: number, lowered = true) {
+      await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+        ...world,
+        memoryTokens,
+      }));
+      assert.equal(await memory.maintain({ runId: t.runId, retry: lowered }), true);
+    },
+    /** Scene `i` written now (a lookahead's dropped) and read: its story context and its small memories, as sent. */
+    async scene(i: number) {
+      await t.store.removeDoc(beatId(t.runId, "main-1", i));
+      const served = await t.call("POST", beatPath, {}, node(i));
+      assert.equal(served.status, 200, JSON.stringify(served.body));
+      await t.call("POST", `${beatPath}/read`, { segment: 99 }, node(i));
+      const narrated = new RegExp(`Narrate node ${i + 1} of`, "u");
+      const { messages } = t.calls.filter((call) => narrated.test(call.messages.at(-1)!.content)).at(-1)!;
+      await t.settle();
+      // The story context runs from its timeline to the end of the system message it opens in (S/prompts.ts).
+      const holder = messages.find((message) => message.content.includes("# Canon to date"))!.content;
+      return {
+        story: holder.slice(holder.indexOf("# Canon to date")),
+        pool: messages.find((message) => message.content.startsWith(POOL_HEADING))?.content ?? "",
+      };
+    },
+  };
+}
+
+/** sizedWorld's Character Story (`story`). */
+const SIZED_STORY = "story-memories-0-f";
+
+/** Asserts a scene's story so far and small memories are within the memory size's 65% and its quarter (#2614). */
+function withinSize(sent: { story: string; pool: string }, memoryTokens: number) {
+  const { summaries, memories } = memoryBudget(memoryTokens);
+  const [story, pool] = [estimateTextTokens(sent.story), estimateTextTokens(sent.pool)];
+  assert.ok(story <= summaries && pool > 0 && pool <= memories, `${story} of ${summaries}, ${pool} of ${memories}`);
+}
+
+test("#2614: a size lowered mid-chapter reaches its next scene after the upkeep, once, within 65% and a quarter", async () => {
+  // Before: the chapter kept the context it opened with to its last scene, about 11k of story and 5k of small memories
+  // against 10k's 6.5k and 2.5k.
+  const t = await sizedWorld("r-lowered-aaaaaa");
+  assert.equal((await t.call("POST", "/runs/:run/chapters/next", { lead: KAI })).status, 200);
+  const opened = await t.scene(0);
+  withinSize(opened, 20_000);
+  assert.ok(estimateTextTokens(opened.story) > 6_500 && estimateTextTokens(opened.pool) > 2_500, "past 10k's parts");
+  const ids = (await t.chapter()).memories!;
+  // While the upkeep waits, the chapter keeps its own.
+  t.hold();
+  await t.resize(10_000);
+  assert.deepEqual(await t.scene(1), opened);
+  assert.deepEqual((await t.chapter()).memories, ids);
+  t.release();
+  assert.equal(await t.settled(), "ready");
+  const lowered = await t.scene(2);
+  withinSize(lowered, 10_000);
+  const saved = await t.chapter();
+  assert.deepEqual([saved.context?.memoryTokens, saved.context?.form], [10_000, OVERVIEW_STYLE]);
+  assert.ok(saved.memories!.length < ids.length, `${saved.memories!.length} of ${ids.length}`);
+  assert.deepEqual(saved.memories, ids.slice(-saved.memories!.length), "its newest small memories");
+  // One cache miss for the lowering: the scene after it sends the same, byte for byte.
+  assert.deepEqual(await t.scene(3), lowered);
+  t.memory.dispose();
+});
+
+test("#2614: at 10k with long summaries, the story so far a scene sends stays within 65%, the last Character Story beside it counted", async () => {
+  // The maintainer's (2026-12-03, strict 65%). Before: a condensing always kept the three newest summaries whole, so at
+  // 10k a head of 2,200 words and three summaries of about 1,320 tokens came to about 6.7k of the 6.5k for the story so
+  // far, and the last Character Story, condensed into the head, went in beside them on top (about 8.1k). Now fewer stay
+  // whole, the rest folded into the head, so the story so far fits with that block in it too.
+  for (const story of [false, true]) {
+    const t = await sizedWorld(`r-strict${story ? "s" : "n"}-aaaaaa`, { summaryWords: 1050, story });
+    await t.resize(10_000);
+    assert.equal(await t.settled(), "ready");
+    assert.equal((await t.call("POST", "/runs/:run/chapters/next", { lead: KAI })).status, 200);
+    const sent = await t.scene(0);
+    withinSize(sent, 10_000);
+    assert.equal(sent.story.includes("# Last Character Story, by its summary"), story, "the block beside it is sent");
+    const saved = parseTimeline((await t.store.readDoc(memoryId(t.runId), savedStory))!.timeline);
+    assert.ok(saved.entries.length < KEPT_ENTRIES, `${saved.entries.length} summaries kept whole`);
+    assert.equal((await t.chapter()).context?.form, OVERVIEW_STYLE, "settled: the upkeep owes nothing more");
+    t.memory.dispose();
+  }
+});
+
+test("#2614: a chapter planned while a lowered size's upkeep waits gets the new size from its first scene after it", async () => {
+  // Before: its plan read the timeline the upkeep had not condensed yet and saved it as current, for every scene.
+  const t = await sizedWorld("r-heldplan-aaaaaa");
+  t.hold();
+  await t.resize(10_000);
+  assert.equal((await t.memory.status(t.runId)).phase, "pending", "the upkeep waits");
+  assert.equal((await t.call("POST", "/runs/:run/chapters/next", { lead: KAI })).status, 200);
+  const planned = (await t.chapter()).context!;
+  assert.deepEqual([planned.memoryTokens, planned.form], [10_000, undefined], "read while owed: not current");
+  t.release();
+  assert.equal(await t.settled(), "ready");
+  const first = await t.scene(0);
+  withinSize(first, 10_000);
+  assert.equal((await t.chapter()).context?.form, OVERVIEW_STYLE);
+  assert.deepEqual(await t.scene(1), first);
+  t.memory.dispose();
+});
+
+test("#2614: at an unchanged or a raised size, or saved before #2614, a chapter's context and scenes stay as they were", async () => {
+  const t = await sizedWorld("r-samesize-aaaaaa");
+  assert.equal((await t.call("POST", "/runs/:run/chapters/next", { lead: KAI })).status, 200);
+  const opened = await t.scene(0);
+  const { memoryTokens, ...before } = (await t.chapter()).context!;
+  assert.equal(memoryTokens, 20_000, "marked with the size it was read at");
+  const calls = t.memoryCalls().length;
+  // The default saved as the size, then a larger one: the upkeep each queues owes nothing.
+  await t.resize(20_000, false);
+  assert.equal(await t.settled(), "ready");
+  assert.deepEqual(await t.scene(1), opened);
+  await t.resize(30_000, false);
+  assert.equal(await t.settled(), "ready");
+  assert.deepEqual(await t.scene(2), opened);
+  // A context saved before #2614 has no size: it reads as the default's, so at the default it is kept as it is.
+  await t.resize(20_000, false);
+  assert.equal(await t.settled(), "ready");
+  await t.store.updateDoc(runDocTarget("chapter", chapterId(t.runId, "main-1")), normalizeChapter, (chapter) =>
+    chapter ? { ...chapter, context: before } : chapter,
+  );
+  assert.deepEqual(await t.scene(3), opened);
+  assert.deepEqual((await t.chapter()).context, before, "never replaced");
+  assert.equal(t.memoryCalls().length, calls, "no Memory call");
+  t.memory.dispose();
 });
 
 test("a chapter whose story context is longer than 200,000 characters keeps it too", async () => {

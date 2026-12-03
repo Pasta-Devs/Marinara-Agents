@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { CapabilityLanguageModelMessage } from "@marinara-engine/shared";
 import type { Chapter } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/api-types.ts";
+import { costumeItemId } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/costumes.ts";
 import {
   BASE_LOOK,
   SCENE_LOOKS,
@@ -25,6 +26,7 @@ import {
   stateId,
   unitId,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/ids.ts";
+import { costumeItem } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/items/costume.ts";
 import { normalizePlayer } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/player.ts";
 import {
   normalizeState,
@@ -119,7 +121,7 @@ test("#2509: a chapter offers the everyday look, the one worn as it opens, and a
     [count(first, 3), count(first, 4), count(first, 5)],
     [SCENE_LOOKS[3], SCENE_LOOKS[4], SCENE_LOOKS[5]],
   );
-  assert.equal(first.length, SCENE_OFFERED_MAX);
+  assert.equal(first.length, SCENE_OFFERED_MAX - 1, "all but Underwear's place");
   assert.equal(new Set(first).size, first.length, "no look twice");
   // At random among the owned ones: another draw picks others.
   const second = pickOffered(looks, BASE_LOOK, () => 0.999);
@@ -130,7 +132,7 @@ test("#2509: a chapter offers the everyday look, the one worn as it opens, and a
     const kept = pickOffered(looks, "look5-3", random);
     assert.deepEqual(kept.slice(0, 2), [BASE_LOOK, "look5-3"]);
     assert.equal(count(kept, 5), 1);
-    assert.equal(kept.length, SCENE_OFFERED_MAX);
+    assert.equal(kept.length, SCENE_OFFERED_MAX - 1);
   }
   // Fewer than the caps: all of them. None: the everyday look alone.
   assert.deepEqual(pickOffered([{ id: "x", rarity: 4 }], BASE_LOOK), [BASE_LOOK, "x"]);
@@ -364,4 +366,88 @@ test("#2509: a chapter opens in the looks the previous one ended in; a chapter u
   // A 5★ look's first-wear scene: its wearer in it, everyone else as the last chapter left them.
   const firstWear = chapterOf(itemStoryKey(GOWN), 1, { kind: "story" });
   assert.deepEqual(await startOf(firstWear, { previous: "main-1" }), { me: GOWN, [KAI]: HARBOUR });
+});
+
+/** `owner`'s Underwear with its look written (and painted unless `art` is false), as its first open leaves it. */
+function underwearOf(owner: string, name: string, art = true): Item {
+  return {
+    ...costumeItem("underwear", owner, undefined, at),
+    title: name,
+    look: { name, outfitLine: "plain underwear" },
+    art: art ? { state: "ready", at, url: `/api/global-gallery/file/underwear-${owner}.png`, ref: owner } : null,
+  };
+}
+
+test("#2617: a chapter offers each person's written Underwear on top of the random looks, once", async () => {
+  const t = await storyWorld({ runKey: "r-underwear-aaaaaa" });
+  // Kai owns every rarity's full share and more, and his Underwear: the list is as long as a list can be.
+  const looks = [
+    ...["a1", "a2", "a3"].map((slot, n) => lookItem(`his-wardrobe-0-${slot}`, "his-look3", `Coat ${n}`, "coat")),
+    ...["a1", "a2", "a3"].map((slot, n) => lookItem(`his-wardrobe-1-${slot}`, "his-look4", `Shirt ${n}`, "shirt")),
+    lookItem("his-wardrobe-1-f", "his-look5", "Gala Suit", "black suit"),
+  ];
+  const kai = costumeItemId("underwear", KAI);
+  // Hers is owned but never opened (no look yet); Mireille's is written but not hers yet.
+  await own(t, [...looks, underwearOf(KAI, "Black Briefs"), costumeItem("underwear", "me", undefined, at)]);
+  await t.store.mutateDoc(runDocTarget("item", itemId(t.runId, costumeItemId("underwear", MIR))), normalizeItem, () =>
+    underwearOf(MIR, "Lace Set"),
+  );
+  const nodes = [{ i: 0, kind: "beat" as const, guide: "Node 0.", cast: [KAI, MIR] }];
+  const wardrobeOf = async (chapter: Chapter, previous?: string) => {
+    await saveChapter(t, chapter);
+    const run = (await readRun(t.store, t.runId))!;
+    return chapterWardrobe(t.deps, t.runId, chapter, run, { underway: false, ...(previous ? { previous } : {}) });
+  };
+  const fours = (ids: readonly string[]) => ids.filter((id) => id.startsWith("his-wardrobe-1-a")).length;
+
+  const first = await wardrobeOf(chapterOf("main-1", 1, { nodes }));
+  assert.equal(first.offered[KAI]!.length, SCENE_OFFERED_MAX, "everyday, 3, 2 and 1 at random, and Underwear");
+  assert.equal(fours(first.offered[KAI]!), SCENE_LOOKS[4], "Underwear takes none of the random 4★ places");
+  assert.equal(first.offered[KAI]!.filter((id) => id === kai).length, 1);
+  assert.deepEqual(first.offered.me, [BASE_LOOK], "Underwear never opened has no look to offer");
+  assert.deepEqual(first.offered[MIR], [BASE_LOOK], "nor one someone does not own");
+  // The full list is saved (SCENE_OFFERED_MAX counts Underwear's place).
+  assert.deepEqual((await readChapter(t.store, t.runId, "main-1"))!.wardrobe, first);
+
+  // A chapter that opens with him in it lists it once, and still picks two 4★ at random.
+  await saveChapter(
+    t,
+    chapterOf("main-2", 1, {
+      nodes,
+      wardrobe: { offered: { me: [BASE_LOOK], [KAI]: [BASE_LOOK, kai] }, start: { [KAI]: kai } },
+    }),
+  );
+  const next = await wardrobeOf(chapterOf("main-3", 1, { nodes, number: 3 }), "main-2");
+  assert.equal(next.start[KAI], kai);
+  assert.equal(next.offered[KAI]!.filter((id) => id === kai).length, 1, "the start look is not listed twice");
+  assert.equal(fours(next.offered[KAI]!), SCENE_LOOKS[4]);
+  assert.equal(next.offered[KAI]!.length, SCENE_OFFERED_MAX);
+});
+
+test("#2617: the scene writer sees Underwear tagged (underwear) and is told to undress people into it; a reply with its plain name dresses them", async () => {
+  const t = await storyWorld({
+    runKey: "r-underscene-aaaaaa",
+    replies: Array.from({ length: 40 }, () => (messages: Messages) => {
+      if (isPlanner(messages)) return json(planReply());
+      if (isConfrontationPrompt(messages)) return json(confrontationReply());
+      // Kai by the look's plain name; Ines with the list's tag copied after it, and a stray trailing space.
+      const wear = { Kai: "Black Briefs", Ines: "Plain Cotton (underwear) " };
+      return json(beatReply(nodeOf(messages) === 0 ? { wear } : {}));
+    }),
+  });
+  assert.equal((await t.call("POST", "/runs/:run/chapters/next", { lead: KAI })).status, 200);
+  await own(t, [underwearOf(KAI, "Black Briefs"), underwearOf("me", "Plain Cotton")]);
+  assert.equal((await t.call("POST", beatPath, {}, node(0))).status, 200);
+  await t.settle();
+  const scene = t.calls.filter((call) => !isPlanner(call.messages) && nodeOf(call.messages) === 0).at(-1)!;
+  assert.match(
+    scene.messages[1]!.content,
+    /Change clothes only when it makes sense, and when someone undresses in a sex scene, put them in their underwear look\./,
+  );
+  assert.match(
+    whole(scene.messages),
+    /\nWHAT THEY WEAR\n- Ines, in "everyday" now; their looks: "everyday", "Plain Cotton" \(underwear\)\.\n- Kai, in "everyday" now; their looks: "everyday", "Black Briefs" \(underwear\)\./,
+  );
+  const saved = (await t.store.readDoc(beatId(t.runId, "main-1", 0), normalizeBeat))!;
+  assert.deepEqual(saved.wear, { me: costumeItemId("underwear", "me"), [KAI]: costumeItemId("underwear", KAI) });
 });

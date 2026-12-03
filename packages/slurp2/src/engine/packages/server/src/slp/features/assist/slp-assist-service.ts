@@ -1,3 +1,4 @@
+import { SlpGuidedLookUnavailable } from "../feed/slp-generation-contract.js";
 import type { APIProvider } from "@marinara-engine/shared";
 import { resolveStoredMaxTokens } from "../../../services/generation/generation-parameters.js";
 import { clampGenerationMaxOutputTokens } from "../../../services/generation/output-token-limits.js";
@@ -185,7 +186,7 @@ export async function drawSlpAssistPicture(
   db: DB,
   input: SlpActionParsed<"draw-picture">,
   /** A draft for a public post draws at the level a non-subscriber sees, like the post itself. */
-  post: { access?: "public" | "locked" } = {},
+  post: { access?: "public" | "locked"; wardrobeImage?: unknown } = {},
 ): Promise<SlpAssistOutcome<SlpActionResult["draw-picture"]>> {
   const creator = await creatorFor(db, input.accountId);
   if (!creator) return fail(404, "Creator not found.");
@@ -227,6 +228,7 @@ export async function drawSlpAssistPicture(
       disclosureMode: account.settings.privacy.identityDisclosure ?? "open",
       postContent: options.creatorDetails ? [brief, input.context ?? ""].filter(Boolean).join("\n\n") : "",
       draftPrompt,
+      wardrobeImage: post.wardrobeImage,
       settings,
       characters: createCharactersStorage(db),
       promptOverrides: createPromptOverridesStorage(db),
@@ -429,11 +431,6 @@ export async function draftSlpPost(
     // (a manual post carries no project). Carry the project id on the manual post when players ask.
     lines.push(`This post is the next step of their storyline "${project.title}"${chapter ? `: ${chapter}` : ""}.`);
   }
-  if (input.lookId) {
-    const look = (await storage.listWardrobeLooks(account.id)).find((entry) => entry.id === input.lookId);
-    if (!look) return fail(404, "That look is not in this page's wardrobe.");
-    lines.push(`In the picture they wear their look "${look.name}": ${look.description}`);
-  }
   // What rides along is never cut: a long wish gives way to the #ad line, not the other way round.
   const extra = lines.join("\n");
   // A draft has no old picture to post again: those two deliveries fall back to the page's usual one.
@@ -451,6 +448,7 @@ export async function draftSlpPost(
       previewOnly: true,
       // The picture is drawn below, so the rewrite that only fills `providerPrompt` is skipped.
       skipImagePromptPreview: true,
+      wardrobeLookId: input.lookId,
       request: {
         mode: "noodler",
         targetAccountId: account.id,
@@ -464,6 +462,8 @@ export async function draftSlpPost(
       },
     });
   } catch (error) {
+    if (error instanceof SlpGuidedLookUnavailable)
+      return fail(400, error.message || "That look is no longer available for this post. Choose another look.");
     logger.warn(error, "[slurp] The guided post could not be drafted");
     return fail(502, "The post could not be drafted. Try again.");
   }
@@ -482,7 +482,7 @@ export async function draftSlpPost(
       request: post.imagePrompt ?? "",
       context: post.content.slice(0, 2000),
     },
-    { access: input.access },
+    { access: input.access, wardrobeImage: post.metadata.slurpWardrobeImage },
   );
   // A picture that failed still leaves a post worth reviewing: the player can draw again or add one.
   return {

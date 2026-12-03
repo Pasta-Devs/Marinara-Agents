@@ -39,7 +39,8 @@
 //   phoneMemorySources): each member's own readers (their DMs, daily messages, Home notes, games with them) and scenes
 //   with a member in them recall it, as private between its members and the protagonist; never a later member, anyone
 //   else's reader, or the overview. P17g recalls as reader "group": the shared story and the group's own sessions,
-//   never a DM, a date, a Read Him or Claw round, a Snapshot, a notebook or a love interest's own chapter. What stands
+//   never a DM, a date, a Read Him or Claw round, a Snapshot, a notebook or a love interest's own chapter (#2615: so the
+//   earlier chapters its newest messages bring back by meaning are shared canon alone). What stands
 //   between each member and the protagonist is what the whole cast may know (S/prompts.ts sharedState): no grievance
 //   or disclosure from a love interest's own chapter, since one call writes every member and all of them read it. The
 //   open conversation reaches only P17g.
@@ -223,7 +224,8 @@ async function writeGroup(
   const story = await recallText(deps, runId, {
     job: "chat",
     reader: GROUP_THREAD,
-    // #2430: older memories chosen by meaning go after the cached part, which stays the same through a conversation.
+    // #2430: older memories chosen by meaning go after the cached part, which stays the same through a conversation;
+    // #2615: so do the earlier chapters chosen by meaning, the shared ones alone.
     apart: true,
     query: forgeChatRecallQuery(tail, { speakers: [...units.map((unit) => unit.name), run.player.name] }),
     listed: memories.map((session) => sessionSourceId(GROUP_THREAD, session)),

@@ -2737,7 +2737,7 @@
         },
         "id": "long-term-memory",
         "name": "Long-Term Memory",
-        "version": "1.6.16",
+        "version": "1.6.17",
         "description": "Remembers important things from your chats, characters, and lorebooks, and brings them back when they matter. Enable it per chat from Chat Settings → Agents → Long-Term Memory. In Roleplay and Game, you can also add it from Chat Settings → Agents → Misc Agents.",
         "engine": {
           "min": "2.5.2",
@@ -2804,13 +2804,13 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "1848d598952985b40e802be2b866e5bb9d5b31ab6dd2005737d59e35f24a60d0",
-            "bytes": 605710
+            "sha256": "aaae3f98fa1f4c70767044f248671273aa7a44b1579d8b35869eeb7220d32db4",
+            "bytes": 606986
           },
           {
             "path": "client.js",
-            "sha256": "4ffb7ee77c804513becb67c8c159302040b6fddf68908a291b768367bd73e9fc",
-            "bytes": 1171474
+            "sha256": "8b1462e0c63db9c50034d0b19fc9d5d70f5d1206ff218fa3d9705fe23e1fd56e",
+            "bytes": 1171554
           },
           {
             "path": "assets/onboarding/activity-log-small.webp",
@@ -2966,9 +2966,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/long-term-memory.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/long-term-memory-1.6.16.zip",
-        "sha256": "a082702e78cdfcbf6bd85eac834ce5e738bdedc52bda902ddea7b454b006a06a",
-        "bytes": 3664424
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/long-term-memory-1.6.17.zip",
+        "sha256": "dc3db0db587980b15b923bfcf0eecc5037b8079b327e1133357f0a6affd563ba",
+        "bytes": 3665780
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents#long-term-memory"
     },
@@ -3310,7 +3310,7 @@
         },
         "id": "otome-forge",
         "name": "Otome Hearth",
-        "version": "0.57.1",
+        "version": "0.58.1",
         "description": "An otome game in its own Home tab, made from your own characters: love interests who remember what you chose, their messages to you, dates and mini-games, and wishes for outfits and memories paid for only with Starlight you earn. Install it, restart Marinara Engine when prompted, then open Home → Otome Hearth.",
         "engine": {
           "min": "2.5.1",
@@ -3368,13 +3368,13 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "9cc242a007a027c3e524555dc0e414c0a836ad9244257f02f210522a25dab07d",
-            "bytes": 938364
+            "sha256": "660fca417f772fec60ff2339f31df9294e0b432799a4473bb9f4c8eca8ba9db5",
+            "bytes": 944537
           },
           {
             "path": "client.js",
-            "sha256": "d602c68f04a663b4bad045cd53f937c2db31dda281d0472adea49ea7ae1c822e",
-            "bytes": 1714860
+            "sha256": "048ea4d9bbde56deffede6f3a50f73baffc76d70a6fce8875ef4187bfcfaded4",
+            "bytes": 1714943
           },
           {
             "path": "otome-hearth-icon.png",
@@ -3503,9 +3503,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/otome-forge.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/otome-forge-0.57.1.zip",
-        "sha256": "b528e2844acc65c042863e13cb0aee2b422295620129c1e28b0e407b94d207e3",
-        "bytes": 3725472
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/otome-forge-0.58.1.zip",
+        "sha256": "48d2980d40c72e3baaf7914394bb80caca7ffad599084dfd59a21214bdefd485",
+        "bytes": 3731728
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/otome-forge/README.md"
     },
@@ -4482,15 +4482,15 @@
         "schemaVersion": 2,
         "capabilityApi": {
           "major": 1,
-          "minor": 832
+          "minor": 842
         },
         "builtAgainst": {
-          "engineVersion": "2.5.2",
-          "engineCommit": "5c5cfedf6d31a09c5712422765cad3424fcaa31b"
+          "engineVersion": "2.5.3",
+          "engineCommit": "df849ad2cfce0a9651b54613af57d9043edf767b"
         },
         "id": "slurp2",
         "name": "Slurp",
-        "version": "0.4.32",
+        "version": "0.4.33",
         "description": "A private social app for your characters. Turn characters and personas into Creators, post public or locked photos, and watch a simulated audience follow, subscribe, unlock, comment, and message them. By default, it is tuned for an adult experience. Install it, restart Marinara Engine when prompted, then open Home → Slurp.",
         "localizations": {
           "de": {
@@ -4519,7 +4519,7 @@
           }
         },
         "engine": {
-          "min": "2.5.2",
+          "min": "2.5.3",
           "maxExclusive": "4.0.0"
         },
         "kind": [
@@ -4559,13 +4559,13 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "6e45bb80b2f512905ad36c3b42e462070dbf1e2dd2bc5d12cc5bdd1ad69608a8",
-            "bytes": 2174272
+            "sha256": "9cabcce57f56f9746bb70ae2999151911fa80abbe24bd044cda09d55cc4b9ba1",
+            "bytes": 2181689
           },
           {
             "path": "client.js",
-            "sha256": "eb6e98ffa84d65869fee1b782f84abea1151e5a80987534af5acaee2652d33b3",
-            "bytes": 2925048
+            "sha256": "f42c839cc6bb50695371f2f7f568472b03b6062e485270004bfccc949bcb4402",
+            "bytes": 2919798
           },
           {
             "path": "slurp2-logo.png",
@@ -4589,18 +4589,18 @@
           },
           {
             "path": "src/engine/packages/client/src/slp/locales/de.json",
-            "sha256": "60d308c6f9fcc78c37fd3d83ee1b64a5662419c50b4e896480f945bac104eeae",
-            "bytes": 248541
+            "sha256": "839740adf6f40da6b3a408f43245a5dbeecc08eb278816e96f651cefbf77018a",
+            "bytes": 248821
           },
           {
             "path": "src/engine/packages/client/src/slp/locales/ko.json",
-            "sha256": "d9131ce1e42e2d4833803dc2485d7e16f7d381a8d87030416f3d34a5584de50b",
-            "bytes": 346327
+            "sha256": "857b8e932b96aaf37246b58e5b29223cf66c760bc11fc1b96958c4f01a80c4a8",
+            "bytes": 346610
           },
           {
             "path": "src/engine/packages/client/src/slp/locales/pl.json",
-            "sha256": "1a4546c853a4e63de89ebb285753ca0fc62ea5412b84e0ebbf9f5a94db833d85",
-            "bytes": 250807
+            "sha256": "cabf100b496bd012d8787b9def5db842e8d7ec851d81da476aa0816c3726b3d7",
+            "bytes": 251074
           }
         ],
         "permissions": [
@@ -4619,9 +4619,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/slurp2.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/slurp2-0.4.32.zip",
-        "sha256": "38ed1ca861f6e5782bd37069094b3f1278b59e5fefc60e6a0375063c28fc2e93",
-        "bytes": 6177030
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/slurp2-0.4.33.zip",
+        "sha256": "e9d58d7020d96835dd2adaa690632db52ca028973099d5ca1ed775088d4620cd",
+        "bytes": 6180027
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/slurp2/README.md"
     },

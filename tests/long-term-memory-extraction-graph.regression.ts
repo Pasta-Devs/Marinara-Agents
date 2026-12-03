@@ -4877,6 +4877,279 @@ async function main() {
     (error: any) => error.code === "subject_identity_mismatch",
   );
 
+  {
+    // Extracted keywords are generated; only keywords the user typed are manual.
+    const keywordContext = {
+      source: { sourceNoteId: chat.id, sourceHash: sourceHashForLtmSourceNote(chat) },
+      scope: {},
+      modes: ["roleplay" as const],
+    };
+    const keywordUnit = (keywords: string[]) => ({
+      ...unit(chat, {
+        bucket: "character_fact",
+        subjectId: "mara",
+        sectionKey: "abilities",
+        text: "Mara learned the observatory script.",
+        claimKind: "static",
+        subjectNames: ["Mara"],
+      }),
+      keywords,
+    });
+    const keywordKeys = (keywords: string[]) => keywords.map((keyword) => keyword.toLowerCase());
+    const created = compileLtmEvidenceUnits({
+      units: [keywordUnit(["observatory script", "brass gate"])],
+      existingNotes: [],
+      scope: {},
+      modes: ["roleplay"],
+    }).mutations.find((mutation: any) => mutation.kind === "create_note") as any;
+    assert.ok(created, "an extracted unit for a new subject must create a note");
+    assert.deepEqual(created.note.manualKeywords, [], "a compiled note must mark its keywords as generated");
+    const createdNote = projectLtmDraftMutationGroup({
+      existing: null,
+      mutations: [created],
+      context: keywordContext,
+      timestamp,
+    }).after;
+    assert.ok(keywordKeys(createdNote.keywords).includes("observatory script"));
+    assert.ok(keywordKeys(createdNote.keywords).includes("brass gate"));
+    assert.deepEqual(createdNote.manualKeywords, [], "a projected new note must keep extracted keywords generated");
+
+    const dataDir = await mkdtemp(join(tmpdir(), "marinara-ltm-generated-keywords-"));
+    const releaseHost = configurePackageRuntime({
+      isDebugAgentsEnabled: () => false,
+      logger: { debug() {}, info() {}, warn() {}, error() {} },
+      dataDir,
+      resources: { listCharacters: async () => [], listPersonas: async () => [], listLorebooks: async () => [] },
+      persistence: { getChat: async () => null, listChats: async () => [], updateChatMetadata: async () => {} },
+    });
+    try {
+      const storage = new LongTermMemoryStorage(join(dataDir, "long-term-memory"));
+      await storage.createNote({ ...createdNote, scope: { characterIds: ["mara"] } } as never);
+      const saved = (await storage.getNote(createdNote.id))!;
+      assert.deepEqual(saved.keywords, createdNote.keywords, "a saved compiled note must keep its generated keywords");
+      assert.deepEqual(saved.manualKeywords, [], "a saved compiled note must not mark extracted keywords manual");
+    } finally {
+      releaseHost();
+      await rm(dataDir, { recursive: true, force: true });
+    }
+
+    // A later extraction stacks on a note whose "Moon Door" keyword the user typed.
+    const typedNote = { ...createdNote, keywords: ["observatory script"], manualKeywords: ["Moon Door"] };
+    const stackedCreate = projectLtmDraftMutationGroup({
+      existing: typedNote,
+      mutations: [
+        compileLtmEvidenceUnits({
+          units: [keywordUnit(["moon door", "cobalt ledger"])],
+          existingNotes: [],
+          scope: {},
+          modes: ["roleplay"],
+        }).mutations.find((mutation: any) => mutation.kind === "create_note"),
+      ],
+      context: keywordContext,
+      timestamp,
+    }).after;
+    assert.deepEqual(stackedCreate.manualKeywords, ["Moon Door"], "a stacked draft must keep the typed keyword manual");
+    assert.ok(keywordKeys(stackedCreate.keywords).includes("cobalt ledger"));
+    assert.ok(!keywordKeys(stackedCreate.manualKeywords).includes("cobalt ledger"));
+    assert.ok(
+      !keywordKeys(stackedCreate.keywords).includes("moon door"),
+      "a stacked draft must not copy a typed keyword into the generated list",
+    );
+
+    const keywordUpdate = (existing: any) => {
+      const mutations = compileLtmEvidenceUnits({
+        units: [keywordUnit(["moon door", "cobalt ledger"])],
+        existingNotes: [existing],
+        scope: {},
+        modes: ["roleplay"],
+      }).mutations.filter((mutation: any) => mutation.kind === "set_keywords");
+      assert.equal(mutations.length, 1, "an extraction for an existing note must add its keywords");
+      return projectLtmDraftMutationGroup({ existing, mutations, context: keywordContext, timestamp });
+    };
+    const stackedUpdate = keywordUpdate(typedNote).after;
+    assert.deepEqual(
+      stackedUpdate.manualKeywords,
+      ["Moon Door"],
+      "a keyword update must keep the typed keyword manual",
+    );
+    assert.ok(keywordKeys(stackedUpdate.keywords).includes("cobalt ledger"));
+    assert.ok(
+      !keywordKeys(stackedUpdate.keywords).includes("moon door"),
+      "a typed keyword must not be copied into the generated list",
+    );
+
+    // A note saved before origin tracking keeps its keywords manual; the new ones are generated.
+    const {
+      manualKeywords: _manual,
+      suppressedKeywords: _suppressed,
+      ...legacyNote
+    } = {
+      ...createdNote,
+      keywords: ["Moon Door", "observatory script"],
+    };
+    const legacyUpdate = keywordUpdate(legacyNote);
+    assert.deepEqual(legacyUpdate.after.manualKeywords, ["Moon Door", "observatory script"]);
+    assert.deepEqual(keywordKeys(legacyUpdate.after.keywords), ["cobalt ledger"]);
+    const legacyChange = legacyUpdate.mutations[0]!.changes[0]!;
+    assert.equal(legacyChange.before, "Moon Door, observatory script");
+    assert.ok(legacyChange.after.includes("Moon Door") && legacyChange.after.includes("cobalt ledger"));
+
+    // Six pieces stack on one memory, each adding 6 keywords: every piece saves and the memory keeps 30 keywords,
+    // the typed one first, then its own generated ones, then the new ones in arrival order.
+    // Extraction folds digits out of keywords, so the fixture keywords are word pairs.
+    const pairKeywords = ["amber", "birch", "cedar", "dune", "ember", "frost"].flatMap((first) =>
+      ["arch", "bell", "coil", "drum", "edge", "fern"].map((second) => `${first} ${second}`),
+    );
+    let stacked: any = typedNote;
+    for (let piece = 0; piece < 6; piece += 1) {
+      const create = compileLtmEvidenceUnits({
+        units: [keywordUnit(pairKeywords.slice(piece * 6, piece * 6 + 6))],
+        existingNotes: [],
+        scope: {},
+        modes: ["roleplay"],
+      }).mutations.find((mutation: any) => mutation.kind === "create_note");
+      stacked = projectLtmDraftMutationGroup({
+        existing: stacked,
+        mutations: [create],
+        context: keywordContext,
+        timestamp,
+      }).after;
+    }
+    assert.deepEqual(stacked.manualKeywords, ["Moon Door"], "stacked pieces must keep the typed keyword");
+    assert.equal(stacked.keywords.length, 29, "stacked pieces must trim generated keywords to the 30-keyword limit");
+    assert.equal(stacked.keywords[0], "observatory script", "the memory's own generated keywords must stay first");
+    assert.ok(keywordKeys(stacked.keywords).includes("amber arch"));
+    assert.ok(!keywordKeys(stacked.keywords).includes("frost fern"), "the newest keywords are the ones trimmed");
+
+    // A keyword update on a memory with many typed keywords keeps every typed one and stays within the limit.
+    const typedHeavy = {
+      ...createdNote,
+      keywords: pairKeywords.slice(0, 25),
+      manualKeywords: ["Moon Door", "Sun Gate", "Star Well", "Tide Bell", "Ash Road"],
+    };
+    const typedHeavyUpdate = keywordUpdate(typedHeavy).after;
+    assert.deepEqual(typedHeavyUpdate.manualKeywords, typedHeavy.manualKeywords);
+    assert.equal(
+      typedHeavyUpdate.keywords.length + typedHeavyUpdate.manualKeywords.length,
+      30,
+      "a keyword update must not take a memory past 30 keywords",
+    );
+
+    // A memory already past 30 in all keeps every stored keyword; only new ones are left out.
+    const crowded = {
+      ...createdNote,
+      keywords: pairKeywords.slice(0, 20),
+      manualKeywords: ["gold", "iron", "jade", "lime", "mist"].flatMap((first) =>
+        ["gate", "hall", "isle", "keep", "lake"].map((second) => `${first} ${second}`),
+      ),
+    };
+    const crowdedStack = projectLtmDraftMutationGroup({
+      existing: crowded,
+      mutations: [
+        compileLtmEvidenceUnits({
+          units: [keywordUnit(["cobalt ledger"])],
+          existingNotes: [],
+          scope: {},
+          modes: ["roleplay"],
+        }).mutations.find((mutation: any) => mutation.kind === "create_note"),
+      ],
+      context: keywordContext,
+      timestamp,
+    }).after;
+    assert.deepEqual(crowdedStack.keywords, crowded.keywords, "a stacked piece must not drop stored keywords");
+    assert.deepEqual(crowdedStack.manualKeywords, crowded.manualKeywords);
+
+    // Removed keywords stay listed but do not take room from new ones.
+    const withRemoved = { ...typedHeavy, suppressedKeywords: pairKeywords.slice(0, 3) };
+    const [removedBase] = compileLtmEvidenceUnits({
+      units: [keywordUnit(["cobalt ledger"])],
+      existingNotes: [withRemoved],
+      scope: {},
+      modes: ["roleplay"],
+    }).mutations.filter((mutation: any) => mutation.kind === "set_keywords");
+    const withRemovedUpdate = projectLtmDraftMutationGroup({
+      existing: withRemoved,
+      mutations: [{ ...removedBase, keywords: pairKeywords.slice(25, 29) }],
+      context: keywordContext,
+      timestamp,
+    }).after;
+    assert.deepEqual(withRemovedUpdate.keywords, pairKeywords.slice(0, 28), "removed keywords must not count");
+    const withRemovedTyped = { ...typedHeavy, suppressedKeywords: typedHeavy.manualKeywords.slice(0, 3) };
+    const withRemovedTypedUpdate = projectLtmDraftMutationGroup({
+      existing: withRemovedTyped,
+      mutations: [{ ...removedBase, keywords: pairKeywords.slice(25, 29) }],
+      context: keywordContext,
+      timestamp,
+    }).after;
+    assert.deepEqual(
+      withRemovedTypedUpdate.keywords,
+      pairKeywords.slice(0, 28),
+      "removed typed keywords must not count either",
+    );
+    // A stacked piece's removals past the 30-entry list are not counted, so no keyword they hide comes back.
+    const fullyRemoved = {
+      ...typedHeavy,
+      suppressedKeywords: ["gold", "iron", "jade", "lime", "mist"].flatMap((first) =>
+        ["gate", "hall", "isle", "keep", "lake", "moor"].map((second) => `${first} ${second}`),
+      ),
+    };
+    const removalCreate = compileLtmEvidenceUnits({
+      units: [keywordUnit(pairKeywords.slice(25, 28))],
+      existingNotes: [],
+      scope: {},
+      modes: ["roleplay"],
+    }).mutations.find((mutation: any) => mutation.kind === "create_note");
+    const fullyRemovedStack = projectLtmDraftMutationGroup({
+      existing: fullyRemoved,
+      mutations: [
+        {
+          ...removalCreate,
+          note: { ...removalCreate.note, suppressedKeywords: typedHeavy.manualKeywords.slice(0, 3) },
+        },
+      ],
+      context: keywordContext,
+      timestamp,
+    }).after;
+    const stillRemoved = new Set(keywordKeys(fullyRemovedStack.suppressedKeywords));
+    assert.ok(
+      keywordKeys([...fullyRemovedStack.manualKeywords, ...fullyRemovedStack.keywords]).filter(
+        (key: string) => !stillRemoved.has(key),
+      ).length <= 30,
+      "removals that are not kept must not make room for new keywords",
+    );
+
+    // A failed projection is logged on the server with its code and note id only.
+    const warnings: unknown[][] = [];
+    const releaseLogHost = configurePackageRuntime({
+      isDebugAgentsEnabled: () => false,
+      logger: { debug() {}, info() {}, warn: (...args: unknown[]) => warnings.push(args), error() {} },
+      dataDir: tmpdir(),
+      resources: { listCharacters: async () => [], listPersonas: async () => [], listLorebooks: async () => [] },
+      persistence: { getChat: async () => null, listChats: async () => [], updateChatMetadata: async () => {} },
+    });
+    try {
+      const [orphanUpdate] = compileLtmEvidenceUnits({
+        units: [keywordUnit(["cobalt ledger"])],
+        existingNotes: [typedNote],
+        scope: {},
+        modes: ["roleplay"],
+      }).mutations.filter((mutation: any) => mutation.kind === "set_keywords");
+      assert.throws(
+        () =>
+          projectLtmDraftMutationGroup({
+            existing: null,
+            mutations: [orphanUpdate],
+            context: keywordContext,
+            timestamp,
+          }),
+        (error: any) => error.code === "missing_target",
+      );
+      assert.deepEqual(warnings, [["[ltm] Draft projection failed for %s: %s", typedNote.id, "missing_target"]]);
+    } finally {
+      releaseLogHost();
+    }
+  }
+
   process.stdout.write(
     "Long-Term Memory extraction graph regression: static grounding, change linkage, relationship causes, and source-link normalization passed\n",
   );

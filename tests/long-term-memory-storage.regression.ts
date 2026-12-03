@@ -1713,7 +1713,10 @@ async function main() {
       );
       const defaultHyphenKeywords = extractNoteKeywords(hyphenStopWordNote);
       for (const word of ["indeed", "namely"]) {
-        assert.ok(defaultHyphenKeywords.includes(word), `discourse word ${word} must not be on the built-in stop list`);
+        assert.ok(
+          defaultHyphenKeywords.some((keyword) => keyword.split(" ").includes(word)),
+          `discourse word ${word} must not be on the built-in stop list`,
+        );
       }
       const singlePartStopWords = buildStopWordSet(["cobalt"]);
       assert.equal(
@@ -1726,18 +1729,40 @@ async function main() {
         punctuatedStopWords.has("cobalt") && punctuatedStopWords.has("harbor"),
         "a punctuated custom stop-word entry must contribute each token boundary",
       );
+      const proofText = Array.from({ length: 31 }, (_, index) => `proofword${index + 1}`).join(" ");
+      const storedKeywordNote = await storage.createNote({
+        ...noteInput,
+        id: "world_keyword_stored_only",
+        title: "Stored keyword proof",
+        keywords: ["amber gate", "tidewatch", "lantern oath"],
+        manualKeywords: ["manualkeep"],
+        sections: { facts: { text: proofText, updatedAt: timestamp } },
+      });
+      assert.deepEqual(
+        extractNoteKeywords(storedKeywordNote),
+        ["manualkeep", "amber gate", "tidewatch", "lantern oath"],
+        "a note with stored keywords must be indexed with those keywords only, not padded from its text",
+      );
+      const textOnlyNote = await storage.createNote({
+        ...noteInput,
+        id: "world_keyword_text_only",
+        title: "Text keyword proof",
+        keywords: [],
+        manualKeywords: [],
+        sections: { facts: { text: proofText, updatedAt: timestamp } },
+      });
+      const textOnlyKeywords = extractNoteKeywords(textOnlyNote);
+      assert.ok(
+        textOnlyKeywords.length > 0 && textOnlyKeywords.length <= 5,
+        "a note with no stored keywords must get at most 5 keywords from its text",
+      );
       const manyGeneratedNote = await storage.createNote({
         ...noteInput,
         id: "world_keyword_manual_retained",
         title: "Manual retention proof",
-        keywords: [],
+        keywords: Array.from({ length: 30 }, (_, index) => `proofword${index + 1}`),
         manualKeywords: ["manualkeep"],
-        sections: {
-          facts: {
-            text: Array.from({ length: 31 }, (_, index) => `proofword${index + 1}`).join(" "),
-            updatedAt: timestamp,
-          },
-        },
+        sections: { facts: { text: proofText, updatedAt: timestamp } },
       });
       const manyGeneratedKeywords = extractNoteKeywords(manyGeneratedNote);
       assert.ok(

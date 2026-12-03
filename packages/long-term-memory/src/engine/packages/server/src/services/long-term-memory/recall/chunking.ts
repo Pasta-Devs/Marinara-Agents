@@ -19,8 +19,9 @@ import { buildStopWordSet, extractNoteKeywords } from "./keyword-extract.js";
 // tokenization). The value is folded into every chunk sourceHash, so existing
 // vaults rebuild once through the normal locked freshness check. Issue #1438
 // bumped it for one-syllable name aliases in BM25, and issue #2396 for the
-// story date on timeline chunks.
-export const CURRENT_LTM_CHUNK_FORMAT_VERSION = 7;
+// story date on timeline chunks. Issue #2604 bumped it when a note stopped
+// being padded to 30 keywords from its own text.
+export const CURRENT_LTM_CHUNK_FORMAT_VERSION = 8;
 
 export interface ChunkLtmNotesOptions {
   includeSourceNotes?: boolean;

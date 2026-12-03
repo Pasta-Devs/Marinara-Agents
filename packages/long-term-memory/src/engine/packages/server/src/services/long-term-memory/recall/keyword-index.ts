@@ -2,7 +2,7 @@ import type {
   LtmKeywordIndex,
   LtmMemoryChunk,
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
-import { normalizeKeywordTerms } from "./keyword-extract.js";
+import { keywordPhraseText, normalizeKeywordTerms } from "./keyword-extract.js";
 
 function addKeyword(map: Map<string, string[]>, key: string, value: string) {
   const bucket = map.get(key) ?? [];
@@ -44,9 +44,6 @@ export function buildLtmKeywordIndex(chunks: LtmMemoryChunk[]): LtmKeywordIndex 
 
 /** Score of a keyword hit whose normalized phrase equals the normalized query exactly. */
 export const LTM_KEYWORD_MAX_SCORE = 4;
-
-/** Issue #1465: the BM25 normalized score at which one distinctive keyword counts. */
-export const LTM_SINGLE_KEYWORD_BM25_AGREEMENT = 0.2;
 
 /**
  * Issue #1258: a keyword shared by much of the recallable vault carries little
@@ -98,19 +95,6 @@ function containsKeywordToken(haystack: string, needle: string) {
   return false;
 }
 
-/** Issue #1264: names the query uses, i.e. a capitalised word that is not the
- * start of a sentence, quote, or line. Names keep full keyword credit on a single
- * match. Check the context before horizontal whitespace without consuming it. */
-function queryNameTerms(queryText: string) {
-  const names = new Set<string>();
-  for (const match of queryText.matchAll(/[^\S\r\n]+(\p{Lu}[\p{L}'-]*)/gu)) {
-    const precedingContext = queryText.slice(0, match.index).replace(/[^\S\r\n]+$/u, "");
-    if (/(?:^|[.!?"\r\n*(])$/u.test(precedingContext)) continue;
-    names.add(match[1]!.toLocaleLowerCase().replace(/'s$/, ""));
-  }
-  return names;
-}
-
 export function searchLtmKeywordIndex(
   index: LtmKeywordIndex,
   queryText: string,
@@ -121,16 +105,16 @@ export function searchLtmKeywordIndex(
     maxCandidates?: number;
     allowedChunks?: Set<string>;
     stopWords?: ReadonlySet<string>;
-    /** Issue #1363: normalized names the vault knows (character titles). Capitalisation
-     * cannot flag a name at a sentence start, in lowercase, or in a caseless script. */
-    knownNames?: ReadonlySet<string>;
-    /** Issue #1465: BM25 normalized score by chunk id, for the single-keyword cap. */
-    lexicalScores?: ReadonlyMap<string, number>;
+    /** Issue #2604: a character's own entry (chunk id) and the normalized words of
+     * its title. A name alone recalls only these chunks. */
+    ownNames?: ReadonlyMap<string, ReadonlySet<string>>;
   } = {},
 ) {
   const normalizedTerms = normalizeKeywordTerms(queryText, options.stopWords);
   const normalizedQuery = normalizedTerms.join(" ");
   if (normalizedTerms.length === 0 || normalizedQuery.length === 0) return [];
+  // Issue #2604: a keyword phrase counts as whole only where its words stand together in the query.
+  const phraseQuery = keywordPhraseText(queryText, options.stopWords);
   const maxCandidatesPerKeyword = Math.max(1, options.maxCandidatesPerKeyword ?? 128);
   const maxKeywordCatalogEntries = Math.max(1, options.maxKeywordCatalogEntries ?? 512);
   const maxCandidates = Math.max(1, options.maxCandidates ?? options.topK ?? 50);
@@ -170,8 +154,14 @@ export function searchLtmKeywordIndex(
     existing.matchedKeywords.add(dedupeKey);
     // Best match per chunk instead of a sum: two generic exact keywords used to
     // add up to the exact-phrase ceiling on a chunk that shares nothing else.
-    existing.score = Math.max(existing.score, score * keywordFrequencyWeight(documentFrequency(keyword), totalChunks));
-    if (reason.startsWith("keyword:exact:")) existing.exactTerms.add(reason.slice("keyword:exact:".length));
+    const weight = keywordFrequencyWeight(documentFrequency(keyword), totalChunks);
+    existing.score = Math.max(existing.score, score * weight);
+    // Issue #2604: a common word or phrase (a lead's name) is not a second match,
+    // or it would lift the single-keyword cap for any word beside it. A weight
+    // under 0.5 means about a third of 12 memories, a tenth of 100 or 3% of 1,000.
+    if (reason.startsWith("keyword:exact:") && weight >= 0.5) {
+      existing.exactTerms.add(reason.slice("keyword:exact:".length));
+    }
     existing.reasons.push(reason);
     hits.set(chunkId, existing);
   };
@@ -216,10 +206,16 @@ export function searchLtmKeywordIndex(
   // Issue #1264: pick the bounded fuzzy catalog by overlap with the query terms
   // instead of alphabetical order, so a keyword late in a large scope is still
   // reachable. The cap still bounds how many keywords get their postings scanned.
-  const fuzzyCandidates: Array<{ keyword: string; chunkIds: string[]; score: number }> = [];
+  const fuzzyCandidates: Array<{ keyword: string; chunkIds: string[]; score: number; exact?: boolean }> = [];
   for (const [keyword, chunkIds] of Object.entries(index.byKeyword)) {
     if (inScopeCatalogKeywords && !inScopeCatalogKeywords.has(keyword)) continue;
     if (normalizedTerms.includes(keyword)) continue;
+    // Issue #2604: a multi-word keyword found whole in the query is an exact
+    // match, like a single word, not a partial one.
+    if (keyword !== normalizedQuery && keyword.includes(" ") && containsKeywordToken(phraseQuery, keyword)) {
+      fuzzyCandidates.push({ keyword, chunkIds, score: 3, exact: true });
+      continue;
+    }
     const exactContained =
       containsKeywordToken(normalizedQuery, keyword) || containsKeywordToken(keyword, normalizedQuery);
     if (exactContained) {
@@ -239,23 +235,42 @@ export function searchLtmKeywordIndex(
   fuzzyCandidates.sort((left, right) => right.score - left.score || left.keyword.localeCompare(right.keyword));
   for (const candidate of fuzzyCandidates.slice(0, maxKeywordCatalogEntries)) {
     for (const chunkId of takeAllowed(candidate.chunkIds)) {
-      add(chunkId, candidate.keyword, candidate.score, `keyword:fuzzy:${candidate.keyword}`);
+      add(
+        chunkId,
+        candidate.keyword,
+        candidate.score,
+        `keyword:${candidate.exact ? "exact" : "fuzzy"}:${candidate.keyword}`,
+      );
     }
   }
 
   // Issue #1264: one ordinary exact keyword must not clear the threshold alone.
-  // Two or more distinct keywords, a multi-word phrase, or a name (capitalised in
-  // the query, or a known character name, issue #1363) keep full credit.
-  // Issue #1465: a keyword the cap would cut is already rare in scope, so when
-  // BM25 also rates the memory a reasonable match it scores three quarters instead.
-  const nameTerms = queryNameTerms(queryText);
+  // Two or more distinct keywords or a multi-word phrase keep full credit. Issue
+  // #2604: BM25 agreement no longer lifts a lone word, and a name is an ordinary
+  // word everywhere except on its own character entry, below.
   const cap = LTM_KEYWORD_MAX_SCORE / 2;
-  for (const [chunkId, hit] of hits) {
+  for (const hit of hits.values()) {
     if (hit.exactTerms.size !== 1) continue;
     const [term] = hit.exactTerms;
-    if (term!.includes(" ") || nameTerms.has(term!) || options.knownNames?.has(term!)) continue;
-    const bm25Agrees = (options.lexicalScores?.get(chunkId) ?? 0) >= LTM_SINGLE_KEYWORD_BM25_AGREEMENT;
-    hit.score = hit.score >= cap && bm25Agrees ? LTM_KEYWORD_MAX_SCORE * 0.75 : Math.min(hit.score, cap);
+    if (term!.includes(" ")) continue;
+    hit.score = Math.min(hit.score, cap);
+  }
+
+  // Issue #2604: a name alone recalls its own character entry, matched by title
+  // whether or not the entry lists it as a keyword, with no commonness discount.
+  for (const [chunkId, names] of options.ownNames ?? []) {
+    if (options.allowedChunks && !options.allowedChunks.has(chunkId)) continue;
+    const name = normalizedTerms.find((term) => names.has(term) || names.has(term.replace(/'s$/u, "")));
+    if (!name) continue;
+    const hit = hits.get(chunkId) ?? {
+      score: 0,
+      reasons: [],
+      matchedKeywords: new Set<string>(),
+      exactTerms: new Set<string>(),
+    };
+    hit.score = Math.max(hit.score, 3);
+    hit.reasons.push(`keyword:name:${name}`);
+    hits.set(chunkId, hit);
   }
 
   return [...hits.entries()]

@@ -113,6 +113,7 @@ export function createCreatorSlpImagesService(db: DB) {
           disclosureMode,
           postContent: claimed.content,
           draftPrompt: claimed.imagePrompt,
+          wardrobeImage: claimed.metadata.slurpWardrobeImage,
           settings,
           characters,
           promptOverrides,

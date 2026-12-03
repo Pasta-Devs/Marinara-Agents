@@ -175,6 +175,8 @@ const STOP_WORDS = new Set([
 ]);
 
 const MAX_NOTE_KEYWORDS = 30;
+// Issue #2604: a note with no stored keywords gets a handful from its own text, not a full list.
+const MAX_TEXT_KEYWORDS = 5;
 
 /** Lowercase and strip edge punctuation, plus normalize curly apostrophes so
  * `don’t` and `don't` collapse to the same keyword. */
@@ -262,6 +264,25 @@ export function normalizeKeywordTerms(text: string, extraStopWords?: ReadonlySet
   return [...normalized];
 }
 
+/** Issue #2604: the query's runs of consecutive kept words, one per line. A dropped word (stop word, short word,
+ * number) or punctuation ends a run, so a keyword phrase matches only where its words stand next to each other. */
+export function keywordPhraseText(text: string, extraStopWords?: ReadonlySet<string>) {
+  const runs: string[] = [];
+  let run: string[] = [];
+  let previousEnd = 0;
+  for (const match of text.matchAll(TOKEN_PATTERN)) {
+    const token = normalizeKeywordToken(match[0]!, extraStopWords);
+    if (run.length > 0 && (!token || /\S/.test(text.slice(previousEnd, match.index)))) {
+      runs.push(run.join(" "));
+      run = [];
+    }
+    if (token) run.push(token);
+    previousEnd = match.index + match[0]!.length;
+  }
+  if (run.length > 0) runs.push(run.join(" "));
+  return runs.join("\n");
+}
+
 export function mergeKeywords(
   primary: string[],
   secondary: string[],
@@ -332,7 +353,10 @@ function noteTextForKeywordExtraction(note: LtmNote) {
 }
 
 /**
- * Combines stored and text-derived keywords for one note.
+ * The keywords one note is indexed with: its stored manual and generated
+ * keywords, minus suppressed ones. Issue #2604: only a note that stores no
+ * keyword at all is indexed with keywords from its own text, at most
+ * `MAX_TEXT_KEYWORDS`.
  *
  * `extraStopWords` (the user's custom list) filters only the generated side —
  * the note's stored generated keywords and the text-derived TF-IDF keywords.
@@ -341,8 +365,6 @@ function noteTextForKeywordExtraction(note: LtmNote) {
  * side, as they always have.
  */
 export function extractNoteKeywords(note: LtmNote, extraStopWords?: ReadonlySet<string>) {
-  const noteText = noteTextForKeywordExtraction(note);
-  const tfIdfKeywords = noteText ? extractKeywordsTfIdf(noteText, MAX_NOTE_KEYWORDS, extraStopWords) : [];
   const { generated, manual, suppressed } = getLtmKeywordIntent(note);
   const suppressedKeys = new Set(
     suppressed.map((keyword) => normalizePhrase(keyword)).filter((keyword): keyword is string => Boolean(keyword)),
@@ -351,9 +373,11 @@ export function extractNoteKeywords(note: LtmNote, extraStopWords?: ReadonlySet<
     const normalized = normalizePhrase(keyword);
     return normalized !== null && !suppressedKeys.has(normalized);
   };
+  const noteText = generated.length === 0 && manual.length === 0 ? noteTextForKeywordExtraction(note) : "";
+  const textKeywords = noteText ? extractKeywordsTfIdf(noteText, MAX_TEXT_KEYWORDS, extraStopWords) : [];
   const generatedKeywords = mergeKeywords(
     generated.filter(keep),
-    tfIdfKeywords.filter(keep),
+    textKeywords.filter(keep),
     MAX_NOTE_KEYWORDS,
     extraStopWords,
   );
