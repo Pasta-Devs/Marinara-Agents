@@ -1,3 +1,4 @@
+import { slpImageWardrobe } from "./slp-image-wardrobe.js";
 import type { SlpAccount, SlpIdentityDisclosure } from "../../../../../shared/src/slp/slp-social.types.js";
 import type { DB } from "../../../db/connection.js";
 import { logger, logDebugOverride } from "../../../lib/logger.js";
@@ -120,6 +121,7 @@ type CreatorPostImageInput = {
   draftPrompt: string;
   contentPolicy?: string;
   visualBrief?: SlurpVisualBrief;
+  wardrobeImage?: unknown;
   settings: Pick<
     SlurpSettings,
     | "imageGenerationPrompt"
@@ -258,13 +260,7 @@ async function generateCreatorPostImageRun(
     ? { id: imageFallback.connectionId, name: imageFallback.connectionName, model: imageFallback.model || null }
     : null;
 
-  // The Creator's own appearance, written on the Creator rather than borrowed from a card.
-  //
-  // It is applied by default, unlike the block below it. Artwork requests can turn it off.
-  // `imageGenerationIncludeDescriptions` decides whether to pull the *source character's* description; it was never
-  // meant to decide whether the picture knows who the Creator is. With it off, a Creator with no
-  // linked source, or a source card with an empty Appearance field, the image model received a
-  // scene containing nobody and invented somebody — a different somebody every post.
+  // Artwork requests can turn off the Creator’s own appearance.
   const includeAppearance = input.settings.imageGenerationIncludeDescriptions;
   const stageAppearance =
     input.suppressStageAppearance || !includeAppearance
@@ -373,12 +369,17 @@ async function generateCreatorPostImageRun(
     }
   }
 
+  const wardrobe = await slpImageWardrobe(input, { allowReferences, referenceImages });
+  referenceImages = wardrobe.referenceImages;
+  characterDescription = wardrobe.formDescription ?? characterDescription;
+
   // Every appearance source carries clothes (Stage too); the wardrobe and the scene dress this picture.
   characterDescription = slurpImageLook(characterDescription);
   // A character the image model knows is drawn from their name (0.3.5, player report). The card's
   // own name, on by default per Creator, only for an open identity; an OC's switch can be turned off.
   const sourceName = sourceCharacter ? characterNameFromRow(sourceCharacter) : sourcePersona?.name?.trim() || "";
   const subjectName =
+    !wardrobe.hasForm &&
     !input.suppressCreatorDetails &&
     !input.suppressCharacterContext &&
     input.disclosureMode === "open" &&

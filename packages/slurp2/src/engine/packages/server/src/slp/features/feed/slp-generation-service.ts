@@ -45,7 +45,7 @@ import {
 } from "../../modules/feed/slp-post-variation.js";
 import { slurpArcPoll, slurpArcRotation, slurpProjectChapter } from "../../modules/projects/slp-arc-progress.js";
 import { slurpPurposeMetadata } from "../../modules/feed/slp-post-purpose.js";
-import { ensureSlurpCreatorWardrobe, resolveSlurpCreatorScheduleContext } from "../creators/slp-creators-contract.js";
+import { resolveSlurpCreatorScheduleContext } from "../creators/slp-creators-contract.js";
 import { resolveSlurpLoreContext } from "../../data/host/slp-lore-context.js";
 import { pickGalleryAttachmentForAccount } from "./slp-generated-activity-service.js";
 import { resolveCreatorCharacterCanon } from "../../data/creators/slp-source-resolve.js";
@@ -53,7 +53,7 @@ import { readSlurpCreatorSteering, removeSlurpCreatorNudge } from "../../data/cr
 import { resolveSlurpCreatorFlavour } from "../../data/creators/slp-flavour-source.js";
 import { resolveSlurpEventInstruction } from "../world/slp-world-contract.js";
 import { loadSlurpStoryState } from "../storylines/slp-storylines-contract.js";
-import { slurpConditionCloset, slurpStoryNow } from "../../modules/storylines/slp-story-state.js";
+import { slurpStoryNow } from "../../modules/storylines/slp-story-state.js";
 import { slpCreatorPublicIdentityFor, protectBoundedCreatorGeneratedText } from "./slp-public-identity.js";
 import {
   buildNoodlerPostMessages,
@@ -88,12 +88,7 @@ import { openSlurpShoot, useSlurpShoot } from "../../data/feed/slp-shoot-storage
 import { slurpEffortInstruction, slurpPostEffort } from "../../modules/creators/slp-production-profile.js";
 import { slurpCreatorStrategy, slurpStrategyInstruction } from "../../modules/creators/slp-creator-strategy.js";
 import { createSlurpPostProvider } from "../../base/host/slp-generation-integrations.js";
-import {
-  resolveSlurpWardrobeSelection,
-  slurpPostCloset,
-  slurpRecentLookIds,
-  slurpWardrobePrompt,
-} from "../../modules/feed/slp-wardrobe-selection.js";
+import { resolveSlurpWardrobeSelection, slurpRecentLookIds } from "../../modules/feed/slp-wardrobe-selection.js";
 import type {
   GeneratedCreatorPostResult,
   PreparedCreatorPostResult,
@@ -101,6 +96,8 @@ import type {
 } from "./slp-generation-contract.js";
 import { slpExtensionOn } from "../../../../../shared/src/slp/slp-extensions.js";
 import { slurpWorldNow as worldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
+import { loadSlpPostWardrobe, planSlpPostWardrobe } from "./slp-post-wardrobe.js";
+
 export type { GeneratedCreatorPostResult, PreparedCreatorPostResult } from "./slp-generation-contract.js";
 
 const SLP_CREATOR_POST_MAX_TOKENS = 2048;
@@ -139,7 +136,6 @@ export async function generateCreatorPost(
   const scheduleContext = linkedPublicAccount
     ? await resolveSlurpCreatorScheduleContext(createCharactersStorage(db), linkedPublicAccount, undefined, at)
     : undefined;
-  // Derive the identity from the row already in hand; resolving it again would re-read it.
   const publicIdentity = await slpCreatorPublicIdentityFor(db, linkedPublicAccount);
   // Read the card at post time, not the bio and voice frozen at setup. Concealed modes get the stage seed.
   const sourceCharacterContext = await resolveCreatorCharacterCanon(db, linkedPublicAccount, disclosureMode);
@@ -149,15 +145,9 @@ export async function generateCreatorPost(
     sourceCharacterContext,
     source: linkedPublicAccount,
   });
-  // Rotating angle, skipped for directed posts; one sequence keeps project and variation in step.
   const sequence = await noodle.countNoodlerPostsByAccount(account.id);
   const story = await loadSlurpStoryState(db, account.id, at); // closet, brief lines and deck beats
-  const looks = await ensureSlurpCreatorWardrobe(db, {
-    accountId: account.id,
-    displayName: account.displayName,
-    connection: input.connection,
-    sourceText: sourceCharacterContext,
-  });
+  const wardrobe = await loadSlpPostWardrobe(db, input, linkedPublicAccount, sourceCharacterContext);
   const recentWardrobeIds = slurpRecentLookIds(recentPosts);
   const prompts = slurpPromptContext({
     promptBlocks: input.promptBlocks ?? settings.promptBlocks,
@@ -265,11 +255,8 @@ export async function generateCreatorPost(
   });
   // The rotation varies length; the intent rules out lengths that contradict its job.
   const format = input.request.format ?? (variation ? slurpIntentFormat(axes?.intent, variation.format) : "caption");
-  // Text-only by intent, not by failure: no brief, no image call, and no gallery stand-in.
   const textOnly = axes?.delivery === "text_only";
-  // A reused picture is the picture: nothing is briefed or generated for this post.
   const postImages = imagesEnabled && !textOnly && !reusedMedia;
-  // Drawn after the plan: a planned shoot is not photographed at arm's length. A reused shoot keeps its own camera. See `slp-camera-source.ts`.
   const screens = !(await readSlurpWorldLens(db, account.id));
   const cameraSource = variation
     ? slurpPostCameraSource(account.id, sequence, {
@@ -312,13 +299,8 @@ export async function generateCreatorPost(
   const askModelForScene = briefedImage;
   // A set plans each extra picture as its own scene, the way Storyboard plans keyframes.
   const sceneShots = askModelForScene && axes?.delivery === "multi_image_set" ? SLURP_SECONDARY_IMAGE_COUNT : 0;
-  // The Creator's own state reached her direct messages and stopped there, so the feed was
-  // written by somebody with no mood, no energy and no memory of last night. A failure here must
-  // never cost a post: an unremarkable day is the same as no block at all.
   const conditionInstruction = await describeSlurpPostCondition(db, account.id, input.generatedAt ?? worldNow());
   const contentMenu = await resolveSlurpCreatorMenu(db, account.id).catch(() => "");
-  // How far this Creator's pictures go. A read failure must not cost a post, and the shipped level
-  // is what an install with nothing configured would have used anyway. A collab goes as far as both pages.
   const dialLevel = await resolveSlurpPostDial(db, account.id, plannedBeat?.tie).catch(
     () => SLURP_BUILT_IN_EXPLICIT_LEVEL,
   );
@@ -326,9 +308,22 @@ export async function generateCreatorPost(
   const explicitLevel = plannedBeat
     ? slurpPlannedExplicitLevel(dialLevel, plannedBeat.heatFloor ?? 0, account.id, sequence)
     : dialLevel;
-  const post = { level: explicitLevel, access: input.request.access, intent: axes?.intent, scene: askModelForScene };
-  const { looks: wardrobeLooks, bare } = slurpPostCloset(slurpConditionCloset(looks, story.state.wardrobe), post);
-  // What makes this post spicy, in this Creator's own way. Locked posts get it; teasers hint at it.
+  const postWardrobe = planSlpPostWardrobe(
+    wardrobe,
+    {
+      level: explicitLevel,
+      access: input.request.access,
+      intent: axes?.intent,
+      postImages,
+      askModelForScene,
+      directed,
+      shoot,
+      stageFacts: account.settings.stage,
+      lookId: input.wardrobeLookId,
+    },
+    story.state.wardrobe,
+  );
+  const { bare, stageFacts } = postWardrobe;
   const spiced = await planSlurpPostSpice(db, {
     account,
     source: linkedPublicAccount,
@@ -369,13 +364,12 @@ export async function generateCreatorPost(
     castContext: await resolveSlurpBeatCastContext(db, castIds),
     flavourBrief,
     stagePersonality: account.settings.privacy.stagePersonality ?? "",
-    stageFacts: account.settings.stage,
+    stageFacts,
     contentMenu,
     disclosureMode,
     publicIdentity,
     recentPosts,
     otherCreatorSubjects,
-    // A variation carries its own format, so an automatic post stops always being a caption.
     request: { ...input.request, format, ...(classicIdea ? { noodlerPostGuide: classicIdea } : {}) },
     variationInstruction: variation
       ? slurpPostVariationInstruction(variation, cameraInstruction, { shoot: !!shoot, beat: !!beat })
@@ -398,7 +392,7 @@ export async function generateCreatorPost(
     allowScenePlan: askModelForScene,
     sceneShots,
     bareOutfit: bare,
-    wardrobePrompt: slurpWardrobePrompt(wardrobeLooks, input.request.access, recentWardrobeIds, account.displayName),
+    wardrobePrompt: postWardrobe.prompt(recentWardrobeIds, account.displayName),
     imageGenerationPrompt: settings.imageGenerationPrompt,
     generationGuidance: settings.generationGuidance,
     postMaxLength: settings.postMaxLength,
@@ -441,6 +435,7 @@ export async function generateCreatorPost(
     responseFormat: slpResponseFormat(input.connection.model, "noodler_post", {
       allowImagePrompt: askModelForImagePrompt,
       allowScenePlan: askModelForScene,
+      wardrobeOverride: postWardrobe.allowDirectionOverride,
       contentMaxLength: settings.postMaxLength,
       sceneShots,
       claims: Boolean(beat),
@@ -498,15 +493,16 @@ export async function generateCreatorPost(
 
   const pictureCamera =
     shootCamera ?? (camera && slurpSceneCamera(camera, askModelForScene && generated.scene, variation, screens));
+  const fixedLook = postWardrobe.fixedLook(generated.wardrobeOverride);
   const wardrobeSelection = resolveSlurpWardrobeSelection({
-    looks: wardrobeLooks,
+    looks: fixedLook ? [fixedLook] : postWardrobe.looks,
+    fixedLook,
     access: input.request.access,
     scene: askModelForScene ? generated.scene : null,
     recentIds: recentWardrobeIds,
     creatorName: account.displayName,
     bare,
   });
-  // What the picture is and may show, in one place so the two briefs agree on level, shoot and effort.
   const tagged = await resolveSlurpMentionedCast(db, account.id, protectedGenerated.content, false);
   const pictureIds = settings.imageOnePerson ? [] : [...new Set([...castIds, ...tagged.ids])];
   const { draftImagePrompt, visualBrief, negativePrompt, shotBriefs, pictureCast } = slurpPostPictureBriefs({
@@ -524,19 +520,20 @@ export async function generateCreatorPost(
     partner: settings.imageOnePerson ? null : (spiceAngle?.partner?.company ?? null),
     cast: settings.imageOnePerson ? [] : [...new Set([...(beat?.cast ?? []), ...mentioned.names, ...tagged.names])],
     beat: settings.imageOnePerson && beat ? { ...beat, cast: [] } : beat,
-    modelImagePrompt: generated.imagePrompt,
-    stageFacts: account.settings.stage,
+    modelImagePrompt:
+      generated.imagePrompt && fixedLook
+        ? `${generated.imagePrompt}\nWearing: ${wardrobeSelection.look?.description ?? fixedLook.description}`
+        : generated.imagePrompt,
+    stageFacts,
     scene: generated.scene,
     selectedWardrobe: wardrobeSelection.look,
+    keepWardrobeAcrossShots: Boolean(fixedLook || wardrobeSelection.look?.source.kind === "engine"),
     disclosureMode,
     publicIdentity,
     shots: generated.shots.slice(0, sceneShots),
   });
 
-  // Shoot bookkeeping, once the post has text and its picture brief. A set drop opens a shoot later
-  // callbacks draw from (its brief keeps their clothes and light); a callback spends a shot. Recorded
-  // before persistence because a run that fails on the image still produced the shoot; a shoot left
-  // by a run that throws later is pruned with the rest.
+  const imageWardrobe = postWardrobe.image(wardrobeSelection.look);
   let openedShootId: string | null = null;
   if (!input.previewOnly) {
     if (axes?.intent === "set" && pictureCamera && variation) {
@@ -547,6 +544,7 @@ export async function generateCreatorPost(
         cameraSource: pictureCamera,
         brief: slurpShootContinuity({ scene: generated.scene, selected: wardrobeSelection.look?.description, bare }),
         effort,
+        wardrobeImage: imageWardrobe,
         theme: axes.intent,
         campaignId,
         shotsTaken: axes.delivery === "multi_image_set" ? 3 : 1,
@@ -633,6 +631,7 @@ export async function generateCreatorPost(
       ...(pictureCast && pictureIds.length ? { slurpPictureCast: pictureIds } : {}),
       // What made it spicy, so unlocks, likes and tips can teach Slurp the player's taste.
       ...spiced.metadata,
+      ...(imageWardrobe ? { slurpWardrobeImage: imageWardrobe } : {}),
       ...(wardrobeSelection.look ? { wardrobeLookId: wardrobeSelection.look.id } : {}),
       ...(wardrobeSelection.fallback
         ? {
@@ -673,6 +672,7 @@ export async function generateCreatorPost(
       draftPrompt,
       contentPolicy: contentMenu,
       visualBrief,
+      wardrobeImage: imageWardrobe,
       settings,
       characters: createCharactersStorage(db),
       promptOverrides: createPromptOverridesStorage(db),

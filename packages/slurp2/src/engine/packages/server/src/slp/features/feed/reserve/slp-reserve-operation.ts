@@ -298,6 +298,7 @@ export async function prepareNextCreatorReservePost(db: DB, at = slurpWorldNow()
               disclosureMode: selectedAccount.settings.privacy.identityDisclosure ?? "open",
               postContent: payload.content,
               draftPrompt: payload.imagePrompt,
+              wardrobeImage: payload.metadata.slurpWardrobeImage,
               visualBrief: payload.visualBrief ?? undefined,
               story: payload.metadata.noodlerPostType === "story",
               settings,

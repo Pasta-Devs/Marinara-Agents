@@ -1,4 +1,8 @@
 {
+  "ui.slurp.wardrobe.openEngineCard": "Open wardrobe in Marinara",
+  "ui.slurp.wardrobe.followChat": "Follow a chat’s wardrobe",
+  "ui.slurp.wardrobe.noChat": "Choose outfits within Slurp",
+  "ui.slurp.wardrobe.chatUnavailable": "Linked chat unavailable",
   "capabilities.actions.backToAgents": "Back to Agents",
   "capabilities.actions.close": "Close",
   "capabilities.actions.refreshNow": "Refresh now",

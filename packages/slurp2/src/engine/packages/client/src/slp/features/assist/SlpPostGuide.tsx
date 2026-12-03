@@ -74,7 +74,8 @@ export function SlpPostGuide({
   const settings = useSlurpSettings().data;
   const storylinesOn = !settings || slpExtensionOn(settings, "storylines");
   const ideas = useSlurpCreatorSteering(accountId).data?.steering.nudges ?? [];
-  const looks = (useSlurpWardrobe(accountId).data?.looks ?? []).filter((look) => look.enabled);
+  const wardrobe = useSlurpWardrobe(accountId).data;
+  const looks = [...(wardrobe?.looks ?? []), ...(wardrobe?.engineLooks ?? [])].filter((look) => look.enabled);
   const [idea, setIdea] = useState(initialIdea);
   const [picture, setPicture] = useState(true);
   const [dealId, setDealId] = useState<string | null>(null);

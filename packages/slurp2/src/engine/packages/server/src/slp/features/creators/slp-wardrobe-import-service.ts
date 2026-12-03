@@ -73,11 +73,13 @@ export async function ensureSlurpCreatorWardrobe(
     displayName: string;
     connection: Parameters<typeof previewSlpWardrobeImport>[1]["connection"];
     sourceText: string | null | undefined;
+    hasEngineOutfits?: boolean;
   },
 ): Promise<SlpWardrobeLook[]> {
   const noodle = createSlurpStorage(db);
   const looks = await noodle.listWardrobeLooks(input.accountId).catch(() => []);
-  if (looks.length || !input.sourceText || wardrobeFillTried.has(input.accountId)) return looks;
+  if (looks.length || input.hasEngineOutfits || !input.sourceText || wardrobeFillTried.has(input.accountId))
+    return looks;
   if (await noodle.hasWardrobeRecord(input.accountId).catch(() => true)) return looks;
   wardrobeFillTried.add(input.accountId);
   try {

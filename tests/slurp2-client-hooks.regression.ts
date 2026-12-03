@@ -391,6 +391,7 @@ const addedCalls = [
   "post /slurp2/continuity/${input.path}",
   "post /slurp2/messages/threads/${encodeURIComponent(threadId!)}/requests/${encodeURIComponent(input.requestId)}/action",
   "post /slurp2/slurp/accounts/${encodeURIComponent(creatorId)}/wardrobe",
+  "put /slurp2/slurp/accounts/${encodeURIComponent(creatorId)}/wardrobe/chat",
   "patch /slurp2/slurp/accounts/${encodeURIComponent(creatorId)}/wardrobe/${encodeURIComponent(id)}",
   "delete /slurp2/slurp/accounts/${encodeURIComponent(creatorId)}/wardrobe/${encodeURIComponent(id)}",
   "post /slurp2/slurp/accounts/${encodeURIComponent(creatorId)}/wardrobe/import",
@@ -586,7 +587,7 @@ assert.deepEqual(
     // refreshes the list when settled (a refused apply also means the list is stale).
     // 0.3.63: +1 (useStartSlurpSexting buys a sexting session).
     // 0.4.12: Live v3 hooks: +4 useMutation, +7 useQuery, +3 setQueryData (a tip, a beat or a private block returns the fresh show).
-    useMutation: 237,
+    useMutation: 238,
     // 0.3.28: +2 (the import and the one query of SlpMessageDeepDetails). 0.3.42: +1 (carryover reach).
     // 0.3.44: +2 (the import and the trends row query).
     // 0.3.63: +1 (its useQueryClient). Long-Term Memory recall: +1 (useSlurpMemoryStatus).
@@ -604,7 +605,7 @@ assert.deepEqual(
     onMutate: 2,
     // SlpConnectionsPanel.tsx moved into the SlurpBackstagePrompts component mapping, so its one
     // onError no longer counts as state-layer code. +1: SlpDeskQuickReplies (R2) toasts a failed save.
-    onError: 101,
+    onError: 102,
     // 0.3.63: +1 (the sexting buy refreshes the thread when settled).
     onSettled: 44,
   },

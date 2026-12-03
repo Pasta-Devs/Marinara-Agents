@@ -1,3 +1,4 @@
+import { createServer } from "node:http";
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -620,7 +621,12 @@ test.describe("standalone Slurp package", () => {
     const suffix = Date.now();
     const personaName = `Slurp viewer ${suffix}`;
     const personaResponse = await page.request.post("/api/characters/personas", {
-      data: { name: personaName },
+      data: {
+        name: personaName,
+        wardrobe: {
+          items: [{ id: "red-coat", name: "Red coat", mode: "outfit", prose: "Wool coat", default: true }],
+        },
+      },
     });
     expect(personaResponse.ok()).toBe(true);
     const persona = (await personaResponse.json()) as { id: string };
@@ -671,9 +677,16 @@ test.describe("standalone Slurp package", () => {
           },
         },
       });
-      expect(personaStageProfileResponse.ok()).toBe(true);
+      expect(personaStageProfileResponse.ok(), await personaStageProfileResponse.text()).toBe(true);
       const personaStageProfile = (await personaStageProfileResponse.json()) as { id: string };
       personaStageProfileId = personaStageProfile.id;
+
+      const personaWardrobe = await page.request.get(`/api/slurp2/slurp/accounts/${personaStageProfileId}/wardrobe`);
+      expect(personaWardrobe.ok(), await personaWardrobe.text()).toBeTruthy();
+      expect(await personaWardrobe.json()).toMatchObject({
+        owner: { kind: "persona", entityId: persona.id },
+        engineLooks: [{ name: "Red coat" }],
+      });
 
       for (const [name, isDefault] of [
         [`Slurp image default ${suffix}`, true],
@@ -1077,4 +1090,187 @@ test("update sheet restores G and the alpha message", async ({ page }, testInfo)
   await sheet.getByRole("button", { name: "Got it", exact: true }).click();
   await expect(sheet).toBeHidden();
   expect(errors).toEqual([]);
+});
+
+test("uses a live Engine wardrobe alongside Slurp looks", async ({ page }, testInfo) => {
+  test.skip(!testInfo.project.name.includes("desktop"), "The server behavior is shared with mobile.");
+  const suffix = Date.now();
+  const outfit = { id: "raincoat", name: "Raincoat", mode: "outfit", prose: "Yellow raincoat", default: true };
+  const form = { id: "silver", name: "Silver form", mode: "transformation", prose: "Silver skin and white hair" };
+  const created = await page.request.post("/api/characters", {
+    data: { data: { name: `Wardrobe test ${suffix}`, extensions: { wardrobe: { items: [outfit] } } } },
+  });
+  expect(created.ok(), await created.text()).toBeTruthy();
+  const { id: cardId } = await created.json();
+  await getSlurpSettings(page);
+  const createdPage = await page.request.post(`/api/slurp2/accounts/${cardId}/noodler`, {
+    data: {
+      stageProfile: {
+        displayName: "Wardrobe test Creator",
+        handle: `wardrobe_test_${suffix}`,
+        disclosureMode: "open",
+        bio: "A photographer.",
+        appearance: "Short brown hair and warm brown eyes.",
+        stagePersonality: "Friendly.",
+        gender: "other",
+        tags: ["art", "gaming", "cosplay"],
+      },
+    },
+  });
+  expect(createdPage.ok(), await createdPage.text()).toBeTruthy();
+  const { id: creatorId } = await createdPage.json();
+  const url = `/api/slurp2/slurp/accounts/${creatorId}/wardrobe`;
+  const manual = await page.request.post(url, {
+    data: { name: "Jacket", summary: "Black jacket", description: "Black denim jacket" },
+  });
+  expect(manual.ok(), await manual.text()).toBeTruthy();
+  const wardrobe = await (await page.request.get(url)).json();
+  expect(wardrobe.looks).toMatchObject([{ name: "Jacket" }]);
+  expect(wardrobe.engineLooks).toMatchObject([
+    { id: expect.stringMatching(/^engine:/u), description: "Yellow raincoat" },
+  ]);
+
+  const updated = await page.request.patch(`/api/characters/${cardId}`, {
+    data: { data: { extensions: { wardrobe: { items: [{ ...outfit, prose: "Blue raincoat" }, form] } } } },
+  });
+  expect(updated.ok(), await updated.text()).toBeTruthy();
+  const fresh = await (await page.request.get(url)).json();
+  expect(fresh.engineLooks).toMatchObject([{ id: wardrobe.engineLooks[0].id, description: "Blue raincoat" }]);
+
+  const chat = await page.request.post("/api/chats", {
+    data: { name: "Wardrobe roleplay", mode: "roleplay", characterIds: [cardId] },
+  });
+  expect(chat.ok(), await chat.text()).toBeTruthy();
+  const { id: chatId } = await chat.json();
+  expect((await page.request.put(`${url}/chat`, { data: { chatId: "unrelated" } })).status()).toBe(400);
+  const saved = await page.request.put(`${url}/chat`, { data: { chatId } });
+  expect(saved.ok(), await saved.text()).toBeTruthy();
+  expect(await (await page.request.get(url)).json()).toMatchObject({ chatId, chatAvailable: true });
+  const viewer = await page.request.post("/api/characters/personas", { data: { name: "Wardrobe test viewer" } });
+  expect(viewer.ok(), await viewer.text()).toBeTruthy();
+  await page.addInitScript(
+    (viewerPersonaId) => {
+      localStorage.setItem(
+        "marinara:slurp2:package-ui",
+        JSON.stringify({
+          navigation: { mode: "creator-settings", section: "creators" },
+          viewerPersonaId,
+          onboardingState: "completed",
+        }),
+      );
+    },
+    (await viewer.json()).id,
+  );
+  await page.goto("/");
+  await openSlurp(page);
+  await page
+    .getByRole("button", { name: /Wardrobe test Creator @/u })
+    .filter({ visible: true })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Wardrobe test Creator's settings" });
+  await dialog.getByRole("tab", { name: "Profile", exact: true }).click();
+  const chatPicker = dialog.getByRole("combobox", { name: "Follow a chat’s wardrobe" });
+  await expect(chatPicker).toHaveValue(chatId);
+  await expect(dialog.getByText("Raincoat", { exact: true })).toBeVisible();
+  await chatPicker.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath("slurp2-engine-wardrobe.png") });
+
+  const captions: string[] = [];
+  const pictures: string[] = [];
+  const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a2n0AAAAASUVORK5CYII=";
+  const provider = createServer(async (req, res) => {
+    res.setHeader("content-type", "application/json");
+    let raw = "";
+    for await (const chunk of req) raw += chunk;
+    if (req.url === "/v1/chat/completions") {
+      captions.push(raw);
+      const content = JSON.stringify({
+        title: "Rainy day",
+        content: "A walk in the rain.",
+        imagePrompt: "A photographer walking down a rainy street.",
+      });
+      res.end(
+        JSON.stringify({
+          id: "wardrobe-proof",
+          object: "chat.completion",
+          choices: [{ index: 0, message: { role: "assistant", content }, finish_reason: "stop" }],
+        }),
+      );
+    } else if (req.url === "/sdapi/v1/txt2img") {
+      pictures.push(JSON.parse(raw).prompt);
+      res.end(JSON.stringify({ images: [png] }));
+    } else {
+      res.writeHead(404).end("{}");
+    }
+  });
+  await new Promise<void>((listen) => provider.listen(0, "127.0.0.1", listen));
+  const address = provider.address();
+  if (!address || typeof address === "string") throw new Error("Missing test provider address");
+  const baseUrl = `http://127.0.0.1:${address.port}`;
+  try {
+    const text = await page.request.post("/api/connections", {
+      data: {
+        name: "Wardrobe test writer",
+        provider: "custom",
+        baseUrl: `${baseUrl}/v1`,
+        model: "fixture",
+        apiKey: "fixture",
+      },
+    });
+    expect(text.ok(), await text.text()).toBeTruthy();
+    const image = await page.request.post("/api/connections", {
+      data: {
+        name: "Wardrobe test painter",
+        provider: "image_generation",
+        defaultForAgents: true,
+        baseUrl,
+        model: "automatic1111",
+        imageGenerationSource: "automatic1111",
+      },
+    });
+    expect(image.ok(), await image.text()).toBeTruthy();
+    const settings = await page.request.patch("/api/slurp2/settings", {
+      data: { generationConnectionId: (await text.json()).id, enableImageInterpretation: false },
+    });
+    expect(settings.ok(), await settings.text()).toBeTruthy();
+    const draftUrl = "/api/slurp2/slurp/actions/draft-post";
+    const draft = await page.request.post(draftUrl, { data: { accountId: creatorId, idea: "A walk in the rain." } });
+    expect(draft.ok(), await draft.text()).toBeTruthy();
+    const generated = await draft.json();
+    expect(generated.imageError).toBeNull();
+    expect(generated.image).toBeTruthy();
+    expect(captions.at(-1)).toContain("Blue raincoat");
+    expect(pictures.at(-1)).toContain("Blue raincoat");
+
+    const guided = await page.request.post(draftUrl, {
+      data: { accountId: creatorId, idea: "A walk in the city.", lookId: wardrobe.looks[0].id },
+    });
+    expect(guided.ok(), await guided.text()).toBeTruthy();
+    expect((await guided.json()).imageError).toBeNull();
+    expect(pictures.at(-1)).toContain("Black denim jacket");
+
+    const chatPick = await page.request.patch(`/api/chats/${chatId}/metadata`, {
+      data: { wardrobe: { [`character:${cardId}`]: { outfitOff: true, formId: form.id } } },
+    });
+    expect(chatPick.ok(), await chatPick.text()).toBeTruthy();
+    const transformed = await page.request.post(draftUrl, { data: { accountId: creatorId, idea: "A walk at night." } });
+    expect(transformed.ok(), await transformed.text()).toBeTruthy();
+    expect((await transformed.json()).imageError).toBeNull();
+    expect(pictures.at(-1)).toContain("Silver skin and white hair");
+    expect(pictures.at(-1)).not.toContain("Blue raincoat");
+    expect(pictures.at(-1)).not.toContain("Black denim jacket");
+
+    const missingLook = await page.request.post(draftUrl, {
+      data: { accountId: creatorId, idea: "A walk at night.", lookId: "engine:deleted" },
+    });
+    expect(missingLook.status()).toBe(400);
+    expect(await missingLook.text()).toContain("Choose another look");
+  } finally {
+    provider.closeAllConnections();
+    await new Promise<void>((resolve) => provider.close(() => resolve()));
+  }
+
+  const removed = await page.request.delete(`/api/chats/${chatId}`);
+  expect(removed.ok(), await removed.text()).toBeTruthy();
+  expect(await (await page.request.get(url)).json()).toMatchObject({ chatId, chatAvailable: false });
 });

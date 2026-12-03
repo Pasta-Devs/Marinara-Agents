@@ -1,3 +1,4 @@
+import { useUIStore } from "../../../stores/ui.store";
 import { Check, Download, Pencil, Plus, Trash2, Upload } from "lucide-react";
 import { SlpSparkleGlyph } from "../../base/chrome/SlpGlyphs";
 import { useMemo, useRef, useState } from "react";
@@ -151,6 +152,11 @@ export function SlpWardrobeManager({ creatorId, legacyWardrobe }: { creatorId: s
   const [review, setReview] = useState<ReviewLook[]>([]);
   const [reviewSource, setReviewSource] = useState<{ kind: ImportKind; label: string } | null>(null);
   const looks = wardrobe.data?.looks ?? [];
+  const engine = wardrobe.data;
+  const owner = engine?.owner;
+  const openCard = useUIStore((state) =>
+    owner?.kind === "persona" ? state.openPersonaDetail : state.openCharacterDetail,
+  );
   const pending = mutations.create.isPending || mutations.update.isPending || mutations.remove.isPending;
   const selectedCount = useMemo(() => review.filter((look) => look.selected).length, [review]);
 
@@ -299,6 +305,52 @@ export function SlpWardrobeManager({ creatorId, legacyWardrobe }: { creatorId: s
           </button>
         </div>
       </div>
+
+      {engine && (engine.owner || engine.chatId) && (
+        <section className="space-y-2 rounded-lg p-3 ring-1 ring-inset ring-[var(--slurp-outline)]">
+          {engine.owner && (
+            <>
+              {owner && openCard && (
+                <button
+                  type="button"
+                  className="min-h-11 text-sm font-bold underline"
+                  onClick={() => openCard(owner.entityId, { initialTab: "card" })}
+                >
+                  {t("ui.slurp.wardrobe.openEngineCard", { defaultValue: "Open wardrobe in Marinara" })}
+                </button>
+              )}
+              {engine.engineLooks.length > 0 && (
+                <ul className="space-y-1 text-sm">
+                  {engine.engineLooks.map((look) => (
+                    <li key={look.id}>{look.name}</li>
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
+          <label className="block space-y-1 text-sm">
+            <span>{t("ui.slurp.wardrobe.followChat", { defaultValue: "Follow a chat’s wardrobe" })}</span>
+            <select
+              className={fieldClass}
+              value={engine.chatAvailable ? (engine.chatId ?? "") : engine.chatId ? "__unavailable" : ""}
+              disabled={mutations.followChat.isPending}
+              onChange={(event) => mutations.followChat.mutate(event.target.value || null, { onError: fail })}
+            >
+              <option value="">{t("ui.slurp.wardrobe.noChat", { defaultValue: "Choose outfits within Slurp" })}</option>
+              {engine.chatId && !engine.chatAvailable && (
+                <option value="__unavailable" disabled>
+                  {t("ui.slurp.wardrobe.chatUnavailable", { defaultValue: "Linked chat unavailable" })}
+                </option>
+              )}
+              {engine.chats.map((chat) => (
+                <option key={chat.id} value={chat.id}>
+                  {chat.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </section>
+      )}
 
       {wardrobe.isLoading ? (
         <div

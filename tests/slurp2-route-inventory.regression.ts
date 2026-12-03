@@ -224,6 +224,7 @@ const EXPECTED = [
   "POST /slurp/accounts/:id/wardrobe",
   "POST /slurp/accounts/:id/wardrobe/import",
   "POST /slurp/accounts/:id/wardrobe/import-preview",
+  "PUT /slurp/accounts/:id/wardrobe/chat",
   "POST /slurp/wardrobe/lorebook-entries",
   "POST /ambient-profiles/reroll",
   "POST /arc-library/:id/reset",
@@ -491,6 +492,7 @@ const ADDED_ROUTES = new Set([
   "POST /slurp/accounts/:id/wardrobe",
   "POST /slurp/accounts/:id/wardrobe/import",
   "POST /slurp/accounts/:id/wardrobe/import-preview",
+  "PUT /slurp/accounts/:id/wardrobe/chat",
   "DELETE /story-packs/:id",
   "DELETE /story/facts/:id",
   "DELETE /story/opportunities/:id",
@@ -563,7 +565,7 @@ const EXPECTED_HANDLER_COUNTS = {
   "features/ads": 24,
   "features/assist": 9,
   "features/audience": 13,
-  "features/creators": 51,
+  "features/creators": 52,
   "features/discovery": 5,
   "features/economy": 14,
   "features/feed": 39,
@@ -584,7 +586,7 @@ const EXPECTED_HANDLER_COUNTS = {
 // 0.3.8: +1 GET, +5 POST (Drama: bonds, drama view, choice, start, end). 0.3.11: +1 POST (fan notes).
 // DM edit tools and thread export: +1 GET, +4 POST. 0.3.28: +1 GET (Deep details for a chat reply). 0.3.42: +1 GET (carryover reach). Story state (Life panel): +1 GET, +1 POST.
 // 0.3.63: +1 POST (sexting session). 0.4.12: +2 GET, +2 POST (Live v3). Long-Term Memory recall: +1 GET (memory status).
-const EXPECTED_METHOD_COUNTS = { DELETE: 21, GET: 97, PATCH: 20, POST: 174, PUT: 8 } as const;
+const EXPECTED_METHOD_COUNTS = { DELETE: 21, GET: 97, PATCH: 20, POST: 174, PUT: 9 } as const;
 
 const root = join(import.meta.dirname, "../packages/slurp2/src/engine/packages/server/src/slp");
 const registration = /\bapp\.(get|post|put|patch|delete|addContentTypeParser)(?:<[^()]*?>)?\(\s*["'`]([^"'`]+)["'`]/gu;
@@ -643,7 +645,7 @@ assert.deepEqual(methodCounts, EXPECTED_METHOD_COUNTS, "HTTP method multiset cha
 // 0.3.41: +1 (Engine avatar copies).
 // DM edit tools, thread export: +5. Story state (Life panel): +2. Remove an imported pack: +1.
 // 0.3.63: +1 (the sexting session).
-assert.equal(foundRoutes.filter((route) => !route.startsWith("ADDCONTENTTYPEPARSER ")).length, 320);
+assert.equal(foundRoutes.filter((route) => !route.startsWith("ADDCONTENTTYPEPARSER ")).length, 321);
 assert.deepEqual(handlerCounts, EXPECTED_HANDLER_COUNTS, "handler count changed in a feature");
 assert.ok(foundRoutes.includes("POST /slurp/posts/:id/media"), "the renamed POST media route must remain registered");
 assert.ok(

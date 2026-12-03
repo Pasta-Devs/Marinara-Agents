@@ -1,4 +1,8 @@
 {
+  "ui.slurp.wardrobe.openEngineCard": "Marinara에서 옷장 열기",
+  "ui.slurp.wardrobe.followChat": "채팅의 옷장 설정 따르기",
+  "ui.slurp.wardrobe.noChat": "Slurp에서 의상 선택",
+  "ui.slurp.wardrobe.chatUnavailable": "연결된 채팅을 사용할 수 없음",
   "capabilities.actions.backToAgents": "에이전트로 돌아가기",
   "capabilities.actions.close": "닫기",
   "capabilities.actions.tryAgain": "재시도",

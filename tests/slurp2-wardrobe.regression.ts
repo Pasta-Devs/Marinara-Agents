@@ -1,3 +1,9 @@
+import { slpResponseFormat } from "../packages/slurp2/src/engine/packages/server/src/slp/base/prompting/slp-response-format";
+import {
+  slpEngineLook,
+  slpEngineLookId,
+  slpWardrobeChatMatches,
+} from "../packages/slurp2/src/engine/packages/server/src/slp/base/host/slp-wardrobe-host";
 import assert from "node:assert/strict";
 import {
   formatSlpWardrobeCloset,
@@ -276,3 +282,53 @@ assert.equal(parseSlpWardrobeJson("nope").looks.length, 0);
 assert.equal(parseSlpWardrobeJson("5").errors.length, 1);
 
 console.log("slurp2 wardrobe regression checks passed");
+
+// Engine entries join the selection pool without copying them into the stored Slurp closet.
+const owner = { kind: "character", entityId: "card-a", displayName: "Alex" };
+const jacket = {
+  id: "jacket",
+  name: "Rain jacket",
+  kind: "outfit" as const,
+  description: "Yellow rain jacket",
+  pictures: [],
+};
+const engineLook = slpEngineLook(owner, jacket);
+assert.notEqual(engineLook.id, slpEngineLookId("card-b", jacket.id));
+assert.equal(slpEngineLook(owner, { ...jacket, description: "Blue rain jacket" }).id, engineLook.id);
+assert.equal(slpEngineLook(owner, { ...jacket, description: "Blue rain jacket" }).description, "Blue rain jacket");
+const combined = [publicOld, engineLook];
+assert.equal(
+  resolveSlurpWardrobeSelection({ looks: combined, access: "public", creatorName: "Alex", recentIds: [publicOld.id] })
+    .look?.id,
+  engineLook.id,
+);
+assert.equal(
+  resolveSlurpWardrobeSelection({ looks: combined, access: "public", creatorName: "Alex", recentIds: [engineLook.id] })
+    .look?.id,
+  publicOld.id,
+);
+assert.equal(
+  resolveSlurpWardrobeSelection({
+    looks: combined,
+    access: "public",
+    creatorName: "Alex",
+    fixedLook: engineLook,
+    recentIds: [engineLook.id],
+  }).look?.id,
+  engineLook.id,
+);
+const chat = { id: "chat", name: "Roleplay", personaId: "persona-a", characterIds: ["card-a"] };
+assert.equal(slpWardrobeChatMatches(owner, chat), true);
+assert.equal(slpWardrobeChatMatches({ ...owner, entityId: "card-b" }, chat), false);
+assert.equal(slpWardrobeChatMatches({ ...owner, kind: "persona", entityId: "persona-a" }, chat), true);
+assert.equal(slpWardrobeChatMatches({ ...owner, kind: "persona" }, chat), false);
+
+const overrideFormat = slpResponseFormat("gpt-5.6", "noodler_post", {
+  allowImagePrompt: true,
+  wardrobeOverride: true,
+});
+assert.equal(overrideFormat.type, "json_schema");
+const overrideSchema = overrideFormat.schema as { required: string[]; properties: Record<string, unknown> };
+assert.ok(overrideSchema.required.includes("wardrobeOverride"));
+assert.deepEqual(overrideSchema.properties.wardrobeOverride, { anyOf: [{ type: "boolean" }, { type: "null" }] });
+assert.deepEqual(slpResponseFormat("local-model", "noodler_post", { wardrobeOverride: true }), { type: "json_object" });

@@ -127,6 +127,7 @@ function slpCreatorPostSchema(
   contentMaxLength: number,
   sceneShots: number,
   claims: boolean,
+  wardrobeOverride: boolean,
 ) {
   const withShots = allowScenePlan && sceneShots > 0;
   const required = withShots
@@ -174,10 +175,11 @@ function slpCreatorPostSchema(
       ...(withShots
         ? { shots: { type: "array", minItems: sceneShots, maxItems: sceneShots, items: slpSceneShotJsonSchema } }
         : {}),
+      ...(wardrobeOverride ? { wardrobeOverride: { anyOf: [{ type: "boolean" }, { type: "null" }] } } : {}),
       // The beats planner's self-declared claims, compared with the brief in code.
       ...(claims ? { claims: slpBeatClaimsJsonSchema } : {}),
     },
-    required: claims ? [...required, "claims"] : required,
+    required: [...required, ...(claims ? ["claims"] : []), ...(wardrobeOverride ? ["wardrobeOverride"] : [])],
     additionalProperties: false,
   } as const;
 }
@@ -423,6 +425,7 @@ export function slpResponseFormat(
   options: {
     allowImagePrompt?: boolean;
     allowScenePlan?: boolean;
+    wardrobeOverride?: boolean;
     contentMaxLength?: number;
     sceneShots?: number;
     claims?: boolean;
@@ -471,6 +474,7 @@ export function slpResponseFormat(
                     options.contentMaxLength ?? SLP_POST_HARD_MAX_LENGTH,
                     options.sceneShots ?? 0,
                     options.claims === true,
+                    options.wardrobeOverride === true,
                   );
   return {
     type: "json_schema",

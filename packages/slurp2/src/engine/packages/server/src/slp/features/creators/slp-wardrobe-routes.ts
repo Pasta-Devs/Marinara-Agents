@@ -1,3 +1,5 @@
+import { loadSlpEngineWardrobe, saveSlpWardrobeChat } from "../../data/creators/slp-engine-wardrobe.js";
+import { slpWardrobeChatMatches, slpWardrobeRuntime } from "../../base/host/slp-wardrobe-host.js";
 import { z } from "zod";
 import {
   SLP_WARDROBE_LOOK_LIMIT,
@@ -94,8 +96,47 @@ export async function slpWardrobeRoutes(app: FastifyInstance, deps: SlpRouteDeps
 
   app.get("/slurp/accounts/:id/wardrobe", async (req, reply) => {
     const { id } = req.params as { id: string };
-    if (!(await creator(id))) return reply.code(404).send({ error: "Creator account not found" });
-    return { looks: await noodle.listWardrobeLooks(id), limit: SLP_WARDROBE_LOOK_LIMIT };
+    const account = await creator(id);
+    if (!account) return reply.code(404).send({ error: "Creator account not found" });
+    const owner =
+      (account.settings.privacy.identityDisclosure ?? "open") === "open"
+        ? await noodle.resolveAccountSource(account)
+        : null;
+    const wardrobe = await loadSlpEngineWardrobe(app.db, id, owner);
+    const host = slpWardrobeRuntime();
+    const chats = owner && host?.persistence ? await host.persistence.listChats().catch(() => []) : [];
+    return {
+      looks: await noodle.listWardrobeLooks(id),
+      limit: SLP_WARDROBE_LOOK_LIMIT,
+      engineLooks: wardrobe.looks,
+      owner: host && owner ? { kind: owner.kind, entityId: owner.entityId } : null,
+      chats: chats.filter((chat) => owner && slpWardrobeChatMatches(owner, chat)).map(({ id, name }) => ({ id, name })),
+      chatId: wardrobe.chatId,
+      chatAvailable: wardrobe.chatAvailable,
+    };
+  });
+
+  app.put("/slurp/accounts/:id/wardrobe/chat", async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const body = z
+      .object({ chatId: z.string().min(1).max(128).nullable() })
+      .strict()
+      .safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ error: body.error.flatten() });
+    const saved = await tryCreatorAccountOperation(id, async () => {
+      const account = await creator(id);
+      if (!account) return "missing";
+      const owner =
+        (account.settings.privacy.identityDisclosure ?? "open") === "open"
+          ? await noodle.resolveAccountSource(account)
+          : null;
+      return (await saveSlpWardrobeChat(app.db, id, owner, body.data.chatId)) ? "saved" : "invalid";
+    });
+    if (!saved.acquired) return reply.code(409).send({ error: "Another Creator operation is already running." });
+    if (saved.value === "missing") return reply.code(404).send({ error: "Creator account not found" });
+    if (saved.value === "invalid")
+      return reply.code(400).send({ error: "Choose a chat that uses this Creator's card." });
+    return { ok: true };
   });
 
   app.post("/slurp/accounts/:id/wardrobe", async (req, reply) => {

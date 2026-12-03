@@ -527,11 +527,12 @@ async function g8() {
   // An empty closet is filled once from the card, so outfits change between posts.
   assert.match(
     read("server/src/slp/features/creators/slp-wardrobe-import-service.ts"),
-    /if \(looks\.length \|\| !input\.sourceText \|\| wardrobeFillTried\.has\(input\.accountId\)\) return looks;/u,
+    /if \(looks\.length \|\| input\.hasEngineOutfits \|\| !input\.sourceText \|\| wardrobeFillTried\.has\(input\.accountId\)\)\s+return looks;/u,
   );
+  assert.match(read("server/src/slp/features/feed/slp-generation-service.ts"), /await loadSlpPostWardrobe\(db,/u);
   assert.match(
-    read("server/src/slp/features/feed/slp-generation-service.ts"),
-    /const looks = await ensureSlurpCreatorWardrobe\(db,/u,
+    read("server/src/slp/features/feed/slp-post-wardrobe.ts"),
+    /await ensureSlurpCreatorWardrobe\(db, \{[\s\S]*?hasEngineOutfits: engine\.looks\.length > 0/u,
   );
   // A closet the player emptied keeps its key, and the fill skips it.
   assert.match(

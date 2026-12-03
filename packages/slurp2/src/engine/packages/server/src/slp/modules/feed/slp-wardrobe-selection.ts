@@ -67,11 +67,13 @@ export function resolveSlurpWardrobeSelection(input: {
   creatorName: string;
   /** The picture shows the body: only a look the writer named is used, never a fallback over its outfit. */
   bare?: boolean;
+  fixedLook?: SlpWardrobeLook;
 }): SlurpWardrobeSelection {
   const resolve = (look: SlpWardrobeLook): SlpWardrobeLook => ({
     ...look,
     description: slpResolveCardMacros(look.description, input.creatorName),
   });
+  if (input.fixedLook) return { look: resolve(input.fixedLook), requestedId: input.fixedLook.id, fallback: false };
   const requestedId = input.scene?.wardrobeId?.trim() || null;
   const requested = requestedId ? input.looks.find((look) => look.id === requestedId) : null;
   if (requested && slpWardrobeLookFits(requested, input.access)) {
