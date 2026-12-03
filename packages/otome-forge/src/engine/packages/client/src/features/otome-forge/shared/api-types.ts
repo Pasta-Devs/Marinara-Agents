@@ -1296,6 +1296,11 @@ export interface ChapterContext {
    * rebuild replaces it once (S/story/beats.ts).
    */
   form?: number;
+  /**
+   * #2614: the memory size (World.memoryTokens) it was read at; absent on one saved before, read as the default. One
+   * read at a larger size than the run's now is replaced once, as a `form` is (S/story/beats.ts).
+   */
+  memoryTokens?: number;
 }
 
 /** `${R}:chapter:${key}`: a chapter's plan. */

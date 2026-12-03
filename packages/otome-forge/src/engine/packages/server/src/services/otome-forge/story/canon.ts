@@ -105,10 +105,12 @@
 // the older storyline chapter summaries, oldest first, then the chapters in full, oldest first, then the previous
 // chapter's earliest scenes. As in GF, the timeline, the previous chapter's last scene, the newest chapter summary and
 // every date's and Character Story's summary always stay. Memory that lags (stale or pending) is queued to catch up in
-// the background; a failed summary waits until Retry, or the upkeep that new canon (a finished chapter, phone session
-// or Read Him set) queues, succeeds (after a connection change, say). The kit summarizes in story order and stops at
-// the first failure, and folds nothing into the timeline until every chapter has its summary, so meanwhile that
-// chapter and every chapter completed after it go in full (one summarized before it in that round goes by its summary).
+// the background, and so is (#2614) ready memory whose saved timeline is past the run's memory size
+// (S/memory/timeline.ts owedAt) while no upkeep waits or runs; a failed summary waits until Retry, or the upkeep that
+// new canon (a finished chapter, phone session or Read Him set) queues, succeeds (after a connection change, say). The
+// kit summarizes in story order and stops at the first failure, and folds nothing into the timeline until every
+// chapter has its summary, so meanwhile that chapter and every chapter completed after it go in full (one summarized
+// before it in that round goes by its summary).
 // No decisions list goes beside it any more (#2066): every chapter's summary names each choice the protagonist made,
 // and a chapter in full is what was played.
 // A prompt that caches its story context (`cached`: P5, P6, P12, P12c, #2091) is given only what every call of its
@@ -134,7 +136,10 @@
 // a prompt reads as one timeline. The tags are worked out each time
 // from the keys and story order, never saved, so a story already in progress has them on its next prompt, its
 // summaries untouched; a chapter that saved its story context (0.24.2) keeps it as it was, but for one read from an
-// earlier timeline form (0.34.0, ChapterContext.form), replaced once the rebuild is done.
+// earlier timeline form (0.34.0, ChapterContext.form), replaced once the rebuild is done, and (#2614) one read at a
+// larger memory size than the run's now (ChapterContext.memoryTokens), replaced once the upkeep has brought the
+// timeline within the new size, its small memories and recalled chapters fitted to it (`fit`). A context read while
+// the timeline is owed the upkeep is not settled, so it is never saved as current.
 // 0.20.4, a chapter's small memories (`pool`, the maintainer's: cached, and never switching between scenes): with
 // `cached`, the recall pool is everyone's in the chapter, chosen once (`memories`, which S/story/beats.ts saves on the
 // chapter) and a context of its own (`pool`), which the prompt sends as its own cached part after the story context.
@@ -159,7 +164,7 @@ import { clearAirOfKey, dateCast } from "../../../../../client/src/features/otom
 import { homeSceneOf } from "../../../../../client/src/features/otome-forge/shared/hearth.js";
 import { figurineLiOf } from "../../../../../client/src/features/otome-forge/shared/shop.js";
 import { EPILOGUE_KEY } from "../../../../../client/src/features/otome-forge/shared/friends.js";
-import { memoryBudget } from "../../../../../client/src/features/otome-forge/shared/memory.js";
+import { MEMORY_TOKENS_DEFAULT, memoryBudget } from "../../../../../client/src/features/otome-forge/shared/memory.js";
 import {
   beatId,
   chapterId,
@@ -173,7 +178,7 @@ import {
 } from "../ids.js";
 import type { OtomeMemory, RecallItem, RecallPoolOptions } from "../memory/memory.js";
 import { lastWords, type RecallIndex } from "../memory/recall-index.js";
-import { OVERVIEW_STYLE, parseTimeline, renderTimeline, savedStory } from "../memory/timeline.js";
+import { OVERVIEW_STYLE, owedAt, parseTimeline, renderTimeline, savedStory } from "../memory/timeline.js";
 import { normalizePlayer } from "../schemas/player.js";
 import { normalizeState } from "../schemas/state.js";
 import { normalizeBeat, normalizeChapter } from "../schemas/story.js";
@@ -673,6 +678,13 @@ export type RecallTextOptions = Omit<ForgeRecallOptions, "runId"> & {
   /** Long-term recall (see the header): the earlier chapters a chapter's plan chose, by key, as its scenes send them. */
   recalled?: readonly string[];
   /**
+   * #2614, a chapter's scene whose saved story context was read at a larger memory size than the run's now: when this
+   * context is settled (the one that replaces the chapter's), `recalled` is fitted to the story so far's part as a plan
+   * fits its choice, and the pool's `ids` to its quarter, newest first; the context's `recalled` and `memories` are
+   * what is left, which S/story/beats.ts saves with it.
+   */
+  fit?: boolean;
+  /**
    * Long-term recall, for a chapter's plan (see the header): what the chapter is about, to choose its earlier chapters
    * by; how the previous chapter ended is added here. The chosen come back as the context's `recalled`.
    */
@@ -718,6 +730,8 @@ export type StoryContext = ForgeMemoryContext & {
   settled?: boolean;
   /** #2509: the key of the previous chapter it sends in full, whose last scene a chapter's looks carry on from. */
   previous?: string;
+  /** #2614: the run's memory size it was read at (World.memoryTokens; the default when none is saved). */
+  memoryTokens?: number;
 };
 
 /** The heading of a chapter's small memories (see the header), which the prompt sends as they are. */
@@ -789,7 +803,8 @@ function contextOf(
 
 /**
  * 0.24.2: what a chapter keeps of its story context (Chapter.context): the parts it is rendered from (frozenContext).
- * 0.34.0: marked with the timeline form it was read from when it was read whole (StoryContext `settled`).
+ * 0.34.0: marked with the timeline form it was read from when it was read whole (StoryContext `settled`). #2614: and
+ * with the memory size it was read at.
  */
 export const chapterContextOf = ({
   overview,
@@ -798,6 +813,7 @@ export const chapterContextOf = ({
   fate,
   optional,
   settled,
+  memoryTokens,
 }: StoryContext): ChapterContext => ({
   overview,
   details: details.map(({ kind, title, content }) => ({ kind, title, content })),
@@ -805,10 +821,18 @@ export const chapterContextOf = ({
   fate,
   optional: [...optional],
   ...(settled ? { form: OVERVIEW_STYLE } : {}),
+  ...(memoryTokens ? { memoryTokens } : {}),
 });
 
-/** 0.34.0: a saved chapter context read from the timeline in its current form (chapterContextOf). */
-export const currentContext = (context: ChapterContext | undefined) => context?.form === OVERVIEW_STYLE;
+/** #2614: the memory size a saved chapter context was read at; one saved before it was read at the default. */
+export const contextTokens = (context: ChapterContext) => context.memoryTokens ?? MEMORY_TOKENS_DEFAULT;
+
+/**
+ * 0.34.0: a saved chapter context read from the timeline in its current form (chapterContextOf); #2614: at no larger a
+ * memory size than the run's `memoryTokens` now.
+ */
+export const currentContext = (context: ChapterContext | undefined, memoryTokens = MEMORY_TOKENS_DEFAULT) =>
+  context?.form === OVERVIEW_STYLE && contextTokens(context) <= memoryTokens;
 
 /**
  * 0.24.2: `live` with the chapter's story context in place of its own: rebuilt from what the chapter kept, not only its
@@ -840,13 +864,23 @@ export async function recallText(
   runId: string,
   options: RecallTextOptions,
 ): Promise<StoryContext> {
-  const { debugMode, continues, cached, lastStory: withLastStory, recalled, chooseBy, recallLed, ...recall } = options;
+  const {
+    debugMode,
+    continues,
+    cached,
+    lastStory: withLastStory,
+    recalled,
+    chooseBy,
+    recallLed,
+    fit,
+    ...recall
+  } = options;
   const chapterPool = !!cached && !!recall.pool;
   const warn = (what: string, error: unknown) =>
     deps.runtime?.logger.warn("[otome-forge] %s: %s", what, error instanceof Error ? error.message : String(error));
   // 0.34.0: either read failing leaves the context unsettled (StoryContext `settled`).
   let unread = false;
-  const [story, saved] = await Promise.all([
+  const [story, saved, world] = await Promise.all([
     (async () => {
       const [state, player] = await Promise.all([
         deps.store.readDoc(stateId(runId), normalizeState),
@@ -867,8 +901,18 @@ export async function recallText(
       unread = true;
       return null;
     }),
+    // #2571: the run's memory size (a world that cannot be read has the default).
+    deps.store.readDoc(worldId(runId), normalizeWorld).catch(() => null),
   ]);
   const { chapters, protagonist } = story;
+  const memoryTokens = world?.memoryTokens ?? MEMORY_TOKENS_DEFAULT;
+  const budget = memoryBudget(memoryTokens);
+  // #2614: a saved timeline the upkeep still owes at this size (S/memory/timeline.ts owedAt) leaves the context
+  // unsettled, as a rebuild does, so a chapter that saves it replaces it from its first scene after the upkeep.
+  const owed = !!saved && !saved.rebuilding && owedAt(parseTimeline(saved.timeline), budget) !== null;
+  const settled = !unread && !saved?.rebuilding && !owed;
+  // #2614: a chapter's lists chosen at a larger size are fitted only in the context that replaces its own.
+  const fitting = !!fit && settled;
   // Each chapter's tag (chapterTags): from every completed chapter, whoever the prompt is for, so a cached story
   // context stays the same whatever the call's cast, and the recall pool tags the same chapter the same way.
   const tags = chapterTags(chapters);
@@ -992,12 +1036,17 @@ export async function recallText(
           ...recall,
           runId,
           excludeChapterIds: [...(recall.excludeChapterIds ?? []), ...(previousKey ? [previousKey] : []), ...sideKeys],
+          ...(fitting && recall.pool ? { pool: { ...recall.pool, fit: true } } : {}),
           debugMode: debugMode === true,
         })
         .then((recalled) => {
           const phase = recalled.status?.phase;
           const lagging = phase === "ready" ? recalled.lagging : phase === "stale" || phase === "pending";
-          if (lagging) void Promise.resolve(memory.maintain({ runId, debugMode })).catch(() => undefined);
+          // #2614: a ready memory whose timeline is past the run's size is owed the upkeep too, whatever dropped it (a
+          // restart, a deactivation), but only while none waits or runs, so a recall never sends one round again.
+          if (lagging || (phase === "ready" && owed)) {
+            void Promise.resolve(memory.maintain({ runId, debugMode, unlessQueued: !lagging })).catch(() => undefined);
+          }
           return recalled;
         })
         .catch((error: unknown) => {
@@ -1105,9 +1154,33 @@ export async function recallText(
           .filter(Boolean)
           .join("\n\n")
       : renderTimeline(told, ...without);
+  // #2571: recalled chapters count inside the run's size for the story so far (see the header), so each goes in only
+  // while the story so far as this prompt sends it stays within that size: in the order given (closest first), one
+  // that does not fit left out and the next tried. The last Character Story and the home scenes not covered yet
+  // (`beside`, #2572) are part of that story so far.
+  const inStoryOrder = (kept: ReadonlySet<Completed>) => candidates.filter((completed) => kept.has(completed));
+  const fitted = (order: readonly Completed[]) => {
+    const kept = new Set<Completed>();
+    for (const completed of order) {
+      kept.add(completed);
+      if (estimateTextTokens([storySoFar(inStoryOrder(kept)), ...beside].join("\n\n")) > budget.summaries)
+        kept.delete(completed);
+    }
+    if (kept.size < order.length) {
+      deps.runtime?.logger.debug(
+        "[otome-forge] Long-term recall kept %d of the %d chapters chosen: the rest would take the story so far past %d tokens",
+        kept.size,
+        order.length,
+        budget.summaries,
+      );
+    }
+    return inStoryOrder(kept);
+  };
   let earlier: Completed[] = [];
   if (recalled) {
     earlier = recalled.flatMap((key) => candidates.filter(({ chapter }) => chapter.key === key));
+    // #2614: chosen at a larger size, they are fitted again, once, to this one.
+    if (fitting) earlier = fitted(earlier);
   } else if (chooseBy && deps.recall && candidates.some(led)) {
     // How the previous chapter ended, its last scene's last words, with what the chapter is about.
     const ending = lastWords(scenes.at(-1) ?? "", ENDING_WORDS);
@@ -1126,30 +1199,8 @@ export async function recallText(
       debugMode: debugMode === true,
       label: "recall",
     });
-    // #2571: they count inside the run's size for the story so far (see the header), so each goes in only while the
-    // story so far as this prompt sends it stays within that size: closest first, one that does not fit left out and
-    // the next tried. Chosen and fitted once, here; the chapter's scenes send exactly these (`recalled`). The last
-    // Character Story and the home scenes not covered yet (`beside`, #2572) are part of that story so far.
-    const inStoryOrder = (kept: ReadonlySet<Completed>) => candidates.filter((completed) => kept.has(completed));
-    const kept = new Set<Completed>();
-    if (chosen.length) {
-      const world = await deps.store.readDoc(worldId(runId), normalizeWorld).catch(() => null);
-      const limit = memoryBudget(world?.memoryTokens).summaries;
-      for (const { completed } of chosen) {
-        kept.add(completed);
-        if (estimateTextTokens([storySoFar(inStoryOrder(kept)), ...beside].join("\n\n")) > limit)
-          kept.delete(completed);
-      }
-      if (kept.size < chosen.length) {
-        deps.runtime?.logger.debug(
-          "[otome-forge] Long-term recall kept %d of the %d chapters chosen: the rest would take the story so far past %d tokens",
-          kept.size,
-          chosen.length,
-          limit,
-        );
-      }
-    }
-    earlier = inStoryOrder(kept);
+    // Chosen and fitted once, here (fitted); the chapter's scenes send exactly these (`recalled`).
+    earlier = fitted(chosen.map(({ completed }) => completed));
   }
   const overview = storySoFar(earlier);
   const details = (items: readonly RecallItem[] = []) =>
@@ -1167,7 +1218,8 @@ export async function recallText(
     context.recalls = contextOf({ overview: "", details: pinned, maxContext: result?.maxContext ?? null }, [], []);
   }
   if (earlier.length) context.recalled = earlier.map(({ chapter }) => chapter.key);
-  if (!unread && !saved?.rebuilding) context.settled = true;
+  if (settled) context.settled = true;
+  context.memoryTokens = memoryTokens;
   if (previousKey) context.previous = previousKey;
   // Only a pool that was read: one that failed sends none, and is chosen again on the next call.
   if (chapterPool && result && !result.poolFailed) context.memories = recalls.map(({ id }) => id).reverse();

@@ -56,11 +56,17 @@
 //   `foldWords`, the condensing call's reply room grows with a longer head (and so does the room each call must leave
 //   on a small context), and long-term recall's chapters must fit inside them (S/story/canon.ts). One quarter is the
 //   recall pool's. Each is read from the run's world when it is needed (budgetOf), so a size saved meanwhile counts at
-//   once. A size changed in Settings queues the upkeep (S/routes/runs.ts): the kit folds only a summary the timeline
-//   does not cover yet, so after each of its rounds a saved timeline past the run's size is condensed where it stands,
-//   or, a head and three entries with nothing to condense, its head written for a larger size shortened alone
-//   (condenseSaved), with no new summary to wait for. One that fails is a failed summary like any other: status `error`
-//   with its message, and Retry runs it again; a size raised back clears it in the next round.
+//   once: from the next prompt, and in a chapter in progress from its next scene once the upkeep has run (#2614,
+//   S/story/beats.ts). A size changed in Settings queues the upkeep (S/routes/runs.ts), #2614 a lowered one as the
+//   player's own request (`retry`: foreground admission, so it never waits for an idle connection): the kit folds only
+//   a summary the timeline does not cover yet, so after each of its rounds a saved timeline past the run's size is
+//   condensed where it stands, or, a head and three entries with nothing to condense, its head written for a larger
+//   size shortened alone (condenseSaved), with no new summary to wait for. One that fails is a failed summary like any
+//   other: status `error` with its message, and Retry runs it again; a size raised back clears it in the next round.
+//   #2614: what it owes is one test (S/memory/timeline.ts owedAt), and a story prompt that finds the timeline owing
+//   while its memory is ready queues the upkeep too (S/story/canon.ts recallText, `unlessQueued`), so an upkeep a
+//   restart or a deactivation dropped still runs. A condensing whose replies all stay over the head's length keeps
+//   the shortest when it still shortens the timeline (shortened), and that timeline then owes nothing at that size.
 // - #2066, the recall pool: recall sends no ranked chapter details. Beside the timeline go the newest small memories
 //   this prompt may know (every `chat` source, S/memory/sources.ts; Read Me notebook sets; and each date by its
 //   summary), newest first within the run's size for them (5k tokens at the default), the oldest left out, and none
@@ -154,12 +160,15 @@ import {
   cleanSummary,
   crossedCeiling,
   foldedPart,
+  headTokens,
   keptPart,
+  owedAt,
   parseTimeline,
   renderTimeline,
   savedStory,
   serializeTimeline,
   type Timeline,
+  type TimelineEntry,
 } from "./timeline.js";
 
 /**
@@ -209,18 +218,19 @@ const tooSmall = (maxContext: number, task: "write a summary" | "condense the st
   message: `The Memory connection's model (${maxContext.toLocaleString("en-US")} tokens of context) is too small to ${task}. Choose a connection with a larger context.`,
 });
 
-/**
- * 0.34.0: the longest condensed head kept, in estimated tokens: the run's `foldWords` (SH/memory.ts memoryBudget) at
- * the estimator's 1.35 tokens a word, with a quarter of leeway. 0.34.2: a longer one is shortened (SHORTEN_PASSES),
- * then fails as a summary does, with Otome's own words (timelineTooLong), and nothing of it is saved.
- */
-const headTokens = (foldWords: number) => Math.round(foldWords * 1.35 * 1.25);
 /** About how many words a condensed head of `tokens` estimated tokens holds, as the shortening and the status say it. */
 const headWords = (tokens: number) => Math.round(tokens / 1.35);
-/** 0.34.2: how many times a condensed head over its length goes back to be shortened before the condensing fails. */
+/**
+ * 0.34.2: how many times a condensed head longer than S/memory/timeline.ts headTokens goes back to be shortened. Still
+ * over, the condensing fails as a summary does, with Otome's own words (timelineTooLong), and nothing of it is saved;
+ * #2614: unless one of its replies is shorter than the timeline it condenses, which is kept (shortened).
+ */
 const SHORTEN_PASSES = 3;
 
-/** A condensing still over its head's length (headTokens) after its shortenings: Otome's own words (see tooSmall). */
+/**
+ * A condensing still over its head's length (headTokens) after its shortenings, with no reply shorter than the timeline
+ * it condenses: Otome's own words (see tooSmall).
+ */
 const timelineTooLong = (tokens: number, foldWords: number) => ({
   reason: "timeline-too-long",
   message: `The Memory connection's model condensed the story's timeline and shortened it ${SHORTEN_PASSES} times, but it still came back at about ${headWords(tokens).toLocaleString("en-US")} words, past the ${foldWords.toLocaleString("en-US")} it may keep, so nothing was saved. Retry to ask again, or choose a stronger model for Memory.`,
@@ -315,6 +325,11 @@ export interface OtomeMemoryDeps {
 export interface RecallPoolOptions {
   cast: readonly string[];
   ids?: readonly string[];
+  /**
+   * #2614: `ids` were chosen at a larger memory size than the run's now: only those of them that fit its quarter, newest
+   * first, as the pool fills (S/story/beats.ts saves them on the chapter).
+   */
+  fit?: boolean;
 }
 
 export type OtomeRecallOptions = ForgeRecallOptions & {
@@ -335,9 +350,11 @@ export interface OtomeMemory {
   /**
    * Queues maintenance (summaries, overview, recall vectors) on the background lane. False when the run has no world
    * or no connection to summarize with; true once queued, or folded into the job already waiting or running. `retry`:
-   * the player's Retry, which never waits for an idle connection (see the header).
+   * the player's Retry, which never waits for an idle connection (see the header). `unlessQueued` (#2614, a recall
+   * that finds the timeline past the run's size): nothing while a job for the run waits or runs, so a recall made
+   * during one never sends it round again.
    */
-  maintain(options: { runId: string; debugMode?: boolean; retry?: boolean }): Promise<boolean>;
+  maintain(options: { runId: string; debugMode?: boolean; retry?: boolean; unlessQueued?: boolean }): Promise<boolean>;
   /**
    * The kit's status, `pending` while a maintenance job is queued or running (see OtomeMemoryStatus), except a failure
    * whose upkeep only waits for background admission, which stays the failure (see the header).
@@ -625,13 +642,31 @@ export function createOtomeMemory({
     return reply;
   };
 
+  /** #2614: whether the timeline `head` and `entries` make is shorter than `than` estimated tokens. */
+  const shorter = (head: string, entries: TimelineEntry[], than: number) =>
+    estimateTextTokens(renderTimeline({ head, entries })) < than;
+
+  /** #2614: a timeline with a condensed `head`, marked `triedAt` this size when that head is over its length. */
+  const headed = (head: string, entries: TimelineEntry[], foldWords: number): Timeline => ({
+    head,
+    entries,
+    ...(estimateTextTokens(head) > headTokens(foldWords) ? { triedAt: foldWords } : {}),
+  });
+
   /**
    * The timeline with everything but its newest entries condensed into a new head (#2066, #2091; S/memory/timeline.ts),
-   * of at most about `foldWords` words (the run's, #2571). Throws when the memory model cannot condense it, having
-   * said why (`failures`).
+   * of at most about `foldWords` words (the run's, #2571), or #2614 the shortest one that came back shorter than the
+   * timeline it condensed (shortened, `triedAt`). Throws when the memory model cannot condense it, having said why
+   * (`failures`).
    */
-  async function condensed(request: SummaryCall, job: SummaryJob, timeline: Timeline, foldWords: number) {
+  async function condensed(
+    request: SummaryCall,
+    job: SummaryJob,
+    timeline: Timeline,
+    foldWords: number,
+  ): Promise<Timeline> {
     const { runId } = request;
+    const whole = estimateTextTokens(renderTimeline(timeline));
     const fold = (part: Timeline) =>
       withRules({ runId, kind: "timeline", messages: timelineFoldMessages(renderTimeline(part), foldWords) }, job);
     // #2571: each call leaves the reply room a summary needs, or the longest head this size keeps when that is more
@@ -670,10 +705,12 @@ export function createOtomeMemory({
                 )
               ).summary,
             );
-      head = await shortened(request, job, part, next, foldWords);
+      // #2614: a head still over its length is kept only while the timeline it leaves is shorter than this one.
+      const rest = [...pending.slice(take), ...keptPart(timeline)];
+      head = await shortened(request, job, part, next, foldWords, (kept) => shorter(kept, rest, whole));
       pending = pending.slice(take);
     }
-    return { head, entries: keptPart(timeline) };
+    return headed(head, keptPart(timeline), foldWords);
   }
 
   /**
@@ -681,14 +718,38 @@ export function createOtomeMemory({
    * maintainer's): one over it goes back alone, told how many words to cut, up to SHORTEN_PASSES times, each from the
    * last one's reply. Still over, it fails the condensing, so a copied-out timeline is never saved in place of a
    * condensed one. The last reply is kept (condenseDrafts) until one fits, so a Retry goes on from it (0.34.3).
+   * #2614 (the maintainer's, 2026-12-03): a wordy Memory model's condensing no longer saves nothing when one of its
+   * replies (the first or a shortening) still makes the timeline shorter (`keeps`): the shortest is returned, logged,
+   * and the timeline is saved with it, over its length (S/memory/timeline.ts `triedAt`). A copied-out timeline is
+   * never shorter, so it still fails.
    */
-  async function shortened(request: SummaryCall, job: SummaryJob, from: string, head: string, foldWords: number) {
+  async function shortened(
+    request: SummaryCall,
+    job: SummaryJob,
+    from: string,
+    head: string,
+    foldWords: number,
+    keeps: (head: string) => boolean,
+  ) {
     const { runId } = request;
     let next = head;
+    let shortest = head;
     for (let pass = 0; estimateTextTokens(next) > headTokens(foldWords); pass += 1) {
       condenseDrafts.set(runId, { from, head: next });
       const tokens = estimateTextTokens(next);
+      if (tokens < estimateTextTokens(shortest)) shortest = next;
       if (pass === SHORTEN_PASSES) {
+        if (keeps(shortest)) {
+          runtime.logger.warn(
+            "[otome-forge] Story memory: the condensed timeline came back at about %d words after %d shortenings, past the %d it may keep; its shortest reply (about %d words) was kept, shorter than what it condensed",
+            headWords(tokens),
+            SHORTEN_PASSES,
+            foldWords,
+            headWords(estimateTextTokens(shortest)),
+          );
+          condenseDrafts.delete(runId);
+          return shortest;
+        }
         failures.set(runId, timelineTooLong(tokens, foldWords));
         throw new Error("timeline-too-long");
       }
@@ -713,13 +774,13 @@ export function createOtomeMemory({
   /**
    * #2571: the saved timeline brought within the run's size for the story so far where it stands, when it is past it:
    * a size lowered in Settings, which the kit's own maintenance never acts on (it folds only a summary the timeline
-   * does not cover yet). With an entry to condense it is condensed. With none (a head and the three entries every
-   * condensing leaves), a head longer than this size keeps is shortened alone (shortened), its entries as they were; a
-   * head within that length is left as it is even when its entries keep the timeline past the size, as after any
-   * condensing at this size, so a head is never shortened twice. Run after each round of the kit's maintenance, and
-   * only on memory that round left ready, so a rebuild or a failed summary is never condensed over. The timeline covers
-   * the same sources after it, so the kit's stamps stay. One that fails is a failed summary (status `error` with its
-   * message), which Retry runs again. A write that loses to a newer one is dropped: the next upkeep looks again.
+   * does not cover yet). What it owes is S/memory/timeline.ts owedAt, the test every story prompt reads (#2614). With an
+   * entry to condense it is condensed. With none (a head and the three entries every condensing leaves), a head longer
+   * than this size keeps is shortened alone (shortened), its entries as they were. Run after each round of the kit's
+   * maintenance, and only on memory that round left ready, so a rebuild or a failed summary is never condensed over.
+   * The timeline covers the same sources after it, so the kit's stamps stay. One that fails is a failed summary (status
+   * `error` with its message), which Retry runs again. A write that loses to a newer one is dropped: the next upkeep
+   * looks again.
    */
   async function condenseSaved(runId: string, job: SummaryJob, debugMode: boolean) {
     const document = await documents.getById(OTOME_FORGE_PACKAGE_ID, memoryId(runId));
@@ -741,30 +802,30 @@ export function createOtomeMemory({
     }
     const timeline = parseTimeline(content);
     const budget = await budgetOf(runId);
-    const crossed = crossedCeiling(timeline, budget.summaries);
-    const longHead =
-      !crossed &&
-      estimateTextTokens(timeline.head) > headTokens(budget.foldWords) &&
-      estimateTextTokens(renderTimeline(timeline)) > budget.summaries;
-    if (!crossed && !longHead) return;
+    const owed = owedAt(timeline, budget);
+    if (!owed) return;
     const save = (change: object) =>
       saveMemory(runId, { expectedRevision: document.revision, data: { ...data, ...change } });
     const request = { runId, debugMode };
     try {
       // A Retry after a failed shortening goes on from its last reply (condenseDrafts), as a condensing's does.
       const draft = condenseDrafts.get(runId);
-      const next = crossed
-        ? await condensed(request, job, timeline, budget.foldWords)
-        : {
-            head: await shortened(
-              request,
-              job,
-              timeline.head,
-              draft?.from === timeline.head ? draft.head : timeline.head,
+      const whole = estimateTextTokens(renderTimeline(timeline));
+      const next =
+        owed === "crossed"
+          ? await condensed(request, job, timeline, budget.foldWords)
+          : headed(
+              await shortened(
+                request,
+                job,
+                timeline.head,
+                draft?.from === timeline.head ? draft.head : timeline.head,
+                budget.foldWords,
+                (kept) => shorter(kept, timeline.entries, whole),
+              ),
+              timeline.entries,
               budget.foldWords,
-            ),
-            entries: timeline.entries,
-          };
+            );
       await save({ overview: { ...data.overview, content: serializeTimeline(next) } });
     } catch (error) {
       // A server shutting down cut the call short: nothing failed, and the next upkeep looks again.
@@ -867,7 +928,8 @@ export function createOtomeMemory({
    * is counted as the prompt shows it (S/story/canon.ts renderMemory), its tag with it; one that alone could never fit
    * is passed over, and the first other that does not fit ends the pool, so only the oldest are left out. #2430: when
    * it leaves out a `chat` source, those closest in meaning go in first (see the header), or with `apart` beside it as
-   * `pinned`. With `ids` (a chapter's, see the header), exactly those that still exist, in that order.
+   * `pinned`. With `ids` (a chapter's, see the header), exactly those that still exist, in that order; #2614 with `fit`
+   * too, only those of them the quarter holds, filled as above.
    */
   async function recallPool(
     options: OtomeRecallOptions,
@@ -912,14 +974,17 @@ export function createOtomeMemory({
       }
     }
     const ids = options.pool?.ids;
-    if (ids) return { recalls: ids.flatMap((id) => items.filter((item) => item.id === id).slice(0, 1)), pinned: [] };
+    const byIds = ids?.flatMap((id) => items.filter((item) => item.id === id).slice(0, 1));
+    if (byIds && !options.pool?.fit) return { recalls: byIds, pinned: [] };
     const limit = (await budgetOf(options.runId)).memories;
+    // #2614: a chapter's `ids` chosen at a larger size are fitted as the pool fills, among themselves.
+    const offer = byIds ?? items;
     const costs = new Map(
-      items.map((item) => [item, estimateTextTokens(`\n\n# Recalled memory: ${item.title}\n${item.content}`)]),
+      offer.map((item) => [item, estimateTextTokens(`\n\n# Recalled memory: ${item.title}\n${item.content}`)]),
     );
     const cost = (item: RecallItem) => costs.get(item)!;
     // Newest first; items of the same moment keep the order they were listed in once turned back.
-    const newestFirst = items.filter((item) => !listed.has(item.id)).map((item, index) => ({ item, index }));
+    const newestFirst = offer.filter((item) => !listed.has(item.id)).map((item, index) => ({ item, index }));
     newestFirst.sort((a, b) => b.item.order - a.item.order || b.index - a.index);
     /** `pinned`, then the newest that fit beside them. */
     const fill = (pinned: readonly RecallItem[]) => {
@@ -934,6 +999,7 @@ export function createOtomeMemory({
       return kept;
     };
     let kept = fill([]);
+    if (byIds) return { recalls: byIds.filter((item) => kept.has(item)), pinned: [] };
     const pinned: RecallItem[] = [];
     const offered = exchanges.filter((item) => !listed.has(item.id));
     const { cues, plan, window } = forgeRecallQuery(options.query);
@@ -1034,8 +1100,9 @@ export function createOtomeMemory({
       };
     },
 
-    async maintain({ runId, debugMode = false, retry = false }) {
+    async maintain({ runId, debugMode = false, retry = false, unlessQueued = false }) {
       if (disposed) return false;
+      if (unlessQueued && queue.has(maintainKey(runId))) return true;
       const job = await summaryJob(runId);
       if (!job || disposed) return false;
       const fresh = queue.ensure({

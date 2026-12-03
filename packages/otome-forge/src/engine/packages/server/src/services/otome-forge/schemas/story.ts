@@ -361,6 +361,8 @@ export function normalizeChapter(data: unknown): Chapter | null {
           optional: z.array(z.string()),
           // 0.34.0: the timeline form it was read from. Optional, so a context saved before reads with none.
           form: z.number().int().optional(),
+          // #2614: the memory size it was read at. Optional: one saved before reads as the default's.
+          memoryTokens: z.number().int().positive().optional(),
         })
         .optional(),
       // 0.20.4: its small memories' ids, [] when it has none (S/story/beats.ts).

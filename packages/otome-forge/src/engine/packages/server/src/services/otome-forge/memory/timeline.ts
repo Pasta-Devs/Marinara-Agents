@@ -11,7 +11,8 @@
 // summary, or shortens its head alone when it has nothing to condense (S/memory/memory.ts condenseSaved).
 // 0.34.0, the maintainer's rule: the newest chapter goes to the next prompt in full (S/story/canon.ts recallText leaves
 // its entry out of the timeline), and the two before it stay as their summaries, so the last three chapters are always
-// remembered better than the head. A head that comes back longer than it may be is refused (S/memory/memory.ts).
+// remembered better than the head. A head that comes back longer than it may be is shortened, then refused, unless
+// its shortest reply is still shorter than the timeline it condenses: #2614 keeps that one (S/memory/memory.ts).
 // ponytail: a prompt's previous chapter in full is its storyline's (the main story's for a main scene), which need not be
 // the newest entry; once three or more chapters follow it, its entry is condensed and it goes in beside its chapter in
 // full until a newer chapter of its storyline completes. The upgrade path is keeping each storyline's newest entry
@@ -22,7 +23,13 @@
 // and is condensed at the run's own sizes whatever the memory model; the context that model reports only splits the
 // condensing into as many calls as it needs (one call when it reports none; S/memory/memory.ts summaryJob), or fails
 // it, saying so, when not even one entry fits.
+// #2614: what the upkeep still owes a saved timeline at the run's size (owedAt) is one test, which the upkeep acts on
+// (S/memory/memory.ts condenseSaved) and every story prompt reads (S/story/canon.ts recallText: a prompt that finds it
+// owed queues the upkeep and saves no chapter context as current). A head a condensing at this size kept though it
+// came back over its length (`triedAt`, S/memory/memory.ts shortened) owes nothing more at that size: only new canon
+// or another size asks for it again.
 import { estimateTextTokens } from "@forge-kit/shared-token-estimator.mjs";
+import type { MemoryBudget } from "../../../../../client/src/features/otome-forge/shared/memory.js";
 
 export interface TimelineEntry {
   /** The kit's source key, JSON [kind, id]. */
@@ -35,6 +42,12 @@ export interface Timeline {
   /** What earlier condensing left: the story before the entries, as one recollection. */
   head: string;
   entries: TimelineEntry[];
+  /**
+   * #2614: the `foldWords` of the size whose condensing kept this head though it came back longer than that size keeps
+   * (its shortest reply, still shorter than the timeline it condensed; S/memory/memory.ts shortened). Absent on every
+   * other head, so a new head clears it.
+   */
+  triedAt?: number;
 }
 
 const FORM = 3;
@@ -50,7 +63,8 @@ export function parseTimeline(content: string | null | undefined): Timeline {
           ? [{ key: entry.key, title: typeof entry.title === "string" ? entry.title : "", text: entry.text }]
           : [],
       );
-      return { head: value.head, entries };
+      const triedAt = (value as { triedAt?: unknown }).triedAt;
+      return { head: value.head, entries, ...(typeof triedAt === "number" ? { triedAt } : {}) };
     }
   } catch {
     // Not a timeline: an earlier overview's prose.
@@ -58,7 +72,8 @@ export function parseTimeline(content: string | null | undefined): Timeline {
   return { head: text, entries: [] };
 }
 
-export const serializeTimeline = ({ head, entries }: Timeline) => JSON.stringify({ v: FORM, head, entries });
+export const serializeTimeline = ({ head, entries, triedAt }: Timeline) =>
+  JSON.stringify({ v: FORM, head, entries, ...(triedAt ? { triedAt } : {}) });
 
 /**
  * A summary as the timeline holds it: trimmed, with markdown headings turned into plain lines so nothing in it reads as
@@ -105,6 +120,28 @@ export const foldedPart = (timeline: Timeline): Timeline => ({
 
 /** The entries condensing leaves apart: the KEPT_ENTRIES newest (see the header). */
 export const keptPart = (timeline: Timeline): TimelineEntry[] => timeline.entries.slice(foldedCount(timeline));
+
+/**
+ * 0.34.0: the longest condensed head kept, in estimated tokens: the run's `foldWords` (SH/memory.ts memoryBudget) at
+ * the estimator's 1.35 tokens a word, with a quarter of leeway. A longer one is shortened (S/memory/memory.ts).
+ */
+export const headTokens = (foldWords: number) => Math.round(foldWords * 1.35 * 1.25);
+
+/**
+ * #2571, #2614: what the upkeep owes the saved `timeline` at the run's size (see the header): "crossed", past the
+ * size for the story so far with an entry to condense; "head", past it with none and a head longer than this size
+ * keeps, which is shortened alone, unless a condensing at this size kept that head (`triedAt`); null for nothing. A
+ * head within its length is left as it is even when its entries keep the timeline past the size, as after any
+ * condensing at this size, so a head is never shortened twice.
+ */
+export function owedAt(timeline: Timeline, { summaries, foldWords }: MemoryBudget): "crossed" | "head" | null {
+  if (crossedCeiling(timeline, summaries)) return "crossed";
+  return timeline.triedAt !== foldWords &&
+    estimateTextTokens(timeline.head) > headTokens(foldWords) &&
+    estimateTextTokens(renderTimeline(timeline)) > summaries
+    ? "head"
+    : null;
+}
 
 /**
  * The overview's form, kept on the memory document: 4 is #2066's timeline with Character Stories in it (0.7.3; 3 left
