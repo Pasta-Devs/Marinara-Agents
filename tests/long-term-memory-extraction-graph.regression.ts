@@ -44,7 +44,7 @@ async function main() {
   );
   const { ltmNoteIdSchema } =
     await import("../packages/long-term-memory/src/engine/packages/shared/src/features/agents/long-term-memory/schema.ts");
-  const { DEFAULT_LTM_EXTRACTION_PROMPT_CONVERSATION } =
+  const { DEFAULT_LTM_EXTRACTION_PROMPT_CONVERSATION, DEFAULT_LTM_STREAM_DESCRIPTIONS_BY_MODE } =
     await import("../packages/long-term-memory/src/engine/packages/shared/src/features/agents/long-term-memory/constants.ts");
 
   const timestamp = "2026-07-21T00:00:00.000Z";
@@ -2641,7 +2641,7 @@ async function main() {
     );
   }
   // Chat messages are remembered as story: a transcript source says so in the request and gets the transcript rule,
-  // while a summary keeps the prose "every beat" rule and no transcript kind.
+  // while a summary keeps the prose "every state-changing beat" rule and no transcript kind.
   const transcript = sourceNote(
     "source_transcript_graph_regression",
     { kind: "chat_transcript", sourceId: "chat-a", entryId: "piece-a" },
@@ -2669,12 +2669,48 @@ async function main() {
     assert.match(transcriptSystem, /For chat_transcript:\n- Raw messages hold many small actions/);
     assert.match(
       transcriptSystem,
-      /For prose_summary:\n- A prose summary is already a selection of what mattered: account for every narrated beat/,
-      "a summary keeps the every-beat rule",
+      /For prose_summary:\n- A prose summary is already a selection of what mattered: account for every beat it contains that changes a state, a relationship, or a plan/,
+      "a summary keeps the every-beat rule, for beats that change a state, a relationship or a plan",
+    );
+    // One event holds the small actions of one scene; separate scenes stay separate events.
+    assert.match(transcriptSystem, /keep the small actions and lines of one scene that lead to it inside that event/);
+    assert.match(
+      transcriptSystem,
+      /Keep beats of different scenes separate; never merge separate scenes into one event/,
+    );
+    assert.doesNotMatch(transcriptSystem, /anything said or done that a character would remember/);
+    // A walk-on gets no character memory, in the prompt contract and the stream description.
+    assert.match(
+      transcriptSystem,
+      /only for a character who recurs or matters to a main character; a walk-on who appears once gets no character_fact/,
+    );
+    // Reference sources (cards, lorebooks) keep their character facts: the walk-on limit names summaries and chats.
+    assert.match(
+      transcriptPayload.streamDescriptions.character_fact,
+      /from a summary or chat, only for a character who recurs or matters to a main character, not a walk-on/,
+    );
+    assert.match(transcriptSystem, /Omit beats that change nothing/);
+    assert.match(
+      transcriptSystem,
+      /For prose summaries, cover every beat that changes a state, a relationship, or a plan/,
+    );
+    assert.doesNotMatch(transcriptSystem, /prioritize beat coverage as for structured bullets/);
+    assert.match(
+      transcriptSystem,
+      /- timeline_event: specific past beat that changes a state, a relationship, or a plan/,
+    );
+    // The game descriptions carry the same event and walk-on rules.
+    assert.match(
+      DEFAULT_LTM_STREAM_DESCRIPTIONS_BY_MODE.game.timeline_event!,
+      /changes a state, relationship, or plan/,
+    );
+    assert.match(
+      DEFAULT_LTM_STREAM_DESCRIPTIONS_BY_MODE.game.character_fact!,
+      /from a session transcript, only for a character who recurs or matters to a main character, not a walk-on/,
     );
     assert.match(transcriptSystem, /For chat transcripts, prefer fewer, outcome-level events over beat coverage/);
     assert.match(transcriptPayload.unitFields.title, /^required short memory label/);
-    assert.match(transcriptPayload.streamDescriptions.timeline_event, /story-changing/);
+    assert.match(transcriptPayload.streamDescriptions.timeline_event, /changes a state, relationship, or plan/);
     assert.match(transcriptPayload.streamDescriptions.timeline_event, /not the live current scene/);
     // A single object is never a world memory: the prompt contract and the roleplay stream description both say so.
     assert.match(

@@ -85,9 +85,9 @@ export const DEFAULT_LTM_EXTRACTION_PROMPT = [
   "- Move a misclassified bullet to the best valid stream. Omit unsupported claims and invalid or unresolvable links.",
   "- Interpret input changes, deltas, or dimension_changes as dimensionChanges; output only canonical field names.",
   "For prose_summary:",
-  "- A prose summary is already a selection of what mattered: account for every narrated beat it contains. Emit one timeline_event per decision, promise, discovery, reveal, arrival, departure, confrontation, gift, loss, injury, first meeting, and anything said or done that a character would remember being said or done to them. Keep separate beats separate; never merge a scene or a sequence into one event.",
+  "- A prose summary is already a selection of what mattered: account for every beat it contains that changes a state, a relationship, or a plan, such as a decision, promise, discovery, reveal, confrontation, gift, loss, injury, first meeting, or an arrival or departure that matters. Emit one timeline_event per such beat and keep the small actions and lines of one scene that lead to it inside that event. Keep beats of different scenes separate; never merge separate scenes into one event.",
   "- Keep an exact quoted line as part of its event when the summary presents it as memorable, a promise, or a recurring phrase.",
-  "- Omit only beats the summary itself treats as incidental: ordinary turns, passing moods, and temporary scene state that caused nothing.",
+  "- Omit beats that change nothing: ordinary turns, passing moods, and temporary scene state that caused nothing.",
   "- Extract preferences, commitments, traits, relationships, open loops, world facts, recurring motifs (anchor), and the durable register (tone) the prose states or clearly shows.",
   "- Do not infer numeric relationship fields from non-numeric prose or chat messages.",
   "For chat_transcript:",
@@ -105,8 +105,8 @@ export const DEFAULT_LTM_EXTRACTION_PROMPT = [
   "- Extract durable facts about named characters in character_fact. Treat keys, triggers, insertion settings, priorities, and activation instructions as metadata.",
   "",
   "STREAM CONTRACTS",
-  "- timeline_event: specific past beat, decision, promise, discovery, arrival, departure, action, or outcome. subjectId names the event.",
-  "- character_fact: durable identity, trait, role, affiliation, backstory, ability, item, voice, or lasting development; not an ordinary action.",
+  "- timeline_event: specific past beat that changes a state, a relationship, or a plan: a decision, promise, discovery, outcome, or an arrival or departure that matters. subjectId names the event.",
+  "- character_fact: durable identity, trait, role, affiliation, backstory, ability, item, voice, or lasting development; not an ordinary action. From a summary or chat, emit it only for a character who recurs or matters to a main character; a walk-on who appears once gets no character_fact and stays in the event where they appear.",
   "- relationship_state: durable observed state or change between exactly two named characters.",
   "- world_fact: stable setting rule, place, faction, or lore that matters beyond one scene. Never a single object, prop, wound, or outfit unless the story keeps returning to it (that is an anchor). A single object (a keepsake, letter, key, watch, weapon, garment) is never a world memory: put it in the event where it matters or in the holder's character memory. A world_reference entry that defines an object of the setting is the exception: keep it as static world_fact.",
   "- thread: unresolved situation plus an explicitly supported condition that would resolve it. No supported resolver means no thread.",
@@ -123,7 +123,7 @@ export const DEFAULT_LTM_EXTRACTION_PROMPT = [
   "",
   "OUTPUT DISCIPLINE",
   "- For structured summaries, prioritize valid-bullet coverage and preserve concise claims instead of rewriting them vaguely.",
-  "- For prose summaries, prioritize beat coverage as for structured bullets; shorten unit text rather than merging beats.",
+  "- For prose summaries, cover every beat that changes a state, a relationship, or a plan; shorten unit text rather than merging separate beats.",
   "- For chat transcripts, prefer fewer, outcome-level events over beat coverage.",
   "- For reference sources, prefer fewer substantial units over fragmentary observations.",
   "- For summaries, if space is limited, shorten unit text rather than dropping valid structured claims.",
@@ -241,9 +241,9 @@ export const DEFAULT_LTM_STREAM_DESCRIPTIONS_BY_MODE: Record<
 > = {
   roleplay: {
     timeline_event:
-      "source-summary beat or story-changing chat scene/plot pivot, decision, action, discovery, fight outcome, promise, arrival, or departure; not the live current scene",
+      "source-summary or chat beat that changes a state, relationship, or plan: decision, discovery, fight outcome, promise, or an arrival or departure that matters; one event per beat with the small actions of one scene inside it; not the live current scene",
     character_fact:
-      "durable character identity/trait/role/affiliation/backstory/belief/permanent status/development/ability/item/exact voice quote; not ordinary scene action or transient condition",
+      "durable character identity/trait/role/affiliation/backstory/belief/permanent status/development/ability/item/exact voice quote; not ordinary scene action or transient condition; from a summary or chat, only for a character who recurs or matters to a main character, not a walk-on",
     relationship_state:
       "relationship state or dimension change backed by a caused_by event link or existing relationship note",
     world_fact:
@@ -264,9 +264,9 @@ export const DEFAULT_LTM_STREAM_DESCRIPTIONS_BY_MODE: Record<
   },
   game: {
     timeline_event:
-      "game session scene/plot pivot, decision, action, discovery, fight outcome, promise, arrival, or departure; not the live current scene",
+      "game session beat that changes a state, relationship, or plan: decision, discovery, fight outcome, promise, or an arrival or departure that matters; one event per beat with the small actions of one scene inside it; not the live current scene",
     character_fact:
-      "durable character identity/trait/role/affiliation/backstory/belief/permanent development/ability/item/progression/voice quote; not ordinary scene action or transient condition",
+      "durable character identity/trait/role/affiliation/backstory/belief/permanent development/ability/item/progression/voice quote; not ordinary scene action or transient condition; from a session transcript, only for a character who recurs or matters to a main character, not a walk-on",
     relationship_state:
       "relationship state or dimension change backed by a caused_by event link or existing relationship note",
     world_fact: "stable world/lore fact",
