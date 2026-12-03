@@ -1,5 +1,9 @@
 # Otome Hearth release notes
 
+## 0.57.3 — 2026-12-03
+
+- A line that the story ends with a cue such as [breaks off] or [trails off], instead of a dash or an ellipsis, now ends in "—" or "…". "…on the clear understanding that [breaks off]" used to show as "…on the clear understanding that", as if a word were missing. This applies to scenes and goodnights written from now on.
+
 ## 0.57.2 — 2026-12-03
 
 - A finished date always pays its full affection now. Before, it shared the daily 150 affection with the games, so after a few games with a love interest a date with them could pay nothing. A date's affection has no daily limit any more and doesn't count toward the games' 150. A date's Starlight still counts toward the day's Starlight limit, and a hangout's friendship keeps its daily limit.

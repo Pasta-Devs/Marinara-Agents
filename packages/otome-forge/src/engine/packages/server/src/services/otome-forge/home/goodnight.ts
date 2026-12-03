@@ -185,7 +185,8 @@ function lineSegments(written: string, { name, cues, sounds }: GoodnightReading)
   }
   // With Emotion cues on too, only a line that is one cue and nothing else is a sound; the rest are delivery cues.
   if (found.length === 1 && !withoutCues(written, true)) return sound(soundCue(written));
-  const text = withoutCues(written, true);
+  // #2610: with Emotion cues on, they are delivery cues, so a closing one leaves the mark it stands for.
+  const text = withoutCues(written, true, cues);
   const cued = cues && SOUND_CUES.first.test(written);
   // A line that was only brackets stays a line only with Emotion cues on, where the voice performs it (as in a
   // scene). With them off it has nothing to show or say: a window of "…" in his name is no goodnight.

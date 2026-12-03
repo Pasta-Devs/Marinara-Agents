@@ -381,19 +381,37 @@ export const SOUND_CUES = cuesUpTo(SOUND_CUE_MAX);
 export const soundCue = (text: string) => (SOUND_CUES.first.exec(text)?.[1] ?? "").replace(/\s+/gu, " ").trim();
 
 /**
+ * #2610: the mark a delivery cue after a line's last words stands for when those words end with none ("…on the clear
+ * understanding that [breaks off]"): an ellipsis for a cue that trails, fades or pauses, a dash for one that breaks or
+ * cuts the line off, stops the speaker short or interrupts them, or either mark written inside the brackets. "" for any
+ * other cue ("[gasps]", "[laughs it off]", "[stops smiling]").
+ * ponytail: English cue words only, as the Emotion cues rule asks for; add a word here if models close lines with others.
+ */
+const closingMark = (cue: string) =>
+  /trail|fad(?:e|ing)|paus|…|\.{3}/iu.test(cue)
+    ? "…"
+    : /\b(?:break|broke|cut)\w*\s+(?:\w+\s+)?off\b|\bstop\w*\s+(?:short|\w+sel(?:f|ves))\b|interrupt|[—–]/iu.test(cue)
+      ? "—"
+      : "";
+
+/**
  * The line as shown: its cues dropped. Punctuation right after a cue (or a run of them) stays only when the words before
  * it need it ("No [whispers]..." keeps its dots; "Dottore. [gasps] [moans]." loses the second full stop). A cue between
  * two words with no space leaves one; a cue between dashes leaves one dash. #2585: `sound` drops a narration line's
- * sound cues, at their own length (SOUND_CUES).
+ * sound cues, at their own length (SOUND_CUES). #2610: read as delivery cues (`delivery`, unless they are sounds), the
+ * cues after the line's last words leave the mark they stand for when those words end with none (closingMark).
  */
-export function withoutCues(text: string, sound = false): string {
+export function withoutCues(text: string, sound = false, delivery = !sound): string {
   const cues = sound ? SOUND_CUES : CUES;
   let shown = "";
   let at = 0;
+  let closing = "";
   for (const match of text.matchAll(cues.each)) {
     const index = match.index ?? 0;
+    if (text.slice(at, index).trim()) closing = "";
     shown += text.slice(at, index);
     at = index + match[0].length;
+    if (delivery) closing ||= closingMark(match[0]);
     const after = match[1] ?? "";
     const before = shown.trimEnd();
     const next = text.slice(at);
@@ -404,11 +422,12 @@ export function withoutCues(text: string, sound = false): string {
       at += next.length - next.replace(/^\s*[—–-]/u, "").length;
     } else if (/\S$/u.test(shown) && /^[^\s.!?,;:…—–-]/u.test(next)) shown += " ";
   }
-  shown += text.slice(at);
-  shown = shown.replace(/ {2,}/gu, " ");
+  const tail = text.slice(at);
+  shown = (shown + tail).replace(/ {2,}/gu, " ");
   // Punctuation left at the start goes only when a cue opened the line ("[softly] , you came back."); a line's own
   // opening stays, there too: "…and then [sighs] nothing." and "[whispers] …and then I" keep their ellipsis (or dash).
-  return (cues.opens.test(text) ? shown.replace(/^\s*(?:[,;:!?]|\.(?!\.))*\s*/u, "") : shown).trim();
+  shown = (cues.opens.test(text) ? shown.replace(/^\s*(?:[,;:!?]|\.(?!\.))*\s*/u, "") : shown).trim();
+  return closing && !tail.trim() && /[\p{L}\p{N}]$/u.test(shown) ? shown + closing : shown;
 }
 
 /** A line's letters and digits, lower case: what two lines are compared by (spaces, punctuation and cues aside). */
