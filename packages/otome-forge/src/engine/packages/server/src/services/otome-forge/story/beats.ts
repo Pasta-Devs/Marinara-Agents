@@ -36,6 +36,9 @@
 //   scene recalls the pool for everyone in its nodes and saves the ones it sent on the chapter (`memories`, a
 //   revision-checked write that keeps what an earlier call saved); every later scene, Confrontation and Closer of the
 //   chapter sends exactly those (S/story/canon.ts `pool`). A memory made meanwhile waits for the next chapter.
+// - Long-term recall (S/story/canon.ts): every scene of a chapter sends exactly the earlier chapters its plan chose
+//   (`recalled`). #2615: a Character Story with no plan call (a Moment, a first-wear scene) chooses them in its first
+//   scene, as a plan would, and saves them the same way, so a scene that writes it again sends the same ones.
 // - A date's beat (M5, chapter kind "date") has exactly one small choice whose options each carry a hidden `score`
 //   (−1/0/1, how the date's love interest takes it; at least one scores 1), read by index like the effects and saved
 //   as `beat.scores`. A date never ends on a big choice, and an option opens a grievance only on a date planned to go
@@ -147,6 +150,7 @@ import {
   frozenContext,
   chapterScenes,
   chapterSoFar,
+  isCharacterStory,
   readBeat,
   readChapter,
   recallText,
@@ -1180,6 +1184,10 @@ async function generateBeat(
   // #2458: a friend's own story (or a hangout) is theirs: they are in every scene of it, as a love interest is in his.
   const friendly = chapter.friendStory?.friends ?? [];
   const everyone = [...new Set([...chapter.nodes.flatMap((entry) => entry.cast), ...friendly])];
+  // #2615: a Character Story with no plan call (S/items/character-story.ts singleStoryChapter: a Moment, a first-wear
+  // scene) chooses its earlier chapters in its first scene, by what its plan would (its title and premise, him), saved
+  // below.
+  const choosing = !chapter.recalled && !chapter.context && !chapter.connectionId && isCharacterStory(chapter);
   const recall = (memories: readonly string[] | undefined): Promise<StoryContext> =>
     recallText(deps, runId, {
       job: "narration",
@@ -1193,6 +1201,7 @@ async function generateBeat(
       // Long-term recall: exactly the earlier chapters its plan chose, in their order (S/story/canon.ts), its Lead's
       // route and repair chapters among them (#2304).
       ...(chapter.recalled ? { recalled: chapter.recalled } : {}),
+      ...(choosing ? { chooseBy: [chapter.title, node.guide] } : {}),
       ...(chapter.kind === "main" && chapter.recalled ? { recallLed: chapter.lead } : {}),
       pool: { cast: everyone, ...(memories ? { ids: memories } : {}) },
       query: {
@@ -1220,6 +1229,14 @@ async function generateBeat(
     // Another scene of the chapter chose first: send what it saved, so every scene's stays the same.
     const kept = saved?.memories;
     if (kept && kept.join("\n") !== chosen.join("\n")) memory = await recall(kept);
+  }
+  // #2615: the earlier chapters it chose (above), saved as a plan saves them; the first save wins, as the context's
+  // below does, so every scene sends the context that holds them.
+  if (choosing && memory.recalled) {
+    const chosen = memory.recalled;
+    await deps.store.updateDoc(runDocTarget("chapter", chapterId(runId, key)), normalizeChapter, (current) =>
+      !current || current.recalled ? current : { ...current, recalled: chosen },
+    );
   }
   // 0.24.2, the maintainer's rule: what the chapter was planned with is what each of its scenes gets. recallText reads
   // the story as it is NOW, so background upkeep finishing mid-chapter (a summary saved, the timeline folded, his side

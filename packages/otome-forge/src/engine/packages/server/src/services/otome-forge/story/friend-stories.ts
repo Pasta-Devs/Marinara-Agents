@@ -12,6 +12,10 @@
 // foreground queue (readOrGenerate): two taps plan once, and a chapter already planned is returned as it is. Its
 // nodes hold no love interest (cast []): the friends come through the story context (S/prompts.ts friendsBlock) and
 // the scene framing (friendStoryFraming). What finishing one pays is S/state/rewards.ts's (readBeatToEnd).
+// #2615: a friend's story's plan chooses up to three earlier chapters by meaning (long-term recall, S/story/canon.ts),
+// by its rank's theme, grievance or place and topic, the friends, and how the previous chapter ended, among those every
+// scene of it may know (shared, or its first friend's own), and saves them (`recalled`), so each of its scenes sends
+// exactly those. The epilogue chooses none.
 import { z } from "zod";
 import type {
   Chapter,
@@ -20,6 +24,7 @@ import type {
   RunState,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import {
+  type FriendBible,
   FRIEND_MAX_LEVEL,
   friendHeld,
   friendLevelOf,
@@ -103,6 +108,23 @@ async function savedKeys(deps: ChapterDeps, runId: string, prefix: string): Prom
     .filter((chapter): chapter is Chapter => !!chapter?.key.startsWith(prefix));
 }
 
+/** #2615: what a friend's story is about, to choose its earlier chapters by: the rank's theme, the grievance, the place. */
+function chooseFriendBy(plan: FriendPlanFor): string[] {
+  switch (plan.kind) {
+    case "rank":
+      return [
+        plan.friend.unit.friend?.growth[String(plan.level) as keyof FriendBible["growth"]] ?? "",
+        plan.friend.unit.name,
+      ];
+    case "mend":
+      return [plan.grievance, plan.friend.unit.name];
+    case "hangout":
+      return [plan.place, plan.topic ?? "", ...plan.friends.map((card) => card.unit.name)];
+    default:
+      return [];
+  }
+}
+
 /**
  * Plans one friend story (or the epilogue) as chapter `key`, once: the chapter it already has is returned as it is.
  * `planFor` names what it is for; `cast` the love interests in each node ([] for a friend's story).
@@ -136,6 +158,9 @@ export async function planFriendChapter(
       job: "narration",
       cast: [...reader, ...cast],
       query: { plan: "", speakers: run.units.map((unit) => unit.name) },
+      // #2615, long-term recall (S/story/canon.ts): a friend's story's earlier chapters, among those every scene of it
+      // may know (shared, or the friend's own), saved below for its scenes. The epilogue chooses none.
+      ...(reader[0] ? { recallFor: reader[0], chooseBy: chooseFriendBy(planFor) } : {}),
       signal,
       debugMode,
     });
@@ -186,6 +211,7 @@ export async function planFriendChapter(
       ledger: { relationship: [], conflict: [], offscreen: [] },
       plannedAt: new Date().toISOString(),
       connectionId,
+      ...(memory.recalled ? { recalled: memory.recalled } : {}),
     };
     return (
       (await deps.store.mutateDoc(runDocTarget("chapter", chapterId(runId, key)), normalizeChapter, (current) =>
