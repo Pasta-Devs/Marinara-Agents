@@ -381,7 +381,8 @@ function withinLtmKeywordLimit(
   const existingKeys = new Set(existingKeywords.map(ltmKeywordKey));
   const suppressedKeys = new Set(intent.suppressedKeywords.map(ltmKeywordKey));
   const keywords = intent.keywords.filter((keyword) => existingKeys.has(ltmKeywordKey(keyword)));
-  let active = manualKeywords.length + keywords.filter((keyword) => !suppressedKeys.has(ltmKeywordKey(keyword))).length;
+  const isActive = (keyword: string) => !suppressedKeys.has(ltmKeywordKey(keyword));
+  let active = manualKeywords.filter(isActive).length + keywords.filter(isActive).length;
   for (const keyword of intent.keywords) {
     const key = ltmKeywordKey(keyword);
     if (existingKeys.has(key) || keywords.length >= LTM_NOTE_KEYWORD_LIMIT) continue;

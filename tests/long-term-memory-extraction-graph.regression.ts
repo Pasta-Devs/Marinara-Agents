@@ -4799,6 +4799,18 @@ async function main() {
       timestamp,
     }).after;
     assert.deepEqual(withRemovedUpdate.keywords, pairKeywords.slice(0, 28), "removed keywords must not count");
+    const withRemovedTyped = { ...typedHeavy, suppressedKeywords: typedHeavy.manualKeywords.slice(0, 3) };
+    const withRemovedTypedUpdate = projectLtmDraftMutationGroup({
+      existing: withRemovedTyped,
+      mutations: [{ ...removedBase, keywords: pairKeywords.slice(25, 29) }],
+      context: keywordContext,
+      timestamp,
+    }).after;
+    assert.deepEqual(
+      withRemovedTypedUpdate.keywords,
+      pairKeywords.slice(0, 28),
+      "removed typed keywords must not count either",
+    );
 
     // A failed projection is logged on the server with its code and note id only.
     const warnings: unknown[][] = [];
