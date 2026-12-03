@@ -35,7 +35,9 @@
 // body, and a beat not being read are refused and save nothing.
 // #2614: a chapter in progress takes a lowered memory size from its first scene after the upkeep, once, its story
 // context within 65% of it and its small memories within a quarter; a chapter planned before the upkeep ran
-// too; at an unchanged or a raised size, every scene sends what the chapter saved, byte for byte.
+// too; at an unchanged or a raised size, every scene sends what the chapter saved, byte for byte. Strict 65% (the
+// maintainer's): at 10k with long summaries, and with the last Character Story beside the timeline, the story so far a
+// scene sends stays within it, fewer summaries kept whole.
 // 0.34.0, Emotion cues: with the world's switch on, P6, P12 and P12c ask for bracketed cues in spoken lines (and only
 // then); a spoken line keeps them in `voiced` and shows its words without them, narration and thoughts lose theirs, a
 // cue-only line stays as "…" so no choice moves, a repeat that differs only by cues still goes; off, a line is kept as
@@ -88,7 +90,12 @@ import {
   storyHandOff,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
 import { createOtomeMemory } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/memory/memory.ts";
-import { OVERVIEW_STYLE } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/memory/timeline.ts";
+import {
+  KEPT_ENTRIES,
+  OVERVIEW_STYLE,
+  parseTimeline,
+  savedStory,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/memory/timeline.ts";
 import { readMemorySources } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/memory/sources.ts";
 import {
   WHO_SAID_WHAT_BATCH,
@@ -3380,9 +3387,10 @@ test("the previous chapter in full is the last of the storyline the prompt conti
 });
 
 test("with memory ready, recent canon is GF's: only older chapter summaries may give way, nothing twice", async () => {
-  // Summaries long enough that the timeline is past its ceiling from Night 2, and a condensing call that is refused:
-  // condensing waits until the newest three entries have one before them (0.34.0, Night 4), so the timeline holds
-  // Nights 1–3, and everything after them is recent canon beside it (#2066).
+  // Summaries long enough that the timeline is past its ceiling from Night 2, and a condensing call that is refused.
+  // #2614 (strict 65%): no summary this long fits beside a head at its longest, so the condensing is due from Night 2
+  // (0.34.0 waited for a fourth entry), and the timeline holds Night 1 alone; everything after it is recent canon beside
+  // it (#2066).
   const ebb = Array.from({ length: 6000 }, (_, n) => `ebb${n % 89}`).join(" ");
   const replies = Array.from({ length: 40 }, () => (messages: CapabilityLanguageModelMessage[]) => {
     const input = JSON.parse(messages.at(-1)!.content);
@@ -3443,10 +3451,13 @@ test("with memory ready, recent canon is GF's: only older chapter summaries may 
     });
     assert.match(
       overviewOf(context.text),
-      /^\[Chapter 1\] Night 1\nSUMMARY: NIGHT-ONE ebb[\s\S]*\[Chapter 3\] Night 3\nSUMMARY: NIGHT-THREE ebb/u,
-      "the timeline holds Nights 1–3",
+      /^\[Chapter 1\] Night 1\nSUMMARY: NIGHT-ONE ebb/u,
+      "the timeline holds Night 1",
     );
+    assert.ok(!overviewOf(context.text).includes("Night 2"), "and Night 1 alone");
     for (const block of [
+      "# Recent canon summary: [Chapter 2] Night 2\nSUMMARY: NIGHT-TWO",
+      "# Recent canon summary: [Chapter 3] Night 3\nSUMMARY: NIGHT-THREE",
       "# Recent canon summary: [Chapter 4] Night 4\nSUMMARY: NIGHT-FOUR",
       "# Recent canon summary: [Chapter 5] Night 5\nSUMMARY: NIGHT-FIVE",
       `# Recent canon summary: ${placed("Between chapters 5 and 6", KAI_DATE)}\nSUMMARY: KAI-DATE`,
@@ -3458,7 +3469,11 @@ test("with memory ready, recent canon is GF's: only older chapter summaries may 
     // Night 5 is the newest chapter summary though his date is newer, and the date is a Character Story: both stay.
     assert.deepEqual(
       context.optional.map((block) => block.split("\n")[0]),
-      ["# Recent canon summary: [Chapter 4] Night 4"],
+      [
+        "# Recent canon summary: [Chapter 2] Night 2",
+        "# Recent canon summary: [Chapter 3] Night 3",
+        "# Recent canon summary: [Chapter 4] Night 4",
+      ],
     );
   } finally {
     memory.dispose();
@@ -5255,13 +5270,26 @@ test("a chapter opened on an earlier timeline form gets the rebuilt one once, fr
 
 /**
  * A story at the default memory size kept by the real upkeep (S/memory/memory.ts): fourteen main chapters' summaries of
- * about 1,125 tokens, condensed once at the default's 13k (a head of 4,300 words and five entries, about 11k), and ten
- * of Kai's closed conversations of about 600 tokens fill the small memories' 5k. Its Memory model writes a condensed
- * head as long as it is asked for. After `hold`, no upkeep job is admitted until `release`.
+ * about 1,125 tokens (`summaryWords`, 900), condensed once at the default's 13k (a head of 4,300 words and five entries,
+ * about 11k), and ten of Kai's closed conversations of about 600 tokens fill the small memories' 5k. Its Memory model
+ * writes a condensed head as long as it is asked for. With `story`, Kai's Character Story, completed before them all
+ * and summarized among them, is the last Character Story. After `hold`, no upkeep job is admitted until `release`.
  */
-async function sizedWorld(runKey: string) {
+async function sizedWorld(runKey: string, { summaryWords = 900, story = false } = {}) {
   const words = (marker: string, n: number) => `${marker} ${Array.from({ length: n }, () => "abcd").join(" ")}`;
   const sources: ForgeMemorySource[] = [
+    ...(story
+      ? [
+          {
+            id: SIZED_STORY,
+            kind: "character-story" as const,
+            title: 'Kai\'s own story chapter "The Lamp Room"',
+            content: "STORY: the lamp room.",
+            order: 5000,
+            audience: [KAI],
+          },
+        ]
+      : []),
     ...Array.from({ length: 14 }, (_, n) => ({
       id: `main-${n + 1}`,
       kind: "chapter" as const,
@@ -5293,7 +5321,7 @@ async function sizedWorld(runKey: string) {
       return json({ summary: words(`HEAD@${asked}`, asked) });
     }
     const source = summarizing(messages);
-    if (source) return json({ summary: words(`SUMMARY-${source.id}`, 900) });
+    if (source) return json({ summary: words(`SUMMARY-${source.id}`, summaryWords) });
     if (isPlanner(messages)) return json(planReply());
     return json(isConfrontationPrompt(messages) ? confrontationReply() : beatReply());
   });
@@ -5310,6 +5338,14 @@ async function sizedWorld(runKey: string) {
       },
     },
   });
+  if (story) {
+    await completeChapter(
+      t,
+      { key: SIZED_STORY, kind: "story", li: KAI, lead: KAI, title: "The Lamp Room" },
+      "STORY: the lamp room.",
+      "2026-10-28T08:00:00.000Z",
+    );
+  }
   const memory = createOtomeMemory({ runtime: t.runtime, store: t.store, readSources: async () => sources });
   t.deps.memory = memory;
   const settled = async () => {
@@ -5361,6 +5397,9 @@ async function sizedWorld(runKey: string) {
   };
 }
 
+/** sizedWorld's Character Story (`story`). */
+const SIZED_STORY = "story-memories-0-f";
+
 /** Asserts a scene's story so far and small memories are within the memory size's 65% and its quarter (#2614). */
 function withinSize(sent: { story: string; pool: string }, memoryTokens: number) {
   const { summaries, memories } = memoryBudget(memoryTokens);
@@ -5393,6 +5432,26 @@ test("#2614: a size lowered mid-chapter reaches its next scene after the upkeep,
   // One cache miss for the lowering: the scene after it sends the same, byte for byte.
   assert.deepEqual(await t.scene(3), lowered);
   t.memory.dispose();
+});
+
+test("#2614: at 10k with long summaries, the story so far a scene sends stays within 65%, the last Character Story beside it counted", async () => {
+  // The maintainer's (2026-12-03, strict 65%). Before: a condensing always kept the three newest summaries whole, so at
+  // 10k a head of 2,200 words and three summaries of about 1,320 tokens came to about 6.7k of the 6.5k for the story so
+  // far, and the last Character Story, condensed into the head, went in beside them on top (about 8.1k). Now fewer stay
+  // whole, the rest folded into the head, so the story so far fits with that block in it too.
+  for (const story of [false, true]) {
+    const t = await sizedWorld(`r-strict${story ? "s" : "n"}-aaaaaa`, { summaryWords: 1050, story });
+    await t.resize(10_000);
+    assert.equal(await t.settled(), "ready");
+    assert.equal((await t.call("POST", "/runs/:run/chapters/next", { lead: KAI })).status, 200);
+    const sent = await t.scene(0);
+    withinSize(sent, 10_000);
+    assert.equal(sent.story.includes("# Last Character Story, by its summary"), story, "the block beside it is sent");
+    const saved = parseTimeline((await t.store.readDoc(memoryId(t.runId), savedStory))!.timeline);
+    assert.ok(saved.entries.length < KEPT_ENTRIES, `${saved.entries.length} summaries kept whole`);
+    assert.equal((await t.chapter()).context?.form, OVERVIEW_STYLE, "settled: the upkeep owes nothing more");
+    t.memory.dispose();
+  }
 });
 
 test("#2614: a chapter planned while a lowered size's upkeep waits gets the new size from its first scene after it", async () => {

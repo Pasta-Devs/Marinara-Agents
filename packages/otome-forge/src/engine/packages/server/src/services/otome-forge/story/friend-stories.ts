@@ -15,7 +15,8 @@
 // #2615: a friend's story's plan chooses the earlier chapters closest in meaning (long-term recall, S/story/canon.ts),
 // by its rank's theme, grievance or place and topic, the friends, and how the previous chapter ended, among those every
 // scene of it may know (shared, or its first friend's own), and saves them (`recalled`), so each of its scenes sends
-// exactly those. The epilogue chooses none.
+// exactly those. The epilogue's (the maintainer's, 2026-12-03) chooses them too, by everyone in it and how the finale
+// ended, among the shared chapters alone: its scenes are everyone's, as a main chapter's are.
 import { z } from "zod";
 import type {
   Chapter,
@@ -108,7 +109,10 @@ async function savedKeys(deps: ChapterDeps, runId: string, prefix: string): Prom
     .filter((chapter): chapter is Chapter => !!chapter?.key.startsWith(prefix));
 }
 
-/** #2615: what a friend's story is about, to choose its earlier chapters by: the rank's theme, the grievance, the place. */
+/**
+ * #2615: what a friend's story is about, to choose its earlier chapters by: the rank's theme, the grievance, the place;
+ * the epilogue's, her friends (planFriendChapter adds the love interests).
+ */
 function chooseFriendBy(plan: FriendPlanFor): string[] {
   switch (plan.kind) {
     case "rank":
@@ -120,8 +124,8 @@ function chooseFriendBy(plan: FriendPlanFor): string[] {
       return [plan.grievance, plan.friend.unit.name];
     case "hangout":
       return [plan.place, plan.topic ?? "", ...plan.friends.map((card) => card.unit.name)];
-    default:
-      return [];
+    case "epilogue":
+      return plan.friends.map((card) => card.unit.name);
   }
 }
 
@@ -159,8 +163,12 @@ export async function planFriendChapter(
       cast: [...reader, ...cast],
       query: { plan: "", speakers: run.units.map((unit) => unit.name) },
       // #2615, long-term recall (S/story/canon.ts): a friend's story's earlier chapters, among those every scene of it
-      // may know (shared, or the friend's own), saved below for its scenes. The epilogue chooses none.
-      ...(reader[0] ? { recallFor: reader[0], chooseBy: chooseFriendBy(planFor) } : {}),
+      // may know (shared, or the friend's own), saved below for its scenes; the epilogue's, among the shared alone.
+      recallFor: reader[0] ? { li: reader[0] } : {},
+      chooseBy: [
+        ...chooseFriendBy(planFor),
+        ...run.units.filter((unit) => cast.includes(unit.id)).map((unit) => unit.name),
+      ],
       signal,
       debugMode,
     });

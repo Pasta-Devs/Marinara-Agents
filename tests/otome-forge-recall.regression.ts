@@ -34,6 +34,9 @@
 // the group chat the older small memories chosen by meaning, ranked together with those chapters by how close each is.
 // Past the story so far's own part (a timeline the upkeep has not condensed yet, or one at its floor), that room is what
 // is left of both together, so nothing recalled takes the prompt past its size.
+// 2026-12-03 (the maintainer's, later): the End the Story epilogue's plan chooses them too, among the shared chapters
+// alone, and a route or repair chapter's plan also chooses among his own Character Stories, never another love
+// interest's; each chapter's scenes send exactly what its plan chose.
 import {
   embeddingOptions,
   embeddingsChoosable,
@@ -51,7 +54,10 @@ import {
   BOND_MAX_POINTS,
   levelFloor,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/economy.ts";
-import { friendRankKey } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/friends.ts";
+import {
+  EPILOGUE_KEY,
+  friendRankKey,
+} from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/friends.ts";
 import { homeSceneKey } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/hearth.ts";
 import { GROUP_THREAD } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/home.ts";
 import { memoryBudget } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/memory.ts";
@@ -1253,6 +1259,124 @@ test("#2615: every kind of chapter's plan recalls earlier chapters by meaning, o
     assert.ok(plan.includes(`# Chapter 1 in detail: Night 1\n${SUMMARIES[keyOf("main-1")]}`), `${entry.name}\n${plan}`);
     // Its first scene sends exactly the story so far its plan read, recalled chapters and all, byte for byte.
     assert.equal(storyPart(await firstScene(t, planned.key)), plan, entry.name);
+  }
+});
+
+test("#2615: the epilogue's plan recalls the shared earlier chapters by meaning, and its scenes send exactly those", async () => {
+  // The maintainer's (2026-12-03). Before: the End the Story epilogue chose none. Its scenes are everyone's, as a main
+  // chapter's are, so it chooses among the shared chapters alone: never her route chapter nor Kaveh's own story.
+  const t = await plansHarbour("r-plansepil-aaaaaa");
+  // The finale, read to its end: the epilogue follows it, some time later.
+  await complete(
+    t,
+    { key: "main-7", kind: "main", number: 7, lead: KAI, title: "Night 7", ending: "finale" },
+    "NIGHT-SEVEN: the lighthouse burns on, and they stay.",
+    "2026-10-28T07:00:00.000Z",
+  );
+  const run = (await readRun(t.store, t.runId))!;
+  const kaveh = run.friends!.find((friend) => friend.id === KAVEH)!;
+  const from = t.calls.length;
+  const planned = await planFriendChapter(
+    t.deps,
+    t.runId,
+    run,
+    {
+      key: EPILOGUE_KEY,
+      planFor: { kind: "epilogue", friends: [{ unit: kaveh, level: 3 }] },
+      nodes: FRIEND_STORY_NODES.epilogue,
+      cast: [KAI, MIR],
+      story: { ending: "epilogue" },
+    },
+    { debugMode: true },
+  );
+  assert.deepEqual(t.offered, [NIGHTS]);
+  const chapter = (await t.store.readDoc(chapterId(t.runId, planned.key), normalizeChapter))!;
+  assert.deepEqual(chapter.recalled, ["main-1", "main-2", "main-3", "main-4"], "saved for its scenes");
+  const plan = storyPart(t.calls.slice(from).find((call) => isPlan(call.messages))!.messages);
+  assert.ok(plan.includes(`# Chapter 1 in detail: Night 1\n${SUMMARIES[keyOf("main-1")]}`), plan);
+  assert.ok(!plan.includes("HER-FIRST-SUMMARY") && !plan.includes(KAVEH_SUMMARY), plan);
+  assert.equal(storyPart(await firstScene(t, planned.key)), plan, "its first scene sends the same, byte for byte");
+});
+
+/** #2615 (d): Kai's own Character Story, Mireille's, and her newer one, the last Character Story, all condensed. */
+const KAI_STORY = "story-memories-0-k";
+const KAI_STORY_SUMMARY = "KAI-STORY-SUMMARY: the lighthouse lamp he trimmed with her.";
+const KAI_STORY_TITLE =
+  'Kai\'s own story chapter "Lamp Oil" (private: only the people in its scenes know what happened in it)';
+const MIR_OLDER_SUMMARY = "MIR-STORY-SUMMARY: the lighthouse in her archive.";
+
+test("#2615: a route or repair chapter's plan recalls his own Character Stories too, never another love interest's", async () => {
+  // The maintainer's (2026-12-03). Before: it chose among the main chapters he led and his route and repair chapters
+  // alone (#2304). His own Character Stories are his and the protagonist's, and the chapter's scenes, `cached` for him,
+  // may know them.
+  for (const kind of ["route", "repair"] as const) {
+    const t = await plansHarbour(`r-${kind}cs-aaaaaa`);
+    const at = (minute: number) => `2026-10-28T04:${minute}:00.000Z`;
+    await complete(t, { key: KAI_STORY, kind: "story", li: KAI, lead: KAI, title: "Lamp Oil" }, "LAMP", at(42));
+    await complete(
+      t,
+      { key: "story-memories-0-m", kind: "story", li: MIR, lead: MIR, title: "Archive Dust" },
+      "DUST",
+      at(44),
+    );
+    await complete(
+      t,
+      { key: "story-memories-0-n", kind: "story", li: MIR, lead: MIR, title: "Late Ink" },
+      "INK",
+      at(46),
+    );
+    await saveStoryMemory(t.store, t.runId, {
+      head: HEAD,
+      entries: [
+        { key: keyOf("main-5"), title: "Night 5", text: "ENTRY-FIVE: the dark." },
+        { key: keyOf("main-6"), title: "Night 6", text: "ENTRY-SIX: lit again." },
+      ],
+      covered: ["main-1", "main-2", "main-3", "main-4", `route-${MIR}-2`, `side-${KAI}-1`]
+        .map((id) => keyOf(id))
+        .concat(
+          [KAVEH_TWO, "date-1", KAI_STORY, "story-memories-0-m", "story-memories-0-n"].map((id) =>
+            keyOf(id, "character-story"),
+          ),
+        ),
+      summaries: {
+        ...SUMMARIES,
+        [keyOf(KAVEH_TWO, "character-story")]: KAVEH_SUMMARY,
+        [keyOf(KAI_STORY, "character-story")]: KAI_STORY_SUMMARY,
+        [keyOf("story-memories-0-m", "character-story")]: MIR_OLDER_SUMMARY,
+        [keyOf("story-memories-0-n", "character-story")]: "MIR-LAST-SUMMARY: ink on her sleeve.",
+      },
+    });
+    await t.recall.ensure(t.runId);
+    await settled(t.recall, t.runId);
+    if (kind === "route") await t.setLi(KAI, { points: levelFloor(5) });
+    else {
+      await t.setLi(KAI, {
+        grievances: [
+          {
+            id: "g-main-1-4-0",
+            li: KAI,
+            by: "protagonist",
+            text: "She left the lighthouse dark.",
+            severity: "rupture",
+            opened: "main-1/4",
+            status: "open",
+          },
+        ],
+        rupture: { grievanceId: "g-main-1-4-0", since: "2026-10-28T06:00:00.000Z" },
+      });
+    }
+    const from = t.calls.length;
+    const planned =
+      kind === "route"
+        ? await planRouteChapter(t.deps, t.runId, KAI, { debugMode: true })
+        : await planRepairChapter(t.deps, t.runId, KAI, { debugMode: true });
+    assert.deepEqual(t.offered, [[...NIGHTS, KAI_STORY_TITLE]], `${kind}: his, never hers`);
+    const chapter = (await t.store.readDoc(chapterId(t.runId, planned.key), normalizeChapter))!;
+    assert.deepEqual(chapter.recalled, ["main-1", "main-2", "main-3", "main-4", KAI_STORY], kind);
+    const plan = storyPart(t.calls.slice(from).find((call) => isPlan(call.messages))!.messages);
+    assert.ok(plan.includes(`in detail, between chapters 4 and 5: ${KAI_STORY_TITLE}\n${KAI_STORY_SUMMARY}`), plan);
+    assert.ok(!plan.includes(MIR_OLDER_SUMMARY), `${kind}: her older story never comes back\n${plan}`);
+    assert.equal(storyPart(await firstScene(t, planned.key)), plan, `${kind}: its first scene sends the same`);
   }
 });
 

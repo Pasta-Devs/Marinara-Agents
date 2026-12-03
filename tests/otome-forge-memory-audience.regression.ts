@@ -48,6 +48,9 @@
 // 2026-12-03 (#2614, #2615, the maintainer's): every size is split 65 / 10 / 25: the story so far, where the timeline
 // is condensed (13k at the default, a head of 4,300 words), what is recalled by meaning (2k), and the small memories
 // (5k). The fixtures below are sized for that split.
+// 2026-12-03 (#2614, the maintainer's, strict 65%): a condensing keeps the newest three summaries whole only where a
+// head at its longest and they fit the story so far's part, else two, one or none, so the long summaries below keep
+// fewer.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { estimateTextTokens } from "@forge-kit/shared-token-estimator.mjs";
@@ -120,9 +123,11 @@ import {
   KEPT_ENTRIES,
   OVERVIEW_STYLE,
   foldedPart,
+  keptCount,
   keptPart,
   parseTimeline,
   renderTimeline,
+  savedMeasure,
   savedStory,
   serializeTimeline,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/memory/timeline.ts";
@@ -485,9 +490,10 @@ const shortening = (messages: Array<{ content: string }>) =>
 const repairNote = (messages: Array<{ content: string }>) =>
   messages.at(-1)!.content.startsWith("That reply did not match") ? messages.at(-1)!.content : null;
 
-test("the timeline grows with no call and is condensed only past the story's part of the memory size, all but its newest three entries (#2066, 0.34.0, #2571)", async () => {
+test("the timeline grows with no call and is condensed only past the story's part of the memory size, all but the newest entries it holds (#2066, 0.34.0, #2571, #2614)", async () => {
   // Six summaries of about 2400 estimated tokens: five (about 12.1k) are within the default size's 13k for the story so
-  // far, so nothing is condensed; the sixth takes it past, and all but the newest three (KEPT_ENTRIES) are.
+  // far, so nothing is condensed; the sixth takes it past, and all but the newest are. #2614 (strict 65%): a head at its
+  // longest (7,256) and three of these (7.2k) would pass 13k, so the newest two are kept whole, not KEPT_ENTRIES.
   const long = (n: number) => filler(`CHAPTER-${n}`, 1400);
   const whole = (count: number) =>
     renderTimeline({
@@ -497,7 +503,13 @@ test("the timeline grows with no call and is condensed only past the story's par
   // 2026-12-02 (#2571): the maintainer's sizes at the default, 20k together, with no leeway past any part; #2614, #2615
   // (2026-12-03): the story so far at most 13k, what is recalled by meaning 2k and the small memories 5k.
   assert.deepEqual(memoryBudget(), { summaries: 13_000, recall: 2_000, memories: 5_000, foldWords: 4300 });
-  assert.equal(KEPT_ENTRIES, 3, "the newest chapter (sent in full) and the two summaries before it");
+  assert.equal(KEPT_ENTRIES, 3, "at most the newest chapter (sent in full) and the two summaries before it");
+  const six = Array.from({ length: 6 }, (_, n) => ({ key: `k${n}`, title: `Night ${n + 1}`, text: long(n + 1) }));
+  assert.equal(
+    keptCount({ head: "", entries: six }, memoryBudget(), savedMeasure),
+    2,
+    "two beside a head at its longest",
+  );
   assert.ok(estimateTextTokens(whole(5)) <= memoryBudget().summaries, "five are within the size");
   assert.ok(estimateTextTokens(whole(6)) > memoryBudget().summaries, "the sixth takes it past");
   let condensed = 0;
@@ -541,23 +553,23 @@ test("the timeline grows with no call and is condensed only past the story's par
     assert.equal(system.includes(OVERVIEW_WORDING), !detail, "the condensed part reads as a recollection");
     assert.ok(call.options!.maxTokens! >= 10240, "the word limits are the prompt's; the reply room stays 10240");
   }
-  // The condensing folds Nights 1–3, never Nights 4–6, which stay whole after it.
+  // The condensing folds Nights 1–4, never Nights 5–6, which stay whole after it.
   const folded = input(calls[6]!).timeline as string;
-  assert.deepEqual(folded.match(/CHAPTER-\d/gu), ["CHAPTER-1", "CHAPTER-2", "CHAPTER-3"]);
+  assert.deepEqual(folded.match(/CHAPTER-\d/gu), ["CHAPTER-1", "CHAPTER-2", "CHAPTER-3", "CHAPTER-4"]);
   const saved = fake.rows.get(memoryId(RUN))!.data as { overview: { content: string } };
   const timeline = parseTimeline(saved.overview.content);
   assert.equal(timeline.head, "CONDENSED-1");
   assert.deepEqual(
     timeline.entries.map((entry) => [entry.title, entry.text.slice(0, 10)]),
     [
-      ["Night 4", "CHAPTER-4 "],
       ["Night 5", "CHAPTER-5 "],
       ["Night 6", "CHAPTER-6 "],
     ],
   );
-  // The newest chapter goes to the next prompt in full, so its prompt leaves its entry out (#2091): two summaries stay.
+  // The newest chapter goes to the next prompt in full, so its prompt leaves its entry out (#2091): one summary stays.
   const told = renderTimeline(timeline, JSON.stringify(["chapter", "main-6"]));
-  assert.ok(told.includes("CHAPTER-4") && told.includes("CHAPTER-5") && !told.includes("CHAPTER-6"));
+  assert.ok(!told.includes("CHAPTER-4") && told.includes("CHAPTER-5") && !told.includes("CHAPTER-6"));
+  assert.ok(estimateTextTokens(renderTimeline(timeline)) <= memoryBudget().summaries, "within 65% after it");
 });
 
 test("condensing folds all but the three newest entries, whatever their kind (0.34.0)", () => {
@@ -652,8 +664,9 @@ test("a condensed head over its length goes back alone, told how many words to c
   // A real story's condensing came back about 13,000 words, nearly the whole timeline copied, and four chapters at its
   // end were gone; nothing checked it (0.34.0). Sending the whole timeline again with the long reply was copied out a
   // second time; now the long head goes back alone, with its length and the words to cut, and the shorter one is kept.
-  // Then a date is folded in: it adds no summary, so nothing is condensed, though the newest three entries alone are
-  // still past the ceiling.
+  // Then a date is folded in: it adds no summary, so nothing is condensed. #2614 (strict 65%): with summaries of about
+  // 5,200 tokens, the third already takes the story so far past 13k and only one more beside a head at its longest
+  // fits, so Night 3 is the one kept whole, and Night 4 is appended after it.
   const sources: ForgeMemorySource[] = [
     ...mainChapters(4),
     {
@@ -696,7 +709,7 @@ test("a condensed head over its length goes back alone, told how many words to c
   assert.equal(timeline.head, "SHORT-HEAD", "the long one is never saved");
   assert.deepEqual(
     timeline.entries.map((entry) => entry.title),
-    ["Night 2", "Night 3", "Night 4"],
+    ["Night 3", "Night 4"],
   );
   // Another maintenance owes nothing: no call at all.
   assert.equal(await memory.maintain({ runId: RUN }), true);
@@ -730,9 +743,10 @@ test("a condensed head still over its length after three shortenings fails with 
   );
   const content = (fake.rows.get(memoryId(RUN))!.data as { overview: { content: string } }).overview.content;
   assert.ok(!content.includes("LONG-HEAD"), "the long head is never saved");
+  // #2614: the third chapter (of about 5,200 tokens each) already takes it past 13k, with only one kept whole.
   assert.deepEqual(
     parseTimeline(content).entries.map((entry) => entry.title),
-    ["Night 1", "Night 2", "Night 3"],
+    ["Night 1", "Night 2"],
     "the timeline stays as it was before the chapter that took it past",
   );
 });
@@ -1204,7 +1218,8 @@ async function condensedAt(
 
 test("#2571: the timeline is condensed at the run's own size, its head asked for, checked and given room by that size", async () => {
   // Six summaries of about 1210 tokens, near a chapter's longest (7.3k together): past the smallest size's 6.5k for the
-  // story so far, well within the default's 13k. The same story is left whole at 20,000 and condensed at 10,000.
+  // story so far, well within the default's 13k. The same story is left whole at 20,000 and condensed at 10,000, where
+  // (#2614, strict 65%) a head at its longest (3,713) and three of them would pass 6.5k, so two stay whole.
   const short = (n: number) => filler(`CHAPTER-${n}`, 700);
   const whole = estimateTextTokens(
     renderTimeline({
@@ -1218,7 +1233,7 @@ test("#2571: the timeline is condensed at the run's own size, its head asked for
   assert.equal(atDefault.titles.length, 6);
   const small = await condensedAt(10_000, 6, short);
   assert.equal(small.timelineCalls.length, 1, "past the smallest size: condensed");
-  assert.deepEqual([small.saved.head, small.titles], ["CONDENSED", ["Night 4", "Night 5", "Night 6"]]);
+  assert.deepEqual([small.saved.head, small.titles], ["CONDENSED", ["Night 5", "Night 6"]]);
   const asked = small.timelineCalls[0]!.messages[0]!.content;
   assert.ok(asked.includes(timelineFoldWording(2200)), "its head is asked for at the size's own length");
   assert.ok(asked.includes("at most 2200 words") && asked.includes("never go past 2200 words"), asked.slice(0, 400));
@@ -1374,8 +1389,8 @@ test("#2571: a memory size lowered in Settings condenses the saved timeline with
   assert.ok(tried[0]!.messages[0]!.content.includes(timelineFoldWording(2200)));
   assert.deepEqual(
     foldedInput(tried[0]!.messages).timeline!.match(/CHAPTER-\d/gu),
-    ["CHAPTER-1", "CHAPTER-2", "CHAPTER-3"],
-    "all but the newest three",
+    ["CHAPTER-1", "CHAPTER-2", "CHAPTER-3", "CHAPTER-4"],
+    "all but the newest two: three would take a head at its longest past 6.5k (#2614)",
   );
 
   // Raised back (2026-12-02, #2571 review): the upkeep Settings queues owes nothing at that size, so the failure and its
@@ -1400,7 +1415,7 @@ test("#2571: a memory size lowered in Settings condenses the saved timeline with
   assert.equal(timeline().head, "SHORT-HEAD");
   assert.deepEqual(
     timeline().entries.map((entry) => entry.title),
-    ["Night 4", "Night 5", "Night 6"],
+    ["Night 5", "Night 6"],
   );
   assert.equal(JSON.stringify(saved().overview.sources), covered, "the same six chapters covered");
   assert.equal(savedStory(saved()).covered.size, 6);
@@ -1411,13 +1426,15 @@ test("#2571: a memory size lowered in Settings condenses the saved timeline with
 });
 
 test("#2571: a lowered size shortens a head written for a larger one alone when nothing is left to condense", async () => {
-  // Six chapters of about 2700 tokens condensed at the default: a head of about 6900 tokens (within the default's
-  // 7256) and the newest three entries, about 15k. Every condensing leaves a head and three, so there is no entry to
-  // condense when the size is lowered to 10,000 (6,500 for the story so far, a head of 3713 at most).
-  const long = (n: number) => filler(`CHAPTER-${n}`, 1560);
+  // Twenty-five chapters of about 520 tokens condensed at the default: a head of about 6900 tokens (within the default's
+  // 7256) and the newest three entries, about 8.5k. At 10,000 (6,500 for the story so far, a head of 3713 at most) the
+  // three still fit beside a head at its longest (#2614, keptCount), so there is no entry to condense: the head alone is
+  // past the size.
+  const brief = (n: number) => filler(`CHAPTER-${n}`, 300);
   const head = filler("LONG-HEAD", 4000);
-  const t = await condensedAt(undefined, 6, long, head);
-  assert.deepEqual([t.saved.head, t.titles], [head, ["Night 4", "Night 5", "Night 6"]]);
+  const t = await condensedAt(undefined, 25, brief, head);
+  assert.deepEqual([t.saved.head, t.titles], [head, ["Night 23", "Night 24", "Night 25"]]);
+  assert.equal(keptCount(t.saved, memoryBudget(10_000), savedMeasure), 3, "the three fit at 10,000 too");
   const saved = () => t.fake.rows.get(memoryId(RUN))!.data as { overview: { content: string; sources: unknown[] } };
   const before = { entries: t.saved.entries, sources: JSON.stringify(saved().overview.sources) };
   await t.store.updateDoc(runDocTarget("world", worldId(RUN)), normalizeWorld, (world) => ({
@@ -1442,9 +1459,9 @@ test("#2571: a lowered size shortens a head written for a larger one alone when 
   const timeline = parseTimeline(saved().overview.content);
   assert.equal(timeline.head, "SHORT-HEAD");
   assert.deepEqual(timeline.entries, before.entries, "the same three entries, as they were");
-  assert.equal(JSON.stringify(saved().overview.sources), before.sources, "the same six chapters covered");
-  // The three entries alone keep it past the size, as after a condensing at this size: nothing more is tried.
-  assert.ok(estimateTextTokens(renderTimeline(timeline)) > memoryBudget(10_000).summaries);
+  assert.equal(JSON.stringify(saved().overview.sources), before.sources, "the same chapters covered");
+  // Within the size now: nothing more is tried.
+  assert.ok(estimateTextTokens(renderTimeline(timeline)) <= memoryBudget(10_000).summaries);
   assert.deepEqual(await upkeep(), [], "a head within its length is never shortened again");
 });
 
@@ -1508,9 +1525,10 @@ test("#2614: a condensing whose replies all stay over the head's length keeps th
   );
   const saved = t.timeline();
   assert.ok(saved.head.startsWith("HEAD-3 "), "the shortest of the four replies");
+  // #2614 (strict 65%): a head at its longest (3,713) and three of these (about 1,345 each) would pass 6.5k: two stay.
   assert.deepEqual(
     saved.entries.map((entry) => entry.title),
-    ["Night 7", "Night 8", "Night 9"],
+    ["Night 8", "Night 9"],
   );
   assert.equal(saved.triedAt, 2200, "marked as kept over this size's length");
   assert.ok(estimateTextTokens(renderTimeline(saved)) < t.whole);

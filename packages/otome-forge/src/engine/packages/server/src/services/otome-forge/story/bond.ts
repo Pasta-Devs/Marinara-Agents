@@ -122,7 +122,7 @@ export async function ensureBondStory(
       query: { plan: unit.bible?.want ?? "", speakers: [unit.name] },
       // #2615, long-term recall (S/story/canon.ts): the earlier chapters this story is about, among those every scene of
       // it may know (shared, or his own), saved below for its scenes.
-      recallFor: li,
+      recallFor: { li },
       chooseBy: [rank.focus, reveal, unit.name],
       signal,
       debugMode,

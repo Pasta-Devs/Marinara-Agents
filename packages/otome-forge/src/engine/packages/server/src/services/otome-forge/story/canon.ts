@@ -53,10 +53,11 @@
 //   lead and cast, the player's thoughts, and here how the previous chapter ended) and saves them on the chapter, and
 //   each of its scenes sends exactly those, in that order (`recalled`), so the cached story context stays the same.
 //   #2615 (the maintainer's, 2026-12-03): so does the plan of a date, a route or repair chapter, a Character Story (a
-//   bond story and an extra story too) and a friend's story, from its own inputs, among what every scene of its
-//   chapter may know: a route or repair chapter's (`cached`) as a Lead's (#2304, `recallLed`), and the others', which
-//   are not `cached`, only what is shared or its own love interest's or friend's (`recallFor`), so a date or a
-//   Character Story never recalls another love interest's private chapter. A Moment or a first-wear scene has no plan
+//   bond story and an extra story too), a friend's story and the epilogue, from its own inputs, among what every scene
+//   of its chapter may know: a route or repair chapter's (`cached`) as a Lead's (#2304, `recallLed`), his own Character
+//   Stories too, and the others', which are not `cached`, only what is shared or its own love interest's or friend's
+//   (`recallFor`), the epilogue's only what is shared, so a date or a Character Story never recalls another love
+//   interest's private chapter. A Moment or a first-wear scene has no plan
 //   call: its first scene chooses them, and saves them for any scene that writes it again (S/story/beats.ts). No
 //   index, no embedding model, no vectors within the wait every choice by meaning has (queryDeadline) or none similar
 //   enough: none, and the context is as it was without them. #2571, #2615
@@ -67,7 +68,9 @@
 //   that tenth past its own part, or past where it stands when it is over that part already (owed the upkeep, or at
 //   its floor), one that does not fit left out and the next tried. The blocks every call of a storyline chapter gets
 //   beside the timeline (`lastStory`: the last Character Story and, #2572, the home scenes it does not cover yet) are
-//   part of the story so far, as the timeline is;
+//   part of the story so far, as the timeline is. #2614 (the maintainer's, 2026-12-03, strict 65%): the story so far
+//   as a storyline chapter's prompt sends it, those blocks and the timeline's tags with it (storyMeasure), is what the
+//   upkeep keeps within its part and every prompt reads the timeline as owed by, so none sends more than that part;
 // - around the previous chapter, in story order, every other chapter the prompt may know that the timeline does not
 //   cover: by its saved summary when it has one ("# Recent canon summary"), and in full only while it has none, being
 //   summarized, its summary failed or never written ("# Canon in full"). A chapter that has a summary never goes in
@@ -122,8 +125,8 @@
 // the older storyline chapter summaries, oldest first, then the chapters in full, oldest first, then the previous
 // chapter's earliest scenes. As in GF, the timeline, the previous chapter's last scene, the newest chapter summary and
 // every date's and Character Story's summary always stay. Memory that lags (stale or pending) is queued to catch up in
-// the background, and so is (#2614) ready memory whose saved timeline is past the run's memory size
-// (S/memory/timeline.ts owedAt) while no upkeep waits or runs; a failed summary waits until Retry, or the upkeep that
+// the background, and so is (#2614) ready memory whose story so far is past the run's memory size (S/memory/timeline.ts
+// owedAt, measured by storyMeasure) while no upkeep waits or runs; a failed summary waits until Retry, or the upkeep that
 // new canon (a finished chapter, phone session or Read Him set) queues, succeeds (after a connection change, say). The
 // kit summarizes in story order and stops at the first failure, and folds nothing into the timeline until every
 // chapter has its summary, so meanwhile that chapter and every chapter completed after it go in full (one summarized
@@ -195,7 +198,16 @@ import {
 } from "../ids.js";
 import type { OtomeMemory, RecallItem, RecallPoolOptions } from "../memory/memory.js";
 import { lastWords, queryDeadline, recallQueryText, type RecallIndex } from "../memory/recall-index.js";
-import { OVERVIEW_STYLE, owedAt, parseTimeline, renderTimeline, savedStory } from "../memory/timeline.js";
+import {
+  OVERVIEW_STYLE,
+  owedAt,
+  parseTimeline,
+  renderTimeline,
+  savedStory,
+  type Measure,
+  type SavedStory,
+  type Timeline,
+} from "../memory/timeline.js";
 import { normalizePlayer } from "../schemas/player.js";
 import { normalizeState } from "../schemas/state.js";
 import { normalizeBeat, normalizeChapter } from "../schemas/story.js";
@@ -713,11 +725,12 @@ export type RecallTextOptions = Omit<ForgeRecallOptions, "runId"> & {
    */
   recallLed?: LiId;
   /**
-   * #2615, the plan of a chapter whose scenes are `cached` for this love interest or friend (a date, a Character Story,
-   * a friend's story; see the header), written without `cached`: its long-term recall chooses only among what every
-   * one of those scenes may know, the shared chapters and this one's own, so each of them sends exactly what it chose.
+   * #2615, the plan of a chapter whose scenes are `cached` as this (a date, a Character Story or a friend's story for
+   * its love interest or friend, `{ li }`; the epilogue for everyone, `{}`; see the header), written without `cached`:
+   * its long-term recall chooses only among what every one of those scenes may know, the shared chapters and with `li`
+   * that one's own, so each of them sends exactly what it chose.
    */
-  recallFor?: LiId;
+  recallFor?: { li?: LiId };
   /**
    * A chapter's small memories (see the header): the recall pool for everyone in the chapter, or exactly its saved
    * `ids`. With `cached` they are the context's `pool`, and the ones sent come back as its `memories`.
@@ -885,6 +898,122 @@ export const frozenContext = (saved: ChapterContext, { settled: _live, ...live }
   ),
 });
 
+/** A chapter's memory source key, JSON [kind, id], as the timeline and the saved summaries name it. */
+const sourceKey = ({ chapter }: Completed) => JSON.stringify([kindOf(chapter), chapter.key]);
+
+/**
+ * The timeline as the prompts tell it (storyTags): the condensed head under the main chapters it holds, each entry
+ * under its chapter's tag. The saved timeline, the condensing call and What happened so far… keep it as saved.
+ */
+function toldTimeline(
+  timeline: Timeline,
+  chapters: readonly Completed[],
+  tags: ReadonlyMap<string, StoryTag>,
+  covered: Iterable<string>,
+): Timeline {
+  const bySource = new Map(chapters.map((completed) => [sourceKey(completed), completed]));
+  const condensedTag = timeline.head.trim()
+    ? headTag(covered, new Set(timeline.entries.map((entry) => entry.key)))
+    : undefined;
+  return {
+    head: condensedTag ? `${condensedTag}\n${timeline.head.trim()}` : timeline.head,
+    entries: timeline.entries.map((entry) => {
+      const completed = bySource.get(entry.key);
+      return completed ? { ...entry, title: tagged(tags.get(completed.chapter.key), entry.title) } : entry;
+    }),
+  };
+}
+
+/** A block the storyline chapters' prompts send beside the timeline (besideBlocks). */
+interface Beside {
+  completed: Completed;
+  /** Its source key (sourceKey). */
+  key: string;
+  text: string;
+  /** Sent by its summary, or in full while it has none. */
+  summarized: boolean;
+}
+
+/**
+ * #2126, #2572: what every storyline chapter's prompt sends beside the timeline, whoever it is for (see the header):
+ * the last Character Story, even when the timeline covers it, and every home scene the timeline does not cover yet,
+ * each by its summary or in full while it has none, under its own heading, in story order; one with nothing to send
+ * is left out. #2614: part of the story so far, which storyMeasure counts for every prompt and the upkeep.
+ */
+async function besideBlocks(
+  store: Pick<OtomeStore, "readDoc">,
+  runId: string,
+  chapters: readonly Completed[],
+  saved: Pick<SavedStory, "covered" | "summaries"> | null,
+  tags: ReadonlyMap<string, StoryTag>,
+  protagonist: string,
+): Promise<Map<Chapter, Beside>> {
+  const lastStory = lastStoryOf(chapters);
+  const blocks = new Map<Chapter, Beside>();
+  for (const completed of chapters) {
+    const { chapter } = completed;
+    const key = sourceKey(completed);
+    const isLastStory = completed === lastStory;
+    if (!isLastStory && (homeSceneOf(chapter.key) === null || saved?.covered.has(key))) continue;
+    const summary = saved?.summaries.get(key);
+    const content = summary ?? (await chapterCanon(store, runId, chapter, protagonist).catch(() => null))?.trim();
+    if (!content) continue;
+    // #2572: a home scene, for every cast, says whom it is private between, as the last Character Story does.
+    const title = tagged(tags.get(chapter.key), lastStoryTitle(completed, protagonist));
+    const heading = isLastStory
+      ? summary
+        ? "Last Character Story, by its summary"
+        : "Last Character Story in full"
+      : summary
+        ? "Recent canon summary"
+        : "Canon in full";
+    blocks.set(chapter, { completed, key, text: block(heading, title, content), summarized: !!summary });
+  }
+  return blocks;
+}
+
+/**
+ * #2614 (the maintainer's, 2026-12-03, strict 65%): the story so far as a storyline chapter's prompt sends it, the
+ * most any story prompt sends of it (S/memory/timeline.ts Measure): the timeline under its tags (toldTimeline), the
+ * last Character Story's entry left out for its own block, and the blocks beside it (besideBlocks), with no previous
+ * chapter left out. Every other prompt sends less of it: a previous chapter's entry goes in full, outside the memory
+ * size, and a prompt without `lastStory` sends neither block. A home scene the timeline holds as an entry (one being
+ * folded) is counted there alone.
+ */
+function storyMeasure(
+  chapters: readonly Completed[],
+  saved: Pick<SavedStory, "covered"> | null,
+  tags: ReadonlyMap<string, StoryTag>,
+  besides: ReadonlyMap<Chapter, Beside>,
+): Measure {
+  const lastStory = lastStoryOf(chapters);
+  const lastKey = [...besides.values()].find(({ completed }) => completed === lastStory)?.key;
+  return (timeline) => {
+    const entries = new Set(timeline.entries.map((entry) => entry.key));
+    const told = toldTimeline(timeline, chapters, tags, saved?.covered ?? []);
+    const beside = [...besides.values()]
+      .filter(({ key }) => key === lastKey || !entries.has(key))
+      .map(({ text }) => text);
+    return estimateTextTokens([renderTimeline(told, lastKey), ...beside].filter(Boolean).join("\n\n"));
+  };
+}
+
+/**
+ * #2614: storyMeasure for a run as its prompts read it now (recallText reads the same), for the upkeep
+ * (S/memory/memory.ts), so the two agree on what the timeline owes.
+ */
+export async function storyMeasureOf(store: Pick<OtomeStore, "readDoc">, runId: string): Promise<Measure> {
+  const [state, player, saved] = await Promise.all([
+    store.readDoc(stateId(runId), normalizeState),
+    store.readDoc(playerId(runId), normalizePlayer),
+    store.readDoc(memoryId(runId), savedStory),
+  ]);
+  const chapters = state ? await completedChapters(store, runId, state) : [];
+  const protagonist = player?.name ?? "";
+  const tags = chapterTags(chapters);
+  return storyMeasure(chapters, saved, tags, await besideBlocks(store, runId, chapters, saved, tags, protagonist));
+}
+
 /**
  * The story before a prompt, as the kit's memory context (see the header): the generation core fits it to the
  * connection (pass it as generateJson's `memory`, and its `text` to the prompt builder). Its text is "" when nothing is
@@ -946,15 +1075,22 @@ export async function recallText(
   const { chapters, protagonist } = story;
   const memoryTokens = world?.memoryTokens ?? MEMORY_TOKENS_DEFAULT;
   const budget = memoryBudget(memoryTokens);
-  // #2614: a saved timeline the upkeep still owes at this size (S/memory/timeline.ts owedAt) leaves the context
-  // unsettled, as a rebuild does, so a chapter that saves it replaces it from its first scene after the upkeep.
-  const owed = !!saved && !saved.rebuilding && owedAt(parseTimeline(saved.timeline), budget) !== null;
-  const settled = !unread && !saved?.rebuilding && !owed;
-  // #2614: a chapter's saved lists are fitted only in a settled context that is saved in place of its own (`fit`).
-  const fitting = !!fit && settled;
   // Each chapter's tag (chapterTags): from every completed chapter, whoever the prompt is for, so a cached story
   // context stays the same whatever the call's cast, and the recall pool tags the same chapter the same way.
   const tags = chapterTags(chapters);
+  // #2126, #2572: the blocks the storyline chapters' prompts send beside the timeline, read for every prompt, as the
+  // story so far is measured with them (#2614, storyMeasure).
+  const besides = await besideBlocks(deps.store, runId, chapters, saved, tags, protagonist);
+  // #2614: a saved timeline the upkeep still owes at this size (S/memory/timeline.ts owedAt), measured as the upkeep
+  // measures it (storyMeasure), leaves the context unsettled, as a rebuild does, so a chapter that saves it replaces it
+  // from its first scene after the upkeep.
+  const owed =
+    !!saved &&
+    !saved.rebuilding &&
+    owedAt(parseTimeline(saved.timeline), budget, storyMeasure(chapters, saved, tags, besides)) !== null;
+  const settled = !unread && !saved?.rebuilding && !owed;
+  // #2614: a chapter's saved lists are fitted only in a settled context that is saved in place of its own (`fit`).
+  const fitting = !!fit && settled;
   const heading = (completed: Completed) => tagged(tags.get(completed.chapter.key), titleOf(completed));
   // The last Character Story goes in whoever the prompt is for (#2126, see the header), and so does every home scene
   // the timeline does not cover yet (#2572).
@@ -1115,29 +1251,25 @@ export async function recallText(
     if (chapter.key === previousKey || sideKeys.includes(chapter.key) || (!isLastStory && saved?.covered.has(key))) {
       continue;
     }
+    // The last Character Story and the home scenes not covered yet, as besideBlocks wrote them for every prompt.
+    if (isLastStory || homeScenes.has(chapter)) {
+      const written = besides.get(chapter);
+      if (!written) continue;
+      const item: Block = { order, text: written.text };
+      if (isLastStory) lastStoryKey = key;
+      beside.push(item.text);
+      others.push(item);
+      if (!written.summarized) full.push(item);
+      continue;
+    }
     const summary = saved?.summaries.get(key);
     const content = summary ?? (await chapterCanon(deps.store, runId, chapter, protagonist).catch(() => null))?.trim();
     if (!content) continue;
     const item: Block = {
       order,
-      text: isLastStory
-        ? block(
-            summary ? "Last Character Story, by its summary" : "Last Character Story in full",
-            tagged(tags.get(chapter.key), lastStoryTitle(completed, protagonist)),
-            content,
-          )
-        : block(
-            summary ? "Recent canon summary" : "Canon in full",
-            // #2572: a home scene, for every cast, says whom it is private between (see the header).
-            homeScenes.has(chapter)
-              ? tagged(tags.get(chapter.key), lastStoryTitle(completed, protagonist))
-              : heading(completed),
-            content,
-          ),
+      text: block(summary ? "Recent canon summary" : "Canon in full", heading(completed), content),
       ...(own(chapter) ? { own: true } : {}),
     };
-    if (isLastStory) lastStoryKey = key;
-    if (isLastStory || homeScenes.has(chapter)) beside.push(item.text);
     others.push(item);
     if (!summary) full.push(item);
     else if (storyline(chapter)) summaries.push(item);
@@ -1152,12 +1284,18 @@ export async function recallText(
   ];
   // Long-term recall (see the header): what the condensed head holds and nothing else in the prompt does. #2304: a main
   // chapter's plan chooses only among its Lead's chapters, and their own route and repair chapters may be recalled,
-  // titled private (titleOf), in every call of it; #2615: so does a route or repair chapter's plan, among his.
+  // titled private (titleOf), in every call of it; #2615: so does a route or repair chapter's plan, among his, and
+  // (the maintainer's, 2026-12-03) his own Character Stories too, which its scenes, `cached` for him, may know: a plan
+  // that continues his own storyline (`continues`). Never another love interest's.
   const ledOwn = ({ chapter }: Completed) =>
     !!recallLed && (chapter.kind === "route" || chapter.kind === "repair") && chapter.li === recallLed;
+  const hisStory = ({ chapter, audience }: Completed) =>
+    !!recallLed && continues === recallLed && isCharacterStory(chapter) && audience?.[0] === recallLed;
   const led = (completed: Completed) =>
-    !recallLed || (completed.chapter.kind === "main" && completed.chapter.lead === recallLed) || ledOwn(completed);
-  const sourceKey = ({ chapter }: Completed) => JSON.stringify([kindOf(chapter), chapter.key]);
+    !recallLed ||
+    (completed.chapter.kind === "main" && completed.chapter.lead === recallLed) ||
+    ledOwn(completed) ||
+    hisStory(completed);
   const entries = new Set(timeline.entries.map((entry) => entry.key));
   const recallable = (completed: Completed) =>
     (kindOf(completed.chapter) === "chapter" || isItemStoryKey(completed.chapter.key)) &&
@@ -1171,20 +1309,11 @@ export async function recallText(
       (cached
         ? !own(completed.chapter)
         : mayKnow(recall, completed.audience) &&
-          // #2615: only what every scene of a chapter `cached` for them may know (`own`, above).
-          (!recallFor || !completed.audience || completed.audience[0] === recallFor)));
+          // #2615: only what every scene of a chapter `cached` as `recallFor` may know (`own`, above).
+          (!recallFor || !completed.audience || completed.audience[0] === recallFor.li)));
   const candidates = chapters.filter(recallable);
-  // The timeline as the prompts tell it (storyTags): the condensed head under the main chapters it holds, each entry
-  // under its chapter's tag. The saved timeline, the condensing call and What happened so far… keep it as saved.
-  const bySource = new Map(chapters.map((completed) => [sourceKey(completed), completed]));
-  const condensedTag = timeline.head.trim() ? headTag(saved?.covered ?? [], entries) : undefined;
-  const told = {
-    head: condensedTag ? `${condensedTag}\n${timeline.head.trim()}` : timeline.head,
-    entries: timeline.entries.map((entry) => {
-      const completed = bySource.get(entry.key);
-      return completed ? { ...entry, title: tagged(tags.get(completed.chapter.key), entry.title) } : entry;
-    }),
-  };
+  // The timeline as the prompts tell it (toldTimeline).
+  const told = toldTimeline(timeline, chapters, tags, saved?.covered ?? []);
   const head = renderTimeline({ head: told.head, entries: [] });
   const rest = renderTimeline({ head: "", entries: told.entries }, ...without);
   // An earlier chapter recalled by meaning, by its number when it has one: "# Chapter 3 in detail: The Ashen Gate".

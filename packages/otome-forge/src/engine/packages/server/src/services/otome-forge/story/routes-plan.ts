@@ -17,7 +17,8 @@
 // chapter: S/state/rewards.ts) and have no Foil.
 // #2615: each plan chooses the earlier chapters closest in meaning (long-term recall, S/story/canon.ts), by his stage's
 // arc seed or the grievance, and how the previous chapter ended, among the chapters he led (#2304: main chapters he led,
-// his route and repair chapters), and saves them (`recalled`), so each of its scenes sends exactly those.
+// his route and repair chapters) and (the maintainer's, 2026-12-03) his own Character Stories, never another love
+// interest's, and saves them (`recalled`), so each of its scenes sends exactly those.
 import type {
   ArcStageKey,
   Chapter,
@@ -246,8 +247,8 @@ export async function planRouteChapter(
       // The last Character Story, whoever's it is, as the route chapter's scenes are given it (#2126).
       lastStory: true,
       query: { plan: seed, speakers: [unit.name] },
-      // #2615, long-term recall (S/story/canon.ts): the earlier chapters this one is about, among those he led (#2304),
-      // saved below for its scenes.
+      // #2615, long-term recall (S/story/canon.ts): the earlier chapters this one is about, among those he led (#2304)
+      // and his own Character Stories, saved below for its scenes.
       recallLed: li,
       chooseBy: [seed, unit.name],
       signal,

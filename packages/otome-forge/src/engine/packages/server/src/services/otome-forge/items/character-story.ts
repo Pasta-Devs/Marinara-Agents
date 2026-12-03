@@ -396,7 +396,7 @@ export async function ensureItemStory(
       query: { plan: item.premise ?? item.title, speakers: [unit.name] },
       // #2615, long-term recall (S/story/canon.ts): the earlier chapters this story is about, among those every scene of
       // it may know (shared, or his own), saved below for its scenes.
-      recallFor: li,
+      recallFor: { li },
       chooseBy: [item.title, item.premise ?? "", unit.name],
       signal,
       debugMode,

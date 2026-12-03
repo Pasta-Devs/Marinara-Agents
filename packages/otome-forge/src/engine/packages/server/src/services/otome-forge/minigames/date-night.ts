@@ -561,7 +561,7 @@ export async function planDate(
     },
     // #2615, long-term recall (S/story/canon.ts): the earlier chapters this date is about, among those every scene of
     // it may know (shared, or his own), saved below for its scenes.
-    recallFor: lead.id,
+    recallFor: { li: lead.id },
     chooseBy: [item?.title ?? "", item?.premise ?? "", placeName, invited?.text ?? "", names.join(", ")],
     signal,
     debugMode,
