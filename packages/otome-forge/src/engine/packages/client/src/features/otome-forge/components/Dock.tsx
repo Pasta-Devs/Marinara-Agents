@@ -4,6 +4,7 @@
 // 0.51.0: a story begun on 0.51.0 or later starts with Wish and Games locked (RunView `locked`): each is greyed out
 // under a small lock, still takes focus, and says what to finish first instead of opening: as its title and
 // description, and in a note above the dock that goes after a few seconds, on Escape, or with another item.
+// #2592: each item carries `data-of-guide="dock-<screen>"`, by which Home's guide (HomeGuide.tsx) shows it.
 // ──────────────────────────────────────────────
 import { Fragment, useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -89,6 +90,7 @@ export function Dock({ active, onSelect, unseen, ended = false, locked }: DockPr
                 aria-current={current}
                 {...lockProps}
                 onClick={select}
+                data-of-guide={`dock-${screen}`}
               >
                 <span className="of-wish" aria-hidden="true">
                   <span className="of-wish-halo" />
@@ -100,7 +102,14 @@ export function Dock({ active, onSelect, unseen, ended = false, locked }: DockPr
                 {label}
               </button>
             ) : (
-              <button type="button" className="of-dock-item" aria-current={current} {...lockProps} onClick={select}>
+              <button
+                type="button"
+                className="of-dock-item"
+                aria-current={current}
+                {...lockProps}
+                onClick={select}
+                data-of-guide={`dock-${screen}`}
+              >
                 <span className="of-dock-icon" aria-hidden="true">
                   <Icon size={21} strokeWidth={1.8} />
                 </span>

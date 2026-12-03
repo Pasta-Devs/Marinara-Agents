@@ -15,6 +15,8 @@
 // planned opens with none, and so does his side, which is written with no model call.
 // 0.51.0: each way on at an arc's end first asks "How was that arc?" (SurveyDialog, SH/survey.ts): optional 1-to-5
 // ratings and open answers about the arc just finished, which the next arc is planned from.
+// #2591: End the Story, the epilogue and the ways on wait only while a main chapter is unfinished; a side story left
+// open never holds them back.
 // ──────────────────────────────────────────────
 import { Fragment, useEffect, useId, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
@@ -184,8 +186,9 @@ export function StoryHome({ runKey, view, onOpenChapter, onOpenDate }: StoryHome
   // 0.51.0: every story open to play; null from an older server, which shows the one chapter being read instead.
   const open = Array.isArray(story.data.open) ? story.data.open : null;
   // A main chapter in progress is the one to continue; a route or repair chapter, and his side, has its own card.
+  const mainReading = chapters.find((chapter) => chapter.state === "in-progress" && chapter.kind === "main") ?? null;
   const reading =
-    chapters.find((chapter) => chapter.state === "in-progress" && chapter.kind === "main") ??
+    mainReading ??
     chapters.find(
       (chapter) =>
         chapter.state === "in-progress" &&
@@ -249,15 +252,18 @@ export function StoryHome({ runKey, view, onOpenChapter, onOpenDate }: StoryHome
       ) : reading ? (
         <ContinueCard runKey={runKey} entry={reading} view={view} onOpen={onOpenChapter} />
       ) : null}
+      {/* #2591: only an unfinished main chapter holds the ending and the ways on back, as on the server
+          (S/story/ending.ts nextEndingStep, startArc): a side story still open (a Wardrobe look's or an Album memory's,
+          a bond or friend's story) waits in Open stories beside them. */}
       {story.data.ending ? (
         <EndingCard
           ending={story.data.ending}
           chapters={chapters}
-          reading={!!reading}
+          reading={!!mainReading}
           onEnd={() => openArc({ kind: "ending", li: "", key: "" })}
         />
       ) : null}
-      {story.data.arcChoice && !reading ? (
+      {story.data.arcChoice && !mainReading ? (
         <ArcChoiceCard runKey={runKey} options={story.data.arcChoice} world={view.world} />
       ) : null}
       {next ? (
@@ -1002,6 +1008,7 @@ function EndingCard({
 }: {
   ending: NonNullable<StoryView["ending"]>;
   chapters: readonly StoryChapterEntry[];
+  /** A main chapter is unfinished (the server's finale waits for it); an open side story holds back neither (#2591). */
   reading: boolean;
   onEnd: () => void;
 }) {

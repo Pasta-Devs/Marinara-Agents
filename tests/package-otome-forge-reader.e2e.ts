@@ -13,7 +13,8 @@
 // and a recurring side character (0.20.0) standing in their own sprite while they speak, painted on a tap under Ask;
 // and Before this chapter (#2503): the plan's questions about the protagonist before the first scene, on a phone and a
 // desktop, again when a chapter planned ahead has its first scene refused for them, and closed when they were answered
-// in another tab.
+// in another tab. #2591: the ways on at an arc's end and End the Story show beside a side story still open (a look's
+// first-wear scene).
 // Run: node scripts/run-package-browser-tests.mjs otome-forge tests/package-otome-forge-reader.e2e.ts
 import { expect, test, type Locator, type Page } from "./fixtures/package-browser.ts";
 import { readFileSync } from "node:fs";
@@ -2499,6 +2500,74 @@ for (const ended of [false, true]) {
     }
   });
 }
+
+test("Otome Hearth Story (#2591): an arc's ways on and End the Story show beside a side story still open", async ({
+  page,
+}) => {
+  const stub = createStoryStub();
+  await stubRoutes(page, {
+    ...stub,
+    // Every love interest at the last bond rank, as S/schemas/state.ts bondView sends him there: level 20 at the last
+    // stage, the ten bond stories played, a full meter and prestige not yet begun.
+    answer(call: Call) {
+      const reply = stub.answer(call);
+      if (call.path === `/api/otome-forge/runs/${RUN}`) {
+        for (const li of (reply.json as Json).view.lis as Json[]) {
+          Object.assign(li, {
+            level: 20,
+            stage: 6,
+            affectionProgress: { current: 600, required: 600 },
+            bond: { level: 20, name: "always", played: 10, next: null },
+            prestige: { unlocked: 0, points: 0, current: 0, required: 300 },
+          });
+        }
+      }
+      return reply;
+    },
+  });
+  // The arc's last main chapter is read (no main chapter is open), and a Wardrobe look's first-wear scene, opened from
+  // the Wardrobe and left unfinished, waits in Open stories: an item's own story, kind "story", keyed by its item, as
+  // S/story/chapters.ts storyView lists it in `chapters` and in `open` with the item's kind. Only a 5★ look has one, and
+  // it is a single scene (S/items/character-story.ts singleStoryChapter), not begun yet. Every love interest is at
+  // level 20 and no finale is planned, so the ending is offered (S/story/ending.ts endingView) beside the arc choice.
+  const side = {
+    key: "story-item-look-0001",
+    kind: "story",
+    title: "First wear: Lantern Coat",
+    li: ILVAR,
+    lead: ILVAR,
+    state: "in-progress",
+    beatsRead: 0,
+    nodes: 1,
+  };
+  await page.route(
+    (url) => url.pathname.endsWith(`/runs/${RUN}/story`),
+    (route) =>
+      route.fulfill({
+        json: {
+          chapters: [side],
+          open: [{ ...side, item: "his-look5" }],
+          routes: [],
+          repairs: [],
+          arc: { number: 1, kind: "story", label: "The drowned bell", from: 1, endsAt: 10, read: 10, done: true },
+          next: null,
+          arcChoice: { options: ["breathe", "continue", "newcomer"], castFull: false },
+          ending: { offered: true },
+        },
+      }),
+  );
+  const root = await openStory(page);
+  await expect(root.locator(".of-affection-level")).toHaveText(["Level 20", "Level 20"]);
+  await expect(root.getByRole("region", { name: "Open stories" })).toContainText("First wear: Lantern Coat");
+  const ways = root.getByRole("region", { name: "How does the story go on?" });
+  await expect(ways).toBeVisible();
+  await expect(ways.getByRole("button")).toHaveCount(3);
+  // The server plans the finale with a side story open (nextEndingStep waits only for a main chapter), so End the Story
+  // is there to press, not the hint to finish the chapter first.
+  const ending = root.getByRole("region", { name: "Your ending" });
+  await expect(ending.getByRole("button", { name: "End the Story" })).toBeVisible();
+  await expect(ending).not.toContainText("Finish the chapter you're reading first");
+});
 
 test("Otome Forge reader: a chapter with no title is named as untitled, never as loading or blank", async ({
   page,

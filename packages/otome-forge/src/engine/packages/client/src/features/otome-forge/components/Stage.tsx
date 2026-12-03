@@ -72,6 +72,8 @@ export function FullscreenButton({ className }: { className?: string } = {}) {
       aria-label={label}
       title={label}
       onClick={() => fullscreen.setActive(!fullscreen.active)}
+      // #2592: Home's guide shows the top bar's (the only one on Home) by this.
+      data-of-guide="fullscreen"
     >
       <Icon size={17} strokeWidth={2} aria-hidden="true" />
     </button>

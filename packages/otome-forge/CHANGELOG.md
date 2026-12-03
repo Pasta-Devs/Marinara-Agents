@@ -1,5 +1,11 @@
 # Otome Hearth release notes
 
+## 0.57.0 — 2026-12-02
+
+- Home has a guide. The question mark beside your Starlight walks you through every button on Home and in the menu, one at a time: tap anywhere outside its box, or press Next, to go on.
+- The Home button at the top is just a house now, with no name beside it: its colour shows which love interest is on Home.
+- When an arc ends, its choices for the next arc show on the Story screen even while a side story is still open, such as a Wardrobe look's first-wear scene or a Memory from the Album. So do End the Story and Read the epilogue. Only an unfinished main chapter holds them back.
+
 ## 0.56.0 — 2026-12-02
 
 - Sound cues, a new switch in setup and Settings → Audio: scenes can mark a sound in the narration, like [rain against the window], and it plays as a sound effect when its line appears. Each new sound is 1 generation on your music connection or the Engine's default, kept for reuse. Settings → Audio → Levels has a Sound effects slider.

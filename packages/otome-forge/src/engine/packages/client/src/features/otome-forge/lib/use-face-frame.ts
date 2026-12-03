@@ -1,6 +1,6 @@
 // ──────────────────────────────────────────────
 // Otome Hearth: a portrait circle's face framing (#2178), for every circle that shows a love interest's image
-// (components/Avatar.tsx, the top bar's chip, the Wardrobe's). Once the image loads, a full-body look
+// (components/Avatar.tsx, the Wardrobe's). Once the image loads, a full-body look
 // (lib/avatar-frame.ts) takes `.of-avatar-face`, which zooms it to the head and shoulders; a square or bust image, or
 // one carrying its own crop, never does.
 // ──────────────────────────────────────────────
