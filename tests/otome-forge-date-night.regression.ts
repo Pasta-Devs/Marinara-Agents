@@ -1,7 +1,8 @@
 // Otome Forge's dates (M5; #2303, won from Wish and played with whoever the player takes): a date of three scenes is
 // one plan call and three beats (4 model calls); each date beat has one choice scored by option index, the scores
 // never reach the client before the date ends, and a date never ends on a big choice; the outcome follows the total of
-// the first-play picks; every outcome pays within the day's caps, once (a replay pays nothing); a date is written once
+// the first-play picks; every outcome pays once (a replay pays nothing), its Starlight within the day's cap and its
+// affection in full (#2608), never counted toward the games' daily cap; a date is written once
 // per love interest: the same company again is refused, and a company with someone new writes a new playthrough whose
 // affection is split among its first-timers; a date taken with several has them in every scene, is scored for them
 // together and is remembered by each of them; a pulled date goes to its item's place with its item's scenes, and a 5★
@@ -35,7 +36,10 @@ import {
   dateOutcome,
   type DatePlan,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/dates.ts";
-import { ACTIVITY_STARLIGHT_DAILY_CAP } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/economy.ts";
+import {
+  ACTIVITY_STARLIGHT_DAILY_CAP,
+  OUTSIDE_AFFECTION_DAILY_CAP,
+} from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/economy.ts";
 import type { GiftId } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/shop.ts";
 import type { Item } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/wish.ts";
 import type {
@@ -673,20 +677,35 @@ test("#2303: a date taken with several has them all in every scene, scores for t
   assert.deepEqual([replay.status, replay.body.code], [409, "conflict"]);
 });
 
-test("the day's caps limit what a date pays, never whether it is played and counted", async () => {
+test("#2608: past the games' daily cap a date still pays all its affection, split among its first-timers", async () => {
   const t = await dateWorld("r-mg5date-aa0002");
+  // The games have used today's affection with all three of them.
+  const games = Object.fromEntries([KAI, MIR, SOL].map((li) => [li, OUTSIDE_AFFECTION_DAILY_CAP]));
   await t.store.mutateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, (state) => ({
     ...state,
     // 50 short of the day's activity Starlight: the date pays only that.
-    daily: { dayKey: forgeDayKey(Date.now()), starlight: ACTIVITY_STARLIGHT_DAILY_CAP - 50, affection: { [KAI]: 300 } },
+    daily: { dayKey: forgeDayKey(Date.now()), starlight: ACTIVITY_STARLIGHT_DAILY_CAP - 50, affection: games },
   }));
   const { date } = await startDate(t);
   await playDate(t, date.key, [2, 2, 2]);
   const done = await finish(t, date.key);
   assert.equal(done.body.outcome, "good");
   assert.equal(done.body.counted, true);
-  assert.deepEqual(done.body.grants, [{ source: "date", starlight: 50 }]);
+  assert.deepEqual(done.body.grants, [
+    { source: "date", starlight: 50 },
+    { source: "date", li: KAI, affection: 100 },
+  ]);
   assert.equal(done.body.date.state, "finished");
+  // Mireille and Sol, both new to it: half each, and no Starlight left today.
+  const group = await startDate(t, { ...START, cast: [MIR, SOL] });
+  await playDate(t, group.date.key, [1, 1, 1]);
+  assert.deepEqual((await finish(t, group.date.key)).body.grants, [
+    { source: "date", li: MIR, affection: 50 },
+    { source: "date", li: SOL, affection: 50 },
+  ]);
+  const state = await t.state();
+  assert.deepEqual([state.lis[KAI]!.points, state.lis[MIR]!.points, state.lis[SOL]!.points], [100, 50, 50]);
+  assert.deepEqual(state.daily.affection, games, "the dates leave the games' cap as it was");
 });
 
 test("a date is planned with the Story connection, even when the story has its own Planning connection", async () => {
@@ -1276,7 +1295,7 @@ test("a gift is spent once, given in the date's first scene, remembered, and pay
   const view = await t.call("GET", "/runs/:run/dates");
   assert.equal(view.body.dates[0].gift, "flowers");
 
-  // At the day's caps the date pays nothing more, and the gift still pays all of its own.
+  // At the day's caps the date pays no Starlight, and its affection (#2608) and the gift's in full.
   await t.store.mutateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, (state) => ({
     ...state,
     daily: { dayKey: forgeDayKey(Date.now()), starlight: 400, affection: { [KAI]: 300 } },
@@ -1288,8 +1307,11 @@ test("a gift is spent once, given in the date's first scene, remembered, and pay
   await playDate(t, second.date.key, [2, 2, 2]);
   const capped = await finish(t, second.date.key);
   assert.equal(capped.body.counted, true);
-  assert.deepEqual(capped.body.grants, [{ source: "gift", li: KAI, affection: 40 }]);
-  assert.equal((await t.state()).lis[KAI]!.points, 180);
+  assert.deepEqual(capped.body.grants, [
+    { source: "date", li: KAI, affection: 100 },
+    { source: "gift", li: KAI, affection: 40 },
+  ]);
+  assert.equal((await t.state()).lis[KAI]!.points, 280);
 });
 
 test("a gift she does not have is refused before anything is asked of the model, and a failed plan spends nothing", async () => {

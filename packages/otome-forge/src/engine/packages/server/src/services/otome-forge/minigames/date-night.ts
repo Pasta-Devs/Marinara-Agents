@@ -32,18 +32,18 @@
 //   their newest one would reach surfaces kept SFW (the Home note, Read Him, Read Me).
 // - Finish (POST /dates/:key/finish): once the last scene is read, the total over the first-play picks gives the
 //   outcome (SH/dates.ts dateOutcome). One revision-checked write of `${R}:state` counts it exactly once: 120 Starlight
-//   and 100 affection within the day's activity caps, whatever the outcome (failure pays; caps limit rewards, never
-//   play), the affection split evenly among those it pays (SH/dates.ts datePayees: a pulled date's first-timers,
-//   Date Night's love interest or two), a gift's own affection (SH/shop.ts GIFT_AFFECTION) beside it, split among
-//   everyone on the date and never capped as it was paid for in Starlight (its own `gift` grant), the "first date"
-//   timeline entry for each it pays, and on a Make it right date whose rupture still
-//   stands, whose every scene had its choice made and whose outcome is good or great, the rupture's grievance addressed
-//   (whether it mends is the player's choices: a scene eased off before its choice decides nothing). The rupture then
-//   clears, or stands on the next rupture-severity grievance still owed, as a scene's resolve moves it, and the date
-//   mended it only when none is left. The once-only mark is the finish's own entry in `chapters[key].applied`
-//   (`${nodes}/finish`, applied through applyChoiceEffects); a Make it right finish leaves what it found beside it
-//   (`${nodes}/make-it-right-mended` or `-standing`). A replay answers with the same outcome, the same mend and no
-//   grants.
+//   within the day's activity cap and 100 affection, never capped and never counted toward the day's (#2608), whatever
+//   the outcome (failure pays; caps limit rewards, never play), the affection split evenly among those it pays
+//   (SH/dates.ts datePayees: a pulled date's first-timers, Date Night's love interest or two), a gift's own affection
+//   (SH/shop.ts GIFT_AFFECTION) beside it, split among everyone on the date and never capped as it was paid for in
+//   Starlight (its own `gift` grant), the "first date" timeline entry for each it pays, and on a Make it right date
+//   whose rupture still stands, whose every scene had its choice made and whose outcome is good or great, the
+//   rupture's grievance addressed (whether it mends is the player's choices: a scene eased off before its choice
+//   decides nothing). The rupture then clears, or stands on the next rupture-severity grievance still owed, as a
+//   scene's resolve moves it, and the date mended it only when none is left. The once-only mark is the finish's own
+//   entry in `chapters[key].applied` (`${nodes}/finish`, applied through applyChoiceEffects); a Make it right finish
+//   leaves what it found beside it (`${nodes}/make-it-right-mended` or `-standing`). A replay answers with the same
+//   outcome, the same mend and no grants.
 // - #2156: while his grievance with her stands (SH/dates.ts heldAgainst) every date with him waits: the Dates hub opens
 //   none, and starting (or resuming) a date with him in it and finishing one, starting, answering or finishing Read
 //   Them, Read Me or Tarot night, finishing a Claw round or a Kitty Cards game, and the Photo Shoot are a 409 `locked`
@@ -798,9 +798,9 @@ export async function finishDate(deps: DateDeps, runId: string, key: string): Pr
     const next = standing
       ? withMark(applied.state, key, mendMark(chapter, repaired ? "mended" : "standing"))
       : applied.state;
-    // #2283: a double date's affection is split evenly between the two love interests, each paid on its own so the
-    // day's cap applies to each; Starlight is the evening's, paid once. #2303: a pulled date's goes to those on it for
-    // the first time (its newcomers).
+    // #2283: a double date's affection is split evenly between the two love interests, each paid on its own (never
+    // capped, #2608); Starlight is the evening's, paid once. #2303: a pulled date's goes to those on it for the first
+    // time (its newcomers).
     const payees = datePayees(plan);
     const shares = splitEvenly(AFFECTION_EARNINGS.date, payees.length);
     let paying: RunState = next;

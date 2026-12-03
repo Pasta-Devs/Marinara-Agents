@@ -4,7 +4,8 @@
 // closing; a pick applies once (first play only) and names whom it touched; reading pays each
 // beat and each chapter once; hostile first-play picks cost affection above the reached level's floor; a side-with
 // pick (#2046) gains uncapped and loses only above that floor, once; the daily caps follow the player's own
-// midnight in each zone; and Your thoughts… (#2127) survive a save, while a damaged or too long one reads as none.
+// midnight in each zone; a date's affection (#2608) is never capped and never counts toward the day's; and Your
+// thoughts… (#2127) survive a save, while a damaged or too long one reads as none.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { forgeTimeZoneRoutes } from "@forge-kit/time-zone-server.mjs";
@@ -575,7 +576,7 @@ test("affection loss preserves daily earning caps and unlocked progress, and com
   for (const key of ["stage", "revealed", "firsts", "lastLead"] as const) {
     assert.deepEqual(after.lis[KAI]![key], before.lis[KAI]![key], key);
   }
-  assert.deepEqual(grant(after, { source: "date", li: KAI, affection: 100, starlight: 120 }, DAY).granted, {
+  assert.deepEqual(grant(after, { source: "claw", li: KAI, affection: 30, starlight: 20 }, DAY).granted, {
     starlight: 0,
     affection: 0,
   });
@@ -611,9 +612,9 @@ test("daily caps follow the player's own midnight in each time zone", (t) => {
         state = result.state;
         return result.granted;
       });
-    const dates = [1, 2, 3, 4].map(() => earn({ source: "date", starlight: 120, li: KAI, affection: 100 }));
+    const rounds = [1, 2, 3, 4].map(() => earn({ source: "claw", starlight: 120, li: KAI, affection: 100 }));
     // Affection stops at the day's 150 (#2133), Starlight at its 300.
-    assert.deepEqual(dates, [
+    assert.deepEqual(rounds, [
       { starlight: 120, affection: 100 },
       { starlight: 120, affection: 50 },
       { starlight: 60, affection: 0 },
@@ -633,13 +634,32 @@ test("daily caps follow the player's own midnight in each time zone", (t) => {
     assert.equal(state.daily.dayKey, zone === "America/New_York" ? "2026-10-27" : "2026-10-28");
 
     now = late + 60 * 60 * 1000; // 00:30 in New York, a new day; 13:30 in Tokyo, the same day
-    const next = earn({ source: "date", starlight: 120, li: KAI, affection: 100 });
+    const next = earn({ source: "claw", starlight: 120, li: KAI, affection: 100 });
     assert.deepEqual(
       next,
       zone === "America/New_York" ? { starlight: 120, affection: 100 } : { starlight: 0, affection: 0 },
       zone,
     );
   }
+});
+
+test("#2608: a date's affection is never capped and leaves the games' cap alone; its Starlight still counts", () => {
+  // The games have used today's affection with Kai, and all but 50 of today's Starlight.
+  const capped = fresh();
+  capped.daily = {
+    dayKey: DAY,
+    starlight: economy.ACTIVITY_STARLIGHT_DAILY_CAP - 50,
+    affection: { [KAI]: economy.OUTSIDE_AFFECTION_DAILY_CAP },
+  };
+  const date = grant(capped, { source: "date", starlight: 120, li: KAI, affection: 100 }, DAY);
+  assert.deepEqual(date.granted, { starlight: 50, affection: 100 });
+  assert.equal(date.state.lis[KAI]!.points, 100);
+  assert.deepEqual(date.state.daily, { ...capped.daily, starlight: economy.ACTIVITY_STARLIGHT_DAILY_CAP });
+  // A date played first leaves all of the day's 150 to the games.
+  let state = grant(fresh(), { source: "date", li: MIR, affection: 100 }, DAY).state;
+  assert.deepEqual(state.daily.affection, {});
+  state = grant(state, { source: "claw", li: MIR, affection: 200 }, DAY).state;
+  assert.equal(state.lis[MIR]!.points, 100 + economy.OUTSIDE_AFFECTION_DAILY_CAP);
 });
 
 test("Side with (#2046): the one backed gains past the daily cap; one passed over never loses a level or a story", () => {
