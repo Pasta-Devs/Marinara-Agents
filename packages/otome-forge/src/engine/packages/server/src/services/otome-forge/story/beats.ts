@@ -108,6 +108,7 @@ import {
 import { heldAgainst, type DateScore } from "../../../../../client/src/features/otome-forge/shared/dates.js";
 import { SIDE_WITH_AFFECTION } from "../../../../../client/src/features/otome-forge/shared/economy.js";
 import { LIMIT_IDS, type LimitId } from "../../../../../client/src/features/otome-forge/shared/content.js";
+import { costumeItemId } from "../../../../../client/src/features/otome-forge/shared/costumes.js";
 import {
   FACES,
   MUSIC_MOODS,
@@ -810,8 +811,9 @@ export function normalizeBeatReply(written: BeatReply, context: BeatContext): No
 
 /**
  * #2509: the reply's `wear` as the beat keeps it: who changes into which of their offered looks, by look id. Names are
- * matched as the riddle's answer is (case, accents and punctuation never count); an unknown person or look, someone not
- * in the node, or a look they already wear is dropped. Never a reason to refuse the scene.
+ * matched as the riddle's answer is (case, accents and punctuation never count, nor the list's "(underwear)" tag copied
+ * after one); an unknown person or look, someone not in the node, or a look they already wear is dropped. Never a
+ * reason to refuse the scene.
  */
 function wearOf(
   raw: unknown,
@@ -823,7 +825,9 @@ function wearOf(
   for (const [name, look] of Object.entries(raw as Record<string, unknown>)) {
     if (typeof look !== "string" || !riddleKey(look)) continue;
     const wearer = wearers.find((entry) => riddleKey(entry.name) === riddleKey(name));
-    const id = wearer?.looks.find((entry) => riddleKey(entry.name) === riddleKey(look))?.id;
+    const id = wearer?.looks.find(
+      (entry) => riddleKey(entry.name) === riddleKey(look.trim().replace(/\s*\(underwear\)$/i, "")),
+    )?.id;
     if (wearer && id && id !== lookOf(now, wearer.who)) wear[wearer.who] = id;
   }
   return Object.keys(wear).length ? wear : undefined;
@@ -1319,6 +1323,7 @@ async function generateBeat(
           name,
           now: own.find((look) => look.id === lookOf(looksNow, who))?.name ?? EVERYDAY,
           can: own.map((look) => look.name),
+          underwear: own.find((look) => look.id === costumeItemId("underwear", who))?.name,
         })),
         // A date's love interests choose what they wear for it, in its first scene.
         ...(chapter.kind === "date"
