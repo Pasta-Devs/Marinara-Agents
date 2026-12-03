@@ -28,6 +28,7 @@ import {
   sourceMetadataForEvidenceUnitDraft,
   type LtmExistingWorldToneContext,
   type LtmPreviousPieceContext,
+  LISTED_MEMORY_LIMIT as EXISTING_WORLD_LIMIT,
 } from "./evidence-unit-extraction.js";
 import { getLtmExtractionConfig } from "./extraction-config.js";
 import { recordLtmDebugEvent, withLtmDebugOperation } from "../maintenance/debug-log.js";
@@ -365,7 +366,6 @@ async function getExistingTypedNotes(options: {
   );
 }
 
-const EXISTING_WORLD_LIMIT = 40;
 const EXISTING_TONE_LIMIT = 5;
 
 /**

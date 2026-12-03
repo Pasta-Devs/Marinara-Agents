@@ -703,6 +703,146 @@ async function main() {
         "reusing the listed subjectId updates that thread instead of adding another",
       );
 
+      // Characters and relationships: piece 1 saves full names and piece 2 nothing. Piece 3 calls them by first
+      // name, and its units update piece 1's memories, still waiting in Review, instead of creating others. A first
+      // name two listed characters share binds to neither.
+      let secondMira = false;
+      respond = (prompt) => {
+        const from = { target: prompt.sourceNote.id, relation: "extracted_from" };
+        const character = (name: string, text: string) =>
+          unit({
+            bucket: "character_fact",
+            subjectId: name.toLowerCase().replace(/ /g, "_"),
+            sectionKey: "traits",
+            title: `${name} traits`,
+            text,
+            subjectNames: [name],
+            links: [from],
+          });
+        if (prompt.sourceText.includes("meets Tom Reed")) {
+          return [
+            character("Mira Vance", "Mira Vance is a lamplighter."),
+            character("Tom Reed", "Tom Reed guards the gate."),
+            ...(secondMira ? [character("Mira Holt", "Mira Holt is a ferrywoman.")] : []),
+            unit({
+              bucket: "relationship_state",
+              subjectId: "mira_vance_tom_reed",
+              sectionKey: "status",
+              title: "Mira Vance and Tom Reed",
+              text: "Mira Vance and Tom Reed trust each other.",
+              subjectNames: ["Mira Vance", "Tom Reed"],
+              links: [from],
+            }),
+          ];
+        }
+        if (!prompt.sourceText.includes("Mira lights")) return [];
+        return [
+          character("Mira", "Mira keeps one lamp lit all night."),
+          unit({
+            bucket: "relationship_state",
+            subjectId: "mira_tom",
+            sectionKey: "status",
+            title: "Mira and Tom",
+            text: "Mira and Tom share the night watch.",
+            subjectNames: ["Mira", "Tom"],
+            links: [from],
+          }),
+        ];
+      };
+      const importNamedPieces = (chatId: string) => {
+        chats.push({ ...sealChat, id: chatId });
+        messages.set(chatId, [
+          message(
+            chatId,
+            "m1",
+            "user",
+            `${secondMira ? "Mira Holt rows past. " : ""}${"x".repeat(23_900)} Mira Vance meets Tom Reed at the gate.`,
+          ),
+          message(chatId, "m2", "assistant", `${"y".repeat(23_950)} The night passes quietly.`),
+          message(chatId, "m3", "assistant", "Mira lights a lamp for Tom."),
+        ]);
+        prompts.length = 0;
+        return importPackageInterop(
+          {
+            source: "messages",
+            chatId,
+            sourceIds: ["m1", "m2", "m3"].map((id) => `${chatId}:messages:${id}`),
+            destinationScope: { chatId },
+            extract: true,
+            applyLowRisk: false,
+            limit: 100,
+          },
+          root,
+          new AbortController().signal,
+        ) as Promise<any>;
+      };
+      const noteIdOf = (mutation: any): string => mutation.noteId ?? mutation.note?.id;
+      const named = await importNamedPieces("chat-names");
+      assert.equal(named.imported.length, 3, "the chat imports as three pieces");
+      const createdByFirst = named.imported[0].draft.mutations.filter((mutation: any) => mutation.note);
+      const idOf = (type: string, title: string) =>
+        createdByFirst.find((mutation: any) => mutation.note.type === type && mutation.note.title.startsWith(title))
+          ?.note.id;
+      const miraVance = idOf("character", "Mira Vance");
+      const relationship = createdByFirst.find((mutation: any) => mutation.note.type === "relationship")?.note.id;
+      assert.ok(miraVance && relationship, "piece 1 saves Mira Vance and her relationship with Tom Reed");
+      assert.deepEqual(
+        prompts[2].previousPiece.characters.map(({ id }: { id: string }) => id).sort(),
+        [miraVance, idOf("character", "Tom Reed")].sort(),
+        "piece 3 lists the characters piece 1 saved, though piece 2 saved none",
+      );
+      assert.deepEqual(
+        prompts[2].previousPiece.relationships.map(({ id }: { id: string }) => id),
+        [relationship],
+      );
+      const thirdMutations = named.imported[2].draft?.mutations ?? [];
+      assert.deepEqual(
+        thirdMutations
+          .filter((mutation: any) => mutation.note?.type === "character" || mutation.note?.type === "relationship")
+          .map(noteIdOf),
+        [],
+        `a first name creates no second character or relationship: ${JSON.stringify(thirdMutations)}`,
+      );
+      assert.deepEqual(
+        [...new Set(thirdMutations.map(noteIdOf))].filter((id) => id === miraVance || id === relationship).sort(),
+        [miraVance, relationship].sort(),
+        "the first name updates the full-name character and its relationship",
+      );
+
+      secondMira = true;
+      const shared = await importNamedPieces("chat-names-shared");
+      const sharedFirst = shared.imported[0].draft.mutations.filter(
+        (mutation: any) => mutation.note?.type === "character",
+      );
+      assert.equal(sharedFirst.length, 3, "piece 1 saves Mira Vance, Mira Holt and Tom Reed");
+      const miras = sharedFirst.filter((mutation: any) => mutation.note.title.startsWith("Mira")).map(noteIdOf);
+      assert.deepEqual(
+        prompts[2].previousPiece.characters
+          .map(({ id }: { id: string }) => id)
+          .filter((id: string) => miras.includes(id))
+          .sort(),
+        [...miras].sort(),
+        "piece 3 lists both Miras",
+      );
+      const sharedThird = shared.imported[2].draft?.mutations ?? [];
+      assert.deepEqual(
+        sharedThird.filter(
+          (mutation: any) =>
+            miras.includes(noteIdOf(mutation)) ||
+            mutation.note?.type === "character" ||
+            mutation.note?.type === "relationship",
+        ),
+        [],
+        `a first name two listed characters share binds to neither and creates nothing: ${JSON.stringify(sharedThird)}`,
+      );
+      assert.ok(
+        shared.imported[2].diagnostics.some(
+          (diagnostic: any) =>
+            diagnostic.code === "ambiguous_subject_identity" && diagnostic.details?.subjectNames?.includes("Mira"),
+        ),
+        `the shared first name goes to an identity choice: ${JSON.stringify(shared.imported[2].diagnostics)}`,
+      );
+
       // World and tone memories: a later piece lists the chat's existing ones, and reusing a listed subjectId grows
       // that note instead of saving the same rule again. A different subjectId still creates a note.
       let worldMode: "reuse" | "new" = "reuse";

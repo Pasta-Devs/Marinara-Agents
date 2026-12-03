@@ -67,6 +67,8 @@ const LTM_EXTRACTION_LINK_RELATION_SET = new Set<string>(LTM_EXTRACTION_LINK_REL
 const LTM_EXTRACTION_NOTE_ID_PREFIX_PATTERN = /^(?:timeline|thread|world|tone|rel|char)_/;
 const MIN_LTM_EXTRACTION_OUTPUT_TOKENS = 256;
 const MAX_LTM_EXTRACTION_DIAGNOSTICS = 500;
+/** The most memories of one kind a prompt lists: existing world memories, and earlier pieces' characters or relationships. */
+export const LISTED_MEMORY_LIMIT = 40;
 const LTM_EXTRACTION_TIMELINE_LINK_RELATIONS = new Set<string>([
   "occurred_in",
   "triggered_by",
@@ -82,6 +84,12 @@ export interface LtmPreviousPieceContext {
   tail: string;
   events: LtmNote[];
   threads: LtmNote[];
+  /**
+   * The character and relationship memories every earlier piece of the chat saved, newest first. Identity matching uses
+   * all of them, so a first name two of them share stays unmatched; the prompt lists the newest LISTED_MEMORY_LIMIT.
+   */
+  characters: LtmNote[];
+  relationships: LtmNote[];
 }
 
 /** The chat's active world and tone memories, listed so the model grows one instead of saving a lookalike. */
@@ -1379,6 +1387,18 @@ export function evidenceUnitMessages(options: RunLongTermMemoryEvidenceUnitExtra
                 rule: "Context only, already extracted: never extract from tail again. The events may be cited as caused_by or triggered_by targets. To continue an open thread, return a thread unit with the listed subjectId instead of a new one.",
                 tail: options.previousPiece.tail,
                 events: options.previousPiece.events.map(({ id, title }) => ({ id, title })),
+                ...(options.previousPiece.characters.length || options.previousPiece.relationships.length
+                  ? {
+                      characters: options.previousPiece.characters
+                        .slice(0, LISTED_MEMORY_LIMIT)
+                        .map(({ id, title }) => ({ id, title })),
+                      relationships: options.previousPiece.relationships
+                        .slice(0, LISTED_MEMORY_LIMIT)
+                        .map(({ id, title }) => ({ id, title })),
+                      characterRule:
+                        "Earlier pieces of this chat saved these characters and relationships. To add to one, name each character in subjectNames by its full name as listed here, even where this piece uses a first name, so the unit updates that memory instead of creating another. Their ids are for reference only: never use one as a subjectId or link target.",
+                    }
+                  : {}),
                 threads: options.previousPiece.threads.map((note) => ({
                   id: note.id,
                   subjectId: unprefixedSubjectId("thread", note.id),
