@@ -134,13 +134,14 @@ const INTENDED_DELTAS: Record<string, [string, string][]> = {
   ],
   // Creator post update and generation request: the picture position and the unlock price.
   slpCreatorPostUpdateSchema: [["imagePosition: z.number().int().min(0).max(64).optional(),", ""]],
-  // Generated Creator post: Slurp keeps the scene, extra shots and teaser, and strips unknown keys.
+  // Generated posts also carry the scene, shots, teaser, and a directed wardrobe override.
   slpGeneratedCreatorPostSchema: [
+    ["wardrobeOverride: z.literal(true).optional().catch(undefined),", ""],
     ["scene: slpWardrobeSceneSchema.nullable().optional(),", ""],
     ["shots: z.array(slpSceneShotSchema).max(3).nullable().optional().catch(null),", ""],
     ["teaser: z.string().trim().min(1).max(SLP_LOCKED_TEASER_MAX_LENGTH).nullable().optional().catch(null),", ""],
     [
-      ".strip()\n  .transform(({ title, content, imagePrompt, scene, shots, teaser }) => ({\n    title,\n    content,\n    imagePrompt: imagePrompt ?? null,\n    scene: scene ?? null,\n    shots: shots ?? [],\n    teaser: teaser ?? null,\n  }));",
+      ".strip()\n  .transform(({ title, content, imagePrompt, wardrobeOverride, scene, shots, teaser }) => ({\n    title,\n    content,\n    imagePrompt: imagePrompt ?? null,\n    ...(wardrobeOverride ? { wardrobeOverride } : {}),\n    scene: scene ?? null,\n    shots: shots ?? [],\n    teaser: teaser ?? null,\n  }));",
       ".strict().transform(({ title, content, imagePrompt }) => ({ title, content, imagePrompt: imagePrompt ?? null }));",
     ],
   ],
