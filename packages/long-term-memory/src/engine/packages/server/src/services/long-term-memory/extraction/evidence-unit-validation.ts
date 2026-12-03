@@ -122,6 +122,7 @@ export function validateLtmEvidenceUnits({
   expectedSourceHash,
   allowedBuckets,
   eventSubjectIdentityKeys,
+  participantTargets,
 }: {
   units: LtmEvidenceUnit[];
   sourceText: string;
@@ -130,6 +131,8 @@ export function validateLtmEvidenceUnits({
   expectedSourceHash?: string;
   allowedBuckets?: readonly LtmEvidenceUnit["bucket"][];
   eventSubjectIdentityKeys?: ReadonlySet<string>;
+  /** Character ids an earlier piece of this chat saved, which an event may link with involves. */
+  participantTargets?: ReadonlySet<string>;
 }): LtmEvidenceUnitValidationResult {
   const diagnostics: LtmExtractionDiagnostic[] = [];
   const droppedCandidates: LtmExtractionDroppedCandidate[] = [];
@@ -180,7 +183,7 @@ export function validateLtmEvidenceUnits({
     const noteId = noteIdForEvidenceUnit(providedUnit);
     // A copied placeholder link target still drops the unit, so it is checked before unusable links are removed.
     const unitDiagnostics: LtmExtractionDiagnostic[] = placeholderDiagnostics(providedUnit, noteId, candidateIndex);
-    const repaired = withoutUnusableLinks(providedUnit, candidateIndex, noteId, validLinkTargets);
+    const repaired = withoutUnusableLinks(providedUnit, candidateIndex, noteId, validLinkTargets, participantTargets);
     const unit = repaired.unit;
     unitDiagnostics.push(...repaired.diagnostics);
 
@@ -385,6 +388,7 @@ export function validateLtmEvidenceUnits({
     sourceNote,
     existingNotes,
     candidateIndexes: keptCandidateIndexes,
+    participantTargets,
   });
   diagnostics.push(...closure.diagnostics);
   const finalKeptUnits = closure.keptUnits;
@@ -464,11 +468,13 @@ export function closeLtmEvidenceUnitLinks({
   sourceNote,
   existingNotes,
   candidateIndexes,
+  participantTargets,
 }: {
   units: LtmEvidenceUnit[];
   sourceNote?: LtmNote;
   existingNotes: LtmNote[];
   candidateIndexes?: ReadonlyMap<LtmEvidenceUnit, number>;
+  participantTargets?: ReadonlySet<string>;
 }): LtmEvidenceUnitValidationResult & { candidateIndexes: ReadonlyMap<LtmEvidenceUnit, number> } {
   const diagnostics: LtmExtractionDiagnostic[] = [];
   const indexes = new Map(units.map((unit, index) => [unit, candidateIndexes?.get(unit) ?? index]));
@@ -494,7 +500,9 @@ export function closeLtmEvidenceUnitLinks({
       });
       closed = withoutRelationshipChange(closed);
     }
-    const danglingLinks = closed.links.filter((link) => !closedTargets.has(link.target));
+    const danglingLinks = closed.links.filter(
+      (link) => !isUsableLinkTarget(closed, link, closedTargets, participantTargets),
+    );
     for (const link of danglingLinks)
       diagnostics.push({
         severity: "warning",
@@ -506,7 +514,7 @@ export function closeLtmEvidenceUnitLinks({
         details: { linkTarget: link.target, linkRelation: link.relation, validationStage: "closure" },
       });
     if (danglingLinks.length)
-      closed = { ...closed, links: closed.links.filter((link) => closedTargets.has(link.target)) };
+      closed = { ...closed, links: closed.links.filter((link) => !danglingLinks.includes(link)) };
     indexes.set(closed, candidateIndex);
     return closed;
   });
@@ -519,6 +527,19 @@ function withoutRelationshipChange(unit: LtmEvidenceUnit): LtmEvidenceUnit {
   return { ...rest, claimKind: "static" };
 }
 
+/** A link may target a known note, and a timeline_event may also link a listed participant character with involves. */
+function isUsableLinkTarget(
+  unit: LtmEvidenceUnit,
+  link: LtmEvidenceUnit["links"][number],
+  targets: ReadonlySet<string>,
+  participantTargets: ReadonlySet<string> | undefined,
+) {
+  if (targets.has(link.target)) return true;
+  return (
+    unit.bucket === "timeline_event" && link.relation === "involves" && Boolean(participantTargets?.has(link.target))
+  );
+}
+
 /**
  * Removes a provider unit's links to notes that are neither in this batch nor stored, and keeps a relationship change
  * with no usable caused_by link as a static claim, so the rest of the memory is kept. Each removal is a warning.
@@ -528,9 +549,12 @@ function withoutUnusableLinks(
   candidateIndex: number,
   noteId: string,
   validLinkTargets: Set<string>,
+  participantTargets?: ReadonlySet<string>,
 ): { unit: LtmEvidenceUnit; diagnostics: LtmExtractionDiagnostic[] } {
+  const usable = (link: LtmEvidenceUnit["links"][number]) =>
+    isUsableLinkTarget(unit, link, validLinkTargets, participantTargets);
   const diagnostics: LtmExtractionDiagnostic[] = unit.links.flatMap((link) =>
-    validLinkTargets.has(link.target)
+    usable(link)
       ? []
       : [
           {
@@ -544,9 +568,7 @@ function withoutUnusableLinks(
           },
         ],
   );
-  let repaired = diagnostics.length
-    ? { ...unit, links: unit.links.filter((link) => validLinkTargets.has(link.target)) }
-    : unit;
+  let repaired = diagnostics.length ? { ...unit, links: unit.links.filter(usable) } : unit;
   // Only a declared change is repaired; a static claim with deltas is still rejected as static_relationship_dimension_change.
   if (
     unit.bucket === "relationship_state" &&

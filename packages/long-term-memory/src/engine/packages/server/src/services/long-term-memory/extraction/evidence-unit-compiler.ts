@@ -61,7 +61,12 @@ export function compileLtmEvidenceUnits(options: CompileLtmEvidenceUnitsOptions)
     const target = targetForUnit(units[0]!, options.mode);
     const existing = existingById.get(noteId);
     const sections = sectionsForUnits(units, existing, timestamp);
-    const links = uniqueLinks(units.flatMap((unit) => unit.links).filter((link) => link.target !== noteId));
+    // One extracted_from link per source: a second one that only differs by aspect repeats it.
+    const links = uniqueLinks(units.flatMap((unit) => unit.links).filter((link) => link.target !== noteId)).filter(
+      (link, index, all) =>
+        link.relation !== "extracted_from" ||
+        all.findIndex((other) => other.relation === "extracted_from" && other.target === link.target) === index,
+    );
     const evidence = uniqueStrings(units.flatMap((unit) => unit.evidence)).slice(0, 20);
     const claimKind = claimKindForUnits(units);
     const confidence = Math.min(...units.map((unit) => unit.confidence));
@@ -242,7 +247,7 @@ export function compileLtmEvidenceUnits(options: CompileLtmEvidenceUnitsOptions)
           (candidate) =>
             candidate.target === link.target &&
             candidate.relation === link.relation &&
-            candidate.aspect === link.aspect,
+            (candidate.aspect === link.aspect || link.relation === "extracted_from"),
         )
       ) {
         mutations.push({

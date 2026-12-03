@@ -28,7 +28,7 @@ import {
   sourceMetadataForEvidenceUnitDraft,
   type LtmExistingWorldToneContext,
   type LtmPreviousPieceContext,
-  LISTED_MEMORY_LIMIT as EXISTING_WORLD_LIMIT,
+  LISTED_MEMORY_LIMIT,
 } from "./evidence-unit-extraction.js";
 import { getLtmExtractionConfig } from "./extraction-config.js";
 import { recordLtmDebugEvent, withLtmDebugOperation } from "../maintenance/debug-log.js";
@@ -392,7 +392,7 @@ async function existingWorldToneContext(
           .slice(0, limit)
       : [];
   return {
-    world: await pick("world", allowedBuckets.includes("world_fact"), EXISTING_WORLD_LIMIT),
+    world: await pick("world", allowedBuckets.includes("world_fact"), LISTED_MEMORY_LIMIT),
     tone: await pick("tone", allowedBuckets.includes("tone"), EXISTING_TONE_LIMIT),
   };
 }
@@ -674,6 +674,9 @@ async function extractLongTermMemoryFromSourceNoteInner(
       eventSubjectIdentityKeys: options.trustedSubjectCatalog
         ? trustedLtmCharacterAliasIdentifiers(options.trustedSubjectCatalog)
         : undefined,
+      participantTargets: new Set(
+        options.previousPiece?.characters.slice(0, LISTED_MEMORY_LIMIT).map((note) => note.id),
+      ),
       skipStructuredBackfill: true,
     });
     // Appended after compile's retained-list bound; fold into the review signal, then re-bound.

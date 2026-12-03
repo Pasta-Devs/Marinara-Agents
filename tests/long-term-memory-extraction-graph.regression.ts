@@ -521,6 +521,129 @@ async function main() {
   ]);
   assert.deepEqual(dependentThreads.keptUnits.find((kept: any) => kept.subjectId === "listed_trust")?.links, []);
 
+  // Issue #2605: an event links a character an earlier piece saved with involves, and keeps one source link when the
+  // provider repeats it with an aspect. Only an event's involves link may target a listed character.
+  const listedCharacter = "char_mira_vale";
+  const participantEvent = (links: any[]) =>
+    unit(chat, {
+      bucket: "timeline_event",
+      subjectId: "mara_learned_from_mira",
+      sectionKey: "event",
+      text: "Mara learned the observatory script from Mira.",
+      links,
+    });
+  const compileWithParticipants = (units: ReturnType<typeof unit>[], existingNotes: any[] = []) =>
+    compileEvidenceUnitExtraction({
+      unitResponse: { summary: "Extraction graph regression", units },
+      providerCandidates: units.length,
+      sourceText: chat.sections.source.text,
+      sourceNote: chat,
+      existingNotes,
+      scope: {} as any,
+      modes: ["roleplay"],
+      mode: "roleplay",
+      sourceHash: sourceHashForLtmSourceNote(chat),
+      skipStructuredBackfill: true,
+      participantTargets: new Set([listedCharacter]),
+    });
+  const participantCompile = compileWithParticipants([
+    participantEvent([
+      { target: chat.id, relation: "extracted_from", aspect: "lesson" },
+      { target: chat.id, relation: "extracted_from" },
+      { target: listedCharacter, relation: "involves" },
+      { target: listedCharacter, relation: "affects_character" },
+      { target: "char_unlisted_stranger", relation: "involves" },
+    ]),
+    unit(chat, {
+      bucket: "world_fact",
+      subjectId: "observatory_script",
+      sectionKey: "facts",
+      text: "The observatory script is guarded.",
+      links: [{ target: listedCharacter, relation: "involves" }],
+    }),
+  ]);
+  const participantCreate = participantCompile.compiledResponse.mutations.find(
+    (mutation: any) =>
+      mutation.kind === "create_note" && mutation.note.id.startsWith("timeline_mara_learned_from_mira"),
+  );
+  const participantNote = participantCreate?.note;
+  assert.ok(participantNote, "the event with a listed participant compiles");
+  assert.equal(participantNote.links.filter((link: any) => link.relation === "extracted_from").length, 1);
+  assert.deepEqual(
+    participantNote.links.filter((link: any) => link.target.startsWith("char_")),
+    [{ target: listedCharacter, relation: "involves" }],
+  );
+  // Projection adds the draft's source link, so it must not add a second one next to the kept aspect link.
+  const participantProjection = projectLtmDraftMutationGroup({
+    existing: null,
+    mutations: [participantCreate],
+    context: {
+      source: { sourceNoteId: chat.id, sourceHash: sourceHashForLtmSourceNote(chat) },
+      scope: {},
+      modes: ["roleplay"],
+    },
+    timestamp,
+  });
+  assert.equal(
+    participantProjection.after.links.filter((link: any) => link.relation === "extracted_from").length,
+    1,
+    "the projected event keeps one source link",
+  );
+  // An involves link from a unit that is not an event (here the world fact) is removed like any unknown target.
+  for (const rejected of [
+    { target: listedCharacter, relation: "affects_character" },
+    { target: "char_unlisted_stranger", relation: "involves" },
+  ])
+    assert.ok(
+      participantCompile.diagnostics.some(
+        (diagnostic: any) =>
+          diagnostic.code === "unknown_link_target" &&
+          diagnostic.details?.linkTarget === rejected.target &&
+          diagnostic.details?.linkRelation === rejected.relation,
+      ),
+      `${rejected.relation} to ${rejected.target} is removed`,
+    );
+  // A saved event already linked to the source with an aspect gets no second source link.
+  const savedParticipantEvent = {
+    ...participantNote,
+    id: "timeline_mara_learned_from_mira",
+    links: [{ target: chat.id, relation: "extracted_from", aspect: "lesson" }],
+  };
+  const savedParticipantCompile = compileLtmEvidenceUnits({
+    units: [
+      participantEvent([
+        { target: chat.id, relation: "extracted_from" },
+        { target: listedCharacter, relation: "involves" },
+      ]),
+    ],
+    existingNotes: [savedParticipantEvent],
+    scope: {},
+    modes: ["roleplay"],
+    mode: "roleplay",
+  });
+  const savedParticipantLinks = savedParticipantCompile.mutations
+    .filter((mutation: any) => mutation.kind === "add_link" && mutation.noteId === savedParticipantEvent.id)
+    .map((mutation: any) => mutation.link);
+  assert.deepEqual(savedParticipantLinks, [{ target: listedCharacter, relation: "involves" }]);
+  // The prompt offers listed character ids as involves targets only when an earlier piece listed characters.
+  const participantPrompt = (characters: any[]) =>
+    String(
+      evidenceUnitMessages({
+        sourceNote: chat,
+        sourceText: chat.sections.source.text,
+        scope: {},
+        modes: ["roleplay"],
+        sourceHash: sourceHashForLtmSourceNote(chat),
+        mode: "roleplay",
+        resolveSubjectNames: true,
+        previousPiece: { tail: "", events: [], threads: [], characters, relationships: [] },
+      } as any)[0]?.content,
+    );
+  const listedRule = "a character listed under previousPiece.characters by its listed id";
+  assert.ok(participantPrompt([{ id: listedCharacter, title: "Mira Vale" }]).includes(listedRule));
+  assert.ok(!participantPrompt([]).includes(listedRule));
+  assert.ok(participantPrompt([]).includes("with involves (target char_<that unit's subjectId>)"));
+
   const relationshipWithEvent = compile(chat, [
     unit(chat, {
       bucket: "timeline_event",
