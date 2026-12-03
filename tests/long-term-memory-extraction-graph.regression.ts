@@ -4811,6 +4811,37 @@ async function main() {
       pairKeywords.slice(0, 28),
       "removed typed keywords must not count either",
     );
+    // A stacked piece's removals past the 30-entry list are not counted, so no keyword they hide comes back.
+    const fullyRemoved = {
+      ...typedHeavy,
+      suppressedKeywords: ["gold", "iron", "jade", "lime", "mist"].flatMap((first) =>
+        ["gate", "hall", "isle", "keep", "lake", "moor"].map((second) => `${first} ${second}`),
+      ),
+    };
+    const removalCreate = compileLtmEvidenceUnits({
+      units: [keywordUnit(pairKeywords.slice(25, 28))],
+      existingNotes: [],
+      scope: {},
+      modes: ["roleplay"],
+    }).mutations.find((mutation: any) => mutation.kind === "create_note");
+    const fullyRemovedStack = projectLtmDraftMutationGroup({
+      existing: fullyRemoved,
+      mutations: [
+        {
+          ...removalCreate,
+          note: { ...removalCreate.note, suppressedKeywords: typedHeavy.manualKeywords.slice(0, 3) },
+        },
+      ],
+      context: keywordContext,
+      timestamp,
+    }).after;
+    const stillRemoved = new Set(keywordKeys(fullyRemovedStack.suppressedKeywords));
+    assert.ok(
+      keywordKeys([...fullyRemovedStack.manualKeywords, ...fullyRemovedStack.keywords]).filter(
+        (key: string) => !stillRemoved.has(key),
+      ).length <= 30,
+      "removals that are not kept must not make room for new keywords",
+    );
 
     // A failed projection is logged on the server with its code and note id only.
     const warnings: unknown[][] = [];

@@ -379,7 +379,9 @@ function withinLtmKeywordLimit(
 ) {
   const manualKeywords = intent.manualKeywords.slice(0, LTM_NOTE_KEYWORD_LIMIT);
   const existingKeys = new Set(existingKeywords.map(ltmKeywordKey));
-  const suppressedKeys = new Set(intent.suppressedKeywords.map(ltmKeywordKey));
+  // Only the removals that are kept leave room, so the count matches the note that is returned.
+  const suppressedKeywords = intent.suppressedKeywords.slice(0, LTM_NOTE_KEYWORD_LIMIT);
+  const suppressedKeys = new Set(suppressedKeywords.map(ltmKeywordKey));
   const keywords = intent.keywords.filter((keyword) => existingKeys.has(ltmKeywordKey(keyword)));
   const isActive = (keyword: string) => !suppressedKeys.has(ltmKeywordKey(keyword));
   let active = manualKeywords.filter(isActive).length + keywords.filter(isActive).length;
@@ -392,11 +394,7 @@ function withinLtmKeywordLimit(
       active += 1;
     }
   }
-  return {
-    keywords,
-    manualKeywords,
-    suppressedKeywords: intent.suppressedKeywords.slice(0, LTM_NOTE_KEYWORD_LIMIT),
-  };
+  return { keywords, manualKeywords, suppressedKeywords };
 }
 
 function assertCompatibleCreate(existing: LtmNote, incoming: LtmNote) {
