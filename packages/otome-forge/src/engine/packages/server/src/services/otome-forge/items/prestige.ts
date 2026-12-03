@@ -11,6 +11,9 @@
 // them (S/story/beats.ts), it is no memory source (S/story/canon.ts) and its plan has no ledger. Writing is
 // idempotent: the chapter docs are the record of what was claimed, planning runs in the run's foreground queue, which
 // reads the chapter again first, and with nothing new unlocked the latest one is returned, so two taps write one story.
+// #2615: its plan chooses the earlier chapters closest in meaning (long-term recall, S/story/canon.ts), by what he
+// wants, him, and how the previous chapter ended, among those every scene of it may know (shared, or his own), and
+// saves them (`recalled`), so each of its scenes sends exactly those.
 import type { Chapter, LiId } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { LAST_STAGE } from "../../../../../client/src/features/otome-forge/shared/arcs.js";
 import { bondStoriesPlayed } from "../../../../../client/src/features/otome-forge/shared/bond.js";
@@ -117,6 +120,10 @@ export async function ensurePrestigeStory(
       job: "narration",
       cast: [li],
       query: { plan: unit.bible?.want ?? "", speakers: [unit.name] },
+      // #2615, long-term recall (S/story/canon.ts): the earlier chapters this story is about, among those every scene of
+      // it may know (shared, or his own), saved below for its scenes.
+      recallFor: { li },
+      chooseBy: [unit.bible?.want ?? "", unit.name],
       signal,
       debugMode,
     });
@@ -159,6 +166,7 @@ export async function ensurePrestigeStory(
       ...plan,
       plannedAt: new Date().toISOString(),
       connectionId,
+      ...(memory.recalled ? { recalled: memory.recalled } : {}),
     };
     // One another request saved first wins.
     return (

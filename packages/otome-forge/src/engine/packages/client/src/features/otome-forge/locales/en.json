@@ -1824,7 +1824,7 @@
   "ui.otomeForge.settings.imagesGallery": "Otome Hearth saves painted images to the Engine’s Global Gallery. You pay for each one on your image connection, and it never paints one again without your tap.",
   "ui.otomeForge.settings.languageHint": "The model writes the story’s prose in this language. Image prompts stay in English.",
   "ui.otomeForge.settings.memorySize": "Memory size",
-  "ui.otomeForge.settings.memorySizeHint": "How many tokens of each story prompt memory may use. Three quarters go to the story so far (the running summary and the chapter summaries), and one quarter to smaller memories (messages, dates, games). A smaller size costs less per call; a larger one remembers more.",
+  "ui.otomeForge.settings.memorySizeHint": "How many tokens of each story prompt memory may use. About two thirds go to the story so far (the running summary and the chapter summaries), a tenth to earlier chapters and memories brought back because they fit the moment, and a quarter to smaller memories (messages, dates, games). A smaller size costs less per call; a larger one remembers more.",
   "ui.otomeForge.settings.memorySizeLess": "Smaller memory: {{tokens}} tokens less",
   "ui.otomeForge.settings.memorySizeMore": "Larger memory: {{tokens}} tokens more",
   "ui.otomeForge.settings.memorySizeSaved": "Saved. Story memory follows the new size. A smaller one condenses the story so far in the background.",

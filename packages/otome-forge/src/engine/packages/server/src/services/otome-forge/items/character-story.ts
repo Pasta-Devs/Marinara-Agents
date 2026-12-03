@@ -25,6 +25,10 @@
 // own prompts and scenes he is in (S/story/canon.ts), like a route chapter. Writing it is idempotent: planning runs
 // in the run's foreground queue, which reads the chapter again first, so two opens plan once, and the item's `story`
 // (and `voicedLine`, which the chapter keeps) are filled from the chapter that was saved, by any later open too.
+// #2615: P21 chooses the earlier chapters closest in meaning (long-term recall, S/story/canon.ts), by the item's title
+// and premise, him, and how the previous chapter ended, among those every scene of it may know (shared, or his own),
+// and saves them (`recalled`) for its scenes. A Moment or a first-wear scene, written with no planning call, chooses
+// them in its first scene (S/story/beats.ts); a figurine, birthday, clear-the-air or home scene chooses none.
 import type {
   Chapter,
   ChapterNode,
@@ -390,6 +394,10 @@ export async function ensureItemStory(
       job: "narration",
       cast: [li],
       query: { plan: item.premise ?? item.title, speakers: [unit.name] },
+      // #2615, long-term recall (S/story/canon.ts): the earlier chapters this story is about, among those every scene of
+      // it may know (shared, or his own), saved below for its scenes.
+      recallFor: { li },
+      chooseBy: [item.title, item.premise ?? "", unit.name],
       signal,
       debugMode,
     });
@@ -429,6 +437,7 @@ export async function ensureItemStory(
       title: item.title || plan.title,
       plannedAt: new Date().toISOString(),
       connectionId,
+      ...(memory.recalled ? { recalled: memory.recalled } : {}),
     });
   });
 }

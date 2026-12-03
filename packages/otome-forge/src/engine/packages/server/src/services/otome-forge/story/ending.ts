@@ -7,7 +7,8 @@
 //   with `finale`): it settles the arc in progress, any standing grievance and the central mystery (its last node tells
 //   the truth when no arc has), and ends happily. Its Lead is the one the Story screen would offer first.
 // - the finale read to its end: the epilogue (`story-epilogue`), three scenes some time later with every love interest
-//   and her friends (S/story/friend-stories.ts planFriendChapter).
+//   and her friends (S/story/friend-stories.ts planFriendChapter), whose plan recalls the shared earlier chapters closest
+//   in meaning, as every chapter's plan does (#2615).
 // - an unfinished step is returned as it is.
 // Reading the epilogue's last scene ends the story (S/state/rewards.ts sets `state.ended`); from then on it only opens
 // to look at (S/routes/ended.ts). While the finale waits, no other main chapter or arc is planned.

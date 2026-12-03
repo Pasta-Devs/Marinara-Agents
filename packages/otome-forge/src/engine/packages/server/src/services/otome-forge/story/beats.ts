@@ -36,6 +36,9 @@
 //   scene recalls the pool for everyone in its nodes and saves the ones it sent on the chapter (`memories`, a
 //   revision-checked write that keeps what an earlier call saved); every later scene, Confrontation and Closer of the
 //   chapter sends exactly those (S/story/canon.ts `pool`). A memory made meanwhile waits for the next chapter.
+// - Long-term recall (S/story/canon.ts): every scene of a chapter sends exactly the earlier chapters its plan chose
+//   (`recalled`). #2615: a Character Story with no plan call (a Moment, a first-wear scene) chooses them in its first
+//   scene, as a plan would, and saves them the same way, so a scene that writes it again sends the same ones.
 // - A date's beat (M5, chapter kind "date") has exactly one small choice whose options each carry a hidden `score`
 //   (−1/0/1, how the date's love interest takes it; at least one scores 1), read by index like the effects and saved
 //   as `beat.scores`. A date never ends on a big choice, and an option opens a grievance only on a date planned to go
@@ -112,6 +115,7 @@ import {
   type MusicMood,
 } from "../../../../../client/src/features/otome-forge/shared/faces.js";
 import { hapticsOn, normalizeHapticCues } from "../../../../../client/src/features/otome-forge/shared/haptics.js";
+import { MEMORY_TOKENS_DEFAULT } from "../../../../../client/src/features/otome-forge/shared/memory.js";
 import { generateJson, readOrGenerate, runForeground } from "../generation.js";
 import type { OtomeArt } from "../art/expressions.js";
 import type { OtomeHaptics } from "../haptics.js";
@@ -147,6 +151,7 @@ import {
   frozenContext,
   chapterScenes,
   chapterSoFar,
+  isCharacterStory,
   readBeat,
   readChapter,
   recallText,
@@ -1180,6 +1185,15 @@ async function generateBeat(
   // #2458: a friend's own story (or a hangout) is theirs: they are in every scene of it, as a love interest is in his.
   const friendly = chapter.friendStory?.friends ?? [];
   const everyone = [...new Set([...chapter.nodes.flatMap((entry) => entry.cast), ...friendly])];
+  // #2614: the chapter's saved lists are fitted to the run's memory size by the scene that saves its context, in place
+  // of one not current at that size (read at a larger size, or while the upkeep owed the timeline) or, #2615, of none:
+  // a plan saves the earlier chapters it chose with no context (but a main chapter's), at a size that may have been
+  // lowered since.
+  const fit = !currentContext(chapter.context, run.world.memoryTokens ?? MEMORY_TOKENS_DEFAULT);
+  // #2615: a Character Story with no plan call (S/items/character-story.ts singleStoryChapter: a Moment, a first-wear
+  // scene) chooses its earlier chapters in its first scene, by what its plan would (its title and premise, him), saved
+  // below.
+  const choosing = !chapter.recalled && !chapter.context && !chapter.connectionId && isCharacterStory(chapter);
   const recall = (memories: readonly string[] | undefined): Promise<StoryContext> =>
     recallText(deps, runId, {
       job: "narration",
@@ -1193,8 +1207,10 @@ async function generateBeat(
       // Long-term recall: exactly the earlier chapters its plan chose, in their order (S/story/canon.ts), its Lead's
       // route and repair chapters among them (#2304).
       ...(chapter.recalled ? { recalled: chapter.recalled } : {}),
+      ...(choosing ? { chooseBy: [chapter.title, node.guide] } : {}),
       ...(chapter.kind === "main" && chapter.recalled ? { recallLed: chapter.lead } : {}),
       pool: { cast: everyone, ...(memories ? { ids: memories } : {}) },
+      ...(fit ? { fit: true } : {}),
       query: {
         cues: [storySoFar.join("\n\n").slice(-2000), node.guide].filter(Boolean),
         plan: node.guide,
@@ -1221,6 +1237,14 @@ async function generateBeat(
     const kept = saved?.memories;
     if (kept && kept.join("\n") !== chosen.join("\n")) memory = await recall(kept);
   }
+  // #2615: the earlier chapters it chose (above), saved as a plan saves them; the first save wins, as the context's
+  // below does, so every scene sends the context that holds them.
+  if (choosing && memory.recalled) {
+    const chosen = memory.recalled;
+    await deps.store.updateDoc(runDocTarget("chapter", chapterId(runId, key)), normalizeChapter, (current) =>
+      !current || current.recalled ? current : { ...current, recalled: chosen },
+    );
+  }
   // 0.24.2, the maintainer's rule: what the chapter was planned with is what each of its scenes gets. recallText reads
   // the story as it is NOW, so background upkeep finishing mid-chapter (a summary saved, the timeline folded, his side
   // read) would hand the later scenes a different context from the earlier ones' — the same chapter, told two ways,
@@ -1230,23 +1254,42 @@ async function generateBeat(
   // 0.34.0: one exception, once: a context read from an earlier timeline form (or saved while its rebuild ran) is
   // replaced by the first scene that reads the rebuilt timeline whole (StoryContext `settled`), so a chapter in progress
   // learns what the earlier timeline had lost. Until then it keeps its own; after, the new one is kept as before.
+  // #2614 (the maintainer's, 2026-12-03): so is a context read at a larger memory size than the run's now (a size
+  // lowered in Settings; one saved before counts as the default's), by the first scene that reads the timeline once
+  // the upkeep owes it nothing at the new size (`settled`, S/memory/timeline.ts owedAt). That scene's small memories
+  // and recalled chapters are the chapter's saved ones fitted to the new size (recallText `fit`), saved with the new
+  // context, so every later scene sends the same: one cache miss for each lowering, and nothing changes at an
+  // unchanged or raised size. #2615: a chapter whose plan saved the earlier chapters it chose and no context (all but a
+  // main chapter's) has them fitted the same way by the scene that saves its first settled context, so a size lowered
+  // between its plan and that scene reaches them too.
   if (!told) {
     const live = memory;
-    const keeps = (context: ChapterContext | undefined) => !!context && (currentContext(context) || !live.settled);
+    const keeps = (context: ChapterContext | undefined) =>
+      !!context && (currentContext(context, live.memoryTokens) || !live.settled);
     const saved =
       (keeps(chapter.context) ? chapter.context : undefined) ??
       (live.text
         ? // Another scene wrote first: the first save wins, so every scene sends that one.
           ((
             await deps.store.updateDoc(runDocTarget("chapter", chapterId(runId, key)), normalizeChapter, (current) =>
-              !current || keeps(current.context) ? current : { ...current, context: chapterContextOf(live) },
+              !current || keeps(current.context)
+                ? current
+                : {
+                    ...current,
+                    context: chapterContextOf(live),
+                    // #2614: the lists it was read with, fitted to the size (`fit`). A pool that could not be read
+                    // fits nothing, so its ids go and the next scene chooses again at the new size, as a first
+                    // scene's does (S/story/canon.ts).
+                    ...(fit ? { recalled: live.recalled, memories: live.memories } : {}),
+                  },
             )
           )?.context ?? chapter.context)
         : chapter.context);
     // ponytail: the chapter keeps its context even when a later, longer scene cannot fit what of it cannot give way
     // (the summaries that always stay, the previous chapter's first and last scenes); that scene answers `capacity`
-    // until the connection is larger, where before upkeep folding the backlog could have rescued it. Ceiling: a
-    // chapter opened on a connection already at its limit. Upgrade path: on `capacity`, retry once with `live`.
+    // until the connection is larger or (#2614) the memory size is lowered, from the next scene after the upkeep, where
+    // before upkeep folding the backlog could have rescued it. Ceiling: a chapter opened on a connection already at its
+    // limit. Upgrade path: on `capacity`, retry once with `live`.
     if (saved) memory = frozenContext(saved, live);
   }
   // #2509: what everyone wears in this node, from the chapter's wardrobe (picked and saved by its first scene, S/story/

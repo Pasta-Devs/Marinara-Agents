@@ -22,6 +22,9 @@
 // - The scenes are written and read through the story routes (S/story/beats.ts): each date beat has one choice whose
 //   options carry hidden scores, and the client never sees them before the date ends. A date's beats pay nothing on
 //   their own; its chapter still counts as read once its last scene is.
+// - #2615: P26 chooses the earlier chapters closest in meaning (long-term recall, S/story/canon.ts), by the date's
+//   title, premise, place, invitation and company, among those every scene of it may know (shared, or his own), and
+//   saves them on the chapter (`recalled`), so each of its scenes sends exactly those.
 // - A gift (#2128): the protagonist may bring one gift bought in the Shop (SH/shop.ts) that she still owns, the
 //   aphrodisiac only under NSFW Heat. It is refused before anything is worn or planned (checkPulledDate: 409
 //   `conflict` with none left, 409 `locked` for the aphrodisiac under SFW), so a refusal costs nothing, and spent by the same write
@@ -556,6 +559,10 @@ export async function planDate(
       plan: item ? [item.title, item.premise ?? ""].filter(Boolean).join(" ") : `A date ${lead.name} asked for.`,
       speakers: [run.player.name, ...names].filter(Boolean),
     },
+    // #2615, long-term recall (S/story/canon.ts): the earlier chapters this date is about, among those every scene of
+    // it may know (shared, or his own), saved below for its scenes.
+    recallFor: { li: lead.id },
+    chooseBy: [item?.title ?? "", item?.premise ?? "", placeName, invited?.text ?? "", names.join(", ")],
     signal,
     debugMode,
   });
@@ -645,6 +652,7 @@ export async function planDate(
     plannedAt: new Date().toISOString(),
     connectionId,
     date,
+    ...(memory.recalled ? { recalled: memory.recalled } : {}),
   };
   const saved = await deps.store.mutateDoc(
     runDocTarget("chapter", chapterId(runId, key)),

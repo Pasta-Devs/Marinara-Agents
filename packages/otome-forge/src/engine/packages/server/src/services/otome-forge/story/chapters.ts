@@ -25,7 +25,8 @@
 // Long-term recall (0.19.0, S/story/canon.ts recallText): the plan chooses the earlier chapters its story context
 // recalls in detail, by its arc's purpose for it, its Lead and cast, those thoughts and how the previous chapter ended,
 // after its arc is known, among the chapters its Lead led (#2304: main chapters they led, their route and repair), and
-// saves them on the chapter (`recalled`), so each of its scenes sends exactly those.
+// saves them on the chapter (`recalled`), so each of its scenes sends exactly those; #2614: but for a memory size
+// lowered since, to which its first scene after the upkeep fits them once (S/story/beats.ts).
 // #2503: the plan may ask the player up to QUESTIONS_MAX questions about the protagonist, each for the node that first
 // needs the answer; one that names no node of the plan or asks nothing is dropped, never repaired. They are saved on
 // the chapter, and its scenes wait for the answers (S/story/beats.ts, S/routes/story.ts).
@@ -742,7 +743,8 @@ export async function planNextChapter(
       connectionId,
       ...(thoughts ? { thoughts: thoughts.text } : {}),
       ...(memory.recalled ? { recalled: memory.recalled } : {}),
-      // 0.24.2: the story context the plan read, which every scene of the chapter sends (S/story/beats.ts).
+      // 0.24.2: the story context the plan read, which every scene of the chapter sends (S/story/beats.ts). #2614:
+      // marked with the memory size it was read at; one read while the timeline is owed the upkeep is not current.
       ...(memory.text ? { context: chapterContextOf(memory) } : {}),
     };
     const saved = await deps.store.mutateDoc(

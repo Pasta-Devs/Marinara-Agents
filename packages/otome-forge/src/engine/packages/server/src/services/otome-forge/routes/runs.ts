@@ -744,12 +744,15 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
       // The embedding choice this write replaced, read inside the write itself (it may run again on a newer revision),
       // so a concurrent save between the check above and this write still rebuilds the index when it should.
       let replaced: string | null = null;
-      // #2571: whether this write changed the memory size, read inside the write as `replaced` is.
+      // #2571: whether this write changed the memory size, read inside the write as `replaced` is; #2614: lowered it.
       let memoryChanged = false;
+      let memoryLowered = false;
       const world = await store.updateDoc(runDocTarget("world", worldId(runId)), normalizeWorld, (current) => {
         replaced = current.connections.embeddings ?? null;
         memoryChanged =
           body.memoryTokens !== undefined && body.memoryTokens !== (current.memoryTokens ?? MEMORY_TOKENS_DEFAULT);
+        memoryLowered =
+          body.memoryTokens !== undefined && body.memoryTokens < (current.memoryTokens ?? MEMORY_TOKENS_DEFAULT);
         const content = body.content ?? current.content;
         const images = { ...current.images, ...body.images };
         if (!images.backgroundConnectionId) delete images.backgroundConnectionId;
@@ -796,16 +799,19 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
             ),
           );
       }
-      // #2571: a smaller memory size takes effect now: the upkeep condenses a timeline past it in the background, with
-      // no new chapter to wait for. A larger one owes no call, but its upkeep clears a condensing that failed at the
-      // smaller size (status `error`), which would otherwise keep its banner until Retry or the next chapter.
+      // #2571: a smaller memory size takes effect now: the upkeep condenses a timeline past it, with no new chapter to
+      // wait for; #2614, as the player's own request (`retry`, foreground admission), so it starts at once instead of
+      // waiting for the connection to be idle. A larger one owes no call, but its upkeep (in the background) clears a
+      // condensing that failed at the smaller size (status `error`), which would otherwise keep its banner until Retry
+      // or the next chapter.
       if (memoryChanged && !ended) {
-        void Promise.resolve(deps.memory?.maintain({ runId, debugMode: debugModeOf(request) })).catch(
-          (error: unknown) =>
-            runtime.logger.warn(
-              "[otome-forge] The memory upkeep was not queued: %s",
-              error instanceof Error ? error.message : String(error),
-            ),
+        void Promise.resolve(
+          deps.memory?.maintain({ runId, debugMode: debugModeOf(request), retry: memoryLowered }),
+        ).catch((error: unknown) =>
+          runtime.logger.warn(
+            "[otome-forge] The memory upkeep was not queued: %s",
+            error instanceof Error ? error.message : String(error),
+          ),
         );
       }
       return { world: toWorldView(withPlaceViews(runId, world)) };

@@ -4094,13 +4094,13 @@ export const CHAPTER_SUMMARY_WORDING = `Summarize this one chapter, as it was pl
 const TIMELINE_KEEP_WORDING = `Fitting the length comes first: to fit, leave details out entirely rather than shortening everything a little. Keep only what still matters most, in story order: the biggest choices the protagonist made and whom they sided with; where each relationship stands now; what changed for good and still matters (who knows a secret, a promise, something lost or won); the threads still open; and the names of the people who still matter. Drop everything else: scenes, dialogue, smaller events, and people who no longer matter. Compress the oldest parts the most; a chapter long past may shrink to a sentence or merge with the ones around it. A part that begins "Private: only … know this." stays private: keep that opening for it.`;
 
 /**
- * What condensing the timeline asks for (#2066): everything but the newest three chapters (S/memory/timeline.ts
- * KEPT_ENTRIES), retold much shorter, in at most `words` words: about half the size the timeline condenses at (the
+ * What condensing the timeline asks for (#2066): everything but the newest chapters (S/memory/timeline.ts
+ * KEPT_ENTRIES, #2614 fewer where the size cannot hold them: keptCount), retold much shorter, in at most `words` words: about half the size the timeline condenses at (the
  * maintainer's, 2026-11-03). 0.53.0 (#2571): that size is the run's own, so `words` is its budget's `foldWords`
- * (SH/memory.ts memoryBudget: 5000 at the default size, as before). 0.34.0: a model told to keep "every event" copied
- * a 20,000-word timeline nearly whole and lost four chapters at its end, so the wording puts the length first and says
- * what gives way: the oldest parts, and detail that no longer matters, never the state things are in now. A head over
- * the length is refused (S/memory/memory.ts).
+ * (SH/memory.ts memoryBudget: 4,300 at the default size since #2614's 65% split, 5000 before). 0.34.0: a model told to
+ * keep "every event" copied a 20,000-word timeline nearly whole and lost four chapters at its end, so the wording puts
+ * the length first and says what gives way: the oldest parts, and detail that no longer matters, never the state things
+ * are in now. A head over the length is refused (S/memory/memory.ts).
  */
 export const timelineFoldWording = (words: number) =>
   `Condense the story's timeline below into a recollection of at most ${words} words. It must come back far shorter than the timeline you are given: never copy it out, and never go past ${words} words, however long the story is. ${TIMELINE_KEEP_WORDING}`;
@@ -4316,7 +4316,10 @@ export interface ChatReplyInput {
   memories: ReadonlyArray<PhoneSession & { tag?: string }>;
   /** The story as he may know it (recall for `reader: li`), or "". */
   story: string;
-  /** #2430: the older memories the newest messages bring back (recallText's `recalls` with `apart`), or "". */
+  /**
+   * #2430: the older memories the newest messages bring back (recallText's `recalls` with `apart`), #2615 with the
+   * earlier chapters they bring back after them, or "".
+   */
   recalls?: string;
   /** His latest off-screen line from the ledgers, or "". */
   offscreen?: string;
@@ -4605,7 +4608,10 @@ export interface GroupChatInput {
   memories: ReadonlyArray<PhoneSession & { tag?: string }>;
   /** The story as the group may know it (recall for reader "group"), or "". */
   story: string;
-  /** #2430: the older memories the newest messages bring back (recallText's `recalls` with `apart`), or "". */
+  /**
+   * #2430: the older memories the newest messages bring back (recallText's `recalls` with `apart`), #2615 with the
+   * earlier chapters they bring back after them, or "".
+   */
   recalls?: string;
   /** A squabble: the two who start it, by name; absent, a reply to the protagonist. */
   squabble?: readonly string[];

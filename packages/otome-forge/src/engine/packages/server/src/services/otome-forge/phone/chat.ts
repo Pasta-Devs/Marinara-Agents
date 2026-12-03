@@ -11,7 +11,9 @@
 // A thread is private: only its own love interest's prompts read it, and its closed sessions reach memory only with
 // `audience: [li]` (S/phone/memory.ts phoneMemorySources). His replies (P17) recall as his own reader, and read the
 // ledger lines and his grievances and disclosures his own reader may know (S/prompts.ts ownView), so another love
-// interest's route, repair or date chapter never reaches him here.
+// interest's route, repair or date chapter never reaches him here. #2615: what the newest messages bring back by
+// meaning (older small memories, and earlier chapters he may know, ranked together within a tenth of the memory size)
+// follows the cached part (S/story/canon.ts recallText `apart`).
 //
 // Send (P17) and close (P18) each hold the thread's one write in flight (the kit's withForgeChatSend): a second while
 // one runs is a 409 `busy`, and forgeChatReplyBusy shows it on the history page. 0.47.1: a close holds it only while it
@@ -81,6 +83,7 @@ import { generateJson, runForeground, type GenerationDeps } from "../generation.
 import type { OtomeHaptics } from "../haptics.js";
 import { OtomeForgeError } from "../http.js";
 import { chatId, isLiId, runDocTarget, stateId, worldId } from "../ids.js";
+import type { RecallIndex } from "../memory/recall-index.js";
 import { PaintSchema, isRecord, readFields, validItems } from "../schemas/common.js";
 import { HapticCuesSchema } from "../schemas/story.js";
 import { defaultLiState, keepNewest, normalizeState, readRun, type RunDocuments } from "../schemas/state.js";
@@ -258,6 +261,8 @@ const later = (a: string | null, b: string) => (a && Date.parse(a) >= Date.parse
 export interface PhoneDeps extends GenerationDeps {
   store: OtomeStore;
   memory?: StoryMemory;
+  /** #2615: long-term recall's index, which P17 and the group chat choose earlier chapters by (see the header). */
+  recall?: Pick<RecallIndex, "choose">;
   /** 0.34.0: the toys (S/haptics.ts), whose connected list his reply's prompt names while he holds the remote. */
   haptics?: Pick<OtomeHaptics, "devicesText">;
 }
@@ -540,7 +545,8 @@ async function writeReply(
   const story = await recallText(deps, runId, {
     job: "chat",
     reader: li,
-    // #2430: older memories chosen by meaning go after the cached part, which stays the same through a conversation.
+    // #2430: older memories chosen by meaning go after the cached part, which stays the same through a conversation;
+    // #2615: so do the earlier chapters chosen by meaning.
     apart: true,
     query: forgeChatRecallQuery(tail, { speakers: [unit.name, run.player.name] }),
     listed: memories.map((session) => sessionSourceId(li, session)),
