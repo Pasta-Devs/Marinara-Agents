@@ -542,8 +542,11 @@ function textChange(
 function linksEqual(left: LtmLink, right: LtmLink) {
   return left.target === right.target && left.relation === right.relation && left.aspect === right.aspect;
 }
+/** Adds the draft's source link unless the note already has one to that source, with or without an aspect. */
 function withSourceLink(noteId: string, links: LtmLink[], sourceId: string | undefined) {
-  return !sourceId || sourceId === noteId
+  return !sourceId ||
+    sourceId === noteId ||
+    links.some((link) => link.target === sourceId && link.relation === "extracted_from")
     ? uniqueLinks(links)
     : uniqueLinks([...links, { target: sourceId, relation: "extracted_from" }]);
 }

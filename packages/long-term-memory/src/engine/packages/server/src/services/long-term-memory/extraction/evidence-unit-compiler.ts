@@ -61,7 +61,12 @@ export function compileLtmEvidenceUnits(options: CompileLtmEvidenceUnitsOptions)
     const target = targetForUnit(units[0]!, options.mode);
     const existing = existingById.get(noteId);
     const sections = sectionsForUnits(units, existing, timestamp);
-    const links = uniqueLinks(units.flatMap((unit) => unit.links).filter((link) => link.target !== noteId));
+    // One extracted_from link per source: a second one that only differs by aspect repeats it.
+    const links = uniqueLinks(units.flatMap((unit) => unit.links).filter((link) => link.target !== noteId)).filter(
+      (link, index, all) =>
+        link.relation !== "extracted_from" ||
+        all.findIndex((other) => other.relation === "extracted_from" && other.target === link.target) === index,
+    );
     const evidence = uniqueStrings(units.flatMap((unit) => unit.evidence)).slice(0, 20);
     const claimKind = claimKindForUnits(units);
     const confidence = Math.min(...units.map((unit) => unit.confidence));
@@ -244,7 +249,7 @@ export function compileLtmEvidenceUnits(options: CompileLtmEvidenceUnitsOptions)
           (candidate) =>
             candidate.target === link.target &&
             candidate.relation === link.relation &&
-            candidate.aspect === link.aspect,
+            (candidate.aspect === link.aspect || link.relation === "extracted_from"),
         )
       ) {
         mutations.push({
@@ -356,7 +361,7 @@ function sectionsForUnits(units: LtmEvidenceUnit[], existing: LtmNote | undefine
     const existingSection = existing?.sections[sectionKey];
     const lifecycle = lifecycleForUnit(unit);
     const mergeIncoming = shouldMergeIncomingSectionUnits(unit, units, sectionKey);
-    const text = lifecycle === "cumulative" || mergeIncoming ? cumulativeLine(unit) : unit.text.trim();
+    const text = lifecycle === "cumulative" || mergeIncoming ? cumulativeLine(unit) : sectionText(unit);
     if (lifecycle === "cumulative" && isDuplicateCumulativeLine(existingSection?.text, text)) {
       continue;
     }
@@ -380,7 +385,7 @@ function sectionsForUnits(units: LtmEvidenceUnit[], existing: LtmNote | undefine
   const toneUnits = units.filter((unit) => unit.bucket === "tone");
   if (toneUnits.length > 0) {
     const existingObservations = examplesFromSection(existing?.sections.observations?.text);
-    const incomingObservations = toneUnits.map((unit) => unit.text.trim()).filter(Boolean);
+    const incomingObservations = toneUnits.map(sectionText).filter(Boolean);
     const allObservations = [...existingObservations];
     const seenNormalized = new Set<string>(existingObservations.map(normalizeForComparison));
     for (const obs of incomingObservations) {
@@ -453,8 +458,16 @@ function highestImportance(
   return IMPORTANCE_RANK[incoming] > IMPORTANCE_RANK[existing] ? incoming : existing;
 }
 
+/**
+ * A unit's text with a doubled full stop ("word..", "word. .") made single; an ellipsis ("...", ". . .") and a range
+ * like 1..5 stay.
+ */
+function sectionText(unit: LtmEvidenceUnit) {
+  return unit.text.trim().replace(/(?<!\.[ \t]*)\.[ \t]*\.(?![ \t]*\.)(?=\s|$|["'”’)\]])/g, ".");
+}
+
 function cumulativeLine(unit: LtmEvidenceUnit) {
-  return `- ${unit.text.trim()}`;
+  return `- ${sectionText(unit)}`;
 }
 
 function mergeSectionText(existing: string | undefined, incoming: string, append: boolean) {
@@ -505,7 +518,9 @@ function normalizeForComparison(text: string) {
 
 function deriveToneProfile(observations: string[]) {
   const sample = observations.slice(-3).map(compactProfileFragment).join("; ");
-  return sample ? `Tone profile: ${sample}.` : "Tone profile: keep the established tone consistent.";
+  if (!sample) return "Tone profile: keep the established tone consistent.";
+  // An observation that already ends a sentence keeps its own stop, so "Front." does not become "Front..".
+  return /[.!?…]["'”’)\]]?$/.test(sample) ? `Tone profile: ${sample}` : `Tone profile: ${sample}.`;
 }
 
 function compactProfileFragment(text: string) {

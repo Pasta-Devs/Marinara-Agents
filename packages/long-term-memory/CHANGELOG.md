@@ -1,5 +1,13 @@
 # Long-Term Memory changelog
 
+## 1.6.17 — 2026-12-04
+
+- A later piece of a chat import now adds to the character, relationship, world and tone memories earlier pieces saved instead of creating a second one, even when it calls someone by first name, and for world and tone memories still in Review. A first name two of those characters share is left for you to choose.
+- A later piece can now continue or close a thread any earlier piece opened. A new thread that depends only on a dropped event is dropped too; you can still recover it in Review.
+- An event from a chat import now links the characters who take part in it and keeps one link to its message.
+- The built-in extraction prompt now saves one event for each moment that changes something, no character memory for someone who appears only once, a character's claim about someone as the speaker's belief unless the narration confirms it, and memories from before the story as backstory. Reset a copied prompt to get these changes.
+- A doubled full stop in memory text is now made single.
+
 ## 1.6.16 — 2026-12-03
 
 - Keywords from extraction are saved as generated, so the Vault no longer labels them "Added manually", and keywords you typed stay manual after a later import.
