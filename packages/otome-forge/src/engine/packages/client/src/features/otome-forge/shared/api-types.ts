@@ -1143,7 +1143,7 @@ export interface RunState {
   version: 1;
   wallet: { starlight: number };
   lis: Record<LiId, LiState>;
-  /** Today's capped earnings, keyed by the request's local day. Story earnings are never capped. */
+  /** Today's capped earnings, keyed by the request's local day. Story earnings and a date's affection are uncapped. */
   daily: { dayKey: string; starlight: number; affection: Record<LiId, number> };
   chapters: Record<string, ChapterProgress>;
   ledgers: Ledgers;
@@ -1947,8 +1947,8 @@ export interface Grant {
 
 /**
  * What an activity (Read Him, a date, a Claw round, a Kitty Cards game, #2542 a Cook together round) earned, within the
- * day's caps. #2128: `gift` is the affection a gift given on a date earns beside the date's own, never capped (the gift
- * was paid for in Starlight).
+ * day's caps (a date's affection has none, #2608). #2128: `gift` is the affection a gift given on a date earns beside
+ * the date's own, never capped (the gift was paid for in Starlight).
  */
 export interface ActivityGrant {
   source: "read-him" | "read-me" | "tarot" | "date" | "claw" | "kitty" | "cook" | "gift";

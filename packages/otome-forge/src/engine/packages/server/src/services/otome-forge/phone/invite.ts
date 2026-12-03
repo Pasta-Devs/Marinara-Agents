@@ -21,8 +21,9 @@
 //   no model; or Accept, which opens the date's looks step: POST /runs/:run/dates/invited {li, message, herLook, gift?}
 //   (S/routes/dates.ts) wears her look, then plans the date (startInvitedDate, P26 through S/minigames/date-night.ts
 //   planDate: he chooses the place and what they do, DATE_BEATS scenes) and accepts the invitation with the date as its
-//   scene. It is a `date-<n>` like any other, finished and paid as dates are (120 Starlight and 100 affection, within
-//   the day's caps), and listed with the earlier evenings. While his grievance with her stands it is a 409 `locked`.
+//   scene. It is a `date-<n>` like any other, finished and paid as dates are (120 Starlight within the day's cap, and
+//   100 affection, never capped), and listed with the earlier evenings. While his grievance with her stands it is a
+//   409 `locked`.
 import { forgeChatReplyBusy } from "@forge-kit/chat-continuity-server.mjs";
 import { forgeWeekKey } from "@forge-kit/time-zone-server.mjs";
 import type {

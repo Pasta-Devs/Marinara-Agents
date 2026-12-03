@@ -1,5 +1,9 @@
 # Otome Hearth release notes
 
+## 0.57.2 — 2026-12-03
+
+- A finished date always pays its full affection now. Before, it shared the daily 150 affection with the games, so after a few games with a love interest a date with them could pay nothing. A date's affection has no daily limit any more and doesn't count toward the games' 150. The same goes for the friendship a hangout pays. A date's and a hangout's Starlight still count toward the day's Starlight limit.
+
 ## 0.57.1 — 2026-12-03
 
 - When a provider refuses something you asked for, for example because your credit balance is too low, the message now names the connection (Story, Planning, Messages, Memory, Image prompts, or Image for a look being painted) and gives the provider's own reason, instead of "Something went wrong". Work that runs on its own, such as the Caring message, still fails quietly.
