@@ -4718,6 +4718,118 @@ async function main() {
     const legacyChange = legacyUpdate.mutations[0]!.changes[0]!;
     assert.equal(legacyChange.before, "Moon Door, observatory script");
     assert.ok(legacyChange.after.includes("Moon Door") && legacyChange.after.includes("cobalt ledger"));
+
+    // Six pieces stack on one memory, each adding 6 keywords: every piece saves and the memory keeps 30 keywords,
+    // the typed one first, then its own generated ones, then the new ones in arrival order.
+    // Extraction folds digits out of keywords, so the fixture keywords are word pairs.
+    const pairKeywords = ["amber", "birch", "cedar", "dune", "ember", "frost"].flatMap((first) =>
+      ["arch", "bell", "coil", "drum", "edge", "fern"].map((second) => `${first} ${second}`),
+    );
+    let stacked: any = typedNote;
+    for (let piece = 0; piece < 6; piece += 1) {
+      const create = compileLtmEvidenceUnits({
+        units: [keywordUnit(pairKeywords.slice(piece * 6, piece * 6 + 6))],
+        existingNotes: [],
+        scope: {},
+        modes: ["roleplay"],
+      }).mutations.find((mutation: any) => mutation.kind === "create_note");
+      stacked = projectLtmDraftMutationGroup({
+        existing: stacked,
+        mutations: [create],
+        context: keywordContext,
+        timestamp,
+      }).after;
+    }
+    assert.deepEqual(stacked.manualKeywords, ["Moon Door"], "stacked pieces must keep the typed keyword");
+    assert.equal(stacked.keywords.length, 29, "stacked pieces must trim generated keywords to the 30-keyword limit");
+    assert.equal(stacked.keywords[0], "observatory script", "the memory's own generated keywords must stay first");
+    assert.ok(keywordKeys(stacked.keywords).includes("amber arch"));
+    assert.ok(!keywordKeys(stacked.keywords).includes("frost fern"), "the newest keywords are the ones trimmed");
+
+    // A keyword update on a memory with many typed keywords keeps every typed one and stays within the limit.
+    const typedHeavy = {
+      ...createdNote,
+      keywords: pairKeywords.slice(0, 25),
+      manualKeywords: ["Moon Door", "Sun Gate", "Star Well", "Tide Bell", "Ash Road"],
+    };
+    const typedHeavyUpdate = keywordUpdate(typedHeavy).after;
+    assert.deepEqual(typedHeavyUpdate.manualKeywords, typedHeavy.manualKeywords);
+    assert.equal(
+      typedHeavyUpdate.keywords.length + typedHeavyUpdate.manualKeywords.length,
+      30,
+      "a keyword update must not take a memory past 30 keywords",
+    );
+
+    // A memory already past 30 in all keeps every stored keyword; only new ones are left out.
+    const crowded = {
+      ...createdNote,
+      keywords: pairKeywords.slice(0, 20),
+      manualKeywords: ["gold", "iron", "jade", "lime", "mist"].flatMap((first) =>
+        ["gate", "hall", "isle", "keep", "lake"].map((second) => `${first} ${second}`),
+      ),
+    };
+    const crowdedStack = projectLtmDraftMutationGroup({
+      existing: crowded,
+      mutations: [
+        compileLtmEvidenceUnits({
+          units: [keywordUnit(["cobalt ledger"])],
+          existingNotes: [],
+          scope: {},
+          modes: ["roleplay"],
+        }).mutations.find((mutation: any) => mutation.kind === "create_note"),
+      ],
+      context: keywordContext,
+      timestamp,
+    }).after;
+    assert.deepEqual(crowdedStack.keywords, crowded.keywords, "a stacked piece must not drop stored keywords");
+    assert.deepEqual(crowdedStack.manualKeywords, crowded.manualKeywords);
+
+    // Removed keywords stay listed but do not take room from new ones.
+    const withRemoved = { ...typedHeavy, suppressedKeywords: pairKeywords.slice(0, 3) };
+    const [removedBase] = compileLtmEvidenceUnits({
+      units: [keywordUnit(["cobalt ledger"])],
+      existingNotes: [withRemoved],
+      scope: {},
+      modes: ["roleplay"],
+    }).mutations.filter((mutation: any) => mutation.kind === "set_keywords");
+    const withRemovedUpdate = projectLtmDraftMutationGroup({
+      existing: withRemoved,
+      mutations: [{ ...removedBase, keywords: pairKeywords.slice(25, 29) }],
+      context: keywordContext,
+      timestamp,
+    }).after;
+    assert.deepEqual(withRemovedUpdate.keywords, pairKeywords.slice(0, 28), "removed keywords must not count");
+
+    // A failed projection is logged on the server with its code and note id only.
+    const warnings: unknown[][] = [];
+    const releaseLogHost = configurePackageRuntime({
+      isDebugAgentsEnabled: () => false,
+      logger: { debug() {}, info() {}, warn: (...args: unknown[]) => warnings.push(args), error() {} },
+      dataDir: tmpdir(),
+      resources: { listCharacters: async () => [], listPersonas: async () => [], listLorebooks: async () => [] },
+      persistence: { getChat: async () => null, listChats: async () => [], updateChatMetadata: async () => {} },
+    });
+    try {
+      const [orphanUpdate] = compileLtmEvidenceUnits({
+        units: [keywordUnit(["cobalt ledger"])],
+        existingNotes: [typedNote],
+        scope: {},
+        modes: ["roleplay"],
+      }).mutations.filter((mutation: any) => mutation.kind === "set_keywords");
+      assert.throws(
+        () =>
+          projectLtmDraftMutationGroup({
+            existing: null,
+            mutations: [orphanUpdate],
+            context: keywordContext,
+            timestamp,
+          }),
+        (error: any) => error.code === "missing_target",
+      );
+      assert.deepEqual(warnings, [["[ltm] Draft projection failed for %s: %s", typedNote.id, "missing_target"]]);
+    } finally {
+      releaseLogHost();
+    }
   }
 
   process.stdout.write(
