@@ -111,9 +111,9 @@ async function savedKeys(deps: ChapterDeps, runId: string, prefix: string): Prom
 
 /**
  * #2615: what a friend's story is about, to choose its earlier chapters by: the rank's theme, the grievance, the place;
- * the epilogue's, her friends (planFriendChapter adds the love interests).
+ * the epilogue's, her friends and the love interests in it (`cast`).
  */
-function chooseFriendBy(plan: FriendPlanFor): string[] {
+function chooseFriendBy(plan: FriendPlanFor, cast: string[]): string[] {
   switch (plan.kind) {
     case "rank":
       return [
@@ -125,7 +125,7 @@ function chooseFriendBy(plan: FriendPlanFor): string[] {
     case "hangout":
       return [plan.place, plan.topic ?? "", ...plan.friends.map((card) => card.unit.name)];
     case "epilogue":
-      return plan.friends.map((card) => card.unit.name);
+      return [...plan.friends.map((card) => card.unit.name), ...cast];
   }
 }
 
@@ -165,10 +165,10 @@ export async function planFriendChapter(
       // #2615, long-term recall (S/story/canon.ts): a friend's story's earlier chapters, among those every scene of it
       // may know (shared, or the friend's own), saved below for its scenes; the epilogue's, among the shared alone.
       recallFor: reader[0] ? { li: reader[0] } : {},
-      chooseBy: [
-        ...chooseFriendBy(planFor),
-        ...run.units.filter((unit) => cast.includes(unit.id)).map((unit) => unit.name),
-      ],
+      chooseBy: chooseFriendBy(
+        planFor,
+        run.units.filter((unit) => cast.includes(unit.id)).map((unit) => unit.name),
+      ),
       signal,
       debugMode,
     });
