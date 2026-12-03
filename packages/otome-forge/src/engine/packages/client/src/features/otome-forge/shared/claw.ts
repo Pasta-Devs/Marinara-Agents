@@ -115,7 +115,7 @@ export interface PlayView {
   dayKey: string;
   /** Activity Starlight earned today, and the day's cap. */
   starlight: { earned: number; cap: number };
-  /** Affection from outside the story earned today per love interest, and the per-LI cap. */
+  /** Capped affection earned today per love interest (a date's is uncapped and not counted, #2608), and the per-LI cap. */
   affection: { earned: Record<LiId, number>; cap: number };
   /** The plush shelf: prize id → how many. */
   plush: Record<string, number>;

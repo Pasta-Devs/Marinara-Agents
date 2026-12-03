@@ -2,7 +2,7 @@
 
 ## 0.57.2 — 2026-12-03
 
-- A finished date always pays its full affection now. Before, it shared the daily 150 affection with the games, so after a few games with a love interest a date with them could pay nothing. A date's affection has no daily limit any more and doesn't count toward the games' 150. The same goes for the friendship a hangout pays. A date's and a hangout's Starlight still count toward the day's Starlight limit.
+- A finished date always pays its full affection now. Before, it shared the daily 150 affection with the games, so after a few games with a love interest a date with them could pay nothing. A date's affection has no daily limit any more and doesn't count toward the games' 150. A date's Starlight still counts toward the day's Starlight limit, and a hangout's friendship keeps its daily limit.
 
 ## 0.57.1 — 2026-12-03
 

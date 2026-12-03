@@ -112,8 +112,8 @@ export const LEAD_AFFECTION = { won: 150, tie: 100, lost: 50 } as const;
 
 /**
  * Affection from outside the story, per love interest per local day (the maintainer's, 2026-11-06, #2133: 150, was
- * 300): the games, Cook together, Close and remember and Show him. #2608 (the maintainer's): a date's affection, and a
- * hangout's, is never capped and never counts toward it.
+ * 300): the games, Cook together, Close and remember and Show him, and a friend's hangouts. #2608 (the maintainer's): a
+ * date's affection is never capped and never counts toward it.
  */
 export const OUTSIDE_AFFECTION_DAILY_CAP = 150;
 
@@ -236,7 +236,8 @@ export function affectionFloorOf(points: number, open = false, played = 0): numb
 
 /**
  * Where an earning comes from. Story sources (a beat, a chapter, a route chapter, and its Lead and Foil affection) are
- * never capped; every other source is an activity, capped per local day, but for a date's affection (#2608).
+ * never capped; every other source is an activity, capped per local day, but for the affection a date pays a love
+ * interest (#2608).
  */
 export const REWARD_SOURCES = [
   "beat",
