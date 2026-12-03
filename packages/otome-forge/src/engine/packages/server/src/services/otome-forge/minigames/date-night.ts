@@ -22,7 +22,7 @@
 // - The scenes are written and read through the story routes (S/story/beats.ts): each date beat has one choice whose
 //   options carry hidden scores, and the client never sees them before the date ends. A date's beats pay nothing on
 //   their own; its chapter still counts as read once its last scene is.
-// - #2615: P26 chooses up to three earlier chapters by meaning (long-term recall, S/story/canon.ts), by the date's
+// - #2615: P26 chooses the earlier chapters closest in meaning (long-term recall, S/story/canon.ts), by the date's
 //   title, premise, place, invitation and company, among those every scene of it may know (shared, or his own), and
 //   saves them on the chapter (`recalled`), so each of its scenes sends exactly those.
 // - A gift (#2128): the protagonist may bring one gift bought in the Shop (SH/shop.ts) that she still owns, the

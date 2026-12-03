@@ -8,7 +8,7 @@
 // Canon, unlike an extra story (#2025): kept in the ledger, written to the timeline and recall like any Character Story,
 // and its reveal joins his bible (S/bond.ts fillBondReveals, read on the next scene). It pays its beats as a side story
 // does, and nothing more (S/state/rewards.ts PAYS_BEATS).
-// #2615: its plan chooses up to three earlier chapters by meaning (long-term recall, S/story/canon.ts), by the rank's
+// #2615: its plan chooses the earlier chapters closest in meaning (long-term recall, S/story/canon.ts), by the rank's
 // focus, its reveal, him, and how the previous chapter ended, among those every scene of it may know (shared, or his
 // own), and saves them (`recalled`), so each of its scenes sends exactly those.
 import type { Chapter, LiId } from "../../../../../client/src/features/otome-forge/shared/api-types.js";

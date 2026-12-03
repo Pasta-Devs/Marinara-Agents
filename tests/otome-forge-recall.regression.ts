@@ -28,6 +28,12 @@
 // friend's story's plan chooses them as a main chapter's does, fitted the same way, among what every scene of its
 // chapter may know (never another love interest's private chapter), and saves them for its scenes; a Moment's first
 // scene chooses them, having no plan.
+// 2026-12-03 (#2614, #2615, the maintainer's, superseding the parts above where they differ): the memory size is split
+// 65 / 10 / 25. What is recalled by meaning has its own room, a tenth of the size: earlier chapters in every prompt that
+// recalls them, with no count of their own (as many as are close enough and fit, closest first), and in Messages and
+// the group chat the older small memories chosen by meaning, ranked together with those chapters by how close each is.
+// Past the story so far's own part (a timeline the upkeep has not condensed yet, or one at its floor), that room is what
+// is left of both together, so nothing recalled takes the prompt past its size.
 import {
   embeddingOptions,
   embeddingsChoosable,
@@ -508,7 +514,7 @@ test("a failed index says why and waits for Retry indexing, which runs at once; 
   assert.deepEqual(await settled(t.recall, t.runId), { phase: "ready", indexed: 8, total: 8, choosable: true });
 });
 
-test("only chapters the head condensed, that every scene may know, at least the minimum alike, three at most, in story order", async () => {
+test("only chapters the head condensed, that every scene may know, at least the minimum alike, as many as fit, in story order", async () => {
   const t = await harbour("r-recallpick-aaaaaa");
   await t.recall.ensure(t.runId);
   await settled(t.recall, t.runId);
@@ -531,8 +537,9 @@ test("only chapters the head condensed, that every scene may know, at least the 
   const lighthouse = await plan(["lighthouse"]);
   // Not Night 5 (an entry), Night 6 (in full), her private route chapter or his date: Nights 1–4 only.
   assert.deepEqual(offered[0], ["Night 1", "Night 2", "Night 3", "Night 4"]);
-  // Four alike enough (1, .71, .58, .5): the best three, told in story order.
-  assert.deepEqual(lighthouse.recalled, ["main-1", "main-2", "main-3"]);
+  // Four alike enough (1, .71, .58, .5): #2615, all four, with no count of their own (they fit the tenth of the size),
+  // told in story order.
+  assert.deepEqual(lighthouse.recalled, ["main-1", "main-2", "main-3", "main-4"]);
   // The minimum: Night 2 is one topic of four alike (.35), so only Nights 4 and 3 come back.
   assert.deepEqual((await plan(["ledger festival storm bell"])).recalled, ["main-3", "main-4"]);
   assert.ok(RECALL_MIN_SIMILARITY > 0.36 && RECALL_MIN_SIMILARITY < 0.57);
@@ -613,7 +620,7 @@ test("#2304: a main chapter's plan recalls only chapters its Lead led, and its s
       chooseBy: ["lighthouse"],
       ...(recallLed ? { recallLed } : {}),
     });
-  assert.deepEqual((await plan()).recalled, ["main-1", "main-2", "main-3"], "without a lead, as before");
+  assert.deepEqual((await plan()).recalled, ["main-1", "main-2", "main-3", "main-4"], "without a lead, as before");
   assert.deepEqual((await plan(KAI)).recalled, ["main-1", "main-3", "main-4"], "Kai's own, Sol's Night 2 left out");
   assert.deepEqual(offered.at(-1), ["Night 1", "Night 3", "Night 4"]);
   assert.equal((await plan(SOL)).recalled?.join(), "main-2", "Sol's one chapter");
@@ -649,13 +656,15 @@ test("#2304: a main chapter's plan recalls only chapters its Lead led, and its s
 });
 
 /**
- * The harbour story with a long condensed head (about 13.8k tokens) and a long summary for Night 2 (about 2.9k); every
- * other summary is a sentence. A lighthouse plan chooses Night 1 (1), Night 2 (.71) and Night 3 (.58), closest first.
+ * The harbour story with a long condensed head (about 12.1k tokens, within the default's 13k for the story so far) and a
+ * long summary for Night 2 (about 2.4k, past the default's 2k recalled by meaning, within the largest size's 3k); every
+ * other summary is a sentence. A lighthouse plan chooses Night 1 (1), Night 2 (.71), Night 3 (.58) and Night 4 (.5),
+ * closest first.
  */
 async function longHarbour(runKey: string, summaries: Record<string, string> = {}) {
   const t = await harbour(runKey);
-  const head = `${HEAD} ${words(8000, (w) => `tide${w % 89}`)}`;
-  const long = `${SUMMARIES[keyOf("main-2")]} ${words(1700, (w) => `tide${w % 89}`)}`;
+  const head = `${HEAD} ${words(7000, (w) => `tide${w % 89}`)}`;
+  const long = `${SUMMARIES[keyOf("main-2")]} ${words(1400, (w) => `tide${w % 89}`)}`;
   await saveStoryMemory(t.store, t.runId, {
     head,
     entries: [
@@ -682,35 +691,40 @@ async function longHarbour(runKey: string, summaries: Record<string, string> = {
 
 /** The run's size for the story so far, at this memory size. */
 const room = (tokens?: number) => memoryBudget(tokens).summaries;
+/** #2615: the room of what is recalled by meaning, at this memory size. */
+const recallRoom = (tokens?: number) => memoryBudget(tokens).recall;
 
-test("#2571: recalled chapters count inside the story's part of the memory size, fitted when the plan chooses them and kept by its scenes", async () => {
+test("#2571, #2615: recalled chapters have their own room, a tenth of the memory size, fitted when the plan chooses them and kept by its scenes", async () => {
   const { t, long, options, plan, resize } = await longHarbour("r-recallfit-aaaaaa");
   const plain = await recallText({ store: t.store }, t.runId, options);
   const timeline = estimateTextTokens(plain.overview);
   assert.ok(timeline > room(10_000) && timeline < room(), `the timeline alone is ${timeline} tokens`);
-  assert.ok(timeline + estimateTextTokens(long) > room(), "Night 2's summary would take it past the default size");
-  assert.ok(timeline + estimateTextTokens(long) + 200 < room(30_000), "and fits the largest");
+  const night2 = estimateTextTokens(long);
+  assert.ok(night2 > recallRoom() && night2 + 200 < recallRoom(30_000), `Night 2's summary is ${night2} tokens`);
 
-  // The default size (15k for the story so far): Night 1 fits, Night 2 would pass it and is left out, and Night 3, the
-  // next one chosen, is tried and fits.
+  // The default size (2k recalled by meaning beside the timeline): Night 1 fits, Night 2 would pass it and is left
+  // out, and Nights 3 and 4, the next ones chosen, are tried and fit. No count of their own: all three that fit go.
   const atDefault = await plan();
-  assert.deepEqual(atDefault.recalled, ["main-1", "main-3"]);
+  assert.deepEqual(atDefault.recalled, ["main-1", "main-3", "main-4"]);
   assert.ok(
-    atDefault.text.includes("# Chapter 1 in detail: Night 1") && atDefault.text.includes("# Chapter 3 in detail"),
+    atDefault.text.includes("# Chapter 1 in detail: Night 1") && atDefault.text.includes("# Chapter 4 in detail"),
   );
   assert.ok(!atDefault.text.includes("NIGHT-TWO-SUMMARY"), "the one that did not fit is not sent");
-  assert.ok(estimateTextTokens(atDefault.overview) <= room(), `${estimateTextTokens(atDefault.overview)} tokens`);
+  const sent = (context: { overview: string }) => estimateTextTokens(context.overview);
+  assert.ok(sent(atDefault) <= timeline + recallRoom(), `${sent(atDefault)} tokens`);
   assert.ok(
     t.logs.some((entry) => entry.level === "debug" && /Long-term recall kept %d of the %d/u.test(entry.message)),
     "the debug log says some were left out",
   );
-  // The largest size (22.5k): all three fit.
+  // The largest size (3k recalled by meaning): all four fit.
   await resize(30_000);
   const large = await plan();
-  assert.deepEqual(large.recalled, ["main-1", "main-2", "main-3"]);
-  assert.ok(estimateTextTokens(large.overview) <= room(30_000));
-  // The smallest (7.5k): the timeline alone is past it, so none goes in, and the prompt is as it is without recall.
+  assert.deepEqual(large.recalled, ["main-1", "main-2", "main-3", "main-4"]);
+  assert.ok(sent(large) <= timeline + recallRoom(30_000));
+  // The smallest (6.5k for the story so far): the timeline alone is past it and past its 1k recalled by meaning too, so
+  // none goes in, and the prompt is as it is without recall.
   await resize(10_000);
+  assert.ok(timeline > room(10_000) + recallRoom(10_000));
   const small = await plan();
   assert.equal(small.recalled, undefined);
   assert.equal(small.text, plain.text);
@@ -719,23 +733,24 @@ test("#2571: recalled chapters count inside the story's part of the memory size,
   const scene = (recalled: string[], cast = [SOL]) =>
     recallText({ store: t.store, recall: t.recall }, t.runId, { ...options, job: "narration", cast, recalled });
   const kept = await scene(large.recalled!);
-  assert.deepEqual(kept.recalled, ["main-1", "main-2", "main-3"], "kept at the smallest size too");
+  assert.deepEqual(kept.recalled, ["main-1", "main-2", "main-3", "main-4"], "kept at the smallest size too");
   assert.equal(kept.text, large.text, "byte for byte, as the plan cached it");
   assert.equal((await scene(atDefault.recalled!, [KAI, MIR])).text, atDefault.text);
 });
 
-test("#2571 on #2572: a home scene the timeline does not cover yet, and the last Character Story, count inside the story's part", async () => {
-  // 2026-12-02: both go into every storyline chapter's prompt beside the timeline, so recalled chapters fit beside them.
-  // An afternoon at her home with Kai and then a Character Story, both after Night 6, summarized but not in the timeline
-  // yet: each goes in by its long summary.
-  const HOME = `HOME-SUMMARY ${words(1000, (w) => `kettle${w % 53}`)}`;
+test("#2571 on #2572, #2615: a home scene the timeline does not cover yet, and the last Character Story, are part of the story so far", async () => {
+  // 2026-12-02: both go into every storyline chapter's prompt beside the timeline. #2615: they are part of the story
+  // so far's 65%, so once it is past that part, what is recalled by meaning has only what is left of both together.
+  // An afternoon at her home with Kai and then a Character Story, both after Night 6, summarized but not in the
+  // timeline yet: each goes in by its long summary.
+  const HOME = `HOME-SUMMARY ${words(1500, (w) => `kettle${w % 53}`)}`;
   const STORY = `STORY-SUMMARY ${words(2000, (w) => `lantern${w % 61}`)}`;
   const homeKey = homeSceneKey(KAI, 1);
   const { t, long, options, plan, resize } = await longHarbour("r-recallhome-aaaaaa", {
     [keyOf(homeKey, "character-story")]: HOME,
     [keyOf("story-memory-kai-1", "character-story")]: STORY,
   });
-  assert.deepEqual((await plan()).recalled, ["main-1", "main-3"], "without them, as above");
+  assert.deepEqual((await plan()).recalled, ["main-1", "main-3", "main-4"], "without them, as above");
   const timeline = estimateTextTokens((await recallText({ store: t.store }, t.runId, options)).overview);
   await complete(
     t,
@@ -744,13 +759,15 @@ test("#2571 on #2572: a home scene the timeline does not cover yet, and the last
     "2026-10-28T06:45:00.000Z",
   );
   const home = estimateTextTokens(HOME);
-  assert.ok(timeline + home > room() && timeline + home + estimateTextTokens(long) + 200 < room(30_000), `${home}`);
+  assert.ok(timeline + home > room() + recallRoom(), `${timeline} + ${home}`);
   const withHome = await plan();
   assert.ok(withHome.text.includes('# Recent canon summary: [After chapter 6] "At Home with Kai"'), withHome.text);
-  assert.equal(withHome.recalled, undefined, "at the default size, Night 1 and Night 3 no longer fit beside it");
+  assert.equal(withHome.recalled, undefined, "at the default size, nothing is left beside it");
   await resize(30_000);
-  assert.deepEqual((await plan()).recalled, ["main-1", "main-2", "main-3"], "at the largest, all three still do");
-  // The last Character Story takes its room too: beside both, Night 2 no longer fits.
+  assert.ok(timeline + home < room(30_000));
+  assert.deepEqual((await plan()).recalled, ["main-1", "main-2", "main-3", "main-4"], "at the largest, all four do");
+  // The last Character Story is part of it too: beside both, the story so far is past 19.5k, and Night 2 no longer fits
+  // in what is left.
   await complete(
     t,
     { key: "story-memory-kai-1", kind: "story", li: KAI, lead: KAI, title: "The Lantern Vow" },
@@ -758,11 +775,13 @@ test("#2571 on #2572: a home scene the timeline does not cover yet, and the last
     "2026-10-28T06:50:00.000Z",
   );
   const story = estimateTextTokens(STORY);
-  assert.ok(timeline + home + story + estimateTextTokens(long) > room(30_000), `${story}`);
-  assert.ok(timeline + home + story + 300 < room(30_000), "Night 1 and Night 3 still fit beside both");
+  const both = timeline + home + story;
+  assert.ok(both > room(30_000), `${both}`);
+  assert.ok(both + estimateTextTokens(long) > room(30_000) + recallRoom(30_000), "Night 2 would pass both together");
+  assert.ok(both + 300 < room(30_000) + recallRoom(30_000), "Nights 1, 3 and 4 still fit");
   const withStory = await plan();
   assert.ok(withStory.text.includes("# Last Character Story, by its summary: "), withStory.text);
-  assert.deepEqual(withStory.recalled, ["main-1", "main-3"]);
+  assert.deepEqual(withStory.recalled, ["main-1", "main-3", "main-4"]);
 });
 
 test("#2614: a chapter's recalled chapters are fitted again to a lowered size, once the upkeep owes the timeline nothing", async () => {
@@ -771,7 +790,7 @@ test("#2614: a chapter's recalled chapters are fitted again to a lowered size, o
   const { t, long, options, plan, resize } = await longHarbour("r-recallrefit-aaaaaa");
   await resize(30_000);
   const chosen = (await plan()).recalled!;
-  assert.deepEqual(chosen, ["main-1", "main-2", "main-3"]);
+  assert.deepEqual(chosen, ["main-1", "main-2", "main-3", "main-4"]);
   const scene = (fit: boolean) =>
     recallText({ store: t.store, recall: t.recall }, t.runId, {
       ...options,
@@ -779,17 +798,19 @@ test("#2614: a chapter's recalled chapters are fitted again to a lowered size, o
       recalled: chosen,
       ...(fit ? { fit } : {}),
     });
-  // The default: Night 2 would take the story so far past 15k, so it goes, as at the default's own plan.
+  const timeline = async () => estimateTextTokens((await recallText({ store: t.store }, t.runId, options)).overview);
+  // The default: Night 2 would take what is recalled past its 2k, so it goes, as at the default's own plan.
   await resize(20_000);
   const fitted = await scene(true);
-  assert.deepEqual([fitted.recalled, fitted.settled], [["main-1", "main-3"], true]);
-  assert.ok(estimateTextTokens(fitted.overview) <= room(), `${estimateTextTokens(fitted.overview)} tokens`);
+  assert.deepEqual([fitted.recalled, fitted.settled], [["main-1", "main-3", "main-4"], true]);
+  const before = await timeline();
+  assert.ok(estimateTextTokens(fitted.overview) <= before + recallRoom(), `${estimateTextTokens(fitted.overview)}`);
   assert.deepEqual((await scene(false)).recalled, chosen, "without `fit`, exactly the chapter's");
   // 10,000 before the upkeep: the long head is owed a shortening, so nothing is settled and nothing is fitted yet.
   await resize(10_000);
   const owed = await scene(true);
   assert.deepEqual([owed.recalled, owed.settled], [chosen, undefined]);
-  // After it (a head of about 5k, within 10k's 7.5k with the entries): fitted to that size.
+  // After it (a head of about 5k, within 10k's 6.5k with the entries): fitted to that size's 1k.
   const covered = ["main-1", "main-2", "main-3", "main-4", `route-${MIR}-2`, `side-${KAI}-1`].map((id) => keyOf(id));
   await saveStoryMemory(t.store, t.runId, {
     head: `${HEAD} ${words(3000, (w) => `tide${w % 89}`)}`,
@@ -801,9 +822,14 @@ test("#2614: a chapter's recalled chapters are fitted again to a lowered size, o
     summaries: { ...SUMMARIES, [keyOf("main-2")]: long },
   });
   const after = await scene(true);
-  assert.deepEqual([after.recalled, after.settled], [["main-1", "main-3"], true]);
-  assert.ok(estimateTextTokens(after.overview) <= room(10_000), `${estimateTextTokens(after.overview)} tokens`);
-  assert.ok(estimateTextTokens(after.overview) + estimateTextTokens(long) > room(10_000), "Night 2 would not have fit");
+  assert.deepEqual([after.recalled, after.settled], [["main-1", "main-3", "main-4"], true]);
+  const condensed = await timeline();
+  assert.ok(condensed <= room(10_000), `${condensed}`);
+  assert.ok(
+    estimateTextTokens(after.overview) <= condensed + recallRoom(10_000),
+    `${estimateTextTokens(after.overview)}`,
+  );
+  assert.ok(estimateTextTokens(long) > recallRoom(10_000), "Night 2 would not have fit");
 });
 
 test("a chapter's plan saves what it recalls, between the head and the newest entries, and its scenes send exactly that", async () => {
@@ -813,7 +839,8 @@ test("a chapter's plan saves what it recalls, between the head and the newest en
   const planned = await t.call("POST", "/runs/:run/chapters/next", { lead: KAI });
   assert.equal(planned.status, 200, JSON.stringify(planned.body));
   const chapter = (await t.store.readDoc(chapterId(t.runId, "main-7"), normalizeChapter))!;
-  assert.deepEqual(chapter.recalled, ["main-1", "main-2", "main-3"]);
+  // #2615: no count of their own, so four are saved (the saved list was at most three).
+  assert.deepEqual(chapter.recalled, ["main-1", "main-2", "main-3", "main-4"]);
   assert.ok(!("recalled" in toChapterView(chapter)), "never sent to the client");
   const planPrompt = t.calls.find((call) => isPlanner(call.messages))!.messages;
   const story = storyPart(planPrompt);
@@ -828,6 +855,7 @@ test("a chapter's plan saves what it recalls, between the head and the newest en
     at(`# Chapter 1 in detail: Night 1\n${SUMMARIES[keyOf("main-1")]}`),
     at(`# Chapter 2 in detail: Night 2\n${SUMMARIES[keyOf("main-2")]}`),
     at(`# Chapter 3 in detail: Night 3\n${SUMMARIES[keyOf("main-3")]}`),
+    at(`# Chapter 4 in detail: Night 4\n${SUMMARIES[keyOf("main-4")]}`),
     at("# Canon to date, continued\n[Chapter 5] Night 5\nENTRY-FIVE: the dark."),
   ];
   assert.deepEqual(
@@ -842,7 +870,7 @@ test("a chapter's plan saves what it recalls, between the head and the newest en
     { title: "Night 1", score: 1, recalled: true },
     { title: "Night 2", score: 0.707, recalled: true },
     { title: "Night 3", score: 0.577, recalled: true },
-    { title: "Night 4", score: 0.5, recalled: false },
+    { title: "Night 4", score: 0.5, recalled: true },
   ]);
 
   // The index changes after the plan (the embedder is gone): the scenes still send exactly what the plan chose.
@@ -869,7 +897,7 @@ test("a chapter's plan saves what it recalls, between the head and the newest en
     });
   const [kai, sol] = [await scene([KAI]), await scene([SOL, MIR])];
   assert.equal(kai.text, sol.text);
-  assert.deepEqual(kai.recalled, ["main-1", "main-2", "main-3"]);
+  assert.deepEqual(kai.recalled, ["main-1", "main-2", "main-3", "main-4"]);
 
   // No prompt ever carries the index: none of its vectors, nor the document.
   t.embedder.fail(false);
@@ -1038,7 +1066,7 @@ async function plansHarbour(runKey: string, { long = false, index = true } = {})
   );
   const tide = (n: number) => words(n, (w) => `tide${w % 89}`);
   await saveStoryMemory(t.store, t.runId, {
-    head: long ? `${HEAD} ${tide(8000)}` : HEAD,
+    head: long ? `${HEAD} ${tide(7000)}` : HEAD,
     entries: [
       { key: keyOf("main-5"), title: "Night 5", text: "ENTRY-FIVE: the dark." },
       { key: keyOf("main-6"), title: "Night 6", text: "ENTRY-SIX: lit again." },
@@ -1048,7 +1076,7 @@ async function plansHarbour(runKey: string, { long = false, index = true } = {})
       .concat(keyOf("date-1", "character-story"), keyOf(KAVEH_TWO, "character-story")),
     summaries: {
       ...SUMMARIES,
-      ...(long ? { [keyOf("main-2")]: `${SUMMARIES[keyOf("main-2")]} ${tide(1700)}` } : {}),
+      ...(long ? { [keyOf("main-2")]: `${SUMMARIES[keyOf("main-2")]} ${tide(1400)}` } : {}),
       [keyOf(KAVEH_TWO, "character-story")]: KAVEH_SUMMARY,
     },
   });
@@ -1113,7 +1141,7 @@ async function firstScene(t: PlansWorld, key: string) {
 const isPlan = (messages: CapabilityLanguageModelMessage[]) => /planner|You plan one DATE/u.test(system(messages));
 
 test("#2615: every kind of chapter's plan recalls earlier chapters by meaning, only what its scenes may know, and they send exactly those", async () => {
-  const kaiStory = { offered: NIGHTS, recalled: ["main-1", "main-2", "main-3"] };
+  const kaiStory = { offered: NIGHTS, recalled: ["main-1", "main-2", "main-3", "main-4"] };
   const cases: Array<{
     name: string;
     setup?: (t: PlansWorld) => Promise<unknown>;
@@ -1157,7 +1185,7 @@ test("#2615: every kind of chapter's plan recalls earlier chapters by meaning, o
           debugMode: true,
         }),
       offered: [...NIGHTS, HER_FIRST],
-      recalled: ["main-1", "main-2", `route-${MIR}-2`],
+      recalled: ["main-1", "main-2", "main-3", "main-4", `route-${MIR}-2`],
     },
     {
       name: "his Character Story",
@@ -1209,7 +1237,7 @@ test("#2615: every kind of chapter's plan recalls earlier chapters by meaning, o
         );
       },
       offered: [...NIGHTS, KAVEH_TITLE],
-      recalled: ["main-1", "main-2", KAVEH_TWO],
+      recalled: ["main-1", "main-2", "main-3", "main-4", KAVEH_TWO],
     },
   ];
   for (const [n, entry] of cases.entries()) {
@@ -1242,7 +1270,7 @@ test("#2615: a Moment, with no plan, chooses its earlier chapters in its first s
   const scene = storyPart(await firstScene(t, moment.key));
   assert.deepEqual(t.offered, [NIGHTS], "his, never Mireille's");
   const chapter = (await t.store.readDoc(chapterId(t.runId, moment.key), normalizeChapter))!;
-  assert.deepEqual(chapter.recalled, ["main-1", "main-2", "main-3"]);
+  assert.deepEqual(chapter.recalled, ["main-1", "main-2", "main-3", "main-4"]);
   assert.ok(scene.includes(`# Chapter 3 in detail: Night 3\n${SUMMARIES[keyOf("main-3")]}`), scene);
   // A scene that writes it again sends the same ones, without choosing again.
   const again = await recallText({ store: t.store, recall: t.deps.recall }, t.runId, {
@@ -1256,7 +1284,7 @@ test("#2615: a Moment, with no plan, chooses its earlier chapters in its first s
   assert.ok(scene.startsWith(`# Canon to date\n${again.overview.trim()}`), scene);
 });
 
-test("#2615: a non-main plan's recalled chapters fit inside the story's part of the memory size; with no index it is as before", async () => {
+test("#2615: a non-main plan's recalled chapters fit the tenth of the memory size; with no index it is as before", async () => {
   const t = await plansHarbour("r-plansfit-aaaaaa", { long: true });
   // The scenes' story so far, as each date's first scene sends it (S/story/beats.ts: his, cached).
   const sent = async (recalled: string[] | undefined) =>
@@ -1270,15 +1298,16 @@ test("#2615: a non-main plan's recalled chapters fit inside the story's part of 
         })
       ).overview,
     );
-  // The default size (15k for the story so far): Night 2 would pass it and is left out.
+  const timeline = await sent(undefined);
+  // The default size (2k recalled by meaning): Night 2 would pass it and is left out.
   const atDefault = await planKaiDate(t);
-  assert.deepEqual(atDefault.recalled, ["main-1", "main-3"]);
-  assert.ok((await sent(atDefault.recalled)) <= room(), `${await sent(atDefault.recalled)} tokens`);
+  assert.deepEqual(atDefault.recalled, ["main-1", "main-3", "main-4"]);
+  assert.ok((await sent(atDefault.recalled)) <= timeline + recallRoom(), `${await sent(atDefault.recalled)} tokens`);
   await t.resize(30_000);
   const large = await planKaiDate(t);
-  assert.deepEqual(large.recalled, ["main-1", "main-2", "main-3"]);
-  assert.ok((await sent(large.recalled)) <= room(30_000));
-  // The smallest (7.5k): the timeline alone is past it, so none goes in.
+  assert.deepEqual(large.recalled, ["main-1", "main-2", "main-3", "main-4"]);
+  assert.ok((await sent(large.recalled)) <= timeline + recallRoom(30_000));
+  // The smallest (6.5k for the story so far): the timeline alone is past it and its 1k, so none goes in.
   await t.resize(10_000);
   const small = await planKaiDate(t);
   assert.equal(small.recalled, undefined);
@@ -1286,7 +1315,7 @@ test("#2615: a non-main plan's recalled chapters fit inside the story's part of 
   await t.resize(20_000);
   await t.setLi(KAI, { points: levelFloor(5) });
   const route = await planRouteChapter(t.deps, t.runId, KAI, { debugMode: true });
-  assert.deepEqual(route.recalled, ["main-1", "main-3"]);
+  assert.deepEqual(route.recalled, ["main-1", "main-3", "main-4"]);
 
   // No index: no chapter is recalled, and the plan and its scenes read the story as they did before.
   const bare = await plansHarbour("r-plansbare-aaaaaa", { index: false });
@@ -1729,10 +1758,11 @@ const MIR_STORY_SUMMARY = "MIR-STORY-SUMMARY: the lighthouse lens she polished a
 /**
  * The harbour story, its head holding Mireille's Character Story too, with small memories beside it: Kai's twelve
  * newest conversations about none of the topics (about 600 tokens each) and three older ones of his about the
- * lighthouse (about 800 each). Its memory reads them with the story's own sources and never runs upkeep, so the saved
- * timeline stays as written. Query vectors take `slow.ms` when set, as the built-in model's while it loads.
+ * lighthouse (about 660 each). Its memory reads them with the story's own sources and never runs upkeep, so the saved
+ * timeline stays as written. Query vectors take `slow.ms` when set, as the built-in model's while it loads. `night2`:
+ * Night 2's summary in place of its sentence.
  */
-async function harbourChat(runKey: string) {
+async function harbourChat(runKey: string, { night2 }: { night2?: string } = {}) {
   const slow = { ms: 0 };
   const fake = createFakeEmbedder({ vectorOf: topicVector });
   const host: CapabilityEmbeddingHost = {
@@ -1758,7 +1788,11 @@ async function harbourChat(runKey: string) {
     covered: ["main-1", "main-2", "main-3", "main-4", `route-${MIR}-2`, `side-${KAI}-1`]
       .map((id) => keyOf(id))
       .concat(keyOf("date-1", "character-story"), keyOf(MIR_STORY, "character-story")),
-    summaries: { ...SUMMARIES, [keyOf(MIR_STORY, "character-story")]: MIR_STORY_SUMMARY },
+    summaries: {
+      ...SUMMARIES,
+      ...(night2 ? { [keyOf("main-2")]: night2 } : {}),
+      [keyOf(MIR_STORY, "character-story")]: MIR_STORY_SUMMARY,
+    },
   });
   const chat = (id: string, content: string, order: number): ForgeMemorySource => ({
     id,
@@ -1855,12 +1889,12 @@ const BELL = "Shall we ring the bell?";
 test("#2615: Messages and the group chat bring earlier chapters back by meaning after their cached part, only those their reader may know", async () => {
   const h = await harbourChat("r-recallmsg-aaaaaa");
   try {
-    // P17: the three closest of the chapters the head condensed that he may know, in story order, after the older small
-    // memories the thread brings back, under the headings a plan sends them with.
+    // P17: the chapters the head condensed that he may know and that are close enough, as many as fit (all four here),
+    // in story order, after the older small memories the thread brings back, under the headings a plan sends them with.
     const asked = await h.p17(LIGHTHOUSE);
     const bye = await h.p17(BELL);
     const recalls = asked.context.recalls?.text ?? "";
-    assert.deepEqual(inDetail(recalls), ["Chapter 1", "Chapter 2", "Chapter 3"]);
+    assert.deepEqual(inDetail(recalls), ["Chapter 1", "Chapter 2", "Chapter 3", "Chapter 4"]);
     assert.ok(recalls.includes(`# Chapter 2 in detail: Night 2\n${SUMMARIES[keyOf("main-2")]}`), recalls.slice(-600));
     assert.ok(recalls.indexOf("# Recalled memory: ") < recalls.indexOf("# Chapter 1 in detail"), "memories first");
     // Never another love interest's private chapter: not Mireille's route chapter, nor her Character Story.
@@ -1882,7 +1916,7 @@ test("#2615: Messages and the group chat bring earlier chapters back by meaning 
     // The group chat: only what every member may know, so the main chapters alone; its cached part stays the same.
     const together = await h.group(LIGHTHOUSE);
     const groupRecalls = together.context.recalls?.text ?? "";
-    assert.deepEqual(inDetail(groupRecalls), ["Chapter 1", "Chapter 2", "Chapter 3"]);
+    assert.deepEqual(inDetail(groupRecalls), ["Chapter 1", "Chapter 2", "Chapter 3", "Chapter 4"]);
     for (const secret of ["HER-FIRST-SUMMARY", "MIR-STORY-SUMMARY", "KAI-SIDE-SUMMARY", "KAI-OLD-"]) {
       assert.ok(!groupRecalls.includes(secret), secret);
     }
@@ -1896,20 +1930,20 @@ test("#2615: Messages and the group chat bring earlier chapters back by meaning 
   }
 });
 
-test("#2615: in Messages the small memories chosen by meaning keep within the reserve, a tenth of the size, and the newest keep their quarter", async () => {
-  const h = await harbourChat("r-recallres-aaaaaa");
+test("#2615: in Messages the small memories and chapters chosen by meaning share the tenth of the size, ranked together, and the newest keep their quarter", async () => {
+  // Night 2's summary is about 1k tokens here, and about the lighthouse and the ledger.
+  const night2 = `${SUMMARIES[keyOf("main-2")]} ${words(560, (w) => `tide${w % 89}`)}`;
+  const h = await harbourChat("r-recallres-aaaaaa", { night2 });
   try {
     const cost = (items: Array<{ title: string; content: string }> = []) =>
       items.reduce(
         (total, item) => total + estimateTextTokens(`\n\n# Recalled memory: ${item.title}\n${item.content}`),
         0,
       );
-    for (const [size, count] of [
-      [10_000, 1],
-      [20_000, 2],
-    ] as const) {
+    const memoriesIn = (text = "") => [...text.matchAll(/^# Recalled memory: [^\n]*(kai-old-\d)/gmu)].map((m) => m[1]);
+    for (const size of [10_000, 20_000]) {
       await h.resize(size);
-      const { reserve, memories } = memoryBudget(size);
+      const { recall, memories } = memoryBudget(size);
       const apart = await h.memory.recall({
         runId: h.t.runId,
         job: "chat",
@@ -1917,15 +1951,21 @@ test("#2615: in Messages the small memories chosen by meaning keep within the re
         apart: true,
         query: { cues: [LIGHTHOUSE] },
       });
-      // Three are about the lighthouse (about 800 tokens each): only those the reserve holds come back.
-      assert.equal(apart.pinned?.length, count, `${size}: ${apart.pinned?.map((item) => item.id).join()}`);
-      assert.ok(cost(apart.pinned) <= reserve, `${size}: ${cost(apart.pinned)} tokens of ${reserve}`);
+      // Every one close enough comes back, closest first with its score, for the prompt to fit (three here, about 660
+      // tokens each): no count of their own.
+      assert.deepEqual(
+        apart.pinned?.map((item) => [item.id, item.score]),
+        [
+          ["kai-old-1", 1],
+          ["kai-old-2", 1],
+          ["kai-old-3", 1],
+        ],
+        `${size}`,
+      );
       // The newest fill their whole quarter, as before.
       assert.ok(cost(apart.recalls) <= memories && cost(apart.recalls) + 700 > memories, `${cost(apart.recalls)}`);
       assert.ok(apart.recalls!.every((item) => !item.id.startsWith("kai-old")));
-      const { context } = await h.p17(LIGHTHOUSE);
-      assert.equal(context.recalls!.text.match(/^# Recalled memory: /gmu)?.length, count);
-      // Other prompts are unchanged: without `apart` the ones chosen share the pool's quarter, as before.
+      // Other prompts are unchanged: without `apart` the ones chosen share the pool's quarter, three at most, as before.
       const shared = await h.memory.recall({
         runId: h.t.runId,
         job: "chat",
@@ -1934,14 +1974,37 @@ test("#2615: in Messages the small memories chosen by meaning keep within the re
       });
       assert.equal(shared.recalls!.filter((item) => item.id.startsWith("kai-old")).length, 3, `${size}`);
       assert.ok(cost(shared.recalls) <= memories);
+      // What P17 sends after its cached part: the memories and the chapters, ranked together by how close each is
+      // (the memories and Night 1 at 1, Night 2 at .71), kept closest first while they fit the tenth of the size.
+      const { context } = await h.p17(LIGHTHOUSE);
+      const sent = estimateTextTokens(context.recalls!.text);
+      assert.ok(sent <= recall, `${size}: ${sent} tokens of ${recall}`);
+      assert.deepEqual(
+        [memoriesIn(context.recalls!.text), inDetail(context.recalls!.text)],
+        size === 10_000
+          ? [["kai-old-1"], ["Chapter 1", "Chapter 3", "Chapter 4"]]
+          : [
+              ["kai-old-1", "kai-old-2"],
+              ["Chapter 1", "Chapter 3", "Chapter 4"],
+            ],
+        `${size}`,
+      );
     }
+    // About the lighthouse and the ledger, Night 2 (1) and Night 3 (.82) come before the memories (.71): Night 2 takes
+    // most of the room, and one memory fits beside it.
+    const { context } = await h.p17("Do you still think about the lighthouse ledger?");
+    assert.deepEqual(
+      [memoriesIn(context.recalls!.text), inDetail(context.recalls!.text)],
+      [["kai-old-1"], ["Chapter 1", "Chapter 2", "Chapter 3", "Chapter 4"]],
+    );
+    assert.ok(estimateTextTokens(context.recalls!.text) <= memoryBudget(20_000).recall);
   } finally {
     h.dispose();
   }
 });
 
-test("#2615: the story so far and the chapters Messages bring back keep within three quarters less the reserve", async () => {
-  // longHarbour's story: a head of about 13.8k tokens and a long Night 2 (about 2.9k).
+test("#2615: what Messages bring back by meaning keeps within the tenth of the size, and never past the story so far's part", async () => {
+  // longHarbour's story: a head of about 12.1k tokens and a long Night 2 (about 2.4k).
   const { t, long, options, resize } = await longHarbour("r-recallmsgfit-aaaaaa");
   const chat = () =>
     recallText({ store: t.store, recall: t.recall, runtime: t.runtime }, t.runId, {
@@ -1951,26 +2014,21 @@ test("#2615: the story so far and the chapters Messages bring back keep within t
       query: { cues: [LIGHTHOUSE] },
     });
   const timeline = estimateTextTokens((await recallText({ store: t.store }, t.runId, options)).overview);
-  /** What the story so far takes as P17 sends it: the timeline in its cached part and the chapters after it. */
-  const sent = (context: Awaited<ReturnType<typeof chat>>) =>
-    estimateTextTokens([context.overview, ...(context.recalls ? [context.recalls.text] : [])].join("\n\n"));
-  const within = (size: number) => memoryBudget(size).summaries - memoryBudget(size).reserve;
-  // 25k: a plan keeps all three (18,750), but here the reserve leaves 16,250, so Night 2 is left out and Night 3 tried.
-  await resize(25_000);
-  assert.ok(timeline + estimateTextTokens(long) > within(25_000), `${timeline} + ${estimateTextTokens(long)}`);
-  assert.ok(timeline + estimateTextTokens(long) + 200 < memoryBudget(25_000).summaries);
-  const mid = await chat();
-  assert.deepEqual(inDetail(mid.recalls?.text), ["Chapter 1", "Chapter 3"]);
-  assert.ok(sent(mid) <= within(25_000), `${sent(mid)} of ${within(25_000)}`);
-  // 30k: all three fit within 19,500.
+  const after = (context: Awaited<ReturnType<typeof chat>>) => estimateTextTokens(context.recalls?.text ?? "");
+  // The default: the timeline is within its 13k, and the 2k recalled by meaning hold Nights 1, 3 and 4, not Night 2.
+  assert.ok(timeline < room() && estimateTextTokens(long) > recallRoom(), `${timeline}`);
+  const atDefault = await chat();
+  assert.deepEqual(inDetail(atDefault.recalls?.text), ["Chapter 1", "Chapter 3", "Chapter 4"]);
+  assert.ok(after(atDefault) <= recallRoom(), `${after(atDefault)} of ${recallRoom()}`);
+  // 30k: all four fit within 3k.
   await resize(30_000);
   const large = await chat();
-  assert.deepEqual(inDetail(large.recalls?.text), ["Chapter 1", "Chapter 2", "Chapter 3"]);
-  assert.ok(sent(large) <= within(30_000), `${sent(large)} of ${within(30_000)}`);
-  // 20k: the timeline alone is past 13,000, so none (a plan would still fit two within 15,000); the cached part is as
-  // it is with nothing recalled.
-  await resize(20_000);
-  assert.ok(timeline > within(20_000) && timeline < memoryBudget(20_000).summaries, `${timeline}`);
+  assert.deepEqual(inDetail(large.recalls?.text), ["Chapter 1", "Chapter 2", "Chapter 3", "Chapter 4"]);
+  assert.ok(after(large) <= recallRoom(30_000), `${after(large)} of ${recallRoom(30_000)}`);
+  // 10k: the timeline alone is past 6.5k and its 1k together (the upkeep has not condensed it yet), so none; the
+  // cached part is as it is with nothing recalled.
+  await resize(10_000);
+  assert.ok(timeline > room(10_000) + recallRoom(10_000), `${timeline}`);
   const small = await chat();
   assert.equal(small.recalls, undefined);
   assert.equal(

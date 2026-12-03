@@ -4097,10 +4097,10 @@ const TIMELINE_KEEP_WORDING = `Fitting the length comes first: to fit, leave det
  * What condensing the timeline asks for (#2066): everything but the newest three chapters (S/memory/timeline.ts
  * KEPT_ENTRIES), retold much shorter, in at most `words` words: about half the size the timeline condenses at (the
  * maintainer's, 2026-11-03). 0.53.0 (#2571): that size is the run's own, so `words` is its budget's `foldWords`
- * (SH/memory.ts memoryBudget: 5000 at the default size, as before). 0.34.0: a model told to keep "every event" copied
- * a 20,000-word timeline nearly whole and lost four chapters at its end, so the wording puts the length first and says
- * what gives way: the oldest parts, and detail that no longer matters, never the state things are in now. A head over
- * the length is refused (S/memory/memory.ts).
+ * (SH/memory.ts memoryBudget: 4,300 at the default size since #2614's 65% split, 5000 before). 0.34.0: a model told to
+ * keep "every event" copied a 20,000-word timeline nearly whole and lost four chapters at its end, so the wording puts
+ * the length first and says what gives way: the oldest parts, and detail that no longer matters, never the state things
+ * are in now. A head over the length is refused (S/memory/memory.ts).
  */
 export const timelineFoldWording = (words: number) =>
   `Condense the story's timeline below into a recollection of at most ${words} words. It must come back far shorter than the timeline you are given: never copy it out, and never go past ${words} words, however long the story is. ${TIMELINE_KEEP_WORDING}`;

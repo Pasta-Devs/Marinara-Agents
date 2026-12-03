@@ -12,7 +12,7 @@
 // foreground queue (readOrGenerate): two taps plan once, and a chapter already planned is returned as it is. Its
 // nodes hold no love interest (cast []): the friends come through the story context (S/prompts.ts friendsBlock) and
 // the scene framing (friendStoryFraming). What finishing one pays is S/state/rewards.ts's (readBeatToEnd).
-// #2615: a friend's story's plan chooses up to three earlier chapters by meaning (long-term recall, S/story/canon.ts),
+// #2615: a friend's story's plan chooses the earlier chapters closest in meaning (long-term recall, S/story/canon.ts),
 // by its rank's theme, grievance or place and topic, the friends, and how the previous chapter ended, among those every
 // scene of it may know (shared, or its first friend's own), and saves them (`recalled`), so each of its scenes sends
 // exactly those. The epilogue chooses none.

@@ -42,8 +42,8 @@
 //   then runs that job at once.
 // - #2066, the timeline: the kit's overview is the story's timeline (S/memory/timeline.ts). Each chapter's summary
 //   (the kit's detail record, written once, at most 1000 words by its prompt) is appended to it as it is folded in,
-//   with no model call; only once the timeline passes the run's size for the story so far (15k tokens at the default,
-//   below) is everything but the newest three entries condensed into about a third of that size in words (5000 at the
+//   with no model call; only once the timeline passes the run's size for the story so far (13k tokens at the default,
+//   below) is everything but the newest three entries condensed into about a third of that size in words (4,300 at the
 //   default), and appending goes on: those entries stay apart, so a prompt that sends that chapter in full leaves its
 //   summary out (#2091; the cases where it cannot are S/memory/timeline.ts's ponytail). The condensing goes in as few
 //   calls as the memory model's own context allows when it reports one (a small one gets the oldest entries a few at a
@@ -51,11 +51,13 @@
 //   context: the kit is given a fixed context (MEMORY_CONTEXT) for every job a connection can run, so its budget only
 //   bounds a timeline that keeps failing to condense.
 // - #2571, the memory size (the maintainer's, 2026-12-01): the player chooses how many tokens of each story prompt
-//   memory may use (`World.memoryTokens`, Settings → Connections; SH/memory.ts memoryBudget splits it). Three quarters
-//   are the story so far: the timeline is condensed once it passes them, its head is asked for and checked at
-//   `foldWords`, the condensing call's reply room grows with a longer head (and so does the room each call must leave
-//   on a small context), and long-term recall's chapters must fit inside them (S/story/canon.ts). One quarter is the
-//   recall pool's. Each is read from the run's world when it is needed (budgetOf), so a size saved meanwhile counts at
+//   memory may use (`World.memoryTokens`, Settings → Connections; SH/memory.ts memoryBudget splits it). #2614 (the
+//   maintainer's, 2026-12-03): 65% is the story so far (three quarters before): the timeline is condensed once it
+//   passes it, its head is asked for and checked at `foldWords`, the condensing call's reply room grows with a longer
+//   head (and so does the room each call must leave on a small context). A timeline saved past 65% at the size it has
+//   is owed one condensing from the update on, as any lowered size is (below). 10% is what is recalled by meaning
+//   (long-term recall's chapters, S/story/canon.ts, and P17's and the group chat's small memories chosen by meaning).
+//   25% is the recall pool's. Each is read from the run's world when it is needed (budgetOf), so a size saved meanwhile counts at
 //   once: from the next prompt, and in a chapter in progress from its next scene once the upkeep has run (#2614,
 //   S/story/beats.ts). A size changed in Settings queues the upkeep (S/routes/runs.ts), #2614 a lowered one as the
 //   player's own request (`retry`: foreground admission, so it never waits for an idle connection): the kit folds only
@@ -84,9 +86,10 @@
 //   saved `ids` keep them, as they keep the rest. No index, no embedding model or none close enough: the pool as before.
 //   A prompt that caches the pool while its query changes from call to call (P17 and the group chat's, whose query is
 //   the newest messages) asks for them `apart`: the pool stays the newest alone, the same through a conversation, and
-//   the few chosen it leaves out come back beside it (`pinned`), for the prompt to send after its cached part. #2615
-//   (the maintainer's, 2026-12-03): their room there is the reserve (SH/memory.ts memoryBudget's `reserve`, a tenth of
-//   the size, taken from the story so far's part), and the pool keeps its whole quarter. The wait for the query's
+//   the ones chosen it leaves out come back beside it (`pinned`), for the prompt to send after its cached part. #2615
+//   (the maintainer's, 2026-12-03): every one close enough, closest first with its score, for S/story/canon.ts to fit
+//   in the tenth of the size recalled by meaning (SH/memory.ts memoryBudget's `recall`), ranked with the earlier
+//   chapters chosen by the same messages; the pool keeps its whole quarter. The wait for the query's
 //   vectors is capped (S/memory/recall-index.ts queryDeadline), whatever the embedder does with its signal, and P17 and
 //   the group chat's earlier chapters chosen by meaning share it (`deadline`, S/story/canon.ts recallText).
 //   0.20.4, a chapter's small memories (`pool`): a story chapter's scenes recall the pool for everyone in the chapter
@@ -157,6 +160,7 @@ import type { OtomeStore } from "../store.js";
 import { mayKnow, storyOrderAt, tagText, whereOf, type StorySource } from "../story/canon.js";
 import {
   MEMORY_RECALL_MARGIN,
+  RECALLED_MAX,
   memoryKey,
   memoryText,
   queryDeadline,
@@ -201,7 +205,7 @@ export const timelineOutputTokens = (foldWords: number) =>
   Math.max(TIMELINE_OUTPUT_TOKENS, Math.round(foldWords * 4.9));
 /**
  * The context the kit is told every reader has (#2066). The kit sizes its overview at a tenth of it, so the timeline's
- * size never follows the model; the timeline's own ceiling keeps it within the run's size for the story so far (22.5k
+ * size never follows the model; the timeline's own ceiling keeps it within the run's size for the story so far (19.5k
  * at the largest memory size), and this only bounds one that keeps failing to condense.
  * ponytail: a fixed stand-in for the kit's context-sized budget. The upgrade path is a kit option for a fixed budget,
  * which needs a Gacha Forge re-sync.
@@ -342,7 +346,7 @@ export type OtomeRecallOptions = ForgeRecallOptions & {
   debugMode?: boolean;
   /**
    * #2430: the memories chosen by meaning come back apart (`pinned`), the pool the newest alone (see the header); #2615:
-   * in their own room, a tenth of the memory size.
+   * every one close enough, closest first, which the caller fits in the room of what is recalled by meaning.
    */
   apart?: boolean;
   /** #2572: the caller sends a memory's text without its title, so its pool holds no letter (see the header). */
@@ -427,6 +431,8 @@ export interface RecallItem {
    * reader that drops the title, which opens with it too.
    */
   tag?: string;
+  /** #2615: how close in meaning one `pinned` is to its query (S/memory/recall-index.ts choose). */
+  score?: number;
 }
 
 /**
@@ -996,6 +1002,12 @@ export function createOtomeMemory({
     // Newest first; items of the same moment keep the order they were listed in once turned back.
     const newestFirst = offer.filter((item) => !listed.has(item.id)).map((item, index) => ({ item, index }));
     newestFirst.sort((a, b) => b.item.order - a.item.order || b.index - a.index);
+    /** In story order. */
+    const inOrder = (chosen: ReadonlySet<RecallItem>) =>
+      newestFirst
+        .filter(({ item }) => chosen.has(item))
+        .map(({ item }) => item)
+        .reverse();
     /** `pinned`, then the newest that fit beside them. */
     const fill = (pinned: readonly RecallItem[]) => {
       const kept = new Set(pinned);
@@ -1027,27 +1039,34 @@ export function createOtomeMemory({
             summary: item.content,
           })),
           margin: MEMORY_RECALL_MARGIN,
+          // #2615: apart, as many as are close enough (S/story/canon.ts fits them).
+          ...(options.apart ? { max: RECALLED_MAX } : {}),
           label: "recall-memories",
           debugMode: options.debugMode === true,
           signal: deadline.signal,
         }),
       );
-      // #2615: apart, the few chosen have their own room, the reserve (a tenth of the memory size, taken from the story
-      // so far's part), and the pool keeps its whole quarter; otherwise they share the pool's room.
-      let room = options.apart ? (await budgetOf(options.runId)).reserve : limit;
+      // #2615 (the maintainer's, 2026-12-03): apart, every one chosen the pool left out comes back, closest first with
+      // its score, for the caller to fit in the room of what is recalled by meaning (a tenth of the memory size, ranked
+      // with its earlier chapters, S/story/canon.ts), and the pool keeps its whole quarter. Otherwise they share the
+      // pool's room, as before.
+      if (options.apart) {
+        return {
+          recalls: inOrder(kept),
+          pinned: chosen.flatMap(({ item, score }) =>
+            kept.has(item) ? [] : [{ ...item, ...(score === undefined ? {} : { score }) }],
+          ),
+        };
+      }
+      let room = limit;
       for (const { item } of chosen) {
-        if ((options.apart && kept.has(item)) || cost(item) > room) continue;
+        if (cost(item) > room) continue;
         room -= cost(item);
         pinned.push(item);
       }
-      if (pinned.length && !options.apart) kept = fill(pinned);
+      if (pinned.length) kept = fill(pinned);
     }
-    const inOrder = (chosen: ReadonlySet<RecallItem>) =>
-      newestFirst
-        .filter(({ item }) => chosen.has(item))
-        .map(({ item }) => item)
-        .reverse();
-    return { recalls: inOrder(kept), pinned: options.apart ? inOrder(new Set(pinned)) : [] };
+    return { recalls: inOrder(kept), pinned: [] };
   }
 
   return {

@@ -12,8 +12,8 @@
 // `audience: [li]` (S/phone/memory.ts phoneMemorySources). His replies (P17) recall as his own reader, and read the
 // ledger lines and his grievances and disclosures his own reader may know (S/prompts.ts ownView), so another love
 // interest's route, repair or date chapter never reaches him here. #2615: what the newest messages bring back by
-// meaning (older small memories within the reserve, and earlier chapters he may know) follows the cached part
-// (S/story/canon.ts recallText `apart`).
+// meaning (older small memories, and earlier chapters he may know, ranked together within a tenth of the memory size)
+// follows the cached part (S/story/canon.ts recallText `apart`).
 //
 // Send (P17) and close (P18) each hold the thread's one write in flight (the kit's withForgeChatSend): a second while
 // one runs is a 409 `busy`, and forgeChatReplyBusy shows it on the history page. 0.47.1: a close holds it only while it

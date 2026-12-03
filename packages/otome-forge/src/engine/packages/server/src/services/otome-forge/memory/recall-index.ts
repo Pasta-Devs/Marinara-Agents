@@ -25,9 +25,12 @@
 //   or gave no vectors), which waits for Retry (foreground admission, as the memory's own Retry) or the next memory
 //   upkeep, never for a story being opened; otherwise ready, with how many of the summaries are indexed.
 // - Choosing (`choose`, a chapter's plan, and #2615 P17 and the group chat's by their newest messages): the query's
-//   pieces are embedded and averaged, each candidate scores its best piece, and the best RECALL_MAX at
-//   RECALL_MIN_SIMILARITY or more are chosen. No index, an index of another model, or no vectors chooses none, and the
-//   prompt is as it would be without this. Debug mode logs each candidate's score.
+//   pieces are embedded and averaged, each candidate scores its best piece, and the best at RECALL_MIN_SIMILARITY or
+//   more are chosen, each with its score, closest first: RECALL_MAX of them, or (`max`) as many as the caller fits in
+//   its room (#2615, the maintainer's, 2026-12-03: earlier chapters, and P17's and the group chat's small memories,
+//   have no count of their own, only the tenth of the memory size recalled by meaning, SH/memory.ts memoryBudget's
+//   `recall`). No index, an index of another model, or no vectors chooses none, and the prompt is as it would be
+//   without this. Debug mode logs each candidate's score.
 // - #2430, the small memories: every `chat` memory source (a Messages conversation, the group chat's too, a Snapshot, a
 //   Read Him set, a Claw round, a Tarot reading, a Kitty Cards game, and #2572 a letter left at her home and a Cook
 //   together round; S/memory/sources.ts) is indexed beside the chapter
@@ -51,8 +54,18 @@ import { savedStory } from "./timeline.js";
 
 /** The words in a piece the index embeds: the built-in MiniLM reads about 256 tokens, some 190 words. */
 export const RECALL_CHUNK_WORDS = 180;
-/** The most earlier chapters one chapter recalls in detail (the maintainer's). */
+/**
+ * The most a choice returns by default (the maintainer's, 0.19.0): #2430's small memories a scene or a plan chooses by
+ * meaning, in the pool's own room. #2615: earlier chapters, and P17's and the group chat's small memories, take as many
+ * as fit the tenth of the memory size recalled by meaning instead (RECALLED_MAX).
+ */
 export const RECALL_MAX = 3;
+/**
+ * #2615: the most earlier chapters a chapter saves (`recalled`, S/schemas/story.ts) or a choice by `max` returns. No
+ * count of the maintainer's: the room decides (a tenth of the memory size, at most 3,000 tokens), and a chapter's summary
+ * runs to hundreds of tokens, so this only bounds a saved list.
+ */
+export const RECALLED_MAX = 30;
 /**
  * The least similarity (cosine, best piece) a chapter needs to be recalled. Measured on the built-in MiniLM over a
  * harbour story's summaries: a chapter about what the query is about scored 0.50–0.69, the same story's other chapters
@@ -434,9 +447,10 @@ export function createRecallIndex({ runtime, store, background, readSources }: R
     },
 
     /**
-     * The candidates to recall for `query` (see the header), best first; [] without an index of the story's model or
-     * vectors for the query. With `margin` (#2430's small memories), each needs that much above the mean score of the
-     * candidates indexed, instead of RECALL_MIN_SIMILARITY. Never throws: a prompt goes on without them.
+     * The candidates to recall for `query` (see the header), best first, each with its `score`; [] without an index of
+     * the story's model or vectors for the query. With `margin` (#2430's small memories), each needs that much above the
+     * mean score of the candidates indexed, instead of RECALL_MIN_SIMILARITY. At most `max` (RECALL_MAX when none is
+     * given). Never throws: a prompt goes on without them.
      */
     async choose<T extends RecallCandidate>(
       runId: string,
@@ -447,6 +461,7 @@ export function createRecallIndex({ runtime, store, background, readSources }: R
         debugMode = false,
         label,
         margin,
+        max = RECALL_MAX,
       }: {
         query: string;
         candidates: readonly T[];
@@ -454,8 +469,9 @@ export function createRecallIndex({ runtime, store, background, readSources }: R
         debugMode?: boolean;
         label: string;
         margin?: number;
+        max?: number;
       },
-    ): Promise<T[]> {
+    ): Promise<Array<T & { score?: number }>> {
       const pieces = recallChunks(query).slice(0, EMBED_TEXTS_MAX);
       if (!candidates.length || !pieces.length) return [];
       try {
@@ -486,14 +502,14 @@ export function createRecallIndex({ runtime, store, background, readSources }: R
           margin === undefined
             ? RECALL_MIN_SIMILARITY
             : scored.reduce((total, { score }) => total + score, 0) / scored.length + margin;
-        const chosen = scored.filter(({ score }) => score >= least).slice(0, RECALL_MAX);
+        const chosen = scored.filter(({ score }) => score >= least).slice(0, max);
         const debug = debugMode || runtime.isDebugAgentsEnabled();
         if (debug || runtime.logger.isLevelEnabled?.("debug") !== false) {
           runtime.logger.debugOverride(
             debug,
             "[debug/otome-forge/%s] Recalled by meaning (at most %d, similarity at least %s): %s",
             label,
-            RECALL_MAX,
+            max,
             Math.round(least * 1000) / 1000,
             JSON.stringify(
               scored.map(({ candidate, score }) => ({
@@ -504,7 +520,7 @@ export function createRecallIndex({ runtime, store, background, readSources }: R
             ),
           );
         }
-        return chosen.map(({ candidate }) => candidate);
+        return chosen.map(({ candidate, score }) => ({ ...candidate, score }));
       } catch (error) {
         runtime.logger.warn("[otome-forge] Recall: %s", messageOf(error));
         return [];

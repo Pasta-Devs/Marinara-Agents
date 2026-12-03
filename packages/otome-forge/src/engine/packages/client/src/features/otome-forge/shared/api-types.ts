@@ -337,7 +337,8 @@ export interface World {
   friendInviteWeekly?: PhoneDaily;
   /**
    * #2571: Settings → Connections: how many estimated tokens of each story prompt memory may use, one of SH/memory.ts's
-   * sizes; absent: MEMORY_TOKENS_DEFAULT. Three quarters are the story so far, one quarter the small memories.
+   * sizes; absent: MEMORY_TOKENS_DEFAULT. #2614, #2615: 65% is the story so far, 10% what is recalled by meaning, 25%
+   * the small memories (SH/memory.ts memoryBudget).
    */
   memoryTokens?: number;
 }
@@ -1390,6 +1391,8 @@ export interface Chapter {
   /**
    * 0.19.0: a main chapter's earlier chapters recalled in detail, by chapter key, in the order they go, chosen once when
    * it was planned so every scene's story context is the same (S/story/canon.ts recallText; hidden from the client).
+   * #2615: a date's, a route or repair chapter's, a Character Story's and a friend's story's too, as many as fit the
+   * tenth of the memory size recalled by meaning.
    */
   recalled?: string[];
   /**

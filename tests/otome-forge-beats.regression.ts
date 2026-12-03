@@ -34,7 +34,7 @@
 // effects, carried into the next chapter's cached story context; every other choice, a blank, too long or mismatched
 // body, and a beat not being read are refused and save nothing.
 // #2614: a chapter in progress takes a lowered memory size from its first scene after the upkeep, once, its story
-// context within three quarters and its small memories within a quarter; a chapter planned before the upkeep ran
+// context within 65% of it and its small memories within a quarter; a chapter planned before the upkeep ran
 // too; at an unchanged or a raised size, every scene sends what the chapter saved, byte for byte.
 // 0.34.0, Emotion cues: with the world's switch on, P6, P12 and P12c ask for bracketed cues in spoken lines (and only
 // then); a spoken line keeps them in `voiced` and shows its words without them, narration and thoughts lose theirs, a
@@ -5255,9 +5255,9 @@ test("a chapter opened on an earlier timeline form gets the rebuilt one once, fr
 
 /**
  * A story at the default memory size kept by the real upkeep (S/memory/memory.ts): fourteen main chapters' summaries of
- * about 1,375 tokens make a timeline of about 14.5k, and ten of Kai's closed conversations of about 600 tokens fill the
- * small memories' 5k. Its Memory model writes a condensed head as long as it is asked for. After `hold`, no upkeep
- * job is admitted until `release`.
+ * about 1,125 tokens, condensed once at the default's 13k (a head of 4,300 words and five entries, about 11k), and ten
+ * of Kai's closed conversations of about 600 tokens fill the small memories' 5k. Its Memory model writes a condensed
+ * head as long as it is asked for. After `hold`, no upkeep job is admitted until `release`.
  */
 async function sizedWorld(runKey: string) {
   const words = (marker: string, n: number) => `${marker} ${Array.from({ length: n }, () => "abcd").join(" ")}`;
@@ -5293,7 +5293,7 @@ async function sizedWorld(runKey: string) {
       return json({ summary: words(`HEAD@${asked}`, asked) });
     }
     const source = summarizing(messages);
-    if (source) return json({ summary: words(`SUMMARY-${source.id}`, 1100) });
+    if (source) return json({ summary: words(`SUMMARY-${source.id}`, 900) });
     if (isPlanner(messages)) return json(planReply());
     return json(isConfrontationPrompt(messages) ? confrontationReply() : beatReply());
   });
@@ -5361,21 +5361,21 @@ async function sizedWorld(runKey: string) {
   };
 }
 
-/** Asserts a scene's story so far and small memories are within the memory size's three quarters and its quarter. */
+/** Asserts a scene's story so far and small memories are within the memory size's 65% and its quarter (#2614). */
 function withinSize(sent: { story: string; pool: string }, memoryTokens: number) {
   const { summaries, memories } = memoryBudget(memoryTokens);
   const [story, pool] = [estimateTextTokens(sent.story), estimateTextTokens(sent.pool)];
   assert.ok(story <= summaries && pool > 0 && pool <= memories, `${story} of ${summaries}, ${pool} of ${memories}`);
 }
 
-test("#2614: a size lowered mid-chapter reaches its next scene after the upkeep, once, within three quarters and a quarter", async () => {
-  // Before: the chapter kept the context it opened with to its last scene, 14.5k of story and 5k of small memories
-  // against 10k's 7.5k and 2.5k.
+test("#2614: a size lowered mid-chapter reaches its next scene after the upkeep, once, within 65% and a quarter", async () => {
+  // Before: the chapter kept the context it opened with to its last scene, about 11k of story and 5k of small memories
+  // against 10k's 6.5k and 2.5k.
   const t = await sizedWorld("r-lowered-aaaaaa");
   assert.equal((await t.call("POST", "/runs/:run/chapters/next", { lead: KAI })).status, 200);
   const opened = await t.scene(0);
   withinSize(opened, 20_000);
-  assert.ok(estimateTextTokens(opened.story) > 7_500 && estimateTextTokens(opened.pool) > 2_500, "past 10k's parts");
+  assert.ok(estimateTextTokens(opened.story) > 6_500 && estimateTextTokens(opened.pool) > 2_500, "past 10k's parts");
   const ids = (await t.chapter()).memories!;
   // While the upkeep waits, the chapter keeps its own.
   t.hold();

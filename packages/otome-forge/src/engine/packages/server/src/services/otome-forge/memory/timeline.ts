@@ -5,8 +5,9 @@
 // its overview (S/memory/memory.ts summarize). Otome's overview is this timeline: a condensed head plus the chapter
 // summaries added since, each kept whole and in story order. A new summary is only appended, which costs no model call;
 // once a new summary takes the timeline past the run's size for the story so far (SH/memory.ts memoryBudget's
-// `summaries`, three quarters of the memory size the player chose: 15k at the default), everything but the
-// KEPT_ENTRIES newest entries is condensed into a new head of at most about `foldWords` words (5000 at the default),
+// `summaries`, 65% of the memory size the player chose since #2614, three quarters before: 13k at the default),
+// everything but the KEPT_ENTRIES newest entries is condensed into a new head of at most about `foldWords` words (4,300
+// at the default),
 // and appending goes on. A size lowered in Settings condenses a timeline already past it without waiting for a new
 // summary, or shortens its head alone when it has nothing to condense (S/memory/memory.ts condenseSaved).
 // 0.34.0, the maintainer's rule: the newest chapter goes to the next prompt in full (S/story/canon.ts recallText leaves

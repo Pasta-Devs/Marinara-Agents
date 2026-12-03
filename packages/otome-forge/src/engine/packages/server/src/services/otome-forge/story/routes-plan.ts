@@ -15,7 +15,7 @@
 // queue, which reads again first, so two taps plan once. Both are private to him (memory audience [li]), pay as their
 // kind (route 300 Starlight; repair as a main chapter; the Lead's affection by the chapter's climax, as in a main
 // chapter: S/state/rewards.ts) and have no Foil.
-// #2615: each plan chooses up to three earlier chapters by meaning (long-term recall, S/story/canon.ts), by his stage's
+// #2615: each plan chooses the earlier chapters closest in meaning (long-term recall, S/story/canon.ts), by his stage's
 // arc seed or the grievance, and how the previous chapter ended, among the chapters he led (#2304: main chapters he led,
 // his route and repair chapters), and saves them (`recalled`), so each of its scenes sends exactly those.
 import type {
