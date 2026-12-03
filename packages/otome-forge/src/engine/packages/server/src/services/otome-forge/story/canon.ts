@@ -100,7 +100,15 @@
 //   and #2430's few older ones closest in meaning to its query), each under where it falls (below), after the
 //   timeline or, when `cached`, as a context of its own that the prompt sends after its cached part. With `apart`
 //   (P17 and the group chat's), those older ones are such a context (`recalls`) and the pool after the timeline is the
-//   newest alone. A recall that fails is the same story context without it.
+//   newest alone. A recall that fails is the same story context without it. #2615 (the maintainer's, 2026-12-03): with
+//   `apart`, those older ones have the reserve (SH/memory.ts memoryBudget's `reserve`, a tenth of the memory size, taken
+//   from the story so far's part), and long-term recall's earlier chapters come back there too: chosen by the newest
+//   messages (`query`, under the same wait for its vectors as those memories, queryDeadline), among those the head
+//   condensed that this reader may know (the group chat's reader, only shared canon), fitted closest first, as a plan
+//   fits its own (keptWhile), while the timeline and they stay within the story so far's part less the reserve (none
+//   when the timeline alone is past it), and sent under "# Chapter 3 in detail" in story order after those memories,
+//   in the same context, so the cached part stays the same through a conversation. They give way first, at the floor.
+//   No index, no vectors in time or none close enough: none, and the prompt is as before.
 // When the prompt does not fit, the recalls give way first; then, only while the reply would get less than its floor,
 // the older storyline chapter summaries, oldest first, then the chapters in full, oldest first, then the previous
 // chapter's earliest scenes. As in GF, the timeline, the previous chapter's last scene, the newest chapter summary and
@@ -177,7 +185,7 @@ import {
   worldId,
 } from "../ids.js";
 import type { OtomeMemory, RecallItem, RecallPoolOptions } from "../memory/memory.js";
-import { lastWords, type RecallIndex } from "../memory/recall-index.js";
+import { lastWords, queryDeadline, recallQueryText, type RecallIndex } from "../memory/recall-index.js";
 import { OVERVIEW_STYLE, owedAt, parseTimeline, renderTimeline, savedStory } from "../memory/timeline.js";
 import { normalizePlayer } from "../schemas/player.js";
 import { normalizeState } from "../schemas/state.js";
@@ -704,6 +712,8 @@ export type RecallTextOptions = Omit<ForgeRecallOptions, "runId"> & {
    * #2430, for a prompt that caches its story context without `cached` (P17 and the group chat's): the older memories
    * chosen by meaning are the context's `recalls`, which the prompt sends after its cached part, and the recall pool in
    * `text` is the newest alone, so it stays the same through a conversation (S/memory/memory.ts). Never with `cached`.
+   * #2615: the earlier chapters its `query` brings back by meaning go in `recalls` too, after those memories (see the
+   * header).
    */
   apart?: boolean;
 };
@@ -783,6 +793,19 @@ function previousOf(known: readonly Completed[], continues: RecallTextOptions["c
     return his.at(-1) ?? main();
   }
   return chapters.at(-1);
+}
+
+/**
+ * #2571, #2615: of `order` (closest first), each kept only while `fits` holds with it and those kept before it; one that
+ * does not is left out and the next tried.
+ */
+function keptWhile<T>(order: readonly T[], fits: (kept: ReadonlySet<T>) => boolean): Set<T> {
+  const kept = new Set<T>();
+  for (const item of order) {
+    kept.add(item);
+    if (!fits(kept)) kept.delete(item);
+  }
+  return kept;
 }
 
 /**
@@ -1030,10 +1053,14 @@ export async function recallText(
 
   // The recall pool. Memory that fell behind catches up in the background; a failed summary waits for Retry.
   const memory = deps.memory;
+  // #2615 (`apart`, see the header): its older small memories and its earlier chapters are chosen by meaning under one
+  // wait for the query's vectors, so a reply never waits twice.
+  const deadline = recall.apart ? queryDeadline(recall.signal) : undefined;
   const result = memory
     ? await memory
         .recall({
           ...recall,
+          ...(deadline ? { deadline } : {}),
           runId,
           excludeChapterIds: [...(recall.excludeChapterIds ?? []), ...(previousKey ? [previousKey] : []), ...sideKeys],
           ...(fitting && recall.pool ? { pool: { ...recall.pool, fit: true } } : {}),
@@ -1206,6 +1233,45 @@ export async function recallText(
     earlier = fitted(chosen.map(({ completed }) => completed));
   }
   const overview = storySoFar(earlier);
+  // #2615 (`apart`, see the header): P17 and the group chat choose earlier chapters by their newest messages, under the
+  // wait their small memories took, and fit them as a plan does, within the story so far's part less the reserve.
+  // ponytail: the query is embedded twice, for the small memories and then for these, under the one deadline; the
+  // upgrade path is the index's choose taking the query's vectors.
+  let apartChapters: Completed[] = [];
+  const query = recall.apart ? recallQueryText(recall.query) : "";
+  if (deadline && deps.recall && query && candidates.length && !deadline.signal.aborted) {
+    const chosen = await deadline.by(
+      deps.recall.choose(runId, {
+        query,
+        candidates: candidates.map((completed) => ({
+          completed,
+          key: sourceKey(completed),
+          title: titleOf(completed),
+          summary: saved!.summaries.get(sourceKey(completed))!,
+        })),
+        signal: deadline.signal,
+        debugMode: debugMode === true,
+        label: "recall",
+      }),
+    );
+    if (chosen.length) {
+      const world = await deps.store.readDoc(worldId(runId), normalizeWorld).catch(() => null);
+      const { summaries: part, reserve } = memoryBudget(world?.memoryTokens);
+      const inOrder = (kept: ReadonlySet<Completed>) => candidates.filter((completed) => kept.has(completed));
+      const fits = (kept: ReadonlySet<Completed>) =>
+        estimateTextTokens([overview, ...inOrder(kept).map(inDetail)].join("\n\n")) <= part - reserve;
+      const closest = chosen.map(({ completed }) => completed);
+      apartChapters = inOrder(keptWhile(closest, fits));
+      if (apartChapters.length < chosen.length) {
+        deps.runtime?.logger.debug(
+          "[otome-forge] Long-term recall kept %d of the %d chapters chosen: the rest would take the story so far past %d tokens",
+          apartChapters.length,
+          chosen.length,
+          part - reserve,
+        );
+      }
+    }
+  }
   const details = (items: readonly RecallItem[] = []) =>
     items.map(({ id, title, content }) => ({ id, kind: "recall", title, content })).reverse();
   const recalls = details(result?.recalls);
@@ -1215,10 +1281,16 @@ export async function recallText(
     [...full, ...earliestScenes],
     summaries,
   );
-  // #2430 (`apart`): the older memories chosen by meaning, a context of their own after the cached part.
+  // #2430 (`apart`): the older memories chosen by meaning, a context of their own after the cached part; #2615: with
+  // the earlier chapters chosen by meaning after them, in story order, which give way first at the floor.
   const pinned = details(result?.pinned);
-  if (pinned.length) {
-    context.recalls = contextOf({ overview: "", details: pinned, maxContext: result?.maxContext ?? null }, [], []);
+  if (pinned.length || apartChapters.length) {
+    const chapterBlocks = apartChapters.map((completed) => ({ order: completed.order, text: inDetail(completed) }));
+    context.recalls = contextOf(
+      { overview: "", details: pinned, maxContext: result?.maxContext ?? null },
+      chapterBlocks,
+      chapterBlocks,
+    );
   }
   if (earlier.length) context.recalled = earlier.map(({ chapter }) => chapter.key);
   if (settled) context.settled = true;

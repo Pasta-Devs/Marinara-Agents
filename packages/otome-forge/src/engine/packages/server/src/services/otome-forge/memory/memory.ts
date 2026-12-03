@@ -84,8 +84,11 @@
 //   saved `ids` keep them, as they keep the rest. No index, no embedding model or none close enough: the pool as before.
 //   A prompt that caches the pool while its query changes from call to call (P17 and the group chat's, whose query is
 //   the newest messages) asks for them `apart`: the pool stays the newest alone, the same through a conversation, and
-//   the few chosen it leaves out come back beside it (`pinned`), for the prompt to send after its cached part. The wait
-//   for the query's vectors is capped at MEMORY_QUERY_MS, whatever the embedder does with its signal.
+//   the few chosen it leaves out come back beside it (`pinned`), for the prompt to send after its cached part. #2615
+//   (the maintainer's, 2026-12-03): their room there is the reserve (SH/memory.ts memoryBudget's `reserve`, a tenth of
+//   the size, taken from the story so far's part), and the pool keeps its whole quarter. The wait for the query's
+//   vectors is capped (S/memory/recall-index.ts queryDeadline), whatever the embedder does with its signal, and P17 and
+//   the group chat's earlier chapters chosen by meaning share it (`deadline`, S/story/canon.ts recallText).
 //   0.20.4, a chapter's small memories (`pool`): a story chapter's scenes recall the pool for everyone in the chapter
 //   (`cast`), chosen once and then sent as those exact memories (`ids`), so it never changes from scene to scene
 //   (S/story/beats.ts saves them on the chapter). Each is titled with who knows it.
@@ -109,7 +112,6 @@
 import { estimateTextTokens } from "@forge-kit/shared-token-estimator.mjs";
 import {
   createForgeStoryMemory,
-  forgeRecallQuery,
   type ForgeMemorySource,
   type ForgeMemoryStatus,
   type ForgeRecallOptions,
@@ -153,7 +155,15 @@ import { normalizeUnit } from "../schemas/unit.js";
 import { normalizeWorld } from "../schemas/world.js";
 import type { OtomeStore } from "../store.js";
 import { mayKnow, storyOrderAt, tagText, whereOf, type StorySource } from "../story/canon.js";
-import { MEMORY_RECALL_MARGIN, memoryKey, memoryText, type RecallIndex } from "./recall-index.js";
+import {
+  MEMORY_RECALL_MARGIN,
+  memoryKey,
+  memoryText,
+  queryDeadline,
+  recallQueryText,
+  type QueryDeadline,
+  type RecallIndex,
+} from "./recall-index.js";
 import { readMemorySources } from "./sources.js";
 import {
   OVERVIEW_STYLE,
@@ -189,11 +199,6 @@ const TIMELINE_OUTPUT_TOKENS = 24576;
  */
 export const timelineOutputTokens = (foldWords: number) =>
   Math.max(TIMELINE_OUTPUT_TOKENS, Math.round(foldWords * 4.9));
-/**
- * #2430: the longest a prompt waits for its query's vectors before its recall pool goes as the newest alone, as the
- * kit's own recall never holds a generation up for more than 1.5 s (forgeQueryVectors).
- */
-const MEMORY_QUERY_MS = 1500;
 /**
  * The context the kit is told every reader has (#2066). The kit sizes its overview at a tenth of it, so the timeline's
  * size never follows the model; the timeline's own ceiling keeps it within the run's size for the story so far (22.5k
@@ -335,10 +340,15 @@ export interface RecallPoolOptions {
 export type OtomeRecallOptions = ForgeRecallOptions & {
   pool?: RecallPoolOptions;
   debugMode?: boolean;
-  /** #2430: the memories chosen by meaning come back apart (`pinned`), the pool the newest alone (see the header). */
+  /**
+   * #2430: the memories chosen by meaning come back apart (`pinned`), the pool the newest alone (see the header); #2615:
+   * in their own room, a tenth of the memory size.
+   */
   apart?: boolean;
   /** #2572: the caller sends a memory's text without its title, so its pool holds no letter (see the header). */
   untitled?: boolean;
+  /** #2615: the prompt's wait for its query's vectors, when it chooses something else by meaning under it too. */
+  deadline?: QueryDeadline;
 };
 
 export interface OtomeMemory {
@@ -1002,15 +1012,12 @@ export function createOtomeMemory({
     if (byIds) return { recalls: byIds.filter((item) => kept.has(item)), pinned: [] };
     const pinned: RecallItem[] = [];
     const offered = exchanges.filter((item) => !listed.has(item.id));
-    const { cues, plan, window } = forgeRecallQuery(options.query);
-    const query = [...new Set([plan, ...cues])].filter(Boolean).join("\n") || window;
+    const query = recallQueryText(options.query);
     if (recallIndex && query && offered.some((item) => !kept.has(item))) {
-      const deadline = AbortSignal.timeout(MEMORY_QUERY_MS);
-      // The signal alone caps nothing: the built-in model loads and embeds without heeding it, so the wait is raced
-      // too, as the kit's forgeQueryVectors does.
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      const late = new Promise<[]>((resolve) => (timer = setTimeout(() => resolve([]), MEMORY_QUERY_MS)));
-      const chosen = await Promise.race([
+      // The wait for the query's vectors is capped (queryDeadline), and shared when the prompt chooses its earlier
+      // chapters by meaning too (#2615, S/story/canon.ts recallText).
+      const deadline = options.deadline ?? queryDeadline(options.signal);
+      const chosen = await deadline.by(
         recallIndex.choose(options.runId, {
           query,
           candidates: offered.map((item) => ({
@@ -1022,11 +1029,12 @@ export function createOtomeMemory({
           margin: MEMORY_RECALL_MARGIN,
           label: "recall-memories",
           debugMode: options.debugMode === true,
-          signal: options.signal ? AbortSignal.any([options.signal, deadline]) : deadline,
+          signal: deadline.signal,
         }),
-        late,
-      ]).finally(() => clearTimeout(timer));
-      let room = limit;
+      );
+      // #2615: apart, the few chosen have their own room, the reserve (a tenth of the memory size, taken from the story
+      // so far's part), and the pool keeps its whole quarter; otherwise they share the pool's room.
+      let room = options.apart ? (await budgetOf(options.runId)).reserve : limit;
       for (const { item } of chosen) {
         if ((options.apart && kept.has(item)) || cost(item) > room) continue;
         room -= cost(item);
@@ -1049,7 +1057,7 @@ export function createOtomeMemory({
       const sources = await readSources(options.runId);
       const knowing = options.reader || options.cast ? options : { cast: [] };
       // A chapter's small memories are everyone's in it (see the header); the rest of the recall stays the call's own.
-      const { pool, debugMode: _debug, apart: _apart, untitled: _untitled, ...kit } = options;
+      const { pool, debugMode: _debug, apart: _apart, untitled: _untitled, deadline: _deadline, ...kit } = options;
       const pooled = pool ? { cast: [...pool.cast] } : knowing;
       // The caller sends the story's chapters itself (S/story/canon.ts), so the newest of all (the kit's `latest`) is
       // never ranked as a detail.

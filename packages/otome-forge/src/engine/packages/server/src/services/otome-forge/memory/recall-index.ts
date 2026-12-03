@@ -24,9 +24,10 @@
 // - Status: indexing while a job waits or runs; failed, with its error (no embedding model, or an embed call that threw
 //   or gave no vectors), which waits for Retry (foreground admission, as the memory's own Retry) or the next memory
 //   upkeep, never for a story being opened; otherwise ready, with how many of the summaries are indexed.
-// - Choosing (`choose`, a chapter's plan): the query's pieces are embedded and averaged, each candidate scores its best
-//   piece, and the best RECALL_MAX at RECALL_MIN_SIMILARITY or more are chosen. No index, an index of another model, or
-//   no vectors chooses none, and the prompt is as it would be without this. Debug mode logs each candidate's score.
+// - Choosing (`choose`, a chapter's plan, and #2615 P17 and the group chat's by their newest messages): the query's
+//   pieces are embedded and averaged, each candidate scores its best piece, and the best RECALL_MAX at
+//   RECALL_MIN_SIMILARITY or more are chosen. No index, an index of another model, or no vectors chooses none, and the
+//   prompt is as it would be without this. Debug mode logs each candidate's score.
 // - #2430, the small memories: every `chat` memory source (a Messages conversation, the group chat's too, a Snapshot, a
 //   Read Him set, a Claw round, a Tarot reading, a Kitty Cards game, and #2572 a letter left at her home and a Cook
 //   together round; S/memory/sources.ts) is indexed beside the chapter
@@ -38,7 +39,7 @@
 // A deleted story keeps no index: it is a run document (RUN_DOC_KINDS), and a job's write for a story gone is refused or
 // removed again.
 import { createHash } from "node:crypto";
-import type { ForgeMemorySource } from "@forge-kit/story-memory.mjs";
+import { forgeRecallQuery, type ForgeMemorySource } from "@forge-kit/story-memory.mjs";
 import type { CapabilityEmbeddingHost, CapabilityRuntimeHost } from "@marinara-engine/shared";
 import type { RecallIndexStatus } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import type { BackgroundQueue } from "../background-queue.js";
@@ -66,6 +67,39 @@ export const RECALL_MIN_SIMILARITY = 0.45;
  * couple gave unrelated memories up to 0.58, a short message gave the right one as little as 0.15.
  */
 export const MEMORY_RECALL_MARGIN = 0.15;
+/**
+ * #2430: the longest a prompt waits for its query's vectors before it goes on without what they would choose, as the
+ * kit's own recall never holds a generation up for more than 1.5 s (forgeQueryVectors).
+ */
+const MEMORY_QUERY_MS = 1500;
+
+/**
+ * #2430, #2615: a prompt's wait for its query's vectors, MEMORY_QUERY_MS from when it asks, shared by everything it
+ * chooses by meaning: P17 and the group chat choose their earlier chapters and their small memories under one, so a
+ * reply never waits twice. `signal` aborts once it passes (or `signal` given does); `by` races a choice against it,
+ * since the built-in model loads and embeds without heeding the signal (as the kit's forgeQueryVectors races it).
+ */
+export interface QueryDeadline {
+  signal: AbortSignal;
+  /** What `choosing` chose by the deadline; none once it passed. */
+  by<T>(choosing: Promise<T[]>): Promise<T[]>;
+}
+
+export function queryDeadline(signal?: AbortSignal): QueryDeadline {
+  const timeout = AbortSignal.timeout(MEMORY_QUERY_MS);
+  const passed = new Promise<[]>((resolve) => timeout.addEventListener("abort", () => resolve([]), { once: true }));
+  return {
+    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+    by: (choosing) => Promise.race([choosing, passed]),
+  };
+}
+
+/** #2430, #2615: what a recall query (the kit's) is about, as one text to embed: its plan and cues, else its window. */
+export function recallQueryText(query: unknown): string {
+  const { cues, plan, window } = forgeRecallQuery(query);
+  return [...new Set([plan, ...cues])].filter(Boolean).join("\n") || window;
+}
+
 /** The Engine's caps on one embed call (capability-embedding.service.ts). */
 export const EMBED_TEXTS_MAX = 128;
 export const EMBED_CHARACTERS_MAX = 200_000;

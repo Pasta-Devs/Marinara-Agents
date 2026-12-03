@@ -9,6 +9,9 @@
 // - three quarters for the story so far: the timeline (its condensed head and the chapter summaries after it,
 //   Character Stories among them) and the earlier chapters long-term recall brings back in detail;
 // - one quarter for the small memories: closed conversations, Snapshots, dates by their summaries, games and readings.
+// #2615 (the maintainer's, 2026-12-03): in Messages and the group chat, a tenth of the size (`reserve`) is taken from
+// the story so far's part for the older small memories their newest messages bring back by meaning, so there the story
+// so far and the earlier chapters it brings back keep within three quarters less that tenth.
 
 /** The size a story has until the player changes it. */
 export const MEMORY_TOKENS_DEFAULT = 20_000;
@@ -33,6 +36,11 @@ export interface MemoryBudget {
   memories: number;
   /** About how many words the timeline's condensed head is asked for and checked against. */
   foldWords: number;
+  /**
+   * #2615: in Messages and the group chat, the room of the older small memories chosen by meaning, taken from
+   * `summaries` there: 1,000 tokens at 10,000, 2,000 at 20,000.
+   */
+  reserve: number;
 }
 
 /**
@@ -42,5 +50,5 @@ export interface MemoryBudget {
  */
 export function memoryBudget(tokens: number = MEMORY_TOKENS_DEFAULT): MemoryBudget {
   const summaries = (tokens * 3) / 4;
-  return { summaries, memories: tokens / 4, foldWords: Math.round(summaries / 300) * 100 };
+  return { summaries, memories: tokens / 4, foldWords: Math.round(summaries / 300) * 100, reserve: tokens / 10 };
 }

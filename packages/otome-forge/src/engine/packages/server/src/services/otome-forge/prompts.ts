@@ -4316,7 +4316,10 @@ export interface ChatReplyInput {
   memories: ReadonlyArray<PhoneSession & { tag?: string }>;
   /** The story as he may know it (recall for `reader: li`), or "". */
   story: string;
-  /** #2430: the older memories the newest messages bring back (recallText's `recalls` with `apart`), or "". */
+  /**
+   * #2430: the older memories the newest messages bring back (recallText's `recalls` with `apart`), #2615 with the
+   * earlier chapters they bring back after them, or "".
+   */
   recalls?: string;
   /** His latest off-screen line from the ledgers, or "". */
   offscreen?: string;
@@ -4605,7 +4608,10 @@ export interface GroupChatInput {
   memories: ReadonlyArray<PhoneSession & { tag?: string }>;
   /** The story as the group may know it (recall for reader "group"), or "". */
   story: string;
-  /** #2430: the older memories the newest messages bring back (recallText's `recalls` with `apart`), or "". */
+  /**
+   * #2430: the older memories the newest messages bring back (recallText's `recalls` with `apart`), #2615 with the
+   * earlier chapters they bring back after them, or "".
+   */
   recalls?: string;
   /** A squabble: the two who start it, by name; absent, a reply to the protagonist. */
   squabble?: readonly string[];
