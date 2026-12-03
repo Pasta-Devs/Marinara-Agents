@@ -175,6 +175,8 @@ const STOP_WORDS = new Set([
 ]);
 
 const MAX_NOTE_KEYWORDS = 30;
+// Issue #2604: a note with no stored keywords gets a handful from its own text, not a full list.
+const MAX_TEXT_KEYWORDS = 5;
 
 /** Lowercase and strip edge punctuation, plus normalize curly apostrophes so
  * `don’t` and `don't` collapse to the same keyword. */
@@ -332,7 +334,10 @@ function noteTextForKeywordExtraction(note: LtmNote) {
 }
 
 /**
- * Combines stored and text-derived keywords for one note.
+ * The keywords one note is indexed with: its stored manual and generated
+ * keywords, minus suppressed ones. Issue #2604: only a note that stores no
+ * keyword at all is indexed with keywords from its own text, at most
+ * `MAX_TEXT_KEYWORDS`.
  *
  * `extraStopWords` (the user's custom list) filters only the generated side —
  * the note's stored generated keywords and the text-derived TF-IDF keywords.
@@ -341,8 +346,6 @@ function noteTextForKeywordExtraction(note: LtmNote) {
  * side, as they always have.
  */
 export function extractNoteKeywords(note: LtmNote, extraStopWords?: ReadonlySet<string>) {
-  const noteText = noteTextForKeywordExtraction(note);
-  const tfIdfKeywords = noteText ? extractKeywordsTfIdf(noteText, MAX_NOTE_KEYWORDS, extraStopWords) : [];
   const { generated, manual, suppressed } = getLtmKeywordIntent(note);
   const suppressedKeys = new Set(
     suppressed.map((keyword) => normalizePhrase(keyword)).filter((keyword): keyword is string => Boolean(keyword)),
@@ -351,9 +354,11 @@ export function extractNoteKeywords(note: LtmNote, extraStopWords?: ReadonlySet<
     const normalized = normalizePhrase(keyword);
     return normalized !== null && !suppressedKeys.has(normalized);
   };
+  const noteText = generated.length === 0 && manual.length === 0 ? noteTextForKeywordExtraction(note) : "";
+  const textKeywords = noteText ? extractKeywordsTfIdf(noteText, MAX_TEXT_KEYWORDS, extraStopWords) : [];
   const generatedKeywords = mergeKeywords(
     generated.filter(keep),
-    tfIdfKeywords.filter(keep),
+    textKeywords.filter(keep),
     MAX_NOTE_KEYWORDS,
     extraStopWords,
   );

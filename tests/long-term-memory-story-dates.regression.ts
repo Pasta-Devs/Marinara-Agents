@@ -376,7 +376,7 @@ async function main() {
   // piece rebuilds the chunks of the events after it, and only those; the chunk text, and so its embedding, stays.
   const { chunkNotes, CURRENT_LTM_CHUNK_FORMAT_VERSION } = await import(`${source}/recall/chunking.ts`);
   const { formatLtmChunkPromptText } = await import(`${source}/recall/prompt-text.ts`);
-  assert.equal(CURRENT_LTM_CHUNK_FORMAT_VERSION, 7);
+  assert.equal(CURRENT_LTM_CHUNK_FORMAT_VERSION, 8);
   const timeline = (id: string, contributions: object[], extra: object = {}) =>
     memory(id, "timeline_event", contributions, extra);
   const events = [
