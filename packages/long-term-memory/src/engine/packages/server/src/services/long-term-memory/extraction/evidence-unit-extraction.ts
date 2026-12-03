@@ -83,6 +83,7 @@ const LTM_EXTRACTION_TIMELINE_LINK_RELATIONS = new Set<string>([
 export interface LtmPreviousPieceContext {
   tail: string;
   events: LtmNote[];
+  /** The still-open threads every earlier piece of the chat saved, newest first and capped. */
   threads: LtmNote[];
   /**
    * The character and relationship memories every earlier piece of the chat saved, newest first. Identity matching uses
@@ -1384,7 +1385,7 @@ export function evidenceUnitMessages(options: RunLongTermMemoryEvidenceUnitExtra
         ...(options.previousPiece
           ? {
               previousPiece: {
-                rule: "Context only, already extracted: never extract from tail again. The events may be cited as caused_by or triggered_by targets. To continue an open thread, return a thread unit with the listed subjectId instead of a new one.",
+                rule: 'Context only, already extracted: never extract from tail again. The events come from the piece just before and may be cited as caused_by or triggered_by targets. The threads are still open from any earlier piece of this chat. To continue one, or to close it with status "resolved" when this piece resolves it, return a thread unit with the listed subjectId instead of a new one.',
                 tail: options.previousPiece.tail,
                 events: options.previousPiece.events.map(({ id, title }) => ({ id, title })),
                 ...(options.previousPiece.characters.length || options.previousPiece.relationships.length

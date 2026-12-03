@@ -703,6 +703,82 @@ async function main() {
         "reusing the listed subjectId updates that thread instead of adding another",
       );
 
+      const noteIdOf = (mutation: any): string => mutation.noteId ?? mutation.note?.id;
+      // Threads: piece 1 opens two, piece 2 resolves one and piece 3 adds nothing. Piece 4 still sees the open one,
+      // though piece 3 did not touch it, and closes it; the resolved one is listed to no later piece.
+      respond = (prompt) => {
+        const thread = (subjectId: string, title: string, text: string, status = "active") =>
+          unit({ bucket: "thread", subjectId, sectionKey: "status", title, text, status });
+        const listed = (title: string) =>
+          prompt.previousPiece?.threads.find((item: { title: string }) => item.title === title)?.subjectId;
+        if (prompt.sourceText.includes("The bell rings twice")) {
+          return [
+            thread("bell_mystery", "Who rings the bell", "Nobody knows who rings the bell at night."),
+            thread("ferry_mystery", "Where the ferry went", "The ferry left without its pilot."),
+          ];
+        }
+        if (prompt.sourceText.includes("The ferry returns") && listed("Where the ferry went")) {
+          return [
+            thread(
+              listed("Where the ferry went"),
+              "Where the ferry went",
+              "The ferry came back on the tide.",
+              "resolved",
+            ),
+          ];
+        }
+        if (prompt.sourceText.includes("The ringer confesses") && listed("Who rings the bell")) {
+          return [
+            thread(listed("Who rings the bell"), "Who rings the bell", "The old keeper rang the bell.", "resolved"),
+          ];
+        }
+        return [];
+      };
+      const threadChat = "chat-thread-chain";
+      chats.push({ ...sealChat, id: threadChat });
+      messages.set(threadChat, [
+        message(threadChat, "b1", "user", `${"x".repeat(23_950)} The bell rings twice.`),
+        message(threadChat, "b2", "assistant", `${"y".repeat(23_950)} The ferry returns.`),
+        message(threadChat, "b3", "user", `${"z".repeat(23_950)} The fog lifts.`),
+        message(threadChat, "b4", "assistant", "The ringer confesses."),
+      ]);
+      prompts.length = 0;
+      const chained = (await importPackageInterop(
+        {
+          source: "messages",
+          chatId: threadChat,
+          sourceIds: ["b1", "b2", "b3", "b4"].map((id) => `${threadChat}:messages:${id}`),
+          destinationScope: { characterIds: ["character-kirei"] },
+          extract: true,
+          applyLowRisk: false,
+          limit: 100,
+        },
+        root,
+        new AbortController().signal,
+      )) as any;
+      assert.equal(chained.imported.length, 4, "the chat imports as four pieces");
+      const listedTitles = (index: number) =>
+        prompts[index].previousPiece.threads.map(({ title }: { title: string }) => title).sort();
+      assert.deepEqual(listedTitles(1), ["Where the ferry went", "Who rings the bell"], "piece 2 lists both threads");
+      assert.deepEqual(listedTitles(2), ["Who rings the bell"], "a thread piece 2 resolved is not listed to piece 3");
+      assert.deepEqual(
+        listedTitles(3),
+        ["Who rings the bell"],
+        "piece 4 lists the thread piece 1 opened, though piece 3 did not touch it",
+      );
+      const bellId = prompts[3].previousPiece.threads[0].id;
+      const fourthThreads = (chained.imported[3].draft?.mutations ?? []).filter((mutation: any) =>
+        noteIdOf(mutation)?.startsWith("thread_"),
+      );
+      assert.ok(
+        fourthThreads.length && fourthThreads.every((mutation: any) => noteIdOf(mutation) === bellId && !mutation.note),
+        `piece 4 closes the listed thread instead of opening another: ${JSON.stringify(fourthThreads)}`,
+      );
+      assert.ok(
+        fourthThreads.some((mutation: any) => mutation.status === "resolved" || mutation.patch?.status === "resolved"),
+        `piece 4 resolves the thread: ${JSON.stringify(fourthThreads)}`,
+      );
+
       // Characters and relationships: piece 1 saves full names and piece 2 nothing. Piece 3 calls them by first
       // name, and its units update piece 1's memories, still waiting in Review, instead of creating others. A first
       // name two listed characters share binds to neither.
@@ -776,7 +852,6 @@ async function main() {
           new AbortController().signal,
         ) as Promise<any>;
       };
-      const noteIdOf = (mutation: any): string => mutation.noteId ?? mutation.note?.id;
       const named = await importNamedPieces("chat-names");
       assert.equal(named.imported.length, 3, "the chat imports as three pieces");
       const createdByFirst = named.imported[0].draft.mutations.filter((mutation: any) => mutation.note);

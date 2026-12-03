@@ -338,13 +338,19 @@ async function batchCandidateNotes(
   return [...candidates.values()];
 }
 
+/** Listed threads carry their whole text, so fewer are listed than characters or relationships. */
+const LISTED_THREAD_LIMIT = 20;
+
 /**
- * The events and still-open threads the previous chat piece extracted, and the characters and relationships every
- * earlier piece (`chainSourceIds`) extracted, found by their link back to the piece's source note.
+ * The events the previous chat piece extracted, and the still-open threads, characters and relationships every
+ * earlier piece (`chainSourceIds`) extracted, found by their link back to the piece's source note, so a later piece can
+ * close a thread any earlier piece opened. A thread an earlier piece resolved, even in a pending draft, is not active.
  * Only notes this piece may link to or update are listed, so a listed id never fails scope resolution.
- * ponytail: events and threads are not capped; each piece's own output keeps them small. Cap per kind if a chat ever
- * grows them. Characters and relationships accumulate over the chain and are all returned, because identity matching
- * needs every one to keep a shared first name unmatched; the prompt lists the newest LISTED_MEMORY_LIMIT of each kind.
+ * ponytail: events are not capped; one piece's output keeps them small. Threads are listed whole, so only the newest
+ * LISTED_THREAD_LIMIT are returned; an older open thread is not offered for closing. To offer more, list older
+ * threads by title only. Characters and relationships accumulate over the chain and are all returned, because identity
+ * matching needs every one to keep a shared first name unmatched; the prompt lists the newest LISTED_MEMORY_LIMIT of
+ * each kind.
  * Like a listed thread or event, a pending character a later piece updates must be approved before that update.
  */
 async function previousPieceContext(
@@ -361,14 +367,14 @@ async function previousPieceContext(
   const extractedFrom = (note: LtmNote, sourceIds: ReadonlySet<string>) =>
     note.links.some((link) => link.relation === "extracted_from" && sourceIds.has(link.target));
   const fromPrevious = usable.filter((note) => extractedFrom(note, new Set([previous.sourceNoteId])));
-  const newestFromChain = (type: "character" | "relationship") =>
+  const newestFromChain = (type: "character" | "relationship" | "thread") =>
     usable
       .filter((note) => note.type === type && extractedFrom(note, chainSourceIds))
       .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt) || left.id.localeCompare(right.id));
   return {
     tail: previous.tail,
     events: fromPrevious.filter((note) => note.type === "timeline_event"),
-    threads: fromPrevious.filter((note) => note.type === "thread"),
+    threads: newestFromChain("thread").slice(0, LISTED_THREAD_LIMIT),
     characters: newestFromChain("character"),
     relationships: newestFromChain("relationship"),
   };
