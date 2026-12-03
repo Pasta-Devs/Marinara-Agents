@@ -16,6 +16,8 @@ import {
   withMergedLtmScopeLinks,
 } from "../../../../../shared/src/features/agents/long-term-memory/scope.js";
 import {
+  getLtmActiveKeywords,
+  ltmKeywordKey,
   normalizeLtmKeywordIntent,
   uniqueLtmKeywords,
 } from "../../../../../shared/src/features/agents/long-term-memory/keywords.js";
@@ -230,12 +232,17 @@ function projectMutation(
       );
     const currentKeywordIntent = normalizeLtmKeywordIntent(current);
     const incomingKeywordIntent = normalizeLtmKeywordIntent(incoming);
+    const manualKeywords = uniqueLtmKeywords([
+      ...currentKeywordIntent.manualKeywords,
+      ...incomingKeywordIntent.manualKeywords,
+    ]);
+    // A keyword the user typed stays manual only, even when extraction proposes it again.
+    const manualKeys = new Set(manualKeywords.map(ltmKeywordKey));
     const keywordIntent = normalizeLtmKeywordIntent({
-      keywords: uniqueLtmKeywords([...currentKeywordIntent.keywords, ...incomingKeywordIntent.keywords]),
-      manualKeywords: uniqueLtmKeywords([
-        ...currentKeywordIntent.manualKeywords,
-        ...incomingKeywordIntent.manualKeywords,
-      ]),
+      keywords: uniqueLtmKeywords([...currentKeywordIntent.keywords, ...incomingKeywordIntent.keywords]).filter(
+        (keyword) => !manualKeys.has(ltmKeywordKey(keyword)),
+      ),
+      manualKeywords,
       suppressedKeywords: uniqueLtmKeywords([
         ...currentKeywordIntent.suppressedKeywords,
         ...incomingKeywordIntent.suppressedKeywords,
@@ -311,8 +318,16 @@ function projectMutation(
       },
     };
   if (mutation.kind === "add_link") return { ...current, links: uniqueLinks([...current.links, mutation.link]) };
-  if (mutation.kind === "set_keywords")
-    return { ...current, keywords: uniqueLtmKeywords([...current.keywords, ...mutation.keywords]) };
+  if (mutation.kind === "set_keywords") {
+    // Settle a note saved before origin tracking first: its keywords stay manual, extracted ones stay generated,
+    // and a keyword the user typed is not copied into the generated list.
+    const intent = normalizeLtmKeywordIntent(current);
+    const manualKeys = new Set(intent.manualKeywords.map(ltmKeywordKey));
+    const keywords = uniqueLtmKeywords([...intent.keywords, ...mutation.keywords]).filter(
+      (keyword) => !manualKeys.has(ltmKeywordKey(keyword)),
+    );
+    return { ...current, ...intent, keywords };
+  }
   if (mutation.kind === "set_status") return { ...current, status: mutation.status };
   if (mutation.kind === "set_title") {
     if (current.type !== "character" || !current.subjects)
@@ -435,7 +450,11 @@ function changesForMutation(before: LtmNote | null, after: LtmNote, mutation: Lt
           },
         ];
   if (mutation.kind === "set_keywords")
-    return textChange("keywords", before?.keywords.join(", "), after.keywords.join(", "));
+    return textChange(
+      "keywords",
+      before ? getLtmActiveKeywords(before).join(", ") : undefined,
+      getLtmActiveKeywords(after).join(", "),
+    );
   if (mutation.kind === "set_status") return textChange("status", before?.status, after.status);
   if (mutation.kind === "set_title") return textChange("title", before?.title, after.title!);
   if (mutation.kind === "set_subjects")

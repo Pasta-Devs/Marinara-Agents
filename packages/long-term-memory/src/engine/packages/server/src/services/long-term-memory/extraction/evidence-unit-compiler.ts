@@ -88,6 +88,8 @@ export function compileLtmEvidenceUnits(options: CompileLtmEvidenceUnitsOptions)
         scope: options.scope,
         tags: target.tags,
         keywords: unitKeywords,
+        // Extracted keywords are generated; a missing list would read them as typed by the user.
+        manualKeywords: [],
         // The draft schema defaults this to [] when the draft is stored.
         suppressedKeywords: [],
         links,

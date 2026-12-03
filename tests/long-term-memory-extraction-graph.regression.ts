@@ -4602,6 +4602,124 @@ async function main() {
     (error: any) => error.code === "subject_identity_mismatch",
   );
 
+  {
+    // Extracted keywords are generated; only keywords the user typed are manual.
+    const keywordContext = {
+      source: { sourceNoteId: chat.id, sourceHash: sourceHashForLtmSourceNote(chat) },
+      scope: {},
+      modes: ["roleplay" as const],
+    };
+    const keywordUnit = (keywords: string[]) => ({
+      ...unit(chat, {
+        bucket: "character_fact",
+        subjectId: "mara",
+        sectionKey: "abilities",
+        text: "Mara learned the observatory script.",
+        claimKind: "static",
+        subjectNames: ["Mara"],
+      }),
+      keywords,
+    });
+    const keywordKeys = (keywords: string[]) => keywords.map((keyword) => keyword.toLowerCase());
+    const created = compileLtmEvidenceUnits({
+      units: [keywordUnit(["observatory script", "brass gate"])],
+      existingNotes: [],
+      scope: {},
+      modes: ["roleplay"],
+    }).mutations.find((mutation: any) => mutation.kind === "create_note") as any;
+    assert.ok(created, "an extracted unit for a new subject must create a note");
+    assert.deepEqual(created.note.manualKeywords, [], "a compiled note must mark its keywords as generated");
+    const createdNote = projectLtmDraftMutationGroup({
+      existing: null,
+      mutations: [created],
+      context: keywordContext,
+      timestamp,
+    }).after;
+    assert.ok(keywordKeys(createdNote.keywords).includes("observatory script"));
+    assert.ok(keywordKeys(createdNote.keywords).includes("brass gate"));
+    assert.deepEqual(createdNote.manualKeywords, [], "a projected new note must keep extracted keywords generated");
+
+    const dataDir = await mkdtemp(join(tmpdir(), "marinara-ltm-generated-keywords-"));
+    const releaseHost = configurePackageRuntime({
+      isDebugAgentsEnabled: () => false,
+      logger: { debug() {}, info() {}, warn() {}, error() {} },
+      dataDir,
+      resources: { listCharacters: async () => [], listPersonas: async () => [], listLorebooks: async () => [] },
+      persistence: { getChat: async () => null, listChats: async () => [], updateChatMetadata: async () => {} },
+    });
+    try {
+      const storage = new LongTermMemoryStorage(join(dataDir, "long-term-memory"));
+      await storage.createNote({ ...createdNote, scope: { characterIds: ["mara"] } } as never);
+      const saved = (await storage.getNote(createdNote.id))!;
+      assert.deepEqual(saved.keywords, createdNote.keywords, "a saved compiled note must keep its generated keywords");
+      assert.deepEqual(saved.manualKeywords, [], "a saved compiled note must not mark extracted keywords manual");
+    } finally {
+      releaseHost();
+      await rm(dataDir, { recursive: true, force: true });
+    }
+
+    // A later extraction stacks on a note whose "Moon Door" keyword the user typed.
+    const typedNote = { ...createdNote, keywords: ["observatory script"], manualKeywords: ["Moon Door"] };
+    const stackedCreate = projectLtmDraftMutationGroup({
+      existing: typedNote,
+      mutations: [
+        compileLtmEvidenceUnits({
+          units: [keywordUnit(["moon door", "cobalt ledger"])],
+          existingNotes: [],
+          scope: {},
+          modes: ["roleplay"],
+        }).mutations.find((mutation: any) => mutation.kind === "create_note"),
+      ],
+      context: keywordContext,
+      timestamp,
+    }).after;
+    assert.deepEqual(stackedCreate.manualKeywords, ["Moon Door"], "a stacked draft must keep the typed keyword manual");
+    assert.ok(keywordKeys(stackedCreate.keywords).includes("cobalt ledger"));
+    assert.ok(!keywordKeys(stackedCreate.manualKeywords).includes("cobalt ledger"));
+    assert.ok(
+      !keywordKeys(stackedCreate.keywords).includes("moon door"),
+      "a stacked draft must not copy a typed keyword into the generated list",
+    );
+
+    const keywordUpdate = (existing: any) => {
+      const mutations = compileLtmEvidenceUnits({
+        units: [keywordUnit(["moon door", "cobalt ledger"])],
+        existingNotes: [existing],
+        scope: {},
+        modes: ["roleplay"],
+      }).mutations.filter((mutation: any) => mutation.kind === "set_keywords");
+      assert.equal(mutations.length, 1, "an extraction for an existing note must add its keywords");
+      return projectLtmDraftMutationGroup({ existing, mutations, context: keywordContext, timestamp });
+    };
+    const stackedUpdate = keywordUpdate(typedNote).after;
+    assert.deepEqual(
+      stackedUpdate.manualKeywords,
+      ["Moon Door"],
+      "a keyword update must keep the typed keyword manual",
+    );
+    assert.ok(keywordKeys(stackedUpdate.keywords).includes("cobalt ledger"));
+    assert.ok(
+      !keywordKeys(stackedUpdate.keywords).includes("moon door"),
+      "a typed keyword must not be copied into the generated list",
+    );
+
+    // A note saved before origin tracking keeps its keywords manual; the new ones are generated.
+    const {
+      manualKeywords: _manual,
+      suppressedKeywords: _suppressed,
+      ...legacyNote
+    } = {
+      ...createdNote,
+      keywords: ["Moon Door", "observatory script"],
+    };
+    const legacyUpdate = keywordUpdate(legacyNote);
+    assert.deepEqual(legacyUpdate.after.manualKeywords, ["Moon Door", "observatory script"]);
+    assert.deepEqual(keywordKeys(legacyUpdate.after.keywords), ["cobalt ledger"]);
+    const legacyChange = legacyUpdate.mutations[0]!.changes[0]!;
+    assert.equal(legacyChange.before, "Moon Door, observatory script");
+    assert.ok(legacyChange.after.includes("Moon Door") && legacyChange.after.includes("cobalt ledger"));
+  }
+
   process.stdout.write(
     "Long-Term Memory extraction graph regression: static grounding, change linkage, relationship causes, and source-link normalization passed\n",
   );
