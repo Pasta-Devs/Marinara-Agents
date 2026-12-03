@@ -33,7 +33,7 @@ import {
   Sparkles,
   type LucideIcon,
 } from "lucide-react";
-import { forgeStepErrorKey, useOtomeApi } from "../api";
+import { useOtomeApi } from "../api";
 import { Avatar } from "../components/Avatar";
 import { CostHint } from "../components/CostHint";
 import { PictureButton } from "../components/PictureButton";
@@ -484,11 +484,9 @@ export function ForgeProgress({ runKey, onOpenBible, onBegin }: ForgeProgressPro
                 {step.state === "failed" ? (
                   <span className="of-forge-why">
                     {/* A repaint that failed keeps the look it had. */}
-                    {t(
-                      isPaint(step) && step.error === "failed" && portraitOf(step)
-                        ? "ui.otomeForge.setup.repaintFailed"
-                        : forgeStepErrorKey(step.error),
-                    )}
+                    {isPaint(step) && step.error === "failed" && portraitOf(step)
+                      ? t("ui.otomeForge.setup.repaintFailed")
+                      : otome.stepErrorMessage(step.error, step.provider)}
                   </span>
                 ) : null}
                 {step.state === "failed" && debugMode && (paintOf(step)?.error || step.error) ? (

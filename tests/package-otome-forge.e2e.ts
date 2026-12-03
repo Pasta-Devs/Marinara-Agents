@@ -4,11 +4,14 @@
 // #2570: Content comes before You; a protagonist made new with the quiz and the sheet (on a 360 px phone too), whose
 // card and bible lead Your cast; and Create your bible for a story from before the protagonist had one, whose quiz is
 // kept through a tap outside, Escape and a reload until a bible is written (#2576). What is typed while a bible edit
-// saves stays to be saved, and a picture saved meanwhile neither takes another nor drops the bible.
+// saves stays to be saved, and a picture saved meanwhile neither takes another nor drops the bible. #2594: on the real
+// server, a provider that refuses Surprise me (no credit left) is shown with its reason and the connection's name, and
+// the forge's failed step shows a provider's refusal the same way.
 // Run: node scripts/run-package-browser-tests.mjs otome-forge tests/package-otome-forge.e2e.ts
 import { expectCustomLimitFits } from "./fixtures/otome-forge-limits.ts";
 import { expect, test, type Locator, type Page } from "./fixtures/package-browser.ts";
 import { readFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { resolve } from "node:path";
 
 const engineRoot = process.env.MARINARA_ENGINE_ROOT;
@@ -16,6 +19,7 @@ if (!engineRoot) throw new Error("Set MARINARA_ENGINE_ROOT to a compatible Engin
 const appVersion = JSON.parse(readFileSync(resolve(engineRoot, "package.json"), "utf8")).version;
 const GATE_TEXT = "I am 18 or older. Love interests are always adults. This is fiction.";
 const PREMISE = "In a city of clockwork canals, an apprentice sees a murder at the masked ball.";
+const CREDIT = "Anthropic API error 400: Your credit balance is too low to access the Anthropic API.";
 
 type Json = Record<string, any>;
 interface Call {
@@ -77,7 +81,9 @@ function createOtomeStub({ failPlayerBible = false, older = false } = {}) {
       if (running.id === failing && !failed) {
         failed = true;
         running.state = "failed";
-        running.error = "Model returned prose instead of JSON";
+        // #2594: as the server keeps a provider's refusal, with the connection that failed and its reason.
+        running.error = "provider";
+        running.provider = { job: "narration", connectionId: "conn-text", reason: CREDIT };
       } else {
         running.state = "done";
         // As the server does: the step that writes the protagonist's bible saves it with them.
@@ -413,6 +419,9 @@ test("Otome Forge: the wizard makes a world, asks the 18+ gate for Explicit, and
   // ForgeProgress: a failed step waits for Retry; looks wait for the paint tap.
   const retry = root.getByRole("button", { name: "Try Dottore’s bible again" });
   await expect(retry).toBeVisible({ timeout: 30_000 });
+  await expect(root.locator(".of-forge-why")).toHaveText(
+    `Your Story connection (Story fixture) couldn’t answer: ${CREDIT}`,
+  );
   await page.screenshot({ path: testInfo.outputPath("04-forge-failed.png") });
   await retry.click();
   await expect(root.getByRole("heading", { name: "Your story is ready" })).toBeVisible({ timeout: 30_000 });
@@ -756,4 +765,62 @@ test("Otome Forge opens on its real server, beside Gacha Forge when that is inst
   await expect(root.getByRole("button", { name: /Begin a new story|Continue your new story/ })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("real-server.png") });
   expect(failures).toEqual([]);
+});
+
+test("Otome Hearth: a provider's refusal reaches the player with its reason and the connection's name (#2594)", async ({
+  page,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  // A real endpoint whose account has no credit left: it refuses every request with a 400, as Anthropic's does.
+  const said =
+    "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.";
+  const upstream = createServer((_incoming, response) => {
+    response
+      .writeHead(400, { "content-type": "application/json" })
+      .end(JSON.stringify({ type: "error", error: { type: "invalid_request_error", message: said } }));
+  });
+  await new Promise<void>((done) => upstream.listen(0, "127.0.0.1", done));
+  const address = upstream.address();
+  if (!address || typeof address === "string") throw new Error("Fixture endpoint did not open a TCP port");
+  const headers = { "x-marinara-csrf": "1", origin: new URL(baseURL!).origin };
+  const name = `Otome credit fixture ${Date.now()}`;
+  let connectionId = "";
+  try {
+    const created = await page.request.post("/api/connections", {
+      headers,
+      data: {
+        name,
+        provider: "custom",
+        baseUrl: `http://127.0.0.1:${address.port}/v1`,
+        apiKey: "local-fixture-only",
+        model: "fixture",
+        maxContext: 128_000,
+      },
+    });
+    expect(created.ok(), await created.text()).toBe(true);
+    connectionId = ((await created.json()) as { id: string }).id;
+    // The wizard's Surprise me asks its default text connection: this one.
+    await page.route("**/api/connections", (route) =>
+      route.request().method() === "GET"
+        ? route.fulfill({ json: [{ id: connectionId, name, provider: "custom", model: "fixture", isDefault: "true" }] })
+        : route.continue(),
+    );
+    const root = await openOtomeForge(page);
+    await root.getByRole("button", { name: "Begin a new story" }).click();
+    await root.getByRole("button", { name: "Surprise me" }).click();
+    const notice = root.locator(".of-notice--error");
+    await expect(notice).toContainText(`Your Story connection (${name}) couldn’t answer:`);
+    await expect(notice).toContainText(said);
+  } finally {
+    try {
+      if (connectionId) {
+        const removed = await page.request.delete(`/api/connections/${connectionId}`, { headers });
+        expect(removed.ok(), await removed.text()).toBe(true);
+      }
+    } finally {
+      upstream.closeAllConnections();
+      await new Promise<void>((done, reject) => upstream.close((error) => (error ? reject(error) : done())));
+    }
+  }
 });

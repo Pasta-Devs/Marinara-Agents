@@ -110,7 +110,7 @@ test("with debug off, no line above debug carries a prompt, a request body, a ca
 
   assert.equal(await post("/runs/:run/chapters/next", { lead: KAI }), 200);
   const beat = { key: "main-1", i: "0" };
-  assert.equal(await post("/runs/:run/chapters/:key/beats/:i", {}, beat), 500, "the provider failure");
+  assert.equal(await post("/runs/:run/chapters/:key/beats/:i", {}, beat), 502, "the provider failure (#2594)");
   assert.equal(await post("/runs/:run/chapters/:key/beats/:i", {}, beat), 422, "the refusal");
   assert.equal(await post("/runs/:run/chapters/:key/beats/:i", {}, beat), 200);
   await t.settle();

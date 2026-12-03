@@ -27,7 +27,10 @@ import {
   runForeground,
   type GenerateJsonRequest,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/generation.ts";
-import { OtomeForgeError } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/http.ts";
+import {
+  OtomeForgeError,
+  createHandle,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/http.ts";
 import {
   runDocTarget,
   runIdOf,
@@ -421,6 +424,68 @@ test("a job without a connection is a 503 `no-connection`, and jobs fall back to
 
   // The background lane must say which connection its admission slot is on.
   await assert.rejects(generateJson(deps, request({ lane: "background" })), RangeError);
+});
+
+test("a provider's refusal is a 502 `provider` naming the Settings connection that failed, with its reason (#2594)", async () => {
+  // What the Engine throws for an HTTP error (an LLMHttpError) when the account has no credit left.
+  const said =
+    "Anthropic API error 400: Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.";
+  const credit = Object.assign(new Error(`${said}\nsecond line`), { name: "LLMHttpError", status: 400 });
+  const { deps, calls, runtime, logs } = await setup([credit]);
+  const refused = await generateJson(deps, request()).catch((error: unknown) => error);
+  assert.ok(refused instanceof OtomeForgeError && refused.statusCode === 502 && refused.code === "provider");
+  assert.deepEqual(refused.provider, { job: "structured", connectionId: "conn-structured", reason: said });
+  assert.equal(refused.message, `${said}\nsecond line`, "the logs and Debug keep the Engine's whole message");
+  // A log copies an error's fields past the Engine's key scrubbing, which reads only its message and stack.
+  assert.ok(!JSON.stringify(refused).includes(said), "the reason is no field of the error");
+  assert.equal(calls.length, 1, "a refusal gets no repair turn");
+  // The route answers with it beside the code, and logs the Engine's error as it did before.
+  const sent: unknown[] = [];
+  const reply = { status: () => reply, send: (payload: unknown) => (sent.push(payload), reply) };
+  await createHandle(runtime.logger)(async () => {
+    throw refused;
+  })({ method: "POST", url: "/x" }, reply);
+  assert.deepEqual(sent, [{ error: refused.message, code: "provider", provider: refused.provider }]);
+  const logged = logs.filter((entry) => entry.level === "error");
+  assert.equal(logged.length, 1);
+  assert.equal(logged[0]?.error, credit);
+
+  // A job without its own connection names the one it fell back to (Messages → Story), as does a background job that
+  // names its connection; a broken stream fails the same way, and a long reason is cut short.
+  const broken = await setup([
+    new Error("The language model stream failed before the reply finished."),
+    new Error(`Gateway said ${"x".repeat(400)}`),
+  ]);
+  await assert.rejects(generateJson(broken.deps, request({ job: "chat" })), (error: unknown) => {
+    assert.ok(error instanceof OtomeForgeError && error.code === "provider");
+    assert.deepEqual(error.provider, {
+      job: "narration",
+      connectionId: "conn-narration",
+      reason: "The language model stream failed before the reply finished.",
+    });
+    return true;
+  });
+  await assert.rejects(
+    generateJson(broken.deps, request({ job: "compress", lane: "background", connectionId: "conn-narration" })),
+    (error: unknown) => {
+      assert.ok(error instanceof OtomeForgeError && error.provider?.job === "narration");
+      assert.equal(error.provider.reason.length, 300);
+      return true;
+    },
+  );
+
+  // A Cancel is not the provider's failure: it goes on as it is.
+  const controller = new AbortController();
+  const cancelled = await setup([
+    () => {
+      controller.abort(new Error("Cancelled by the player"));
+      throw controller.signal.reason;
+    },
+  ]);
+  await assert.rejects(
+    generateJson(cancelled.deps, request({ signal: controller.signal })),
+    (error: unknown) => !(error instanceof OtomeForgeError) && (error as Error).message === "Cancelled by the player",
+  );
 });
 
 test("every prompt is logged through debugOverride with redaction, and the provider still gets the text", async () => {

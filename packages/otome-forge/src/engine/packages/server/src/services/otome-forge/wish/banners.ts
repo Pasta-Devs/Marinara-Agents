@@ -888,8 +888,9 @@ export async function startWelcomeBanner(
  * POST /runs/:run/wish/open: creates the current rotation's missing banners, one P20 call each, in ROTATION_KINDS order
  * (My Wardrobe pairs with His Wardrobe's 5★, so it waits for that banner), then (#2584) the welcome banner when one is
  * owed, unless its own job is writing it right now (the view then says `welcome.creating`). A kind that fails is
- * reported by its code and created on the next open; the rest are kept. Opening again once every banner exists calls
- * no model.
+ * reported by its code and created on the next open; the rest are kept. A provider's failure (#2594) is the answer
+ * instead, so the player reads its reason; the banners written before it are kept. Opening again once every banner
+ * exists calls no model.
  */
 export async function openWish(
   deps: WishDeps,
@@ -908,7 +909,9 @@ export async function openWish(
     try {
       await write();
     } catch (error) {
-      if (!(error instanceof OtomeForgeError) || !error.code || error.code === "not-found") throw error;
+      if (!(error instanceof OtomeForgeError) || !error.code || error.code === "not-found" || error.provider) {
+        throw error;
+      }
       failed.push({ kind, code: error.code as OtomeErrorCode });
     }
   };

@@ -3,7 +3,7 @@
 // ──────────────────────────────────────────────
 // Rows are read defensively: the Engine stores flags as "true"/"false" strings, and older routes return arrays where
 // newer ones page. Characters are paged until `hasMore` clears.
-import { useQuery, type UseQueryResult } from "@tanstack/react-query";
+import { useQuery, type QueryClient, type UseQueryResult } from "@tanstack/react-query";
 import { api } from "../../../lib/api-client";
 import { avatarCropOf, type AvatarCrop } from "../components/Avatar";
 import { musicAssetFolders } from "../shared/audio";
@@ -227,6 +227,12 @@ export function useConnections() {
     ...(query.data ?? NO_CONNECTIONS),
     ...loadState(query),
   };
+}
+
+/** #2594: the name of text connection `id` in the list already loaded (nothing is asked for), or null. */
+export function loadedConnectionName(client: QueryClient, id: string): string | null {
+  const rows = client.getQueryData<Row[]>(engineResourceKeys.connections);
+  return rows ? (toConnectionLists(rows).text.find((connection) => connection.id === id)?.name ?? null) : null;
 }
 
 /** The Engine's default text connection, else the first one. */

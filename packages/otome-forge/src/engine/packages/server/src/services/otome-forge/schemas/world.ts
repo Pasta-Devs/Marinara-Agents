@@ -92,6 +92,14 @@ const ForgeStepSchema: ZodType<ForgeStep> = z.object({
   id: z.string().min(1).max(80),
   state: z.enum(["pending", "running", "done", "failed", "waiting-consent"]),
   error: z.string().optional(),
+  // #2594: a provider failure's connection and reason, as S/generation.ts providerFailure writes them.
+  provider: z
+    .object({
+      job: z.enum(["narration", "structured", "chat", "compress", "imagePrompts"]),
+      connectionId: z.string(),
+      reason: z.string(),
+    })
+    .optional(),
   paid: z.boolean().optional(),
 });
 

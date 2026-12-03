@@ -540,7 +540,14 @@ test("a bible under 18 or in a school role gets one repair turn, then fails its 
   // The model call for the retry needs one more reply.
   await forgeSettled(t.runId).catch(() => undefined);
   assert.equal((await t.step(`bible:${MIR}`))?.state, "failed", "the fake model had no reply left");
-  assert.equal((await t.step(`bible:${MIR}`))?.error, "failed");
+  // #2594: what the model call threw is the provider's failure, kept with its reason for the progress screen, on the
+  // Story connection the bibles fall back to.
+  assert.deepEqual((await t.step(`bible:${MIR}`))?.provider, {
+    job: "narration",
+    connectionId: "conn-text",
+    reason: "The Otome Forge fake model has no scripted reply left",
+  });
+  assert.equal((await t.step(`bible:${MIR}`))?.error, "provider");
 });
 
 test("a retried bible runs once more and the world becomes ready", async () => {
@@ -854,7 +861,7 @@ test("after a restart, a step left running (or queued with no job) is stored as 
 test("premise suggestions use the connection the player picked, in their language", async () => {
   const t = await setup({
     runKey: "r-premis-gggggg",
-    replies: [JSON.stringify({ premise: "  Latarnie gasną jedna po drugiej.  " })],
+    replies: [JSON.stringify({ premise: "  Latarnie gasną jedna po drugiej.  " }), new Error("No credit left")],
   });
   const suggested = await t.post("/premise/suggest", { language: "Polski", connectionId: "conn-picked" });
   assert.deepEqual(suggested.body, { premise: "Latarnie gasną jedna po drugiej." });
@@ -866,6 +873,13 @@ test("premise suggestions use the connection the player picked, in their languag
   assert.match(text(t.calls[0].messages), /Never use these overused phrases or patterns: .*something shifted/);
   assert.ok(!text(t.calls[0].messages).includes(forgeKnowledgeBoundary), "a premise writes no story");
   assert.equal((await t.post("/premise/suggest", { language: "Polski" })).status, 400);
+  // #2594: a refusal names the Settings slot the wizard took the connection from (Story, with Planning left as Story's).
+  const refused = await t.post("/premise/suggest", {
+    language: "Polski",
+    connectionId: "conn-picked",
+    job: "narration",
+  });
+  assert.deepEqual(refused.body.provider, { job: "narration", connectionId: "conn-picked", reason: "No credit left" });
 });
 
 test("the loopback image client sends debugMode, the prompt override and the card's avatar, then keeps the image", async () => {

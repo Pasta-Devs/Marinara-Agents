@@ -1,7 +1,9 @@
 // ──────────────────────────────────────────────
 // Otome Forge: premise suggestions, the forge's Retry and consent, and the art routes (plan M1 "Routes")
 // ──────────────────────────────────────────────
-// POST /premise/suggest {language, connectionId}                       → {premise}
+// POST /premise/suggest {language, connectionId, job?}                 → {premise}
+//   `job` (#2594): the Settings slot connectionId came from, "structured" (Planning) unless the wizard used Story's
+//   connection in its place; a provider failure names that slot.
 // POST /runs/:run/forge/retry {step}                                   → {forge}  (failed steps only)
 // POST /runs/:run/forge/consent {steps}                                → {forge}  (paint steps waiting for consent)
 // POST /runs/:run/art/prompt {target:{kind:"look", owner}}             → {prompt, negativePrompt}
@@ -28,7 +30,11 @@ import { premiseMessages } from "../prompts.js";
 import { normalizePremise, PremiseSchema } from "../setup/cast.js";
 
 const STEP_ID = z.string().min(1).max(80);
-const PremiseBody = z.object({ language: z.string().min(1).max(80), connectionId: z.string().min(1).max(200) });
+const PremiseBody = z.object({
+  language: z.string().min(1).max(80),
+  connectionId: z.string().min(1).max(200),
+  job: z.enum(["structured", "narration"]).optional(),
+});
 const RetryBody = z.object({ step: STEP_ID });
 const ConsentBody = z.object({ steps: z.array(STEP_ID).min(1).max(12) });
 const LookTarget = z.object({ kind: z.literal("look"), owner: z.string().min(1).max(80) });
@@ -100,11 +106,11 @@ export const registerSetupRoutes: RegisterRoutes = (router, deps) => {
   router.post(
     "/premise/suggest",
     handle(async (request) => {
-      const { language, connectionId } = parseBody(PremiseBody, request.body);
+      const { language, connectionId, job } = parseBody(PremiseBody, request.body);
       const { value } = await generateJson(deps, {
         runId: null,
         connectionId,
-        job: "structured",
+        job: job ?? "structured",
         label: "premise-suggest",
         messages: premiseMessages(language.trim()),
         schema: PremiseSchema,

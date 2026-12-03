@@ -692,6 +692,17 @@ test("a kind that fails is reported and created on the next open; My Wardrobe wa
     ["no-connection", "no-connection", "no-connection", "no-connection"],
   );
   assert.equal((await u.store.listRun("item", u.runId)).length, 0);
+
+  // #2594: a provider's refusal is the open's answer, with its reason, and nothing after it is asked for.
+  const said = "Anthropic API error 400: Your credit balance is too low to access the Anthropic API.";
+  const v = await wishWorld({
+    runKey: "r-m4bann0p-pppppp",
+    images: NO_IMAGES,
+    replies: [JSON.stringify(bannerReply("memories")), new Error(said)],
+  });
+  const refused = await v.call("POST", "/runs/:run/wish/open");
+  assert.deepEqual([refused.status, refused.body.code, refused.body.provider?.reason], [502, "provider", said]);
+  assert.equal(v.calls.length, 2);
 });
 
 test("a run deleted while its banner is written gets nothing back", async () => {

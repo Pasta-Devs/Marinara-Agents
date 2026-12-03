@@ -50,6 +50,8 @@ export function PremiseStep({ draft, update, connectionId }: PremiseStepProps) {
       const { premise } = await otome.post<{ premise: string }>("/premise/suggest", {
         language: draft.language.trim() || "English",
         connectionId,
+        // #2594: which Settings slot it is, so a provider failure names Story when Planning was left as Story's.
+        job: connectionId === draft.connections.structured ? "structured" : "narration",
       });
       if (livePremise.current !== before) return;
       setPrevious(before);

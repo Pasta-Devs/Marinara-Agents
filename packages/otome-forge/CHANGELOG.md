@@ -1,5 +1,9 @@
 # Otome Hearth release notes
 
+## 0.57.1 — 2026-12-03
+
+- When a connection's provider refuses a request, for example because your credit balance is too low, you now see which connection it was (Story, Planning, Messages, Memory or Image prompts) and the provider's own reason, instead of "Something went wrong".
+
 ## 0.57.0 — 2026-12-02
 
 - Home has a guide. The question mark beside your Starlight walks you through every button on Home and in the menu, one at a time: tap anywhere outside its box, or press Next, to go on.
