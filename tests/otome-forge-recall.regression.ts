@@ -17,6 +17,8 @@
 // that is no main one falls "between chapters 4 and 5" once main chapter 5 is completed.
 // 2026-12-02 (#2571 on #2572): the last Character Story and the home scenes the timeline does not cover yet, which every
 // storyline chapter's prompt gets beside the timeline, count inside that part too, so fewer recalled chapters fit.
+// 2026-12-03 (#2614): a chapter whose context was saved at a larger size than the run's has its recalled chapters
+// fitted again, once, by its first scene that reads a timeline the upkeep owes nothing at the new size.
 import {
   embeddingOptions,
   embeddingsChoosable,
@@ -667,7 +669,7 @@ test("#2571: recalled chapters count inside the story's part of the memory size,
   assert.equal(small.recalled, undefined);
   assert.equal(small.text, plain.text);
   // A chapter's scenes send exactly what its plan kept, whatever the size is by then: nothing is fitted again, so its
-  // cached story context never changes between scenes.
+  // cached story context never changes between scenes (but once for a size lowered since, #2614 below, `fit`).
   const scene = (recalled: string[], cast = [SOL]) =>
     recallText({ store: t.store, recall: t.recall }, t.runId, { ...options, job: "narration", cast, recalled });
   const kept = await scene(large.recalled!);
@@ -715,6 +717,47 @@ test("#2571 on #2572: a home scene the timeline does not cover yet, and the last
   const withStory = await plan();
   assert.ok(withStory.text.includes("# Last Character Story, by its summary: "), withStory.text);
   assert.deepEqual(withStory.recalled, ["main-1", "main-3"]);
+});
+
+test("#2614: a chapter's recalled chapters are fitted again to a lowered size, once the upkeep owes the timeline nothing", async () => {
+  // The maintainer's (2026-12-03): the chapter in progress shrinks too. Its first scene after the upkeep (S/story/
+  // beats.ts, `fit`) fits what its plan chose at the larger size as a plan would, and saves what is left.
+  const { t, long, options, plan, resize } = await longHarbour("r-recallrefit-aaaaaa");
+  await resize(30_000);
+  const chosen = (await plan()).recalled!;
+  assert.deepEqual(chosen, ["main-1", "main-2", "main-3"]);
+  const scene = (fit: boolean) =>
+    recallText({ store: t.store, recall: t.recall }, t.runId, {
+      ...options,
+      job: "narration",
+      recalled: chosen,
+      ...(fit ? { fit } : {}),
+    });
+  // The default: Night 2 would take the story so far past 15k, so it goes, as at the default's own plan.
+  await resize(20_000);
+  const fitted = await scene(true);
+  assert.deepEqual([fitted.recalled, fitted.settled], [["main-1", "main-3"], true]);
+  assert.ok(estimateTextTokens(fitted.overview) <= room(), `${estimateTextTokens(fitted.overview)} tokens`);
+  assert.deepEqual((await scene(false)).recalled, chosen, "without `fit`, exactly the chapter's");
+  // 10,000 before the upkeep: the long head is owed a shortening, so nothing is settled and nothing is fitted yet.
+  await resize(10_000);
+  const owed = await scene(true);
+  assert.deepEqual([owed.recalled, owed.settled], [chosen, undefined]);
+  // After it (a head of about 5k, within 10k's 7.5k with the entries): fitted to that size.
+  const covered = ["main-1", "main-2", "main-3", "main-4", `route-${MIR}-2`, `side-${KAI}-1`].map((id) => keyOf(id));
+  await saveStoryMemory(t.store, t.runId, {
+    head: `${HEAD} ${words(3000, (w) => `tide${w % 89}`)}`,
+    entries: [
+      { key: keyOf("main-5"), title: "Night 5", text: "ENTRY-FIVE: the dark." },
+      { key: keyOf("main-6"), title: "Night 6", text: "ENTRY-SIX: lit again." },
+    ],
+    covered: [...covered, keyOf("date-1", "character-story")],
+    summaries: { ...SUMMARIES, [keyOf("main-2")]: long },
+  });
+  const after = await scene(true);
+  assert.deepEqual([after.recalled, after.settled], [["main-1", "main-3"], true]);
+  assert.ok(estimateTextTokens(after.overview) <= room(10_000), `${estimateTextTokens(after.overview)} tokens`);
+  assert.ok(estimateTextTokens(after.overview) + estimateTextTokens(long) > room(10_000), "Night 2 would not have fit");
 });
 
 test("a chapter's plan saves what it recalls, between the head and the newest entries, and its scenes send exactly that", async () => {

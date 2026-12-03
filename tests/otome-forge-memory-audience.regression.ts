@@ -42,6 +42,9 @@
 // 2026-12-02 (#2571 on #2572): a letter and a Cook together round are titled with where they fall as every other small
 // memory is ("[Between chapters 1 and 2] A letter …"), the one memory the Home note, Read Him and Read Me send opens
 // with it ("[Before chapter 1 ended] Ines and Kai cooked …"), and a home scene's block carries the same new wording.
+// 2026-12-03 (#2614): a condensing whose replies all stay over the head's length keeps the shortest that still shortens
+// the timeline, and owes nothing more at that size; a story prompt that finds the saved timeline past the run's size
+// queues the upkeep itself (a restart drops the one Settings queued), and its context is not current until it ran.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { estimateTextTokens } from "@forge-kit/shared-token-estimator.mjs";
@@ -1451,6 +1454,102 @@ test("#2571: on a small context, each condensing call leaves the room the larges
     assert.ok(call.options!.maxTokens! >= 12_656, `${call.options!.maxTokens} tokens of room`);
   }
   assert.deepEqual(small.titles, ["Night 7", "Night 8", "Night 9"]);
+});
+
+/**
+ * #2614: nine chapters summarized at the default size, about 12k of timeline kept whole, then the size lowered to
+ * 10,000 (7,500 for the story so far, a head of 4,219 tokens at most) with no upkeep run yet. Asked to condense or
+ * shorten, its Memory model writes `heads` words in turn (each about 1.72 tokens), the last again after them.
+ */
+async function lowered(heads: readonly number[]) {
+  let replied = 0;
+  const t = await setup(undefined, {
+    maxContext: 1_000_000,
+    maxOutputTokens: null,
+    sources: mainChapters(9),
+    replies: Array.from({ length: 40 }, () => (messages: Array<{ role?: string; content: string }>) => {
+      const input = foldedInput(messages);
+      if (input.source) return JSON.stringify({ summary: filler(`CHAPTER-${input.source.id}`, 780) });
+      replied += 1;
+      return JSON.stringify({ summary: filler(`HEAD-${replied}`, heads[replied - 1] ?? heads.at(-1)!) });
+    }),
+  });
+  assert.equal(await t.memory.maintain({ runId: RUN }), true);
+  assert.equal((await settle(t.memory)).phase, "ready");
+  await t.store.updateDoc(runDocTarget("world", worldId(RUN)), normalizeWorld, (world) => ({
+    ...world,
+    memoryTokens: 10_000,
+  }));
+  const timeline = () =>
+    parseTimeline((t.fake.rows.get(memoryId(RUN))!.data as { overview: { content: string } }).overview.content);
+  const whole = estimateTextTokens(renderTimeline(timeline()));
+  assert.ok(whole > memoryBudget(10_000).summaries && whole < memoryBudget().summaries, `${whole} tokens`);
+  return { ...t, timeline, whole };
+}
+
+test("#2614: a condensing whose replies all stay over the head's length keeps the shortest that still shortens the timeline", async () => {
+  // The maintainer's (2026-12-03). Before: it failed (`timeline-too-long`) and saved nothing, so a wordy Memory model
+  // left the timeline at the larger size's whatever the player chose. One that shortens nothing still fails, as the
+  // #2571 test above checks with a model that copies it out.
+  const t = await lowered([3000, 2800, 2600, 2900]);
+  const calls = t.calls.length;
+  assert.equal(await t.memory.maintain({ runId: RUN, retry: true }), true);
+  const status = await settle(t.memory);
+  assert.deepEqual([status.phase, status.reason, status.message], ["ready", undefined, undefined]);
+  assert.deepEqual(
+    t.calls.slice(calls).map((call) => shortening(call.messages)),
+    [false, true, true, true],
+    "condensed, then shortened three times, each still over 4,219 tokens",
+  );
+  const saved = t.timeline();
+  assert.ok(saved.head.startsWith("HEAD-3 "), "the shortest of the four replies");
+  assert.deepEqual(
+    saved.entries.map((entry) => entry.title),
+    ["Night 7", "Night 8", "Night 9"],
+  );
+  assert.equal(saved.triedAt, 2500, "marked as kept over this size's length");
+  assert.ok(estimateTextTokens(renderTimeline(saved)) < t.whole);
+  assert.ok(t.logs.some((entry) => entry.level === "warn" && /its shortest reply/u.test(entry.message)));
+});
+
+test("#2614: a timeline left over the size by a condensing at that size queues no more condensing, and a context settles", async () => {
+  // Its head kept over its length (above), it owes nothing more at this size: before `triedAt`, every recall would have
+  // queued the shortening again, and no chapter context read from it would ever have been current.
+  const t = await lowered([3000, 2800, 2600, 2900]);
+  assert.equal(await t.memory.maintain({ runId: RUN, retry: true }), true);
+  assert.equal((await settle(t.memory)).phase, "ready");
+  assert.ok(estimateTextTokens(renderTimeline(t.timeline())) > memoryBudget(10_000).summaries, "still over the size");
+  const calls = t.calls.length;
+  for (let n = 0; n < 3; n += 1) {
+    const context = await recallText({ store: t.store, memory: t.memory }, RUN, { job: "narration", cast: [KAI] });
+    assert.equal(context.settled, true, "current: a chapter keeps the context it saves from it");
+    assert.equal((await t.memory.status(RUN)).phase, "ready", "no upkeep queued");
+  }
+  assert.equal((await settle(t.memory)).phase, "ready");
+  assert.equal(t.calls.length, calls, "no Memory call");
+});
+
+test("#2614: a story prompt that finds the saved timeline past the run's size queues the upkeep, after a restart dropped it", async () => {
+  // Before: the upkeep Settings queued was the only one, and a restart lost it; status stayed ready, so Retry was
+  // hidden, and every prompt sent the larger timeline until new canon arrived.
+  const t = await lowered([2000]);
+  t.memory.dispose();
+  const fresh = createOtomeMemory({ runtime: t.runtime, store: t.store, readSources: async () => mainChapters(9) });
+  const calls = t.calls.length;
+  const asked = () => recallText({ store: t.store, memory: fresh }, RUN, { job: "narration", cast: [KAI] });
+  assert.equal((await asked()).settled, undefined, "owed the upkeep: no chapter saves it as current");
+  await asked();
+  assert.equal((await settle(fresh)).phase, "ready");
+  assert.deepEqual(
+    t.calls.slice(calls).map((call) => shortening(call.messages)),
+    [false],
+    "one condensing",
+  );
+  assert.ok(estimateTextTokens(renderTimeline(t.timeline())) <= memoryBudget(10_000).summaries);
+  assert.equal((await asked()).settled, true);
+  assert.equal((await settle(fresh)).phase, "ready");
+  assert.equal(t.calls.length, calls + 1, "nothing more is owed");
+  fresh.dispose();
 });
 
 test("the Home note, Read Him and Read Me draw on the newest small memory he holds (#2066)", async () => {

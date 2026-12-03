@@ -1257,10 +1257,10 @@ async function generateBeat(
                 : {
                     ...current,
                     context: chapterContextOf(live),
-                    // #2614: the lists it was read with, fitted to the new size.
-                    ...(lowered
-                      ? { recalled: live.recalled, ...(live.memories ? { memories: live.memories } : {}) }
-                      : {}),
+                    // #2614: the lists it was read with, fitted to the new size. A pool that could not be read
+                    // fits nothing, so its ids go and the next scene chooses again at the new size, as a first
+                    // scene's does (S/story/canon.ts).
+                    ...(lowered ? { recalled: live.recalled, memories: live.memories } : {}),
                   },
             )
           )?.context ?? chapter.context)

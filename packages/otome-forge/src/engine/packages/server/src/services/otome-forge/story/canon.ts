@@ -1155,9 +1155,9 @@ export async function recallText(
           .join("\n\n")
       : renderTimeline(told, ...without);
   // #2571: recalled chapters count inside the run's size for the story so far (see the header), so each goes in only
-  // while the story so far as this prompt sends it stays within that size: in the order given (closest first), one
-  // that does not fit left out and the next tried. The last Character Story and the home scenes not covered yet
-  // (`beside`, #2572) are part of that story so far.
+  // while the story so far as this prompt sends it stays within that size: in the order given (a plan's closest first,
+  // #2614 a chapter's saved ones in story order), one that does not fit left out and the next tried. The last
+  // Character Story and the home scenes not covered yet (`beside`, #2572) are part of that story so far.
   const inStoryOrder = (kept: ReadonlySet<Completed>) => candidates.filter((completed) => kept.has(completed));
   const fitted = (order: readonly Completed[]) => {
     const kept = new Set<Completed>();
@@ -1180,6 +1180,9 @@ export async function recallText(
   if (recalled) {
     earlier = recalled.flatMap((key) => candidates.filter(({ chapter }) => chapter.key === key));
     // #2614: chosen at a larger size, they are fitted again, once, to this one.
+    // ponytail: a chapter saves them in story order, not how close each was, so a lowered size keeps the earliest that
+    // fit rather than the closest. Ceiling: at most three chapters, one refit per lowering. Upgrade path: save them
+    // closest first, and send them in story order.
     if (fitting) earlier = fitted(earlier);
   } else if (chooseBy && deps.recall && candidates.some(led)) {
     // How the previous chapter ended, its last scene's last words, with what the chapter is about.

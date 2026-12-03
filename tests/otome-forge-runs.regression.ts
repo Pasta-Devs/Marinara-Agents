@@ -3,9 +3,9 @@
 // validated on edit, and deleting a run removes every one of its documents and gallery images and nothing else.
 // Settings → Connections' love interests who message you each day (#2044) is 0 to 24, off by default, kept by every
 // other save, and its quota never reaches the client. Its memory size (#2571) is one of five, the default until saved,
-// and another one queues the memory upkeep. #2570: a new story's protagonist is an Engine persona or is made new with
-// the quiz and the sheet (no persona); their kinks are kept only under NSFW Heat, and what the player typed for the
-// bible call never reaches the client.
+// and another one queues the memory upkeep, #2614 a lowered one as the player's own request. #2570: a new story's
+// protagonist is an Engine persona or is made new with the quiz and the sheet (no persona); their kinks are kept only
+// under NSFW Heat, and what the player typed for the bible call never reaches the client.
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Bible } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/api-types.ts";
@@ -592,8 +592,14 @@ test("settings: date invitations each week is 0 to 7, off by default, kept by ot
 
 test("settings: the memory size is one of five, the default until saved, kept by other saves, and another one queues the upkeep (#2571)", async () => {
   const queued: string[] = [];
+  // #2614: a lowered size's upkeep is the player's own request (`retry`, foreground admission), so it starts at once.
+  const foreground: boolean[] = [];
   const memory = {
-    maintain: async ({ runId }: { runId: string }) => (queued.push(runId), true),
+    async maintain({ runId, retry }: { runId: string; retry?: boolean }) {
+      queued.push(runId);
+      foreground.push(retry === true);
+      return true;
+    },
   } as unknown as RouteDeps["memory"];
   const { call, world, run } = await setup({ memory });
   const save = (memoryTokens: unknown) => call("POST", "/runs/:run/settings", { params: run, body: { memoryTokens } });
@@ -624,6 +630,7 @@ test("settings: the memory size is one of five, the default until saved, kept by
     queued,
     Array.from({ length: 6 }, () => runIdOf(RUN_KEY)),
   );
+  assert.deepEqual(foreground, [true, false, false, false, false, true], "only a lowered size's, at once");
   // The same size again, and any other save, keep it and queue nothing.
   assert.equal((await save(20_000)).status, 200);
   const other = await call("POST", "/runs/:run/settings", { params: run, body: { dailyMessages: 2 } });
