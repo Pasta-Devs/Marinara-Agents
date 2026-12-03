@@ -434,6 +434,12 @@
     "long-term-memory": {
       "versions": [
         {
+          "version": "1.6.16",
+          "date": "2026-12-03",
+          "notes": "- A later piece of a chat import now adds to the character, relationship, world and tone memories earlier pieces saved instead of creating a second one, even when it calls someone by first name, and for world and tone memories still in Review. A first name two of those characters share is left for you to choose.\n- A later piece can now continue or close a thread any earlier piece opened. A new thread that depends only on a dropped event is dropped too; you can still recover it in Review.\n- An event from a chat import now links the characters who take part in it and keeps one link to its message.\n- The built-in extraction prompt now saves one event for each moment that changes something, no character memory for someone who appears only once, a character's claim about someone as the speaker's belief unless the narration confirms it, and memories from before the story as backstory. Reset a copied prompt to get these changes.\n- A doubled full stop in memory text is now made single.",
+          "highlight": false
+        },
+        {
           "version": "1.6.15",
           "date": "2026-12-02",
           "notes": "- The Memory Vault has a Timeline view: memories laid out in the order they were added, or by story date.",
@@ -545,12 +551,6 @@
           "version": "1.5.27",
           "date": "2026-11-01",
           "notes": "- Memory Settings → Sharing shows how many memories each other Agent added this week, and lists an Agent that has only added memories.",
-          "highlight": false
-        },
-        {
-          "version": "1.5.26",
-          "date": "2026-11-01",
-          "notes": "- The Memory Vault shows a Slurp or Advanced Memory chip on memories that Slurp or Advanced Memory added, in the list and at the top of the editor.",
           "highlight": false
         }
       ]
