@@ -34,6 +34,7 @@ export const SLURP_SETTINGS_SECTION_KEYS: Record<SlurpResettableSection, readonl
     "postsPerDayCustom",
     "autoPostingScheduleEnabled",
     "autoPostGenerationMode",
+    "generationHours",
     "nightQuiet",
     "postPlanner",
     "lifeMomentRate",

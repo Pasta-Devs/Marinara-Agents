@@ -1,3 +1,5 @@
+import { SlpGenerationHoursEditor } from "./SlpGenerationHoursEditor";
+import { useSlurpGenerationTimeZone } from "../settings/slp-settings-contract";
 import { FileText } from "lucide-react";
 import { SlpSparkleGlyph } from "../../base/chrome/SlpGlyphs";
 
@@ -29,6 +31,7 @@ import { slurpSizedPostsPerDay } from "../../../../../shared/src/slp/slp-model-b
 export function SlpPublishingPanel(page: SlpBackstagePageProps) {
   // Stories need a Creator that draws pictures. The "new creators" default says nothing about the
   // Creators that already post (R1-124); unknown while the list loads, so nothing locks early.
+  const generationTimeZone = useSlurpGenerationTimeZone();
   const creatorList = useCreatorAccounts().data;
   const creatorsDrawPictures = !creatorList || creatorList.some((creator) => creator.autoPosting.imagesEnabled);
   const {
@@ -331,6 +334,15 @@ export function SlpPublishingPanel(page: SlpBackstagePageProps) {
           value={settings.autoPostGenerationMode}
           disabled={updateSettings.isPending || !settings.autoPostingScheduleEnabled}
           onChange={(value: SlurpSettings["autoPostGenerationMode"]) => void update("autoPostGenerationMode", value)}
+        />
+        <SlpGenerationHoursEditor
+          settingKey="generationHours"
+          key={JSON.stringify(settings.generationHours)}
+          value={settings.generationHours}
+          timeZone={generationTimeZone.data?.timeZone}
+          disabled={updateSettings.isPending}
+          t={t}
+          onApply={(generationHours) => void updatePatch({ generationHours })}
         />
         <>
           <Field

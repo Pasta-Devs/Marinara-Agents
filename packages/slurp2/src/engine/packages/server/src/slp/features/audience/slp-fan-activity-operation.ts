@@ -1,3 +1,4 @@
+import { slpAutomaticGenerationAllowed, slpIsGenerationHoursClosed } from "../../base/model/slp-generation-hours.js";
 import type { SlpAuthorSnapshot } from "../../../../../shared/src/slp/slp-social.types.js";
 import {
   slurpInfluenceMultiplier,
@@ -377,7 +378,8 @@ export async function runCreatorFanActivity(input: {
       }
     }
     if (!settings.fanActivityEnabled) return { status: "disabled", created: 0 };
-    let plan = await reconcilePlan(input.db, settings, at);
+    const availablePlan = await reconcilePlan(input.db, settings, at);
+    let plan = availablePlan;
 
     const connection = await resolveCreatorFanConnection(input.db, settings);
     if (!connection) return { status: "connection_required", created: 0 };
@@ -412,6 +414,7 @@ export async function runCreatorFanActivity(input: {
       ) {
         return { status: "limit_reached", created: 0 };
       }
+      if (!slpAutomaticGenerationAllowed()) return { status: "busy", created: 0 };
       await writePlan(input.db, plan);
 
       // Draw the cast for this run: mostly people who have acted before, so regulars recur and
@@ -487,6 +490,10 @@ export async function runCreatorFanActivity(input: {
       // ponytail: another worker can spend the last call between the look above and this claim; the
       // run is then skipped rather than retried. Reserve-and-release on the ledger if that matters.
       if (world && !(await claimSlurpModelBudget(input.db, settings.modelBudget, "thread", at))) {
+        if (!slpAutomaticGenerationAllowed()) {
+          await writePlan(input.db, availablePlan);
+          return { status: "busy", created: 0 };
+        }
         plan = finishSlpFanActivityRun(plan, run.id, "skipped", at);
         await writePlan(input.db, plan);
         return { status: "limit_reached", created: 0, runId: run.id };
@@ -506,6 +513,10 @@ export async function runCreatorFanActivity(input: {
         const created = await applyAcceptedActivities(input.db, plan, storedRun, settings, at);
         return { status: "generated", created, runId: run.id };
       } catch (error) {
+        if (slpIsGenerationHoursClosed(error)) {
+          await writePlan(input.db, availablePlan);
+          return { status: "busy", created: 0 };
+        }
         const message = error instanceof Error ? error.message : String(error);
         plan = finishSlpFanActivityRun(plan, run.id, "abandoned", at, message.slice(0, 500));
         await writePlan(input.db, plan);

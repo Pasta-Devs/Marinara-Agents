@@ -59,6 +59,7 @@ import { chooseBackground, paintPlaceNow, placePromptFor, readPlace, withPlaceVi
 import { paintSideNow, sidePromptFor } from "../art/side-sprites.js";
 import { OtomeForgeError, debugModeOf, parseBody, runParam, type OtomeRequest, type RegisterRoutes } from "../http.js";
 import { isChapterKey, isItemStoryKey } from "../ids.js";
+import { CG_PEOPLE_MAX } from "../prompts.js";
 import { readItem } from "../items/open.js";
 import { wornLookUrl } from "../schemas/common.js";
 import { cleanedFaces, facesComing, readRun, readyCutout, stageArtUrls } from "../schemas/state.js";
@@ -67,7 +68,7 @@ import type { OtomeStore } from "../store.js";
 import { readBeat, readChapter } from "../story/canon.js";
 import { beatLooks, dressed, lookOf } from "../story/scene-looks.js";
 import { BASE_LOOK } from "../../../../../client/src/features/otome-forge/shared/wardrobe.js";
-import { namesPerson, sceneSides } from "../story/side-cast.js";
+import { namesPerson, refreshSideLook, sceneSides } from "../story/side-cast.js";
 import { SIDE_NAME_MAX } from "../schemas/side-cast.js";
 
 const PROMPT_MAX = 4000;
@@ -81,7 +82,16 @@ const PlaceBody = z.object({ place: z.string().min(1).max(120), ...Edited });
 const PlacePromptBody = z.object({ place: z.string().min(1).max(120) });
 const BackgroundBody = z.object({ place: z.string().min(1).max(120), url: z.string().min(1).max(2000) });
 const BeatRef = { key: z.string().min(1).max(120), i: z.number().int().min(0).max(BEAT_MAX) };
-const CgBody = z.object({ ...BeatRef, ...Edited });
+// A key image's reviewed prompt carries each person's NovelAI caption as a paragraph of its own (S/prompts.ts cgPrompt
+// showCaptions), so it has room for the shared prompt and one caption each.
+const CgBody = z.object({
+  ...BeatRef,
+  ...Edited,
+  prompt: z
+    .string()
+    .max(PROMPT_MAX * (1 + CG_PEOPLE_MAX))
+    .optional(),
+});
 const CgRefBody = z.object(BeatRef);
 const StickerRef = { sticker: z.string().regex(STICKER_ID) };
 const StickerBody = z.object({ ...StickerRef, ...Edited });
@@ -275,7 +285,7 @@ export const registerArtRoutes: RegisterRoutes = (router, deps) => {
       const body = parseBody(CgRefBody, request.body);
       const { runId } = runParam(request);
       const { key, i } = beatRef(body.key, body.i);
-      const { prompt, negativePrompt } = await cgPromptFor(deps, runId, key, i);
+      const { prompt, negativePrompt } = await cgPromptFor(deps, runId, key, i, {}, debugModeOf(request));
       return { prompt, negativePrompt };
     }),
   );
@@ -338,6 +348,8 @@ export const registerArtRoutes: RegisterRoutes = (router, deps) => {
     "/runs/:run/art/side",
     handle(async (request) => {
       const body = parseBody(SideBody, request.body);
+      // 0.50.0: a look written before canon names is written again before this tap paints (S/story/side-cast.ts).
+      await refreshSideLook(deps, runParam(request).runId, body.key, debugModeOf(request));
       const art = await paintSideNow(deps, runParam(request).runId, body.key, {
         debugMode: debugModeOf(request),
         edited: { prompt: body.prompt, negativePrompt: body.negativePrompt },
@@ -351,6 +363,8 @@ export const registerArtRoutes: RegisterRoutes = (router, deps) => {
     "/runs/:run/art/side/prompt",
     handle(async (request) => {
       const { key } = parseBody(SideRefBody, request.body);
+      // The reviewed prompt is the one the paint will send, so an old look is written again first here too.
+      await refreshSideLook(deps, runParam(request).runId, key, debugModeOf(request));
       const { prompt, negativePrompt } = await sidePromptFor(deps, runParam(request).runId, key);
       return { prompt, negativePrompt };
     }),

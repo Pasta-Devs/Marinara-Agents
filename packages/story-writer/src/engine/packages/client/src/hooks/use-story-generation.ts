@@ -60,7 +60,8 @@ export interface StoryGenerationApi {
   canWrite: boolean;
   /**
    * `request` (a quick reply) is sent in place of the continue message; a new chapter stores it as its request.
-   * "generate" continues the selected chapter (see generateTarget) and never creates one.
+   * "generate" continues the selected chapter (see generateTarget), or starts one on the blank page after the last
+   * (see generateStartsChapter).
    */
   write(mode: "next" | "continue" | "rewrite" | "generate", request?: string): Promise<void>;
   /** The chapter Redo would write again, or null when Redo is not offered (see redoOffer). */
@@ -289,6 +290,8 @@ async function writeChapter(
   onWritten: (record: LatestGeneration) => void,
   /** Generate: the chapter the author is on. */
   selectedChapterId: string | null = null,
+  /** Generate: the blank page after the last chapter, where it starts a chapter with this id. */
+  ghostChapterId: string | null = null,
 ): Promise<void> {
   const { run, connection, t } = context;
   const doc = run.doc;
@@ -301,6 +304,7 @@ async function writeChapter(
     chapters: story.chapters,
     requested,
     selectedChapterId,
+    ghostChapterId,
     quickReply: override,
     savedMaxTokens: connection.savedMaxTokens,
     sources: promptSources(context.queryClient),
@@ -315,7 +319,12 @@ async function writeChapter(
   let target: StoryChapter;
   if (mode === "next") {
     try {
-      target = await doc.createChapter({ id: createClientId("chapter"), text: "", status: "draft", request });
+      target = await doc.createChapter({
+        id: plan.newChapterId ?? createClientId("chapter"),
+        text: "",
+        status: "draft",
+        request,
+      });
     } catch {
       return; // The document hook has already reported it.
     }
@@ -428,8 +437,10 @@ export function useStoryGeneration(args: {
   connections: ConnectionOption[];
   /** The chapter the author is on, which Generate continues (see generateTarget). */
   selectedChapterId: string | null;
+  /** The blank page after the last chapter: Generate on it starts a chapter there (see generateStartsChapter). */
+  ghostChapterId: string | null;
 }): StoryGenerationApi {
-  const { doc, streaming, debugMode, connections, selectedChapterId } = args;
+  const { doc, streaming, debugMode, connections, selectedChapterId, ghostChapterId } = args;
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [status, setStatus] = useState<GenerationStatus>("idle");
@@ -440,11 +451,11 @@ export function useStoryGeneration(args: {
   const [latestGeneration, setLatestGeneration] = useState<LatestGeneration | null>(null);
   const activeStoryId = doc.data?.story.id ?? null;
   if (latestGeneration && latestGeneration.storyId !== activeStoryId) setLatestGeneration(null);
-  const latest = useRef({ doc, streaming, debugMode, connections, selectedChapterId, t });
+  const latest = useRef({ doc, streaming, debugMode, connections, selectedChapterId, ghostChapterId, t });
   const runRef = useRef<Run | null>(null);
 
   useLayoutEffect(() => {
-    latest.current = { doc, streaming, debugMode, connections, selectedChapterId, t };
+    latest.current = { doc, streaming, debugMode, connections, selectedChapterId, ghostChapterId, t };
   });
 
   const stop = useCallback(() => {
@@ -508,9 +519,11 @@ export function useStoryGeneration(args: {
 
   const write = useCallback(
     (mode: "next" | "continue" | "rewrite" | "generate", request?: string) => {
-      // The chapter the author was on when they clicked.
-      const selected = latest.current.selectedChapterId;
-      return operate("writing", (context) => writeChapter(context, mode, request, setLatestGeneration, selected));
+      // The chapter (or the blank page) the author was on when they clicked.
+      const { selectedChapterId: selected, ghostChapterId: ghost } = latest.current;
+      return operate("writing", (context) =>
+        writeChapter(context, mode, request, setLatestGeneration, selected, ghost),
+      );
     },
     [operate],
   );
@@ -531,6 +544,14 @@ export function useStoryGeneration(args: {
             toast.warning(context.t("stories.saveFailed"));
             return;
           }
+        } else if (requested === "generate") {
+          // A chapter Generate started on the blank page is emptied in place and written again from its start, so it
+          // keeps its place, id and selection, whatever was written after it (#2567).
+          await runDoc.saveChapter(chapterId, { text: "", summary: "" }, { immediate: true });
+          if (!(await runDoc.flush())) {
+            toast.warning(context.t("stories.saveFailed"));
+            return;
+          }
         } else if (!(await runDoc.deleteChapter(chapterId))) {
           return;
         }
@@ -546,7 +567,13 @@ export function useStoryGeneration(args: {
   // Outside operate(): a peek takes no run, sets no status and never touches a chapter.
   const peekPrompt = useCallback(
     async (signal: AbortSignal): Promise<PromptPeek | null> => {
-      const { doc: current, connections: options, selectedChapterId: selected, t: translate } = latest.current;
+      const {
+        doc: current,
+        connections: options,
+        selectedChapterId: selected,
+        ghostChapterId: ghost,
+        t: translate,
+      } = latest.current;
       const storyId = current.data?.story.id;
       const story = storyId
         ? (queryClient.getQueryData<StoryWithChapters>(storyWriterKeys.story(storyId)) ?? current.data)
@@ -561,6 +588,7 @@ export function useStoryGeneration(args: {
         chapters: story.chapters,
         requested: generate ? "generate" : "next",
         selectedChapterId: selected,
+        ghostChapterId: ghost,
         savedMaxTokens: connection.savedMaxTokens,
         sources: promptSources(queryClient),
       });

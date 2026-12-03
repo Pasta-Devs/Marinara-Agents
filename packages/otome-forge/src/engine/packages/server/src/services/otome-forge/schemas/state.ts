@@ -19,6 +19,10 @@
 // S/routes/items.ts `seen` lets one go); the RunView counts them by where they are kept, for the dock's dots.
 // 0.35.0: each love interest's newest Kitty Cards games (`kitty.rounds`), kept as the Claw's rounds are.
 // #2504: each love interest's notes from his Messages thread (`notes`, S/phone/chat.ts keepNotes), absent while none.
+// 0.51.0: `gated`, set at setup (S/routes/runs.ts): the story's Wish and Games start locked in the menu (runLocks).
+// #2542: her own home (`hearth`, SH/hearth.ts, S/hearth/hearth.ts): its design, the pieces bought, the painted room,
+// the letters opened, the newest Cook together rounds and the home scenes started. Absent until something of it is
+// saved, so a state without it reads exactly as before; each part of a damaged one takes its default on its own.
 import { forgeStoryExpressionCast, forgeStoryExpressionsOn } from "@forge-kit/story-expressions-server.mjs";
 import { z, type ZodType } from "zod";
 import type {
@@ -84,6 +88,7 @@ import {
   TRUST_MIN,
   BOND_MAX_LEVEL,
   MAX_LEVEL,
+  MIN_LEVEL,
   affectionProgressOf,
   bondRankOf,
   levelOf,
@@ -91,6 +96,23 @@ import {
 } from "../../../../../client/src/features/otome-forge/shared/economy.js";
 import { isEngineArt } from "../../../../../client/src/features/otome-forge/shared/engine-art.js";
 import { FACES, type Face } from "../../../../../client/src/features/otome-forge/shared/faces.js";
+import {
+  COOK_DISHES,
+  COOK_RESULTS,
+  COOK_ROUND_ID,
+  COOK_STEPS,
+  DRAWING_TAGS_MAX,
+  HEARTH_LETTERS_KEPT,
+  HEARTH_SPOTS,
+  LETTER_ID,
+  LETTER_TEXT_MAX,
+  bannerOfPiece,
+  isPieceId,
+  starterDesign,
+  type CookRound,
+  type HearthLetter,
+  type HearthState,
+} from "../../../../../client/src/features/otome-forge/shared/hearth.js";
 import { isGiftId } from "../../../../../client/src/features/otome-forge/shared/shop.js";
 import { THOUGHTS_MAX } from "../../../../../client/src/features/otome-forge/shared/home.js";
 import {
@@ -104,13 +126,23 @@ import {
 } from "../../../../../client/src/features/otome-forge/shared/wish.js";
 import { LIS_MAX } from "../../../../../client/src/features/otome-forge/shared/cast.js";
 import { friendLevelOf, friendProgressOf } from "../../../../../client/src/features/otome-forge/shared/friends.js";
-import { isChapterKey, isLiId, playerId, stateId, unitId, worldId } from "../ids.js";
+import {
+  arcId,
+  isChapterKey,
+  isLiId,
+  mainChapterKey,
+  mainChapterNumber,
+  playerId,
+  stateId,
+  unitId,
+  worldId,
+} from "../ids.js";
 import { HIS_NOTE_MAX, HIS_NOTES_KEPT } from "../phone/replies.js";
 import { readChapterDelta } from "../state/relationship.js";
 import type { OtomeStore } from "../store.js";
-import { field, isRecord, readFields, validItems, wornLookUrl } from "./common.js";
-import { normalizePlayer } from "./player.js";
-import { ARCS_MAX } from "./story-arc.js";
+import { PaintSchema, field, isRecord, readFields, validItems, wornLookUrl } from "./common.js";
+import { normalizePlayer, toPlayerView } from "./player.js";
+import { ARCS_MAX, normalizeArc } from "./story-arc.js";
 import { HisSideNoteSchema } from "./story.js";
 import { normalizeUnit } from "./unit.js";
 import { normalizeWorld, toWorldView } from "./world.js";
@@ -236,6 +268,26 @@ const TarotPaidSchema: ZodType<TarotPaid> = z.object({
   starlight: z.number().int().min(0),
   affection: z.number().int().min(0),
 });
+const CookRoundSchema: ZodType<CookRound> = z.object({
+  id: z.string().regex(COOK_ROUND_ID),
+  li: z.string(),
+  at: z.string(),
+  dish: z.enum(COOK_DISHES),
+  hits: z.number().int().min(0).max(COOK_STEPS.length),
+  result: z.enum(COOK_RESULTS),
+  paid: z.object({ starlight: z.number().int().min(0), affection: z.number().int().min(0) }),
+  capped: z.boolean(),
+});
+/** #2542: an opened letter; one that never got its text is no letter. */
+const HearthLetterSchema: ZodType<HearthLetter> = z.object({
+  id: z.string().regex(LETTER_ID),
+  li: z.string(),
+  day: z.string().max(10),
+  text: z.string().min(1).max(LETTER_TEXT_MAX),
+  opened: z.string().max(40).optional(),
+  drawing: z.object({ tags: short(DRAWING_TAGS_MAX), art: PaintSchema.optional() }).optional(),
+});
+const HearthArtSchema = PaintSchema.and(z.object({ design: z.string().max(800).optional() }));
 /** One notebook entry (SH/read-me.ts); one damaged entry is dropped, never the notebook. */
 export const NotebookEntrySchema: ZodType<NotebookEntry> = z.object({
   id: short(120),
@@ -444,6 +496,40 @@ function normalizeHome(raw: unknown, lis: RunState["lis"]): HomeState {
   };
 }
 
+/**
+ * #2542: her home, or undefined while nothing of it is saved. A wallpaper or a placed piece whose id does not read
+ * falls back to the starter room's; the pieces bought are never capped or dropped (ownership is never dropped), and
+ * who is at home is a love interest of the run. Whether each piece is owned and fits its spot is checked where the
+ * design is saved and shown (S/hearth/hearth.ts).
+ */
+function normalizeHearth(raw: unknown, lis: RunState["lis"]): HearthState | undefined {
+  if (!isRecord(raw)) return undefined;
+  const starter = starterDesign();
+  const placed: HearthState["placed"] = {};
+  // A damaged `placed` keeps the starter room; a read one keeps each spot she left empty empty.
+  const rawPlaced = isRecord(raw.placed) ? raw.placed : starter.placed;
+  for (const spot of HEARTH_SPOTS) {
+    const id = rawPlaced[spot];
+    if (isPieceId(id)) placed[spot] = id;
+  }
+  const rawOwned = Array.isArray(raw.owned) ? raw.owned : [];
+  const owned = [
+    ...new Set(rawOwned.filter((id): id is string => typeof id === "string" && bannerOfPiece(id) !== null)),
+  ];
+  const art = HearthArtSchema.safeParse(raw.art);
+  const guest = raw.guest;
+  return {
+    wallpaper: isPieceId(raw.wallpaper) ? raw.wallpaper : starter.wallpaper,
+    placed,
+    owned,
+    ...(typeof guest === "string" && lis[guest] ? { guest } : {}),
+    ...(art.success ? { art: art.data } : {}),
+    letters: keepNewest(validItems(HearthLetterSchema, raw.letters), HEARTH_LETTERS_KEPT),
+    cook: { rounds: keepClawRounds(validItems(CookRoundSchema, field(raw.cook, "rounds"))) },
+    visits: wholeNumber(raw.visits, 0, 0),
+  };
+}
+
 /** #2459: a moment's record ({at}), or null. */
 const stamp = (value: unknown): { at: string } | null =>
   isRecord(value) && typeof value.at === "string" ? { at: clipText(value.at, 40) } : null;
@@ -487,6 +573,7 @@ export function normalizeState(data: unknown): RunState {
     }
   }
   const rawLedgers = field(data, "ledgers");
+  const hearth = normalizeHearth(field(data, "hearth"), lis);
   const selector: RunState["selector"] = {};
   const rawSelector = field(data, "selector");
   if (isRecord(rawSelector)) {
@@ -537,6 +624,9 @@ export function normalizeState(data: unknown): RunState {
     // #2459: the finale read to its end, then the epilogue, after which the story only opens to look at.
     finale: stamp(field(data, "finale")),
     ended: stamp(field(data, "ended")),
+    // 0.51.0: absent from every story begun before it, which is never locked.
+    ...(field(data, "gated") === true ? { gated: true as const } : {}),
+    ...(hearth ? { hearth } : {}),
   };
 }
 
@@ -715,6 +805,15 @@ export function clipText(text: string, max: number): string {
 }
 
 /**
+ * #2542: the level the run view gives a love interest (bondView's, 1–20), from the state alone; MIN_LEVEL for one the
+ * run does not have.
+ */
+export function levelIn(state: Pick<RunState, "lis" | "chapters">, id: string): number {
+  const li = state.lis[id];
+  return li ? bondRankOf(li.points, li.stage >= LAST_STAGE, bondStoriesPlayed(state.chapters, id)) : MIN_LEVEL;
+}
+
+/**
  * His level and its progress (1–20, 0.23.0): 1–10 from affection alone, and past his finale one bond rank at a time,
  * each rank's story played before the next opens. `prestige` appears only at the last rank, and only then does the
  * infinite loop (#2025) open; `bond` names the rank he stands at, for the Story screen.
@@ -738,6 +837,29 @@ function bondView(
     // #2025: past level 20, his affection fills prestige points (only the derived numbers, never the points).
     ...(level === BOND_MAX_LEVEL ? { prestige: prestigeOf(points, open) } : {}),
   };
+}
+
+/**
+ * 0.51.0: what the menu keeps locked for now (RunView `locked`), in a story begun on 0.51.0 or later (`state.gated`):
+ * Wish until a main chapter is read to its end (the prologue is none), Games until the story's first arc is (every main
+ * chapter it covers) or the story has ended. Each is present only while locked; undefined when nothing is.
+ * ponytail: the lock is the menu's only: the Wish and Games routes still answer a request made by hand. Upgrade path: a
+ * 409 `locked` on those routes, from this same check.
+ */
+export async function runLocks(
+  store: Pick<OtomeStore, "readDoc">,
+  runId: string,
+  state: RunState,
+): Promise<RunView["locked"]> {
+  if (!state.gated) return undefined;
+  const read = (key: string) => !!state.chapters[key]?.completed;
+  const wish = !Object.keys(state.chapters).some((key) => mainChapterNumber(key) !== null && read(key));
+  // With no main chapter read, no arc is finished, so the arc is read only once one is.
+  const arc = wish || state.ended ? null : await store.readDoc(arcId(runId, 1), normalizeArc);
+  const games =
+    !state.ended &&
+    !(arc && Array.from({ length: arc.endsAt - arc.from + 1 }, (_, n) => mainChapterKey(arc.from + n)).every(read));
+  return wish || games ? { ...(wish ? { wish: true } : {}), ...(games ? { games: true } : {}) } : undefined;
 }
 
 /** A unit's pictures as the client sees them (each as its cut-out once one is ready), shared by love interests and friends. */
@@ -800,7 +922,8 @@ export function toRunView(
   return {
     runKey,
     world: toWorldView(world),
-    player,
+    // #2570: never what the player typed for their bible, and its intimacy block only under NSFW Heat.
+    player: toPlayerView(player, world.content),
     lis: [...units]
       .sort((a, b) => rank(a) - rank(b))
       .map((unit) => {

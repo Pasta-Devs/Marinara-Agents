@@ -2,12 +2,19 @@
 // Otome Forge: the 18+ gate, runs and their settings, bibles and accents
 // ──────────────────────────────────────────────
 // POST /age-gate {confirm:true}            → {ageGate}
-// POST /age-gate/revoke                    → {ageGate:null}; every world drops to SFW Heat, Angst at most, SFW images
-// POST /runs {setup}                      → {run, view: RunView}; writes the run's documents and starts the forge (with
+// POST /age-gate/revoke                    → {ageGate:null}; every world drops to SFW Heat, Angst at most, SFW images,
+//                                             and (#2570) lets go of the kinks a bible not written yet was waiting for
+// POST /runs {setup}                      → {run, view: RunView}; #2570: the protagonist comes from an Engine persona
+//                                             or is made new with the quiz and the sheet (no persona; an uploaded
+//                                             picture becomes their look), and the forge writes their bible first;
+//                                             their kinks are kept only under NSFW Heat;
+//                                             writes the run's documents and starts the forge (with
 //                                             an image connection, the cast's looks paint by themselves unless Ask
 //                                             before painting or prompt review holds them); #2424: `setup` may set
 //                                             Settings → Connections' dailyMessages, groupSquabbles and dateInvites,
-//                                             and #2448 Settings → Audio's voices and music (`audio`)
+//                                             and #2448 Settings → Audio's voices and music (`audio`); 0.51.0: the
+//                                             state is written `gated`, so the view's `locked` keeps Wish and Games
+//                                             locked in the menu until they open (S/schemas/state.ts runLocks)
 // GET  /runs/:run                          → {view: RunView}; with the stickers the player has (#2044), whose owed
 //                                             sets and paints it queues in the background, as it queues the love
 //                                             interests' missing personality quiz answers (#2174), long-term recall's
@@ -16,16 +23,24 @@
 //                                             character sprites on, tends their looks and sprites (S/story/side-cast.ts);
 //                                             someone new mid-story gets his forge steps (setup/forge.ts forgeCast);
 //                                             the love interests', her friends' and the protagonist's looks and faces
-//                                             are cut out of their backdrops in the background (S/art/cutout.ts)
+//                                             are cut out of their backdrops in the background (S/art/cutout.ts);
+//                                             #2583: it gives the Underwear that is owed (S/items/costume.ts
+//                                             ensureUnderwear: the protagonist's at once, a love interest's at
+//                                             affection level 5), which the next read's view counts as new
 // POST /runs/:run/activate                 → {index}
 // POST /runs/:run/delete {confirmTitle}    → {index}; removes every `${R}:*` document and the run's gallery images
-// POST /runs/:run/settings {content?, images?, connections?, language?, dailyMessages?, groupSquabbles?, dateInvites?}
+// POST /runs/:run/settings {content?, images?, connections?, language?, dailyMessages?, groupSquabbles?, dateInvites?,
+//      memoryTokens?}
 //      → {world: WorldView}; with an image connection, each paint step the world lacks is added, waiting for the tap.
 //      dailyMessages and groupSquabbles are 0–24 and dateInvites 0–7 (Settings → Connections, S/phone/daily.ts,
-//      S/phone/group.ts, S/phone/invite.ts). A new
+//      S/phone/group.ts, S/phone/invite.ts). #2571: memoryTokens is the memory size, one of 10000, 15000, 20000, 25000
+//      and 30000 (SH/memory.ts; anything else is a 400); another one than the story had queues the memory upkeep, so
+//      a timeline past a smaller size is condensed now (S/memory/memory.ts condenseSaved), and one that failed to be
+//      is no longer owed once the size is raised back. A new
 //      `connections.embeddings` (Memory recall embeddings) must name a connection with an embedding model (400
 //      `no-embeddings`), and rebuilds long-term recall's index with it (S/memory/recall-index.ts). Turning
-//      images.sideSprites on starts the qualifying side characters' looks and sprites in the background.
+//      images.sideSprites on starts the qualifying side characters' looks and sprites in the background. #2570: a save
+//      that leaves Heat SFW lets go of the kinks a bible not written yet was waiting for.
 // GET  /runs/:run/lis/:li/bible?spoilers=1 → {bible}
 // POST /runs/:run/lis/:li/bible {bible}    → {bible}
 // POST /runs/:run/lis/:li/intimacy          → {intimacy: true}; writes his missing intimacy block only (1 call;
@@ -41,11 +56,22 @@
 // image rating, or picking Dark romance, needs it (403 `age-gate`), lowering never does, and every stored content goes
 // through enforceContent, so a limit that cannot apply is always a Line.
 import { z } from "zod";
-import type { Presentation, Unit } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
+import type {
+  PlayerCreation,
+  Presentation,
+  RunView,
+  Unit,
+} from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { LIS_MAX, LIS_MIN } from "../../../../../client/src/features/otome-forge/shared/cast.js";
+import {
+  MC_NAME_MAX,
+  normalizeMcQuiz,
+  normalizeMcSheet,
+} from "../../../../../client/src/features/otome-forge/shared/mc-quiz.js";
 import { ARCHETYPE_IDS } from "../../../../../client/src/features/otome-forge/shared/archetypes.js";
 import { OWN_BANNED_PHRASES_MAX } from "../../../../../client/src/features/otome-forge/shared/banned-phrases.js";
 import { DAILY_MESSAGES_MAX, DATE_INVITES_MAX } from "../../../../../client/src/features/otome-forge/shared/home.js";
+import { MEMORY_TOKENS_DEFAULT, isMemoryTokens } from "../../../../../client/src/features/otome-forge/shared/memory.js";
 import { normalizeOtomeAudio } from "../../../../../client/src/features/otome-forge/shared/audio.js";
 import {
   DEFAULT_IMAGE_RATING,
@@ -90,13 +116,22 @@ import {
 } from "../ids.js";
 import { PronounsSchema, field } from "../schemas/common.js";
 import { normalizeIndex } from "../schemas/index.js";
-import { PLAYER_GOAL_MAX, PLAYER_TRAITS_MAX, normalizePlayer } from "../schemas/player.js";
+import {
+  KinksSchema,
+  McQuizSchema,
+  McSheetSchema,
+  PLAYER_GOAL_MAX,
+  PLAYER_TRAITS_MAX,
+  PlayerAgeSchema,
+  normalizePlayer,
+} from "../schemas/player.js";
 import {
   defaultLiState,
   normalizeState,
   readCastUnits,
   readRun,
   remapLearnedTells,
+  runLocks,
   toRunView,
   type RunDocuments,
   stageArtUrls,
@@ -118,9 +153,11 @@ import { personaStoryAbout, readCard, readPersona, withPersonaStoryAbout } from 
 import type { OtomeStore } from "../store.js";
 import { cutoutsPending, queueCutouts } from "../art/cutout.js";
 import { ensureEngineLooks, forgetEngineLook } from "../art/engine-art.js";
+import { PLAYER_AVATAR_URL_MAX, readPlayerAvatar, savePlayerAvatar } from "../art/player-avatar.js";
 import { PLAYER_STICKER_OWNER } from "../../../../../client/src/features/otome-forge/shared/stickers.js";
 import { ensureStickerSets, stickerArtUrls, stickerBook, stickersComing } from "../art/stickers.js";
 import { fillIntimacy } from "../intimacy.js";
+import { ensureUnderwear } from "../items/costume.js";
 import { cancellable } from "../story/beats.js";
 import { backfillSideCast, tendSideCast } from "../story/side-cast.js";
 import { runEnded } from "./ended.js";
@@ -141,6 +178,30 @@ const ImageStyleSchema = z
   .string()
   .max(IMAGE_STYLE_MAX)
   .transform((style) => style.trim());
+const ProtagonistFields = {
+  pronouns: PronounsSchema,
+  traits: z.array(z.string().max(80)).max(PLAYER_TRAITS_MAX),
+  goal: z.string().max(PLAYER_GOAL_MAX),
+  // #2570: "Kinks and turn-ons", for either kind of protagonist; kept only under NSFW Heat.
+  kinks: KinksSchema.optional(),
+};
+/** #2570: from an Engine persona (an absent `source`, as an older client sends it), or made new with the quiz. */
+const SetupProtagonistSchema = z.union([
+  z.object({
+    source: z.literal("persona").optional(),
+    personaId: z.string().min(1).max(ID_MAX),
+    ...ProtagonistFields,
+  }),
+  z.object({
+    source: z.literal("quiz"),
+    name: z.string().max(MC_NAME_MAX),
+    age: PlayerAgeSchema.optional(),
+    quiz: McQuizSchema,
+    sheet: McSheetSchema,
+    avatar: z.string().max(PLAYER_AVATAR_URL_MAX).optional(),
+    ...ProtagonistFields,
+  }),
+]);
 const SetupBody = z.object({
   setup: z.object({
     title: z.string().max(200).optional(),
@@ -149,12 +210,7 @@ const SetupBody = z.object({
     // The player wrote it: no cap.
     writingStyle: z.string().optional(),
     bannedPhrases: z.string().max(OWN_BANNED_PHRASES_MAX).optional(),
-    protagonist: z.object({
-      personaId: z.string().min(1).max(ID_MAX),
-      pronouns: PronounsSchema,
-      traits: z.array(z.string().max(80)).max(PLAYER_TRAITS_MAX),
-      goal: z.string().max(PLAYER_GOAL_MAX),
-    }),
+    protagonist: SetupProtagonistSchema,
     lis: z.array(SetupLiSchema).min(LIS_MIN).max(LIS_MAX),
     content: ContentSchema,
     images: z.object({
@@ -190,6 +246,7 @@ const SettingsBody = z.object({
       styleProfileId: z.string().max(200).optional(),
       style: ImageStyleSchema.optional(),
       sideSprites: z.boolean().optional(),
+      nameKnownCharacters: z.boolean().optional(),
     })
     .optional(),
   connections: ConnectionsSchema.optional(),
@@ -201,6 +258,8 @@ const SettingsBody = z.object({
   dateInvites: z.number().int().min(0).max(DATE_INVITES_MAX).optional(),
   friendMessages: z.number().int().min(0).max(DATE_INVITES_MAX).optional(),
   friendInvites: z.number().int().min(0).max(DATE_INVITES_MAX).optional(),
+  // #2571: the memory size, one of SH/memory.ts's five.
+  memoryTokens: z.number().refine(isMemoryTokens, "must be 10000, 15000, 20000, 25000 or 30000").optional(),
 });
 const BibleBody = z.object({ bible: BibleSchema });
 const AppearanceBody = z.object({ identityLine: z.string() });
@@ -235,9 +294,15 @@ const castFaces = (
 /**
  * The run as the client sees it: a look's or a place's paint left pending by a restart reads as `stopped`. 0.47.1: each
  * love interest and friend whose Repaint expressions paints, stopped or failed says so (`facesPaint`, facesView), as
- * `faces` says it at the read the run's faces came from.
+ * `faces` says it at the read the run's faces came from. 0.51.0: `locked` is what the menu keeps locked (runLocks).
  */
-function runView(runKey: string, runId: string, run: RunDocuments, faces = castFaces(runId, run)) {
+function runView(
+  runKey: string,
+  runId: string,
+  run: RunDocuments,
+  locked: RunView["locked"],
+  faces = castFaces(runId, run),
+) {
   const { world, player, units, state, friends = [] } = run;
   const shown = player.art ? { ...player, art: paintView(runId, "player", player.art) } : player;
   const viewed = (unit: Unit) => (unit.art ? { ...unit, art: paintView(runId, `li:${unit.id}`, unit.art) } : unit);
@@ -246,7 +311,12 @@ function runView(runKey: string, runId: string, run: RunDocuments, faces = castF
     const facesPaint = faces.get(member.id);
     return facesPaint ? { ...member, facesPaint } : member;
   };
-  return { ...view, lis: view.lis.map(withFaces), ...(view.friends ? { friends: view.friends.map(withFaces) } : {}) };
+  return {
+    ...view,
+    lis: view.lis.map(withFaces),
+    ...(view.friends ? { friends: view.friends.map(withFaces) } : {}),
+    ...(locked ? { locked } : {}),
+  };
 }
 
 export const registerRunRoutes: RegisterRoutes = (router, deps) => {
@@ -257,6 +327,8 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
    * A missing persona retains this protagonist's last saved copy; no other persona is substituted.
    */
   const withPersonaAbout = async (run: RunDocuments, runId: string): Promise<RunDocuments> => {
+    // #2570: their own bible replaced the persona's text, so none is read or kept current.
+    if (run.player.bible) return run;
     const about = (await withPersonaStoryAbout(runtime, run.player)).about ?? "";
     if (run.player.about === about) return run;
     const player = await store.updateDoc(runDocTarget("player", playerId(runId)), normalizePlayer, (current) =>
@@ -264,6 +336,19 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
     );
     return player ? { ...run, player } : run;
   };
+
+  /**
+   * #2570: the kinks typed for a bible the forge has not written yet (its `player-bible` step failed and waits for
+   * Retry) are let go once the story's Heat is SFW, as POST /runs never keeps them under SFW Heat. The player document
+   * is written only when it held some.
+   */
+  const dropKinks = (runId: string) =>
+    updateIfChanged(store, runDocTarget("player", playerId(runId)), normalizePlayer, (player) => {
+      if (!player.creation?.kinks) return undefined;
+      const { kinks: _kinks, ...creation } = player.creation;
+      const { creation: _creation, ...rest } = player;
+      return Object.keys(creation).length ? { ...rest, creation } : rest;
+    });
 
   /**
    * #2147: in a story with no image connection, owners with no look yet take their Engine art; someone new mid-story gets
@@ -312,8 +397,14 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
       if (!ageGate && (contentNeedsAgeGate(setup.content) || imageRatingNeedsAgeGate(setup.images.rating))) {
         throw ageGateNeeded();
       }
-      const persona = await readPersona(runtime, setup.protagonist.personaId);
-      if (!persona?.name) throw badRequest("That persona is not available.");
+      // #2570: a protagonist made new has no persona: their name is the player's, and their picture may be uploaded.
+      const { protagonist } = setup;
+      const made = protagonist.source === "quiz" ? protagonist : null;
+      const persona = protagonist.source === "quiz" ? null : await readPersona(runtime, protagonist.personaId);
+      if (!made && !persona?.name) throw badRequest("That persona is not available.");
+      const playerName = made ? made.name.trim() : (persona?.name ?? "");
+      if (!playerName) throw badRequest("The protagonist needs a name.");
+      const picture = made?.avatar ? readPlayerAvatar(made.avatar) : null;
       const names = await Promise.all(
         setup.lis.map(async (li) =>
           li.source === "card" ? ((await readCard(runtime, li.cardId))?.name ?? "") : li.name.trim(),
@@ -343,25 +434,57 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
         }));
         units.push(created);
       }
-      const { protagonist } = setup;
       const presentation: Presentation =
         protagonist.pronouns.subject === "he" ? "man" : protagonist.pronouns.subject === "she" ? "woman" : "person";
-      const player = await store.mutateDoc(runDocTarget("player", playerId(runId)), normalizePlayer, (player) => ({
+      const content = enforceContent(setup.content, ageGate);
+      // #2570: what the forge's `player-bible` step writes the bible from. The kinks field is NSFW Heat's alone.
+      const kinks = intimacyOpen(content) ? (protagonist.kinks?.trim() ?? "") : "";
+      const creation: PlayerCreation = {
+        ...(made
+          ? {
+              ...(made.age ? { age: made.age } : {}),
+              quiz: normalizeMcQuiz(made.quiz),
+              sheet: normalizeMcSheet(made.sheet),
+            }
+          : {}),
+        ...(kinks ? { kinks } : {}),
+      };
+      let player = await store.mutateDoc(runDocTarget("player", playerId(runId)), normalizePlayer, (player) => ({
         ...player,
-        personaId: protagonist.personaId,
-        name: persona.name,
-        about: personaStoryAbout(persona),
+        personaId: protagonist.source === "quiz" ? "" : protagonist.personaId,
+        name: playerName,
+        ...(persona ? { about: personaStoryAbout(persona) } : {}),
         pronouns: protagonist.pronouns,
         traits: protagonist.traits.map((trait) => trait.trim()).filter(Boolean),
         goal: protagonist.goal.trim(),
         look: { ...player.look, presentation },
+        ...(made ? { origin: "quiz" as const } : {}),
+        ...(Object.keys(creation).length ? { creation } : {}),
       }));
+      // An uploaded picture is their look. One the gallery would not keep never stops the story from being made: it
+      // can be uploaded again from Your cast.
+      // ponytail: the client learns of a picture that was not kept only from the view's missing portrait; the upgrade
+      // path is a `warnings` list beside `view`.
+      let pictured = false;
+      if (picture) {
+        try {
+          player = await savePlayerAvatar(deps, runId, picture);
+          pictured = true;
+        } catch (error) {
+          runtime.logger.warn(
+            "[otome-forge] The protagonist's picture was not kept: %s",
+            error instanceof Error ? error.message : String(error),
+          );
+        }
+      }
       // #2147: a story with no image connection shows the Engine's art; with one, everyone is painted.
       const paints = setup.images.connectionId !== null;
       await ensureEngineLooks(deps, runId, { player, units }, setup.images.ask, paints);
       await store.mutateDoc(runDocTarget("state", stateId(runId)), normalizeState, (state) => ({
         ...state,
         lis: Object.fromEntries(liIds.map((id) => [id, defaultLiState()])),
+        // 0.51.0: a story begun from here on opens with Wish and Games locked in the menu (runLocks).
+        gated: true as const,
       }));
       const world = await store.mutateDoc(runDocTarget("world", worldId(runId)), normalizeWorld, (current) => ({
         ...current,
@@ -371,10 +494,13 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
         ...(setup.writingStyle?.trim() ? { writingStyle: setup.writingStyle.trim() } : {}),
         ...(setup.bannedPhrases?.trim() ? { bannedPhrases: setup.bannedPhrases.trim() } : {}),
         createdAt: at,
-        content: enforceContent(setup.content, ageGate),
+        content,
         images: { ...current.images, ...setup.images },
         connections: normalizeConnections(setup.connections),
-        forge: initialForge(liIds, paints, paints && !setup.images.ask && !reviewModeOf(request)),
+        forge: initialForge(liIds, paints, paints && !setup.images.ask && !reviewModeOf(request), {
+          playerBible: true,
+          playerPictured: pictured,
+        }),
         // Absent or 0 stays off, as a story set up before #2424 has them.
         ...(setup.dailyMessages ? { dailyMessages: setup.dailyMessages } : {}),
         ...(setup.groupSquabbles ? { groupSquabbles: setup.groupSquabbles } : {}),
@@ -390,7 +516,7 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
       startForge(deps, runId, { debugMode: debugModeOf(request) });
       const run = await readRun(store, runId);
       if (!run) throw runNotFound();
-      return { run: runKey, view: runView(runKey, runId, run) };
+      return { run: runKey, view: runView(runKey, runId, run, await runLocks(store, runId, run.state)) };
     }),
   );
 
@@ -422,6 +548,7 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
             content: enforceContent(world.content, false),
             images: { ...world.images, rating: DEFAULT_IMAGE_RATING },
           }));
+          await dropKinks(runIdOf(run.runKey));
         } catch (error) {
           runtime.logger.error(error, "Otome Hearth could not lower %s after the 18+ gate was revoked", run.runKey);
           failed.push(run.runKey);
@@ -475,6 +602,9 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
       if (!ended) void backfillSideCast(deps, runId).then(() => tendSideCast(deps, runId, sideMode));
       // #2458: a friend's rank-5 finale gives her their look and their card, once (no model call; the card paints).
       if (!ended) await ensureFinaleRewards(deps, runId, read, sideMode);
+      // #2583: Underwear is given, once each: the protagonist's at once, a love interest's at affection level 5 (no
+      // model call and no paint; the next read's dot shows it).
+      if (!ended) await ensureUnderwear(deps, runId, read);
       const run = await withPersonaAbout(await withEngineLooks(read, runId, sideMode), runId);
       // Each image he stands on stage in, and each painted sticker (#2044), is cut out of its backdrop in the
       // background, once (free: the Engine's sprite cleanup); the view shows the cut-out from the read after it is ready.
@@ -505,7 +635,7 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
       if (!ended) void deps.art?.queueStickers?.(runId, { debugMode, review: reviewModeOf(request) });
       return {
         view: {
-          ...runView(runKey, runId, shown, faces),
+          ...runView(runKey, runId, shown, await runLocks(store, runId, shown.state), faces),
           ...(cutoutsPending(runId, [...units, ...friends, queuedPlayer]) ? { cutoutsPending: true as const } : {}),
           stickers: stickerBook(runId, shown),
           ...(designing || (painting && stickersComing(runId, shown)) ? { stickersPending: true as const } : {}),
@@ -614,8 +744,12 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
       // The embedding choice this write replaced, read inside the write itself (it may run again on a newer revision),
       // so a concurrent save between the check above and this write still rebuilds the index when it should.
       let replaced: string | null = null;
+      // #2571: whether this write changed the memory size, read inside the write as `replaced` is.
+      let memoryChanged = false;
       const world = await store.updateDoc(runDocTarget("world", worldId(runId)), normalizeWorld, (current) => {
         replaced = current.connections.embeddings ?? null;
+        memoryChanged =
+          body.memoryTokens !== undefined && body.memoryTokens !== (current.memoryTokens ?? MEMORY_TOKENS_DEFAULT);
         const content = body.content ?? current.content;
         const images = { ...current.images, ...body.images };
         if (!images.backgroundConnectionId) delete images.backgroundConnectionId;
@@ -635,6 +769,7 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
           ...(body.dateInvites !== undefined ? { dateInvites: body.dateInvites } : {}),
           ...(body.friendMessages !== undefined ? { friendMessages: body.friendMessages } : {}),
           ...(body.friendInvites !== undefined ? { friendInvites: body.friendInvites } : {}),
+          ...(body.memoryTokens !== undefined ? { memoryTokens: body.memoryTokens } : {}),
           connections: body.connections ? normalizeConnections(body.connections) : current.connections,
           content: enforceContent(content, ageGate),
           images: { ...images, rating: ageGate ? images.rating : DEFAULT_IMAGE_RATING },
@@ -643,6 +778,7 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
         };
       });
       if (!world) throw runNotFound();
+      if (!intimacyOpen(world.content)) await dropKinks(runId);
       // #2459: an ended story's settings are kept, but start no painting nor indexing.
       const ended = await runEnded(store, runId);
       // Side character sprites turned on: the recurring ones' looks and sprites start in the background.
@@ -659,6 +795,18 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
               error instanceof Error ? error.message : String(error),
             ),
           );
+      }
+      // #2571: a smaller memory size takes effect now: the upkeep condenses a timeline past it in the background, with
+      // no new chapter to wait for. A larger one owes no call, but its upkeep clears a condensing that failed at the
+      // smaller size (status `error`), which would otherwise keep its banner until Retry or the next chapter.
+      if (memoryChanged && !ended) {
+        void Promise.resolve(deps.memory?.maintain({ runId, debugMode: debugModeOf(request) })).catch(
+          (error: unknown) =>
+            runtime.logger.warn(
+              "[otome-forge] The memory upkeep was not queued: %s",
+              error instanceof Error ? error.message : String(error),
+            ),
+        );
       }
       return { world: toWorldView(withPlaceViews(runId, world)) };
     }),

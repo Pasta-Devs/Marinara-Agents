@@ -1,9 +1,17 @@
 # Slurp release notes
 
-## 0.4.31 — 2026-12-03
+## 0.4.33 — 2026-12-03
 
 - Linked Marinara card outfits join Slurp’s photo rotation and Guided picker. In Creator settings, you can follow a chat’s wardrobe for new photos.
 - Requires Marinara Engine 2.5.3 with Capability API 1.842.
+
+## 0.4.32 — 2026-12-01
+
+- Added: Backstage → Publishing → Background generation hours. Choose up to five daily ranges for automatic text and image generation.
+
+## 0.4.31 — 2026-12-01 [highlight]
+
+- Important: please install this update before your next Marinara Engine update. That Engine update hands packages each persona in the same card format as characters, and older Slurp versions would read a persona's creator profile, appearance and avatar there as blank. Slurp now reads personas in both formats. Your personas and chats stay as they are. (#2554)
 
 ## 0.4.30 — 2026-11-28
 

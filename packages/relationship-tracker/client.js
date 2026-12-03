@@ -17,7 +17,8 @@
     complicated: "#c084fc",
   });
   const SECTION_TITLE = "Relationship Tracker";
-  const UI_TEXT = {"ui.relationshipTracker.open":"Relationship Tracker","ui.relationshipTracker.close":"Close Relationship Tracker"};
+  const UI_TEXT = {"ui.relationshipTracker.open":"Relationship Tracker","ui.relationshipTracker.close":"Close Relationship Tracker","ui.relationshipTracker.web.relationshipLine":"{characterA} and {characterB}: {label}","ui.relationshipTracker.web.perceptionLine":"{character}'s perception of {persona}: {label}","ui.relationshipTracker.web.unnamedRelationship":"Relationship","ui.relationshipTracker.web.unnamedPerception":"Perception","ui.relationshipTracker.web.unsavedSwitch":"You have unsaved changes here. Save them first, or select that line again to discard them."};
+  const uiText = (key, values = {}) => UI_TEXT[key].replace(/\{(\w+)\}/gu, (slot, name) => values[name] ?? slot);
   const SECTION_COLLAPSED_STORAGE_KEY = "marinara.relationship-tracker.trackerPanelCollapsed";
   // 24px stroke icons drawn like the Lucide icons on the Engine's built-in tracker sections.
   const svgIcon = (paths, size) => `<svg viewBox="0 0 24 24" width="24" height="24" style="width:${size};height:${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${paths}</svg>`;
@@ -244,6 +245,8 @@
       this._editorPairKey = null;
       this._editorPersonaCharacterId = null;
       this._activeLineLabel = null;
+      this._selectedLineKey = null;
+      this._pendingLineSwitch = null;
       this._pendingRefresh = false;
       this._settingsOpen = null;
       this._helpOpen = false;
@@ -293,6 +296,8 @@
         this._historyRequestToken += 1;
         this._history = this.emptyHistoryState(chatId);
         this._activeLineLabel = null;
+        this._selectedLineKey = null;
+        this._pendingLineSwitch = null;
         this._pendingRefresh = false;
         this._settingsOpen = null;
         this._editorPairKey = null;
@@ -406,6 +411,8 @@
     }
 
     isEditing() {
+      // Unsaved changes count too: selecting a line in the web moves focus out of the editor.
+      if (this.shadowRoot.querySelector?.("form[data-unsaved]")) return true;
       const active = this.shadowRoot.activeElement;
       return Boolean(active?.closest?.("[data-relationship-editor], [data-persona-editor], [data-history-review]") &&
         /^(INPUT|TEXTAREA|SELECT)$/u.test(active.tagName));
@@ -415,6 +422,47 @@
       this._activeLineLabel = key;
       for (const group of this.shadowRoot.querySelectorAll?.("[data-line-group]") ?? []) {
         group.classList.toggle("line-label-active", group.dataset.lineGroup === key);
+      }
+    }
+
+    // The selected line stays marked while its editor still shows it.
+    markSelectedLine() {
+      for (const line of this.shadowRoot.querySelectorAll?.("[data-line-key]") ?? []) {
+        const open = line.dataset.selectPair
+          ? line.dataset.selectPair === this._editorPairKey
+          : line.dataset.selectPersona === this._editorPersonaCharacterId;
+        const selected = open && line.dataset.lineKey === this._selectedLineKey;
+        line.setAttribute("aria-pressed", String(selected));
+        line.closest("[data-line-group]")?.classList.toggle("line-selected", selected);
+      }
+    }
+
+    // Opens a line from the web in its editor. Unsaved changes in either editor are kept until the same line is selected again.
+    selectLine(line) {
+      const key = line.dataset.lineKey;
+      const pair = line.dataset.selectPair;
+      const target = pair ?? line.dataset.selectPersona;
+      const switching = target !== (pair ? this._editorPairKey : this._editorPersonaCharacterId);
+      // The render below redraws both editors, so a draft in either one blocks the switch.
+      const notices = this.shadowRoot.querySelectorAll?.("form[data-unsaved] [data-unsaved-notice]") ?? [];
+      if (switching && notices.length && this._pendingLineSwitch !== key) {
+        this._pendingLineSwitch = key;
+        for (const notice of notices) notice.textContent = uiText("ui.relationshipTracker.web.unsavedSwitch");
+        // The note sits below the web; on a phone it would be off screen and the tap would look ignored.
+        notices[0].scrollIntoView?.({ block: "nearest" });
+        return;
+      }
+      this._selectedLineKey = key;
+      if (!switching) {
+        this.markSelectedLine(); // In place, so nothing typed is lost.
+        return;
+      }
+      if (pair) this._editorPairKey = pair;
+      else this._editorPersonaCharacterId = target;
+      this.render();
+      // The render replaced the web, so put focus back on the line.
+      for (const next of this.shadowRoot.querySelectorAll?.("[data-line-key]") ?? []) {
+        if (next.dataset.lineKey === key) next.focus();
       }
     }
 
@@ -834,7 +882,17 @@
           // Toggle in place: a full render() would wipe unsaved editor input and collapse open sections.
           this.setActiveLineLabel(hitTarget.dataset.lineKey);
         });
+        hitTarget.addEventListener("click", () => this.selectLine(hitTarget));
+        hitTarget.addEventListener("keydown", (event) => {
+          if (event.key !== "Enter" && event.key !== " ") return;
+          event.preventDefault();
+          this.selectLine(hitTarget);
+        });
       }
+      for (const form of this.shadowRoot.querySelectorAll?.("[data-relationship-editor], [data-persona-editor]") ?? []) {
+        form.addEventListener("input", () => { form.dataset.unsaved = "true"; });
+      }
+      this.markSelectedLine();
       const graph = this.shadowRoot.querySelector?.("[data-relationship-web]");
       graph?.addEventListener("pointerup", (event) => {
         const packageLine = event.target?.closest?.("[data-line-key]");
@@ -864,16 +922,16 @@
         const color = CATEGORY_COLORS[edge.colorCategory] ?? CATEGORY_COLORS.neutral;
         const midpointX = (edge.nodeA.x + edge.nodeB.x) / 2;
         const midpointY = (edge.nodeA.y + edge.nodeB.y) / 2;
-        const label = truncate(edge.label || "Relationship", 44);
-        const accessible = `${edge.nodeA.name} and ${edge.nodeB.name}: ${edge.label || "relationship"}`;
+        const label = edge.label || uiText("ui.relationshipTracker.web.unnamedRelationship");
+        const accessible = uiText("ui.relationshipTracker.web.relationshipLine", { characterA: edge.nodeA.name, characterB: edge.nodeB.name, label });
         const edgeId = `${edge.characterAId}--${edge.characterBId}`;
         return `
           <g class="edge${this._activeLineLabel === edgeId ? " line-label-active" : ""}" data-edge="${escapeHtml(edgeId)}" style="--edge-color:${color}" data-line-group="${escapeHtml(edgeId)}">
             <line class="edge-visible" x1="${edge.nodeA.x}" y1="${edge.nodeA.y}" x2="${edge.nodeB.x}" y2="${edge.nodeB.y}"></line>
-            <line class="edge-hit" data-line-key="${escapeHtml(edgeId)}" x1="${edge.nodeA.x}" y1="${edge.nodeA.y}" x2="${edge.nodeB.x}" y2="${edge.nodeB.y}" tabindex="0" role="img" aria-label="${escapeHtml(accessible)}">
+            <line class="edge-hit" data-line-key="${escapeHtml(edgeId)}" data-select-pair="${escapeHtml(pairKey(edge.characterAId, edge.characterBId))}" x1="${edge.nodeA.x}" y1="${edge.nodeA.y}" x2="${edge.nodeB.x}" y2="${edge.nodeB.y}" tabindex="0" role="button" aria-pressed="false" aria-label="${escapeHtml(accessible)}">
               <title>${escapeHtml(accessible)}</title>
             </line>
-            <text class="edge-label" x="${midpointX}" y="${midpointY - 8}" text-anchor="middle">${escapeHtml(label)}</text>
+            <text class="edge-label" aria-hidden="true" x="${midpointX}" y="${midpointY - 8}" text-anchor="middle">${escapeHtml(truncate(label, 44))}</text>
           </g>
         `;
       }).join("");
@@ -910,7 +968,8 @@
         .map((entry) => {
           const node = nodes.get(entry.characterId);
           const color = CATEGORY_COLORS[entry.colorCategory] ?? CATEGORY_COLORS.neutral;
-          const accessible = `${node.name}'s perception of ${value.persona.name}: ${entry.label}`;
+          const label = entry.label || uiText("ui.relationshipTracker.web.unnamedPerception");
+          const accessible = uiText("ui.relationshipTracker.web.perceptionLine", { character: node.name, persona: value.persona.name, label });
           const spokeId = `persona--${entry.characterId}--${value.persona.id}`;
           const centerX = GRAPH_WIDTH / 2;
           const centerY = GRAPH_HEIGHT / 2;
@@ -922,8 +981,8 @@
           const midpointY = (node.y + endY) / 2;
           return `<g class="persona-spoke${this._activeLineLabel === spokeId ? " line-label-active" : ""}" data-line-group="${escapeHtml(spokeId)}" style="--edge-color:${color}">
             <line class="persona-spoke-visible" x1="${node.x}" y1="${node.y}" x2="${endX}" y2="${endY}" marker-end="url(#persona-arrow)"></line>
-            <line class="edge-hit" data-line-key="${escapeHtml(spokeId)}" x1="${node.x}" y1="${node.y}" x2="${endX}" y2="${endY}" tabindex="0" role="img" aria-label="${escapeHtml(accessible)}"><title>${escapeHtml(accessible)}</title></line>
-            <text class="edge-label" x="${midpointX}" y="${midpointY - 8}" text-anchor="middle">${escapeHtml(truncate(entry.label || "Perception", 44))}</text>
+            <line class="edge-hit" data-line-key="${escapeHtml(spokeId)}" data-select-persona="${escapeHtml(entry.characterId)}" x1="${node.x}" y1="${node.y}" x2="${endX}" y2="${endY}" tabindex="0" role="button" aria-pressed="false" aria-label="${escapeHtml(accessible)}"><title>${escapeHtml(accessible)}</title></line>
+            <text class="edge-label" aria-hidden="true" x="${midpointX}" y="${midpointY - 8}" text-anchor="middle">${escapeHtml(truncate(label, 44))}</text>
           </g>`;
         }).join("");
     }
@@ -947,7 +1006,7 @@
       const personaSpokes = this.renderPersonaSpokes(value, positions);
       return `
         <div class="web-frame ${characters.length > 12 ? "dense-web" : ""}" data-character-count="${characters.length}">
-          <svg class="relationship-web" data-relationship-web viewBox="0 0 ${GRAPH_WIDTH} ${GRAPH_HEIGHT}" role="img" aria-label="Relationship web with ${characters.length} characters and ${edges.length} defined relationships">
+          <svg class="relationship-web" data-relationship-web viewBox="0 0 ${GRAPH_WIDTH} ${GRAPH_HEIGHT}" role="group" aria-label="Relationship web with ${characters.length} characters and ${edges.length} defined relationships">
             <defs><marker id="persona-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z"></path></marker></defs>
             <g class="edges">${this.renderEdges(edges)}${personaSpokes}</g>
             <g class="nodes">${this.renderNodes(positions)}${this.renderPersonaNode(value)}</g>
@@ -1027,6 +1086,7 @@
                 <input data-editor-lock type="checkbox" ${relationship.manuallyLocked ? "checked" : ""}>
                 Lock this relationship against automatic updates
               </label>
+              <p class="review-note wide-field" data-unsaved-notice role="status"></p>
               <div class="editor-actions wide-field">
                 <button type="submit">${saving ? "Saving…" : "Save relationship"}</button>
                 ${relationship.manuallyLocked ? `<button type="button" class="secondary" data-resume-automatic>Resume automatic updates</button>` : ""}
@@ -1061,6 +1121,7 @@
           <label class="wide-field">Label<input data-persona-label data-persona-defined-field maxlength="80" value="${escapeHtml(perception.label)}" ${defined ? "required" : "disabled"}></label>
           <label class="wide-field">Character's Perception<textarea data-persona-description data-persona-defined-field maxlength="240" rows="3" ${defined ? "required" : "disabled"}>${escapeHtml(perception.description)}</textarea></label>
           <label class="wide-field lock-choice"><input data-persona-lock type="checkbox" ${perception.manuallyLocked ? "checked" : ""}>Lock this perception against automatic updates</label>
+          <p class="review-note wide-field" data-unsaved-notice role="status"></p>
           <div class="editor-actions wide-field"><button type="submit">Save perception</button>${perception.manuallyLocked ? `<button type="button" class="secondary" data-persona-resume>Resume automatic updates</button>` : ""}</div>
         </fieldset></form>
       </section>`;
@@ -1271,6 +1332,7 @@
     }
 
     renderTracker() {
+      this._pendingLineSwitch = null; // The editors are drawn again without unsaved changes.
       const chatId = this.currentChatId();
       const state = this._panel;
       let content;
@@ -1332,11 +1394,13 @@
           #persona-arrow path { fill: var(--muted-foreground, #a3a3a3); }
           .persona-halo { fill: color-mix(in srgb, var(--primary, #67e8f9) 12%, transparent); stroke: var(--primary, #67e8f9); stroke-width: 2; stroke-dasharray: 5 4; }
           .persona-core { fill: color-mix(in srgb, var(--primary, #67e8f9) 32%, var(--background, #111827)); stroke: var(--primary, #67e8f9); stroke-width: 3; }
-          .edge-hit { stroke: transparent; stroke-width: 18; stroke-linecap: round; pointer-events: stroke; cursor: help; vector-effect: non-scaling-stroke; }
-          .edge:focus-within .edge-visible, .edge:hover .edge-visible, .edge.line-label-active .edge-visible { opacity: 1; stroke-width: 6; }
-          .persona-spoke:focus-within .persona-spoke-visible, .persona-spoke:hover .persona-spoke-visible, .persona-spoke.line-label-active .persona-spoke-visible { opacity: 1; stroke-width: 5; }
+          .edge-hit { stroke: transparent; stroke-width: 18; stroke-linecap: round; pointer-events: stroke; cursor: pointer; vector-effect: non-scaling-stroke; }
+          .edge:focus-within .edge-visible, .edge:hover .edge-visible, .edge.line-label-active .edge-visible, .edge.line-selected .edge-visible { opacity: 1; stroke-width: 6; }
+          .persona-spoke:focus-within .persona-spoke-visible, .persona-spoke:hover .persona-spoke-visible, .persona-spoke.line-label-active .persona-spoke-visible, .persona-spoke.line-selected .persona-spoke-visible { opacity: 1; stroke-width: 5; }
+          /* The wide hit line doubles as the selected line's halo. */
+          .line-selected .edge-hit { stroke: color-mix(in srgb, var(--edge-color) 30%, transparent); }
           .edge-label { fill: var(--foreground, #fff); stroke: color-mix(in srgb, var(--background, #111827) 92%, transparent); stroke-width: 5px; paint-order: stroke; stroke-linejoin: round; font-size: 14px; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity .12s ease; }
-          .edge:focus-within .edge-label, .edge:hover .edge-label, .edge.line-label-active .edge-label, .persona-spoke:focus-within .edge-label, .persona-spoke:hover .edge-label, .persona-spoke.line-label-active .edge-label { opacity: 1; }
+          .edge:focus-within .edge-label, .edge:hover .edge-label, .edge.line-label-active .edge-label, .persona-spoke:focus-within .edge-label, .persona-spoke:hover .edge-label, .persona-spoke.line-label-active .edge-label, .line-selected .edge-label { opacity: 1; }
           .portrait-fallback { fill: color-mix(in srgb, var(--primary, #67e8f9) 22%, var(--background, #111827)); }
           .portrait-initials { fill: var(--foreground, #fff); font-size: 19px; font-weight: 750; }
           .portrait-outline { fill: none; stroke: color-mix(in srgb, var(--primary, #67e8f9) 70%, var(--border, #64748b)); stroke-width: 3; vector-effect: non-scaling-stroke; }
@@ -1356,6 +1420,8 @@
           .review-change legend { padding: 0 0.25rem; color: var(--foreground, #f5f5f5); font-size: 0.78rem; font-weight: 650; }
           .review-change label { display: grid; align-content: start; gap: 0.3rem; }
           .review-note { color: color-mix(in srgb, #f59e0b 65%, var(--foreground, #f5f5f5)); }
+          /* Hidden, not display:none, so the empty status region stays in the accessibility tree and its note is announced. */
+          [data-unsaved-notice]:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
           .review-change .editor-actions { justify-content: flex-end; }
           .review-change .editor-actions button { flex: 0 0 auto; padding: 0.3rem 0.55rem; font-size: 0.75rem; }
           .review-details pre { max-height: 14rem; margin: 0.4rem 0 0; padding: 0.45rem; overflow: auto; border-radius: 0.45rem; background: color-mix(in srgb, var(--border, #64748b) 18%, transparent); font-size: 0.72rem; white-space: pre-wrap; overflow-wrap: anywhere; }

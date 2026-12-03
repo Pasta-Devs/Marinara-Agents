@@ -4819,6 +4819,236 @@ async function main() {
         await assertMemoryFilteredDebug(debugPage, navigation);
         return debugPage;
       };
+      // Chat Messages, Hidden messages: each row opens to one line per message with the sender, closed by default. A cut
+      // message offers "Show full text", which reads that row whole on demand. The phone case keeps the dialog inside
+      // the screen with its Close in reach.
+      {
+        const hiddenPage = await browserContext.newPage();
+        const url = `https://example.com/${"a".repeat(260)}`;
+        const cutText = `${url.slice(0, 280)}…`;
+        const hiddenRuns = [
+          {
+            first: 3,
+            last: 5,
+            messageIds: ["hm3", "hm4", "hm5"],
+            messages: [
+              { number: 3, name: "Aster", text: "Short line.", cut: false },
+              { number: 4, name: "Kirei Moonwalker-of-the-Long-Name", text: cutText, cut: true },
+              { number: 5, name: "Kirei", text: "", cut: false },
+            ],
+          },
+          {
+            first: 8,
+            last: 8,
+            messageIds: ["hm8"],
+            messages: [{ number: 8, name: "Aster", text: "Alone.", cut: false }],
+          },
+        ];
+        const fullLine = `${url}\nSecond paragraph of the same message.\n${"More words after it. ".repeat(80)}`;
+        const hiddenRequests: string[] = [];
+        let failFull = true;
+        let emptyFull = false;
+        await hiddenPage.route("**/api/long-term-memory/hand-hidden-messages/**", async (route) => {
+          const requested = new URL(route.request().url());
+          hiddenRequests.push(requested.pathname + requested.search);
+          const full = requested.searchParams.get("full");
+          if (!full) return route.fulfill({ json: { runs: hiddenRuns } });
+          if (failFull) {
+            failFull = false;
+            return route.fulfill({ status: 500, json: { error: "Could not read the full text." } });
+          }
+          const run = emptyFull ? undefined : hiddenRuns.find((candidate) => candidate.messageIds[0] === full);
+          return route.fulfill({
+            json: {
+              runs: run
+                ? [
+                    {
+                      ...run,
+                      messages: run.messages.map((line) => (line.cut ? { ...line, text: fullLine, cut: false } : line)),
+                    },
+                  ]
+                : [],
+            },
+          });
+        });
+        await hiddenPage.goto(`http://127.0.0.1:${address.port}/`);
+        await hiddenPage.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
+        await hiddenPage.evaluate(`(() => {
+          const element = document.createElement("marinara-capability-long-term-memory");
+          element.setAttribute("view", "detail");
+          element.capabilityProps = {
+            agent: { name: "Long-Term Memory" },
+            chatId: "desktop-chat",
+            chatName: "desktop chat",
+            chatMode: "conversation",
+            enabledForChat: true,
+            confirmAction: () => true,
+          };
+          document.body.append(element);
+        })()`);
+        await hiddenPage.locator('[data-ltm-control="navigation"][data-ltm-destination="sources"]').first().click();
+        await hiddenPage.locator("[data-ltm-hand-hidden-open]").click();
+        const hiddenDialog = hiddenPage.locator("[data-ltm-hand-hidden-dialog]");
+        await hiddenDialog.waitFor();
+        const firstRun = hiddenDialog.locator("[data-ltm-hand-hidden-run]").first();
+        const toggle = firstRun.locator("[data-ltm-hand-hidden-toggle]");
+        assert.equal(await toggle.getAttribute("aria-expanded"), "false", "a hidden-messages row starts closed");
+        assert.equal(await hiddenDialog.locator("[data-ltm-hand-hidden-preview]").count(), 0);
+        assert.equal(await toggle.getAttribute("aria-label"), "Show messages: Messages 3-5");
+        assert.equal(await touchTargetSize(toggle), "fits", "the row disclosure is a 44px target");
+        await toggle.click();
+        assert.equal(await toggle.getAttribute("aria-expanded"), "true");
+        assert.equal(await toggle.getAttribute("aria-label"), "Hide messages: Messages 3-5");
+        const lines = firstRun.locator("[data-ltm-hand-hidden-message]");
+        assert.deepEqual(
+          await lines.evaluateAll((items) => items.map((item) => item.textContent)),
+          ["3 · Aster: Short line.", `4 · Kirei Moonwalker-of-the-Long-Name: ${cutText}`, "5 · Kirei: (empty message)"],
+          "one line per message with its number and sender, and a blank message says so",
+        );
+        const fullToggle = firstRun.locator("[data-ltm-hand-hidden-full-toggle]");
+        assert.equal(await fullToggle.innerText(), "Show full text");
+        assert.equal(await touchTargetSize(fullToggle), "fits", "Show full text is a 44px target");
+        assert.equal(
+          await hiddenDialog
+            .locator("[data-ltm-hand-hidden-run]")
+            .nth(1)
+            .locator("[data-ltm-hand-hidden-toggle]")
+            .getAttribute("aria-expanded"),
+          "false",
+          "the other row stays closed",
+        );
+        assert.equal(
+          hiddenRequests.some((path) => path.includes("full=")),
+          false,
+          "nothing reads full text until asked",
+        );
+        // A failed read says so and offers Try again; the second read shows the whole message.
+        await fullToggle.click();
+        await firstRun.locator("[data-ltm-hand-hidden-full-error]").waitFor();
+        await firstRun.locator("[data-ltm-hand-hidden-full-error] button").click();
+        await hiddenPage.waitForFunction(() =>
+          [...document.querySelectorAll("[data-ltm-hand-hidden-message] .whitespace-pre-wrap")].some((line) =>
+            line.textContent?.includes("Second paragraph"),
+          ),
+        );
+        assert.deepEqual(
+          hiddenRequests
+            .filter((path) => path.includes("full="))
+            .map((path) => decodeURIComponent(path.split("full=")[1]!)),
+          ["hm3", "hm3"],
+          "the full text is read for that row's first message id",
+        );
+        assert.equal(await fullToggle.innerText(), "Show less");
+        assert.equal(await firstRun.locator("[data-ltm-hand-hidden-full-error]").count(), 0);
+        // Whole text keeps its line breaks, still inside the same bounded block, and the phone width holds it.
+        const measureDialog = () =>
+          hiddenDialog.evaluate((dialog) => {
+            const panel = dialog.querySelector("section")!;
+            const close = dialog.querySelector("[data-ltm-hand-hidden-close]")!.getBoundingClientRect();
+            const lines = dialog.querySelector("[data-ltm-hand-hidden-preview-lines]") as HTMLElement;
+            return {
+              dialogOverflow: dialog.scrollWidth - dialog.clientWidth,
+              panelOverflow: panel.scrollWidth - panel.clientWidth,
+              linesOverflow: lines.scrollWidth - lines.clientWidth,
+              linesBounded: lines.clientHeight <= Math.min(208, window.innerHeight * 0.3) + 1,
+              linesScroll: lines.scrollHeight > lines.clientHeight,
+              closeInView:
+                close.top >= 0 &&
+                close.bottom <= window.innerHeight &&
+                close.left >= 0 &&
+                close.right <= window.innerWidth,
+              closeHeight: close.height,
+            };
+          });
+        const wide = await measureDialog();
+        assert.equal(wide.linesBounded, true, `the preview is bounded at the desktop size: ${JSON.stringify(wide)}`);
+        assert.equal(wide.closeInView, true, `Close is in view at the desktop size: ${JSON.stringify(wide)}`);
+        for (const size of [
+          { width: 390, height: 844 },
+          { width: 360, height: 640 },
+        ]) {
+          await hiddenPage.setViewportSize(size);
+          const phone = await measureDialog();
+          const label = `${size.width}x${size.height}: ${JSON.stringify(phone)}`;
+          assert.ok(phone.dialogOverflow <= 0, `the dialog does not scroll sideways at ${label}`);
+          assert.ok(phone.panelOverflow <= 0, `the panel holds the long URL at ${label}`);
+          assert.ok(phone.linesOverflow <= 0, `the lines wrap the long URL at ${label}`);
+          assert.equal(phone.linesBounded, true, `the preview stays bounded at ${label}`);
+          assert.equal(phone.linesScroll, true, `the full text scrolls inside its own block at ${label}`);
+          assert.equal(phone.closeInView, true, `Close is in view with the full text shown at ${label}`);
+          assert.ok(phone.closeHeight >= 44, `Close stays a 44px target at ${label}`);
+          assert.equal(await touchTargetSize(toggle), "fits", `the disclosure fits at ${label}`);
+          assert.equal(await touchTargetSize(fullToggle), "fits", `Show less fits at ${label}`);
+          assert.equal(
+            await firstRun
+              .locator("[data-ltm-hand-hidden-unhide]")
+              .evaluate((button) => button.getBoundingClientRect().height >= 44),
+            true,
+            `Unhide from AI stays 44px tall at ${label}`,
+          );
+        }
+        await hiddenPage.setViewportSize({ width: 1280, height: 720 });
+        await fullToggle.click();
+        assert.equal(await fullToggle.innerText(), "Show full text", "Show less returns to the cut preview");
+        assert.equal(await lines.nth(1).innerText(), `4 · Kirei Moonwalker-of-the-Long-Name: ${cutText}`);
+        // Only a cut message offers the full text: the second row has none to show.
+        await hiddenDialog
+          .locator("[data-ltm-hand-hidden-run]")
+          .nth(1)
+          .locator("[data-ltm-hand-hidden-toggle]")
+          .click();
+        assert.equal(
+          await hiddenDialog
+            .locator("[data-ltm-hand-hidden-run]")
+            .nth(1)
+            .locator("[data-ltm-hand-hidden-preview]")
+            .innerText(),
+          "Aster: Alone.",
+        );
+        assert.equal(
+          await hiddenDialog
+            .locator("[data-ltm-hand-hidden-run]")
+            .nth(1)
+            .locator("[data-ltm-hand-hidden-full-toggle]")
+            .count(),
+          0,
+          "a row with nothing cut has no Show full text",
+        );
+        // Closing and opening again starts closed, and the cut text again.
+        await hiddenDialog.locator("[data-ltm-hand-hidden-close]").click();
+        await hiddenDialog.waitFor({ state: "detached" });
+        await hiddenPage.locator("[data-ltm-hand-hidden-open]").click();
+        await hiddenDialog.waitFor();
+        assert.deepEqual(
+          await hiddenDialog
+            .locator("[data-ltm-hand-hidden-toggle]")
+            .evaluateAll((items) => items.map((item) => item.getAttribute("aria-expanded"))),
+          ["false", "false"],
+          "every row is closed again when the dialog opens",
+        );
+        // The run's first message was unhidden elsewhere: ?full= finds no run. The row says it changed, the list is read
+        // again once, and no Show less over the cut text is left.
+        emptyFull = true;
+        const firstRunAgain = hiddenDialog.locator("[data-ltm-hand-hidden-run]").first();
+        await firstRunAgain.locator("[data-ltm-hand-hidden-toggle]").click();
+        const listReads = () => hiddenRequests.filter((path) => !path.includes("full=")).length;
+        const listReadsBefore = listReads();
+        await firstRunAgain.locator("[data-ltm-hand-hidden-full-toggle]").click();
+        await firstRunAgain.locator("[data-ltm-hand-hidden-changed]").waitFor();
+        assert.equal(
+          (await firstRunAgain.locator("[data-ltm-hand-hidden-changed]").innerText()).trim(),
+          "These messages changed. The list has been refreshed.",
+        );
+        assert.equal(await firstRunAgain.locator("[data-ltm-hand-hidden-changed]").getAttribute("role"), "status");
+        await hiddenPage.waitForTimeout(500);
+        assert.equal(listReads(), listReadsBefore + 1, "the list is read again, once");
+        assert.equal(
+          await firstRunAgain.locator("[data-ltm-hand-hidden-full-toggle]").count(),
+          0,
+          "no Show less is left",
+        );
+        await hiddenPage.close();
+      }
       const desktopDebugPage = await openDebugActivity(browserContext, "desktop");
       // D31-adjacent handoff: a resolved recall-memory name opens its Vault memory.
       await desktopDebugPage.locator('[data-ltm-debug-operation="recall"]').click();
@@ -5391,6 +5621,615 @@ async function main() {
         await morePage.locator("[data-ltm-field='title']").waitFor();
         assert.equal(await morePage.locator("[data-ltm-field='title']").inputValue(), "Harbour hub");
         await morePage.close();
+      }
+      // soup/vault-timeline: the Timeline view. Switching to it, the Order select, panning that stops at the ends,
+      // selecting a memory and clicking off it, and "Story date" off while no memory in view has one.
+      {
+        const stamp = "2026-07-30T00:00:00.000Z";
+        const dayNotes = Array.from({ length: 14 }, (_, index) => ({
+          id: `day_${String(index).padStart(2, "0")}`,
+          title: `Day memory ${index}`,
+          type: "thread",
+          status: "active",
+          modes: ["roleplay"],
+          scope: {},
+          tags: [],
+          keywords: [],
+          links: index === 0 ? [{ target: "day_08", relation: "involves" }] : [],
+          sections: { facts: { text: `Day memory ${index} text.`, importance: "major", updatedAt: stamp } },
+          createdAt: `2026-07-${String(10 + Math.max(index - 5, 0)).padStart(2, "0")}T12:00:00.000Z`,
+          updatedAt: stamp,
+          version: 1,
+        }));
+        let storyRequestFails = false;
+        const openTimeline = async (storyEntries: unknown[], notes: unknown[] = dayNotes) => {
+          const timelinePage = await browserContext.newPage();
+          await timelinePage.setViewportSize({ width: 1000, height: 900 });
+          await timelinePage.route(
+            (url) => url.pathname.endsWith("/api/long-term-memory/notes"),
+            (route) =>
+              route.request().method() === "GET" && !new URL(route.request().url()).searchParams.has("ids")
+                ? route.fulfill({ json: notes })
+                : route.continue(),
+          );
+          await timelinePage.route(
+            (url) => url.pathname.endsWith("/api/long-term-memory/notes/story-timeline"),
+            (route) =>
+              storyRequestFails
+                ? route.fulfill({ status: 500, json: { error: "Story timeline failed" } })
+                : route.fulfill({ json: storyEntries }),
+          );
+          await timelinePage.goto(`http://127.0.0.1:${address.port}/`);
+          await timelinePage.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
+          await timelinePage.evaluate(`(() => {
+            const element = document.createElement("marinara-capability-long-term-memory");
+            element.setAttribute("view", "detail");
+            element.capabilityProps = { confirmAction: () => true };
+            document.body.append(element);
+          })()`);
+          await timelinePage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="vault"]').click();
+          await timelinePage.getByText("14 shown").waitFor();
+          await timelinePage.locator("[data-ltm-vault-view-timeline]").click();
+          await timelinePage.locator('[data-ltm-timeline] svg[role="group"]').waitFor();
+          return timelinePage;
+        };
+        const viewX = (page: Awaited<ReturnType<typeof browserContext.newPage>>) =>
+          page.evaluate(() => {
+            const group = document.querySelector('[data-ltm-timeline] svg[role="group"] > g')!;
+            return Number(/translate\((-?[\d.]+)/u.exec(group.getAttribute("transform") ?? "")![1]);
+          });
+
+        const datelessPage = await openTimeline([]);
+        assert.equal(
+          await datelessPage.locator("[data-ltm-vault-view-timeline]").getAttribute("aria-pressed"),
+          "true",
+          "soup/vault-timeline: the switcher marks Timeline",
+        );
+        assert.equal(
+          await datelessPage.locator('[data-ltm-timeline] svg[role="group"]').getAttribute("aria-label"),
+          "Memory timeline. Arrow keys move along it, plus and minus zoom.",
+          "soup/vault-timeline: the canvas has an accessible name",
+        );
+        // With nothing dated, "Story date" is off and a line under the select says why.
+        assert.equal(
+          await datelessPage
+            .locator('[data-ltm-timeline-order] option[value="story"]')
+            .evaluate((option) => (option as HTMLOptionElement).disabled),
+          true,
+          "soup/vault-timeline: Story date is disabled when nothing is dated",
+        );
+        assert.equal(await datelessPage.locator("[data-ltm-timeline-order-hint]").count(), 1);
+        assert.equal(await datelessPage.locator("[data-ltm-timeline-order]").inputValue(), "added");
+        // Panning stops at the first and last band: more key presses than the canvas is wide change nothing.
+        const canvas = datelessPage.locator('[data-ltm-timeline] svg[role="group"]');
+        // The timeline opens zoomed out to fit, where a short timeline has nothing to pan, so zoom in first.
+        for (let click = 0; click < 3; click += 1) await datelessPage.locator("[data-ltm-timeline-zoom-in]").click();
+        await canvas.focus();
+        const startX = await viewX(datelessPage);
+        // Press an arrow until the view stops moving, then confirm more presses change nothing.
+        const panToEnd = async (key: string) => {
+          let last = await viewX(datelessPage);
+          for (let press = 0; press < 400; press += 1) {
+            await datelessPage.keyboard.press(key);
+            const now = await viewX(datelessPage);
+            if (now === last) break;
+            last = now;
+          }
+          return last;
+        };
+        const endX = await panToEnd("ArrowRight");
+        assert.ok(endX < startX, `soup/vault-timeline: arrows pan along the timeline (${startX} to ${endX})`);
+        for (let press = 0; press < 6; press += 1) await datelessPage.keyboard.press("ArrowRight");
+        assert.equal(await viewX(datelessPage), endX, "soup/vault-timeline: panning stops at the last band");
+        const backX = await panToEnd("ArrowLeft");
+        assert.ok(backX > endX, "soup/vault-timeline: arrows pan back to the first band");
+        for (let press = 0; press < 6; press += 1) await datelessPage.keyboard.press("ArrowLeft");
+        assert.equal(await viewX(datelessPage), backX, "soup/vault-timeline: panning stops at the first band");
+        // Mocked before the first selection: a request still in flight would be shared with the next one for that memory.
+        await datelessPage.route("**/api/long-term-memory/notes/*/story-date", (route) =>
+          route.fulfill({ json: { source: "unknown" } }),
+        );
+        // A memory is selected by click and Enter, and deselected by Escape or a click on empty canvas.
+        const firstNode = datelessPage.locator("[data-ltm-timeline-node]").first();
+        await firstNode.waitFor();
+        await firstNode.click();
+        assert.equal(await firstNode.getAttribute("aria-pressed"), "true", "soup/vault-timeline: a click selects");
+        assert.match(
+          (await datelessPage.locator("[data-ltm-timeline-selected]").textContent()) ?? "",
+          /Day memory \d+/u,
+          "soup/vault-timeline: the selected memory's title shows",
+        );
+        await datelessPage.keyboard.press("Escape");
+        assert.equal(await datelessPage.locator("[data-ltm-timeline-selected]").count(), 0, "Escape deselects");
+        await firstNode.focus();
+        await datelessPage.keyboard.press("Enter");
+        assert.equal(await firstNode.getAttribute("aria-pressed"), "true", "soup/vault-timeline: Enter selects");
+        const box = (await canvas.boundingBox())!;
+        await datelessPage.mouse.click(box.x + 6, box.y + box.height - 6);
+        assert.equal(
+          await datelessPage.locator("[data-ltm-timeline-selected]").count(),
+          0,
+          "soup/vault-timeline: a click on empty canvas deselects",
+        );
+        // The details dock: Previous and Next walk the timeline, a linked memory jumps, and the canvas plus the dock
+        // fit the page at desktop and tablet width.
+        const selectedId = () =>
+          datelessPage.locator('[data-ltm-timeline-node][aria-pressed="true"]').getAttribute("data-ltm-timeline-node");
+        await datelessPage.locator('[data-ltm-timeline-node="day_00"]').focus();
+        await datelessPage.keyboard.press("Enter");
+        assert.equal(await selectedId(), "day_00", "soup/vault-timeline: a memory is selected by id");
+        const dock = datelessPage.locator("[data-ltm-timeline-details]");
+        assert.match(
+          (await dock.textContent()) ?? "",
+          /Added /u,
+          "soup/vault-timeline: the dock shows when it was added",
+        );
+        await dock.locator("[data-ltm-story-date]").waitFor(); // the dock carries the story date line
+        for (const [width, height] of [
+          [1440, 900],
+          [768, 900],
+        ] as const) {
+          await datelessPage.setViewportSize({ width, height });
+          const overflow = await datelessPage.evaluate(
+            () => document.documentElement.scrollHeight - document.documentElement.clientHeight,
+          );
+          assert.ok(
+            overflow <= 1,
+            `soup/vault-timeline: canvas and dock fit the page at ${width} wide (${overflow}px over)`,
+          );
+        }
+        await datelessPage.setViewportSize({ width: 1000, height: 900 });
+        await datelessPage.locator("[data-ltm-timeline-next]").click();
+        const afterNext = await selectedId();
+        assert.ok(afterNext && afterNext !== "day_00", "soup/vault-timeline: Next selects the memory after it");
+        await datelessPage.locator("[data-ltm-timeline-previous]").click();
+        assert.equal(await selectedId(), "day_00", "soup/vault-timeline: Previous selects the memory before it");
+        await datelessPage.locator("[data-ltm-timeline-details] [data-ltm-graph-link-row]").first().click();
+        await datelessPage.locator('[data-ltm-timeline-node="day_08"][aria-pressed="true"]').waitFor();
+        assert.match(
+          (await datelessPage.locator("[data-ltm-timeline-selected]").textContent()) ?? "",
+          /Day memory 8/u,
+          "soup/vault-timeline: a linked memory is selected and its details show",
+        );
+        // Focus moves on the next frame after the pick, so wait for it rather than reading it at once.
+        await datelessPage
+          .waitForFunction(() => document.activeElement?.hasAttribute("data-ltm-timeline-selected"))
+          .catch(() => {
+            throw new Error("soup/vault-timeline: picking from the dock keeps keyboard focus in it");
+          });
+        await datelessPage.keyboard.press("Escape");
+        assert.equal(await dock.count(), 0, "soup/vault-timeline: Escape closes the dock after a pick from it");
+        // Zoom buttons change the scale, and the canvas stays inside the page.
+        const scaleOf = (page: typeof datelessPage) =>
+          page.evaluate(() =>
+            Number(
+              /scale\(([\d.]+)\)/u.exec(
+                document.querySelector('[data-ltm-timeline] svg[role="group"] > g')!.getAttribute("transform") ?? "",
+              )![1],
+            ),
+          );
+        await canvas.focus();
+        for (let press = 0; press < 8; press += 1) await datelessPage.keyboard.press("-");
+        const before = await scaleOf(datelessPage);
+        await datelessPage.locator("[data-ltm-timeline-zoom-in]").click();
+        assert.ok((await scaleOf(datelessPage)) > before, "soup/vault-timeline: zoom in enlarges the timeline");
+        await datelessPage.close();
+
+        // A link to a memory the filters hide turns on every chip and toggle hiding it, then jumps there at the same
+        // zoom. day_08 is made an archived World memory, so two filters hide it.
+        const hiddenPage = await openTimeline(
+          [],
+          dayNotes.map((note) => (note.id === "day_08" ? { ...note, type: "world", status: "archived" } : note)),
+        );
+        await hiddenPage.route("**/api/long-term-memory/notes/*/story-date", (route) =>
+          route.fulfill({ json: { source: "unknown" } }),
+        );
+        const worldChip = hiddenPage.locator('[data-ltm-timeline] [data-ltm-graph-family="world"]');
+        const archivedToggle = hiddenPage.locator("[data-ltm-timeline] [data-ltm-graph-archived]");
+        const hiddenNode = hiddenPage.locator('[data-ltm-timeline-node="day_08"]');
+        await worldChip.click();
+        assert.equal(await worldChip.getAttribute("aria-pressed"), "false");
+        assert.equal(await archivedToggle.getAttribute("aria-pressed"), "false");
+        await hiddenPage.locator('[data-ltm-timeline-node="day_00"]').focus();
+        await hiddenPage.keyboard.press("Enter");
+        const fitScale = await scaleOf(hiddenPage);
+        await hiddenPage.locator("[data-ltm-timeline-zoom-in]").click();
+        const zoomedScale = await scaleOf(hiddenPage);
+        assert.ok(zoomedScale > fitScale, "soup/vault-timeline: the jump starts from a zoom other than the fit");
+        assert.equal(await hiddenNode.count(), 0, "soup/vault-timeline: the linked memory starts hidden");
+        await hiddenPage.locator("[data-ltm-timeline-details] [data-ltm-graph-link-row]").first().click();
+        await hiddenPage.locator('[data-ltm-timeline-node="day_08"][aria-pressed="true"]').waitFor();
+        assert.equal(
+          await worldChip.getAttribute("aria-pressed"),
+          "true",
+          "soup/vault-timeline: the link turns the family chip on",
+        );
+        assert.equal(
+          await archivedToggle.getAttribute("aria-pressed"),
+          "true",
+          "soup/vault-timeline: the link turns the Archived toggle on",
+        );
+        assert.ok(
+          Math.abs((await scaleOf(hiddenPage)) - zoomedScale) < 0.001,
+          `soup/vault-timeline: the jump keeps the zoom (${zoomedScale} to ${await scaleOf(hiddenPage)})`,
+        );
+        const revealedBox = (await hiddenNode.boundingBox())!;
+        const revealedCanvas = (await hiddenPage.locator('[data-ltm-timeline] svg[role="group"]').boundingBox())!;
+        assert.ok(
+          revealedBox.x >= revealedCanvas.x &&
+            revealedBox.x + revealedBox.width <= revealedCanvas.x + revealedCanvas.width,
+          `soup/vault-timeline: the revealed memory is in sight (${JSON.stringify({ revealedBox, revealedCanvas })})`,
+        );
+        await hiddenPage.close();
+
+        // Quick jump: the end buttons reach the first and last band, dragging the overview strip moves the view, and a
+        // search match jump centres the match.
+        const jumpPage = await openTimeline([]);
+        const jumpCanvas = jumpPage.locator('[data-ltm-timeline] svg[role="group"]');
+        await jumpPage.locator("[data-ltm-timeline-strip]").waitFor();
+        // Zoomed out to fit, the whole timeline is in view and the ends are the same place, so zoom in first.
+        // The + key stops at the maximum zoom, where the zoom-in button is disabled.
+        await jumpCanvas.focus();
+        for (let press = 0; press < 6; press += 1) await jumpPage.keyboard.press("+");
+        await jumpPage.locator("[data-ltm-timeline-first]").click();
+        const firstX = await viewX(jumpPage);
+        await jumpPage.locator("[data-ltm-timeline-last]").click();
+        const lastX = await viewX(jumpPage);
+        assert.ok(lastX < firstX, `soup/vault-timeline: Newest moves to the last band (${firstX} to ${lastX})`);
+        await jumpPage.locator("[data-ltm-timeline-first]").click();
+        assert.equal(await viewX(jumpPage), firstX, "soup/vault-timeline: Oldest returns to the first band");
+        await jumpPage.locator("[data-ltm-timeline-strip]").focus();
+        await jumpPage.keyboard.press("End");
+        assert.equal(await viewX(jumpPage), lastX, "soup/vault-timeline: End on the strip reaches the last band");
+        await jumpPage.keyboard.press("Home");
+        assert.equal(await viewX(jumpPage), firstX, "soup/vault-timeline: Home on the strip reaches the first band");
+        // Up goes forward and Down back, like Right and Left; PageUp and PageDown go one visible window.
+        const stripPress = async (key: string) => {
+          await jumpPage.keyboard.press(key);
+          return viewX(jumpPage);
+        };
+        const upX = await stripPress("ArrowUp");
+        assert.ok(upX < firstX, `soup/vault-timeline: Up on the strip moves forward (${firstX} to ${upX})`);
+        assert.ok(Math.abs((await stripPress("ArrowDown")) - firstX) < 1, "soup/vault-timeline: Down moves back");
+        const windowWidth = (await jumpCanvas.boundingBox())!.width;
+        // More than a window of travel, so a one-window step is not the same as a jump to either end.
+        assert.ok(
+          firstX - lastX > windowWidth + 3,
+          "soup/vault-timeline: the zoomed timeline is over two windows wide",
+        );
+        const pagedX = await stripPress("PageUp");
+        assert.ok(
+          Math.abs(firstX - pagedX - windowWidth) <= 3,
+          `soup/vault-timeline: PageUp on the strip moves one window (${firstX} to ${pagedX}, window ${windowWidth})`,
+        );
+        await jumpPage.keyboard.press("End");
+        const pagedBackX = await stripPress("PageDown");
+        assert.ok(
+          Math.abs(pagedBackX - lastX - windowWidth) <= 3,
+          `soup/vault-timeline: PageDown on the strip moves back one window (${lastX} to ${pagedBackX})`,
+        );
+        await jumpPage.keyboard.press("Home");
+        assert.ok(
+          ((await jumpPage.locator("[data-ltm-timeline-strip]").getAttribute("aria-valuetext")) ?? "").length > 0,
+          "soup/vault-timeline: the strip's value text names the band in view",
+        );
+        // Dragging the strip's frame to the right moves the view along the timeline.
+        const track = (await jumpPage.locator("[data-ltm-timeline-strip-track]").boundingBox())!;
+        const frame = (await jumpPage.locator("[data-ltm-timeline-strip-window]").boundingBox())!;
+        await jumpPage.mouse.move(frame.x + frame.width / 2, track.y + track.height / 2);
+        await jumpPage.mouse.down();
+        await jumpPage.mouse.move(track.x + track.width * 0.8, track.y + track.height / 2, { steps: 6 });
+        await jumpPage.mouse.up();
+        const draggedX = await viewX(jumpPage);
+        assert.ok(
+          draggedX < firstX,
+          `soup/vault-timeline: dragging the strip moves the view (${firstX} to ${draggedX})`,
+        );
+        // A click on the strip's left end moves back.
+        await jumpPage.mouse.click(track.x + 2, track.y + track.height / 2);
+        assert.ok((await viewX(jumpPage)) > draggedX, "soup/vault-timeline: a click on the strip moves the view");
+        // With no search the match stepper is absent; a search shows it, and a jump centres the match and selects it.
+        assert.equal(await jumpPage.locator("[data-ltm-timeline-matches]").count(), 0);
+        // The live region is there, empty, before the first search; the same element then gets the count.
+        const matchCount = jumpPage.locator("[data-ltm-timeline-match-count]");
+        assert.equal(await matchCount.getAttribute("aria-live"), "polite", "soup/vault-timeline: the count is live");
+        assert.equal(await matchCount.textContent(), "", "soup/vault-timeline: the count is empty with no search");
+        await matchCount.evaluate((element) => element.setAttribute("data-mounted-before-search", ""));
+        await jumpPage.getByLabel("Search memories").fill("Day memory 9");
+        await jumpPage.locator("[data-ltm-timeline-match-count]").getByText("1 match").waitFor();
+        assert.equal(
+          await jumpPage.locator("[data-ltm-timeline-match-count][data-mounted-before-search]").count(),
+          1,
+          "soup/vault-timeline: the first search keeps the live region mounted",
+        );
+        await jumpPage.locator("[data-ltm-timeline-match-next]").click();
+        await jumpPage.locator('[data-ltm-timeline-node="day_09"][aria-pressed="true"]').waitFor();
+        const matchBox = (await jumpPage.locator('[data-ltm-timeline-node="day_09"]').boundingBox())!;
+        const canvasBox = (await jumpCanvas.boundingBox())!;
+        const offCentre = Math.abs(matchBox.x + matchBox.width / 2 - (canvasBox.x + canvasBox.width / 2));
+        assert.ok(
+          offCentre < canvasBox.width * 0.15,
+          `soup/vault-timeline: a search match jump centres the match (${offCentre}px off)`,
+        );
+        // From a memory that is not a match (day_09, still selected), Previous takes the match before its place in the
+        // order. The matches are day_01 and day_10 to day_13. From a match, both wrap at the ends.
+        await jumpPage.getByLabel("Search memories").fill("Day memory 1");
+        await jumpPage.locator("[data-ltm-timeline-match-count]").getByText("5 matches").waitFor();
+        for (const [button, expected] of [
+          ["previous", "Match 1 of 5"],
+          ["previous", "Match 5 of 5"],
+          ["next", "Match 1 of 5"],
+        ] as const) {
+          await jumpPage.locator(`[data-ltm-timeline-match-${button}]`).click();
+          await jumpPage.locator("[data-ltm-timeline-match-count]").getByText(expected).waitFor();
+        }
+        // Next from a non-match takes the match after it, not the first one.
+        await jumpPage.locator("[data-ltm-timeline-first]").click(); // brings day_05 back into the drawn bands
+        await jumpPage.locator('[data-ltm-timeline-node="day_05"]').focus();
+        await jumpPage.keyboard.press("Enter");
+        await jumpPage.locator("[data-ltm-timeline-match-count]").getByText("5 matches").waitFor();
+        await jumpPage.locator("[data-ltm-timeline-match-next]").click();
+        await jumpPage.locator("[data-ltm-timeline-match-count]").getByText("Match 2 of 5").waitFor();
+        await jumpPage.close();
+
+        // A failed story-date request says so and offers Retry; the order the memories were added in keeps working.
+        storyRequestFails = true;
+        const failedStoryPage = await openTimeline([
+          { id: "day_00", text: "Monday", source: "counted", chatId: "chat_a", order: [0, 1] },
+        ]);
+        const storyError = failedStoryPage.locator("[data-ltm-timeline-order-error]");
+        await storyError.waitFor();
+        assert.equal(await failedStoryPage.locator("[data-ltm-timeline-order]").inputValue(), "added");
+        assert.ok((await failedStoryPage.locator("[data-ltm-timeline-node]").count()) > 0);
+        storyRequestFails = false;
+        await storyError.getByRole("button", { name: "Retry" }).click();
+        await storyError.waitFor({ state: "detached" });
+        await failedStoryPage.waitForFunction(
+          () => !document.querySelector<HTMLOptionElement>('[data-ltm-timeline-order] option[value="story"]')!.disabled,
+        );
+        await failedStoryPage.close();
+
+        // The details list shows the relationship that names a character only in its subjects, as the lines do.
+        const subjects = [{ key: "mira", ref: { kind: "local_character", id: "Mira" } }];
+        const peoplePage = await openTimeline(
+          [],
+          dayNotes.map((entry, index) =>
+            index === 0
+              ? { ...entry, type: "character", subjects }
+              : index === 1
+                ? { ...entry, type: "relationship", subjects }
+                : entry,
+          ),
+        );
+        await peoplePage.locator('[data-ltm-timeline-node="day_00"]').click();
+        await peoplePage
+          .locator("[data-ltm-timeline-links]")
+          .getByText("Day memory 1", { exact: true })
+          .waitFor({ timeout: 5000 });
+        await peoplePage.close();
+
+        // A memory reached by keyboard is brought into view when only its height puts it off the canvas.
+        const tallPage = await openTimeline([]);
+        for (let click = 0; click < 6; click += 1) await tallPage.locator("[data-ltm-timeline-zoom-in]").click();
+        const tallCanvas = tallPage.locator('[data-ltm-timeline] svg[role="group"]');
+        await tallCanvas.focus();
+        for (let press = 0; press < 400; press += 1) await tallPage.keyboard.press("ArrowLeft");
+        for (let press = 0; press < 100; press += 1) await tallPage.keyboard.press("ArrowUp");
+        const clippedId = await tallCanvas.evaluate((svg) => {
+          const frame = svg.getBoundingClientRect();
+          return (
+            [...svg.querySelectorAll("[data-ltm-timeline-node]")]
+              .find((node) => {
+                const box = node.querySelector("[data-ltm-timeline-box]")!.getBoundingClientRect();
+                const centre = box.x + box.width / 2 - frame.x;
+                return (
+                  centre > 120 &&
+                  centre < frame.width - 120 &&
+                  (box.top < frame.top - 2 || box.bottom > frame.bottom + 2)
+                );
+              })
+              ?.getAttribute("data-ltm-timeline-node") ?? null
+          );
+        });
+        assert.ok(clippedId, "soup/vault-timeline: the fixture has a memory clipped only by height");
+        const clippedNode = tallPage.locator(`[data-ltm-timeline-node="${clippedId}"]`);
+        await clippedNode.focus();
+        const clippedBox = clippedNode.locator("[data-ltm-timeline-box]");
+        const tallFrame = (await tallCanvas.boundingBox())!;
+        const shownBox = (await clippedBox.boundingBox())!;
+        assert.ok(
+          shownBox.y >= tallFrame.y - 2 && shownBox.y + shownBox.height <= tallFrame.y + tallFrame.height + 2,
+          `soup/vault-timeline: keyboard focus brings a memory clipped by height into view (${shownBox.y})`,
+        );
+        await tallPage.close();
+
+        // With story dates, "Story date" is on; it groups by story date, puts the chat name over each run, and the
+        // "No story date" band carries the Find story dates action.
+        const datedEntries: Array<Record<string, unknown>> = [
+          { id: "day_00", text: "Monday", source: "counted", chatId: "chat_a", order: [0, 1] },
+          { id: "day_01", text: "Monday", source: "counted", chatId: "chat_a", order: [0, 2] },
+          { id: "day_02", text: "Tuesday", source: "counted", chatId: "chat_a", order: [0, 5] },
+        ];
+        const datedPage = await openTimeline(datedEntries);
+        const order = datedPage.locator("[data-ltm-timeline-order]");
+        await datedPage.locator("[data-ltm-timeline-order-hint]").waitFor({ state: "detached" });
+        await order.selectOption("story");
+        assert.equal(await order.inputValue(), "story", "soup/vault-timeline: Order changes to Story date");
+        await datedPage.locator("[data-ltm-timeline-chat]").first().waitFor({ state: "attached" });
+        assert.equal(await datedPage.locator("[data-ltm-timeline-chat]").count(), 1, "one chat name heads the run");
+        const headings = await datedPage.locator("[data-ltm-timeline-heading]").allTextContents();
+        assert.ok(
+          headings.some((text) => text.startsWith("Monday")),
+          `a Monday band (${headings.join("|")})`,
+        );
+        // Typing a story date in the dock saves it, the timeline refetches and the memory moves to another band.
+        let typedDate: string | null = null;
+        await datedPage.route("**/api/long-term-memory/notes/day_00/story-date", (route) =>
+          route.fulfill({
+            json: typedDate
+              ? { text: typedDate, source: "manual", typed: { start: { date: typedDate }, origin: "manual" } }
+              : { text: "Monday", source: "counted" },
+          }),
+        );
+        await datedPage.route("**/api/long-term-memory/notes/day_00", (route) => {
+          if (route.request().method() !== "PATCH") return route.fallback();
+          const patch = route.request().postDataJSON() as { storyTime: { start: { date: string } } };
+          typedDate = patch.storyTime.start.date;
+          datedEntries[0] = {
+            id: "day_00",
+            text: typedDate,
+            source: "manual",
+            typed: { start: { date: typedDate }, origin: "manual" },
+          };
+          return route.fulfill({
+            json: { note: { ...dayNotes[0], storyTime: patch.storyTime, version: 2 }, rebuild: null },
+          });
+        });
+        await datedPage.locator('[data-ltm-timeline-node="day_00"]').focus();
+        await datedPage.keyboard.press("Enter");
+        const datedDock = datedPage.locator("[data-ltm-timeline-details]");
+        await datedDock.locator("[data-ltm-story-date-edit]").click();
+        await datedDock.locator("[data-ltm-story-date-input]").fill("Tuesday");
+        await datedDock.locator("[data-ltm-story-date-save]").click();
+        // A heading is the band's date followed by its memory count.
+        await datedPage
+          .locator("[data-ltm-timeline-heading]")
+          .filter({ hasText: /^Tuesday2$/u })
+          .waitFor({ state: "attached", timeout: 5000 });
+        assert.equal(
+          await datedPage.locator('[data-ltm-timeline-node="day_00"]').getAttribute("aria-pressed"),
+          "true",
+          "soup/vault-timeline: the memory stays selected after its story date moves it to another band",
+        );
+        await datedPage.locator('[data-ltm-timeline] svg[role="group"]').focus();
+        for (let press = 0; press < 400; press += 1) await datedPage.keyboard.press("ArrowRight");
+        const undated = datedPage.locator("[data-ltm-timeline-band][data-undated]");
+        await undated.waitFor({ state: "attached" });
+        await datedPage.locator("[data-ltm-timeline-find-dates]").click();
+        await datedPage.locator("[data-ltm-story-dates-focus]").waitFor();
+        await datedPage.close();
+        // soup/vault-timeline-phone: under 640px the Timeline is an upright list with native scrolling. The page never
+        // scrolls sideways, a tap opens the bottom sheet (Close, a tap off a memory and a swipe down close it, Next moves
+        // on, the picked row stays above it) and the right-edge scrubber moves the scroll position.
+        const phonePage = await openTimeline([]);
+        await phonePage.setViewportSize({ width: 390, height: 844 });
+        const phoneRows = phonePage.locator("[data-ltm-timeline-phone] [data-ltm-timeline-node]");
+        await phoneRows.first().waitFor();
+        const phoneSheet = phonePage.locator("[data-ltm-timeline-sheet]");
+        const phoneScroller = phonePage.locator("[data-ltm-timeline-rows]");
+        assert.equal(
+          await phonePage.locator('[data-ltm-timeline] svg[role="group"]').count(),
+          0,
+          "soup/vault-timeline-phone: the pan-and-zoom canvas is not drawn at 390px",
+        );
+        assert.deepEqual(
+          await phonePage.evaluate(() => ({
+            page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+            timeline:
+              document.querySelector("[data-ltm-timeline]")!.scrollWidth -
+              document.querySelector("[data-ltm-timeline]")!.clientWidth,
+          })),
+          { page: 0, timeline: 0 },
+          "soup/vault-timeline-phone: the toolbar wraps and the page does not scroll sideways at 390px",
+        );
+        const rowBox = await phoneRows.first().boundingBox();
+        assert.ok(
+          (rowBox?.height ?? 0) >= 44,
+          `soup/vault-timeline-phone: a row is a 44px touch target (${rowBox?.height})`,
+        );
+
+        await phoneRows.nth(2).click();
+        await phoneSheet.waitFor();
+        assert.equal(
+          await phoneRows.nth(2).getAttribute("aria-pressed"),
+          "true",
+          "soup/vault-timeline-phone: a tap selects the row",
+        );
+        assert.equal(
+          (await phoneSheet.locator("[data-ltm-timeline-selected]").textContent())?.trim(),
+          (await phoneRows.nth(2).locator("[data-ltm-timeline-title]").textContent())?.trim(),
+          "soup/vault-timeline-phone: the sheet shows the tapped memory",
+        );
+        await phoneSheet.locator("[data-ltm-timeline-sheet-close]").click();
+        assert.equal(await phoneSheet.count(), 0, "soup/vault-timeline-phone: Close closes the sheet");
+
+        await phoneRows.nth(2).click();
+        await phoneSheet.waitFor();
+        await phonePage
+          .locator("[data-ltm-timeline-phone-heading]")
+          .first()
+          .click({ position: { x: 20, y: 20 } });
+        assert.equal(await phoneSheet.count(), 0, "soup/vault-timeline-phone: a tap off a memory closes the sheet");
+
+        await phoneRows.nth(2).click();
+        await phoneSheet.waitFor();
+        // Measure the grip once the sheet has slid in, or the press can land where the grip no longer is.
+        await phoneSheet.evaluate((element) =>
+          Promise.all(element.getAnimations().map((animation) => animation.finished)),
+        );
+        const grip = await phoneSheet.locator("[data-ltm-timeline-sheet-grip]").boundingBox();
+        assert.ok(grip, "soup/vault-timeline-phone: the sheet has a grip");
+        await phonePage.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+        await phonePage.mouse.down();
+        await phonePage.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2 + 140, { steps: 6 });
+        await phonePage.mouse.up();
+        await phoneSheet
+          .waitFor({ state: "detached", timeout: 5000 })
+          .catch(() => assert.fail("soup/vault-timeline-phone: a swipe down closes the sheet"));
+
+        const pickedTitle = async () =>
+          (await phoneSheet.locator("[data-ltm-timeline-selected]").textContent())?.trim();
+        await phoneRows.nth(2).click();
+        await phoneSheet.waitFor();
+        const titleBefore = await pickedTitle();
+        await phoneSheet.locator("[data-ltm-timeline-next]").click();
+        assert.notEqual(await pickedTitle(), titleBefore, "soup/vault-timeline-phone: Next moves to the next memory");
+        assert.equal(
+          await phoneRows.nth(3).getAttribute("aria-pressed"),
+          "true",
+          "soup/vault-timeline-phone: Next selects the row after",
+        );
+        await phoneSheet.locator("[data-ltm-timeline-sheet-close]").click();
+
+        // The last row, scrolled to the bottom: opening the sheet shrinks the list, and the row stays above the sheet.
+        await phoneScroller.evaluate((element) => {
+          element.scrollTop = element.scrollHeight;
+        });
+        await phoneRows.last().click();
+        await phoneSheet.waitFor();
+        await phonePage.waitForTimeout(300);
+        const lastBox = await phoneRows.last().boundingBox();
+        const sheetBox = await phoneSheet.boundingBox();
+        assert.ok(
+          lastBox && sheetBox && lastBox.y + lastBox.height <= sheetBox.y + 1,
+          `soup/vault-timeline-phone: the picked row sits above the sheet (${JSON.stringify({ lastBox, sheetBox })})`,
+        );
+        await phoneSheet.locator("[data-ltm-timeline-sheet-close]").click();
+
+        await phoneScroller.evaluate((element) => {
+          element.scrollTop = 0;
+        });
+        const scrubber = await phonePage.locator("[data-ltm-timeline-scrubber]").boundingBox();
+        assert.ok(scrubber, "soup/vault-timeline-phone: the scrubber is on the right edge");
+        await phonePage.mouse.move(scrubber.x + scrubber.width / 2, scrubber.y + 12);
+        await phonePage.mouse.down();
+        await phonePage.mouse.move(scrubber.x + scrubber.width / 2, scrubber.y + scrubber.height - 12, { steps: 6 });
+        assert.notEqual(
+          ((await phonePage.locator("[data-ltm-timeline-scrub-bubble]").textContent()) ?? "").trim(),
+          "",
+          "soup/vault-timeline-phone: the bubble names the band under the thumb",
+        );
+        await phonePage.mouse.up();
+        assert.ok(
+          (await phoneScroller.evaluate((element) => element.scrollTop)) > 100,
+          "soup/vault-timeline-phone: dragging the scrubber scrolls the list",
+        );
+        assert.equal(
+          await phonePage.locator("[data-ltm-timeline-scrub-bubble]").count(),
+          0,
+          "soup/vault-timeline-phone: the bubble goes away when the thumb is released",
+        );
+        await phonePage.close();
       }
       // soup/vault-graph-widths: the Graph at phone, tablet and desktop width in both themes. The page never
       // scrolls sideways, the canvas fills its pane, the filter row is one swipeable line on a phone and wraps wider,

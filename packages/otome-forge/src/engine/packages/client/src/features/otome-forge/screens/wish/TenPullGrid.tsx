@@ -335,8 +335,8 @@ interface TenPullGridProps {
   /** The Starlight the wish cost. */
   spent: number;
   actions: ItemActions;
-  /** The banner's art, for its featured item until the item's own is ready. */
-  bannerArt: ReadyPicture | null;
+  /** The banner's art, for its featured item until the item's own is ready; null for any other item. */
+  bannerArt: (item: ItemView) => ReadyPicture | null;
   reducedMotion: boolean;
   onDone: () => void;
   onOpenStory?: (key: string) => void;
@@ -395,7 +395,7 @@ export function TenPullGrid({
           view={view}
           item={resolve(result.item)}
           actions={actions}
-          fallbackArt={result.rarity === 5 ? bannerArt : null}
+          fallbackArt={bannerArt(result.item)}
           onOpenStory={onOpenStory}
           onOpenWardrobe={onOpenWardrobe}
           onOpenDate={onOpenDate}
@@ -434,7 +434,7 @@ export function TenPullGrid({
                 data-rarity={RARITY_NAMES[result.rarity]}
                 onClick={() => setShown(index)}
               >
-                <ItemArt item={item} view={view} fallbackArt={result.rarity === 5 ? bannerArt : null} />
+                <ItemArt item={item} view={view} fallbackArt={bannerArt(item)} />
                 {result.isNew ? (
                   <span className="of-ribbon">{t("ui.otomeForge.wish.new")}</span>
                 ) : (

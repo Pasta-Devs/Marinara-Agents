@@ -1,0 +1,86 @@
+name: Story Writer Package Browser
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+    paths:
+      - ".github/workflows/story-writer-browser.yml"
+      - "artifacts/story-writer-*.zip"
+      - "packages/story-writer/**"
+      - "tests/story-writer-*"
+      - "tests/package-story-writer*.e2e.ts"
+
+concurrency:
+  group: story-writer-browser-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  story-writer-browser:
+    # One job per browser project, so each runs beside the other and keeps its own failure proof.
+    name: Story Writer package browser (${{ matrix.project }})
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [desktop-chromium, mobile-chromium]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout Marinara Agents
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Checkout Marinara Engine staging
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Pasta-Devs/Marinara-Engine
+          ref: staging
+          path: engine
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: engine/package.json
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: Install package runner dependencies
+        run: npm ci
+
+      - name: Install Engine dependencies
+        env:
+          # onnxruntime-node's postinstall downloads a CUDA add-on from api.nuget.org, and a NuGet timeout fails the
+          # install; the browser suites need only the bundled CPU binding, as the Engine's own CI has decided.
+          ONNXRUNTIME_NODE_INSTALL: skip
+        run: pnpm --dir engine install --frozen-lockfile
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      # The suite runs the committed build (client.js, server.mjs): CI has no rebuild step, so what is tested is what
+      # ships. The runner builds the Engine's shared package before it starts the Engine servers. The tests answer the
+      # model and image calls themselves; stories and preferences go to the real package server.
+      - name: Run Story Writer browser suite
+        env:
+          MARINARA_ENGINE_ROOT: ${{ github.workspace }}/engine
+        run: npm run test:browser:story-writer -- --project ${{ matrix.project }}
+
+      # A failed run's traces, screenshots and videos (the suite keeps them on failure only).
+      - name: Upload Story Writer browser proof
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: story-writer-browser-proof-${{ matrix.project }}-${{ github.run_attempt }}
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7

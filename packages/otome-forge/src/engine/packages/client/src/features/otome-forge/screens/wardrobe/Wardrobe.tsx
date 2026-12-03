@@ -14,12 +14,17 @@
 // (ShopPanel.tsx FigurinePaint); the view's `gifts` and `figurines`, absent from an older server.
 // 0.21.0: a look won from Wish and not looked at yet has a dot by its name, and so does the tab of whose it is; a click
 // anywhere on its card (its picture, or any of its buttons) lets it go (useMarkSeen).
+// #2583: a costume (SH/costumes.ts: bought in the Shop, or Underwear, which is given) is a look like any other. Until
+// its look is written it has no name of its own, so it is named by its costume, its Open says the model call that
+// writes the look, above what any first open costs, and it cannot be shown to anyone yet (the server shows only a
+// written look).
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, Check, Heart, House, Paintbrush, RotateCcw, Sparkle, Sparkles, X } from "lucide-react";
+import { BookOpen, Check, Feather, Heart, House, Paintbrush, RotateCcw, Sparkle, Sparkles, X } from "lucide-react";
 import { useOtomeApi } from "../../api";
 import { CostHint } from "../../components/CostHint";
+import { COSTUME_NAME_KEYS } from "../../components/CostumeArt";
 import { Dialog } from "../../components/Dialog";
 import { FigurineArt, GIFT_NAME_KEYS, GiftArt } from "../../components/GiftArt";
 import { HeNoticed } from "../../components/HeNoticed";
@@ -102,6 +107,10 @@ export function useWearLook(runKey: string) {
 
 const ownerName = (t: ReturnType<typeof useTranslation>["t"], owner: WardrobeOwner, lis: RunLiView[]) =>
   owner === "me" ? t("ui.otomeForge.wardrobe.me") : (lis.find((li) => li.id === owner)?.name ?? "");
+
+/** A look's name: its own, a costume's until its look is written (#2583), or the base look's. */
+const lookName = (t: ReturnType<typeof useTranslation>["t"], look: LookView) =>
+  look.name || t(look.costume ? COSTUME_NAME_KEYS[look.costume] : "ui.otomeForge.wardrobe.baseLook");
 
 /** The pair portrait's routes (S/routes/wardrobe.ts: POST .../wardrobe/pair {hers} and .../pair/prompt {hers}). */
 const pairTarget = (runKey: string, couple: CoupleSet): PaintTarget => ({
@@ -426,7 +435,9 @@ function LookCard({
   const wornRef = useRef<HTMLParagraphElement>(null);
   const actionsRef = useRef<HTMLDivElement>(null);
   const item = lookItem(look);
-  const name = look.name || t("ui.otomeForge.wardrobe.baseLook");
+  const name = lookName(t, look);
+  // #2583: a costume whose look is not written yet: its Open writes it, and it cannot be shown until then.
+  const unwritten = !!look.costume && !look.name;
   const url = look.url ?? readyArt(look.art);
   const who = person?.name ?? view.player.name;
   const busy = item ? actions.busy.has(item.id) : false;
@@ -518,6 +529,13 @@ function LookCard({
                 <Sparkle size={14} strokeWidth={2} aria-hidden="true" />
                 {busy ? t("ui.otomeForge.wish.opening") : t("ui.otomeForge.wardrobe.open")}
               </button>
+              {/* #2583: a costume with no look yet: this open writes it (1 call), before what any open costs. */}
+              {unwritten ? (
+                <p className="of-cost">
+                  <Feather size={14} strokeWidth={2} aria-hidden="true" />
+                  <span>{t("ui.otomeForge.costumes.cost")}</span>
+                </p>
+              ) : null}
               <OpenCost item={item} images={images} ask={view.world.images.ask} />
             </>
           ) : null}
@@ -564,7 +582,7 @@ function LookCard({
               ) : null}
             </>
           ) : null}
-          {look.owner === "me" && look.item && view.lis.length ? (
+          {look.owner === "me" && look.item && !unwritten && view.lis.length ? (
             // Showing is one line of theirs (no picture): it works without images too.
             <button
               type="button"
@@ -737,11 +755,11 @@ function ShowDialog({
   const [li, setLi] = useState<LiId | null>(view.lis.length === 1 ? view.lis[0]!.id : null);
   const [result, setResult] = useState<ShowResult | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const started = useRef<string | null>(null);
   const lineRef = useRef<HTMLParagraphElement>(null);
   const person = view.lis.find((item) => item.id === li) ?? null;
-  const name = look.name || t("ui.otomeForge.wardrobe.baseLook");
+  const name = lookName(t, look);
   const voiceRef = `show:${look.id}:${li ?? ""}`;
 
   const show = async (to: LiId) => {
@@ -754,7 +772,7 @@ function ShowDialog({
       setResult(shown);
       void invalidateCollection(queryClient, runKey);
     } catch (failure) {
-      setError(otome.errorMessage(failure));
+      setError(failure);
     } finally {
       setBusy(false);
     }
@@ -868,7 +886,7 @@ function ShowDialog({
       ) : null}
       {error ? (
         <p className="of-notice of-notice--error" role="alert">
-          {error}
+          {otome.errorMessage(error)}
         </p>
       ) : null}
     </Dialog>

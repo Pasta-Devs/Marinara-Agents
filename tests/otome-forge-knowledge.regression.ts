@@ -430,12 +430,18 @@ test("a scene knows what the protagonist wears in it, as it does a love interest
 // 2026-11-28 (#2521): the writing rules' voice line is the maintainer's paragraph on distinct, natural voices, and the
 // spoken-line rule loses the clause it covers, so every prompt with the writing rules or the spoken-line rule moved. The bible's voice
 // field also asks for small tics and samples said on the spot.
+// 2026-11-29 (0.49.4): the voice line is back to how people's lives make them speak, with a sentence on clever people,
+// and the spoken-line rule gets its clause back, so the same prompts moved again.
+// 0.50.0: the scene writers write no cg brief (a key image's prompt is written from the scene): the cg line and shape
+// lose it and the language line asks for "tags in English" only, so the scenes, the confrontation and the closer moved.
+// 2026-12-02 (0.54.2, #2577): the bible asks for no sample lines (its shape and its voice field lose them), so the
+// bible moved, and the date plan's full bible lost its empty `samples`, so the date plan moved; nothing else did.
 const STAGING_OTHERS: Record<string, string> = {
-  scene: "dabd410468be0055",
-  callScene: "78227962f044f165",
-  confrontation: "3f6725a48c3ad87f",
-  closer: "eee6a4448dad7553",
-  bible: "5017d1b302086cd2",
+  scene: "522286a9f2c30c2d",
+  callScene: "129095078d3302ce",
+  confrontation: "4f42d69046733fc7",
+  closer: "d6585d84b0ca5f45",
+  bible: "ec65bb726f1217ce",
   // #2156: P17's one exception to "no meeting the story must keep", his invitation to clear the air.
   // 0.20.2: P17 is cached: the same words, its user part split before the thread now, so both digests moved.
   // 2026-11-14 (0.29.0): P17's HARD RULES gained the no-echo line and the plain-texting line, so both moved again.
@@ -444,12 +450,13 @@ const STAGING_OTHERS: Record<string, string> = {
   // exception names his date invitations too, so both moved again.
   // 2026-11-27 (#2504): P17 in his own thread gained the [note: …] line (and [selfie: …] with scene art), so both moved
   // again.
-  chat: "de8dc83fa6e70ce4",
-  daily: "921c9bbd71686aef",
-  note: "c2982d86d1652c73",
+  chat: "099882f763ce8174",
+  daily: "649bba399878ae89",
+  // 2026-11-30 (0.52.0): P16 lost its rule against mentioning the protagonist being away, its only change.
+  note: "8b5ddfb91cc5f589",
   // Retaken 2026-11-05 when the outfit and world fixes shipped together in 0.8.7: the date plan lost its WHAT THEY
   // WEAR block (now in protagonistBlock), its only change from staging; it still never reads the premise (above).
-  datePlan: "25dce7a9b6c156e3",
+  datePlan: "1b108df91848acb0",
 };
 
 test("only the arc and chapter planners read the premise, for its world alone; the world plan keeps it (0.8.7)", () => {

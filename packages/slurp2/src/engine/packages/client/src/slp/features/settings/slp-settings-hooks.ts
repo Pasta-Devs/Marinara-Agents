@@ -12,6 +12,14 @@ import type {
   SlurpSettingsUpdate,
 } from "./slp-settings-contract.js";
 
+export function useSlurpGenerationTimeZone() {
+  return useQuery({
+    queryKey: [...slpKeys.settings(), "generation-time-zone"] as const,
+    queryFn: () => api.get<{ timeZone: string }>("/slurp2/settings/generation-time-zone"),
+    staleTime: 30_000,
+  });
+}
+
 export function useSlurpSettings() {
   return useQuery({
     queryKey: slpKeys.settings(),

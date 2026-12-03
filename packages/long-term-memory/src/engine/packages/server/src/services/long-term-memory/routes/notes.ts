@@ -27,6 +27,7 @@ import {
   ltmStatusSchema,
   ltmSourceDerivedMemoriesResponseSchema,
   ltmStoryTimeSchema,
+  ltmStoryTimelineResponseSchema,
   ltmSubjectsSchema,
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
 import { DEFAULT_LTM_GLOBAL_SETTINGS } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
@@ -52,7 +53,7 @@ import {
 } from "../../../../../shared/src/features/agents/long-term-memory/runtime-settings.js";
 import { isLtmSourceNote } from "../extraction/source-extraction.js";
 import { processLongTermMemorySource } from "../extraction/source-processing.js";
-import { branchHandHiddenTail, PROFESSOR_MARI_CHARACTER_ID } from "../sources/interop.js";
+import { branchHandHiddenTail, handHiddenRuns, PROFESSOR_MARI_CHARACTER_ID } from "../sources/interop.js";
 import {
   getLtmScopeChatIds,
   getLtmScopeGroupIds,
@@ -64,7 +65,7 @@ import { loadTrustedLtmSubjectCatalog } from "../identity/subject-catalog.js";
 import { LtmServiceError } from "../service-error.js";
 import type { UpdateLtmNotePatch } from "../persistence/storage.js";
 import { withLtmVaultLock } from "../persistence/vault-lock.js";
-import { describeStoryTime } from "../persistence/story-time.js";
+import { describeStoryTime, storyTimelineEntry, type LtmStoryDayCounts } from "../persistence/story-time.js";
 import type { FastifyInstance } from "fastify";
 import {
   NOTE_BODY_LIMIT_BYTES,
@@ -97,18 +98,22 @@ const noteIds = z.preprocess((value) => {
   const values = Array.isArray(value) ? value : typeof value === "string" ? value.split(",") : value;
   return Array.isArray(values) ? [...new Set(values.map(String).map((item) => item.trim()))] : values;
 }, z.array(ltmNoteIdSchema).min(1).max(100).optional());
+const listNotesFilterShape = {
+  type: ltmNoteTypeSchema.optional(),
+  status: ltmStatusSchema.optional(),
+  tag: ltmIdentifierSchema.optional(),
+  scopeChatIds: scopedIds,
+  scopeGroupId: z.string().min(1).max(120).optional(),
+  scopeGroupIds: scopedIds,
+  scopeCharacterIds: scopedIds,
+  scopePersonaId: z.string().min(1).max(120).optional(),
+  scopePersonaIds: scopedIds,
+  includeGlobal: queryBoolean,
+};
+const handHiddenMessagesQuery = z.object({ full: z.string().min(1).max(200).optional() });
 const listNotesQuery = z
   .object({
-    type: ltmNoteTypeSchema.optional(),
-    status: ltmStatusSchema.optional(),
-    tag: ltmIdentifierSchema.optional(),
-    scopeChatIds: scopedIds,
-    scopeGroupId: z.string().min(1).max(120).optional(),
-    scopeGroupIds: scopedIds,
-    scopeCharacterIds: scopedIds,
-    scopePersonaId: z.string().min(1).max(120).optional(),
-    scopePersonaIds: scopedIds,
-    includeGlobal: queryBoolean,
+    ...listNotesFilterShape,
     ids: noteIds,
     offset: z.coerce.number().int().min(0).optional(),
     limit: z.coerce.number().int().min(1).max(500).optional(),
@@ -137,6 +142,35 @@ const listNotesQuery = z
       }
     }
   });
+// The story timeline takes the notes list's filters, so it answers for the same set of memories, but not a page.
+const storyTimelineQuery = z.object(listNotesFilterShape).strict();
+// The notes list filter a scope query names (everything but the page).
+function listNotesFilter(query: z.infer<typeof storyTimelineQuery>) {
+  const scope =
+    query.scopeChatIds?.length ||
+    query.scopeGroupId ||
+    query.scopeGroupIds?.length ||
+    query.scopeCharacterIds?.length ||
+    query.scopePersonaId ||
+    query.scopePersonaIds?.length
+      ? {
+          ...(query.scopeChatIds?.length ? { chatIds: query.scopeChatIds, chatId: query.scopeChatIds[0] } : {}),
+          ...(query.scopeGroupId ? { groupId: query.scopeGroupId } : {}),
+          ...(query.scopeGroupIds?.length ? { groupIds: query.scopeGroupIds } : {}),
+          ...(query.scopeCharacterIds?.length ? { characterIds: query.scopeCharacterIds } : {}),
+          ...(query.scopePersonaId ? { personaId: query.scopePersonaId } : {}),
+          ...(query.scopePersonaIds?.length ? { personaIds: query.scopePersonaIds } : {}),
+        }
+      : undefined;
+  return {
+    type: query.type,
+    status: query.status,
+    tag: query.tag,
+    scope,
+    characterIds: query.scopeCharacterIds,
+    includeGlobal: query.includeGlobal,
+  };
+}
 const scopeTargetsQuery = z
   .object({
     chatId: z.string().min(1).max(120).optional(),
@@ -328,32 +362,7 @@ export function registerNotesRoutes(app: FastifyInstance, runtime: LtmRouteRunti
       }
       const offset = query.offset ?? 0;
       const limit = query.limit ?? 100;
-      const scope =
-        query.scopeChatIds?.length ||
-        query.scopeGroupId ||
-        query.scopeGroupIds?.length ||
-        query.scopeCharacterIds?.length ||
-        query.scopePersonaId ||
-        query.scopePersonaIds?.length
-          ? {
-              ...(query.scopeChatIds?.length ? { chatIds: query.scopeChatIds, chatId: query.scopeChatIds[0] } : {}),
-              ...(query.scopeGroupId ? { groupId: query.scopeGroupId } : {}),
-              ...(query.scopeGroupIds?.length ? { groupIds: query.scopeGroupIds } : {}),
-              ...(query.scopeCharacterIds?.length ? { characterIds: query.scopeCharacterIds } : {}),
-              ...(query.scopePersonaId ? { personaId: query.scopePersonaId } : {}),
-              ...(query.scopePersonaIds?.length ? { personaIds: query.scopePersonaIds } : {}),
-            }
-          : undefined;
-      const notes = await storage.listNotes({
-        type: query.type,
-        status: query.status,
-        tag: query.tag,
-        scope,
-        characterIds: query.scopeCharacterIds,
-        includeGlobal: query.includeGlobal,
-        offset,
-        limit: limit + 1,
-      });
+      const notes = await storage.listNotes({ ...listNotesFilter(query), offset, limit: limit + 1 });
       const hasMore = notes.length > limit;
       reply.header("x-ltm-has-more", String(hasMore));
       if (hasMore) reply.header("x-ltm-next-offset", String(offset + limit));
@@ -519,6 +528,27 @@ export function registerNotesRoutes(app: FastifyInstance, runtime: LtmRouteRunti
         .sort((left, right) => left.label.localeCompare(right.label) || left.id.localeCompare(right.id)),
     );
   });
+  // Every memory's place in the story, in one request. Registered before the `/notes/:id` routes.
+  app.get<{ Querystring: unknown }>("/notes/story-timeline", async (request, reply) => {
+    try {
+      const filter = listNotesFilter(storyTimelineQuery.parse(request.query));
+      // Zod 3 hosts turn a missing id list into [], which filters nothing.
+      const filtered = Object.values(filter).some((value) =>
+        Array.isArray(value) ? value.length > 0 : value !== undefined,
+      );
+      // Counting a chat reads all of its pieces, so the whole vault is read even when the filter keeps a part of it.
+      const all = await storage.listNotes();
+      const wanted = filtered ? await storage.listNotes(filter) : all;
+      const notesById = new Map(all.map((note) => [note.id, note]));
+      const counts: LtmStoryDayCounts = new Map();
+      return ltmStoryTimelineResponseSchema.parse(
+        wanted.map((note) => storyTimelineEntry(notesById.get(note.id) ?? note, notesById, counts)),
+      );
+    } catch (error) {
+      const result = routeError(error, "Could not read the story timeline.");
+      return reply.status(result.statusCode).send(result.body);
+    }
+  });
   app.get<{ Params: { id: string } }>("/notes/:id/story-date", async (request, reply) => {
     const noteId = ltmNoteIdSchema.parse(request.params.id);
     const notesById = new Map((await storage.listNotes()).map((note) => [note.id, note]));
@@ -623,6 +653,18 @@ export function registerNotesRoutes(app: FastifyInstance, runtime: LtmRouteRunti
     if (!chat) return reply.status(404).send({ error: "Chat not found" });
     return { messageIds: await branchHandHiddenTail(root, chat) };
   });
+  // The runs of messages the user hid by hand in this chat, which Sources, Chat Messages offers to show again. With
+  // `full` (a run's first message id) only that run, each message whole, for the dialog's "Show full text".
+  app.get<{ Params: { chatId: string }; Querystring: unknown }>(
+    "/hand-hidden-messages/:chatId",
+    async (request, reply) => {
+      const query = handHiddenMessagesQuery.safeParse(request.query);
+      if (!query.success) return reply.status(400).send({ error: "Invalid hidden messages query" });
+      const chat = await getPackagePersistence().getChat(request.params.chatId);
+      if (!chat) return reply.status(404).send({ error: "Chat not found" });
+      return { runs: await handHiddenRuns(root, chat, query.data.full) };
+    },
+  );
   app.get<{ Params: { id: string } }>("/notes/:id", async (request, reply) => {
     const note = await storage.getNote(ltmNoteIdSchema.parse(request.params.id));
     return note ?? reply.status(404).send({ error: "Long-term memory note not found" });

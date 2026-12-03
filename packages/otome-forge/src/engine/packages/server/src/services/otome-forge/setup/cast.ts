@@ -99,15 +99,17 @@ export async function readPersona(
   const [record] = await runtime.resources.listPersonas([personaId]);
   const data = parsed(record?.data);
   if (!isRecord(data)) return null;
-  const imageAppearance = str(data.imageAppearance);
-  const imageFirst = data.imageAppearanceEnabled === true || data.imageAppearanceEnabled === "true";
+  // The flat persona row, or from Engine #10015's D2 on the character card, whose persona values are under extensions.
+  const own = isRecord(data.extensions) ? data.extensions : data;
+  const imageAppearance = str(own.imageAppearance);
+  const imageFirst = own.imageAppearanceEnabled === true || own.imageAppearanceEnabled === "true";
   return {
     name: str(data.name),
     description: str(data.description),
     personality: str(data.personality),
-    backstory: str(data.backstory),
-    authoredAppearance: str(data.appearance),
-    appearance: (imageFirst && imageAppearance) || str(data.appearance),
+    backstory: str(own.backstory),
+    authoredAppearance: str(own.appearance),
+    appearance: (imageFirst && imageAppearance) || str(own.appearance),
   };
 }
 
@@ -123,11 +125,16 @@ export function personaStoryAbout(persona: PersonaFields): string {
     .join("\n");
 }
 
-/** Read current authored persona fields for a prompt; an unavailable persona keeps this protagonist's saved copy. */
+/**
+ * Read current authored persona fields for a prompt; an unavailable persona keeps this protagonist's saved copy.
+ * #2570: a protagonist with their own bible is returned as they are: the bible replaced the persona's text, so no
+ * persona is read.
+ */
 export async function withPersonaStoryAbout(
   runtime: Pick<CapabilityRuntimeHost, "resources">,
   player: Player,
 ): Promise<Player> {
+  if (player.bible) return player;
   try {
     const persona = await readPersona(runtime, player.personaId);
     return persona ? { ...player, about: personaStoryAbout(persona) } : player;
@@ -136,11 +143,15 @@ export async function withPersonaStoryAbout(
   }
 }
 
-/** Current persona appearance is authoritative for every image; retain the action's separate outfit line. */
+/**
+ * Current persona appearance is authoritative for every image; retain the action's separate outfit line.
+ * #2570: with their own bible, the bible's look is, and no persona is read.
+ */
 export async function withPersonaImageAppearance(
   runtime: Pick<CapabilityRuntimeHost, "resources">,
   player: Player,
 ): Promise<Player> {
+  if (player.bible) return { ...player, look: { ...player.look, identityLine: player.bible.look.identityLine } };
   try {
     const persona = await readPersona(runtime, player.personaId);
     // Empty is still the current selection. A disabled override must not return through the saved identity cache.

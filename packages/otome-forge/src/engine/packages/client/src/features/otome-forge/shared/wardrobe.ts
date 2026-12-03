@@ -7,6 +7,7 @@
 // Showing a love interest one of her looks pays affection once per look and love interest (SH/economy.ts showHim,
 // within the day's activity cap). A love interest may be any gender: the client names them or uses their pronouns.
 import type { Favorite, LiId, Noticed, Outfit, Paint, SoundtrackTrack, TimelineEntry } from "./api-types";
+import type { CostumeId } from "./costumes";
 import type { Face, MusicMood } from "./faces";
 import type { KittenView } from "./kitty";
 import type { GiftId, OwnedFigurineView } from "./shop";
@@ -93,6 +94,11 @@ export interface LookView {
   shownTo?: LiId[];
   /** 0.21.0: won from Wish and not looked at yet (a dot by it until it is clicked). */
   new?: true;
+  /**
+   * #2583: the costume this look is (SH/costumes.ts). Until its first open has written its look, `name` is "" and it has
+   * no `description`: the client names it by this.
+   */
+  costume?: CostumeId;
 }
 
 /**

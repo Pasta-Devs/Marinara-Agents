@@ -111,7 +111,7 @@ export function tapPool(lines: LinesView | null, zone: TapZone, part: TimeOfDay,
 }
 
 /**
- * His comfort lines for Rough day? and the Caring message, or [] until his fixed lines exist. A line that prescribes or
+ * His comfort lines for Rough day and the Caring message, or [] until his fixed lines exist. A line that prescribes or
  * diagnoses is left out (the comfort rule), so the catalog's lines stand in when none is left.
  */
 export function comfortPool(lines: LinesView | null): string[] {

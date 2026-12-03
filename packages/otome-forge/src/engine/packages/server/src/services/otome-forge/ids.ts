@@ -124,7 +124,7 @@ export const arcId = (runId: string, n: number) => `${runId}:arc:${n}`;
 /** `${R}:memory`: the kit's story memory (summaries, overview, recall records). */
 export const memoryId = (runId: string) => `${runId}:memory`;
 
-// ── Home and phone (M3). Kinds: "note", "chat". ──
+// ── Home and phone (M3). Kinds: "note", "chat", and "goodnight" (#2587). ──
 
 const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -137,6 +137,11 @@ export function isDayKey(value: unknown): value is string {
 export const noteId = (runId: string, dayKey: string, li: string) => `${runId}:note:${dayKey}:${li}`;
 /** `${R}:chat:${li}`: a love interest's private phone thread (the shape the kit's forgeChatHistoryPage reads). */
 export const chatId = (runId: string, li: string) => `${runId}:chat:${li}`;
+/**
+ * `${R}:goodnight:${dayKey}:${li}` (#2587, kind "goodnight"): a love interest's goodnight for one local day
+ * (S/home/goodnight.ts). Never read by a story prompt: only his later goodnights see its gist.
+ */
+export const goodnightId = (runId: string, dayKey: string, li: string) => `${runId}:goodnight:${dayKey}:${li}`;
 
 // ── Wish (M4). Kinds: "banner", "item". Keys and item ids come from SH/wish.ts (bannerKey, itemIdOf). ──
 
@@ -188,6 +193,7 @@ export const RUN_DOC_KINDS = [
   "quiz",
   "recall",
   "sides",
+  "goodnight",
 ] as const;
 export type RunDocKind = (typeof RUN_DOC_KINDS)[number];
 /** The `{id, kind, name}` mutateDoc creates a run document with. */

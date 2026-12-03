@@ -37,6 +37,10 @@
 // then); a spoken line keeps them in `voiced` and shows its words without them, narration and thoughts lose theirs, a
 // cue-only line stays as "…" so no choice moves, a repeat that differs only by cues still goes; off, a line is kept as
 // written.
+// #2585, Sound cues: with the world's switch on, voices or not, P6, P12 and P12c let narration mark one sound in
+// brackets (one more line, and the Emotion cues rule no longer forbids brackets in narration); a narration line keeps
+// its first cue's words in `sound` and shows its words without any cue, a cue-only line stays as "…", a spoken line or
+// a thought loses a cue written there and never has a `sound`; off, every prompt and every line is as before.
 // #2503: while a main chapter's question about the protagonist waits, none of its beats is written (409 `needs-answer`,
 // the lookahead too, and an Ease off of one never written; a Rewrite or an Ease off of a written one is not held); each
 // answer then reaches the P6, P12 or P12c of the node it was asked for, with its task, and every other prompt is byte
@@ -53,6 +57,8 @@ import type {
   Grant,
   Segment,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/api-types.ts";
+import { wouldPlaySound } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/lib/audio.ts";
+import { buildTimeline } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/lib/reader-state.ts";
 import type { FriendBible } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/friends.ts";
 import type { NotebookEntry } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/read-me.ts";
 import {
@@ -86,6 +92,7 @@ import {
 import { normalizePlayer } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/player.ts";
 import { normalizeState } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/state.ts";
 import {
+  SegmentSchema,
   normalizeBeat,
   normalizeChapter,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/story.ts";
@@ -99,6 +106,7 @@ import {
   repeatsLine,
   riddleKey,
   segmentLists,
+  soundCue,
   withoutCues,
   withoutMaskedThoughts,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/beats.ts";
@@ -173,7 +181,12 @@ const beatPath = "/runs/:run/chapters/:key/beats/:i";
 /** How the story names Mireille's route chapter "Mireille's Ledger" (S/story/canon.ts titleOf). */
 const MIREILLE_LEDGER =
   "Mireille's own route chapter \"Mireille's Ledger\" (private: only the people in its scenes know what happened in it)";
-/** A chapter's title as a prompt tags it with where it falls (S/story/canon.ts storyTags): "[After chapter 3] …". */
+/**
+ * A chapter's title as a prompt tags it with where it falls (S/story/canon.ts storyTags): "[After chapter 3] …".
+ * 2026-12-02 (#2571, 0.53.0): a chapter that is no main one falls "between chapters 3 and 4" once main chapter 4 is
+ * completed too, and "after chapter 3" only until then, so the expectations below whose story has that next main
+ * chapter done moved to the new words; the others stay.
+ */
 const placed = (where: string, title: string) => `[${where}] ${title}`;
 const node = (i: number) => ({ key: "main-1", i: String(i) });
 const labels = (t: Awaited<ReturnType<typeof storyWorld>>, label: string) =>
@@ -899,6 +912,11 @@ test("0.34.0: Emotion cues go to a spoken line's `voiced`, never its text; off, 
     // 0.44.1: a line's own opening ellipsis stays; only a cue that opens the line takes the punctuation after it.
     ["…and something [sighs].", "…and something."],
     ["...and then [whispers] nothing.", "...and then nothing."],
+    // A line that opens with a cue keeps its own opening after it: an ellipsis or a dash is the line's, not the cue's.
+    ["[whispers] …and then I", "…and then I"],
+    ["[softly] ...and then I", "...and then I"],
+    ["[gasps] —and then I", "—and then I"],
+    ["[sighs] . Fine.", "Fine."],
   ]) {
     assert.equal(withoutCues(written!), shown, written);
   }
@@ -1027,6 +1045,240 @@ test("0.34.0: with Emotion cues on, the scene served carries each line's cues fo
   assert.equal(plain.body.beat.segments[1].voiced, undefined);
   const unasked = off.calls.find((entry) => !isPlanner(entry.messages) && !isArcPlan(entry.messages))!.messages;
   assert.doesNotMatch(whole(unasked), /Emotion cues/);
+});
+
+test("#2585: Sound cues go to a narration line's `sound`, never its text; a spoken line or a thought never has one", () => {
+  for (const [written, words] of [
+    ["Rain [rain against the window] on the glass.", "rain against the window"],
+    // Only the first cue of a line is read, its blanks made single spaces.
+    ["[  a heavy door\tslamming   shut ] Silence. [distant thunder]", "a heavy door slamming shut"],
+    ["[   ] Nothing. [distant thunder]", ""],
+    ["No sound here.", ""],
+  ]) {
+    assert.equal(soundCue(written!), words, written);
+  }
+  const units = [{ id: KAI, name: "Kai" }];
+  const at = { i: 0, kind: "beat", guide: "Rain.", cast: [KAI] } as ChapterNode;
+  const context = { node: at, units, state: normalizeState({ lis: { [KAI]: { stage: 2 } } }), last: false };
+  const reply = {
+    segments: [
+      { speaker: "", text: "Rain [rain against the window] on the glass." },
+      { speaker: "", text: "[a heavy door slamming shut]" },
+      { speaker: "", text: "The lamp turns. [glass lens creaking] [distant thunder]" },
+      { speaker: "Kai", text: "[laughs] You came back." },
+      { speaker: "Kai", text: "[aching] Stay.", thought: true },
+      // A thought with no speaker is the protagonist's, never narration.
+      { speaker: "", text: "[wind howling] Not yet.", thought: true },
+      { speaker: "", text: "Nothing stirs." },
+    ],
+    choices: [
+      {
+        kind: "small",
+        at: 1,
+        options: [
+          {
+            text: "Open it [softly]",
+            selection: { kind: "action", text: "You open the door. [old hinges creaking]" },
+            segments: [{ speaker: "", text: "It gives. [old hinges creaking]" }],
+          },
+          {
+            text: "Wait",
+            selection: { kind: "action", text: "You wait." },
+            segments: [{ speaker: "Kai", text: "Well? [sighs]" }],
+          },
+        ],
+      },
+    ],
+  };
+  const split = (segments: readonly Segment[]) => segments.map(({ text, voiced, sound }) => ({ text, voiced, sound }));
+  const line = (text: string, sound?: string, voiced?: string) => ({ text, voiced, sound });
+  const branches = (beat: { choices: Array<{ options: Array<{ segments: Segment[] }> }> }) =>
+    beat.choices[0]!.options.map((option) => split(option.segments));
+
+  // Sound cues alone (no voices needed): narration keeps its first cue as its sound; a cue anywhere else only goes.
+  const sounded = normalizeBeatReply(reply, { ...context, sounds: true });
+  assert.ok(typeof sounded === "object", String(sounded));
+  assert.deepEqual(
+    split(sounded.segments),
+    [
+      line("Rain on the glass.", "rain against the window"),
+      line("…", "a heavy door slamming shut"),
+      line("The lamp turns.", "glass lens creaking"),
+      line("You came back."),
+      line("Stay."),
+      line("Not yet."),
+      line("Nothing stirs."),
+    ],
+    "a cue-only narration line stays, as …; of two cues the first is the sound and both leave the text",
+  );
+  assert.equal(sounded.choices[0]!.at, 1, "the choice still follows the cue-only line");
+  assert.deepEqual(
+    branches(sounded),
+    [[line("It gives.", "old hinges creaking")], [line("Well?")]],
+    "a branch's lines are split the same way",
+  );
+  // The protagonist's own words are shown without a cue, with Sound cues alone too (the kit ends a label with a stop).
+  assert.equal(sounded.choices[0]!.options[0]!.text, "Open it.");
+  assert.equal(sounded.choices[0]!.options[0]!.selection.text, "You open the door.");
+
+  // With Emotion cues too, a spoken line keeps its cues for the voice and narration keeps its sound.
+  const both = normalizeBeatReply(reply, { ...context, cues: true, sounds: true });
+  assert.ok(typeof both === "object", String(both));
+  assert.deepEqual(split(both.segments), [
+    line("Rain on the glass.", "rain against the window"),
+    line("…", "a heavy door slamming shut"),
+    line("The lamp turns.", "glass lens creaking"),
+    line("You came back.", undefined, "[laughs] You came back."),
+    line("Stay."),
+    line("Not yet."),
+    line("Nothing stirs."),
+  ]);
+  assert.deepEqual(branches(both), [
+    [line("It gives.", "old hinges creaking")],
+    [line("Well?", undefined, "Well? [sighs]")],
+  ]);
+
+  // Emotion cues alone, and neither: no line has a sound, and with neither every line is as written.
+  const every = (beat: { segments: Segment[]; choices: Array<{ options: Array<{ segments: Segment[] }> }> }) => [
+    ...beat.segments,
+    ...beat.choices.flatMap((choice) => choice.options.flatMap((option) => option.segments)),
+  ];
+  const voiced = normalizeBeatReply(reply, { ...context, cues: true });
+  assert.ok(typeof voiced === "object", String(voiced));
+  assert.ok(every(voiced).every((segment) => !("sound" in segment)));
+  assert.deepEqual(
+    split(voiced.segments).slice(0, 4),
+    [
+      line("Rain on the glass."),
+      line("…"),
+      line("The lamp turns."),
+      line("You came back.", undefined, "[laughs] You came back."),
+    ],
+    "with Emotion cues alone, narration only loses its cues",
+  );
+  const plain = normalizeBeatReply(reply, context);
+  assert.ok(typeof plain === "object", String(plain));
+  assert.deepEqual(
+    plain.segments.map((segment) => segment.text),
+    reply.segments.map((segment) => segment.text),
+    "with both switches off, a bracket in narration stays in its text",
+  );
+  assert.ok(every(plain).every((segment) => !("sound" in segment) && !("voiced" in segment)));
+  assert.equal(plain.choices[0]!.options[0]!.selection.text, "You open the door. [old hinges creaking]");
+
+  // A sound cue says what the sound is and what makes it, so it runs longer than a delivery cue: with Sound cues on,
+  // narration's cues are read up to 200 characters, and the saved beat takes the longest. One past that stays in the
+  // text and plays nothing; a spoken line, and narration with Emotion cues alone, keep the delivery cue's 80.
+  const long = "heavy rain drumming against the tall glass windows of the lamp room, distant thunder rolling in";
+  const longest = "𝄞".repeat(200);
+  const lengths = {
+    segments: [
+      { speaker: "", text: `The storm breaks. [${long}]` },
+      { speaker: "", text: `[${long}]` },
+      { speaker: "", text: `[${longest}] Then nothing. [${long}]` },
+      { speaker: "", text: `Too long. [${longest}𝄞]` },
+      { speaker: "Kai", text: `Listen. [${long}]` },
+    ],
+  };
+  const wide = normalizeBeatReply(lengths, { ...context, sounds: true });
+  assert.ok(typeof wide === "object", String(wide));
+  assert.deepEqual(split(wide.segments), [
+    line("The storm breaks.", long),
+    line("…", long),
+    line("Then nothing.", longest),
+    line(`Too long. [${longest}𝄞]`),
+    line(`Listen. [${long}]`),
+  ]);
+  assert.ok(wide.segments.every((segment) => SegmentSchema.safeParse(segment).success));
+  const narrow = normalizeBeatReply(lengths, { ...context, cues: true });
+  assert.ok(typeof narrow === "object", String(narrow));
+  assert.deepEqual(
+    narrow.segments.map((segment) => segment.text),
+    lengths.segments.map((segment) => segment.text),
+    "with Emotion cues alone, a bracket longer than a delivery cue stays as written",
+  );
+
+  // P12 and P12c split their lists by the same rules (segmentLists, with the scene's context).
+  const game = confrontationReply();
+  game.opening[0].text = "OPENING: the lamp turns. [glass lens creaking]";
+  game.opening[1].text = "[through his teeth] Say it, then.";
+  game.rounds[0].options.press.selection.text = "PRESS-1: Tell me the truth. [a fist on the table]";
+  game.endings.walkout[0].text = "[a heavy door slamming shut] ENDING-WALKOUT: the door slams.";
+  const climax = (sides: { cues?: true; sounds?: true }) => {
+    const body = normalizeConfrontationReply(
+      game as Parameters<typeof normalizeConfrontationReply>[0],
+      { li: KAI, node: { ...at, kind: "confrontation" }, cgOpen: false },
+      segmentLists({ ...context, node: { ...at, kind: "confrontation" }, ...sides }),
+    );
+    assert.ok(typeof body === "object", String(body));
+    return {
+      lines: split([...body.segments, body.confrontation.endings.walkout![0]!]),
+      said: body.confrontation.rounds[0]!.options.press!.selection.text,
+    };
+  };
+  assert.deepEqual(climax({ sounds: true }), {
+    lines: [
+      line("OPENING: the lamp turns.", "glass lens creaking"),
+      line("Say it, then."),
+      line("ENDING-WALKOUT: the door slams.", "a heavy door slamming shut"),
+    ],
+    said: "PRESS-1: Tell me the truth.",
+  });
+  assert.deepEqual(climax({ cues: true, sounds: true }).lines, [
+    line("OPENING: the lamp turns.", "glass lens creaking"),
+    line("Say it, then.", undefined, "[through his teeth] Say it, then."),
+    line("ENDING-WALKOUT: the door slams.", "a heavy door slamming shut"),
+  ]);
+  assert.deepEqual(climax({}), {
+    lines: [game.opening[0].text, game.opening[1].text, game.endings.walkout[0].text].map((text) => line(text)),
+    said: game.rounds[0].options.press.selection.text,
+  });
+});
+
+test("#2585: with Sound cues on and voices off, the scene served and saved carries a narration line's sound, and its words without the cue", async () => {
+  const cued = () =>
+    beatReply({
+      segments: [
+        { speaker: "", text: "The lamp hisses. [a gas lamp hissing]", place: "The Lamp Room" },
+        { speaker: "Kai", text: "You came back.", expression: "cold" },
+      ],
+    });
+  const t = await plannedWorld("r-sounds-aaaaaa", cued);
+  await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+    ...world,
+    audio: { ...world.audio, tts: false, soundCues: true },
+  }));
+  const served = await t.call("POST", beatPath, {}, node(0));
+  assert.equal(served.status, 200, JSON.stringify(served.body));
+  const narration = { speaker: "", text: "The lamp hisses.", sound: "a gas lamp hissing", place: "The Lamp Room" };
+  assert.deepEqual(served.body.beat.segments[0], narration);
+  assert.deepEqual(served.body.beat.segments[1], {
+    speaker: "Kai",
+    text: "You came back.",
+    expression: "cold",
+    place: "The Lamp Room",
+  });
+  // The saved beat keeps it, so the scene opened again plays the same sound.
+  const stored = (await t.store.readDoc(beatId(t.runId, "main-1", 0), normalizeBeat))!;
+  assert.deepEqual(stored.segments[0], narration);
+  assert.deepEqual((await t.call("POST", beatPath, {}, node(0))).body.beat.segments[0], narration);
+  // The reader's side of it: the served scene's lines (C/lib/reader-state.ts) carry the sound on its narration line
+  // alone, and the story's saved settings play it (C/lib/audio.ts), voices off.
+  const audio = (await t.store.readDoc(worldId(t.runId), normalizeWorld))!.audio;
+  assert.deepEqual(
+    buildTimeline(served.body.beat, {}, "Ines").lines.map((line) => wouldPlaySound(audio, line.segment)),
+    [true, false],
+  );
+  const sent = t.calls.find((entry) => !isPlanner(entry.messages) && !isArcPlan(entry.messages))!.messages;
+  assert.match(system(sent), /\n- Sound cues: in narration only/);
+  assert.doesNotMatch(whole(sent), /Emotion cues/);
+  // Off (the default), the same reply is kept as written, and the prompt never mentions sound cues.
+  const off = await plannedWorld("r-nosounds-aaaaaa", cued);
+  const plain = await off.call("POST", beatPath, {}, node(0));
+  assert.equal(plain.body.beat.segments[0].text, "The lamp hisses. [a gas lamp hissing]");
+  assert.equal(plain.body.beat.segments[0].sound, undefined);
+  const unasked = off.calls.find((entry) => !isPlanner(entry.messages) && !isArcPlan(entry.messages))!.messages;
+  assert.doesNotMatch(whole(unasked), /Sound cues/);
 });
 
 test("a love interest's thought under his first name alone keeps the stage and one-per-beat rules", () => {
@@ -1298,7 +1550,7 @@ const FRIEND_BIBLE: FriendBible = {
   fear: "Being ordinary.",
   flaws: [],
   virtues: [],
-  voice: { register: "Dry.", tics: [], samples: { warm: "W", teasing: "T", worried: "R" } },
+  voice: { register: "Dry.", tics: [] },
   likes: [],
   dislikes: [],
   growth: { "1": "1", "2": "2", "3": "3", "4": "4", "5": "5" },
@@ -1742,41 +1994,49 @@ test("#2503: a waiting question holds Ease off of a scene never written, never o
   assert.equal((await t.state()).chapters["main-1"]!.beatsRead, 1);
 });
 
-test("0.34.0: P6, P12 and P12c ask for Emotion cues only while the world's switch is on, and add nothing else", () => {
+/** A scene prompt's whole text (P6, P12 or P12c), for a world with these audio settings. */
+function cuePrompt(
+  build: typeof beatMessages | typeof confrontationMessages,
+  kind: ChapterNode["kind"],
+  audio: { tts: boolean; emotionCues: boolean; soundCues?: boolean },
+) {
   const units = [KAI, MIR].map((id, index) => ({
     ...normalizeUnit({}),
     id,
     name: ["Kai", "Mireille"][index]!,
     bible: normalizeBible({})!,
   }));
-  const state = normalizeState({ lis: { [KAI]: {}, [MIR]: {} } });
-  const player = normalizePlayer({ name: "Ines" });
-  const node = (kind: ChapterNode["kind"]) => ({ i: 0, kind, guide: "The lamp room.", cast: [KAI] }) as ChapterNode;
+  const node = { i: 0, kind, guide: "The lamp room.", cast: [KAI] } as ChapterNode;
+  return whole(
+    build({
+      world: normalizeWorld({ connections: { narration: "conn-text" }, audio }),
+      player: normalizePlayer({ name: "Ines" }),
+      units,
+      state: normalizeState({ lis: { [KAI]: {}, [MIR]: {} } }),
+      chapter: { kind: "main", number: 2, title: "The Lamp", lead: KAI, nodes: [node] },
+      node,
+      storySoFar: [],
+      memory: "",
+      li: KAI,
+    } as Parameters<typeof confrontationMessages>[0]),
+  );
+}
+/** The three scene prompts that carry the cue rules, each with a node kind it is built for. */
+const CUE_PROMPTS = [
+  [beatMessages, "beat"],
+  [confrontationMessages, "confrontation"],
+  [closerMessages, "closer"],
+] as const;
+
+test("0.34.0: P6, P12 and P12c ask for Emotion cues only while the world's switch is on, and add nothing else", () => {
   const prompt = (
     build: typeof beatMessages | typeof confrontationMessages,
     kind: ChapterNode["kind"],
     on: boolean,
     tts = true,
-  ) =>
-    whole(
-      build({
-        world: normalizeWorld({ connections: { narration: "conn-text" }, audio: { tts, emotionCues: on } }),
-        player,
-        units,
-        state,
-        chapter: { kind: "main", number: 2, title: "The Lamp", lead: KAI, nodes: [node(kind)] },
-        node: node(kind),
-        storySoFar: [],
-        memory: "",
-        li: KAI,
-      } as Parameters<typeof confrontationMessages>[0]),
-    );
+  ) => cuePrompt(build, kind, { tts, emotionCues: on });
   const rule = /\n- Emotion cues: in every spoken line[^\n]*/u;
-  for (const [build, kind] of [
-    [beatMessages, "beat"],
-    [confrontationMessages, "confrontation"],
-    [closerMessages, "closer"],
-  ] as const) {
+  for (const [build, kind] of CUE_PROMPTS) {
     const [on, off] = [prompt(build, kind, true), prompt(build, kind, false)];
     const asked = rule.exec(on)?.[0] ?? "";
     assert.ok(asked, `${kind}: asked for while on`);
@@ -1790,6 +2050,49 @@ test("0.34.0: P6, P12 and P12c ask for Emotion cues only while the world's switc
       /Never use square brackets in narration, thoughts, a choice's label or the protagonist's selection/u,
     );
     assert.doesNotMatch(asked, /consent|non-graphic|tasteful|SFW|tone it down|mild/iu);
+  }
+});
+
+test("#2585: P6, P12 and P12c carry the Sound cues line while its switch is on, voices or not, and are unchanged while it is off", () => {
+  const SOUND =
+    "- Sound cues: in narration only (a segment with no speaker), you may mark a sound heard in the scene by writing it in square brackets at the point where it happens: a few English words that describe the sound and what makes it, written for a sound-effects model. Use one only where a sound belongs to the moment, at most one in a segment. The cue is played as a sound and never shown, so the narration must read complete without it. Never cue a voice, spoken words or music.";
+  const ELSEWHERE = " Never use square brackets anywhere else.";
+  const NOWHERE = "Never use square brackets in narration, thoughts, a choice's label or the protagonist's selection.";
+  const NOT_IN_NARRATION = "Never use square brackets in thoughts, a choice's label or the protagonist's selection.";
+  const lineOf = (prompt: string, name: string) =>
+    prompt.split("\n").find((line) => line.startsWith(`- ${name} cues: `)) ?? "";
+  for (const [build, kind] of CUE_PROMPTS) {
+    const prompt = (emotionCues: boolean, soundCues: boolean, tts = true) =>
+      cuePrompt(build, kind, { tts, emotionCues, soundCues });
+    const [neither, emotion, sound, both] = [
+      prompt(false, false),
+      prompt(true, false),
+      prompt(false, true),
+      prompt(true, true),
+    ];
+    // Off, the prompt is the one a world saved before the setting gets, with Emotion cues and without.
+    assert.equal(neither, cuePrompt(build, kind, { tts: true, emotionCues: false }), `${kind}: off is no setting`);
+    assert.equal(emotion, cuePrompt(build, kind, { tts: true, emotionCues: true }), `${kind}: off is no setting`);
+    assert.doesNotMatch(neither + emotion, /Sound cues/u, `${kind}: never while off`);
+    assert.ok(
+      lineOf(emotion, "Emotion").endsWith(` ${NOWHERE}`),
+      `${kind}: the Emotion cues rule keeps its last words`,
+    );
+    // Sound cues alone: the one line, which also keeps brackets out of everything else.
+    assert.equal(lineOf(sound, "Sound"), SOUND + ELSEWHERE, kind);
+    assert.equal(sound.replace(`\n${SOUND}${ELSEWHERE}`, ""), neither, `${kind}: the line is all the switch adds`);
+    // Voices are not needed, and Emotion cues nobody would perform do not change the line.
+    assert.equal(lineOf(prompt(false, true, false), "Sound"), SOUND + ELSEWHERE, `${kind}: without voices`);
+    assert.equal(prompt(true, true, false), prompt(false, true, false), `${kind}: Emotion cues need voices`);
+    // Both: the Emotion cues rule lets narration have brackets, and the sound line follows it without its last words.
+    const emotionRule = lineOf(emotion, "Emotion").slice(0, -NOWHERE.length);
+    assert.ok(both.includes(`\n${emotionRule}${NOT_IN_NARRATION}\n${SOUND}\n`), `${kind}: both rules, in order`);
+    assert.equal(
+      both.replace(`\n${SOUND}\n`, "\n").replace(NOT_IN_NARRATION, NOWHERE),
+      emotion,
+      `${kind}: nothing else changes beside the Emotion cues rule`,
+    );
+    assert.doesNotMatch(lineOf(sound, "Sound"), /consent|non-graphic|tasteful|SFW|tone it down|mild/iu);
   }
 });
 
@@ -1931,7 +2234,7 @@ test("a chapter whose summary failed goes in full in every story prompt, with it
     // Whose it is and that it is private, so a scene with others in it keeps to the knowledge boundary. It completed
     // with Night 2, so it sorts before it: Night 2 is the previous chapter in full, and it the canon before.
     assert.equal(
-      text.includes(`# Canon in full: ${placed("After chapter 1", MIREILLE_LEDGER)}\nPRIVATE-LEDGER`),
+      text.includes(`# Canon in full: ${placed("Between chapters 1 and 2", MIREILLE_LEDGER)}\nPRIVATE-LEDGER`),
       sees,
       "its heading",
     );
@@ -2863,7 +3166,9 @@ test("a story saved by 0.6.16 catches up in the background: its own chapters are
         !before.text.includes("Canon in full: [Chapter 1] Night 1"),
       "a chapter the old overview covers never goes in by itself",
     );
-    assert.ok(before.text.includes(`# Canon in full: ${placed("After chapter 1", MIREILLE_LEDGER)}\nPRIVATE-LEDGER`));
+    assert.ok(
+      before.text.includes(`# Canon in full: ${placed("Between chapters 1 and 2", MIREILLE_LEDGER)}\nPRIVATE-LEDGER`),
+    );
     assert.equal((await memory.status(t.runId)).phase, "pending", "the catch-up is queued in the background");
     // A real prompt meanwhile: P5 is sent whole within the connection's context, the previous chapter in it.
     const sent = await t.call("POST", "/runs/:run/chapters/next", { lead: KAI });
@@ -2906,7 +3211,7 @@ test("a story saved by 0.6.16 catches up in the background: its own chapters are
       query: { cues: ["Do you remember the jellyfish under the pier?"] },
     });
     assert.ok(
-      kai.text.includes(`# Recalled memory: ${placed("After chapter 1", KAI_DATE)}\nSUMMARY: KAI-DATE`),
+      kai.text.includes(`# Recalled memory: ${placed("Between chapters 1 and 2", KAI_DATE)}\nSUMMARY: KAI-DATE`),
       kai.text,
     );
   } finally {
@@ -2964,13 +3269,13 @@ test("the previous chapter in full is the last of the storyline the prompt conti
   const main = await recall({ job: "structured", cast: [KAI], continues: "main" });
   assert.deepEqual(main.optional, [
     full("[Chapter 1] Night 1", "NIGHT-ONE: the quay goes dark."),
-    full(placed("After chapter 1", KAI_DATE), "KAI-DATE: Kai counts jellyfish."),
+    full(placed("Between chapters 1 and 2", KAI_DATE), "KAI-DATE: Kai counts jellyfish."),
     full(placed("After chapter 2", KAI_ROUTE), "KAI-ROUTE: Kai lights the lamp for her."),
   ]);
   const route = await recall({ job: "structured", cast: [KAI], continues: KAI });
   assert.deepEqual(route.optional, [
     full("[Chapter 1] Night 1", "NIGHT-ONE: the quay goes dark."),
-    full(placed("After chapter 1", KAI_DATE), "KAI-DATE: Kai counts jellyfish."),
+    full(placed("Between chapters 1 and 2", KAI_DATE), "KAI-DATE: Kai counts jellyfish."),
     full("[Chapter 2] Night 2", "NIGHT-TWO: the bell rings."),
   ]);
 
@@ -3060,7 +3365,7 @@ test("with memory ready, recent canon is GF's: only older chapter summaries may 
     for (const block of [
       "# Recent canon summary: [Chapter 4] Night 4\nSUMMARY: NIGHT-FOUR",
       "# Recent canon summary: [Chapter 5] Night 5\nSUMMARY: NIGHT-FIVE",
-      `# Recent canon summary: ${placed("After chapter 5", KAI_DATE)}\nSUMMARY: KAI-DATE`,
+      `# Recent canon summary: ${placed("Between chapters 5 and 6", KAI_DATE)}\nSUMMARY: KAI-DATE`,
       "# Previous chapter in full: [Chapter 6] Night 6\n\nNIGHT-SIX: dawn.",
     ]) {
       assert.ok(context.text.includes(block), `${block}\n---\n${context.text}`);
@@ -3226,7 +3531,7 @@ test("dates with no summary yet go in full beside the summaries there are, the o
     assert.ok(before.includes("# Canon to date\n[Chapters 1–2]\nSUMMARY: NIGHT-ONE SUMMARY: NIGHT-TWO"), before);
     assert.ok(!before.includes("# Recent canon summary: [Chapter 1] Night 1"), before);
     const date = (title: string) =>
-      `# Canon in full: [After chapter 1] Kai's own date chapter "${title}" (private: only the people in its scenes know what happened in it)`;
+      `# Canon in full: [Between chapters 1 and 2] Kai's own date chapter "${title}" (private: only the people in its scenes know what happened in it)`;
     assert.ok(
       before.includes(`${date("Jellyfish Hour")}\nKAI-DATE-ONE`) &&
         before.includes(`${date("Tide Pools")}\nKAI-DATE-TWO`),
@@ -3307,7 +3612,7 @@ test("memory pending after chapters complete: the previous chapter in full, the 
     assert.match(overviewOf(pending), /SUMMARY: NIGHT-ONE[^]*SUMMARY: NIGHT-TWO/u, "the timeline as saved");
     assert.ok(!pending.includes("Canon in full: [Chapter"), "a chapter with a summary never goes in full");
     assert.ok(
-      pending.includes(`# Canon in full: ${placed("After chapter 2", KAI_ROUTE)}\nKAI-ROUTE`),
+      pending.includes(`# Canon in full: ${placed("Between chapters 2 and 3", KAI_ROUTE)}\nKAI-ROUTE`),
       "his, being summarized, in full meanwhile",
     );
 
@@ -3379,7 +3684,7 @@ test("a failed summary for an older chapter: it goes in full, the chapters befor
     assert.match(failed, /# Previous chapter in full: \[Chapter 3\] Night 3\n\nNIGHT-THREE: noon\./u);
     assert.match(overviewOf(failed), /SUMMARY: NIGHT-ONE[^]*SUMMARY: NIGHT-TWO/u, "the rest by the timeline");
     assert.ok(
-      failed.includes(`# Canon in full: ${placed("After chapter 2", KAI_ROUTE)}\nKAI-ROUTE`),
+      failed.includes(`# Canon in full: ${placed("Between chapters 2 and 3", KAI_ROUTE)}\nKAI-ROUTE`),
       "the refused one in full",
     );
     assert.ok(!failed.includes("Canon in full: [Chapter"), failed);
@@ -3452,7 +3757,7 @@ test("a chapter completed after a failed summary goes in full too while it keeps
       "completed after the failure, in full",
     );
     assert.ok(
-      failed.includes(`# Canon in full: ${placed("After chapter 1", KAI_ROUTE)}\nKAI-ROUTE`),
+      failed.includes(`# Canon in full: ${placed("Between chapters 1 and 2", KAI_ROUTE)}\nKAI-ROUTE`),
       "the refused one in full",
     );
     assert.match(overviewOf(failed), /SUMMARY: NIGHT-ONE/u, "the one before it by the timeline");
@@ -3513,7 +3818,7 @@ test("memory never written: every chapter in full, fitted to the connection, the
     memory.optional.map((block) => block.split("\n")[0]),
     [
       "# Canon in full: [Chapter 1] Night 1",
-      `# Canon in full: ${placed("After chapter 1", KAI_DATE)}`,
+      `# Canon in full: ${placed("Between chapters 1 and 2", KAI_DATE)}`,
       "# Canon in full: [Chapter 2] Night 2",
     ],
   );
@@ -4209,7 +4514,9 @@ test("a cached story context is what every call of its chapter may know, whateve
   assert.ok(kai.text.includes("# Recent canon summary: [Chapter 1] Night 1\nNIGHT-ONE-SUMMARY"));
   assert.ok(!kai.text.includes("LEDGER"), "her own chapter is never in the part every scene shares");
   assert.ok(
-    mir.recalls!.text.includes(`# Recent canon summary: ${placed("After chapter 1", MIREILLE_LEDGER)}\nLEDGER-RECENT`),
+    mir.recalls!.text.includes(
+      `# Recent canon summary: ${placed("Between chapters 1 and 2", MIREILLE_LEDGER)}\nLEDGER-RECENT`,
+    ),
     mir.recalls!.text,
   );
   assert.match(kai.recalls!.text, new RegExp(`NOTE-${KAI}`, "u"));
@@ -4220,14 +4527,16 @@ test("a cached story context is what every call of its chapter may know, whateve
   assert.deepEqual(
     mir.recalls!.optional.map((text) => text.split("\n")[0]),
     [
-      `# Recent canon summary: [After chapter 1] Mireille's own route chapter "Her First" (private: only the people in its scenes know what happened in it)`,
+      `# Recent canon summary: [Between chapters 1 and 2] Mireille's own route chapter "Her First" (private: only the people in its scenes know what happened in it)`,
     ],
   );
   // In her own chapter she is in every scene: her canon is cached with the rest.
   assert.ok((await call([MIR], { li: MIR })).text.includes("LEDGER-RECENT"));
   // Once her chapter's summary is in the timeline, every call has it there, as before.
   await save(true);
-  assert.ok((await call([KAI])).text.includes(`${placed("After chapter 1", MIREILLE_LEDGER)}\nTIMELINE-LEDGER`));
+  assert.ok(
+    (await call([KAI])).text.includes(`${placed("Between chapters 1 and 2", MIREILLE_LEDGER)}\nTIMELINE-LEDGER`),
+  );
   await save(false);
   // Without `cached`, as before: her chapter in the context for her own cast, the recalls after the timeline.
   const plain = await recallText(deps, t.runId, { job: "narration", cast: [MIR], continues: "main" });
@@ -4988,21 +5297,23 @@ test("0.36.4 (#2384): spoken lines say what the person would say, and every scen
     );
     assert.ok(prompt.includes(`one piece of narration. ${SPOKEN_LINE_RULE}`), `${kind}: the spoken-line rule`);
     // 2026-11-23: a conversation runs as between real people (the maintainer: natural dialogue). #2513: and speech is
-    // said on the spot, never composed. 0.49.3 (#2521): how a conversation runs is the writing rules' voice paragraph
-    // now, which every scene carries, so the spoken-line rule no longer says it a second time.
+    // said on the spot, never composed. 0.49.3 (#2521) moved how a conversation runs to the writing rules' voice
+    // paragraph; 0.49.4 put it back here and the voice rule back to how people's lives make them speak.
     assert.ok(
       prompt.includes(
-        "Speech uses everyday words and is said on the spot, never composed like a speech or an argument, and lines may follow one another with no narration between them.",
+        "Speech uses everyday words and is said on the spot, never composed like a speech or an argument, and a conversation runs as it does between real people: they react to what was just said, chat about small things or say something silly, and lines may follow one another with no narration between them.",
       ),
       `${kind}: everyday words`,
     );
     assert.ok(
-      prompt.includes(
-        "\n- No characters sound interchangeable; their voices are distinct in cadence, vocabulary, formality, and manner of expression. They speak naturally rather than in orderly turns:",
-      ),
-      `${kind}: the voice paragraph`,
+      prompt.includes("\n- People speak the way their life taught them: a common man sounds like one,"),
+      `${kind}: the voice rule`,
     );
-    assert.doesNotMatch(prompt, /a conversation runs as it does between real people/u, `${kind}: said once`);
+    assert.ok(
+      prompt.includes("A clever person still talks like anyone else, in everyday words:"),
+      `${kind}: clever people talk like people`,
+    );
+    assert.doesNotMatch(prompt, /assume shared context|orderly turns/u, `${kind}: no 0.49.3 paragraph`);
     assert.doesNotMatch(prompt, /fragments, abandoned sentences|The line itself must convey/u, `${kind}: no fragments`);
     assert.ok(
       prompt.includes(

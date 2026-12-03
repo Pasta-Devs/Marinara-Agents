@@ -36,7 +36,8 @@ import {
   type LimitId,
 } from "../../../../../client/src/features/otome-forge/shared/content.js";
 import { DAILY_MESSAGES_MAX, DATE_INVITES_MAX } from "../../../../../client/src/features/otome-forge/shared/home.js";
-import { PaintSchema, field, isRecord, readFields, text, validItems } from "./common.js";
+import { isMemoryTokens } from "../../../../../client/src/features/otome-forge/shared/memory.js";
+import { PaintSchema, ProviderFailureSchema, field, isRecord, readFields, text, validItems } from "./common.js";
 
 export const DEFAULT_LANGUAGE = "English";
 export const LANGUAGE_MAX = 60;
@@ -68,6 +69,7 @@ export const ConnectionsSchema: ZodType<Connections> = z.object({
   structured: z.string().max(CONNECTION_ID_MAX).optional(),
   chat: z.string().max(CONNECTION_ID_MAX).optional(),
   compress: z.string().max(CONNECTION_ID_MAX).optional(),
+  imagePrompts: z.string().max(CONNECTION_ID_MAX).optional(),
   embeddings: z.string().max(CONNECTION_ID_MAX).optional(),
 });
 
@@ -90,6 +92,7 @@ const ForgeStepSchema: ZodType<ForgeStep> = z.object({
   id: z.string().min(1).max(80),
   state: z.enum(["pending", "running", "done", "failed", "waiting-consent"]),
   error: z.string().optional(),
+  provider: ProviderFailureSchema.optional(),
   paid: z.boolean().optional(),
 });
 
@@ -113,6 +116,7 @@ export function normalizeImages(data: unknown): ImageSettings {
       styleProfileId: z.string().optional(),
       style: z.string().max(IMAGE_STYLE_MAX).optional(),
       sideSprites: z.boolean().optional(),
+      nameKnownCharacters: z.boolean().optional(),
     },
     () => ({ connectionId: null, rating: DEFAULT_IMAGE_RATING, ask: false, expressions: true }),
     data,
@@ -121,7 +125,7 @@ export function normalizeImages(data: unknown): ImageSettings {
 
 export function normalizeConnections(data: unknown): Connections {
   const connections: Connections = { narration: "" };
-  for (const job of ["narration", "structured", "chat", "compress", "embeddings"] as const) {
+  for (const job of ["narration", "structured", "chat", "compress", "imagePrompts", "embeddings"] as const) {
     const value = field(data, job);
     if (typeof value === "string" && value) connections[job] = value;
   }
@@ -236,6 +240,8 @@ export function normalizeWorld(data: unknown): World {
       friendInvites: z.number().int().min(0).max(DATE_INVITES_MAX).optional(),
       friendWeekly: PhoneDailySchema.optional(),
       friendInviteWeekly: PhoneDailySchema.optional(),
+      // #2571: a stored size that is none of the five reads as absent, so the story has the default.
+      memoryTokens: z.number().refine(isMemoryTokens).optional(),
     },
     defaultWorld,
     isRecord(data) ? data : undefined,

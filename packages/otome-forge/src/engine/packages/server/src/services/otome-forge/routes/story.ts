@@ -2,12 +2,18 @@
 // Otome Forge: the story routes (plan M2a "Routes")
 // ──────────────────────────────────────────────
 // GET  /runs/:run/story                                        → StoryView
-// POST /runs/:run/arcs {choice, newcomer?}                     → {arc: StoryArcView}: the next arc, once the last has ended
+// POST /runs/:run/arcs {choice, newcomer?, survey?}            → {arc: StoryArcView}: the next arc, once the last has ended
 //                                                                 (#1983 M2/M3: breathing room, the story goes on, or
-//                                                                 someone new arrives)
+//                                                                 someone new arrives; 0.51.0: `survey`, the player's
+//                                                                 ratings and answers about the arc just finished,
+//                                                                 goes to the arc planner alone and is never stored)
 // POST /runs/:run/prologue                                     → {chapter: ChapterView}: the prologue, made once
 //                                                                 with no model call (its scene is a beat like any)
-// POST /runs/:run/chapters/next {lead}                         → {chapter: ChapterView}
+// POST /runs/:run/chapters/next {lead, reviewImagePrompts?}    → {chapter: ChapterView}; #2584: once the chapter that
+//                                                                 brings an arc's newcomer in is planned, their welcome
+//                                                                 banner is written by itself, with no tap: a job of
+//                                                                 the background lane, behind the player's own calls
+//                                                                 (S/wish/banners.ts startWelcomeBanner)
 // GET  /runs/:run/chapters/:key                                → ChapterDetail
 // POST /runs/:run/chapters/:key/answers {answers}              → {chapter: ChapterView}: #2503, the player's answers to
 //                                                                 its plan's questions about the protagonist, one per
@@ -43,6 +49,7 @@ import {
   QUESTIONS_MAX,
 } from "../../../../../client/src/features/otome-forge/shared/arcs.js";
 import { LIMIT_IDS } from "../../../../../client/src/features/otome-forge/shared/content.js";
+import { SURVEY_ANSWER_MAX } from "../../../../../client/src/features/otome-forge/shared/survey.js";
 import {
   OtomeForgeError,
   debugModeOf,
@@ -65,8 +72,11 @@ import { ARC_CHOICES, toArcView } from "../schemas/story-arc.js";
 import { ensurePrologue } from "../story/prologue.js";
 import { introduceLoveInterest } from "../story/introduce.js";
 import { whoSaidWhat } from "../minigames/who-said-what.js";
+import { startWelcomeBanner } from "../wish/banners.js";
 
 const NextBody = z.object({ lead: z.string().min(1).max(80) });
+const SurveyRating = z.number().int().min(1).max(5).optional();
+const SurveyAnswer = z.string().trim().max(SURVEY_ANSWER_MAX).optional();
 const ArcBody = z.object({
   choice: z.enum(ARC_CHOICES),
   /** M3: who arrives, when the choice is "newcomer". */
@@ -93,6 +103,25 @@ const ArcBody = z.object({
         notes: z.string().max(500).optional(),
       }),
     ])
+    .optional(),
+  /**
+   * 0.51.0: the survey of the arc just finished (SH/survey.ts), every rating and answer optional and any other key
+   * dropped. What the story does not ask is dropped where the prompt is written (S/prompts.ts arcPlanMessages).
+   */
+  survey: z
+    .object({
+      story: SurveyRating,
+      characters: SurveyRating,
+      plot: SurveyRating,
+      romance: SurveyRating,
+      sex: SurveyRating,
+      dark: SurveyRating,
+      liked: SurveyAnswer,
+      disliked: SurveyAnswer,
+      wants: SurveyAnswer,
+      wantsSex: SurveyAnswer,
+      wantsDark: SurveyAnswer,
+    })
     .optional(),
 });
 const AnswersBody = z.object({
@@ -171,6 +200,7 @@ export const registerStoryRoutes: RegisterRoutes = (router, deps) => {
       let arrival: { id: string; name: string } | null = null;
       const arc = await startArc(deps, runId, body.choice, {
         debugMode,
+        ...(body.survey ? { survey: body.survey } : {}),
         // Written only once every gate has passed, so a refused choice leaves no half-arrived love interest.
         ...(body.choice === "newcomer" && body.newcomer
           ? {
@@ -204,6 +234,15 @@ export const registerStoryRoutes: RegisterRoutes = (router, deps) => {
       const chapter = await cancellable(deps, runId, (signal) =>
         planNextChapter(deps, runId, lead, { debugMode, signal }),
       );
+      // #2584: a newcomer's welcome banner, queued here on the background lane: its call is never waited for, and the
+      // chapter's first scene never waits behind it. After teardown nothing more is paid for (its art).
+      if (chapter.number != null) {
+        await startWelcomeBanner(deps, runId, chapter.number, {
+          debugMode,
+          review: reviewModeOf(request),
+          active: () => !deps.art || deps.art.active(),
+        });
+      }
       return { chapter: toChapterView(chapter) };
     }),
   );

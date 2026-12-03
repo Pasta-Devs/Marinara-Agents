@@ -4,6 +4,8 @@
 // - A new NSFW bible is asked for the block; an older one gains it only through the Cast's explicit action, which writes
 //   that block alone (1 call), keeps everything else, and is never repeated. The run view says only that it exists.
 // - Scenes and banner stories get the block beside the scene card, told to draw on it only now and then.
+// - #2570: the protagonist's own tastes, from their bible, follow the PROTAGONIST block of the same prompts under NSFW
+//   Heat only, and never reach Home's line packs.
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { CapabilityLanguageModelMessage } from "@marinara-engine/shared";
@@ -16,14 +18,18 @@ import {
 import {
   bannerPlanMessages,
   bibleMessages,
+  linePackMessages,
   otomeContentContract,
+  protagonistIntimacyLine,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
 import { createHandle } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/http.ts";
 import {
+  playerId,
   runDocTarget,
   unitId,
   worldId,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/ids.ts";
+import { normalizePlayer } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/player.ts";
 import { registerRunRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/runs.ts";
 import {
   BibleSchema,
@@ -33,6 +39,7 @@ import {
 import { readRun } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/state.ts";
 import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
 import { checkBible } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/setup/bible.ts";
+import { fakePlayerBible } from "./fixtures/otome-forge-fakes.ts";
 import { KAI, MIR, bible, beatReply, json, planReply, storyWorld } from "./fixtures/otome-forge-story.ts";
 
 const text = (messages: CapabilityLanguageModelMessage[]) => messages.map((message) => message.content).join("\n");
@@ -272,10 +279,60 @@ test("scenes draw on the block now and then in an NSFW story; an SFW story's pro
       assert.ok(banner("memories").includes("Kai's tastes in sex and intimacy:"), "a Character Story may draw on it");
       assert.match(
         scene,
-        /Kai's tastes in sex and intimacy: into PREF-MARK: being praised; slow teasing; drawn to ATTR-MARK: strong hands\. Bring them in when a scene turns intimate and they fit; not every intimate scene needs them, and Kai can want other things too\./,
+        /Kai's tastes in sex and intimacy: into PREF-MARK: being praised; slow teasing; drawn to ATTR-MARK: strong hands\. When a scene turns intimate, Kai acts on them, steering the scene toward them, one or two at a time and different ones from scene to scene, within the content contract; Kai can want other things too\./,
       );
       assert.ok(plan.includes("Kai's tastes in sex and intimacy:"), "planners get it as its own line");
       assert.ok(!plan.includes('"intimacy":'), "never inside the bible's JSON");
+    }
+  }
+});
+
+test("#2570: the protagonist's own tastes follow the PROTAGONIST block under NSFW Heat only, never a Home line pack", async () => {
+  const OWN = { preferences: ["MC-PREF: being praised"], attractions: ["MC-ATTR: steady hands"] };
+  const line =
+    "Ines's own tastes in sex and intimacy: into MC-PREF: being praised; drawn to MC-ATTR: steady hands. When a scene turns intimate, they show in what Ines wants, asks for and enjoys, within the content contract; Ines can want other things too.";
+  for (const content of [nsfw(), defaultContent()]) {
+    const runKey = content.heat === "sfw" ? "r-mctaste-sfw000" : "r-mctaste-nsfw00";
+    const replies = Array.from(
+      { length: 30 },
+      () => (messages: CapabilityLanguageModelMessage[]) =>
+        messages.some((message) => message.content.includes("chapter planner")) ? json(planReply()) : json(beatReply()),
+    );
+    const t = await storyWorld({ runKey, replies, content });
+    // A block kept from before Heat was lowered must not reach an SFW story's prompts.
+    await t.store.updateDoc(runDocTarget("player", playerId(t.runId)), normalizePlayer, (player) => ({
+      ...player,
+      bible: fakePlayerBible({ intimacy: OWN }),
+    }));
+    assert.equal((await t.call("POST", "/runs/:run/chapters/next", { lead: KAI })).status, 200);
+    assert.equal(
+      (await t.call("POST", "/runs/:run/chapters/:key/beats/:i", {}, { key: "main-1", i: "0" })).status,
+      200,
+    );
+    const plan = text(t.calls[0]!.messages);
+    const scene = text(t.calls.find((entry) => text(entry.messages).includes("Narrate node 1 of"))!.messages);
+    const run = (await readRun(t.store, t.runId))!;
+    const kai = run.units.find((unit) => unit.id === KAI)!;
+    const banner = (kind: "memories" | "his-wardrobe") =>
+      text(bannerPlanMessages({ ...run, kind, featured: kai, earlierTitles: [], memory: "" }));
+    const pack = text(linePackMessages({ world: run.world, player: run.player, unit: kai, stage: 1, withFixed: true }));
+    assert.ok(!pack.includes("MC-PREF"), "Home's line packs never carry the protagonist's tastes");
+    assert.ok(!banner("his-wardrobe").includes("MC-PREF"), "a wardrobe banner plans looks only");
+    if (content.heat === "sfw") {
+      assert.equal(protagonistIntimacyLine(run.world, run.player), "");
+      for (const prompt of [plan, scene, banner("memories")]) assert.ok(!prompt.includes("MC-PREF"));
+    } else {
+      assert.equal(protagonistIntimacyLine(run.world, run.player), line);
+      // Once, right after the protagonist's block, which ends with the bible's instruction sentences.
+      for (const prompt of [plan, scene]) {
+        assert.equal(prompt.split(line).length, 2, "once");
+        assert.ok(prompt.includes(`to fit the persona.\n${line}\n`), "right after the PROTAGONIST block");
+      }
+      assert.ok(banner("memories").includes(`\n${line}\n`), "a Character Story may draw on it");
+      assert.ok(!plan.includes('"intimacy":'), "never inside any JSON");
+      // No tastes written, no line.
+      assert.equal(protagonistIntimacyLine(run.world, { name: "Ines", bible: fakePlayerBible() }), "");
+      assert.equal(protagonistIntimacyLine(run.world, { name: "Ines" }), "");
     }
   }
 });

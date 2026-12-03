@@ -1,3 +1,4 @@
+import { assertSlpGenerationHours } from "../model/slp-generation-hours.js";
 import {
   SlurpWorldEpochChangedError,
   assertSlurpWorldEpoch,
@@ -55,6 +56,7 @@ export async function generateSlpImageWithRetry<T>(
   const epoch = slurpWorldEpoch();
   for (let attempt = 1; attempt <= SLP_IMAGE_GENERATION_MAX_ATTEMPTS; attempt += 1) {
     try {
+      assertSlpGenerationHours();
       const image = await generate(attempt);
       assertSlurpWorldEpoch(epoch);
       return image;

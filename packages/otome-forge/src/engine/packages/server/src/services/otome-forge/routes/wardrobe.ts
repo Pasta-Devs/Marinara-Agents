@@ -26,6 +26,9 @@
 // is on its way.
 // The view shows each look, face and couple half as its saved cut-out once ready (`cut` names those) and queues the
 // missing ones, free, as Home does (S/art/cutout.ts viewCutouts); the client cleans the rest in the browser meanwhile.
+// #2583: a costume (SH/costumes.ts: a Shop costume, or Underwear) is listed among its wearer's looks with `costume`;
+// until its look is written (S/items/costume.ts) it has no name or description and counts as unopened, and its first
+// open writes it.
 import { z } from "zod";
 import type {
   LiId,
@@ -35,6 +38,7 @@ import type {
   Unit,
   World,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
+import { parseCostumeItemId } from "../../../../../client/src/features/otome-forge/shared/costumes.js";
 import { AFFECTION_EARNINGS } from "../../../../../client/src/features/otome-forge/shared/economy.js";
 import { isEngineArt } from "../../../../../client/src/features/otome-forge/shared/engine-art.js";
 import { FACES, isFace, type Face } from "../../../../../client/src/features/otome-forge/shared/faces.js";
@@ -136,18 +140,24 @@ function baseLook(runId: string, owner: "me" | LiId, person: Unit | Player, worn
 
 function itemLook(runId: string, item: Item, owner: "me" | LiId, worn: string | undefined, world: World): LookView {
   const outfit = outfitOf(item);
+  // #2583: a costume says which one it is; until its look is written the client names it by that.
+  const costume = parseCostumeItemId(item.id)?.costume;
   return {
     id: item.id,
     owner,
-    name: item.look?.name ?? item.title,
+    name: item.look?.name ?? (costume ? "" : item.title),
     description: item.look?.outfitLine,
     item: { kind: item.kind, rarity: ITEM_RARITY[item.kind], title: item.title },
     ...(outfit ? { url: outfit.url } : {}),
     art: itemArtView(runId, item),
     worn: worn === item.id,
     wearable: !!outfit,
-    unopened: (STORY_KINDS.has(item.kind) && !item.story) || (hasArt(item) && !item.art && !!world.images.connectionId),
+    unopened:
+      (!!costume && !item.look) ||
+      (STORY_KINDS.has(item.kind) && !item.story) ||
+      (hasArt(item) && !item.art && !!world.images.connectionId),
     ...(STORY_KINDS.has(item.kind) ? { story: item.story } : {}),
+    ...(costume ? { costume } : {}),
   };
 }
 

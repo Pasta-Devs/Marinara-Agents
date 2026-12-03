@@ -1,3 +1,4 @@
+import { slpAutomaticGenerationAllowed, withSlpAutomaticGeneration } from "../../base/model/slp-generation-hours.js";
 import type { DB } from "../../../db/connection.js";
 import { logger } from "../../../lib/logger.js";
 import { slpIsAdmissionFailure } from "../../base/host/slp-admission.js";
@@ -61,7 +62,9 @@ function writeShared(db: DB, change: (cache: SharedCache) => void): Promise<unkn
 function refresh(key: string, at: Date, run: () => Promise<void>): void {
   if (inFlight.has(key) || (failedUntil.get(key) ?? 0) > Date.now()) return;
   inFlight.add(key);
-  void run()
+  void withSlpAutomaticGeneration(async () => {
+    if (slpAutomaticGenerationAllowed()) await run();
+  })
     .then(() => failedUntil.delete(key))
     .catch((error: unknown) => {
       // A busy connection sent nothing: the next post tries again.

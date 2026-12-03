@@ -1392,11 +1392,17 @@ test("the aphrodisiac is refused under SFW Heat; under Fade or Explicit desire b
 // everywhere and flourishes of speech join the tells, so every prompt with the writing rules or the spoken-line rule moved.
 // 2026-11-28 (#2521): the writing rules' voice line is the maintainer's paragraph on distinct, natural voices, and the
 // spoken-line rule loses the clause it covers, so every prompt with the writing rules or the spoken-line rule moved.
+// 2026-11-29 (0.49.4): the voice line is back to how people's lives make them speak, with a sentence on clever people,
+// and the spoken-line rule gets its clause back, so the same prompts moved again.
+// 0.50.0: the scene writer writes no cg brief (a key image's prompt is written from the scene), so its language line
+// asks for "tags in English" only, and every scene moved.
+// 2026-12-02 (0.54.2, #2577): a love interest's bible holds no sample lines, so the plan's full bible lost its empty
+// `samples` and the plan moved by that alone.
 const BEFORE_GIFTS: Record<string, string> = {
-  plan: "2f43c442859ab853",
-  scene1: "dd098fbc8b5b53a0",
-  scene2: "38f5333a939eb8f7",
-  scene3: "ce51768023227e42",
+  plan: "e79e7a1dff8cef03",
+  scene1: "a411ec8d7e5e20bb",
+  scene2: "4122bce62063cb42",
+  scene3: "efdd0f6e67669d62",
 };
 
 /** P26 and the three scenes of one date, from fixed documents, with or without a gift. */

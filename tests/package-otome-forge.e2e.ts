@@ -1,10 +1,17 @@
 // Otome Forge in the Engine's Home tab: the setup wizard (with stubbed /api/otome-forge routes, connections, personas
 // and cards), the 18+ gate when Explicit is picked, forging with Retry and paint consent, the stage at desktop and phone
 // sizes, and one visit to the real package server (beside Gacha Forge when MARINARA_PACKAGE_IDS installs it).
+// #2570: Content comes before You; a protagonist made new with the quiz and the sheet (on a 360 px phone too), whose
+// card and bible lead Your cast; and Create your bible for a story from before the protagonist had one, whose quiz is
+// kept through a tap outside, Escape and a reload until a bible is written (#2576). What is typed while a bible edit
+// saves stays to be saved, and a picture saved meanwhile neither takes another nor drops the bible. #2594: on the real
+// server, a provider that refuses Surprise me (no credit left) is shown with its reason and the connection's name, and
+// the forge's failed step shows a provider's refusal the same way.
 // Run: node scripts/run-package-browser-tests.mjs otome-forge tests/package-otome-forge.e2e.ts
 import { expectCustomLimitFits } from "./fixtures/otome-forge-limits.ts";
 import { expect, test, type Locator, type Page } from "./fixtures/package-browser.ts";
 import { readFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { resolve } from "node:path";
 
 const engineRoot = process.env.MARINARA_ENGINE_ROOT;
@@ -12,6 +19,7 @@ if (!engineRoot) throw new Error("Set MARINARA_ENGINE_ROOT to a compatible Engin
 const appVersion = JSON.parse(readFileSync(resolve(engineRoot, "package.json"), "utf8")).version;
 const GATE_TEXT = "I am 18 or older. Love interests are always adults. This is fiction.";
 const PREMISE = "In a city of clockwork canals, an apprentice sees a murder at the masked ball.";
+const CREDIT = "Anthropic API error 400: Your credit balance is too low to access the Anthropic API.";
 
 type Json = Record<string, any>;
 interface Call {
@@ -21,12 +29,47 @@ interface Call {
   body: Json | undefined;
 }
 
-/** The M1 routes, answered in memory. One bible fails once, so Retry is exercised. */
-function createOtomeStub() {
+/** #2570: the protagonist's bible as the server writes it (S/schemas/player.ts PlayerBibleSchema). */
+const playerBible = (): Json => ({
+  age: 27,
+  description: "A night-ferry pilot who knows every canal by its sound.",
+  appearance: "Wind-tangled dark hair and a ferryman's coat two sizes too big.",
+  personality: "Quiet until she trusts you, then impossible to stop.",
+  temperament: ["More at ease with one person than with a crowd", "Slow to let anyone in", "Bold once she decides"],
+  backstory: "She grew up on the night ferries and inherited one.",
+  traumas: ["The night her mother's ferry did not come back"],
+  fears: ["Being left behind"],
+  strengths: ["Steady hands"],
+  flaws: ["Keeps her worries to herself"],
+  likes: ["Fog at dawn"],
+  dislikes: ["Being hurried"],
+  goal: "To buy back her mother's ferry.",
+  love: {
+    gives: "By doing things for them",
+    wants: "Time together",
+    whenDrawn: "Stays close and hopes they notice",
+    whenHurt: "Goes quiet and pulls back",
+    inConflict: "Walks out and comes back later",
+  },
+  voice: { register: "Dry and brief", tics: ["Mm."] },
+  look: {
+    identityLine: "dark tangled hair, grey eyes",
+    outfitLine: "oversized ferryman's coat",
+    presentation: "woman",
+  },
+});
+
+/**
+ * The M1 routes, answered in memory. One step fails once, so Retry is exercised: a love interest's bible, or (#2570,
+ * `failPlayerBible`) the protagonist's own, which then holds the world plan and everything after it. `older` makes the
+ * story one from before #2570: its forge has no `player-bible` step and its protagonist no bible.
+ */
+function createOtomeStub({ failPlayerBible = false, older = false } = {}) {
   const calls: Call[] = [];
   const index: Json = { version: 1, runs: [], activeRun: null, ageGate: null, lastOpenedAt: null };
   let run: Json | null = null;
   let failed = false;
+  const failing = failPlayerBible ? "player-bible" : "bible:li-b-0002";
   const now = () => new Date().toISOString();
 
   // Each poll finishes the running step and starts the next one.
@@ -35,13 +78,21 @@ function createOtomeStub() {
     const steps: Json[] = run.forge.steps;
     const running = steps.find((step) => step.state === "running");
     if (running) {
-      if (running.id === "bible:li-b-0002" && !failed) {
+      if (running.id === failing && !failed) {
         failed = true;
         running.state = "failed";
-        running.error = "Model returned prose instead of JSON";
-      } else running.state = "done";
+        // #2594: as the server keeps a provider's refusal, with the connection that failed and its reason.
+        running.error = "provider";
+        running.provider = { job: "narration", connectionId: "conn-text", reason: CREDIT };
+      } else {
+        running.state = "done";
+        // As the server does: the step that writes the protagonist's bible saves it with them.
+        if (running.id === "player-bible") run.player.bible = playerBible();
+      }
     }
-    const next = steps.find((step) => step.state === "pending");
+    // As the server does: a failed protagonist's bible holds every step after it until its Retry.
+    const held = steps.some((step) => step.id === "player-bible" && step.state === "failed");
+    const next = held ? undefined : steps.find((step) => step.state === "pending");
     if (next) next.state = "running";
     const textDone = steps.filter((step) => !step.id.startsWith("paint:")).every((step) => step.state === "done");
     run.forge.phase = textDone ? "ready" : "forging";
@@ -75,6 +126,7 @@ function createOtomeStub() {
       const forge = {
         phase: "forging",
         steps: [
+          ...(older ? [] : [{ id: "player-bible", state: "pending" }]),
           { id: "world-plan", state: "pending" },
           ...lis.map((li: Json) => ({ id: `bible:${li.id}`, state: "pending" })),
           ...lis.map((li: Json) => ({ id: `paint:${li.id}`, state: paint })),
@@ -100,7 +152,17 @@ function createOtomeStub() {
           audio: {},
           forge,
         },
-        player: { personaId: setup.protagonist.personaId, name: "Mira Vale", pronouns: setup.protagonist.pronouns },
+        // #2570: from a persona, or made new (no persona; an uploaded picture is their look).
+        player:
+          setup.protagonist.source === "quiz"
+            ? {
+                personaId: "",
+                name: setup.protagonist.name,
+                pronouns: setup.protagonist.pronouns,
+                origin: "quiz",
+                ...(setup.protagonist.avatar ? { portrait: setup.protagonist.avatar } : {}),
+              }
+            : { personaId: setup.protagonist.personaId, name: "Mira Vale", pronouns: setup.protagonist.pronouns },
         lis,
         forge,
         starlight: 2000,
@@ -120,6 +182,21 @@ function createOtomeStub() {
       run.forge.steps.find((step: Json) => step.id === call.body!.step).state = "pending";
       run.forge.phase = "forging";
       return { status: 200, json: { forge: run.forge } };
+    }
+    if (run && path === `/runs/${run.runKey}/player/bible` && call.method === "POST") {
+      if (run.player.bible) return { status: 409, json: { error: "Already has a bible", code: "conflict" } };
+      run.player.bible = playerBible();
+      return { status: 200, json: { bible: run.player.bible } };
+    }
+    if (run && path === `/runs/${run.runKey}/player/bible/edit`) {
+      run.player.bible = call.body!.bible;
+      run.player.bibleEdited = true;
+      return { status: 200, json: { bible: run.player.bible } };
+    }
+    if (run && path === `/runs/${run.runKey}/player/avatar`) {
+      const image = call.body!.image;
+      run.player = { ...run.player, portrait: image, art: { state: "ready", at: now(), url: image } };
+      return { status: 200, json: { player: structuredClone(run.player), forge: structuredClone(run.forge) } };
     }
     if (run && path === `/runs/${run.runKey}/forge/consent`) {
       for (const id of call.body!.steps) run.forge.steps.find((step: Json) => step.id === id).state = "pending";
@@ -179,7 +256,8 @@ async function stubEngine(page: Page, stub: ReturnType<typeof createOtomeStub>) 
   });
 }
 
-async function openOtomeForge(page: Page): Promise<Locator> {
+/** `draft`: a setup draft already kept on this device, as the wizard stored it. */
+async function openOtomeForge(page: Page, draft?: Json): Promise<Locator> {
   // Engine's calendar greeting can appear after startup. Keep its theme through the normal, specific dialog action.
   await page.addLocatorHandler(
     page
@@ -192,17 +270,24 @@ async function openOtomeForge(page: Page): Promise<Locator> {
   await page.route("**/api/app-settings/ui", (route) =>
     route.fulfill({ json: route.request().method() === "GET" ? { value: null } : { success: true } }),
   );
-  await page.addInitScript((version) => {
-    localStorage.removeItem("otome-forge:setup-draft:v1");
-    localStorage.setItem("marinara:whats-new:seen-version", version);
-    localStorage.setItem(
-      "marinara-engine-ui",
-      JSON.stringify({
-        state: { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false, appAccentPulseMode: false },
-        version: 65,
-      }),
-    );
-  }, appVersion);
+  await page.addInitScript(
+    ({ version, stored }) => {
+      // Once per browser tab, so a draft the wizard clears stays cleared when the page loads again.
+      if (sessionStorage.getItem("otome-e2e-draft")) return;
+      sessionStorage.setItem("otome-e2e-draft", "1");
+      if (stored) localStorage.setItem("otome-forge:setup-draft:v1", stored);
+      else localStorage.removeItem("otome-forge:setup-draft:v1");
+      localStorage.setItem("marinara:whats-new:seen-version", version);
+      localStorage.setItem(
+        "marinara-engine-ui",
+        JSON.stringify({
+          state: { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false, appAccentPulseMode: false },
+          version: 65,
+        }),
+      );
+    },
+    { version: appVersion, stored: draft ? JSON.stringify(draft) : null },
+  );
   await page.goto("/");
   await page.getByRole("tab", { name: "Open Otome Hearth" }).click();
   const root = page.locator("marinara-capability-otome-forge .of-root");
@@ -242,34 +327,9 @@ test("Otome Forge: the wizard makes a world, asks the 18+ gate for Explicit, and
   expect(suggest.body).toMatchObject({ language: "English", connectionId: "conn-text" });
   await root.getByRole("button", { name: "Next" }).click();
 
-  // 2. You: a persona and pronouns the player chooses.
-  await expect(root.getByRole("heading", { name: "Who are you here?" })).toBeFocused();
-  // #2365: a persona's title shows under its name, so two of the same name can be told apart.
-  const miraTiles = root.locator("label.of-tile").filter({ hasText: "Mira Vale" });
-  await expect(miraTiles).toHaveCount(2);
-  await expect(miraTiles.nth(0).locator(".of-tile-title")).toHaveCount(0);
-  await expect(miraTiles.nth(1).locator(".of-tile-name")).toHaveText("Mira Vale");
-  await expect(miraTiles.nth(1).locator(".of-tile-title")).toHaveText("Modern AU");
-  await pick(root, "Mira Vale");
-  await pick(root.getByRole("group", { name: "Your pronouns" }), "she/her");
-  await root.getByRole("button", { name: "Next" }).click();
-
-  // 3. Cast: the card picker pages until hasMore clears; Next needs two LIs with pronouns.
-  await expect(root.getByRole("heading", { name: "Who waits for you?" })).toBeVisible();
-  await root.getByRole("button", { name: "Ilvar Thorne" }).click();
-  // #2365: the card's title shows under its name, and picks the card it names.
-  const dottoreAu = root.locator("button.of-tile").filter({ hasText: "Doctor AU" });
-  await expect(dottoreAu.locator(".of-tile-name")).toHaveText("Dottore");
-  await expect(dottoreAu.locator(".of-tile-title")).toHaveText("Doctor AU");
-  await root.locator("button.of-tile").filter({ hasText: "Dottore" }).filter({ hasNotText: "Doctor AU" }).click();
-  for (const name of ["Ilvar Thorne", "Dottore"]) {
-    await pick(root.getByRole("group", { name: `Pronouns for ${name}` }), "he/him");
-  }
-  await page.screenshot({ path: testInfo.outputPath("02-cast.png") });
-  await root.getByRole("button", { name: "Next" }).click();
-
-  // 4. Content: Explicit asks the 18+ gate with the exact text; Not now keeps SFW, I confirm stores it.
-  await expect(root.getByRole("heading", { name: "How tender, how dark?" })).toBeVisible();
+  // 2. Content, before You (#2570): Explicit asks the 18+ gate with the exact text; Not now keeps SFW, I confirm
+  // stores it.
+  await expect(root.getByRole("heading", { name: "How tender, how dark?" })).toBeFocused();
   await pick(root, "NSFW: Explicit");
   const gate = page.getByRole("dialog", { name: "Before we go further" });
   await expect(gate).toContainText(GATE_TEXT);
@@ -296,6 +356,36 @@ test("Otome Forge: the wizard makes a world, asks the 18+ gate for Explicit, and
   await expectCustomLimitFits(page, root.locator(".of-custom-limit"), (name) => testInfo.outputPath(name));
   await root.getByRole("button", { name: "Next" }).click();
 
+  // 3. You: a persona and pronouns the player chooses; Heat is NSFW, so Kinks and turn-ons is offered too (#2570).
+  await expect(root.getByRole("heading", { name: "Who are you here?" })).toBeFocused();
+  await expect(
+    root.getByRole("group", { name: "Who do you play?" }).getByRole("radio", { name: /From a persona/ }),
+  ).toBeChecked();
+  // #2365: a persona's title shows under its name, so two of the same name can be told apart.
+  const miraTiles = root.locator("label.of-tile").filter({ hasText: "Mira Vale" });
+  await expect(miraTiles).toHaveCount(2);
+  await expect(miraTiles.nth(0).locator(".of-tile-title")).toHaveCount(0);
+  await expect(miraTiles.nth(1).locator(".of-tile-name")).toHaveText("Mira Vale");
+  await expect(miraTiles.nth(1).locator(".of-tile-title")).toHaveText("Modern AU");
+  await pick(root, "Mira Vale");
+  await pick(root.getByRole("group", { name: "Your pronouns" }), "she/her");
+  await root.getByLabel("Kinks and turn-ons").fill("  Being praised  ");
+  await root.getByRole("button", { name: "Next" }).click();
+
+  // 4. Cast: the card picker pages until hasMore clears; Next needs two LIs with pronouns.
+  await expect(root.getByRole("heading", { name: "Who waits for you?" })).toBeVisible();
+  await root.getByRole("button", { name: "Ilvar Thorne" }).click();
+  // #2365: the card's title shows under its name, and picks the card it names.
+  const dottoreAu = root.locator("button.of-tile").filter({ hasText: "Doctor AU" });
+  await expect(dottoreAu.locator(".of-tile-name")).toHaveText("Dottore");
+  await expect(dottoreAu.locator(".of-tile-title")).toHaveText("Doctor AU");
+  await root.locator("button.of-tile").filter({ hasText: "Dottore" }).filter({ hasNotText: "Doctor AU" }).click();
+  for (const name of ["Ilvar Thorne", "Dottore"]) {
+    await pick(root.getByRole("group", { name: `Pronouns for ${name}` }), "he/him");
+  }
+  await page.screenshot({ path: testInfo.outputPath("02-cast.png") });
+  await root.getByRole("button", { name: "Next" }).click();
+
   // 5. Connections: the Engine default; images optional. Ask before painting holds the looks for the tap below.
   await expect(root.getByLabel("Story", { exact: true })).toHaveValue("conn-text");
   await root.getByLabel("Image connection").selectOption("conn-image");
@@ -310,7 +400,12 @@ test("Otome Forge: the wizard makes a world, asks the 18+ gate for Explicit, and
   expect(created.setup).toMatchObject({
     premise: PREMISE,
     language: "English",
-    protagonist: { personaId: "persona-mira", pronouns: { subject: "she", object: "her", possessive: "her" } },
+    protagonist: {
+      source: "persona",
+      personaId: "persona-mira",
+      pronouns: { subject: "she", object: "her", possessive: "her" },
+      kinks: "Being praised",
+    },
     lis: [
       { source: "card", cardId: "card-ilvar", pronouns: { subject: "he", object: "him", possessive: "his" } },
       { source: "card", cardId: "card-dottore", pronouns: { subject: "he", object: "him", possessive: "his" } },
@@ -324,6 +419,9 @@ test("Otome Forge: the wizard makes a world, asks the 18+ gate for Explicit, and
   // ForgeProgress: a failed step waits for Retry; looks wait for the paint tap.
   const retry = root.getByRole("button", { name: "Try Dottore’s bible again" });
   await expect(retry).toBeVisible({ timeout: 30_000 });
+  await expect(root.locator(".of-forge-why")).toHaveText(
+    `Your Story connection (Story fixture) couldn’t answer: ${CREDIT}`,
+  );
   await page.screenshot({ path: testInfo.outputPath("04-forge-failed.png") });
   await retry.click();
   await expect(root.getByRole("heading", { name: "Your story is ready" })).toBeVisible({ timeout: 30_000 });
@@ -333,7 +431,316 @@ test("Otome Forge: the wizard makes a world, asks the 18+ gate for Explicit, and
   await expect
     .poll(() => stub.calls.find((call) => call.path.endsWith("/forge/consent"))?.body?.steps)
     .toEqual(["paint:li-a-0001", "paint:li-b-0002", "paint:player"]);
+  // #2570: the protagonist's bible was written first, and their own card leads Your cast.
+  const you = root.locator(".of-cast-card").first();
+  await expect(you).toContainText("Mira Vale");
+  await expect(you).toContainText("You · she/her");
+  await expect(you.getByRole("button", { name: "Open your bible" })).toBeVisible();
+  // Once their look is painted, its Repaint is on their card as it is on its step.
+  await expect(you.getByRole("button", { name: "Repaint Your look" })).toBeVisible({ timeout: 30_000 });
+  await expect(root.getByRole("button", { name: "Repaint Your look" })).toHaveCount(2);
   await page.screenshot({ path: testInfo.outputPath("05-ready.png") });
+  expect(pageErrors).toEqual([]);
+});
+
+/** #2570: a setup draft kept on this device with the story, the cast and the connections chosen, open on You. */
+const keptDraft = (protagonist: Json = {}): Json => ({
+  version: 1,
+  step: "protagonist",
+  reached: "review",
+  premise: PREMISE,
+  language: "English",
+  protagonist,
+  lis: [
+    { key: "li-1", source: "card", cardId: "card-ilvar", name: "Ilvar Thorne", pronouns: { preset: "he" } },
+    { key: "li-2", source: "card", cardId: "card-dottore", name: "Dottore", pronouns: { preset: "he" } },
+  ],
+  connections: { narration: "conn-text" },
+});
+
+/** A 1×1 PNG, as a picture the player uploads. */
+const PICTURE = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+test("Otome Hearth: someone new from the quiz and the sheet, whose card and bible lead Your cast (#2570)", async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(180_000);
+  // The narrowest phone the wizard is made for.
+  if (testInfo.project.name.includes("mobile")) await page.setViewportSize({ width: 360, height: 780 });
+  const stub = createOtomeStub({ failPlayerBible: true });
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+  await stubEngine(page, stub);
+  const root = await openOtomeForge(page, keptDraft());
+  const width = page.viewportSize()!.width;
+  const noSideways = async () =>
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  await root.getByRole("button", { name: "Continue your new story" }).click();
+  await expect(root.getByRole("heading", { name: "Who are you here?" })).toBeVisible();
+  await pick(root.getByRole("group", { name: "Who do you play?" }), "Create someone new");
+
+  // The basics: a name, pronouns and a picture, made small on this device before it is sent.
+  await expect(root.getByText("Part 1 of 9")).toBeVisible();
+  await root.getByLabel("Your name").fill("Wren Hollis");
+  await pick(root.getByRole("group", { name: "Your pronouns" }), "she/her");
+  await root.getByLabel("Upload a picture").setInputFiles({ name: "me.png", mimeType: "image/png", buffer: PICTURE });
+  await expect(root.getByRole("button", { name: "Remove picture" })).toBeVisible();
+  await expect(root.getByText("Picture added.")).toBeAttached();
+  await noSideways();
+  await page.screenshot({ path: testInfo.outputPath("quiz-1-basics.png") });
+
+  // Finish the sentence: radio groups, any of them skipped; a second press on an answer clears it. Each part opens at
+  // its heading.
+  await root.getByRole("button", { name: "Next part" }).click();
+  await expect(root.getByRole("heading", { name: "Finish the sentence" })).toBeFocused();
+  const hurt = root.getByRole("group", { name: "When someone hurts you, you…" });
+  await pick(hurt, "joke it off and stew later");
+  await expect(hurt.getByRole("radio", { name: "joke it off and stew later" })).toBeChecked();
+  await pick(hurt, "joke it off and stew later");
+  await expect(hurt.getByRole("radio", { name: "joke it off and stew later" })).not.toBeChecked();
+  await pick(hurt, "go quiet and pull back");
+  await expect(hurt.getByRole("radio", { name: "go quiet and pull back" })).toBeChecked();
+  await noSideways();
+  await page.screenshot({ path: testInfo.outputPath("quiz-2-picks.png") });
+  await root.getByRole("button", { name: "Next part" }).click();
+  await root.getByRole("button", { name: "Next part" }).click();
+  await root.getByRole("button", { name: "Next part" }).click();
+
+  // How true is this of you?: the 1 to 5 scale, with the six traits scored as the player answers.
+  await expect(root.getByRole("heading", { name: "How true is this of you?" })).toBeFocused();
+  await expect(root.getByText("Part 5 of 9")).toBeVisible();
+  const results = root.getByRole("region", { name: "Your traits so far" });
+  await expect(results.getByRole("listitem")).toHaveCount(6);
+  await expect(results.getByRole("listitem").first()).toContainText("No answers yet");
+  await pick(root.getByRole("group", { name: "A night in with one person beats a party." }), "5");
+  await pick(root.getByRole("group", { name: "I will take the risk and deal with what follows." }), "4");
+  await expect(
+    root
+      .getByRole("group", { name: "A night in with one person beats a party." })
+      .getByRole("radio", { name: "5: Strongly agree" }),
+  ).toBeChecked();
+  await expect(results.getByRole("listitem").first()).toContainText("Introverted, strongly");
+  await expect(results.getByRole("listitem").filter({ hasText: "Bold, strongly" })).toHaveCount(1);
+  await noSideways();
+  await results.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath("quiz-3-statements.png") });
+  for (let part = 6; part <= 9; part += 1) await root.getByRole("button", { name: "Next part" }).click();
+
+  // The sheet: all optional, but an age must be an adult's; no kinks field in an SFW story.
+  await expect(root.getByRole("heading", { name: "Your sheet" })).toBeFocused();
+  await expect(root.getByLabel("Kinks and turn-ons")).toHaveCount(0);
+  await root.getByLabel("Age", { exact: true }).fill("16");
+  await root.getByLabel("Old wounds").fill("The night her mother's ferry did not come back.");
+  // Next says what is missing (it is aria-disabled, so pressed from the keyboard).
+  await root.getByRole("button", { name: "Next", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await expect(root.locator(".of-foot-status")).toHaveText(
+    "Your character is always an adult. Enter a whole number, 18 or older, or leave the age blank.",
+  );
+  await expect(root.getByLabel("Age", { exact: true })).toHaveAttribute("aria-invalid", "true");
+  await root.getByLabel("Age", { exact: true }).fill("29");
+  await noSideways();
+  await page.screenshot({ path: testInfo.outputPath("quiz-4-sheet.png") });
+  await root.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(root.getByRole("heading", { name: "Who waits for you?" })).toBeFocused();
+  await root.getByRole("button", { name: "Next", exact: true }).click();
+  await root.getByRole("button", { name: "Next", exact: true }).click();
+
+  // Review: how they were made, and their traits.
+  const reviewYou = root.locator(".of-review").filter({ hasText: "Wren Hollis" });
+  await expect(reviewYou).toContainText("Made new with the quiz");
+  await expect(reviewYou).toContainText("Introverted, strongly");
+  await noSideways();
+  await root.getByRole("button", { name: "Forge our story" }).click();
+  const created = stub.calls.find((call) => call.path.endsWith("/runs") && call.method === "POST")!.body!;
+  expect(created.setup.protagonist).toEqual({
+    source: "quiz",
+    name: "Wren Hollis",
+    age: 29,
+    quiz: { picks: { hurt: "quiet" }, statements: { social1: 5, nerve1: 4 } },
+    sheet: { traumas: "The night her mother's ferry did not come back." },
+    avatar: expect.stringMatching(/^data:image\/(webp|jpeg);base64,/u),
+    pronouns: { subject: "she", object: "her", possessive: "her" },
+    traits: [],
+    goal: "",
+  });
+
+  // Their bible is written first; a failed one holds the world until its Retry.
+  const retry = root.getByRole("button", { name: "Try Your bible again" });
+  await expect(retry).toBeVisible({ timeout: 30_000 });
+  await expect(root.locator(".of-forge-step").filter({ hasText: "The world and its mystery" })).toContainText(
+    "Waiting",
+  );
+  await retry.click();
+  await expect(root.getByRole("heading", { name: "Your story is ready" })).toBeVisible({ timeout: 30_000 });
+
+  // Your cast starts with their card: the picture they gave, and their bible, with no spoiler gate.
+  const you = root.locator(".of-cast-card").first();
+  await expect(you).toContainText("Wren Hollis");
+  await expect(you).toContainText("You · she/her");
+  await expect(you.locator("img")).toHaveAttribute("src", /^data:image\//u);
+  await expect(you.getByLabel("Upload a picture")).toBeAttached();
+  // With no image connection there is nothing to repaint, on their card or anywhere.
+  await expect(root.getByRole("button", { name: "Repaint Your look" })).toHaveCount(0);
+  await noSideways();
+  await page.screenshot({ path: testInfo.outputPath("quiz-5-cast.png") });
+  await you.getByRole("button", { name: "Open your bible" }).click();
+  await expect(root.getByRole("heading", { name: "Your bible" })).toBeFocused();
+  await expect(root.getByText("A night-ferry pilot who knows every canal by its sound.")).toBeVisible();
+  await expect(root.getByRole("button", { name: "Show spoilers" })).toHaveCount(0);
+
+  // Editable, and always an adult.
+  await root.getByRole("button", { name: "Edit", exact: true }).click();
+  await root.getByLabel("Age", { exact: true }).fill("17");
+  await root.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(root.getByText("You are always an adult here", { exact: false })).toBeVisible();
+  expect(stub.calls.some((call) => call.path.endsWith("/player/bible/edit"))).toBe(false);
+  // What is typed while a save is on its way stays, still open to save; the editor closes on what was sent.
+  let releaseSave!: () => void;
+  const saveHeld = new Promise<void>((resolve) => (releaseSave = resolve));
+  await page.route("**/player/bible/edit**", async (route) => {
+    await saveHeld;
+    await route.fallback();
+  });
+  const edits = () => stub.calls.filter((call) => call.path.endsWith("/player/bible/edit"));
+  await root.getByLabel("Age", { exact: true }).fill("28");
+  await root.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(root.getByRole("button", { name: "Saving…", exact: true })).toBeVisible();
+  await root.getByLabel("Description", { exact: true }).fill("NEWER-DESCRIPTION");
+  releaseSave();
+  await expect.poll(() => edits()[0]?.body?.bible?.age).toBe(28);
+  await expect(root.getByText("Saved. The story follows your edits from now on.")).toBeVisible();
+  await expect(root.getByLabel("Description", { exact: true })).toHaveValue("NEWER-DESCRIPTION");
+  await root.getByRole("button", { name: "Save", exact: true }).click();
+  await expect.poll(() => edits()[1]?.body?.bible?.description).toBe("NEWER-DESCRIPTION");
+  expect(edits()[1]!.body!.bible.age).toBe(28);
+  await expect(root.getByRole("button", { name: "Edit", exact: true })).toBeVisible();
+  await noSideways();
+  await page.screenshot({ path: testInfo.outputPath("quiz-6-bible.png") });
+  expect(pageErrors).toEqual([]);
+});
+
+test("Otome Hearth: a story from before the protagonist's bible offers Create your bible on their card (#2570)", async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(180_000);
+  const stub = createOtomeStub({ older: true });
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+  await stubEngine(page, stub);
+  const root = await openOtomeForge(
+    page,
+    keptDraft({ mode: "persona", personaId: "persona-mira", name: "Mira Vale", pronouns: { preset: "she" } }),
+  );
+  await root.getByRole("button", { name: "Continue your new story" }).click();
+  for (let step = 0; step < 3; step += 1) await root.getByRole("button", { name: "Next", exact: true }).click();
+  await root.getByRole("button", { name: "Forge our story" }).click();
+  await root.getByRole("button", { name: "Try Dottore’s bible again" }).click({ timeout: 30_000 });
+  await expect(root.getByRole("heading", { name: "Your story is ready" })).toBeVisible({ timeout: 30_000 });
+  await expect(root.locator(".of-forge-step").filter({ hasText: "Your bible" })).toHaveCount(0);
+
+  let you = root.locator(".of-cast-card").first();
+  await expect(you).toContainText("You have no bible of your own yet.");
+  await you.getByRole("button", { name: "Create your bible" }).click();
+  const dialog = page.getByRole("dialog", { name: "Create your bible" });
+  await page.screenshot({ path: testInfo.outputPath("older-create.png") });
+  // Take the quiz asks their name first, the story's own to keep or change (it keeps their pronouns), then the
+  // wizard's quiz and sheet, opening at its heading.
+  await dialog.getByRole("button", { name: "Take the quiz" }).click();
+  await expect(dialog.getByRole("heading", { name: "The basics" })).toBeFocused();
+  await expect(dialog.getByText("Part 1 of 9")).toBeVisible();
+  await expect(dialog.getByLabel("Your name")).toHaveValue("Mira Vale");
+  await expect(dialog.getByRole("group", { name: "Your pronouns" })).toHaveCount(0);
+  await page.screenshot({ path: testInfo.outputPath("older-quiz.png") });
+
+  // #2576: what they answer is kept for the story on this device. A tap outside closes the dialog; it opens again on
+  // the quiz, at the part they were on, and so it does after a reload.
+  await dialog.getByLabel("Your name").fill("Wren Hollis");
+  await dialog.getByRole("button", { name: "Next part" }).click();
+  const hurt = dialog.getByRole("group", { name: "When someone hurts you, you…" });
+  await pick(hurt, "go quiet and pull back");
+  await dialog.getByRole("button", { name: "Next part" }).click();
+  await expect(dialog.getByText("Part 3 of 9")).toBeVisible();
+  const kept = async () => {
+    await expect(dialog.getByText("Part 3 of 9")).toBeVisible();
+    await dialog.getByRole("button", { name: "Previous part" }).click();
+    await expect(hurt.getByRole("radio", { name: "go quiet and pull back" })).toBeChecked();
+    await dialog.getByRole("button", { name: "Previous part" }).click();
+    await expect(dialog.getByLabel("Your name")).toHaveValue("Wren Hollis");
+  };
+  // The tap lands beside the dialog, halfway down the stage's edge.
+  const backdrop = (await page.locator(".of-dialog-backdrop").boundingBox())!;
+  await page.mouse.click(backdrop.x + 6, backdrop.y + backdrop.height / 2);
+  await expect(dialog).toHaveCount(0);
+  await you.getByRole("button", { name: "Create your bible" }).click();
+  await kept();
+  await dialog.getByRole("button", { name: "Next part" }).click();
+  await dialog.getByRole("button", { name: "Next part" }).click();
+  await page.reload();
+  await page.getByRole("tab", { name: "Open Otome Hearth" }).click();
+  await root.getByRole("button", { name: "Settings", exact: true }).click();
+  await root.getByRole("tab", { name: "Stories", exact: true }).click();
+  await root.getByRole("tabpanel").getByRole("button", { name: "Open your cast", exact: true }).click();
+  you = root.locator(".of-cast-card").first();
+  await you.getByRole("button", { name: "Create your bible" }).click();
+  await kept();
+  const keptQuiz = () => page.evaluate(() => localStorage.getItem("otome-forge:bible-quiz:v1:r-e2e-abc123"));
+  expect(await keptQuiz()).not.toBeNull();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+
+  // A picture on its way, answered as the server read them before the bible below was written: while it saves, the
+  // upload takes no other (aria-disabled, and its click opens no file picker). The story is not read again meanwhile,
+  // so only the two answers change what is shown.
+  let releaseRun!: () => void;
+  const runHeld = new Promise<void>((resolve) => (releaseRun = resolve));
+  await page.route(
+    (url) => url.pathname.endsWith("/runs/r-e2e-abc123"),
+    async (route) => {
+      await runHeld;
+      await route.fallback();
+    },
+  );
+  let releaseUpload!: () => void;
+  const uploadHeld = new Promise<void>((resolve) => (releaseUpload = resolve));
+  await page.route("**/player/avatar**", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const { status, json } = stub.answer({
+      method: request.method(),
+      path: url.pathname,
+      query: Object.fromEntries(url.searchParams),
+      body: request.postDataJSON(),
+    });
+    await uploadHeld;
+    await route.fulfill({ status, json });
+  });
+  const upload = you.locator('input[type="file"]');
+  await upload.setInputFiles({ name: "me.png", mimeType: "image/png", buffer: PICTURE });
+  await expect(upload).toHaveAttribute("aria-disabled", "true");
+  expect(
+    await upload.evaluate((input) => input.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }))),
+    "its click is cancelled, so no file picker opens",
+  ).toBe(false);
+  // Escape kept it too, and the bible written from the persona instead clears it.
+  await you.getByRole("button", { name: "Create your bible" }).click();
+  await expect(dialog.getByLabel("Your name")).toHaveValue("Wren Hollis");
+  await dialog.getByRole("button", { name: "Back", exact: true }).click();
+  await dialog.getByRole("button", { name: "From my persona" }).click();
+  await expect(root.getByRole("heading", { name: "Your bible" })).toBeFocused();
+  await expect(root.getByText("A night-ferry pilot who knows every canal by its sound.")).toBeVisible();
+  expect(stub.calls.find((call) => call.path.endsWith("/player/bible"))?.body).toMatchObject({ source: "persona" });
+  expect(await keptQuiz()).toBeNull();
+
+  // The picture's answer comes after the bible, without it: the bible stays, and the picture is theirs.
+  releaseUpload();
+  await expect(root.locator(".of-page-head img")).toHaveAttribute("src", /^data:image\//u);
+  await expect(root.getByText("A night-ferry pilot who knows every canal by its sound.")).toBeVisible();
+  await expect(root.getByRole("button", { name: "Create your bible" })).toHaveCount(0);
+  releaseRun();
   expect(pageErrors).toEqual([]);
 });
 
@@ -358,4 +765,62 @@ test("Otome Forge opens on its real server, beside Gacha Forge when that is inst
   await expect(root.getByRole("button", { name: /Begin a new story|Continue your new story/ })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("real-server.png") });
   expect(failures).toEqual([]);
+});
+
+test("Otome Hearth: a provider's refusal reaches the player with its reason and the connection's name (#2594)", async ({
+  page,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  // A real endpoint whose account has no credit left: it refuses every request with a 400, as Anthropic's does.
+  const said =
+    "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.";
+  const upstream = createServer((_incoming, response) => {
+    response
+      .writeHead(400, { "content-type": "application/json" })
+      .end(JSON.stringify({ type: "error", error: { type: "invalid_request_error", message: said } }));
+  });
+  await new Promise<void>((done) => upstream.listen(0, "127.0.0.1", done));
+  const address = upstream.address();
+  if (!address || typeof address === "string") throw new Error("Fixture endpoint did not open a TCP port");
+  const headers = { "x-marinara-csrf": "1", origin: new URL(baseURL!).origin };
+  const name = `Otome credit fixture ${Date.now()}`;
+  let connectionId = "";
+  try {
+    const created = await page.request.post("/api/connections", {
+      headers,
+      data: {
+        name,
+        provider: "custom",
+        baseUrl: `http://127.0.0.1:${address.port}/v1`,
+        apiKey: "local-fixture-only",
+        model: "fixture",
+        maxContext: 128_000,
+      },
+    });
+    expect(created.ok(), await created.text()).toBe(true);
+    connectionId = ((await created.json()) as { id: string }).id;
+    // The wizard's Surprise me asks its default text connection: this one.
+    await page.route("**/api/connections", (route) =>
+      route.request().method() === "GET"
+        ? route.fulfill({ json: [{ id: connectionId, name, provider: "custom", model: "fixture", isDefault: "true" }] })
+        : route.continue(),
+    );
+    const root = await openOtomeForge(page);
+    await root.getByRole("button", { name: "Begin a new story" }).click();
+    await root.getByRole("button", { name: "Surprise me" }).click();
+    const notice = root.locator(".of-notice--error");
+    await expect(notice).toContainText(`Your Story connection (${name}) couldn’t answer:`);
+    await expect(notice).toContainText(said);
+  } finally {
+    try {
+      if (connectionId) {
+        const removed = await page.request.delete(`/api/connections/${connectionId}`, { headers });
+        expect(removed.ok(), await removed.text()).toBe(true);
+      }
+    } finally {
+      upstream.closeAllConnections();
+      await new Promise<void>((done, reject) => upstream.close((error) => (error ? reject(error) : done())));
+    }
+  }
 });

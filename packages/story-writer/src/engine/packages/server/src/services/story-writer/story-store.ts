@@ -12,6 +12,7 @@ import {
   chapterDocumentId,
   countWords,
   defaultPreferences,
+  newStorySettings,
   normalizeChapterPatch,
   normalizeIllustrations,
   normalizePreferences,
@@ -331,11 +332,13 @@ export function createStoryStore(persistence: StoryPersistence, options: { now?:
     );
   }
 
+  async function readPreferences(): Promise<StoryWriterPreferences> {
+    const document = await persistence.documents.getById(PACKAGE_ID, PREFERENCES_DOCUMENT_ID);
+    return document ? PREFERENCES.parse(document) : defaultPreferences();
+  }
+
   return {
-    async getPreferences(): Promise<StoryWriterPreferences> {
-      const document = await persistence.documents.getById(PACKAGE_ID, PREFERENCES_DOCUMENT_ID);
-      return document ? PREFERENCES.parse(document) : defaultPreferences();
-    },
+    getPreferences: readPreferences,
 
     async patchPreferences(patch: unknown): Promise<StoryWriterPreferences> {
       const input = requireObject(patch, "Preferences must be an object.");
@@ -380,12 +383,14 @@ export function createStoryStore(persistence: StoryPersistence, options: { now?:
         .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
     },
 
+    /** A new story starts from the default profile, if there is one; `settings` go over it. */
     async createStory(settings?: unknown): Promise<StoryWithChapters> {
       if (settings !== undefined && settings !== null) requireObject(settings, "Story settings must be an object.");
+      const start = newStorySettings(await readPreferences());
       const at = now();
       const story: StoryRecord = {
         id: randomUUID(),
-        settings: normalizeStorySettings(settings),
+        settings: normalizeStorySettings(settings, start),
         chapterIds: [],
         wordCount: 0,
         chapterCount: 0,

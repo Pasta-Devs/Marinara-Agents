@@ -6,12 +6,14 @@
 // prompts before they are sent, so the paints a story write (or a read of the run, #2044's stickers) starts wait for
 // the tap instead. A failed route answers
 // `{error, code?}`: the client shows the localized message for `code`; `error` is English text for logs, shown here
-// only in debug mode.
+// only in debug mode. A `provider` failure (#2594) also names the connection that failed and gives the provider's own
+// reason, which the player always reads.
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { api, ApiError } from "../../lib/api-client";
+import { useConnectionNames } from "./hooks/use-engine-resources";
 import { useOtomeProps } from "./props";
-import type { OtomeErrorCode } from "./shared/api-types";
+import type { OtomeErrorCode, OtomeProviderFailure } from "./shared/api-types";
 
 const ROUTE_PREFIX = "/otome-forge";
 
@@ -64,7 +66,48 @@ const ERROR_MESSAGE_KEYS: Record<OtomeErrorCode, string> = {
   capacity: "ui.otomeForge.errors.capacity",
   "no-embeddings": "ui.otomeForge.errors.noEmbeddings",
   "needs-answer": "ui.otomeForge.errors.needsAnswer",
+  provider: "ui.otomeForge.errors.provider",
 };
+
+/** #2594: each job's connection by its label in Settings → Connections, and the image connection by Images'. */
+const CONNECTION_LABEL_KEYS: Record<OtomeProviderFailure["job"], string> = {
+  narration: "ui.otomeForge.setup.connectionNarration",
+  structured: "ui.otomeForge.setup.connectionStructured",
+  chat: "ui.otomeForge.setup.connectionChat",
+  compress: "ui.otomeForge.setup.connectionCompress",
+  imagePrompts: "ui.otomeForge.setup.connectionImagePrompts",
+  image: "ui.otomeForge.errors.providerImageConnection",
+};
+
+type Translate = (key: string, values?: Record<string, string>) => string;
+
+/** A `provider` failure's details as the route sent them, or null when they are not in that shape. */
+function providerFailureOf(value: unknown): OtomeProviderFailure | null {
+  if (!value || typeof value !== "object") return null;
+  const { job, connectionId, reason } = value as Record<string, unknown>;
+  return typeof job === "string" &&
+    Object.prototype.hasOwnProperty.call(CONNECTION_LABEL_KEYS, job) &&
+    typeof connectionId === "string" &&
+    typeof reason === "string"
+    ? { job: job as OtomeProviderFailure["job"], connectionId, reason }
+    : null;
+}
+
+/**
+ * #2594: the connection that failed, by its Settings label and (when the connection list is loaded) its name, and the
+ * provider's reason.
+ */
+function providerMessage(
+  translate: Translate,
+  failure: OtomeProviderFailure,
+  connectionName?: (id: string) => string | null,
+): string {
+  const connection = translate(CONNECTION_LABEL_KEYS[failure.job]);
+  const name = connectionName?.(failure.connectionId);
+  return name
+    ? translate("ui.otomeForge.errors.providerNamed", { connection, name, reason: failure.reason })
+    : translate("ui.otomeForge.errors.providerFailed", { connection, reason: failure.reason });
+}
 
 function isErrorCode(value: unknown): value is OtomeErrorCode {
   return typeof value === "string" && Object.prototype.hasOwnProperty.call(ERROR_MESSAGE_KEYS, value);
@@ -88,11 +131,17 @@ export function otomeErrorCode(error: unknown): OtomeErrorCode | null {
 }
 
 export function otomeErrorMessage(
-  translate: (key: string) => string,
+  translate: Translate,
   error: unknown,
-  options: { debugMode?: boolean; fallbackKey?: string } = {},
+  options: { debugMode?: boolean; fallbackKey?: string; connectionName?: (id: string) => string | null } = {},
 ): string {
   const code = otomeErrorCode(error);
+  // #2594: the reason is the message itself, in debug mode or not.
+  const failure =
+    code === "provider" && error instanceof ApiError
+      ? providerFailureOf((error.payload as { provider?: unknown } | undefined)?.provider)
+      : null;
+  if (failure) return providerMessage(translate, failure, options.connectionName);
   const message = code
     ? translate(ERROR_MESSAGE_KEYS[code])
     : error instanceof ApiError && error.status === 403
@@ -103,12 +152,19 @@ export function otomeErrorMessage(
   return options.debugMode && detail ? `${message} (${detail})` : message;
 }
 
-/** `get`, `post` and `errorMessage`, bound to the current host props. */
+/**
+ * `get`, `post`, `errorMessage` and `stepErrorMessage`, bound to the current host props. A `provider` failure names its
+ * connection once the connection list has loaded (OtomeForgeView keeps it loaded): its arrival binds them again and
+ * renders the caller again, so a failure kept as it was thrown (never as its message) gains the name.
+ */
 export function useOtomeApi() {
   const { timeZone, debugMode, reviewImagePromptsBeforeSend } = useOtomeProps();
   const { t } = useTranslation();
+  const names = useConnectionNames();
   return useMemo(() => {
     const context: RequestContext = { timeZone, debugMode, reviewImagePrompts: reviewImagePromptsBeforeSend };
+    const translate: Translate = (key, values) => t(key, values);
+    const connectionName = (id: string) => (names && Object.hasOwn(names, id) ? names[id]! : null);
     return {
       get: <T>(path: string, query?: QueryValues, init?: RequestInit) => otomeGet<T>(context, path, query, init),
       post: <T>(path: string, body?: RequestBody, init?: RequestInit) => otomePost<T>(context, path, body, init),
@@ -119,7 +175,12 @@ export function useOtomeApi() {
           { identityLine },
         ),
       errorMessage: (error: unknown, fallbackKey?: string) =>
-        otomeErrorMessage((key) => t(key), error, { debugMode, fallbackKey }),
+        otomeErrorMessage(translate, error, { debugMode, fallbackKey, connectionName }),
+      /** A stored failure's message: its code's (forgeStepErrorKey), or a provider failure's with its reason. */
+      stepErrorMessage: (error: string | undefined, provider?: OtomeProviderFailure) =>
+        error === "provider" && provider
+          ? providerMessage(translate, provider, connectionName)
+          : t(forgeStepErrorKey(error)),
     };
-  }, [debugMode, reviewImagePromptsBeforeSend, t, timeZone]);
+  }, [debugMode, names, reviewImagePromptsBeforeSend, t, timeZone]);
 }

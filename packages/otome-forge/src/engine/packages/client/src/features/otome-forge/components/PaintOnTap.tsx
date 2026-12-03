@@ -3,8 +3,10 @@
 // selfie in Messages (#2504)
 // ──────────────────────────────────────────────
 // POST `path` paints it. Ask before painting confirms the tap first, and the Engine's prompt review (Review image prompts
-// before sending) shows POST `${path}/prompt` for editing before it is sent. `onSettled` reads the picture's record
-// again once a paint ends, whatever came of it.
+// before sending) shows POST `${path}/prompt` for editing before it is sent. A `design` that answer carries (the
+// Hearth room's fingerprint, S/hearth/room-art.ts) goes back with the edited prompt, so the server can refuse a prompt
+// reviewed for a room that has changed since. `onSettled` reads the picture's record again once a paint ends, whatever
+// came of it.
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Paintbrush, RotateCcw } from "lucide-react";
@@ -14,6 +16,9 @@ import type { Paint } from "../shared/api-types";
 import { CostHint } from "./CostHint";
 import { Dialog } from "./Dialog";
 import { PromptReviewDialog, type ImagePrompt } from "./PromptReviewDialog";
+
+/** The prompt under review, and the design it was written for when its route names one. */
+type ReviewedPrompt = ImagePrompt & { design?: string };
 
 interface PaintOnTapOptions {
   path: string;
@@ -35,8 +40,8 @@ export function usePaintOnTap({ path, art, ask, onSettled, askTitle, askText, su
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const [review, setReview] = useState<ImagePrompt | null>(null);
-  const paint = async (prompt?: ImagePrompt) => {
+  const [review, setReview] = useState<ReviewedPrompt | null>(null);
+  const paint = async (prompt?: ReviewedPrompt) => {
     setBusy(true);
     setError(null);
     try {
@@ -58,7 +63,7 @@ export function usePaintOnTap({ path, art, ask, onSettled, askTitle, askText, su
     setBusy(true);
     setError(null);
     try {
-      setReview(await otome.post<ImagePrompt>(`${path}/prompt`, {}));
+      setReview(await otome.post<ReviewedPrompt>(`${path}/prompt`, {}));
     } catch (failure) {
       setError(failure);
     } finally {
@@ -103,7 +108,7 @@ export function usePaintOnTap({ path, art, ask, onSettled, askTitle, askText, su
           initial={review}
           busy={busy}
           error={error ? otome.errorMessage(error) : null}
-          onSend={(prompt) => void paint(prompt)}
+          onSend={(prompt) => void paint(review.design ? { ...prompt, design: review.design } : prompt)}
           onSkip={() => setReview(null)}
         />
       ) : null}

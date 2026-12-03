@@ -16,11 +16,17 @@ All profiles, posts, subscriptions, unlocks, and audience actions are local role
 
 Linked Marinara card outfits appear alongside Slurp looks in Guided and in the automatic photo rotation. Edit those outfits on the card. Slurp still supports its own looks, imports, and exports. Under **Creator settings → Profile → Wardrobe**, choose a chat to use its current outfit for new shoots by default.
 
-Slurp 0.4.31 requires Marinara Engine 2.5.3 with Capability API 1.842. For Engine 2.5.2, use the [Slurp 0.4.30 package](https://github.com/Pasta-Devs/Marinara-Agents/raw/main/artifacts/slurp2-0.4.30.zip).
+Slurp 0.4.33 requires Marinara Engine 2.5.3 with Capability API 1.842. For Engine 2.5.2, use the [Slurp 0.4.32 package](https://github.com/Pasta-Devs/Marinara-Agents/raw/main/artifacts/slurp2-0.4.32.zip).
 
 ## Lorebook pictures
 
 Turn on **Lorebook context** under **Backstage → Engine link** to use lorebook reference images in Slurp pictures. When an entry matches the caption or image prompt, Slurp can send its **Reference images** to an image service that accepts them. Existing avatar and companion references get the first slots, with up to six images in total.
+
+## Background generation hours
+
+In **Backstage → Publishing**, open **Generation & prompts** and turn on **Background generation hours**. Edit the first range. Use **Add time range** to add more, up to five total. Select **Use these hours**, then review and apply the change. The times use the Engine time zone shown next to the editor. A range such as 22:00 to 06:00 continues past midnight.
+
+**Prepare ahead of time** fills the reserve during these hours. Prepared posts still publish at their scheduled times. **Generate on demand** can generate a due post during the next allowed range. Actions you start yourself can run anytime. Turn the setting off to return to the usual schedule and keep your saved ranges.
 
 ## Autopurge
 

@@ -12,6 +12,8 @@ import type {
   CapabilityRuntimeHost,
 } from "@marinara-engine/shared";
 
+import type { PlayerBible } from "../../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/api-types.ts";
+
 type Integrations = NonNullable<CapabilityRuntimeHost["integrations"]>;
 type Admission = NonNullable<Integrations["admission"]>;
 
@@ -155,6 +157,8 @@ export interface FakeRuntimeOptions {
   replies?: FakeReply[];
   /** The arc plan the fake writes for the arc planner's calls (#1980); the default is fakeArcReply. */
   arcReply?: (prompt: string) => string;
+  /** 0.50.0: the key image prompt writer's reply, from the line it marks (fakeCgPromptReply by default). */
+  cgPromptReply?: (marked: string, messages: CapabilityLanguageModelMessage[]) => string;
   /** The lines the fake writes for the personality quiz's calls (#2174); the default is fakeQuizReply. */
   quizReply?: (messages: CapabilityLanguageModelMessage[]) => string;
   debugAgents?: boolean;
@@ -174,6 +178,35 @@ export interface FakeRuntimeOptions {
   embeddings?: CapabilityEmbeddingHost;
   /** Capability API 1.818's runtime.embeddingsFor; absent, the runtime has none (an older Engine). */
   embeddingsFor?: (connectionId: string | null) => Promise<CapabilityEmbeddingHost | null>;
+}
+
+/** #2570: a protagonist's bible that keeps every rule, as the fake model writes it for the `player-bible` call. */
+export function fakePlayerBible(changes: Partial<PlayerBible> = {}): PlayerBible {
+  return {
+    age: 27,
+    description: "MC-DESCRIPTION: a cartographer who came back to the harbour she left.",
+    appearance: "MC-APPEARANCE: short dark hair, ink on her fingers.",
+    personality: "MC-PERSONALITY: dry, watchful, kinder than she lets on.",
+    temperament: ["keeps to herself", "slow to trust", "plans every step"],
+    backstory: "MC-BACKSTORY: raised by the lighthouse keeper's widow.",
+    traumas: ["the night the north light went dark"],
+    fears: ["being left behind"],
+    strengths: ["patient"],
+    flaws: ["proud"],
+    likes: ["salt air"],
+    dislikes: ["crowds"],
+    goal: "MC-GOAL: learn who puts the lanterns out.",
+    love: {
+      gives: "small acts of care.",
+      wants: "to be chosen first",
+      whenDrawn: "she finds reasons to stay near",
+      whenHurt: "she goes quiet",
+      inConflict: "she turns cold and exact",
+    },
+    voice: { register: "plain and low", tics: ["hm"] },
+    look: { identityLine: "short dark hair, grey eyes", outfitLine: "oilskin coat, boots", presentation: "woman" },
+    ...changes,
+  };
 }
 
 /** True for a personality quiz call (#2174): the love interests' answers, or new statements with theirs. */
@@ -227,6 +260,18 @@ export function fakeArcReply(prompt = ""): string {
   });
 }
 
+/** 0.50.0: the key image prompt writer's calls (S/art/cg.ts writeCgPrompt), in order: its system and user messages. */
+export function cgWriterCalls(calls: ReadonlyArray<{ messages: CapabilityLanguageModelMessage[] }>) {
+  return calls
+    .filter((call) => call.messages[0]?.content.startsWith("You write the prompt an image model paints one key image"))
+    .map((call) => ({ system: call.messages[0]!.content, user: call.messages.at(-1)!.content }));
+}
+
+/** The key image prompt the fake model writes: the marked line, as the scene's moment. */
+export function fakeCgPromptReply(marked: string): string {
+  return JSON.stringify({ prompt: `The moment: ${marked}` });
+}
+
 /** A runtime typed as the Engine's CapabilityRuntimeHost, with the parts Otome uses scripted and recorded. */
 export function createFakeRuntime(options: FakeRuntimeOptions = {}) {
   const replies = [...(options.replies ?? [])];
@@ -254,6 +299,12 @@ export function createFakeRuntime(options: FakeRuntimeOptions = {}) {
       if (arcCall) {
         const prompt = messages.map((message) => message.content).join("\n");
         return { content: (options.arcReply ?? fakeArcReply)(prompt), finishReason: "stop" };
+      }
+      // 0.50.0: a key image's prompt is written by its own call (S/art/cg.ts writeCgPrompt); the fake answers it with
+      // the marked line, so every test's scripted replies still line up with the calls it really cares about.
+      if (messages[0]?.content.startsWith("You write the prompt an image model paints one key image")) {
+        const marked = /^>>> (.*)$/mu.exec(messages.at(-1)?.content ?? "")?.[1] ?? "";
+        return { content: (options.cgPromptReply ?? fakeCgPromptReply)(marked, messages), finishReason: "stop" };
       }
       // #2174: opening a story queues its love interests' quiz answers; the fake answers those calls itself too.
       if (isQuizCall(messages))

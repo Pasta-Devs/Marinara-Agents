@@ -227,11 +227,13 @@ export interface HostRuntime {
   integrations?: HostIntegrations;
   persistence: HostPersistence;
   /**
-   * Capability API 1.6: personas as the Engine's live storage reads them, in the flat persona row shape. The character
-   * members are 1.819; `updateCharacterExtensions` needs the `character-write` permission.
+   * Capability API 1.6: personas as the Engine's live storage reads them. `data` is the flat persona row, or from
+   * Pasta-Devs/Marinara-Engine#10015's D2 on the character card with the record fields beside it
+   * (characters.storage.ts reads both). The character members are 1.819; `updateCharacterExtensions` needs the
+   * `character-write` permission.
    */
   resources?: {
-    listPersonas(personaIds?: string[]): Promise<Array<{ id: string; data: unknown }>>;
+    listPersonas(personaIds?: string[]): Promise<Array<{ id: string; data: unknown } & Record<string, unknown>>>;
     getCharacters?(characterIds?: string[]): Promise<HostCharacterRow[]>;
     listCharacterGroups?(): Promise<HostCharacterGroupRow[]>;
     listCharactersPage?(options: HostCharacterPageOptions): Promise<{

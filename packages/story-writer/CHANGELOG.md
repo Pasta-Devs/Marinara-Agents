@@ -1,5 +1,18 @@
 # Story Writer release notes
 
+## 0.9.1 — 2026-12-02
+
+- In the Document theme, a long chapter stays where it is when the phone keyboard opens. Before, Marinara Engine 2.5.3 and later scrolled it back to the chapter's first lines, away from where you were typing. (#2569)
+
+## 0.9.0 — 2026-12-01
+
+- Profiles also keep the story's lorebooks. Applying a profile adds its lorebooks to the ones the story already has, and a new story started from a profile gets them too. Profiles you saved before keep no lorebooks until you update them from a story. (#2567)
+- With Chapter length Off, **Generate** on the blank page after the last chapter starts the next chapter there. Before, it went back and continued the previous chapter. Press it again to go on in the new chapter. In a brand-new story, **Generate** starts chapter 1. (#2567)
+
+## 0.8.0 — 2026-12-01
+
+- Profiles keep named sets of a story's Writing settings: the connections, the picture prompt and negative prompt prefixes, character pictures as references, chapter length and titles, the continue message, the prompt, and the banned words and phrases. In the sidebar under Profiles, save the open story's settings as a profile, apply a profile to a story, update it from a story, rename it or delete it. Turn on Use for new stories, and every new story starts with that profile's settings. Every story shares your profiles.
+
 ## 0.7.0 — 2026-11-26
 
 - Illustrate can use your own image tags and your characters' pictures. Once you pick an image connection, Writing has a Picture prompt prefix that goes at the start of every picture prompt (your artist or quality tags, say), shown in the prompt review, and a Negative prompt prefix that goes before the negative prompt. With Use character pictures as references on, as it is by default, each picture goes with the avatars of the story's characters and personas that its prompt names, up to four, so a connection that takes reference pictures, such as NovelAI with Precise Reference, keeps their looks. A picture that names nobody sends none. Stories you already have start with empty prefixes and references on.

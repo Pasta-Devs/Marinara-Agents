@@ -154,7 +154,7 @@ const names = new Map([
     "booked after the announcement is stored",
   );
   const reserve = server("features/feed/reserve/slp-reserve-operation.ts");
-  assert.match(reserve, /slurpHeldCollabDrop\(db, selectedAccount\.id, new Date\(selectedPublishAt\)\)/u);
+  assert.match(reserve, /slurpHeldCollabDrop\(db, selectedAccount\.id, publicationTime\)/u);
   assert.match(reserve, /\.\.\.\(heldCollab \? \{ allowStory: false, heldDrop: true \} : \{\}\)/u);
   assert.match(reserve, /access: heldDrop \? "locked"/u, "only a teased drop is locked");
   assert.match(server("features/feed/slp-post-plan-service.ts"), /at,\s*dueAt,\s*previewOnly,/u);
@@ -252,7 +252,7 @@ const names = new Map([
     server("features/ads/slp-garnish-image.ts"),
     /const NOODLER_AD_IMAGE_URL_PREFIX = "\/api\/slurp2\/noodler\/ads\/";/u,
   );
-  assert.match(images, /if \(outcome !== "unavailable"\)\s*await store\.set\(/u);
+  assert.match(images, /if \(outcome !== "unavailable" && outcome !== "deferred"\)\s*await store\.set\(/u);
   assert.match(images, /if \(!slpInlineAdsOn\(settings\) \|\| !settings\.inlineAdsImagesEnabled\) return "off";/u);
   const scheduler = server("features/feed/slp-refresh-scheduler-service.ts");
   assert.match(

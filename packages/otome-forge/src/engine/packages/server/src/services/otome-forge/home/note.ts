@@ -46,7 +46,7 @@ import { normalizeState, readRun } from "../schemas/state.js";
 import { normalizeWorld } from "../schemas/world.js";
 import type { OtomeStore } from "../store.js";
 import { type NoteDay, noteMessages, ownView } from "../prompts.js";
-import { NoteReplySchema, QUESTION_MARK, mentionsAbsence, type NoteReply } from "./replies.js";
+import { NoteReplySchema, QUESTION_MARK, type NoteReply } from "./replies.js";
 
 export const NOTE_MAX_TOKENS = 400;
 /** One recalled line: about this many tokens of his top memory. */
@@ -137,8 +137,8 @@ const clean = (text: string) =>
 const firstWords = (text: string, count: number) => clean(text).split(" ").slice(0, count).join(" ");
 
 /**
- * P16's checks: the word and sentence limits (stricter when curt), no question, no word about the protagonist being
- * away, nothing a recent note already said. A mood word or reason that runs long is cut rather than sent back.
+ * P16's checks: the word and sentence limits (stricter when curt), no question, nothing a recent note already said. A
+ * mood word or reason that runs long is cut rather than sent back.
  */
 export function checkNote(curt: boolean, recent: readonly string[]) {
   return (reply: NoteReply): NoteReply | string => {
@@ -149,7 +149,6 @@ export function checkNote(curt: boolean, recent: readonly string[]) {
     if (sentenceCount(text) > (curt ? 1 : 2))
       return curt ? "text must be one sentence" : "text must be one or two sentences";
     if (QUESTION_MARK.test(text)) return "the note must not ask a question";
-    if (mentionsAbsence(text)) return "the note must never mention the protagonist being away";
     const same = text.toLocaleLowerCase();
     if (recent.some((other) => clean(other).toLocaleLowerCase() === same)) return "the note repeats a recent note";
     const word = firstWords(reply.mood.word, 1);
@@ -162,8 +161,11 @@ export function checkNote(curt: boolean, recent: readonly string[]) {
   };
 }
 
-/** One thing he may know, from his own recall; "" when memory has nothing ready or fails. */
-async function recalledLine(
+/**
+ * One thing he may know, from his own recall; "" when memory has nothing ready or fails. #2542: his letters read it
+ * too. #2572: it is never a letter of his (`untitled`): the line carries a memory's text without its title.
+ */
+export async function recalledLine(
   memory: Pick<OtomeMemory, "recall" | "maintain"> | undefined,
   runId: string,
   unit: Pick<Unit, "id" | "name">,
@@ -178,6 +180,7 @@ async function recalledLine(
       // No timeline here: his own Character Stories come as recalls (S/memory/memory.ts). No query: only the newest is
       // read, which no older memory chosen by meaning (#2430) ever replaces, so nothing is embedded for it.
       ownStories: true,
+      untitled: true,
     });
     if (result.lagging) void Promise.resolve(memory.maintain({ runId, debugMode })).catch(() => undefined);
     // #2066: the newest small memory he holds (recalls come in story order); a chapter's says which it is (its tag).

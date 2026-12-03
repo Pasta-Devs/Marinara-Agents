@@ -134,7 +134,6 @@ const BIBLE_FIELDS: { [K in keyof Bible]-?: ZodType<Bible[K]> } = {
     careLanguage: text(),
     angerStyle: text(),
     jealousyStyle: text(),
-    samples: z.object({ guarded: text(), tender: text(), angry: text() }),
   }),
   likes: textList(),
   dislikes: textList(),
@@ -201,7 +200,6 @@ const defaultBible = (): Bible => ({
     careLanguage: "",
     angerStyle: "",
     jealousyStyle: "",
-    samples: { guarded: "", tender: "", angry: "" },
   },
   likes: [],
   dislikes: [],
@@ -233,7 +231,6 @@ export const FriendBibleSchema: ZodType<FriendBible> = z.object({
   voice: z.object({
     register: text(),
     tics: textList(),
-    samples: z.object({ warm: text(), teasing: text(), worried: text() }),
   }),
   likes: textList(),
   dislikes: textList(),

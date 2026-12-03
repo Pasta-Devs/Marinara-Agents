@@ -1,5 +1,5 @@
 // ──────────────────────────────────────────────
-// Otome Forge setup, step 4: content. Heat, Darkness, Lines & Veils and the image rating. Raising Heat to NSFW,
+// Otome Forge setup, step 2: content. Heat, Darkness, Lines & Veils and the image rating. Raising Heat to NSFW,
 // Darkness to Dark romance or the image rating above SFW asks for the 18+ confirmation first; lowering never asks.
 // The same controls serve Settings → Content and Settings → Images. The server enforces every rule again.
 // ──────────────────────────────────────────────
@@ -28,7 +28,7 @@ import {
   type LimitLevel,
   type McRole,
 } from "../../shared/content";
-import type { SetupDraft } from "./draft";
+import { withContent, type SetupDraft } from "./draft";
 import { ChoiceCards, Pills, Section, type Choice } from "./parts";
 
 export type AgeGate = ReturnType<typeof useAgeGate>;
@@ -313,7 +313,7 @@ export function ContentStep({ draft, update }: ContentStepProps) {
       <ContentControls
         content={draft.content}
         gate={gate}
-        onChange={(content) => update((current) => ({ ...current, content }))}
+        onChange={(content) => update((current) => withContent(current, content))}
       />
       <ImageRatingControl
         rating={draft.images.rating}

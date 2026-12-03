@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
 import {
+  appliedProfile,
   CLIENT_ID_PATTERN,
   DEFAULT_SYSTEM_PROMPT,
   PREFERENCES_DOCUMENT_ID,
@@ -189,6 +190,97 @@ test("quick replies are kept for every story, normalized, and old preference doc
   assert.equal(later.showQuickReplies, false);
   assert.deepEqual(later.quickReplies, saved.quickReplies, "a patch without the list keeps it");
   assert.deepEqual(await store.getPreferences(), later);
+});
+
+test("profiles keep only the Writing settings, normalized, and a new story starts from the default one (#2558)", async () => {
+  const { store, row, setData } = setup();
+  // A document saved by 0.7.0 has neither key.
+  await store.patchPreferences({ theme: "ebook" });
+  const {
+    profiles: _profiles,
+    defaultProfileId: _default,
+    ...legacy
+  } = row(PREFERENCES_DOCUMENT_ID)!.data as Record<string, unknown>;
+  setData(PREFERENCES_DOCUMENT_ID, legacy);
+  const upgraded = await store.getPreferences();
+  assert.deepEqual(upgraded.profiles, []);
+  assert.equal(upgraded.defaultProfileId, null);
+
+  const testing = {
+    connectionId: "conn-claude",
+    imageConnectionId: "conn-novelai",
+    picturePromptPrefix: "artist tags, best quality",
+    pictureNegativePrefix: "lowres",
+    pictureReferences: false,
+    chapterWords: 50,
+    writerDecides: true,
+    chapterTitles: false,
+    continueMessage: "Go on.",
+    systemPrompt: "Write the next chapter.",
+    bannedPhrases: "ozone",
+    // #2567: the Cast's lorebooks too.
+    lorebookIds: ["lorebook-world-01", "lorebook-magic-01"],
+  };
+  const saved = await store.patchPreferences({
+    profiles: [
+      { id: "profile-testing-01", name: "T".repeat(100), settings: { ...testing, title: "Not kept" } },
+      { id: "profile-testing-01", name: "Same id", settings: {} },
+      { id: "Not An Id", name: "Bad id", settings: {} },
+      { id: "profile-nameless-1", name: "   ", settings: {} },
+      { id: "profile-defaults-1", name: "  Defaults  ", settings: "none" },
+      ...Array.from({ length: 30 }, (_, index) => ({
+        id: `profile-many-${index}-00`,
+        name: `P${index}`,
+        settings: {},
+      })),
+    ],
+    defaultProfileId: "profile-testing-01",
+  });
+  assert.equal(saved.profiles.length, 24);
+  assert.deepEqual(saved.profiles[0], {
+    id: "profile-testing-01",
+    name: "T".repeat(80),
+    settings: { ...testing, chapterWords: 100 },
+  });
+  assert.equal(saved.profiles[1]!.name, "Defaults");
+  assert.equal(saved.profiles[1]!.settings.systemPrompt, DEFAULT_SYSTEM_PROMPT);
+  assert.equal(saved.defaultProfileId, "profile-testing-01");
+  assert.equal((await store.patchPreferences({ defaultProfileId: "profile-unknown-1" })).defaultProfileId, null);
+  await store.patchPreferences({ defaultProfileId: "profile-testing-01" });
+  assert.deepEqual(await store.getPreferences(), saved);
+
+  const { story } = await store.createStory();
+  assert.deepEqual(
+    Object.fromEntries(Object.keys(testing).map((key) => [key, story.settings[key as keyof typeof testing]])),
+    { ...testing, chapterWords: 100 },
+  );
+  assert.equal(story.settings.title, "");
+  const titled = await store.createStory({ title: "Mine", bannedPhrases: "" });
+  assert.equal(titled.story.settings.title, "Mine");
+  assert.equal(titled.story.settings.bannedPhrases, "", "settings sent with a new story go over the profile");
+  assert.equal(titled.story.settings.continueMessage, "Go on.");
+
+  // Deleting the default profile leaves no default, and new stories start from Story Writer's own defaults again.
+  const left = await store.patchPreferences({ profiles: saved.profiles.slice(1) });
+  assert.equal(left.defaultProfileId, null);
+  assert.equal((await store.createStory()).story.settings.systemPrompt, DEFAULT_SYSTEM_PROMPT);
+});
+
+test("applying a profile adds its lorebooks to the story's own, and a profile from before 0.9.0 has none (#2567)", async () => {
+  const { store } = setup();
+  const saved = await store.patchPreferences({
+    profiles: [
+      { id: "profile-lore-0001", name: "Lore", settings: { lorebookIds: ["lorebook-magic-01", "lorebook-city-01"] } },
+      { id: "profile-older-001", name: "Older", settings: { chapterWords: 500 } },
+    ],
+  });
+  const [lore, older] = saved.profiles;
+  assert.deepEqual(older!.settings.lorebookIds, []);
+  const story = { lorebookIds: ["lorebook-world-01", "lorebook-magic-01"] };
+  const applied = appliedProfile(story, lore!.settings);
+  assert.deepEqual(applied.lorebookIds, ["lorebook-world-01", "lorebook-magic-01", "lorebook-city-01"]);
+  assert.equal(applied.chapterWords, lore!.settings.chapterWords, "the other settings are the profile's");
+  assert.deepEqual(appliedProfile(story, older!.settings).lorebookIds, story.lorebookIds);
 });
 
 test("the author's note is shown by default, old preference documents show it, and a non-boolean keeps the saved value", async () => {

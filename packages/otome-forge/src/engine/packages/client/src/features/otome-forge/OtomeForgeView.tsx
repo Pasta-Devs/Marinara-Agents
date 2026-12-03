@@ -6,18 +6,24 @@
 // claims each scene's cue; the screens of a story play the home cue, and the others are silent.
 // M4: Wish, the Wardrobe and the Album open an item's Character Story, Moment or first-wear beat in the reader, and the
 // reader's Back returns to the screen that opened it.
+// #2542: Home's door opens the Hearth (screens/hearth/Hearth.tsx), whose Back leads Home; a home scene opens in the
+// reader from it, and the reader's Back returns to it.
 // A failed summary shows on every screen of the open story (components/MemoryBanner.tsx), never on the story list:
 // the index carries no memory status, and a request for each story is not worth it, so a story's banner shows once
 // it is opened.
+// #2592: on a story's Home, the top bar's question mark opens Home's guide (components/HomeGuide.tsx), held open here
+// and closed whenever the screen or the story changes beneath it.
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { Heart, RotateCcw } from "lucide-react";
 import { useOtomeApi } from "./api";
 import { Dock } from "./components/Dock";
+import { HomeGuide } from "./components/HomeGuide";
 import { MemoryBanner } from "./components/MemoryBanner";
 import { Stage } from "./components/Stage";
 import { TopBar } from "./components/TopBar";
+import { useConnections } from "./hooks/use-engine-resources";
 import { INDEX_QUERY_KEY, useOtomeIndex } from "./hooks/use-index";
 import { useLook, type LookPreference } from "./hooks/use-look";
 import { OtomeAudioProvider } from "./hooks/use-otome-audio";
@@ -28,7 +34,7 @@ import { accentOf } from "./lib/accent";
 import { dropStaleCareNotes } from "./lib/cycle-storage";
 import { localDay } from "./lib/tap-mood";
 import { OtomePropsContext, readOtomeProps } from "./props";
-import { BibleView, FriendBibleView } from "./screens/BibleView";
+import { BibleView, FriendBibleView, PlayerBibleView } from "./screens/BibleView";
 import { ClawMachine } from "./screens/dates/ClawMachine";
 import { DateNight, type DateOpen } from "./screens/dates/DateNight";
 import type { HangoutInvite } from "./screens/album/Hangouts";
@@ -38,7 +44,8 @@ import { PhotoShoot } from "./screens/dates/PhotoShoot";
 import { ReadHim } from "./screens/dates/ReadHim";
 import { ReadMe } from "./screens/dates/ReadMe";
 import { TarotNight } from "./screens/dates/TarotNight";
-import { ForgeProgress } from "./screens/ForgeProgress";
+import { ForgeProgress, PLAYER_BIBLE } from "./screens/ForgeProgress";
+import { Hearth } from "./screens/hearth/Hearth";
 import { HomeScreen, useHomeLi } from "./screens/home/HomeScreen";
 import { ClosesLanding } from "./screens/phone/CloseAndRemember";
 import { PhoneScreen, useDailyMessages, type PhoneOpen } from "./screens/phone/PhoneScreen";
@@ -65,6 +72,57 @@ import type { OtomeIndex, RunView } from "./shared/api-types";
 import type { WardrobeOwner } from "./shared/wardrobe";
 
 const DOCKED: ReadonlySet<ScreenId> = new Set<ScreenId>(["home", ...DOCK_SCREENS]);
+/** No input in Otome Hearth for this long, and its ambient loops hold still (theme/styles.ts). */
+const REST_AFTER_MS = 30_000;
+/** `input` and `focusin` count too: dictation, a predictive-text pick or a screen reader moves no pointer or key. */
+const WAKE_EVENTS = [
+  "pointerdown",
+  "pointermove",
+  "keydown",
+  "wheel",
+  "touchstart",
+  "scroll",
+  "input",
+  "focusin",
+] as const;
+
+/**
+ * Marks the root `data-resting` once nothing has been touched for REST_AFTER_MS, and clears it on the next input, so
+ * a phone left on a screen stops drawing its drifting glows, motes and his breathing (each frame also redrew the
+ * frosted glass over them). Listens on the root itself: Otome Hearth renders in a shadow root, which a scroll does
+ * not leave. Sets the attribute directly, so resting re-renders nothing.
+ */
+function useRest() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+    let last = Date.now();
+    let timer = 0;
+    const check = () => {
+      const left = last + REST_AFTER_MS - Date.now();
+      if (left > 0) {
+        timer = window.setTimeout(check, left);
+        return;
+      }
+      timer = 0;
+      root.dataset.resting = "true";
+    };
+    const wake = () => {
+      last = Date.now();
+      if (root.dataset.resting) delete root.dataset.resting;
+      if (!timer) timer = window.setTimeout(check, REST_AFTER_MS);
+    };
+    for (const type of WAKE_EVENTS) root.addEventListener(type, wake, { capture: true, passive: true });
+    timer = window.setTimeout(check, REST_AFTER_MS);
+    return () => {
+      window.clearTimeout(timer);
+      for (const type of WAKE_EVENTS) root.removeEventListener(type, wake, { capture: true });
+      delete root.dataset.resting;
+    };
+  }, []);
+  return ref;
+}
 /** The Dates activities this build opens (M5), each a screen taking ActivityScreenProps. */
 const ACTIVITIES: ReadonlySet<DateActivity> = new Set<DateActivity>([
   "read-him",
@@ -74,6 +132,15 @@ const ACTIVITIES: ReadonlySet<DateActivity> = new Set<DateActivity>([
   "claw",
   "kitty",
 ]);
+
+/**
+ * 0.51.0: whether the story keeps `screen` locked for now (RunView `locked`): Wish, or Games and the games in it. A
+ * date is none of them: it opens from Messages, Wish, the Album or Story.
+ */
+const lockedScreen = (screen: ScreenId, locked: RunView["locked"]) =>
+  screen === "wish"
+    ? !!locked?.wish
+    : !!locked?.games && (screen === "dates" || ACTIVITIES.has(screen as DateActivity));
 
 interface ScreensProps {
   lookPreference: LookPreference;
@@ -116,6 +183,8 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
   // #2458: a friend's invitation accepted in Messages, kept with its story so another story never opens it.
   const [hangoutInvite, setHangoutInvite] = useState<(HangoutInvite & { runKey: string }) | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
+  // #2592: Home's guide is open.
+  const [guide, setGuide] = useState(false);
   const [openError, setOpenError] = useState<string | null>(null);
   const screenRef = useRef<HTMLDivElement>(null);
   const retryRef = useRef<HTMLButtonElement>(null);
@@ -124,11 +193,13 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
   // heading (every screen starts with an <h1 tabIndex={-1}>), which also announces it; after a failed retry, on Try again.
   const navigated = useRef(false);
   const view: RunView | null = run.data ?? null;
-  // The top bar's chip shows whoever Home is about (the player's pick, else the first love interest).
+  // The top bar's Home button takes the colour of whoever Home is about (the player's pick, else the first LI).
   const homeLi = useHomeLi(activeRun, view);
   // With no choice made, the active story opens where it is: forging, or Home once it is ready.
-  const screen: ScreenId =
+  const wanted: ScreenId =
     chosen ?? (!activeRun || run.isError ? "picker" : view?.forge.phase === "ready" ? "home" : "forge");
+  // 0.51.0: a screen the story keeps locked (one remembered from another story, say) is Home instead.
+  const screen: ScreenId = lockedScreen(wanted, view?.locked) ? "home" : wanted;
   const waiting = index.isPending || (chosen === null && !!activeRun && run.isPending);
   // A failed background refetch keeps the screen it already loaded; only a first load that failed shows the error.
   const failed = index.isError && index.data === undefined;
@@ -138,6 +209,9 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
   // His colour from his portrait, on any screen: an LI added mid-story (#2251) is picked the moment his card is linked,
   // where the forge screen alone would have left him on the colour his name hashes to.
   useSampledAccents(view ?? undefined);
+
+  // #2592: the guide belongs to the Home it opened on: another screen or another story closes it.
+  useEffect(() => setGuide(false), [screen, activeRun]);
 
   // Kept while the Album opens a date or a story and Back returns to it, and through Settings on the way (#2302);
   // anywhere else, the Album opens as usual.
@@ -259,7 +333,7 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
     setReaderReturn(from);
     setChosen("reader");
   };
-  /** #2303: the date screen, for a won date or an earlier date, from Wish or the Album. */
+  /** #2303: the date screen, for a won date or an earlier date, from Wish or the Album (0.51.0: or Story). */
   const openDate = (from: ScreenId) => (open: DateOpen) => {
     setDateOpen(open);
     setDateAt(null);
@@ -287,6 +361,7 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
     reader: readerReturn,
     phone: "home",
     remind: "home",
+    hearth: "home",
     "read-him": "dates",
     "read-me": "dates",
     tarot: "dates",
@@ -297,6 +372,8 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
     home: activeRun ? undefined : "picker",
   };
   const backTo = back[screen];
+  // #2592: the guide is offered only where Home shows a story's Home (HomeScreen shows nothing without a cast).
+  const guideHere = screen === "home" && !!activeRun && !!view && view.lis.length > 0;
 
   const content =
     screen === "picker" && index.data ? (
@@ -319,6 +396,9 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
           setChosen("bible");
         }}
       />
+    ) : screen === "bible" && activeRun && bibleLi === PLAYER_BIBLE && view ? (
+      // #2570: the protagonist's own bible, which has no spoiler gate.
+      <PlayerBibleView runKey={activeRun} view={view} />
     ) : screen === "bible" && activeRun && bibleOf && view ? (
       <BibleView runKey={activeRun} li={bibleOf} lis={view.lis} />
     ) : screen === "bible" && activeRun && friendBibleOf && view ? (
@@ -334,7 +414,12 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
         onOpenStories={settingsReturn === "picker" ? undefined : () => go("picker")}
       />
     ) : screen === "story" && activeRun && view ? (
-      <StoryHome runKey={activeRun} view={view} onOpenChapter={openReader("story")} />
+      <StoryHome
+        runKey={activeRun}
+        view={view}
+        onOpenChapter={openReader("story")}
+        onOpenDate={(key) => openDate("story")({ key })}
+      />
     ) : screen === "reader" && activeRun && view && chapterKey ? (
       <Reader
         runKey={activeRun}
@@ -351,7 +436,11 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
         runKey={activeRun}
         view={view}
         onOpenStory={openReader("wish")}
-        onOpenWardrobe={() => go("wardrobe")}
+        onOpenWardrobe={(owner) => {
+          // #2583: a costume bought in the Shop opens the Wardrobe on the looks of whoever it is for.
+          if (owner) setWardrobeOwner(owner);
+          go("wardrobe");
+        }}
         onOpenDate={(item) => openDate("wish")({ item })}
       />
     ) : screen === "wardrobe" && activeRun && view ? (
@@ -382,7 +471,10 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
           go("phone");
         }}
         onOpenRemind={() => go("remind")}
+        onOpenHearth={() => go("hearth")}
       />
+    ) : screen === "hearth" && activeRun && view ? (
+      <Hearth runKey={activeRun} view={view} onOpenScene={openReader("hearth")} />
     ) : screen === "phone" && activeRun && view ? (
       <PhoneScreen
         runKey={activeRun}
@@ -464,6 +556,7 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
             onBack={backTo ? () => go(backTo) : undefined}
             onHome={() => go("home")}
             onSettings={screen === "settings" ? undefined : () => openSettings()}
+            onHelp={guideHere ? () => setGuide(true) : undefined}
           />
         )}
         {activeRun && view && screen !== "picker" && screen !== "setup" ? (
@@ -505,11 +598,27 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
         {/* 0.34.0: Stop the toys, over whichever screen is open while they play. */}
         <HapticsStop />
         {DOCKED.has(screen) ? (
-          <Dock active={screen} onSelect={selectDockScreen} unseen={view?.unseen} ended={!!view?.ended} />
+          <Dock
+            active={screen}
+            onSelect={selectDockScreen}
+            unseen={view?.unseen}
+            ended={!!view?.ended}
+            locked={view?.locked}
+          />
         ) : null}
+        {guide && guideHere ? <HomeGuide name={homeLi?.name ?? ""} onClose={() => setGuide(false)} /> : null}
       </OtomeHapticsProvider>
     </OtomeAudioProvider>
   );
+}
+
+/**
+ * #2594: keeps the Engine's connection list loaded while Otome Hearth is open, so a provider failure on any screen can
+ * name its connection (useOtomeApi reads the names from it and renders its caller again once it arrives).
+ */
+function ConnectionNames() {
+  useConnections();
+  return null;
 }
 
 export function OtomeForgeView({ capabilityProps }: { capabilityProps: Record<string, unknown> }) {
@@ -524,9 +633,18 @@ export function OtomeForgeView({ capabilityProps }: { capabilityProps: Record<st
   // it sees the day change). ponytail: nothing can run while the page is closed, or at midnight on another screen, so
   // until the next open (or Home) yesterday's note stays in this browser. Upgrade path: a day timer here.
   useEffect(() => dropStaleCareNotes(localDay(props.timeZone, new Date())), [props.timeZone]);
+  const restRef = useRest();
   return (
-    <div className="of-root" data-look={look} dir={i18n.dir(language)} lang={language} data-otome-forge-root="">
+    <div
+      ref={restRef}
+      className="of-root"
+      data-look={look}
+      dir={i18n.dir(language)}
+      lang={language}
+      data-otome-forge-root=""
+    >
       <OtomePropsContext.Provider value={props}>
+        <ConnectionNames />
         <Stage>
           <OtomeForgeScreens lookPreference={preference} onLookPreference={setPreference} />
         </Stage>

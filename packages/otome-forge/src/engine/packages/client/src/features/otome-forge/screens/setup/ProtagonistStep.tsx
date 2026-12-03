@@ -1,15 +1,21 @@
 // ──────────────────────────────────────────────
-// Otome Forge setup, step 2: the protagonist. An Engine persona (Otome keeps its id: the Engine has no active persona),
-// pronouns the player chooses (nothing is assumed), up to five traits and a goal of their own.
+// Otome Forge setup, step 3: the protagonist. Either an Engine persona (Otome keeps its id: the Engine has no active
+// persona) or, #2570, someone made new with a quiz and a sheet (McQuiz.tsx), a few questions at a time. Either way:
+// pronouns the player chooses (nothing is assumed), up to five traits, a goal of their own, and "Kinks and turn-ons"
+// while Heat is NSFW (the step before this one chose it). The forge writes their bible from whichever was given.
 // ──────────────────────────────────────────────
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Plus, UserRound, X } from "lucide-react";
+import { Plus, UserRound, UserRoundPen, X } from "lucide-react";
 import { pickerMatches, usePersonaOptions, type PickerItem } from "../../hooks/use-engine-resources";
 import { Avatar } from "../../components/Avatar";
+import { PictureButton } from "../../components/PictureButton";
 import { CheckAgain, RetryNotice } from "../../components/RetryNotice";
-import { GOAL_MAX, TRAIT_MAX, TRAITS_MAX, type SetupDraft } from "./draft";
-import { PronounPicker, Section, TextField } from "./parts";
+import { intimacyOpen } from "../../shared/content";
+import { MC_NAME_MAX } from "../../shared/mc-quiz";
+import { GOAL_MAX, TRAIT_MAX, TRAITS_MAX, type DraftProtagonist, type SetupDraft } from "./draft";
+import { KinksField, McQuiz } from "./McQuiz";
+import { ChoiceCards, PronounPicker, Section, TextField } from "./parts";
 
 interface ProtagonistStepProps {
   draft: SetupDraft;
@@ -143,56 +149,153 @@ function Traits({ traits, onChange }: { traits: string[]; onChange: (traits: str
   );
 }
 
+/** A new protagonist's picture: the upload, what was chosen, and a way to take it back. */
+function PictureField({ name, value, onChange }: { name: string; value: string; onChange: (avatar: string) => void }) {
+  const { t } = useTranslation();
+  const inputRef = useRef<HTMLInputElement>(null);
+  return (
+    <div className="of-field">
+      <span className="of-label">{t("ui.otomeForge.mcQuiz.avatarLegend")}</span>
+      <div className="of-inline-actions">
+        <Avatar name={name} url={value || null} size={56} />
+        <PictureButton
+          inputRef={inputRef}
+          label={t(value ? "ui.otomeForge.mcQuiz.avatarReplace" : "ui.otomeForge.mcQuiz.avatarUpload")}
+          onPicture={onChange}
+        />
+        {value ? (
+          <button
+            type="button"
+            className="of-button of-button--text of-button--small"
+            onClick={() => {
+              onChange("");
+              // This button leaves with the picture; the upload beside it keeps the focus.
+              inputRef.current?.focus({ preventScroll: true });
+            }}
+          >
+            <X size={14} strokeWidth={2.2} aria-hidden="true" />
+            {t("ui.otomeForge.mcQuiz.avatarRemove")}
+          </button>
+        ) : null}
+      </div>
+      <p className="of-hint">{t("ui.otomeForge.mcQuiz.avatarHint")}</p>
+      <span className="of-visually-hidden" role="status">
+        {value ? t("ui.otomeForge.mcQuiz.avatarReady") : ""}
+      </span>
+    </div>
+  );
+}
+
 export function ProtagonistStep({ draft, update }: ProtagonistStepProps) {
   const { t } = useTranslation();
   const personas = usePersonaOptions();
   const protagonist = draft.protagonist;
-  const setProtagonist = (patch: Partial<SetupDraft["protagonist"]>) =>
+  const nsfw = intimacyOpen(draft.content);
+  const setProtagonist = (patch: Partial<DraftProtagonist>) =>
     update((current) => ({ ...current, protagonist: { ...current.protagonist, ...patch } }));
+  const pronouns = (
+    <PronounPicker
+      legend={t("ui.otomeForge.setup.yourPronouns")}
+      value={protagonist.pronouns}
+      onChange={(next) => setProtagonist({ pronouns: next })}
+    />
+  );
+  const traitsAndGoal = (
+    <>
+      <Traits traits={protagonist.traits} onChange={(traits) => setProtagonist({ traits })} />
+      <TextField
+        label={t("ui.otomeForge.setup.goalLabel")}
+        placeholder={t("ui.otomeForge.setup.goalPlaceholder")}
+        hint={t("ui.otomeForge.setup.goalHint")}
+        rows={3}
+        max={GOAL_MAX}
+        counter
+        value={protagonist.goal}
+        onChange={(goal) => setProtagonist({ goal })}
+      />
+    </>
+  );
   return (
     <div className="of-step-body">
       <p className="of-hand of-step-note">{t("ui.otomeForge.setup.protagonistNote")}</p>
-      {personas.isLoading ? (
-        <p className="of-hint" role="status">
-          {t("ui.otomeForge.setup.loadingPersonas")}
-        </p>
-      ) : personas.isError ? (
-        <RetryNotice
-          message={t("ui.otomeForge.setup.personasFailed")}
-          onRetry={() => void personas.refetch()}
-          retrying={personas.retrying}
+      <ChoiceCards<DraftProtagonist["mode"]>
+        legend={t("ui.otomeForge.setup.protagonistModeLegend")}
+        value={protagonist.mode}
+        columns={1}
+        choices={[
+          {
+            value: "persona",
+            title: t("ui.otomeForge.setup.protagonistModePersona"),
+            description: t("ui.otomeForge.setup.protagonistModePersonaText"),
+            Icon: UserRound,
+          },
+          {
+            value: "quiz",
+            title: t("ui.otomeForge.setup.protagonistModeQuiz"),
+            description: t("ui.otomeForge.setup.protagonistModeQuizText"),
+            Icon: UserRoundPen,
+          },
+        ]}
+        onChange={(mode) => setProtagonist({ mode })}
+      />
+      {protagonist.mode === "quiz" ? (
+        <McQuiz
+          value={protagonist}
+          onChange={setProtagonist}
+          nsfw={nsfw}
+          page={protagonist.page}
+          onPage={(page) => setProtagonist({ page })}
+          basics={
+            <>
+              <TextField
+                label={t("ui.otomeForge.mcQuiz.nameLabel")}
+                placeholder={t("ui.otomeForge.mcQuiz.namePlaceholder")}
+                max={MC_NAME_MAX}
+                value={protagonist.newName}
+                onChange={(newName) => setProtagonist({ newName })}
+              />
+              {pronouns}
+              <PictureField
+                name={protagonist.newName}
+                value={protagonist.avatar}
+                onChange={(avatar) => setProtagonist({ avatar })}
+              />
+            </>
+          }
+          sheetExtras={traitsAndGoal}
         />
-      ) : personas.items.length === 0 ? (
-        <div className="of-empty of-glass">
-          <UserRound size={22} strokeWidth={1.7} aria-hidden="true" />
-          <p>{t("ui.otomeForge.setup.noPersonas")}</p>
-          <CheckAgain onCheck={personas.refetch} />
-        </div>
       ) : (
-        <PersonaGrid
-          items={personas.items}
-          value={protagonist.personaId}
-          onChange={(item) => setProtagonist({ personaId: item.id, name: item.name })}
-        />
+        <>
+          {personas.isLoading ? (
+            <p className="of-hint" role="status">
+              {t("ui.otomeForge.setup.loadingPersonas")}
+            </p>
+          ) : personas.isError ? (
+            <RetryNotice
+              message={t("ui.otomeForge.setup.personasFailed")}
+              onRetry={() => void personas.refetch()}
+              retrying={personas.retrying}
+            />
+          ) : personas.items.length === 0 ? (
+            <div className="of-empty of-glass">
+              <UserRound size={22} strokeWidth={1.7} aria-hidden="true" />
+              <p>{t("ui.otomeForge.setup.noPersonas")}</p>
+              <CheckAgain onCheck={personas.refetch} />
+            </div>
+          ) : (
+            <PersonaGrid
+              items={personas.items}
+              value={protagonist.personaId}
+              onChange={(item) => setProtagonist({ personaId: item.id, name: item.name })}
+            />
+          )}
+          <Section title={t("ui.otomeForge.setup.aboutYou")}>
+            {pronouns}
+            {traitsAndGoal}
+            {nsfw ? <KinksField value={protagonist.kinks} onChange={(kinks) => setProtagonist({ kinks })} /> : null}
+          </Section>
+        </>
       )}
-      <Section title={t("ui.otomeForge.setup.aboutYou")}>
-        <PronounPicker
-          legend={t("ui.otomeForge.setup.yourPronouns")}
-          value={protagonist.pronouns}
-          onChange={(pronouns) => setProtagonist({ pronouns })}
-        />
-        <Traits traits={protagonist.traits} onChange={(traits) => setProtagonist({ traits })} />
-        <TextField
-          label={t("ui.otomeForge.setup.goalLabel")}
-          placeholder={t("ui.otomeForge.setup.goalPlaceholder")}
-          hint={t("ui.otomeForge.setup.goalHint")}
-          rows={3}
-          max={GOAL_MAX}
-          counter
-          value={protagonist.goal}
-          onChange={(goal) => setProtagonist({ goal })}
-        />
-      </Section>
     </div>
   );
 }

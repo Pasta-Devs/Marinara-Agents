@@ -2,10 +2,13 @@
 // Otome Forge: the Wish routes (plan M4 "Routes")
 // ──────────────────────────────────────────────
 // GET  /runs/:run/wish                                   → WishView: the current banners, Echoes, exact pity, the
-//                                                          kinds still missing, `creating`, and each Memory Selector
+//                                                          kinds still missing, `creating`, each Memory Selector,
+//                                                          and (#2584) `welcome`: the newcomer whose welcome banner
+//                                                          is still to be written, and whether it is being written
 // POST /runs/:run/wish/open {reviewImagePrompts?}         → WishOpenResult {wish, failed}: creates the current
 //                                                          rotation's missing banners (one P20 call each; their art
-//                                                          paints up to 3 images, or waits for the tap)
+//                                                          paints up to 3 images, or waits for the tap), then
+//                                                          (#2584) an owed welcome banner (one P20 call, one image)
 // POST /runs/:run/wish/pull {banner, count, requestId?}   → WishPullResponse {results, starlight, pity}; one state write,
 //                                                          never a model call; 409 `insufficient` rolls nothing
 // POST /runs/:run/wish/art {banner, prompt?, negativePrompt?} → {art}; paints a banner's art now (the tap, or Retry)
@@ -13,6 +16,10 @@
 // POST /runs/:run/selector/:li {item}                     → SelectorResult {item, selector}; 409 `locked` below level 10
 // Creating a banner may fail per kind with 503 `no-connection`, 422 `declined` or 502 `bad-format` (reported in
 // `failed`; open again to retry). Echoes are pulled through the same route, on the same pity.
+// #2584: a welcome banner is written by itself once the chapter that brings its newcomer in is planned
+// (S/routes/story.ts), in the background lane; until that job has written it (it waits for an idle connection, its call
+// failed, or the story is from before) it stays owed and the open writes it, reported in `failed` as kind "welcome"
+// when that fails. An open leaves it alone while the job is writing it: `welcome.creating` says so.
 import { z } from "zod";
 import { PULL_COUNTS, isItemId } from "../../../../../client/src/features/otome-forge/shared/wish.js";
 import {

@@ -5,7 +5,8 @@
 // ones that play nothing and call no model: opening, deleting or cancelling the story, its settings and audio
 // settings, reading its scenes again (a scene not written yet is refused where it is served, S/story/beats.ts), marks
 // of what was seen, favourite lines, who Home shows, stopping the toys and deleting a photo. The Messages heartbeat
-// answers "disabled" (S/routes/phone.ts); opening Home, Games or the story starts no background work.
+// answers "disabled" (S/routes/phone.ts); opening Home, Games or the story starts no background work. #2542: the
+// Hearth opens to look at too: its room, its letters and its scenes read again, and none of its POSTs.
 import { OtomeForgeError, runParam, type OtomeRouter, type RouteHandler } from "../http.js";
 import { stateId } from "../ids.js";
 import { normalizeState } from "../schemas/state.js";

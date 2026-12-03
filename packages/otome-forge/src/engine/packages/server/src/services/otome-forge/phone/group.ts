@@ -69,7 +69,7 @@ import { bondStoriesPlayed } from "../../../../../client/src/features/otome-forg
 import { defaultLiState, readRun, type RunDocuments } from "../schemas/state.js";
 import { normalizeWorld } from "../schemas/world.js";
 import { listArcs } from "../story/arc.js";
-import { recallText } from "../story/canon.js";
+import { recallText, tagAt } from "../story/canon.js";
 import {
   answerIn,
   closeView,
@@ -253,7 +253,8 @@ async function writeGroup(
       yours: stickers.yours,
       stickerName: stickers.name,
       tail,
-      memories,
+      // #2571: each says where it falls among the main chapters, as every other memory in the prompt does.
+      memories: memories.map((session) => ({ ...session, tag: tagAt(run.state.chapters, session.closedAt) })),
       story: story.text,
       recalls: story.recalls?.text ?? "",
       ...(squabble ? { squabble: squabble.map(name) } : {}),

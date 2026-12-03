@@ -77,6 +77,7 @@ export function NoteCard({ liId, name, accent, status, onReply, photo = null }: 
       data-state={status.kind}
       aria-labelledby={titleId}
       style={{ "--of-li-accent": accent } as CSSProperties}
+      data-of-guide="note"
     >
       <div className="of-note-head">
         <h2 id={titleId} className="of-note-from">

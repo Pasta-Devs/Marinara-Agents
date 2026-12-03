@@ -12,14 +12,19 @@
 //        clawMemorySources), each `chat` with audience [their id] and titled private, as a phone session is
 //   #2151 Tarot night readings (S/minigames/tarot.ts tarotMemorySources: `chat`, audience [their id], titled private)
 //   0.35.0 Kitty Cards games (S/minigames/kitty.ts kittyMemorySources), each `chat` as a Claw round is
+//   #2572 what happens at her home (the Hearth, #2542): opened letters (S/hearth/letters.ts letterMemorySources) and
+//        finished Cook together rounds (S/minigames/cook.ts cookMemorySources), each `chat` as a Claw round is. A
+//        home scene (`story-home-<li>-<n>`) is a story chapter, M2a's
 // Audience entries are plain LI ids (and the group chat's "group"). A `chat` is a short record kept as written, never in the shared overview; it and a
 // love interest's own chapter reach a prompt beyond the overview only for that LI's own readers and scenes whose cast
 // includes them (S/memory/memory.ts). Read Me is never a source: its notebook joins the recall pool live on each recall
 // (S/memory/memory.ts recallPool), so a deleted entry never comes back. Care data is never a source.
 import { orderForgeStorySources } from "@forge-kit/story-memory-integration.mjs";
 import type { ForgeMemorySource } from "@forge-kit/story-memory.mjs";
+import { letterMemorySources } from "../hearth/letters.js";
 import { playerId, stateId } from "../ids.js";
 import { clawMemorySources } from "../minigames/claw.js";
+import { cookMemorySources } from "../minigames/cook.js";
 import { kittyMemorySources } from "../minigames/kitty.js";
 import { readHimMemorySources } from "../minigames/read-him.js";
 import { tarotMemorySources } from "../minigames/tarot.js";
@@ -41,12 +46,14 @@ export async function readMemorySources(
   ]);
   if (!state) return [];
   const protagonist = player?.name ?? "";
-  const [story, phone, items, readHim, tarot] = await Promise.all([
+  const [story, phone, items, readHim, tarot, letters, cook] = await Promise.all([
     readStorySources(store, runId, state, protagonist),
     phoneMemorySources(store, runId, state),
     itemMemorySources(store, runId, state),
     readHimMemorySources(store, runId, state),
     tarotMemorySources(store, runId, state),
+    letterMemorySources(store, runId, state),
+    cookMemorySources(store, runId, state, protagonist),
   ]);
   const sources = [
     ...story,
@@ -56,6 +63,8 @@ export async function readMemorySources(
     ...tarot,
     ...clawMemorySources(state, protagonist),
     ...kittyMemorySources(state, protagonist),
+    ...letters,
+    ...cook,
   ];
   return orderForgeStorySources(sources.sort((a, b) => a.order - b.order || a.id.localeCompare(b.id)));
 }

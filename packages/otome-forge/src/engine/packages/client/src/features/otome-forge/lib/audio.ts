@@ -1,6 +1,7 @@
 // ──────────────────────────────────────────────
-// Otome Forge: the pure half of music and voices. Which stock cue stands in for each story cue, who speaks a line (and
-// whether anyone would voice it), and the keys a line's audio is cached and generated under.
+// Otome Forge: the pure half of music, voices and sound cues. Which stock cue stands in for each story cue, who speaks a
+// line (and whether anyone would voice it), the keys a line's audio is cached and generated under, and (#2585) whether
+// a narration line's sound cue would play and which cues are the same sound.
 // ──────────────────────────────────────────────
 // hooks/use-otome-audio.ts plays them through the Engine's player and voice service; this file has no host access, so
 // the regressions run it as it is.
@@ -176,6 +177,27 @@ export function wouldVoice(settings: AudioSettings, speaker: LineSpeaker | null)
 }
 
 /**
+ * #2585: true when the settings play sound cues at all: Sound cues on, not muted, the effects volume above 0. Voices
+ * are not needed.
+ */
+export const soundsOn = (settings: Pick<AudioSettings, "soundCues" | "muted" | "sfxVolume">): boolean =>
+  settings.soundCues && !settings.muted && settings.sfxVolume > 0;
+
+/** #2585: true when the settings would play this line's sound cue (Segment.sound: only a narration line has one). */
+export function wouldPlaySound(
+  settings: Pick<AudioSettings, "soundCues" | "muted" | "sfxVolume">,
+  segment: Pick<Segment, "sound">,
+): boolean {
+  return soundsOn(settings) && !!segment.sound?.trim();
+}
+
+/**
+ * #2585: the key two cues share when they are the same sound, as the Engine files a generated clip by its prompt
+ * (trimmed, a run of whitespace as one space, lower-cased): the same words twice in a scene are made once.
+ */
+export const soundKey = (sound: string) => sound.trim().replace(/\s+/gu, " ").toLowerCase();
+
+/**
  * The Engine's voice cache key for a line: one per line of each version of a beat (the backlog's favourite ref), so a
  * rewritten beat never replays the old clip. The Engine adds the connection, voice and speaker to it.
  */
@@ -235,7 +257,7 @@ export function lineVoiceRequest(
   };
 }
 
-/** A line whose voice may be made ahead, with its ref (lib/reader-state.ts lineRef). */
+/** A line whose voice (or, #2585, sound cue) may be made ahead, with its ref (lib/reader-state.ts lineRef). */
 export interface PrepLine {
   segment: Segment;
   ref: string;
@@ -243,32 +265,38 @@ export interface PrepLine {
 
 /**
  * Makes lines' voices ahead, one at a time and in order, so each plays as its text appears. The newest list replaces
- * the lines still waiting, and a line is asked for once. A failure stops it until `reset` (the voice settings
- * changed), so the lines are then voiced as they appear, as before; a stopped wait (AbortError) is no failure, and
- * neither is one from a line asked for before the last reset.
+ * the lines still waiting, and a line is asked for once (until `reset`: the voice settings changed). A failure drops
+ * only the lines still waiting, until the next list comes (the reader hands one over at every line): a provider that
+ * refuses every line then gets one request ahead per line shown, not one per waiting line, and a refused line never
+ * stops the scenes and chapters after it (0.52.4; before, one failure stopped them for the rest of the visit). A list
+ * handed over while the failing line was being made is kept (0.52.5). A stopped wait (AbortError) is no failure, and
+ * neither is one from a line asked for before the last reset. #2585: a scene's sound cues are made ahead by a second
+ * one, keyed by the sound (soundKey), so the same sound is asked for once; `what` names what it makes in the console.
  */
 export class VoicePrep {
   private waiting: PrepLine[] = [];
   private readonly asked = new Set<string>();
   private running = false;
-  private failed = false;
-  /** Counts resets, so a line asked for before one cannot stop the lines after it. */
+  /** Counts resets, so a line asked for before one cannot drop the lines after it. */
   private settings = 0;
+  /** Counts lists, so a failure drops only a list handed over before its line was asked for. */
+  private lists = 0;
 
   constructor(
     private readonly make: (line: PrepLine) => Promise<void>,
     private readonly key: (line: PrepLine) => string,
+    private readonly what = "voice a line",
   ) {}
 
   set(lines: readonly PrepLine[]) {
-    this.waiting = this.failed ? [] : lines.filter((line) => !this.asked.has(this.key(line)));
+    this.waiting = lines.filter((line) => !this.asked.has(this.key(line)));
+    this.lists += 1;
     if (!this.running) void this.run();
   }
 
   reset() {
     this.waiting = [];
     this.asked.clear();
-    this.failed = false;
     this.settings += 1;
   }
 
@@ -280,13 +308,13 @@ export class VoicePrep {
         if (this.asked.has(key)) continue;
         this.asked.add(key);
         const settings = this.settings;
+        const list = this.lists;
         try {
           await this.make(line);
         } catch (error) {
           if ((error as { name?: string })?.name === "AbortError" || settings !== this.settings) continue;
-          console.warn("Otome Hearth could not voice a line ahead", error);
-          this.failed = true;
-          this.waiting = [];
+          console.warn(`Otome Hearth could not ${this.what} ahead`, error);
+          if (list === this.lists) this.waiting = [];
         }
       }
     } finally {

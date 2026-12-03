@@ -26,6 +26,8 @@ export const LIMITS = {
   timelineEventText: 1_000,
   quickReplies: 24,
   quickReplyLabel: 40,
+  profiles: 24,
+  profileName: 80,
   selectedIds: 200,
   chapterWords: { min: 100, max: 20_000 },
   targetWords: { min: 1_000, max: 2_000_000 },
@@ -52,7 +54,37 @@ export interface QuickReply {
   text: string;
 }
 
-/** Reading and layout preferences and the quick replies. One document per Engine install, shared by every story. */
+/**
+ * The story settings a profile keeps: everything under Writing except the story length target and streaming, and the
+ * Cast's lorebooks (#2567), which applying a profile adds to a story's own (appliedProfile).
+ */
+export const PROFILE_SETTING_KEYS = [
+  "connectionId",
+  "imageConnectionId",
+  "picturePromptPrefix",
+  "pictureNegativePrefix",
+  "pictureReferences",
+  "chapterWords",
+  "writerDecides",
+  "chapterTitles",
+  "continueMessage",
+  "systemPrompt",
+  "bannedPhrases",
+  "lorebookIds",
+] as const;
+export type ProfileSettings = Pick<StorySettings, (typeof PROFILE_SETTING_KEYS)[number]>;
+
+/** A named set of Writing settings, like Roleplay's settings profiles: applied to a story, or a new story's start. */
+export interface StoryProfile {
+  id: string;
+  name: string;
+  settings: ProfileSettings;
+}
+
+/**
+ * Reading and layout preferences, the quick replies and the profiles. One document per Engine install, shared by
+ * every story.
+ */
 export interface StoryWriterPreferences {
   theme: StoryTheme;
   colorMode: StoryColorMode;
@@ -71,6 +103,9 @@ export interface StoryWriterPreferences {
   lastStoryId: string | null;
   showQuickReplies: boolean;
   quickReplies: QuickReply[];
+  profiles: StoryProfile[];
+  /** The profile a new story starts with; null = Story Writer's own defaults. Absent (before 0.8.0) = null. */
+  defaultProfileId: string | null;
 }
 
 export interface TimelineEvent {
@@ -280,6 +315,8 @@ export function defaultPreferences(): StoryWriterPreferences {
     lastStoryId: null,
     showQuickReplies: true,
     quickReplies: [],
+    profiles: [],
+    defaultProfileId: null,
   };
 }
 
@@ -355,6 +392,8 @@ export function normalizePreferences(patch: unknown, base: StoryWriterPreference
   const input = isRecord(patch) ? patch : {};
   const fontColor = "fontColor" in input ? input.fontColor : base.fontColor;
   const lastStoryId = "lastStoryId" in input ? input.lastStoryId : base.lastStoryId;
+  const profiles = normalizeProfiles(input.profiles, base.profiles);
+  const defaultProfileId = "defaultProfileId" in input ? input.defaultProfileId : base.defaultProfileId;
   const preferences: StoryWriterPreferences = {
     theme: oneOf(input.theme, ["book", "ebook", "document"], base.theme),
     colorMode: oneOf(input.colorMode, ["app", "light", "dark"], base.colorMode),
@@ -372,8 +411,48 @@ export function normalizePreferences(patch: unknown, base: StoryWriterPreference
       label: text(item.label, LIMITS.quickReplyLabel, "").trim(),
       text: text(item.text, LIMITS.shortText, "").trim(),
     })),
+    profiles,
+    // A deleted profile is no one's default.
+    defaultProfileId: profiles.find((profile) => profile.id === defaultProfileId)?.id ?? null,
   };
   return preferences;
+}
+
+/** The profile settings within any settings object, each normalized like a story's. */
+export function profileSettings(settings: unknown): ProfileSettings {
+  const full = normalizeStorySettings(settings);
+  return Object.fromEntries(PROFILE_SETTING_KEYS.map((key) => [key, full[key]])) as ProfileSettings;
+}
+
+/**
+ * What applying `profile` to a story with `settings` changes: every setting the profile keeps, except that its
+ * lorebooks join the story's instead of replacing them (#2567).
+ */
+export function appliedProfile(
+  settings: Pick<StorySettings, "lorebookIds">,
+  profile: ProfileSettings,
+): ProfileSettings {
+  return { ...profile, lorebookIds: [...new Set([...settings.lorebookIds, ...profile.lorebookIds])] };
+}
+
+/** What a new story starts with: the default profile's settings over Story Writer's defaults. */
+export function newStorySettings(preferences: StoryWriterPreferences): StorySettings {
+  const profile = preferences.profiles.find((item) => item.id === preferences.defaultProfileId);
+  return normalizeStorySettings(profile?.settings);
+}
+
+/** Profiles with a valid unique id and a name; a non-array keeps the fallback. The client makes every id. */
+function normalizeProfiles(value: unknown, fallback: StoryProfile[]): StoryProfile[] {
+  if (!Array.isArray(value)) return fallback;
+  const profiles: StoryProfile[] = [];
+  for (const item of value) {
+    if (!isRecord(item) || typeof item.id !== "string" || !CLIENT_ID_PATTERN.test(item.id)) continue;
+    const name = text(item.name, LIMITS.profileName, "").trim();
+    if (!name || profiles.some((profile) => profile.id === item.id)) continue;
+    profiles.push({ id: item.id, name, settings: profileSettings(item.settings) });
+    if (profiles.length >= LIMITS.profiles) break;
+  }
+  return profiles;
 }
 
 /**

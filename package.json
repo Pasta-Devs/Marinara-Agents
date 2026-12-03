@@ -12,12 +12,12 @@
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.65.1",
-    "eslint": "10.15.0",
+    "eslint": "10.16.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "globals": "17.14.0",
     "prettier": "3.10.1",
     "tsx": "4.23.15",
-    "typescript-eslint": "8.73.0",
+    "typescript-eslint": "8.74.0",
     "zod": "^4.6.7"
   },
   "scripts": {
@@ -40,6 +40,7 @@
     "typecheck:packages": "node scripts/typecheck-packages.mjs noodle slurp2 long-term-memory memory-nag conversation-calls hierarchical-maps blackjack wordle story-writer games saucelings otome-forge"
   },
   "overrides": {
-    "minimatch": "11.0.4"
+    "cross-spawn": "7.1.2",
+    "minimatch": "11.0.8"
   }
 }

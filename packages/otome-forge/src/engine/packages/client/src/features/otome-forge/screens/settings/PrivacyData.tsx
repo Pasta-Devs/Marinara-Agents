@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { LOOK_STORAGE_KEY } from "../../hooks/use-look";
 import { CARE_NOTE_STORAGE_KEY, CYCLE_STORAGE_KEY, PROFILE_STORAGE_KEY } from "../../lib/cycle-storage";
-import { clearDraft, hasDraft, SETUP_DRAFT_KEY } from "../setup/draft";
+import { bibleQuizKey, clearDraft, hasDraft, SETUP_DRAFT_KEY } from "../setup/draft";
 import { Section } from "../setup/parts";
 import { DeleteCycleData } from "./Tracker";
 
@@ -52,6 +52,7 @@ export function PrivacyData() {
           {t("ui.otomeForge.settings.privacyDeviceKeys", {
             look: LOOK_STORAGE_KEY,
             draft: SETUP_DRAFT_KEY,
+            bibleQuiz: bibleQuizKey("<story>"),
             cycle: CYCLE_STORAGE_KEY,
             care: CARE_NOTE_STORAGE_KEY,
             profile: PROFILE_STORAGE_KEY,

@@ -24,7 +24,7 @@ export function EaseOffDialog({ onEaseOff, onVeil, onClose }: EaseOffDialogProps
   const [suggestions, setSuggestions] = useState<LimitId[] | null>(null);
   const [picked, setPicked] = useState<ReadonlySet<LimitId>>(() => new Set());
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
 
   const easeOff = async () => {
     if (busy) return;
@@ -38,7 +38,7 @@ export function EaseOffDialog({ onEaseOff, onVeil, onClose }: EaseOffDialogProps
         setBusy(false);
       }
     } catch (failure) {
-      setError(otome.errorMessage(failure));
+      setError(failure);
       setBusy(false);
     }
   };
@@ -55,7 +55,7 @@ export function EaseOffDialog({ onEaseOff, onVeil, onClose }: EaseOffDialogProps
       await onVeil([...picked]);
       onClose();
     } catch (failure) {
-      setError(otome.errorMessage(failure));
+      setError(failure);
       setBusy(false);
     }
   };
@@ -67,7 +67,7 @@ export function EaseOffDialog({ onEaseOff, onVeil, onClose }: EaseOffDialogProps
 
   const errorNote = error ? (
     <p className="of-notice of-notice--error" role="alert">
-      {error}
+      {otome.errorMessage(error)}
     </p>
   ) : null;
 

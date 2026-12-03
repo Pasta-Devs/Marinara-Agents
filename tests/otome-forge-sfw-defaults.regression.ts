@@ -261,18 +261,18 @@ test("chapter and scene prompts keep emotional payoffs occasional and permit cha
 });
 
 const EXPECTED_ANGST: Record<string, string> = {
-  bannerDates: "558884ce5c64cb37",
-  bannerHis: "96e1511840d403f3",
-  bannerMemories: "f74d079c7545d520",
-  bannerMine: "a4ad4d5ec625a1a1",
-  beat: "599603a5a6583a7e",
-  beatWithCg: "287f6d00565d8e19",
-  chapterPlan: "f7399fc0e67262fd",
-  closer: "5aee54794b6f556f",
+  bannerDates: "58b6a35d6aafe365",
+  bannerHis: "51f9618c7d5fcd03",
+  bannerMemories: "bcbbb8c38247b405",
+  bannerMine: "c4de8c79bc49ef2e",
+  beat: "0aeec02dbd56701a",
+  beatWithCg: "2eedb9fe90cc99c4",
+  chapterPlan: "8666e87fcac15d96",
+  closer: "50ae8a02c3f410e6",
   // 0.38.3 (#2425): P12's composure line gives each stance its situation, and its disclosure field loses its example.
-  confrontation: "ad6b98080b749bc7",
-  repairPlan: "8c0905a2b957321d",
-  routePlan: "ff514ef53cfa3ab7",
+  confrontation: "9c8ed96eecc9ab1d",
+  repairPlan: "58fa84839666ad2c",
+  routePlan: "d5dceae7d36f4e38",
 };
 // 0.18.1: the canon writing rule names an existing world's characters, so both sets of digests moved.
 // 0.20.2: P10 and P11 open with the story context their chapter's scenes cache, so both sets' routePlan and
@@ -300,19 +300,27 @@ const EXPECTED_ANGST: Record<string, string> = {
 // everywhere and flourishes of speech join the tells, so both sets moved.
 // 2026-11-28 (#2521): the writing rules' voice line is the maintainer's paragraph on distinct, natural voices, and the
 // spoken-line rule loses the clause it covers, so both sets moved.
+// 2026-11-29 (0.49.4): the voice line is back to how people's lives make them speak, with a sentence on clever people,
+// and the spoken-line rule gets its clause back, so the same prompts moved again.
+// 0.50.0: the scene writers write no cg brief (a key image's prompt is written from the scene): the cg line and shape
+// lose it and the language line asks for "tags in English" only, so both sets' beat, confrontation and closer moved.
+// #2542: every banner's plan also writes one piece for her home (the `home` field and its rule: a wallpaper on
+// Memories, a furniture piece on the others), so both sets' four banner digests moved; nothing else did.
+// 2026-12-02 (0.54.2, #2577): a love interest's bible holds no sample lines, so the planners' full bible (bibleBlock)
+// lost its empty `samples`, and both sets' chapterPlan, routePlan and repairPlan moved by that alone.
 const EXPECTED_GENTLE: Record<string, string> = {
-  bannerDates: "4cd10f6e02d4acdb",
-  bannerHis: "ab9b4da8f7dc0948",
-  bannerMemories: "c6b795f4a1d89246",
-  bannerMine: "9fb085a599ba342b",
-  beat: "3e94cc9febdda37e",
-  beatWithCg: "20359ad00a0dacd7",
-  chapterPlan: "f662b7c6bf1acc73",
-  closer: "f67f4ad2e9108da2",
+  bannerDates: "9897bc95fd86be43",
+  bannerHis: "76d5c0193b70fd25",
+  bannerMemories: "4317d572d550f7aa",
+  bannerMine: "8a4995af6e63b5e1",
+  beat: "7edbff17f5d7c706",
+  beatWithCg: "8d87e9869b0c8ef8",
+  chapterPlan: "c031981f3081dec4",
+  closer: "1dcb200f1562371e",
   // 0.38.3 (#2425): P12's composure line gives each stance its situation, and its disclosure field loses its example.
-  confrontation: "0e4266f3ccd159af",
-  repairPlan: "0e373499af3db393",
-  routePlan: "4902d67c681a1017",
+  confrontation: "39b8151345c05c59",
+  repairPlan: "be5e9a80f4da67fc",
+  routePlan: "19cb1dd59dc92e2c",
 };
 
 test("the SFW defaults pin scene pacing and earned character change in story and banner prompts", () => {

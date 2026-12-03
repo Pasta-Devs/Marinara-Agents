@@ -610,13 +610,19 @@ test("Story Writer writes, edits, turns pages, keeps stories and returns from th
   // It scrolls up and down: a swipe on a phone, the wheel on a desktop.
   const viewBox = (await documentView.boundingBox())!;
   if (mobile) {
+    // A finger dragged down the text, one touch point at a time. Input.synthesizeScrollGesture's touch swipe scrolls
+    // nothing in Chromium on Linux, where it arrives as a tap (touchstart, then touchend, with no touchmove).
     const cdp = await page.context().newCDPSession(page);
-    await cdp.send("Input.synthesizeScrollGesture", {
-      x: viewBox.x + viewBox.width / 2,
-      y: viewBox.y + viewBox.height / 2,
-      yDistance: 500,
-      gestureSourceType: "touch",
-    });
+    const x = viewBox.x + viewBox.width / 2;
+    const y = viewBox.y + viewBox.height / 4;
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+    for (let step = 1; step <= 10; step += 1) {
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y + step * 40 }] });
+    }
+    // The finger stops before it lifts, so Chromium does not fling on past the later jumps to a chapter.
+    await page.waitForTimeout(150);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y + 400 }] });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   } else {
     await documentView.hover();
     await page.mouse.wheel(0, -800);
@@ -844,7 +850,7 @@ test("Story Writer writes, edits, turns pages, keeps stories and returns from th
   }
 });
 
-test("With Chapter length Off, Generate and a quick reply write into the selected chapter and never start one (#2479)", async ({
+test("With Chapter length Off, Generate and a quick reply write into the selected chapter, and Generate on the blank page starts one (#2479, #2567)", async ({
   page,
   request,
   baseURL,
@@ -922,6 +928,39 @@ test("With Chapter length Off, Generate and a quick reply write into the selecte
   // The model reads the story up to the chapter it continues, not the chapters after it.
   expect(second.some((message) => message.content.includes("Rain hammered the bridge."))).toBe(false);
   await page.screenshot({ path: testInfo.outputPath("10-writer-decides.png") });
+
+  // #2567: on the blank page after the last chapter, Generate starts chapter 3 there instead of continuing chapter 2,
+  // and the next press continues the chapter it started.
+  const nextChapter = root.getByRole("button", { name: "Next chapter" });
+  for (let step = 0; step < 4 && (await nextChapter.isEnabled()); step += 1) await nextChapter.click();
+  const toChapterThree = root.getByRole("button", { name: "Generate in chapter 3" });
+  if (testInfo.project.name.includes("mobile")) {
+    // One page at a time: paging onto the blank page is enough.
+    await expect(root.locator(".sw-indicator")).toContainText("Chapter 3 · A blank page");
+  } else {
+    // Two pages: chapter 2 shares the last spread with the blank page, so the author clicks into it.
+    await root.locator(".sw-block--ghost .sw-body").click();
+  }
+  await expect(toChapterThree).toBeEnabled();
+  reply = "Morning came grey.";
+  await toChapterThree.click();
+  await expect.poll(() => generations.length).toBe(3);
+  await expect.poll(storyChapters, { timeout: 30_000 }).toEqual([
+    { text: "Chapter one begins. Vimes listened to the river.", status: "complete" },
+    { text: "Chapter two begins. Rain hammered the bridge.", status: "draft" },
+    { text: "Morning came grey.", status: "draft" },
+  ]);
+  expect(generations[2]!.messages[0]!.content).toContain("You are writing the start of chapter 3.");
+  await expect(toChapterThree).toBeEnabled({ timeout: 30_000 });
+  reply = "Vimes yawned.";
+  await toChapterThree.click();
+  await expect.poll(() => generations.length).toBe(4);
+  await expect.poll(storyChapters, { timeout: 30_000 }).toEqual([
+    { text: "Chapter one begins. Vimes listened to the river.", status: "complete" },
+    { text: "Chapter two begins. Rain hammered the bridge.", status: "draft" },
+    { text: "Morning came grey. Vimes yawned.", status: "draft" },
+  ]);
+  await page.screenshot({ path: testInfo.outputPath("11-generate-new-chapter.png") });
 });
 
 /** A PNG of `width` × `height` pixels, a soft gradient, as base64: what the fake image backend paints. */
@@ -1178,6 +1217,11 @@ test("Illustrate paints a passage with the image connection, beside its paragrap
         lineTop: line.top,
         left: box.left,
         bottom: box.bottom,
+        page,
+        linePage: Math.floor((line.left - track.left + gap / 2) / (textWidth + gap)),
+        pageTop: track.top,
+        lineHeight: parseFloat(getComputedStyle(next).lineHeight),
+        roomBelow: track.top + textHeight - box.bottom - parseFloat(getComputedStyle(element).marginBottom),
       };
     });
     expect(placement.nextText).toBe("Morning came at last, grey and grudging.");
@@ -1186,8 +1230,17 @@ test("Illustrate paints a passage with the image connection, beside its paragrap
     expect(placement.insideHeight).toBe(true);
     expect(placement.tallest).toBe(true);
     if (mobile) {
-      // Between paragraphs: the text starts below it.
-      expect(placement.lineTop).toBeGreaterThanOrEqual(placement.bottom - 1);
+      // Between paragraphs: the text starts below it, or at the top of the next page when the picture ends its page.
+      // Where it ends depends on the fonts: Linux's serif leaves room for one line under it, and the book keeps two
+      // lines of a paragraph together (orphans: 2), so the two-line paragraph starts on the next page.
+      if (placement.linePage === placement.page) {
+        expect(placement.lineTop).toBeGreaterThanOrEqual(placement.bottom - 1);
+      } else {
+        // It moved only because two lines no longer fit under the picture.
+        expect(placement.roomBelow).toBeLessThan(placement.lineHeight * 2);
+        expect(placement.linePage).toBe(placement.page + 1);
+        expect(placement.lineTop).toBeLessThan(placement.pageTop + placement.lineHeight);
+      }
     } else {
       // Beside the text: the paragraph's first line ends before the picture starts.
       expect(placement.width).toBeLessThan(placement.textWidth * 0.5);
@@ -1295,5 +1348,97 @@ test("Illustrate paints a passage with the image connection, beside its paragrap
   } finally {
     await engineRequest(request, base, "PATCH", "/story-writer/preferences", { theme: "book" });
     await new Promise((resolveClose) => painter.close(resolveClose));
+  }
+});
+
+test("Profiles keep a story's Writing settings, apply them to another story and start new stories (#2558)", async ({
+  page,
+  request,
+  baseURL,
+}, testInfo) => {
+  test.setTimeout(90_000);
+  const base = baseURL!;
+  await e2eConnection(request, base);
+  const preferences = () => engineRequest(request, base, "GET", "/story-writer/preferences");
+  const storySettings = async (id: string) =>
+    (await engineRequest(request, base, "GET", `/story-writer/stories/${id}`)).story.settings;
+  const tuning = {
+    systemPrompt: "Write tight prose.",
+    continueMessage: "Next.",
+    bannedPhrases: "ozone, sudden",
+    chapterWords: 1000,
+  };
+  // A retry must not find the profiles an earlier attempt saved.
+  await engineRequest(request, base, "PATCH", "/story-writer/preferences", { profiles: [], defaultProfileId: null });
+  const tuned = await engineRequest(request, base, "POST", "/story-writer/stories", {
+    settings: { title: "Prompt testing", ...tuning },
+  });
+  const plain = await engineRequest(request, base, "POST", "/story-writer/stories", {
+    settings: { title: "Plain story" },
+  });
+  await engineRequest(request, base, "PATCH", "/story-writer/preferences", { lastStoryId: tuned.story.id });
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+
+  try {
+    const root = await openStoryWriter(page);
+    const openSettings = async () => {
+      const show = root.getByRole("button", { name: "Show story settings" });
+      if (await show.isVisible()) await show.click();
+    };
+    await openSettings();
+    await root.getByRole("button", { name: /^Profiles/ }).click();
+    await expect(root.getByText("No profiles yet.")).toBeVisible();
+
+    // Save the open story's Writing settings as a profile; its title is not one of them.
+    await root.getByLabel("New profile from this story").fill("Tight prose");
+    await root.getByRole("button", { name: "Save as profile" }).click();
+    await expect(root.getByLabel("Profile name")).toHaveValue("Tight prose");
+    await expect
+      .poll(async () => (await preferences()).profiles)
+      .toEqual([expect.objectContaining({ name: "Tight prose", settings: expect.objectContaining(tuning) })]);
+    const [{ id: profileId, settings: saved }] = (await preferences()).profiles;
+    expect(saved.title).toBeUndefined();
+
+    // Rename it and make it the default for new stories.
+    await root.getByLabel("Profile name").fill("Tight prose v2");
+    await root.getByRole("button", { name: /^Use for new stories/ }).click();
+    await expect(root.getByRole("button", { name: /^Use for new stories/ })).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(async () => (await preferences()).defaultProfileId).toBe(profileId);
+    await expect.poll(async () => (await preferences()).profiles[0].name).toBe("Tight prose v2");
+    await page.screenshot({ path: testInfo.outputPath("profiles-01-saved.png") });
+
+    // Apply it to another story: the Writing fields change, the story's title does not.
+    await root.getByRole("button", { name: /^Plain story/ }).click();
+    await expect(root.locator(".sw-title-text")).toContainText("Plain story");
+    await openSettings();
+    await root.getByRole("button", { name: "Apply to this story" }).click();
+    await expect(root.getByLabel("Prompt", { exact: true })).toHaveValue(tuning.systemPrompt);
+    await expect.poll(() => storySettings(plain.story.id)).toEqual(expect.objectContaining(tuning));
+    expect((await storySettings(plain.story.id)).title).toBe("Plain story");
+
+    // A new story starts with the default profile.
+    await root.getByRole("button", { name: "New story" }).click();
+    await expect(root.locator(".sw-title-text")).toContainText("Untitled");
+    await openSettings();
+    await expect(root.getByLabel("Prompt", { exact: true })).toHaveValue(tuning.systemPrompt);
+    await expect.poll(async () => (await preferences()).lastStoryId).not.toBe(plain.story.id);
+    const created = (await preferences()).lastStoryId;
+    expect(created).not.toBe(tuned.story.id);
+    await expect.poll(() => storySettings(created)).toEqual(expect.objectContaining(tuning));
+
+    // Update it from a story, then delete it: Story Writer asks first, and stories keep what they have.
+    await root.getByLabel("Continue message").fill("Onward.");
+    await root.getByRole("button", { name: "Update from this story" }).click();
+    await expect.poll(async () => (await preferences()).profiles[0].settings.continueMessage).toBe("Onward.");
+    await root.getByRole("button", { name: "Delete profile" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Delete profile" }).click();
+    await expect(root.getByText("No profiles yet.")).toBeVisible();
+    await expect.poll(async () => (await preferences()).profiles).toEqual([]);
+    expect((await preferences()).defaultProfileId).toBeNull();
+    expect((await storySettings(plain.story.id)).systemPrompt).toBe(tuning.systemPrompt);
+    expect(pageErrors).toEqual([]);
+  } finally {
+    await engineRequest(request, base, "PATCH", "/story-writer/preferences", { profiles: [], defaultProfileId: null });
   }
 });

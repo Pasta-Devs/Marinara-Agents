@@ -2,11 +2,15 @@
 // Otome Forge: route plumbing under /api/otome-forge
 // ──────────────────────────────────────────────
 // Errors go out as { error, code? }. The client shows `code`, localized as ui.otomeForge.errors.<code>; `error` is
-// English for logs and Debug only. Anything that is not an OtomeForgeError is logged here and hidden behind a 500.
-// Request bodies are never logged.
+// English for logs and Debug only. A 502 `provider` (#2594, S/generation.ts) adds `provider`: the connection that
+// failed and the provider's own reason, which the player reads; it is logged here as it was before it had a code.
+// Anything else that is not an OtomeForgeError is logged here and hidden behind a 500. Request bodies are never logged.
 import type { CapabilityRuntimeHost } from "@marinara-engine/shared";
 import type { ZodType } from "zod";
-import type { OtomeErrorCode } from "../../../../client/src/features/otome-forge/shared/api-types.js";
+import type {
+  OtomeErrorCode,
+  OtomeProviderFailure,
+} from "../../../../client/src/features/otome-forge/shared/api-types.js";
 import type { ForgeStoryCancellation } from "@forge-kit/story-cancel-server.mjs";
 import type { OtomeArt } from "./art/expressions.js";
 import type { OtomeHaptics } from "./haptics.js";
@@ -19,13 +23,23 @@ import type { OtomeStore } from "./store.js";
 import type { CutoutClient } from "./art/cutout.js";
 
 export class OtomeForgeError extends Error {
+  /**
+   * A `provider` failure's connection and reason (#2594), sent beside `code`. It is not enumerable: a logged error's
+   * fields are copied into the log as they are, and only its message and stack go through the Engine's key scrubbing.
+   */
+  declare readonly provider?: OtomeProviderFailure;
+
   constructor(
     readonly statusCode: number,
     message: string,
     readonly code?: OtomeErrorCode,
+    provider?: OtomeProviderFailure,
+    /** What was thrown underneath (a `provider` failure's Engine error), logged in its place by createHandle. */
+    cause?: unknown,
   ) {
-    super(message);
+    super(message, cause === undefined ? undefined : { cause });
     this.name = "OtomeForgeError";
+    if (provider) Object.defineProperty(this, "provider", { value: provider });
   }
 }
 
@@ -73,9 +87,23 @@ export function createHandle(logger: OtomeLogger): Handle {
       return await run(request);
     } catch (error) {
       if (error instanceof OtomeForgeError) {
+        if (error.provider) {
+          logger.error(
+            error.cause ?? error,
+            "Otome Hearth request failed: %s %s (the %s job's connection %s)",
+            request.method ?? "",
+            request.url ?? "",
+            error.provider.job,
+            error.provider.connectionId,
+          );
+        }
         return reply
           .status(error.statusCode)
-          .send(error.code ? { error: error.message, code: error.code } : { error: error.message });
+          .send(
+            error.code
+              ? { error: error.message, code: error.code, ...(error.provider ? { provider: error.provider } : {}) }
+              : { error: error.message },
+          );
       }
       logger.error(error, "Otome Hearth request failed: %s %s", request.method ?? "", request.url ?? "");
       return reply.status(500).send({ error: "Otome Hearth could not complete the request." });

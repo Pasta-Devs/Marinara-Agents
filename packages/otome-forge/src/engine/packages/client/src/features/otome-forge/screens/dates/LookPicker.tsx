@@ -102,8 +102,11 @@ export function LookPicker({ partner, player, hisLooks, herLooks, hisLook, herLo
   const id = useId();
   const his = dateLooks(hisLooks);
   const hers = dateLooks(herLooks);
-  // Owned looks that are not painted yet (opened in the Wardrobe they paint, and can then be worn).
-  const unpainted = [...(hisLooks ?? []), ...(herLooks ?? [])].some((look) => look.id !== BASE_LOOK && !look.wearable);
+  // Owned looks that are not painted yet (opened in the Wardrobe they paint, and can then be worn). #2583: not a costume
+  // whose look is not written yet (Underwear, which everyone is given, until its first open): it is no look to paint.
+  const unpainted = [...(hisLooks ?? []), ...(herLooks ?? [])].some(
+    (look) => look.id !== BASE_LOOK && !look.wearable && !(look.costume && !look.name),
+  );
   const notes = [
     note ?? (unpainted ? "" : t("ui.otomeForge.dateNight.lookWearNote")),
     unpainted ? t("ui.otomeForge.dateNight.lookUnpaintedNote") : "",

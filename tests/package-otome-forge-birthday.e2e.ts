@@ -358,10 +358,11 @@ test("Otome Hearth birthdays: Home's dot, Celebrate in Remind Me, the gift sheet
   await expectNoSideways(root);
   await page.screenshot({ path: testInfo.outputPath("02-remind-celebrate.png") });
 
-  // Escape closes the sheet and gives focus back to Celebrate.
+  // Escape closes the sheet and gives focus back to Celebrate. Her gifts are read before Escape, so the sheet reopens
+  // with them and its focus starts on No gift (a sheet opened before they are known starts on Cancel).
   await celebrateIlvar.click();
   let sheet = page.getByRole("dialog", { name: "Celebrate Ilvar Thorne’s birthday" });
-  await expect(sheet).toBeVisible();
+  await expect(sheet.getByRole("radiogroup", { name: "Give a gift" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(sheet).toHaveCount(0);
   await expect(celebrateIlvar).toBeFocused();

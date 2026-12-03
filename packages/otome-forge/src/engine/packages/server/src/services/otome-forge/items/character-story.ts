@@ -11,10 +11,16 @@
 // - his-look5: one node, the first time he wears the look, with no planning call.
 // - her-look5: the same for the protagonist's 5★ look, with the love interest whose look it is a couple set with (the
 //   item's `li`, the wearer of the his-look5 it names), who sees it first.
+// - #2583, a costume bought in the Shop (S/items/costume.ts): a his-look5 or a her-look5 as above, written on the
+//   purchase once its look is; the protagonist's own is seen first by the love interest picked for it (its `li`), and
+//   is no couple set.
 // - #2128, a figurine bought in the Shop: one node, `story-figurine-<li>` (SH/shop.ts figurineSceneKey), written on
 //   the purchase with no planning call and no banner item behind it: the love interest finds out about the figurine.
 // - #2153, a birthday celebrated from Remind Me: one node, `story-birthday-<li>-<year>` (SH/birthdays.ts), built the
 //   same way (S/home/birthday.ts): his birthday, how late it is, and the Shop gift given, if any.
+// - #2542, time spent with him at her home: one node, `story-home-<li>-<n>` (SH/hearth.ts homeSceneKey), built the
+//   same way (S/hearth/hearth.ts startVisit): what she asked for (Relax, Talk, Get close) and the room as it is
+//   decorated.
 // Every node holds only its love interest: the chapter is his own (kind "story", `li`), so its canon reaches only his
 // own prompts and scenes he is in (S/story/canon.ts), like a route chapter. Writing it is idempotent: planning runs
 // in the run's foreground queue, which reads the chapter again first, so two opens plan once, and the item's `story`
@@ -28,6 +34,7 @@ import type {
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { birthdaySceneKey } from "../../../../../client/src/features/otome-forge/shared/birthdays.js";
 import { clearAirSceneKey } from "../../../../../client/src/features/otome-forge/shared/dates.js";
+import { homeSceneKey, type HearthMood } from "../../../../../client/src/features/otome-forge/shared/hearth.js";
 import {
   GIFT_PROMPT_NAMES,
   figurineSceneKey,
@@ -247,6 +254,48 @@ export function birthdayStoryChapter(
     plannedAt: at,
     connectionId: "",
     ...(gift ? { gift } : {}),
+  };
+}
+
+/** #2542: what a home scene is, by what she asked for (SH/hearth.ts HEARTH_MOODS). */
+const HOME_SCENES: Record<HearthMood, (name: string) => string> = {
+  relax: (name) =>
+    `AT HOME between ${name} and the protagonist: ${name} is at the protagonist's home, and they spend an unhurried while there together, doing whatever the two of them would. One complete scene, with its own small turn.`,
+  talk: (name) =>
+    `AT HOME between ${name} and the protagonist: ${name} is at the protagonist's home, and they talk: something on one of their minds comes up and is said. One complete scene, with its own small turn.`,
+  close: (name) =>
+    `AT HOME between ${name} and the protagonist: ${name} is at the protagonist's home, and they get close: an intimate scene between them, as far as the content contract allows. One complete scene, with its own small turn.`,
+};
+
+/**
+ * #2542: the one-node scene spending time with him at her home opens (S/hearth/hearth.ts startVisit), built with no
+ * model call: what she asked for, and the room from what is placed (`home`: the wallpaper's name and each furniture
+ * piece's). Its title is English, as its guide is, and the player reads it in their language
+ * (C/screens/reader/ReaderControls.tsx chapterTitle). `home.mood` stays on the chapter, which the client names it by.
+ */
+export function homeStoryChapter(
+  unit: Pick<Unit, "id" | "name">,
+  mood: HearthMood,
+  n: number,
+  home: { wallpaper: string; furniture: readonly string[] },
+  at: string,
+): Chapter {
+  const { name } = unit;
+  const room = [home.wallpaper, home.furniture.join(", ")].filter(Boolean).join("; ");
+  const guide = `${HOME_SCENES[mood](name)} THE HOME: ${room}.`;
+  return {
+    key: homeSceneKey(unit.id, n),
+    kind: "story",
+    li: unit.id,
+    lead: unit.id,
+    title: `At Home with ${name}`,
+    tags: [],
+    summary: "",
+    nodes: singleNode(unit.id, guide),
+    ledger: { relationship: [], conflict: [], offscreen: [] },
+    plannedAt: at,
+    connectionId: "",
+    home: { mood },
   };
 }
 

@@ -1,6 +1,8 @@
 // Stage expression reads must never replace a cleaned sprite with its chroma-matte original, and a look's first-wear
 // scene stands him in that look. Exercise the actual run/scene route handlers with free cleanup held in flight,
 // without a model or image provider.
+// #2583: a story's first read gives the protagonist's Underwear (an item and its id in the state). stageWorld gives it
+// before anything is compared, as a story read once has it, so the reads below still change nothing but cutouts.
 import assert from "node:assert/strict";
 import test from "node:test";
 import type {
@@ -28,9 +30,11 @@ import {
   unitId,
   worldId,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/ids.ts";
+import { ensureUnderwear } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/items/costume.ts";
 import { registerArtRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/art.ts";
 import { registerRunRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/runs.ts";
 import { normalizePlayer } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/player.ts";
+import { readRun } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/state.ts";
 import {
   normalizeBeat,
   normalizeChapter,
@@ -89,6 +93,8 @@ async function stageWorld(runKey: string, cutouts: CutoutClient, faceReady = tru
     cutouts: { [PLAYER]: ready(PLAYER) },
   }));
   const deps = { ...t.deps, cutouts };
+  // #2583: the Underwear a first read gives is given now (see the header).
+  await ensureUnderwear(deps, t.runId, (await readRun(t.store, t.runId))!);
   const art = routesOf(registerArtRoutes, deps, runKey);
   const runs = routesOf(registerRunRoutes, deps, runKey);
   const scene = async () => {

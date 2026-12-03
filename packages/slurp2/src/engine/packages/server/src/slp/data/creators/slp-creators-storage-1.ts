@@ -1,3 +1,4 @@
+import { setSlpGenerationHours } from "../../base/model/slp-generation-hours.js";
 import { deleteSlurpThreadMessageDeepDetails } from "../messages/slp-message-deep-details-storage.js";
 import { setSlurpPaused } from "../../base/model/slp-pause.js";
 import { and, eq, like, or } from "../../../db/file-query.js";
@@ -177,6 +178,7 @@ export function createCreatorsStorage1(context: SlurpStorageContext) {
       const settings = normalizeSlurpSettings(raw);
       // Every read keeps "Pause all" in step for the model and image gates (`slp-pause.ts`).
       setSlurpPaused(settings.paused);
+      setSlpGenerationHours(settings.generationHours);
       // F: an untouched "Posts per day" grows with the active Creators; every reader sees the sized number.
       if (!settings.postsPerDayCustom) settings.postsPerDay = slurpSizedPostsPerDay(await countSlurpActiveCreators(db));
       return settings;

@@ -111,7 +111,7 @@ export function CloseAndRemember({ path, text, waitText, blocked, onClosed }: Cl
   const otome = useOtomeApi();
   const [asking, setAsking] = useState(false);
   const [closing, setClosing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const label = t("ui.otomeForge.phone.closeRemember");
   const reasonId = useId();
   const reason =
@@ -132,7 +132,7 @@ export function CloseAndRemember({ path, text, waitText, blocked, onClosed }: Cl
       setAsking(false);
       await onClosed(result);
     } catch (failure) {
-      setError(otome.errorMessage(failure));
+      setError(failure);
     } finally {
       setClosing(false);
     }
@@ -191,7 +191,7 @@ export function CloseAndRemember({ path, text, waitText, blocked, onClosed }: Cl
           <p className="of-body">{text}</p>
           {error ? (
             <p className="of-notice of-notice--error" role="alert">
-              {error}
+              {otome.errorMessage(error)}
             </p>
           ) : null}
         </Dialog>
@@ -219,7 +219,7 @@ export function CloseRetry({
   const otome = useOtomeApi();
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
-  const [failure, setFailure] = useState<string | null>(null);
+  const [failure, setFailure] = useState<unknown>(null);
   const retry = async () => {
     if (busy) return;
     setBusy(true);
@@ -228,14 +228,18 @@ export function CloseRetry({
       await closeSent(queryClient, runKey, id, await otome.post<PhoneCloseResult>(`${phonePath(runKey, id)}/close`));
       onRetried();
     } catch (problem) {
-      setFailure(otome.errorMessage(problem));
+      setFailure(problem);
     } finally {
       setBusy(false);
     }
   };
   return (
     <div className="of-notice of-notice--error of-reader-notice" role="alert">
-      <span>{t("ui.otomeForge.phone.closeFailed", { reason: failure ?? t(forgeStepErrorKey(error)) })}</span>
+      <span>
+        {t("ui.otomeForge.phone.closeFailed", {
+          reason: failure ? otome.errorMessage(failure) : t(forgeStepErrorKey(error)),
+        })}
+      </span>
       <button type="button" className="of-button of-button--text" aria-disabled={busy} onClick={() => void retry()}>
         <RotateCcw size={14} strokeWidth={2.2} aria-hidden="true" />
         {t("ui.otomeForge.common.retry")}

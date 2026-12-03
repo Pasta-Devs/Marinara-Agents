@@ -1,3 +1,4 @@
+import { slpAutomaticGenerationAllowed, withSlpAutomaticGeneration } from "../base/model/slp-generation-hours.js";
 import type { FastifyInstance } from "fastify";
 import { logger } from "../../lib/logger.js";
 import { drainSlurpAudienceReplies } from "../features/audience/slp-audience-contract.js";
@@ -18,7 +19,11 @@ import { slurpWorldNow } from "../../../../shared/src/slp/slp-world-clock.js";
 let modelDrains: Promise<void> | null = null;
 
 /** World work that runs when the player opens the notification stream. Each step fails soft. */
-export async function slpCatchUpWorldOnOpen(app: FastifyInstance) {
+export function slpCatchUpWorldOnOpen(app: FastifyInstance) {
+  return withSlpAutomaticGeneration(() => catchUp(app));
+}
+
+async function catchUp(app: FastifyInstance) {
   // "Pause all": nothing catches up while Slurp is paused.
   if (await slurpPausedNow(app.db)) return;
   // Catch-up on open. This is one of the two callers of `advanceSlurpWorld`; the other is the
@@ -36,6 +41,7 @@ export async function slpCatchUpWorldOnOpen(app: FastifyInstance) {
   await advanceSlurpTrends(app.db, slurpWorldNow()).catch((error: unknown) =>
     logger.warn(error, "[slurp-trends] Catch-up failed"),
   );
+  if (!slpAutomaticGenerationAllowed()) return;
   // A Creator who is with the player texts like a partner.
   await textSlurpPartners(app.db).catch((error: unknown) => logger.warn(error, "[slurp-partner] Catch-up failed"));
   // The model drains below are not awaited: the notification list used to wait seconds of model

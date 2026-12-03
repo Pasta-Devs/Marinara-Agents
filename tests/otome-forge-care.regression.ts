@@ -1,10 +1,10 @@
-// Otome Forge's Caring message and Remind Me calendar (M6, server). The care line reaches P27 only when all three debug
-// conditions are off (the request's debugMode, DEBUG_AGENTS, a logger writing debug), and each one alone, or a logger
-// that cannot say, answers from his comfort pool with no model call; "Keep it off the model" sends no line; the line
-// must be exactly one of the protagonist's three templates or the request is a 400 that never quotes it; P27 carries
-// the care contract, the comfort rule, the knowledge boundary and his card without darkness, and its checks keep it
-// to comfort, and no comfort line that sounds medical stands in for it; a debug switch turned on mid-call stops the
-// repair turn; the store is byte-for-byte unchanged after every kind of care note and memory sources never hold it;
+// Otome Forge's Caring message and Remind Me calendar (M6, server). A valid care line reaches P27 whatever debug
+// setting is on (#2586: the request's debugMode in the body or the query, DEBUG_AGENTS, a logger writing debug), and
+// the call still asks the Engine for no debug logging; "Keep it off the model" sends no line and makes no call; the
+// line must be exactly one of the protagonist's three templates or the request is a 400 that never quotes it; P27
+// carries the care contract, the comfort rule, the knowledge boundary and his card without darkness, and its checks
+// keep it to comfort, and no comfort line that sounds medical stands in for it; the store is byte-for-byte unchanged
+// after every kind of care note and memory sources never hold it;
 // Otome's prompt log shows `[cycle state redacted]`; Otome logs nothing about a care request, its failures included,
 // and the route silences the Engine's request lines (a timestamped line would date a cycle day); every response is
 // no-store;
@@ -15,17 +15,19 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { forgeKnowledgeBoundary } from "@forge-kit/story-memory-integration.mjs";
 import { forgeTimeZoneRoutes } from "@forge-kit/time-zone-server.mjs";
-import type { CapabilityLanguageModelMessage, CapabilityRuntimeHost } from "@marinara-engine/shared";
+import type { CapabilityLanguageModelMessage } from "@marinara-engine/shared";
 import {
   careLine,
   careLines,
   careSpeakOptions,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/lib/cycle.ts";
 import { comfortPool } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/lib/tap-mood.ts";
-import type { LinesView } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/api-types.ts";
+import type {
+  Bible,
+  LinesView,
+} from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/api-types.ts";
 import { defaultContent } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/content.ts";
 import {
-  careLineAllowed,
   checkCareNote,
   poolNote,
   writeCareNote,
@@ -111,7 +113,14 @@ function careRoutes(deps: RouteDeps, runKey: string) {
       debugMode = false,
       timeZone = "UTC",
       params = {},
-    }: { body?: object; debugMode?: unknown; timeZone?: string; params?: Record<string, string> } = {},
+      query = {},
+    }: {
+      body?: object;
+      debugMode?: unknown;
+      timeZone?: string;
+      params?: Record<string, string>;
+      query?: object;
+    } = {},
   ) => {
     const handler = routes.get(`${method} ${path}`);
     assert.ok(handler, `${method} ${path} is registered`);
@@ -139,7 +148,7 @@ function careRoutes(deps: RouteDeps, runKey: string) {
         url: path,
         body: method === "POST" ? { ...fields, ...body } : undefined,
         params: { run: runKey, ...params },
-        query: method === "GET" ? fields : {},
+        query: method === "GET" ? fields : query,
       },
       reply,
     );
@@ -188,8 +197,9 @@ async function careWorld(runKey: string, options: Omit<FakeRuntimeOptions, "docu
         careLanguage: "Brings tea without asking",
         angerStyle: "ANGER-MARKER",
         jealousyStyle: "JEALOUSY-MARKER",
+        // #2577: a bible saved before 0.54.2 still holds its sample lines; none of them reaches a prompt.
         samples: { guarded: "GUARDED-MARKER", tender: "Drink this. Slowly.", angry: "ANGRY-MARKER" },
-      },
+      } as Bible["voice"],
     },
     lines: {
       stages: {},
@@ -201,7 +211,7 @@ async function careWorld(runKey: string, options: Omit<FakeRuntimeOptions, "docu
   const call = careRoutes(deps, runKey);
   /** Every stored row, revisions and times included. */
   const snapshot = () => JSON.stringify([...t.fake.rows.entries()]);
-  const care = (body: object, extra: { debugMode?: unknown } = {}) =>
+  const care = (body: object, extra: { debugMode?: unknown; query?: object } = {}) =>
     call("POST", "/runs/:run/care-note", { body, ...extra });
   return { ...t, ...fake, deps, call, care, snapshot };
 }
@@ -212,46 +222,6 @@ const occurrences = (text: string, part: string) => text.split(part).length - 1;
 /** What the Engine's log writes at its default level (warn) or at info: never Otome's own prompt log (debug). */
 const writtenAtDefault = (logs: Array<{ level: string }>) =>
   logs.filter((entry) => entry.level === "info" || entry.level === "warn" || entry.level === "error");
-
-// ── The gate ──
-
-test("careLineAllowed holds only when all three debug conditions are off; each one alone, or a logger that cannot say, keeps the line back", () => {
-  const off = createFakeRuntime().runtime;
-  assert.equal(careLineAllowed(off, { body: { debugMode: false }, query: {} }), true);
-  assert.equal(careLineAllowed(off, { body: {} }), true, "a request that names no debugMode is not in debug mode");
-
-  assert.equal(careLineAllowed(off, { body: { debugMode: true } }), false, "the request's debugMode");
-  assert.equal(careLineAllowed(createFakeRuntime({ debugAgents: true }).runtime, { body: {} }), false, "DEBUG_AGENTS");
-  assert.equal(
-    careLineAllowed(createFakeRuntime({ enabledLevels: ["debug"] }).runtime, { body: {} }),
-    false,
-    "the debug log level",
-  );
-
-  // Fail closed: anything but absent or false is debug mode, wherever it is.
-  for (const value of ["true", 1, "false", null]) {
-    assert.equal(careLineAllowed(off, { body: { debugMode: value } }), false, `debugMode ${JSON.stringify(value)}`);
-  }
-  assert.equal(careLineAllowed(off, { body: { debugMode: false }, query: { debugMode: "true" } }), false);
-  const { isLevelEnabled: _level, ...levelless } = off.logger;
-  assert.equal(careLineAllowed({ ...off, logger: levelless }, { body: {} }), false, "no isLevelEnabled is debug on");
-  const throwing: Pick<CapabilityRuntimeHost, "isDebugAgentsEnabled" | "logger"> = {
-    logger: off.logger,
-    isDebugAgentsEnabled: () => {
-      throw new Error("config unavailable");
-    },
-  };
-  assert.equal(careLineAllowed(throwing, { body: {} }), false, "a check that throws is debug on");
-
-  const saved = process.env.DEBUG_AGENTS;
-  try {
-    process.env.DEBUG_AGENTS = "true";
-    assert.equal(careLineAllowed(off, { body: {} }), false, "the environment the kit's logger reads");
-  } finally {
-    if (saved === undefined) delete process.env.DEBUG_AGENTS;
-    else process.env.DEBUG_AGENTS = saved;
-  }
-});
 
 // ── The care note ──
 
@@ -273,7 +243,7 @@ test("with nothing that could log it, the one line reaches P27 with the care con
   assert.ok(system.includes(forgeKnowledgeBoundary), "the knowledge boundary, verbatim");
   assert.ok(system.includes("CONTENT CONTRACT") && system.includes("Heat: SFW"), "the care contract");
   assert.ok(userTurn(messages).includes("Care: Brings tea without asking."), "how he cares");
-  assert.ok(userTurn(messages).includes("How Kai sounds when tender: Drink this. Slowly."));
+  assert.ok(!everything(messages).includes("Drink this. Slowly."), "no sample line (#2577)");
   for (const marker of DARK_MARKERS) assert.ok(!everything(messages).includes(marker), `no ${marker}`);
   assert.ok(!/\bperiod\b/.test(everything(messages).replace(DAY_TWO, "")), "nothing else about the cycle");
 
@@ -282,26 +252,35 @@ test("with nothing that could log it, the one line reaches P27 with the care con
   assert.ok(!JSON.stringify(t.logs).includes(WARM), "no log carries the note");
 });
 
+// #2586: the tracker's mode is the only switch. `logged`: whether Otome's own prompt log is written under the condition.
 const DEBUG_CONDITIONS: Array<{
   condition: string;
   options: Omit<FakeRuntimeOptions, "documents">;
-  debugMode: boolean;
+  request: { debugMode?: unknown; query?: object };
+  logged: boolean;
 }> = [
-  { condition: "the request's debugMode", options: {}, debugMode: true },
-  { condition: "DEBUG_AGENTS", options: { debugAgents: true }, debugMode: false },
-  { condition: "the debug log level", options: { enabledLevels: ["debug"] }, debugMode: false },
+  { condition: "the request's debugMode", options: {}, request: { debugMode: true }, logged: false },
+  { condition: "a debugMode in the query", options: {}, request: { query: { debugMode: "true" } }, logged: false },
+  { condition: "DEBUG_AGENTS", options: { debugAgents: true }, request: {}, logged: true },
+  { condition: "the debug log level", options: { enabledLevels: ["debug"] }, request: {}, logged: true },
 ];
-for (const [index, { condition, options, debugMode }] of DEBUG_CONDITIONS.entries()) {
-  test(`${condition} alone keeps the line back: his comfort pool answers with no model call`, async () => {
+for (const [index, { condition, options, request, logged }] of DEBUG_CONDITIONS.entries()) {
+  test(`${condition} does not hold the line back: it reaches P27, and Otome's own log never carries it`, async () => {
     const t = await careWorld(`r-care02-aaaaa${index}`, { ...options, replies: [json({ note: WARM })] });
     const before = t.snapshot();
-    const result = await t.care({ li: KAI, careLine: DAY_TWO }, { debugMode });
+    const result = await t.care({ li: KAI, careLine: DAY_TWO }, request);
     assert.equal(result.status, 200);
-    assert.equal(result.body.source, "pool");
-    assert.ok(COMFORT.includes(result.body.note), "one of his own comfort lines");
+    assert.deepEqual(result.body, { note: WARM, source: "model" });
     assert.equal(result.headers["cache-control"], "no-store");
-    assert.equal(t.calls.length, 0, "the line is never sent");
-    assert.ok(!JSON.stringify(t.logs).includes(DAY_TWO), "nor logged");
+    assert.equal(t.calls.length, 1);
+    assert.equal(occurrences(everything(t.calls[0]!.messages), DAY_TWO), 1, "the provider gets the line");
+    assert.equal(t.calls[0]!.options?.debugMode, false, "the call still asks the Engine for no debug logging");
+    const prompts = t.logs.filter((entry) => entry.message.includes("Messages sent to the provider"));
+    assert.equal(prompts.length, logged ? 1 : 0, "Otome's prompt log is written only where the server logs prompts");
+    for (const entry of prompts) assert.ok(String(entry.args[1]).includes(REDACTED), "the log shows the redaction");
+    assert.equal(t.logs.length, prompts.length, "and Otome logs nothing else about the request");
+    assert.ok(!JSON.stringify(t.logs).includes(DAY_TWO), "no line of Otome's carries the line");
+    assert.ok(!JSON.stringify(t.logs).includes(WARM), "nor the note");
     assert.equal(t.snapshot(), before, "nothing is written");
   });
 }
@@ -324,18 +303,6 @@ test("Keep it off the model sends no line, and a love interest without comfort l
   assert.equal(t.snapshot(), before, "no comfort pack is queued or written from here");
 });
 
-test("a debug switch turned on while the request waited in the run's queue keeps the line back", async () => {
-  const t = await careWorld("r-care04-aaaaaa", { replies: [json({ note: WARM })] });
-  let checks = 0;
-  const level = t.runtime.logger.isLevelEnabled!;
-  // On arrival the debug level is off; by the time the queue reaches the request, it is on.
-  t.runtime.logger.isLevelEnabled = (name) => (name === "debug" ? checks++ > 0 : level(name));
-  const result = await t.care({ li: KAI, careLine: DAY_TWO });
-  assert.equal(result.body.source, "pool");
-  assert.equal(t.calls.length, 0);
-  assert.equal(checks, 2, "checked on arrival and again in the queue");
-});
-
 test("the store is byte-for-byte unchanged after every kind of care note, and memory sources never hold it", async () => {
   const t = await careWorld("r-care05-aaaaaa", {
     replies: [
@@ -343,6 +310,7 @@ test("the store is byte-for-byte unchanged after every kind of care note, and me
       "I can't help with that.",
       "I cannot write that.",
       new Error(`upstream said: ${DAY_TWO}`),
+      json({ note: WARM }),
       json({ note: WARM }),
     ],
   });
@@ -372,7 +340,7 @@ test("the store is byte-for-byte unchanged after every kind of care note, and me
     await t.care({ li: KAI, careLine: DAY_TWO }), // P27
     await t.care({ li: KAI, careLine: DAY_TWO }), // P27 declines twice: the pool
     await t.care({ li: KAI, careLine: DAY_TWO }), // the provider fails: the pool
-    await t.care({ li: KAI, careLine: DAY_TWO }, { debugMode: true }), // debug: the pool
+    await t.care({ li: KAI, careLine: DAY_TWO }, { debugMode: true }), // debug mode: P27 all the same (#2586)
     await t.care({ li: KAI }), // Keep it off the model
     await t.care({ li: MIR, careLine: DAY_TWO }), // P27 for a love interest with no comfort lines yet
     await t.care({ li: MIR }), // and his catalog fallback
@@ -383,13 +351,13 @@ test("the store is byte-for-byte unchanged after every kind of care note, and me
       [200, "model"],
       [200, "pool"],
       [200, "pool"],
-      [200, "pool"],
+      [200, "model"],
       [200, "pool"],
       [200, "model"],
       [200, "pool"],
     ],
   );
-  assert.equal(t.calls.length, 5, "P27 twice, the decline and its repair turn, the failed call");
+  assert.equal(t.calls.length, 6, "P27 three times, the decline and its repair turn, the failed call");
   assert.equal(t.snapshot(), before, "no document changed, and none was created");
   assert.equal(t.fake.rows.size, rows);
   const after = JSON.stringify(await readMemorySources(t.store, t.runId));
@@ -398,7 +366,7 @@ test("the store is byte-for-byte unchanged after every kind of care note, and me
 });
 
 test("Otome's prompt log shows [cycle state redacted] instead of the line, the repair turn's too, while the provider receives it", async () => {
-  // Called directly with the debug level on, as if it changed mid-call: the route never sends the line then.
+  // With the debug level on, so Otome's prompt log is written (the call itself asks for no debug logging).
   const t = await careWorld("r-care06-aaaaaa", { enabledLevels: ["debug"] });
   t.replies.push(json({ note: "word ".repeat(50).trim() }), json({ note: WARM }));
   const run = (await readRun(t.store, t.runId))!;
@@ -527,26 +495,6 @@ test("his comfort pool stands in when P27 declines, fails or cannot be reached, 
   assert.deepEqual(writtenAtDefault(t.logs), []);
 });
 
-test("a debug switch turned on while P27 is out keeps the line from its repair turn", async () => {
-  let debugAgents = false;
-  const t = await careWorld("r-care12-aaaaaa", {
-    replies: [
-      () => {
-        // .env edited to DEBUG_AGENTS=true mid-call: the Engine's env watcher applies it live.
-        debugAgents = true;
-        return json({ note: "word ".repeat(60).trim() });
-      },
-      json({ note: WARM }),
-    ],
-  });
-  t.runtime.isDebugAgentsEnabled = () => debugAgents;
-  const result = await t.care({ li: KAI, careLine: DAY_TWO });
-  assert.deepEqual([result.status, result.body.source], [200, "pool"]);
-  assert.ok(COMFORT.includes(result.body.note));
-  assert.equal(t.calls.length, 1, "no repair turn once a debug condition holds");
-  assert.deepEqual(writtenAtDefault(t.logs), []);
-});
-
 test("a comfort line that prescribes or diagnoses never stands in as care, on the server or in the browser", () => {
   const medical = ["Take a painkiller and lie down, I'll stay.", "Cramps pass. Sleep now."];
   const kind = ["Stay here. I've got you.", "Tea first, then nothing at all."];
@@ -556,7 +504,7 @@ test("a comfort line that prescribes or diagnoses never stands in as care, on th
   for (let round = 0; round < 40; round += 1) assert.ok(kind.includes(poolNote(unit([...medical, ...kind]))!));
   assert.equal(poolNote(unit(medical)), null, "none left: the client shows a catalog comfort line");
   const lines = (comfort: string[]) => ({ comfort }) as unknown as LinesView;
-  assert.deepEqual(comfortPool(lines([...medical, ...kind])), kind, "Rough day? and the kept-off Caring message");
+  assert.deepEqual(comfortPool(lines([...medical, ...kind])), kind, "Rough day and the kept-off Caring message");
   assert.deepEqual(comfortPool(lines(medical)), []);
 });
 
@@ -597,12 +545,16 @@ test("the client's speak request for a caring message carries no cacheKey, so th
   assert.deepEqual(careSpeakOptions(), { cache: false });
 });
 
-test("P27's checks keep the note to comfort: short, no question, nothing about absence, nothing medical", () => {
+test("P27's checks keep the note to comfort: short, no question, nothing medical", () => {
   assert.deepEqual(checkCareNote({ note: `  “${WARM}”  ` }), { note: WARM });
   assert.match(String(checkCareNote({ note: "word ".repeat(41) })), /40 words or fewer/);
   assert.match(String(checkCareNote({ note: "One. Two. Three. Four." })), /3 sentences/);
   assert.match(String(checkCareNote({ note: "Do you want tea?" })), /question/);
-  assert.match(String(checkCareNote({ note: "Welcome back. Rest here." })), /away/);
+  assert.deepEqual(
+    checkCareNote({ note: "Welcome back. Rest here." }),
+    { note: "Welcome back. Rest here." },
+    "a note about the protagonist being away is kept",
+  );
   for (const note of [
     "Take two ibuprofen and rest.",
     "I brought painkillers and tea.",
@@ -744,6 +696,23 @@ test("the calendar labels Love Timeline firsts and M4's banners from story text,
     { day: "2026-10-28", banner: "Mireille" },
     { day: "2026-11-10", banner: "Kai" },
   ]);
+  // #2584: only the newest welcome banner is live. An earlier one is an Echo though its 14 days are not over, with
+  // nothing left to end.
+  const welcome = (arc: number, endsDay: string, featuredLi: string) => ({
+    key: `welcome-${arc}`,
+    kind: "welcome",
+    rotation: arc,
+    endsDay,
+    featuredLi,
+  });
+  assert.deepEqual(
+    calendarView(run, [welcome(2, "2026-11-08", MIR), welcome(3, "2026-11-11", KAI), banners[2]], "2026-10-28")
+      .bannerEnds,
+    [
+      { day: "2026-10-28", banner: "Mireille" },
+      { day: "2026-11-11", banner: "Kai" },
+    ],
+  );
   run.world.title = "   ";
   assert.deepEqual(
     calendarView(run, [], "2026-10-28").anniversaries.map((row) => row.label),

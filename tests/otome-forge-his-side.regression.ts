@@ -851,10 +851,12 @@ test("every other chapter's P6 is byte for byte the builder's from before his si
   // Retaken 2026-11-23 (bans): the built-in sentence patterns are banned in narration only.
   // Retaken 2026-11-27 (#2513): the writing rules and the spoken-line rule are reworded for speech said on the spot.
   // Retaken 2026-11-28 (#2521): the voice line is the maintainer's paragraph; the spoken-line rule loses its clause.
-  assert.equal(sha(mainMessages), "a76583ca10ded152ad3549b88aad85844283c9d89eb919f3810ec8611b2cb482", "a main chapter");
+  // Retaken 2026-11-29 (0.49.4): the voice line and the spoken-line rule are reworded again.
+  // Retaken 0.50.0: the scene writer writes no cg brief, so its language line asks for "tags in English" only.
+  assert.equal(sha(mainMessages), "9a9d406e17bb4629284e2d40f45934c257a771af9d6118516e5ad9aac65e185d", "a main chapter");
   assert.equal(
     sha(beatMessages({ ...common, chapter: story, node: story.nodes[0]!, storySoFar: [], hisSide: "A SCENE" })),
-    "5050f0112c88c78f96755558970f4238f4ed38aa426f3e92cb408810b3eca929",
+    "af310c9825af4aadc2cbaab5638a6599bf9d93088a1ea657815081cac06bdeba",
     "a Character Story, even with a scene handed to it",
   );
 });

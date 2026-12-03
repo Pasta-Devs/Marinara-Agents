@@ -23,6 +23,44 @@ interface DialogProps {
   describedBy?: string;
 }
 
+/** What Tab stops at in the panel. A named radio group is one stop: its checked radio, or each radio while none is. */
+function tabStops(panel: HTMLElement): HTMLElement[] {
+  const items = [...panel.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((item) => item.getClientRects().length > 0);
+  const radio = (item: HTMLElement): item is HTMLInputElement =>
+    item instanceof HTMLInputElement && item.type === "radio";
+  return items.filter(
+    (item) =>
+      !radio(item) ||
+      item.checked ||
+      !item.name ||
+      !items.some((other) => radio(other) && other.name === item.name && other.checked),
+  );
+}
+
+/**
+ * Keeps Tab and Shift+Tab going round the panel's stops, for a dialog and for Home's guide (HomeGuide.tsx) alike.
+ * Shift+Tab goes round to the last stop from the first one, and from wherever focus waits before it: the panel as it
+ * opens, or (#2587) a part of the body that took focus as its own button left.
+ */
+export function trapTab(event: KeyboardEvent, panel: HTMLElement) {
+  if (event.key !== "Tab") return;
+  const items = tabStops(panel);
+  if (items.length === 0) return;
+  const first = items[0]!;
+  const last = items[items.length - 1]!;
+  const active = document.activeElement;
+  const atStart = !items.some(
+    (item) => !!active && !!(item.compareDocumentPosition(active) & Node.DOCUMENT_POSITION_FOLLOWING),
+  );
+  if (event.shiftKey && atStart) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && active === last) {
+    event.preventDefault();
+    first.focus();
+  }
+}
+
 export function Dialog({ title, children, onClose, actions, initialFocus, wide, describedBy }: DialogProps) {
   const stage = useStageLayer();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -33,7 +71,7 @@ export function Dialog({ title, children, onClose, actions, initialFocus, wide, 
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     stage.body.inert = true;
     const panel = panelRef.current;
-    const first = initialFocus?.current ?? panel?.querySelector<HTMLElement>(FOCUSABLE) ?? panel;
+    const first = initialFocus?.current ?? (panel ? tabStops(panel)[0] : undefined) ?? panel;
     first?.focus({ preventScroll: true });
     return () => {
       stage.body.inert = false;
@@ -51,20 +89,7 @@ export function Dialog({ title, children, onClose, actions, initialFocus, wide, 
       onClose();
       return;
     }
-    if (event.key !== "Tab" || !panelRef.current) return;
-    const items = [...panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
-      (item) => item.getClientRects().length > 0,
-    );
-    if (items.length === 0) return;
-    const first = items[0]!;
-    const last = items[items.length - 1]!;
-    if (event.shiftKey && (document.activeElement === first || document.activeElement === panelRef.current)) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
+    if (panelRef.current) trapTab(event, panelRef.current);
   };
 
   return createPortal(

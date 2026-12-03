@@ -16,6 +16,10 @@ import {
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { ChevronsDown, ChevronsUp } from "lucide-react";
+import {
+  CHAT_VISUAL_VIEWPORT_CHANGE_EVENT,
+  type ChatVisualViewportChangeDetail,
+} from "../../hooks/use-visual-viewport-chat-bottom";
 import { ChapterBlock } from "./ChapterBlock";
 import { prefersReducedMotion } from "./page-flip";
 import { caretRangeNear, focusEditableAt, selectionFocusRect } from "./reader-caret";
@@ -37,6 +41,12 @@ function ignoreContentChange() {}
 /** The chapter bar is portalled out of the document, but React still bubbles its events through it. */
 function fromDocument(event: SyntheticEvent) {
   return event.currentTarget.contains(event.target as Node);
+}
+
+/** Where the visible part of the document ends: its own bottom, or the top of the on-screen keyboard. */
+function visibleBottom(root: HTMLElement, box = root.getBoundingClientRect()) {
+  const screen = window.visualViewport;
+  return screen ? Math.min(box.bottom, screen.offsetTop + screen.height) : box.bottom;
 }
 
 /**
@@ -61,6 +71,8 @@ export const StoryDocument = forwardRef<StoryReaderHandle, StoryReaderProps>(fun
   });
   // The block whose end stays in view: the last chapter when the story opens, then the chapter being written.
   const pinRef = useRef<string | null>(chapters[chapters.length - 1]?.id ?? null);
+  // While the Engine's keyboard reveal runs (#2569): the place the document keeps, and where its visible part ended.
+  const keptRef = useRef<{ top: number; bottom: number } | null>(null);
   const [bar, setBar] = useState({ key: TITLE_KEY, canPrevious: false, canNext: false });
   const structureKey = blocks.map((block) => block.key).join("|");
 
@@ -90,9 +102,8 @@ export const StoryDocument = forwardRef<StoryReaderHandle, StoryReaderProps>(fun
     const caret = selectionFocusRect(selection);
     if (!caret) return;
     const box = root.getBoundingClientRect();
-    const screen = window.visualViewport;
     const top = box.top + EDGE;
-    const bottom = Math.min(box.bottom, screen ? screen.offsetTop + screen.height : box.bottom) - EDGE;
+    const bottom = visibleBottom(root, box) - EDGE;
     if (caret.top < top) root.scrollTop += caret.top - top;
     else if (caret.bottom > bottom) root.scrollTop += caret.bottom - bottom;
   }, []);
@@ -148,13 +159,59 @@ export const StoryDocument = forwardRef<StoryReaderHandle, StoryReaderProps>(fun
     const observer = new ResizeObserver(() => {
       if (pinRef.current) keepPinnedInView();
       // A new size (the on-screen keyboard, a bar coming or going) keeps the caret in view.
-      else if (isEditingHere()) revealCaret();
+      else if (isEditingHere()) {
+        revealCaret();
+        // The keyboard hold below keeps this place, not the one from before the keyboard shrank the document.
+        if (keptRef.current) keptRef.current.top = root.scrollTop;
+      }
       measureBar();
     });
     observer.observe(root);
     observer.observe(column);
     return () => observer.disconnect();
   }, [keepPinnedInView, revealCaret, isEditingHere, measureBar]);
+
+  // Since Marinara Engine 2.5.3 the Engine moves every focused field into view when the on-screen keyboard opens, and
+  // shows one taller than the screen from its top, so a long chapter jumped away from its caret (#2569). The document
+  // keeps its place while the Engine moves it. The keyboard's own resize still shows the caret (the observer above
+  // moves the kept place), and so does a visible part that shrank while the hold ran; a caret already in view stays.
+  // ponytail: three frames cover the Engine's two (its move and its check once layout settles), whichever listener runs
+  // first; an Engine that moved it later would still win. Upgrade: drop this once the Engine reveals a contenteditable
+  // field's caret instead of the field.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    let frame = 0;
+    let framesLeft = 0;
+    const keep = () => {
+      const kept = keptRef.current;
+      if (!kept) return;
+      if (Math.abs(root.scrollTop - kept.top) >= 1) root.scrollTop = kept.top;
+      framesLeft -= 1;
+      if (framesLeft > 0) {
+        frame = requestAnimationFrame(keep);
+        return;
+      }
+      frame = 0;
+      keptRef.current = null;
+      if (Math.abs(visibleBottom(root) - kept.bottom) >= 1) revealCaret();
+    };
+    const hold = (event: Event) => {
+      const { detail } = event as CustomEvent<ChatVisualViewportChangeDetail>;
+      if (!detail?.keyboardOpen || pinRef.current || !isEditingHere()) return;
+      // A keyboard still opening sends more events: the place kept is the one from before the first.
+      if (frame) cancelAnimationFrame(frame);
+      else keptRef.current = { top: root.scrollTop, bottom: visibleBottom(root) };
+      framesLeft = 3;
+      frame = requestAnimationFrame(keep);
+    };
+    window.addEventListener(CHAT_VISUAL_VIEWPORT_CHANGE_EVENT, hold);
+    return () => {
+      cancelAnimationFrame(frame);
+      keptRef.current = null;
+      window.removeEventListener(CHAT_VISUAL_VIEWPORT_CHANGE_EVENT, hold);
+    };
+  }, [revealCaret, isEditingHere]);
 
   // Every new run is followed, wherever the reader was.
   useLayoutEffect(() => {
@@ -180,9 +237,24 @@ export const StoryDocument = forwardRef<StoryReaderHandle, StoryReaderProps>(fun
     [blockElement],
   );
 
-  useImperativeHandle(ref, () => ({ scrollToChapter: scrollToBlock }), [scrollToBlock]);
+  // A chapter picked from the shell's list is selected there already. The scroll to it reports nothing, even when a
+  // short last chapter leaves the bar on the blank page below it (#2567), until the author moves on themselves.
+  const pickedRef = useRef(false);
+  /** The chapter the bar names, as of the last render, for an input handler. */
+  const shownRef = useRef<string | null>(null);
+  useImperativeHandle(
+    ref,
+    () => ({
+      scrollToChapter: (key: string) => {
+        pickedRef.current = true;
+        scrollToBlock(key);
+      },
+    }),
+    [scrollToBlock],
+  );
 
   const scrollToChapterHead = (direction: -1 | 1) => {
+    pickedRef.current = false;
     const at = chapterHeads();
     const target = direction < 0 ? at?.previous : at?.next;
     if (target?.dataset.swBlock) scrollToBlock(target.dataset.swBlock);
@@ -198,7 +270,12 @@ export const StoryDocument = forwardRef<StoryReaderHandle, StoryReaderProps>(fun
 
   // Scrolling, clicking or typing in the document lets go of the end it was keeping in view.
   const letGo = (event: SyntheticEvent) => {
-    if (fromDocument(event)) pinRef.current = null;
+    if (!fromDocument(event)) return;
+    pinRef.current = null;
+    if (!pickedRef.current) return;
+    // The author moves on from the chapter picked in the list: the one the bar names is theirs now, even unchanged.
+    pickedRef.current = false;
+    if (!isEditingHere()) props.onShownChapterChange?.(shownRef.current);
   };
   // ChapterBlock blurs its body on Escape, which in the paged reader hands the keys back to page turning. Here focus
   // goes to the document itself, so PageDown, Space and the arrows scroll it instead of falling to the page.
@@ -234,12 +311,14 @@ export const StoryDocument = forwardRef<StoryReaderHandle, StoryReaderProps>(fun
   };
 
   const shown = blocks.find((block) => block.key === bar.key) ?? blocks[0]!;
-  const shownChapterId = shown.kind === "chapter" ? shown.key : null;
+  // The blank page after the last chapter counts too: Generate starts a chapter there (#2567).
+  const shownChapterId = shown.kind === "title" ? null : shown.key;
+  shownRef.current = shownChapterId;
   const { onShownChapterChange } = props;
   // Only the author's own scrolling picks a chapter: not the story opening at its end, nor the text following a chapter
   // being written, nor the caret while they type.
   useEffect(() => {
-    if (!pinRef.current && !isEditingHere()) onShownChapterChange?.(shownChapterId);
+    if (!pinRef.current && !pickedRef.current && !isEditingHere()) onShownChapterChange?.(shownChapterId);
   }, [shownChapterId, onShownChapterChange, isEditingHere]);
   const total = blocks.filter((block) => block.kind === "chapter").length;
   const [indicator, indicatorShort] =

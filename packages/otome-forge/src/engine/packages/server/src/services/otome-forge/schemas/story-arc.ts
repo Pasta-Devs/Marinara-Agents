@@ -47,6 +47,8 @@ export const JUDGMENT_QUESTION = 300;
 export const JUDGMENT_ANSWER = 160;
 
 const text = (max = 600) => z.string().max(max);
+/** The longest an arc's directions are kept (0.51.0): one or two short sentences, cut here when a reply runs on. */
+const DIRECTIONS_MAX = 400;
 
 /**
  * An arc's judgment (#2047), or undefined when it breaks a rule: a question, 2–4 distinct answers, and at least one
@@ -103,6 +105,7 @@ export function normalizeArc(data: unknown): StoryArc | null {
       label: text(200),
       theme: text(400),
       goal: text(600),
+      directions: text(DIRECTIONS_MAX).optional(),
       from: z.number().int().min(1),
       endsAt: z.number().int().min(1),
       plan: (value) => validItems(PlanEntrySchema, value, ARC_LENGTH_MAX),
@@ -173,6 +176,8 @@ export interface ArcPlanReply {
   label: string;
   theme: string;
   goal: string;
+  /** 0.51.0, optional: general direction for the arc's writers (StoryArc.directions). */
+  directions?: string | null;
   /** One short sentence each, in play order; the server stamps the chapter numbers. */
   chapters: string[];
   /** How the arc ends, as one short sentence, and its 1-based position in `chapters` (0: the last). */
@@ -191,6 +196,8 @@ export const ArcPlanSchema = z.object({
   label: text(200).min(1),
   theme: text(400),
   goal: text(600).min(1),
+  // No length limit here, so a long one never refuses the arc: normalizeArcPlan cuts it.
+  directions: z.string().nullish(),
   chapters: z.array(text(PURPOSE).min(1)).min(1).max(24),
   endsWith: z.object({ what: text(600), chapter: z.number().int().nullable().optional() }).nullable(),
   reveals: z
@@ -249,6 +256,7 @@ export function normalizeArcPlan(reply: z.infer<typeof ArcPlanSchema>, context: 
 
   const plan = chapters.map((purpose, index) => ({ n: from + index, purpose }));
 
+  const directions = (reply.directions ?? "").trim().slice(0, DIRECTIONS_MAX);
   const how = (reply.newcomer?.how ?? "").trim();
   if (context.newcomer && !how) return "say how the newcomer meets the protagonist, in one sentence (newcomer.how)";
   if (kind === "breathing") {
@@ -261,6 +269,7 @@ export function normalizeArcPlan(reply: z.infer<typeof ArcPlanSchema>, context: 
       label: reply.label.trim(),
       theme: reply.theme.trim(),
       goal: reply.goal.trim(),
+      ...(directions ? { directions } : {}),
       from,
       endsAt,
       plan,
@@ -321,6 +330,7 @@ export function normalizeArcPlan(reply: z.infer<typeof ArcPlanSchema>, context: 
     label: reply.label.trim(),
     theme: reply.theme.trim(),
     goal: reply.goal.trim(),
+    ...(directions ? { directions } : {}),
     from,
     endsAt,
     plan,

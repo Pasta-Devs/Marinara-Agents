@@ -22,6 +22,7 @@ import type {
   Presentation,
   World,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
+import { providerReason } from "../generation.js";
 import { OtomeForgeError } from "../http.js";
 import { isLiId, playerId, runDocTarget, unitId, worldId } from "../ids.js";
 import { normalizePlayer } from "../schemas/player.js";
@@ -33,6 +34,7 @@ import {
   GALLERY_REF_PREFIX,
   galleryRef,
   imageClientFor,
+  ImageProviderError,
   type ImageClient,
   type ImageSubject,
   worldStyle,
@@ -73,7 +75,8 @@ const notFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "
  * Shoot photo (`photo:<photo id>`), (#2138, S/art/figurine.ts) a love interest's Shop figurine (`figurine:<li id>`),
  * (#2151, S/art/tarot-deck.ts) a card of the Tarot deck (`tarot:<deckKey>`), (0.20.0, S/art/side-sprites.ts) a
  * recurring side character's sprite (`side:<record key>`), (0.35.0, S/art/kittens.ts) a Kitty Cards kitten
- * (`kitten:<player or li id>`), or (0.47.1, S/art/expressions.ts) the faces Repaint expressions paints (`faces:<li id>`).
+ * (`kitten:<player or li id>`), (0.47.1, S/art/expressions.ts) the faces Repaint expressions paints (`faces:<li id>`),
+ * or (#2542, S/hearth) her painted room (`hearth:room`) or a letter's drawing (`hearth:<letter id>`).
  */
 export type PaintOwner =
   | LookOwner
@@ -86,7 +89,8 @@ export type PaintOwner =
   | `tarot:${string}`
   | `side:${string}`
   | `kitten:${string}`
-  | `faces:${string}`;
+  | `faces:${string}`
+  | `hearth:${string}`;
 
 /** A live paint; `threw` once a tap's paint ended in a throw (a refusal), for the taps that waited on it. */
 const live = new Map<string, { settled: Promise<void>; settle: () => void; threw?: boolean }>();
@@ -325,6 +329,12 @@ export interface PaintRecordJob {
   label: string;
   /** Re-reads the record: still the one this paint marked pending, the run and connection unchanged, consent still given. */
   check: () => Promise<PaintCheck>;
+  /**
+   * 0.50.0: unpaid work the paid call needs that takes a while (a key image's prompt writer, S/art/cg.ts), done once
+   * `check` passes; `check` then runs again, so the paid call still follows the check right before it. A failure is
+   * saved as a failed paint.
+   */
+  prepare?: () => Promise<void>;
   /** The paid call; it uploads to the gallery too. */
   paint: () => Promise<PaintedImage>;
   /** Writes `art` onto the record only while it is still the one this paint marked pending; true when it did. */
@@ -381,11 +391,29 @@ export function withDeadline<T>(
 export function paintRecord(deps: ArtDeps, job: PaintRecordJob): Promise<Paint | null> {
   const images = imagesOf(deps);
   const paint = async (): Promise<Paint | null> => {
-    const check = job.active && !job.active() ? "stopped" : await job.check();
-    if (check !== "paint") {
+    const checked = async () => (job.active && !job.active() ? "stopped" : await job.check());
+    const leave = async (check: Exclude<PaintCheck, "paint">): Promise<Paint | null> => {
       if (check === "gone") return null;
       const left: Paint = { state: check, at: new Date().toISOString() };
       return (await job.save(left)) ? left : null;
+    };
+    const fail = async (error: unknown): Promise<Paint | null> => {
+      const message = failure(error);
+      deps.runtime.logger.warn("[otome-forge] painting %s failed: %s", job.label, message);
+      const failed: Paint = { state: "failed", at: new Date().toISOString(), error: message };
+      return (await job.save(failed)) ? failed : null;
+    };
+    let check = await checked();
+    if (check !== "paint") return leave(check);
+    if (job.prepare) {
+      try {
+        await job.prepare();
+      } catch (error) {
+        return fail(error);
+      }
+      // What was checked may have changed while it prepared (a rewrite, Ask, the connection): checked again.
+      check = await checked();
+      if (check !== "paint") return leave(check);
     }
     let image: PaintedImage;
     try {
@@ -393,10 +421,7 @@ export function paintRecord(deps: ArtDeps, job: PaintRecordJob): Promise<Paint |
         late.id ? images.deleteGalleryImage(late.id) : undefined,
       );
     } catch (error) {
-      const message = failure(error);
-      deps.runtime.logger.warn("[otome-forge] painting %s failed: %s", job.label, message);
-      const failed: Paint = { state: "failed", at: new Date().toISOString(), error: message };
-      return (await job.save(failed)) ? failed : null;
+      return fail(error);
     }
     const ref = image.id ? galleryRef(image.id) : undefined;
     const ready: Paint = { state: "ready", at: new Date().toISOString(), url: image.url, ...(ref ? { ref } : {}) };
@@ -425,8 +450,11 @@ export interface LookSubject {
 /**
  * The current persona's selected appearance, including empty, with the action's separate clothing. Only an
  * unavailable persona keeps its previously saved identity; no description is invented for a missing Appearance.
+ * #2570: a protagonist with their own bible is painted from the bible's look (saved on `look` with it), and no persona
+ * is read.
  */
 async function ensurePlayerLook(deps: ArtDeps, runId: string, player: Player): Promise<Player["look"]> {
+  if (player.bible) return { ...player.look, identityLine: player.bible.look.identityLine };
   const persona = await readPersona(deps.runtime, player.personaId).catch(() => null);
   if (persona) {
     const look = { ...player.look, identityLine: persona.appearance };
@@ -537,7 +565,9 @@ export type PaintClaimedOptions = Partial<ImagePrompt> & {
 
 /**
  * Paints the owner's look once, for a caller holding `claimPaint`. Problems found before the paid call (no image
- * connection, no such run, no bible yet) throw; a failed paint is saved and returned as `failed`.
+ * connection, no such run, no bible yet) throw; a failed paint is saved and returned as `failed`. #2594: one the image
+ * connection refused (ImageProviderError) keeps that connection and the provider's reason (`provider`, cut short as
+ * S/generation.ts cuts a text call's) for the player to read; anything else that failed keeps only its English detail.
  */
 export async function paintClaimed(
   deps: ArtDeps,
@@ -566,7 +596,14 @@ export async function paintClaimed(
   } catch (error) {
     const message = (error instanceof Error ? error.message : String(error)).slice(0, ERROR_MAX);
     deps.runtime.logger.warn("[otome-forge] painting %s failed: %s", owner, message);
-    const failed: Paint = { state: "failed", at: new Date().toISOString(), error: message };
+    const failed: Paint = {
+      state: "failed",
+      at: new Date().toISOString(),
+      error: message,
+      ...(error instanceof ImageProviderError
+        ? { provider: { job: "image" as const, connectionId, reason: providerReason(error.reason) } }
+        : {}),
+    };
     await savePaint(deps, runId, owner, failed);
     return failed;
   }

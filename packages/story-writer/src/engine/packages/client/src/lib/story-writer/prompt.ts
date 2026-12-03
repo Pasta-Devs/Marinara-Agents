@@ -261,12 +261,14 @@ export function chapterRequest(settings: StorySettings, quickReply?: string, rew
 }
 
 /**
- * Text the Engine's lorebook scanner reads: the overview, the note, the latest chapters and the request, newest text
- * kept. The current continue message is left out, as it always was.
+ * Text the Engine's lorebook scanner reads: the overview, the note, the latest three chapters with text and the
+ * request, newest text kept. An emptied chapter (a rewrite, or Redo of a chapter Generate started) takes no place, so
+ * it scans what the run it repeats scanned (#2567). The current continue message is left out, as it always was.
  */
 export function loreScanText(settings: StorySettings, chapters: StoryChapter[], request: string): string {
   const scanned = request === continueMessageOf(settings) ? "" : request;
-  return [settings.overview, settings.authorNote, ...chapters.slice(-3).map((chapter) => chapter.text), scanned]
+  const written = chapters.filter((chapter) => chapter.text.trim()).slice(-3);
+  return [settings.overview, settings.authorNote, ...written.map((chapter) => chapter.text), scanned]
     .filter((part) => part.trim())
     .join("\n\n")
     .slice(-LORE_SCAN_CHARS);
@@ -383,12 +385,27 @@ export interface ChapterPlan {
   original: StoryChapter | null;
   /** The chapter the run writes into; null = a new chapter after the last. */
   target: StoryChapter | null;
+  /** The id a new chapter Generate starts on the blank page gets (the page's own); null = a fresh id. */
+  newChapterId: string | null;
   /** Written the way the writer decides (Chapter length "Off"): no chapter length, and the status is left alone. */
   writer: boolean;
   chapterNumber: number;
   request: string;
   messages: ChatMessage[];
   maxTokens: number;
+}
+
+/**
+ * Generate starts a new chapter on the blank page after the last one (`ghostChapterId`, the reader's ghost page) when
+ * the author is on that page or the story has no chapter yet (#2567); anywhere else it continues generateTarget's.
+ */
+export function generateStartsChapter(
+  chapters: StoryChapter[],
+  selectedChapterId: string | null | undefined,
+  ghostChapterId: string | null | undefined,
+): boolean {
+  if (!ghostChapterId || chapters.some((chapter) => chapter.id === ghostChapterId)) return false;
+  return chapters.length === 0 || selectedChapterId === ghostChapterId;
 }
 
 /** The chapter Generate writes into: the one the author is on, else the last one. Null when there is no chapter. */
@@ -398,7 +415,7 @@ export function generateTarget(chapters: StoryChapter[], selectedChapterId?: str
 
 /**
  * Everything a chapter run sends, built before the story changes. Write and Peek both call this, so a peek shows
- * exactly what Write would send. Null when Generate has no chapter to write into: it never starts one.
+ * exactly what Write would send. Null when Generate has no chapter to write into and no blank page to start one on.
  */
 export async function planChapter(input: {
   settings: StorySettings;
@@ -406,6 +423,8 @@ export async function planChapter(input: {
   requested: "next" | "continue" | "rewrite" | "generate";
   /** Generate: the chapter the author is on (see generateTarget). */
   selectedChapterId?: string | null;
+  /** Generate: the blank page after the last chapter, where it starts one with this id (see generateStartsChapter). */
+  ghostChapterId?: string | null;
   /** A quick reply, sent in place of the continue message. */
   quickReply?: string;
   savedMaxTokens: number | null;
@@ -413,14 +432,17 @@ export async function planChapter(input: {
 }): Promise<ChapterPlan | null> {
   const { settings, chapters, requested } = input;
   const writer = settings.writerDecides || requested === "generate";
-  // Generate continues the chapter the author is on and reads the story up to it; every other run writes the last
-  // chapter, or a new one after it.
-  const generated = requested === "generate" ? generateTarget(chapters, input.selectedChapterId) : null;
-  if (requested === "generate" && !generated) return null;
+  // Generate continues the chapter the author is on and reads the story up to it, or starts one on the blank page
+  // after the last; every other run writes the last chapter, or a new one after it.
+  const starts =
+    requested === "generate" && generateStartsChapter(chapters, input.selectedChapterId, input.ghostChapterId);
+  const generated = requested === "generate" && !starts ? generateTarget(chapters, input.selectedChapterId) : null;
+  if (requested === "generate" && !starts && !generated) return null;
   const story = generated ? chapters.slice(0, chapters.indexOf(generated) + 1) : chapters;
   const last = story[story.length - 1];
   const original = requested === "rewrite" ? (last ?? null) : null;
-  const mode: "next" | "continue" = !last || (requested === "next" && last.status !== "draft") ? "next" : "continue";
+  const mode: "next" | "continue" =
+    starts || !last || (requested === "next" && last.status !== "draft") ? "next" : "continue";
   // A rewrite is written from an emptied last chapter, so the prompt treats it as a new chapter.
   const promptChapters = original ? [...story.slice(0, -1), { ...original, text: "", summary: "" }] : story;
   // Continuing a draft sends a quick reply once: the draft keeps the request it was started with.
@@ -434,6 +456,7 @@ export async function planChapter(input: {
     mode,
     original,
     target: mode === "next" ? null : (last ?? null),
+    newChapterId: starts ? input.ghostChapterId! : null,
     writer,
     chapterNumber: mode === "next" ? story.length + 1 : story.length,
     request,

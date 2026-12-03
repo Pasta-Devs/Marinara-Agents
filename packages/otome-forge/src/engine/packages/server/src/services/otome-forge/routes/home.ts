@@ -13,6 +13,11 @@
 //                                       celebrated now and is not yet (`celebrate`, absent for none)
 // POST /runs/:run/home/set {li?, show?} → {home}: the love interest Home is about, and Him or Me
 // POST /runs/:run/home/note {li}       → {note}: today's note, written by the day's first call and read back after
+// POST /runs/:run/home/goodnight {li}  → {goodnight}: tonight's goodnight from him (#2587, S/home/goodnight.ts): an
+//                                       ASMR in which only he speaks, written by the local day's first call (one
+//                                       model call, on the story's scene connection) and read back after. 404 for
+//                                       an unknown love interest, 409 `locked` below affection level
+//                                       GOODNIGHT_LEVEL with him or while a rupture stands between them
 // POST /runs/:run/home/thoughts {text} → {thoughts}: Your thoughts… (#2127), trimmed, wait with no model call for
 //                                       the next main chapter's plan (S/story/chapters.ts), which lets them go; ""
 //                                       lets them go now. 400 over THOUGHTS_MAX characters
@@ -24,8 +29,8 @@
 //                                       the world's content allows (#2152)
 // Reading Home queues what it is missing in the background and never waits for it: each love interest's line pack
 // (the first visit backfills every one), and the cut-outs of his worn look and its ready faces and of each painted
-// figurine (S/art/figurine.ts). It never paints a figurine. A note may fail with 503 `no-connection`, 422 `declined`
-// (nothing is saved) or 502 `bad-format`.
+// figurine (S/art/figurine.ts). It never paints a figurine. A note or a goodnight may fail with 503 `no-connection`,
+// 413 `capacity`, 422 `declined` or 502 `bad-format`; nothing is saved then, and the next request calls again.
 import { z } from "zod";
 import type {
   AlbumCg,
@@ -43,6 +48,7 @@ import { cutoutView, queueCutouts, type CutoutClient } from "../art/cutout.js";
 import { personaAvatarPath } from "../art/engine-art.js";
 import { figurinePicture, queueFigurineCutouts } from "../art/figurine.js";
 import { birthdayOffers, celebrateBirthday } from "../home/birthday.js";
+import { serveGoodnight, toGoodnightView } from "../home/goodnight.js";
 import { ensureLinePacks, linesView, needsLines } from "../home/lines.js";
 import { noteFits, readNote, serveNote, toNoteView, todayKey } from "../home/note.js";
 import { readItems } from "../items/open.js";
@@ -58,6 +64,7 @@ import {
 } from "../http.js";
 import { isLiId, runDocTarget, stateId, unitId, worldId } from "../ids.js";
 import { readThread, unreadCount } from "../phone/chat.js";
+import type { GoodnightResult } from "../../../../../client/src/features/otome-forge/shared/goodnight.js";
 import { GROUP_THREAD, THOUGHTS_MAX } from "../../../../../client/src/features/otome-forge/shared/home.js";
 import { isGiftId } from "../../../../../client/src/features/otome-forge/shared/shop.js";
 import { normalizeState, readRun, readyFaces } from "../schemas/state.js";
@@ -111,6 +118,34 @@ async function lookOf(
 
 /** #2147: a look that is a card or persona avatar (S/art/engine-art.ts) stands as an avatar, uncut. */
 const sourceOf = (url: string): HomeLook["source"] => (isEngineAvatar(url) ? "avatar" : "look");
+
+/** His ready faces on his worn look, each with its cut-out once it is made (the client asks again while one is pending). */
+function facesOf(runId: string, unit: Unit, ready: Partial<Record<Face, string>>): HomeView["faces"] {
+  const faces: HomeView["faces"] = {};
+  for (const [face, url] of Object.entries(ready) as Array<[Face, string]>) {
+    const { state, cutout } = cutoutView(runId, unit, url);
+    faces[face] = { url, cutoutState: state, ...(cutout ? { cutout } : {}) };
+  }
+  return faces;
+}
+
+/**
+ * #2542: him as Home stands him up, for the Hearth's guest at home: his worn look and its ready faces, each with its
+ * cut-out, the missing ones queued (free, no model or image call) as a Home read queues them.
+ */
+export async function himAtHome(
+  deps: HomeRouteDeps,
+  runId: string,
+  world: Pick<World, "images">,
+  unit: Unit,
+  player: Player,
+): Promise<Pick<HomeView, "look" | "faces">> {
+  const base = wornLookUrl(unit);
+  if (!base) return { look: null, faces: {} };
+  const ready = readyFaces(world, unit) ?? {};
+  const queued = await queueCutouts(deps, runId, unit, [base, ...Object.values(ready)]);
+  return { look: await lookOf(deps, runId, "him", queued, player), faces: facesOf(runId, queued, ready) };
+}
 
 /** The item of `items` with the latest `at`, or undefined for none. */
 const newest = <T>(items: T[], at: (item: T) => string) =>
@@ -187,13 +222,7 @@ export function registerHomeRoutes(router: OtomeRouter, deps: HomeRouteDeps): vo
 
       // His ready faces on his worn look (M2b paints them in the background, as the reader and the phone read them),
       // each with its cut-out once it is made, and whether one is on its way (the client asks again until it lands).
-      const faces: HomeView["faces"] = {};
-      if (unit && base) {
-        for (const [face, url] of Object.entries(ready) as Array<[Face, string]>) {
-          const { state, cutout } = cutoutView(runId, unit, url);
-          faces[face] = { url, cutoutState: state, ...(cutout ? { cutout } : {}) };
-        }
-      }
+      const faces: HomeView["faces"] = unit && base ? facesOf(runId, unit, ready) : {};
       // The first visit backfills every love interest's pack; later visits catch a new stage's.
       // #2459: an ended story writes no more lines.
       if (!run.state.ended)
@@ -284,6 +313,19 @@ export function registerHomeRoutes(router: OtomeRouter, deps: HomeRouteDeps): vo
       if (!isLiId(li)) throw liNotFound();
       const note = await serveNote(deps, runId, li, { debugMode: debugModeOf(request) });
       return { note: toNoteView(note) };
+    }),
+  );
+
+  router.post(
+    "/runs/:run/home/goodnight",
+    handle(async (request) => {
+      // The note's body: the love interest alone. The request's time zone names the night (S/home/goodnight.ts).
+      const { li } = parseBody(NoteBody, request.body);
+      const { runId } = runParam(request);
+      if (!isLiId(li)) throw liNotFound();
+      const goodnight = await serveGoodnight(deps, runId, li, { debugMode: debugModeOf(request) });
+      const result: GoodnightResult = { goodnight: toGoodnightView(goodnight) };
+      return result;
     }),
   );
 

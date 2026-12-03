@@ -1,9 +1,9 @@
 // ──────────────────────────────────────────────
 // Otome Forge: Home. The love interest the player chose (or the player, in her own look) stands in a layered scene
 // tinted by the time of day, breathing, with a handwritten message of the day, his mood, touch zones (#2152: head,
-// cheek, chest, hand, and the crotch under NSFW Heat) that answer at once from lines written in advance, the phone,
-// Rough day?, Remind Me, Him / Me, and (M6) Caring message on a day the period tracker has something to say. His face
-// is M2b's: the tap's (a fond touch's face for its zone) while its line shows, else his note's, else cold
+// cheek, chest, hand, and the crotch under NSFW Heat) that answer at once from lines written in advance, Him / Me, the
+// phone, Rough day (which holds M6's Caring message on a day the period tracker has something to say, #2587) and Remind
+// Me. His face is M2b's: the tap's (a fond touch's face for its zone) while its line shows, else his note's, else cold
 // during a rupture, painted once his faces are (cut out when they can be). His lines are voiced as the reader voices
 // his story, when Settings → Audio voices him, and the home music plays beneath (OtomeForgeView's audio). Everything
 // works without images or audio.
@@ -11,6 +11,19 @@
 // on it, as their portrait was), and Me shows what a love interest noticed about her look (P19) beside it.
 // #2127: Your thoughts…, beside Remind Me, holds what the protagonist is thinking or planning for the next main chapter
 // (ThoughtsSheet), with a dot on the button while they wait.
+// #2542: a door beside them opens the Hearth, her own home (screens/hearth/Hearth.tsx), once a love interest stands at
+// affection rank 10 (SH/hearth.ts HEARTH_UNLOCK_LEVEL, by the level the run view gives each of them). Until then the
+// door is greyed and wears a small lock: it stays focusable, says why in its tooltip and description, shows the same
+// words in a status note when it is pressed, and leads nowhere.
+// #2587: the rail, top to bottom: Him / Me, Messages, Rough day, Who's home, then one row of round buttons: Remind Me,
+// Your thoughts…, Goodnight and the Hearth's door. Goodnight (GoodnightSheet) opens once the love interest on Home
+// stands at affection rank 5 (SH/goodnight.ts GOODNIGHT_LEVEL, by the level the run view gives him) and while no
+// rupture stands between them; until then it is locked as the door is, each lock with its own words, and the one
+// status note says the words of whichever locked button was pressed last. The server refuses both too. In a story
+// that has ended (#2459) it is locked as well, in its own words: the server refuses every goodnight there
+// (S/routes/ended.ts), the day's written one too.
+// #2592: what Home's guide (components/HomeGuide.tsx) walks through carries `data-of-guide`, the figure's cell by who
+// stands there (figure-him, figure-me), so the guide says what each side does.
 // ──────────────────────────────────────────────
 // Routes (S/routes/home.ts): GET /runs/:run/home → HomeView; POST .../home/set {li?, show?} → {home};
 // POST .../home/note {li} → {note} (written by the local day's first call, the same note after); GET
@@ -19,27 +32,26 @@
 // Home's answer then has none; the other state's request is dropped then, so a repair the same day asks again): one
 // request in flight, and a failure waits for Try again instead of asking the model again on every visit. L0 shows his
 // newest CG or the newest painted place when the server names one. ThoughtsSheet sends POST .../home/thoughts {text}
-// → {thoughts}, and Home keeps the answer as its own.
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-  type RefObject,
-} from "react";
+// → {thoughts}, and Home keeps the answer as its own. GoodnightSheet sends POST .../home/goodnight {li} → {goodnight}.
+import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, HandHeart, HeartHandshake, MessageCircleHeart, RotateCcw, UsersRound } from "lucide-react";
+import {
+  CalendarDays,
+  DoorClosed,
+  DoorOpen,
+  HeartHandshake,
+  Lock,
+  MessageCircleHeart,
+  RotateCcw,
+  UsersRound,
+} from "lucide-react";
 import { useOtomeApi } from "../../api";
-import { CaringMessage } from "../../components/CaringMessage";
 import { HeNoticed } from "../../components/HeNoticed";
 import { runPath, useReducedMotion } from "../../hooks/use-reader";
 import { accentOf } from "../../lib/accent";
 import { tapLineRef } from "../../lib/audio";
-import { careStateKey, cycleToday, type CycleData } from "../../lib/cycle";
+import { cycleToday, type CycleData } from "../../lib/cycle";
 import { CYCLE_STORAGE_KEY, dropStaleCareNotes, readCycle, updateCycle } from "../../lib/cycle-storage";
 import {
   fallbackTapKeys,
@@ -69,6 +81,9 @@ import type {
   RunView,
 } from "../../shared/api-types";
 import type { Face } from "../../shared/faces";
+import { goodnightOpen } from "../../shared/goodnight";
+import { hapticsOn } from "../../shared/haptics";
+import { isHearthGuest } from "../../shared/hearth";
 import { timeOfDayOf, type TapZone } from "../../shared/home";
 import { wornLookUrl } from "../../shared/wardrobe";
 import { PALETTE } from "../../theme/tokens";
@@ -76,6 +91,7 @@ import type { PhoneOpen } from "../phone/PhoneScreen";
 import { faceArt } from "../phone/StickerPicker";
 import { FACE_LABEL_KEYS, usePreloadedFaces } from "../reader/FacePlate";
 import { CutoutFigure, useParallax, type FigureArt } from "./CutoutFigure";
+import { GoodnightSheet, ZzzIcon } from "./GoodnightSheet";
 import { HimMeToggle } from "./HimMeToggle";
 import { HomeLayers } from "./HomeLayers";
 import { HomeLiPicker } from "./HomeLiPicker";
@@ -117,7 +133,7 @@ export function useHome(runKey: string) {
 }
 
 /**
- * The love interest Home is about (the player's pick, else the first of the cast), for the top bar's chip. Reads
+ * The love interest Home is about (the player's pick, else the first of the cast), for the top bar's Home button. Reads
  * Home's cached answer without asking for it.
  */
 export function useHomeLi(runKey: string | null, view: RunView | null): RunLiView | null {
@@ -137,6 +153,8 @@ const noteRequests = new Map<string, Promise<NoteView>>();
 const noteFailures = new Map<string, unknown>();
 
 const BUBBLE_MS = 4_600;
+/** How long a locked button's note stays after a press. */
+const LOCKED_NOTE_MS = 7_000;
 const MINUTE_MS = 60_000;
 
 /** The time, once a minute: the tint, the part of the day and the local day follow it (Remind Me's today too). */
@@ -185,10 +203,30 @@ export function useCycle() {
 const uncut = (url: string): HomeLook => ({ url, source: "look", cutoutState: "uncut" });
 
 /**
- * The figure's art with what to show if it fails to load: a cut-out steps down to its uncut image (the slow pan), and
- * that to `then` (a painted face to his plain look), before the figure falls back to initials.
+ * Her worn look before Home's own answer for her arrives (Him / Me was just switched): the cleaned picture the story
+ * already keeps for it (the run view's `player.cutouts`), else a cut-out still to come. A generated look stands on a
+ * plain backdrop until it is cut out, and that picture is never shown as her (herArt).
  */
-function toFigureArt(
+const herOwnLook = (player: RunView["player"], url: string): HomeLook => {
+  const cutout = player.cutouts?.[url]?.url;
+  return cutout
+    ? { url, source: "look", cutout, cutoutState: "ready" }
+    : { url, source: "look", cutoutState: "pending" };
+};
+
+/**
+ * Her figure: her cleaned look, or her avatar. A look whose cut-out is still on its way shows no picture yet (her
+ * initials stand in, and Home asks again until it lands), never the uncut one with its backdrop.
+ */
+const herArt = (look: HomeLook | null): FigureArt | null =>
+  look?.source === "look" && !look.cutout && look.cutoutState === "pending" ? null : toFigureArt(look);
+
+/**
+ * The figure's art with what to show if it fails to load: a cut-out steps down to its uncut image (the slow pan), and
+ * that to `then` (a painted face to his plain look), before the figure falls back to initials. The Hearth stands its
+ * guest up with it too (#2542).
+ */
+export function toFigureArt(
   art: { url: string; cutout?: string; source?: HomeLook["source"] } | null,
   then: FigureArt | null = null,
 ): FigureArt | null {
@@ -202,55 +240,17 @@ function toFigureArt(
   return art.cutout ? { url: art.cutout, cut: true, kind: "look", fallback: uncut } : uncut;
 }
 
-/**
- * Caring message, beside Remind Me at the foot of the rail on a day the period tracker marks. Should it go while it
- * holds focus (midnight after the last period day, the tracker turned off or Delete all in another tab), focus moves
- * to Remind Me rather than fall to the page.
- */
-function CaringButton({
-  buttonRef,
-  fallback,
-  onPress,
-}: {
-  buttonRef: RefObject<HTMLButtonElement | null>;
-  fallback: RefObject<HTMLButtonElement | null>;
-  onPress: () => void;
-}) {
-  const { t } = useTranslation();
-  const label = t("ui.otomeForge.tracker.caringMessage");
-  useLayoutEffect(() => {
-    // Remind Me comes first in its row and stays for as long as Home does, so its button is already in place here.
-    const [button, remind] = [buttonRef.current, fallback.current];
-    // Runs as the button unmounts, while it is still in the page and still holds focus if it had it.
-    return () => {
-      if (button && (button.getRootNode() as Document | ShadowRoot).activeElement === button) {
-        remind?.focus({ preventScroll: true });
-      }
-    };
-  }, [buttonRef, fallback]);
-  return (
-    <button
-      ref={buttonRef}
-      type="button"
-      className="of-icon-button of-glass of-glass--strong of-home-care"
-      aria-label={label}
-      title={label}
-      onClick={onPress}
-    >
-      <HandHeart size={18} strokeWidth={1.9} aria-hidden="true" />
-    </button>
-  );
-}
-
 interface HomeScreenProps {
   runKey: string;
   view: RunView;
   /** Opens the phone: a thread (Reply quotes the note), or null for the thread list. */
   onOpenPhone: (open: PhoneOpen | null) => void;
   onOpenRemind: () => void;
+  /** #2542: opens the Hearth; the door only calls it once the Hearth is unlocked. */
+  onOpenHearth: () => void;
 }
 
-export function HomeScreen({ runKey, view, onOpenPhone, onOpenRemind }: HomeScreenProps) {
+export function HomeScreen({ runKey, view, onOpenPhone, onOpenRemind, onOpenHearth }: HomeScreenProps) {
   const { t } = useTranslation();
   const otome = useOtomeApi();
   const queryClient = useQueryClient();
@@ -435,7 +435,7 @@ export function HomeScreen({ runKey, view, onOpenPhone, onOpenRemind }: HomeScre
     if (voice.can(spoken)) voice.play(tapLineRef(li.id, line), spoken);
   };
 
-  const [sheet, setSheet] = useState<"rough" | "pick" | "care" | "thoughts" | null>(null);
+  const [sheet, setSheet] = useState<"rough" | "pick" | "thoughts" | "goodnight" | null>(null);
   // Your thoughts… waiting for the next main chapter (an answer from before 0.8.12 has none).
   const thoughts = data?.thoughts ?? null;
   const thoughtsWaitId = useId();
@@ -447,24 +447,27 @@ export function HomeScreen({ runKey, view, onOpenPhone, onOpenRemind }: HomeScre
     setAnnounce(t(saved ? "ui.otomeForge.home.thoughtsSaved" : "ui.otomeForge.home.thoughtsCleared"));
   };
 
-  // ── The period tracker (this browser only): Caring message shows on a day it has something to say, once Home knows
-  // whose home it is. Followed in other tabs too; a caring message from another day is dropped as the day changes. ──
+  // ── The door to the Hearth (#2542): open once someone stands at the rank that makes him a guest ──
+  const hearthOpen = view.lis.some((entry) => isHearthGuest(entry.level));
+  const hearthLockId = useId();
+  const goodnightLockId = useId();
+  /**
+   * A locked button was pressed (the Hearth's door, or #2587's Goodnight): its note shows for a while in the one note
+   * they share. Each press is a new record, so each starts the while again.
+   */
+  const [lockedNote, setLockedNote] = useState<{ of: "hearth" | "goodnight" } | null>(null);
+  useEffect(() => {
+    if (!lockedNote) return;
+    const timer = setTimeout(() => setLockedNote(null), LOCKED_NOTE_MS);
+    return () => clearTimeout(timer);
+  }, [lockedNote]);
+
+  // ── The period tracker (this browser only): the Rough day window holds the caring message's part on a day it has
+  // something to say (#2587), once Home knows whose home it is. Followed in other tabs too, so the part goes as the
+  // tracker stops marking the day; a caring message from another day is dropped as the day changes. ──
   const { cycle } = useCycle();
   const care = cycleToday(cycle, day);
   useEffect(() => dropStaleCareNotes(day), [day]);
-  // What it was pressed for (the day, the love interest and today's state): when any of them changes while it is open
-  // (midnight, another pick of Who's home, a change in another tab), it closes rather than ask again by itself.
-  const careFrom = care && li ? `${day} ${li.id} ${careStateKey(care)}` : null;
-  const [careFor, setCareFor] = useState<string | null>(null);
-  const careOpen = sheet === "care" && careFrom !== null && careFor === careFrom;
-  const caringRef = useRef<HTMLButtonElement>(null);
-  const remindRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (sheet !== "care" || careOpen) return;
-    setSheet(null);
-    // The dialog gives focus back to Caring message; when that button went with the day, focus waits on Remind Me.
-    if (!caringRef.current) remindRef.current?.focus({ preventScroll: true });
-  }, [careOpen, sheet]);
   // His painted faces (cut-outs first) decode ahead, so a tap's face never waits on the network.
   usePreloadedFaces(
     Object.fromEntries(Object.entries(about?.faces ?? {}).map(([name, art]) => [name, art?.cutout ?? art?.url])),
@@ -476,6 +479,20 @@ export function HomeScreen({ runKey, view, onOpenPhone, onOpenRemind }: HomeScre
   const birthdays = !!data?.celebrate?.length;
   const remindLabel = birthdays ? t("ui.otomeForge.home.remindBirthday") : t("ui.otomeForge.common.screenRemind");
   const thoughtsLabel = t("ui.otomeForge.home.thoughts");
+  const hearthLabel = t("ui.otomeForge.common.screenHearth");
+  const hearthLocked = t("ui.otomeForge.home.hearthLocked");
+  // #2587: Goodnight is his, the love interest on Home: his rank opens it, and a rupture with him holds it shut. An
+  // ended story (#2459) gives none, whatever his rank: said first, since no rank reached now would open it.
+  const goodnightLabel = t("ui.otomeForge.home.goodnight");
+  const goodnightLocked = view.ended
+    ? t("ui.otomeForge.home.goodnightLockedEnded")
+    : !goodnightOpen(li.level)
+      ? t("ui.otomeForge.home.goodnightLockedLevel", { name: li.name })
+      : rupture
+        ? t("ui.otomeForge.home.goodnightLockedRupture", { name: li.name })
+        : null;
+  const lockedWords =
+    lockedNote?.of === "hearth" ? (hearthOpen ? null : hearthLocked) : lockedNote ? goodnightLocked : null;
 
   // ── The figure. The cached look belongs to whoever it pictures: right after Him / Me flips, the other one's look is
   // still cached, so each side checks the URL before using it. His face (homeFace) when painted, cut-out first. ──
@@ -491,7 +508,7 @@ export function HomeScreen({ runKey, view, onOpenPhone, onOpenRemind }: HomeScre
     cached && !pictures(himUrl) && (cached.source === "avatar" || pictures(herUrl))
       ? cached
       : herUrl
-        ? uncut(herUrl)
+        ? herOwnLook(view.player, herUrl)
         : null;
   const playerName = view.player.name || t("ui.otomeForge.home.me");
   const figureLabel = face
@@ -519,7 +536,7 @@ export function HomeScreen({ runKey, view, onOpenPhone, onOpenRemind }: HomeScre
     >
       <HomeLayers backdrop={about?.backdrop ?? null} figurines={data?.figurines}>
         <div className="of-home-main">
-          <div className="of-home-stage">
+          <div className="of-home-stage" data-of-guide={show === "him" ? "figure-him" : "figure-me"}>
             {show === "him" ? (
               <CutoutFigure
                 key={`him-${li.id}`}
@@ -539,7 +556,7 @@ export function HomeScreen({ runKey, view, onOpenPhone, onOpenRemind }: HomeScre
                 who="me"
                 name={playerName}
                 accent={PALETTE.rose}
-                art={toFigureArt(herLook)}
+                art={herArt(herLook)}
                 label={t("ui.otomeForge.home.figureMe", { name: playerName })}
               />
             )}
@@ -558,7 +575,7 @@ export function HomeScreen({ runKey, view, onOpenPhone, onOpenRemind }: HomeScre
                 {saveError}
               </p>
             ) : null}
-            <div className="of-home-plate of-glass">
+            <div className="of-home-plate of-glass" data-of-guide="nameplate">
               <h1 className="of-home-name" tabIndex={-1}>
                 {show === "me" ? playerName : li.name}
               </h1>
@@ -591,7 +608,13 @@ export function HomeScreen({ runKey, view, onOpenPhone, onOpenRemind }: HomeScre
       </div>
 
       <div className="of-home-rail">
-        <button type="button" className="of-home-action of-glass" onClick={() => onOpenPhone(null)}>
+        <HimMeToggle name={li.name} show={show} onChange={(next) => void save({ show: next })} />
+        <button
+          type="button"
+          className="of-home-action of-glass"
+          onClick={() => onOpenPhone(null)}
+          data-of-guide="messages"
+        >
           <MessageCircleHeart size={17} strokeWidth={1.9} aria-hidden="true" />
           <span>{t("ui.otomeForge.common.screenPhone")}</span>
           {unread > 0 ? (
@@ -601,27 +624,35 @@ export function HomeScreen({ runKey, view, onOpenPhone, onOpenRemind }: HomeScre
             </span>
           ) : null}
         </button>
-        <HimMeToggle name={li.name} show={show} onChange={(next) => void save({ show: next })} />
-        <button type="button" className="of-home-action of-glass" onClick={() => setSheet("rough")}>
+        <button
+          type="button"
+          className="of-home-action of-glass"
+          onClick={() => setSheet("rough")}
+          data-of-guide="rough-day"
+        >
           <HeartHandshake size={17} strokeWidth={1.9} aria-hidden="true" />
           <span>{t("ui.otomeForge.home.roughDay")}</span>
         </button>
-        <button type="button" className="of-home-action of-glass" onClick={() => setSheet("pick")}>
+        <button
+          type="button"
+          className="of-home-action of-glass"
+          onClick={() => setSheet("pick")}
+          data-of-guide="who-is-home"
+        >
           <UsersRound size={17} strokeWidth={1.9} aria-hidden="true" />
           <span>{t("ui.otomeForge.home.whoIsHome")}</span>
         </button>
-        {/* M6: Remind Me, Your thoughts… (#2127) and Caring message beside them on a day the period tracker marks, as
-            round buttons in one row at the rail's foot, named for screen readers and in a tooltip. The rail is as tall
-            with Caring message as without it, so nothing moves as it comes or goes, and the note keeps its words on
-            the shortest phones. */}
+        {/* M6's Remind Me, Your thoughts… (#2127), Goodnight (#2587) and the Hearth's door (#2542), as round buttons
+            in one row at the rail's foot, named for screen readers and in a tooltip. The row always holds these four,
+            so nothing on Home moves with the day, and the note keeps its words on the shortest phones. */}
         <div className="of-home-rail-row">
           <button
-            ref={remindRef}
             type="button"
             className="of-icon-button of-glass of-glass--strong of-home-remind"
             aria-label={remindLabel}
             title={remindLabel}
             onClick={onOpenRemind}
+            data-of-guide="remind"
           >
             <CalendarDays size={18} strokeWidth={1.9} aria-hidden="true" />
             {birthdays ? <span className="of-tab-dot" aria-hidden="true" /> : null}
@@ -638,6 +669,7 @@ export function HomeScreen({ runKey, view, onOpenPhone, onOpenRemind }: HomeScre
             onClick={() => {
               if (data) setSheet("thoughts");
             }}
+            data-of-guide="thoughts"
           >
             <ThoughtBubbleIcon />
             {thoughts ? (
@@ -648,17 +680,75 @@ export function HomeScreen({ runKey, view, onOpenPhone, onOpenRemind }: HomeScre
               </span>
             ) : null}
           </button>
-          {careFrom && data ? (
-            <CaringButton
-              buttonRef={caringRef}
-              fallback={remindRef}
-              onPress={() => {
-                setCareFor(careFrom);
-                setSheet("care");
-              }}
-            />
-          ) : null}
+          {/* #2587: Goodnight, locked as the Hearth's door is (aria-disabled, not disabled, so it still takes focus and
+              says why). It opens only once Home has answered: before that, whose home it is is not known, and the
+              window would ask the first of the cast for his goodnight. */}
+          <button
+            type="button"
+            className="of-icon-button of-glass of-glass--strong of-home-goodnight"
+            aria-label={goodnightLabel}
+            aria-disabled={!data || !!goodnightLocked}
+            aria-describedby={goodnightLocked ? goodnightLockId : undefined}
+            title={goodnightLocked ?? goodnightLabel}
+            onClick={() => {
+              if (goodnightLocked) setLockedNote({ of: "goodnight" });
+              else if (data) setSheet("goodnight");
+            }}
+            data-of-guide="goodnight"
+          >
+            <ZzzIcon />
+            {goodnightLocked ? (
+              <span className="of-home-lock">
+                <Lock size={9} strokeWidth={2.6} aria-hidden="true" />
+                <span id={goodnightLockId} className="of-visually-hidden">
+                  {goodnightLocked}
+                </span>
+              </span>
+            ) : null}
+          </button>
+          {/* #2542: the door to the Hearth, last in the row. aria-disabled, not disabled, so a locked door still takes
+              focus and says why. */}
+          <button
+            type="button"
+            className="of-icon-button of-glass of-glass--strong of-home-hearth"
+            aria-label={hearthLabel}
+            aria-disabled={!hearthOpen}
+            aria-describedby={hearthOpen ? undefined : hearthLockId}
+            title={hearthOpen ? hearthLabel : hearthLocked}
+            onClick={() => {
+              if (hearthOpen) onOpenHearth();
+              else setLockedNote({ of: "hearth" });
+            }}
+            data-of-guide="hearth"
+          >
+            {hearthOpen ? (
+              <DoorOpen size={18} strokeWidth={1.9} aria-hidden="true" />
+            ) : (
+              <>
+                <DoorClosed size={18} strokeWidth={1.9} aria-hidden="true" />
+                <span className="of-home-lock">
+                  <Lock size={9} strokeWidth={2.6} aria-hidden="true" />
+                  <span id={hearthLockId} className="of-visually-hidden">
+                    {hearthLocked}
+                  </span>
+                </span>
+              </>
+            )}
+          </button>
         </div>
+      </div>
+
+      {/* A locked button's words, shown when it is pressed (the button itself carries them for a screen reader): a
+          bubble over his nameplate, for the Hearth's door and Goodnight alike, with the words of whichever was pressed
+          last. It stands beside the rail, not in it, and takes no room in the layout, so nothing on Home moves as it
+          comes and goes and no button is hidden under it. */}
+      <div className="of-live of-home-locked-note" role="status">
+        {lockedWords ? (
+          <p className="of-notice of-glass of-glass--strong of-home-locked">
+            <Lock size={14} strokeWidth={2} aria-hidden="true" />
+            <span>{lockedWords}</span>
+          </p>
+        ) : null}
       </div>
 
       {said && show === "him" ? (
@@ -672,18 +762,26 @@ export function HomeScreen({ runKey, view, onOpenPhone, onOpenRemind }: HomeScre
       </p>
 
       {sheet === "rough" ? (
-        <RoughDaySheet li={li} lines={ownLines} onClose={() => setSheet(null)} />
+        <RoughDaySheet
+          li={li}
+          lines={ownLines}
+          care={
+            care && data
+              ? { runKey, player: view.player, world: view.world, mode: cycle.mode, today: care, dayKey: day }
+              : null
+          }
+          onClose={() => setSheet(null)}
+        />
       ) : sheet === "thoughts" ? (
         <ThoughtsSheet runKey={runKey} thoughts={thoughts} onSaved={onThoughtsSaved} onClose={() => setSheet(null)} />
-      ) : careOpen && care ? (
-        <CaringMessage
-          key={careFrom}
+      ) : sheet === "goodnight" ? (
+        // One love interest's night, for one local day: another tab that puts someone else on Home, or midnight, opens
+        // the window anew for his tonight (a locked one then says why, as the server answers).
+        <GoodnightSheet
+          key={`${li.id} ${day}`}
           runKey={runKey}
           li={li}
-          player={view.player}
-          today={care}
-          dayKey={day}
-          lines={ownLines}
+          toys={hapticsOn(view.world)}
           onClose={() => setSheet(null)}
         />
       ) : sheet === "pick" ? (

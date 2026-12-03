@@ -81,7 +81,7 @@ assert.match(
 );
 assert.match(
   server("features/messages/slp-message-operation.ts"),
-  /\.catch\(async \(error: unknown\) => \{\n\s*await releaseSextingPicture\(\);\n\s*throw error;/,
+  /\.catch\(async \(error: unknown\) => \{\s*if \(slpIsGenerationHoursClosed\(error\)\) return "unavailable" as const;\s*await releaseSextingPicture\(\);\s*throw error;/,
 );
 assert.match(
   server("features/messages/slp-messages-creator-routes.ts"),

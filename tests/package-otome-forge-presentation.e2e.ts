@@ -491,7 +491,7 @@ test("Otome Hearth repaints paint in the background: Your cast can be left and t
   const button = root.getByRole("button", { name: "Repaint expressions for Ilvar Thorne", exact: true });
   const look = root.getByRole("button", { name: "Repaint Ilvar Thorne’s look", exact: true });
   const actions = root.locator(".of-forge-retry--paints");
-  const card = root.locator(".of-cast-card").first();
+  const card = root.locator(".of-cast-card").filter({ hasText: "Ilvar Thorne" });
   await expect(button).toBeVisible();
   await expect(look).toBeVisible();
   await expect(actions.getByText("Paints 1 image", { exact: true })).toBeVisible();
@@ -529,6 +529,53 @@ test("Otome Hearth repaints paint in the background: Your cast can be left and t
   await expect(card.getByText("Painting in the background. You can leave this page meanwhile.")).toHaveCount(0);
   expect(posts(calls, "/art/expressions")).toHaveLength(1);
   expect(posts(calls, "/art/paint")).toHaveLength(1);
+  expect(errors).toEqual([]);
+});
+
+test("#2570: a picture uploaded on your card in Your cast reaches a Wardrobe already open before it", async ({
+  page,
+}) => {
+  const fixture = expressionRepaintFixture();
+  const calls: Call[] = [];
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  const answer = (call: Call): Answer | undefined => {
+    if (call.path.endsWith("/wardrobe"))
+      return { status: 200, json: { him: {}, me: [], couples: [], noticed: null, noticing: false } };
+    if (call.path.endsWith("/player/avatar")) {
+      // As the server does: the picture is their look, and the old one is deleted at once.
+      const url = call.body!.image;
+      Object.assign(fixture.view.player, { portrait: url, art: { state: "ready", at: now(), url } });
+      return { status: 200, json: { player: fixture.view.player, forge: fixture.view.forge } };
+    }
+    return fixture.answer(call);
+  };
+  await stubRoutes(page, answer, calls);
+  const root = await openOtome(page);
+  const reads = () => calls.filter((call) => call.method === "GET" && call.path.endsWith("/wardrobe")).length;
+  const openWardrobe = async () => {
+    await root
+      .getByRole("navigation", { name: "Game menu" })
+      .getByRole("button", { name: "Wardrobe", exact: true })
+      .click();
+    await expect(root.getByRole("heading", { name: "Wardrobe", exact: true, level: 1 })).toBeVisible();
+  };
+  await openWardrobe();
+  await expect.poll(reads).toBe(1);
+  await openCast(root);
+  const you = root.locator(".of-cast-card").first();
+  // A 1×1 PNG, as a picture the player uploads.
+  const picture = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+    "base64",
+  );
+  await you.getByLabel("Upload a picture").setInputFiles({ name: "me.png", mimeType: "image/png", buffer: picture });
+  await expect(you.getByText("Picture saved. It’s your look now.")).toBeVisible();
+  await expect(you.locator("img")).toHaveAttribute("src", /^data:image\//u);
+  await root.getByRole("button", { name: "Back", exact: true }).click();
+  // Within the cache's fresh window, the Wardrobe reads Me's look again instead of the deleted picture.
+  await openWardrobe();
+  await expect.poll(reads).toBe(2);
   expect(errors).toEqual([]);
 });
 
@@ -836,7 +883,7 @@ for (const theme of ["dark", "light"] as const) {
     );
     try {
       const root = await openRepaintCast(page);
-      const card = root.locator(".of-cast-card").first();
+      const card = root.locator(".of-cast-card").filter({ hasText: "Ilvar Thorne" });
       const openBible = async () => {
         await card.getByRole("button", { name: "Open Ilvar Thorne’s bible (spoilers)", exact: true }).click();
         await root.getByRole("button", { name: "Show spoilers", exact: true }).click();
@@ -3878,7 +3925,7 @@ test("#2458: Otome Hearth's Story lists her friends with stars, and Add a friend
     fear: "Being ordinary.",
     flaws: ["stubborn"],
     virtues: ["loyal"],
-    voice: { register: "Precise.", tics: ["Honestly."], samples: { warm: "W", teasing: "T", worried: "R" } },
+    voice: { register: "Precise.", tics: ["Honestly."] },
     likes: ["blueprints"],
     dislikes: ["mess"],
     growth: { "1": "RANK-ONE", "2": "RANK-TWO", "3": "RANK-THREE", "4": "RANK-FOUR", "5": "RANK-FIVE" },
@@ -4437,7 +4484,11 @@ test("Otome Hearth edits image appearance above Bible without spoilers or painti
     const bible = root.getByRole("button", { name: "Open Ilvar Thorne’s bible (spoilers)", exact: true });
     const [editor, bibleBox] = await Promise.all([form.boundingBox(), bible.boundingBox()]);
     expect(editor!.y + editor!.height).toBeLessThanOrEqual(bibleBox!.y);
-    const portrait = await root.locator(".of-cast-card").first().locator("img").getAttribute("src");
+    const portrait = await root
+      .locator(".of-cast-card")
+      .filter({ hasText: "Ilvar Thorne" })
+      .locator("img")
+      .getAttribute("src");
     const first = "An adult cartographer with dark hair and round glasses.";
     await field.fill(first);
     await save.click();
@@ -4465,7 +4516,10 @@ test("Otome Hearth edits image appearance above Bible without spoilers or painti
     await save.click();
     await (await restored).finished();
     await expect(field).toHaveValue(identityLine);
-    await expect(root.locator(".of-cast-card").first().locator("img")).toHaveAttribute("src", portrait!);
+    await expect(root.locator(".of-cast-card").filter({ hasText: "Ilvar Thorne" }).locator("img")).toHaveAttribute(
+      "src",
+      portrait!,
+    );
     expect(fixture.view.lis[0].look.outfitLine).toBe("A navy winter coat.");
     expect(
       calls.filter((call) => call.method === "POST" && call.path === path).map((call) => call.body!.identityLine),

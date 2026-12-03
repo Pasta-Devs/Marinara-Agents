@@ -834,8 +834,11 @@ function Spread({ runKey, view, li, reading, deck, turned, next, actions, onTurn
   );
 }
 
-/** The love interest's line and the player's reading (if any), voiced once each, the player's in the persona's voice. */
-function useVoiced(lines: Array<{ segment: Segment; ref: string }>, key: string) {
+/**
+ * The love interest's line and the player's reading (if any), voiced once each, the player's in the persona's voice.
+ * `ahead`, the lines still to come, is made ahead after them (0.52.5).
+ */
+function useVoiced(lines: VoicedLine[], key: string, ahead: VoicedLine[] = []) {
   const audio = useOtomeAudio();
   useAudioSnapshot();
   const voiced = audio ? lines.filter((line) => audio.wouldSpeak(line.segment)) : [];
@@ -849,13 +852,32 @@ function useVoiced(lines: Array<{ segment: Segment; ref: string }>, key: string)
         await audio.speak(line.segment, line.ref);
       }
     })();
+    // His reaction is made while her reading plays, so it follows at once, and then the cards still to turn and the
+    // closing line. As in the reader, the first line's own speak asks for it first, so leaving the card stops that
+    // request.
+    audio.prepare([...voiced, ...ahead]);
     return () => {
       stopped = true;
+      audio.prepare([]);
       audio.stopVoice();
     };
     // Once per line: the lines belong to their key.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [audio, voicedKey]);
+}
+
+interface VoicedLine {
+  segment: Segment;
+  ref: string;
+}
+
+/** The closing line as Done voices it, so Play can make it ahead under the same ref. */
+function closingLine(reading: TarotReadingView, name: string): VoicedLine {
+  const { closing } = reading;
+  return {
+    segment: { speaker: name, text: closing.line, ...(closing.face ? { expression: closing.face } : {}) },
+    ref: `tarot:${reading.id}:closing`,
+  };
 }
 
 interface PlayProps {
@@ -926,6 +948,14 @@ function Play({
           ]
         : [{ segment: said(line), ref: `tarot:${reading.id}:${step}` }],
     `${reading.id}:${step}:${answer ? "answer" : "line"}`,
+    [
+      ...reading.cards.flatMap((next, at) =>
+        at >= step && !next.answer
+          ? [{ segment: said(next.line, next.face), ref: `tarot:${reading.id}:${at + 1}` }]
+          : [],
+      ),
+      closingLine(reading, name),
+    ],
   );
 
   return (
@@ -1035,15 +1065,7 @@ function Done({ li, reading, result, levelBefore, doneRef, number, spread, onAga
   const affection = result.grants.reduce((sum, grant) => sum + (grant.li === li.id ? (grant.affection ?? 0) : 0), 0);
   const rose = li.level > levelBefore;
   const { closing } = reading;
-  useVoiced(
-    [
-      {
-        segment: { speaker: name, text: closing.line, ...(closing.face ? { expression: closing.face } : {}) },
-        ref: `tarot:${reading.id}:closing`,
-      },
-    ],
-    `${reading.id}:closing`,
-  );
+  useVoiced([closingLine(reading, name)], `${reading.id}:closing`);
   return (
     <div className="of-page of-tarot-done">
       <section className="of-reader-panel of-chapter-end of-glass of-glass--strong" aria-labelledby="of-tarot-done">

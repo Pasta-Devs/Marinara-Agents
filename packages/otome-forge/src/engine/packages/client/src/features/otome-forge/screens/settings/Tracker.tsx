@@ -9,7 +9,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Download, Flower2, HandHeart, Heart, ShieldCheck, Trash2, Upload, X } from "lucide-react";
-import { useConnections } from "../../hooks/use-engine-resources";
+import { useCareConnection } from "../../components/CaringMessage";
 import {
   CYCLE_LENGTH,
   cycleToday,
@@ -74,7 +74,7 @@ export function DeleteCycleData({ onDeleted }: { onDeleted?: () => void }) {
 export function TrackerSettings({ run }: { run: RunView | null }) {
   const { t, i18n } = useTranslation();
   const { timeZone } = useOtomeProps();
-  const connections = useConnections();
+  const careConnection = useCareConnection(run?.world ?? null);
   const language = i18n.resolvedLanguage ?? "en";
   const today = localDay(timeZone, new Date(useMinute()));
   const { cycle, update, reload } = useCycle();
@@ -115,11 +115,6 @@ export function TrackerSettings({ run }: { run: RunView | null }) {
   const formatDay = (dayKey: string) =>
     new Intl.DateTimeFormat(language, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${dayKey}T00:00:00Z`));
 
-  // The care note uses the story's chat connection, else its story connection.
-  const careConnectionId = run ? (run.world.connections.chat ?? run.world.connections.narration) : "";
-  const careConnection =
-    connections.text.find((connection) => connection.id === careConnectionId)?.name ??
-    t("ui.otomeForge.tracker.connectionUnknown");
   const modes: readonly Choice<CycleMode>[] = [
     {
       value: "send-today",

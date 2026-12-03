@@ -1,23 +1,30 @@
 // ──────────────────────────────────────────────
 // Otome Forge: the forge job that turns a new world's setup into a playable world (plan M1 "Forge job")
 // ──────────────────────────────────────────────
-// Steps: `world-plan`, then `bible:<li>` for each love interest, then (with an image connection) `paint:<li>` and
-// `paint:player`. A new world paints them by itself once the text steps are through, unless Ask before painting or
-// prompt review holds them for the player's consent; a world that gains its connection later always waits for it.
+// Steps: `player-bible` (#2570: the protagonist's own bible, S/setup/player-bible.ts; a world begun before 0.54.0 has
+// no such step and forges as it always did), `world-plan`, then `bible:<li>` for each love interest, then (with an
+// image connection) `paint:<li>` and `paint:player`. A new world paints them by itself once the text steps are
+// through, unless Ask before painting or prompt review holds them for the player's consent; a world that gains its
+// connection later always waits for it.
 // After a love interest's look is painted here, his faces are queued next, in the high lane (art/expressions.ts; only
 // while Expressions is on).
 // A love interest who arrives mid-story (S/story/introduce.ts) gets his steps on the next read (forgeCast).
 // - Text steps run on the foreground lane, in the run's serial queue (runForeground), while the player watches the
 //   progress screen. Each re-reads its step inside the queue and runs only while it is still `pending`.
 // - The phase is `ready` once the world plan and every bible are done; painting can still be running.
-// - A failed step waits for its Retry and is never retried by itself. A failed world plan holds the bibles back.
+// - A failed step waits for its Retry and is never retried by itself. A failed world plan holds the bibles back, and
+//   a failed protagonist's bible holds the world plan (and so everything after it): the plan and the love interests'
+//   bibles are written knowing the protagonist.
 // - Paints run one at a time in their own queue per run, so a slow image never holds up the story, and only once
-//   their love interest's bible (or, for the protagonist, the world plan) is done. 0.47.1: the art route's tap
-//   (startPaintWithStep) answers once its record is pending and paints on in the background.
+//   their love interest's bible (or, for the protagonist, their own bible, else the world plan) is done
+//   (SH/forge.ts forgePrerequisite). 0.47.1: the art route's tap (startPaintWithStep) answers once its record is
+//   pending and paints on in the background.
 // - A step that reads `running` with no live owner in this process (the server restarted), or `pending` with no job
 //   left to run it, is shown and stored as `failed` (error "stopped"), with Retry.
 // A step's `error` is an OtomeErrorCode when the failure has one, "stopped" after a restart, else "failed"; the
-// English detail goes to the logs, and a failed paint keeps it on its paint record.
+// English detail goes to the logs, and a failed paint keeps it on its paint record. A `provider` failure (#2594) keeps
+// its connection and the provider's reason on the step (`provider`), for the player to read; so does a look the image
+// connection refused (S/art/paint.ts paintClaimed), whose paint record keeps them too.
 // Once every bible is done, the personality quiz's love-interest answers are queued as one background call (#2174,
 // S/minigames/quiz.ts); the story never waits for it, and the quiz asks again for whatever is still missing.
 import type {
@@ -30,7 +37,7 @@ import type {
   World,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { isEngineArt } from "../../../../../client/src/features/otome-forge/shared/engine-art.js";
-import { forgePrerequisite } from "../../../../../client/src/features/otome-forge/shared/forge.js";
+import { PLAYER_BIBLE_STEP, forgePrerequisite } from "../../../../../client/src/features/otome-forge/shared/forge.js";
 import {
   answerOnceStarted,
   claimPaint,
@@ -53,6 +60,7 @@ import { normalizePlayer } from "../schemas/player.js";
 import { BibleSchema, normalizeUnit } from "../schemas/unit.js";
 import { normalizeWorld } from "../schemas/world.js";
 import { checkBible } from "./bible.js";
+import { writePlayerBible } from "./player-bible.js";
 import { castOf, normalizeWorldPlan, withPersonaStoryAbout, WorldPlanSchema, type WorldPlan } from "./cast.js";
 import { intimacyOpen } from "../../../../../client/src/features/otome-forge/shared/content.js";
 
@@ -63,6 +71,7 @@ import { intimacyOpen } from "../../../../../client/src/features/otome-forge/sha
 export type ForgeDeps = ArtDeps & { background?: BackgroundQueue; art?: Pick<OtomeArt, "queueExpressions"> };
 
 export const WORLD_PLAN_STEP = "world-plan";
+export { PLAYER_BIBLE_STEP };
 export const PLAYER_PAINT_STEP = "paint:player";
 export const bibleStepId = (li: LiId) => `bible:${li}`;
 export const paintStepId = (owner: LookOwner) => (owner === "player" ? PLAYER_PAINT_STEP : `paint:${owner.slice(3)}`);
@@ -70,7 +79,7 @@ export const paintStepId = (owner: LookOwner) => (owner === "player" ? PLAYER_PA
 const STOPPED = "stopped";
 const FAILED = "failed";
 
-const isTextStep = (id: string) => id === WORLD_PLAN_STEP || id.startsWith("bible:");
+const isTextStep = (id: string) => id === WORLD_PLAN_STEP || id === PLAYER_BIBLE_STEP || id.startsWith("bible:");
 function paintOwner(stepId: string): LookOwner | null {
   if (stepId === PLAYER_PAINT_STEP) return "player";
   return stepId.startsWith("paint:") ? (`li:${stepId.slice("paint:".length)}` as LookOwner) : null;
@@ -87,15 +96,28 @@ function paintSteps(liIds: readonly LiId[], auto = false): ForgeStep[] {
 
 /**
  * The steps a new world starts with; the paint steps only when it has an image connection, pending when `auto` (neither
- * Ask before painting nor prompt review holds them), so the text job queues them once it is through.
+ * Ask before painting nor prompt review holds them), so the text job queues them once it is through. #2570:
+ * `playerBible` puts the protagonist's bible first (POST /runs asks for it; without it the steps are an older world's),
+ * and `playerPictured` settles the protagonist's paint for a picture the player uploaded, so nothing pays to paint
+ * over it.
  */
-export function initialForge(liIds: readonly LiId[], withImages: boolean, auto = false): ForgeStatus {
+export function initialForge(
+  liIds: readonly LiId[],
+  withImages: boolean,
+  auto = false,
+  { playerBible = false, playerPictured = false } = {},
+): ForgeStatus {
   return {
     phase: "forging",
     steps: [
+      ...(playerBible ? [{ id: PLAYER_BIBLE_STEP, state: "pending" } satisfies ForgeStep] : []),
       { id: WORLD_PLAN_STEP, state: "pending" },
       ...liIds.map((li): ForgeStep => ({ id: bibleStepId(li), state: "pending" })),
-      ...(withImages ? paintSteps(liIds, auto) : []),
+      ...(withImages
+        ? paintSteps(liIds, auto).map((step): ForgeStep =>
+            playerPictured && step.id === PLAYER_PAINT_STEP ? { ...step, state: "done" } : step,
+          )
+        : []),
     ],
   };
 }
@@ -114,7 +136,8 @@ export function withPaintSteps(forge: ForgeStatus): ForgeStatus {
 /**
  * #2147: the forge with each paint step done that waits for consent or failed while its owner already wears Engine art
  * (S/art/engine-art.ts), so nothing offers to pay for it. A failed Repaint keeps its Engine portrait but leaves no url
- * on the record, so it stays failed, with Retry.
+ * on the record, so it stays failed, with Retry. #2570: so is the protagonist's step that waits for consent while they
+ * have a ready picture: one the player uploaded (S/art/player-avatar.ts) before the world had an image connection.
  */
 export function withEngineSteps(
   forge: ForgeStatus,
@@ -124,14 +147,18 @@ export function withEngineSteps(
     ...(isEngineArt(player.art?.url) ? [PLAYER_PAINT_STEP] : []),
     ...units.filter((unit) => isEngineArt(unit.art?.url)).map((unit) => paintStepId(`li:${unit.id}`)),
   ]);
+  // ponytail: an uploaded picture is told only by its ready record beside a step still waiting for consent (a painted
+  // look always leaves its step done); should a painted look ever wait there too, mark uploads on the player document.
+  const pictured = player.art?.state === "ready" && !!player.art.url;
   const settles = (step: ForgeStep) =>
-    engine.has(step.id) && (step.state === "waiting-consent" || step.state === "failed");
+    (engine.has(step.id) && (step.state === "waiting-consent" || step.state === "failed")) ||
+    (pictured && step.id === PLAYER_PAINT_STEP && step.state === "waiting-consent");
   if (!forge.steps.some(settles)) return forge;
   return {
     ...forge,
     steps: forge.steps.map((step): ForgeStep => {
       if (!settles(step)) return step;
-      const { error: _error, ...rest } = step;
+      const { error: _error, provider: _provider, ...rest } = step;
       return { ...rest, state: "done" };
     }),
   };
@@ -189,10 +216,18 @@ export async function forgeSettled(runId: string): Promise<void> {
 
 const stepOf = (world: World, id: string) => world.forge.steps.find((step) => step.id === id);
 
-/** A paint step may run once its look exists: the love interest's bible, or (protagonist) the world plan. */
+/** The step `stepId` waits for is done, or it waits for none. */
+function prerequisiteDone(world: World, stepId: string): boolean {
+  const prerequisite = forgePrerequisite(stepId, world.forge);
+  return !prerequisite || stepOf(world, prerequisite)?.state === "done";
+}
+
+/**
+ * A paint step may run once its look exists: the love interest's bible, or (protagonist) their own bible, else the
+ * world plan.
+ */
 function paintReady(world: World, stepId: string): boolean {
-  const prerequisite = paintOwner(stepId) && forgePrerequisite(stepId);
-  return !!prerequisite && stepOf(world, prerequisite)?.state === "done";
+  return !!paintOwner(stepId) && prerequisiteDone(world, stepId);
 }
 
 function withStep(world: World, id: string, patch: Partial<ForgeStep>): World {
@@ -202,7 +237,7 @@ function withStep(world: World, id: string, patch: Partial<ForgeStep>): World {
       ...world.forge,
       steps: world.forge.steps.map((step) => {
         if (step.id !== id) return step;
-        const { error: _error, ...rest } = step;
+        const { error: _error, provider: _provider, ...rest } = step;
         return { ...rest, ...patch };
       }),
     },
@@ -226,17 +261,24 @@ const readWorld = (deps: ForgeDeps, runId: string) => deps.store.readDoc(worldId
 
 const errorCode = (error: unknown) => (error instanceof OtomeForgeError && error.code) || FAILED;
 
+/** A failed step: its code, and a provider failure's connection and reason (#2594). */
+const failedStep = (error: unknown): Partial<ForgeStep> => ({
+  state: "failed",
+  error: errorCode(error),
+  ...(error instanceof OtomeForgeError && error.provider ? { provider: error.provider } : {}),
+});
+
 /** The world with every stale step failed: running with no live owner, or pending with no job left to run it. */
 function settled(world: World, runId: string): World {
   const textLive = textJobs.has(runId);
   const paintLive = paintJobs.has(runId);
-  const planDone = stepOf(world, WORLD_PLAN_STEP)?.state === "done";
   let changed = false;
   const steps = world.forge.steps.map((step): ForgeStep => {
     const owner = paintOwner(step.id);
+    // A pending text step held back by the one before it (a failed world plan, a failed protagonist's bible) waits.
     const stale = isTextStep(step.id)
       ? (step.state === "running" && !liveTextSteps.has(`${runId}|${step.id}`)) ||
-        (step.state === "pending" && !textLive && (step.id === WORLD_PLAN_STEP || planDone))
+        (step.state === "pending" && !textLive && prerequisiteDone(world, step.id))
       : !!owner &&
         ((step.state === "running" && !paintIsLive(runId, owner)) ||
           (step.state === "pending" && !textLive && !paintLive && paintReady(world, step.id)));
@@ -280,7 +322,7 @@ async function runTextStep(deps: ForgeDeps, runId: string, stepId: string, write
       } else {
         deps.runtime.logger.error(error, "Otome Hearth: forge step %s failed", stepId);
       }
-      await updateWorld(deps, runId, (world) => withStep(world, stepId, { state: "failed", error: errorCode(error) }));
+      await updateWorld(deps, runId, (world) => withStep(world, stepId, failedStep(error)));
     }
   } finally {
     liveTextSteps.delete(key);
@@ -377,8 +419,22 @@ async function writeBible(deps: ForgeDeps, runId: string, li: LiId, debugMode: b
   await updateWorld(deps, runId, (current) => withStep(current, bibleStepId(li), { state: "done" }));
 }
 
-async function runTextSteps(deps: ForgeDeps, runId: string, debugMode: boolean): Promise<void> {
-  if (!(await readWorld(deps, runId))) return;
+/**
+ * #2570: the protagonist's bible, saved with the look it gives them, then its step is done. A bible already there (a
+ * run of this step that stopped before it was marked) stands, and costs no second call.
+ */
+async function writePlayerBibleStep(deps: ForgeDeps, runId: string, debugMode: boolean): Promise<void> {
+  const player = await deps.store.readDoc(playerId(runId), normalizePlayer);
+  if (!player?.bible) await writePlayerBible(deps, runId, { debugMode });
+  await updateWorld(deps, runId, (current) => withStep(current, PLAYER_BIBLE_STEP, { state: "done" }));
+}
+
+/** The text steps in order, each held back by a failed one before it; then, once every bible is done, the quiz. */
+async function writeTextSteps(deps: ForgeDeps, runId: string, debugMode: boolean): Promise<void> {
+  // #2570: first, where the world has the step (a world from before it has none, and this does nothing).
+  await runTextStep(deps, runId, PLAYER_BIBLE_STEP, () => writePlayerBibleStep(deps, runId, debugMode));
+  const begun = await readWorld(deps, runId);
+  if (!begun || !prerequisiteDone(begun, WORLD_PLAN_STEP)) return;
   await runTextStep(deps, runId, WORLD_PLAN_STEP, () => writeWorldPlan(deps, runId, debugMode));
   const world = await readWorld(deps, runId);
   if (!world || stepOf(world, WORLD_PLAN_STEP)?.state !== "done") return;
@@ -387,7 +443,6 @@ async function runTextSteps(deps: ForgeDeps, runId: string, debugMode: boolean):
     const li = step.id.slice("bible:".length);
     await runTextStep(deps, runId, step.id, () => writeBible(deps, runId, li, debugMode));
   }
-  // Paints the player consented to while the text was being written.
   const after = await readWorld(deps, runId);
   const bibles = after?.forge.steps.filter((step) => step.id.startsWith("bible:")) ?? [];
   if (bibles.length && bibles.every((step) => step.state === "done")) {
@@ -398,6 +453,14 @@ async function runTextSteps(deps: ForgeDeps, runId: string, debugMode: boolean):
       ),
     );
   }
+}
+
+async function runTextSteps(deps: ForgeDeps, runId: string, debugMode: boolean): Promise<void> {
+  if (!(await readWorld(deps, runId))) return;
+  await writeTextSteps(deps, runId, debugMode);
+  // Paints the player consented to while the text was being written, even when a later text step failed: #2570's
+  // protagonist's look exists once their bible does, and a paint left pending with no job is failed as stopped.
+  const after = await readWorld(deps, runId);
   if (after?.forge.steps.some((step) => step.state === "pending" && paintReady(after, step.id))) {
     schedulePaints(deps, runId, debugMode);
   }
@@ -437,10 +500,17 @@ export async function paintWithStep(
     try {
       paint = await paintClaimed(deps, runId, owner, options);
     } catch (error) {
-      await mark({ state: "failed", error: errorCode(error) });
+      await mark(failedStep(error));
       throw error;
     }
-    await mark(paint.state === "ready" ? { state: "done" } : { state: "failed", error: FAILED });
+    // #2594: a look the image connection refused says so on its step, as a text step's provider failure does.
+    await mark(
+      paint.state === "ready"
+        ? { state: "done" }
+        : paint.provider
+          ? { state: "failed", error: "provider", provider: paint.provider }
+          : { state: "failed", error: FAILED },
+    );
     return paint;
   } finally {
     release();
@@ -502,6 +572,17 @@ async function runPaintSteps(deps: ForgeDeps, runId: string, debugMode: boolean)
 
 function schedulePaints(deps: ForgeDeps, runId: string, debugMode: boolean): void {
   schedule(deps, paintJobs, paintLane(runId), runId, () => runPaintSteps(deps, runId, debugMode));
+}
+
+/**
+ * #2570: a picture the player uploaded is the protagonist's look (S/art/player-avatar.ts), so their paint step, where
+ * the world has one that is not done, is done: nothing pays to paint over it. The world as saved.
+ */
+export async function settlePlayerPaint(deps: ForgeDeps, runId: string): Promise<World> {
+  return updateWorld(deps, runId, (current) => {
+    const step = stepOf(current, PLAYER_PAINT_STEP);
+    return step && step.state !== "done" ? withStep(current, PLAYER_PAINT_STEP, { state: "done" }) : current;
+  });
 }
 
 // ── Retry and consent (the forge routes) ──

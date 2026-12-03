@@ -11,12 +11,17 @@
 // faces that did not land beside Repaint expressions, which paints them again. A look's Repaint stays in place, saying
 // Painting…, while its step runs. With prompt review on, a reviewed paint that did not land opens its review again
 // with the player's edits (reviewedLooks, reviewedFaces).
+// #2570: a story begun on 0.54.0 or later writes the protagonist's bible first (the `player-bible` step, with Retry
+// like any text step). Your cast starts with the protagonist's own card: their picture with Upload a picture, their
+// look's Repaint (or Retry) as its step has it, and their bible, which has no spoiler gate; a story without one shows
+// Create your bible there instead.
 // ──────────────────────────────────────────────
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   BookLock,
+  BookUser,
   Check,
   CircleAlert,
   Gem,
@@ -28,10 +33,12 @@ import {
   Sparkles,
   type LucideIcon,
 } from "lucide-react";
-import { forgeStepErrorKey, useOtomeApi } from "../api";
+import { useOtomeApi } from "../api";
 import { Avatar } from "../components/Avatar";
 import { CostHint } from "../components/CostHint";
+import { PictureButton } from "../components/PictureButton";
 import { PromptReviewDialog, type ImagePrompt } from "../components/PromptReviewDialog";
+import { invalidateCollection } from "../hooks/use-items";
 import { bibleQueryKey, patchCastMember, patchRun, runQueryKey, useRun } from "../hooks/use-run";
 import { accentOf } from "../lib/accent";
 import { useOtomeProps } from "../props";
@@ -40,14 +47,16 @@ import type {
   ForgeStep,
   ForgeStepState,
   Paint,
+  PlayerView,
   RunCastMember,
   RunLiView,
   RunView,
 } from "../shared/api-types";
 import { intimacyOpen } from "../shared/content";
 import { isEngineArt } from "../shared/engine-art";
-import { forgePrerequisite } from "../shared/forge";
+import { PLAYER_BIBLE_STEP, forgePrerequisite } from "../shared/forge";
 import { FACES, type Face } from "../shared/faces";
+import { PlayerBibleEmpty } from "./CreatePlayerBible";
 import { TextField } from "./setup/parts";
 import { SaveBar } from "./settings/ContentSettings";
 
@@ -92,6 +101,12 @@ const STATE_LABEL_KEYS: Record<ForgeStepState, string> = {
 
 const isPaint = (step: ForgeStep) => step.id.startsWith("paint:");
 
+/** Where an action's failure is said: beside the paint offer, the steps, Begin or the protagonist's card. */
+type ErrorAt = "offer" | "steps" | "begin" | "player";
+
+/** What `onOpenBible` is given for the protagonist's own bible (#2570); a love interest's or a friend's id otherwise. */
+export const PLAYER_BIBLE = "player";
+
 /** The art target a paint step stands for: `paint:player` → "player", `paint:<li>` → "li:<li>". */
 function paintOwner(stepId: string): string {
   const owner = stepId.slice("paint:".length);
@@ -100,6 +115,7 @@ function paintOwner(stepId: string): string {
 
 interface ForgeProgressProps {
   runKey: string;
+  /** Opens a love interest's or a friend's bible by their id, or the protagonist's own (PLAYER_BIBLE). */
   onOpenBible: (li: string) => void;
   /** Opens the story (the prologue first); a rejection is shown beside Begin. */
   onBegin: () => Promise<void> | void;
@@ -112,13 +128,15 @@ export function ForgeProgress({ runKey, onOpenBible, onBegin }: ForgeProgressPro
   const { reviewImagePromptsBeforeSend, debugMode } = useOtomeProps();
   const run = useRun(runKey);
   const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  // Where the last action was started, so its failure shows beside that control: the paint offer or the steps.
-  const [errorAt, setErrorAt] = useState<"offer" | "steps" | "begin">("steps");
+  // An action's failure as it was thrown, put into words when shown (#2594: so a provider's names its connection).
+  const [error, setError] = useState<unknown>(null);
+  // Where the last action was started, so its failure shows beside that control: the paint offer, the steps, Begin or
+  // (#2570) the protagonist's card.
+  const [errorAt, setErrorAt] = useState<ErrorAt>("steps");
   // Prompt review: the paint steps still to show, and the prompt for the first one.
   const [reviewQueue, setReviewQueue] = useState<string[]>([]);
   const [reviewPrompt, setReviewPrompt] = useState<ImagePrompt | null>(null);
-  const [reviewError, setReviewError] = useState<string | null>(null);
+  const [reviewError, setReviewError] = useState<unknown>(null);
   const [expressionReview, setExpressionReview] = useState<ExpressionReview | null>(null);
 
   const view = run.data;
@@ -152,6 +170,7 @@ export function ForgeProgress({ runKey, onOpenBible, onBegin }: ForgeProgressPro
   const portraitOf = (step: ForgeStep): string | undefined =>
     step.id === "paint:player" ? view.player.portrait : people.find((li) => `paint:${li.id}` === step.id)?.portrait;
   const nameOfStep = (step: ForgeStep): string => {
+    if (step.id === PLAYER_BIBLE_STEP) return t("ui.otomeForge.setup.forgeStepPlayerBible");
     if (step.id === "world-plan") return t("ui.otomeForge.setup.forgeStepWorld");
     if (step.id === "paint:player") return t("ui.otomeForge.setup.forgeStepPaintPlayer");
     const [kind, li] = step.id.split(":");
@@ -164,7 +183,7 @@ export function ForgeProgress({ runKey, onOpenBible, onBegin }: ForgeProgressPro
   const hasImages = !!view.world.images.connectionId;
   // #2147: a look adopted from Engine art is done before its bible is written; Repaint waits for that, as the server does.
   const lookWritten = (step: ForgeStep) =>
-    !steps.some((before) => before.id === forgePrerequisite(step.id) && before.state !== "done");
+    !steps.some((before) => before.id === forgePrerequisite(step.id, view.forge) && before.state !== "done");
   const doneCount = steps.filter((step) => step.state === "done").length;
 
   const applyForge = (forge: ForgeStatus) => patchRun(queryClient, runKey, (current) => ({ ...current, forge }));
@@ -176,7 +195,7 @@ export function ForgeProgress({ runKey, onOpenBible, onBegin }: ForgeProgressPro
     try {
       applyForge((await otome.post<{ forge: ForgeStatus }>(`${base}${path}`, body)).forge);
     } catch (failure) {
-      setError(otome.errorMessage(failure));
+      setError(failure);
     } finally {
       setBusy(null);
     }
@@ -200,7 +219,7 @@ export function ForgeProgress({ runKey, onOpenBible, onBegin }: ForgeProgressPro
       setReviewPrompt({ prompt: prompt.prompt, negativePrompt: prompt.negativePrompt });
     } catch (failure) {
       setReviewQueue([]);
-      setError(otome.errorMessage(failure));
+      setError(failure);
     } finally {
       setBusy(null);
     }
@@ -221,9 +240,9 @@ export function ForgeProgress({ runKey, onOpenBible, onBegin }: ForgeProgressPro
   };
 
   // A paint's Retry is a paint like any other: with prompt review on, its prompt is shown first.
-  const retry = (step: ForgeStep) => {
+  const retry = (step: ForgeStep, at: ErrorAt = "steps") => {
     if (busy || reviewOpen) return;
-    setErrorAt("steps");
+    setErrorAt(at);
     if (isPaint(step) && reviewImagePromptsBeforeSend) reviewStep([step.id]);
     else {
       reviewedLooks.delete(`${runKey} ${step.id}`);
@@ -242,9 +261,9 @@ export function ForgeProgress({ runKey, onOpenBible, onBegin }: ForgeProgressPro
     }));
 
   // Repaint: a look already painted, painted anew in the background. The old look stays until the new one is saved.
-  const repaint = async (step: ForgeStep) => {
+  const repaint = async (step: ForgeStep, at: ErrorAt = "steps") => {
     if (busy || reviewOpen) return;
-    setErrorAt("steps");
+    setErrorAt(at);
     if (reviewImagePromptsBeforeSend) {
       reviewStep([step.id]);
       return;
@@ -256,7 +275,7 @@ export function ForgeProgress({ runKey, onOpenBible, onBegin }: ForgeProgressPro
       await otome.post<{ paint: Paint }>(`${base}/art/paint`, { target: { kind: "look", owner: paintOwner(step.id) } });
       markRunning(step.id);
     } catch (failure) {
-      setError(otome.errorMessage(failure));
+      setError(failure);
     } finally {
       setBusy(null);
       void queryClient.invalidateQueries({ queryKey: runQueryKey(runKey) });
@@ -276,8 +295,8 @@ export function ForgeProgress({ runKey, onOpenBible, onBegin }: ForgeProgressPro
       else reviewedFaces.delete(`${runKey} ${li}`);
       setExpressionReview(null);
     } catch (failure) {
-      if (reviewed) setReviewError(otome.errorMessage(failure));
-      else setError(otome.errorMessage(failure));
+      if (reviewed) setReviewError(failure);
+      else setError(failure);
     } finally {
       setBusy(null);
       void queryClient.invalidateQueries({ queryKey: runQueryKey(runKey) });
@@ -301,7 +320,7 @@ export function ForgeProgress({ runKey, onOpenBible, onBegin }: ForgeProgressPro
       if (!again) reviewedFaces.delete(`${runKey} ${li}`);
       setExpressionReview({ ...preview, ...(again && kept ? { prompts: kept.prompts } : {}), li, index: 0 });
     } catch (failure) {
-      setError(otome.errorMessage(failure));
+      setError(failure);
     } finally {
       setBusy(null);
     }
@@ -344,7 +363,7 @@ export function ForgeProgress({ runKey, onOpenBible, onBegin }: ForgeProgressPro
       void queryClient.invalidateQueries({ queryKey: runQueryKey(runKey) });
       painted = true;
     } catch (failure) {
-      setReviewError(otome.errorMessage(failure));
+      setReviewError(failure);
     } finally {
       setBusy(null);
     }
@@ -364,18 +383,68 @@ export function ForgeProgress({ runKey, onOpenBible, onBegin }: ForgeProgressPro
     try {
       await onBegin();
     } catch (failure) {
-      setError(otome.errorMessage(failure));
+      setError(failure);
     } finally {
       setBusy(null);
     }
   };
 
   // Always in the page (a live region that appears with its message is often not read); filled only at `at`.
-  const errorAlert = (at: "offer" | "steps" | "begin") => (
+  const errorAlert = (at: ErrorAt) => (
     <div role="alert" className="of-live">
-      {error && errorAt === at ? <p className="of-notice of-notice--error">{error}</p> : null}
+      {error && errorAt === at ? <p className="of-notice of-notice--error">{otome.errorMessage(error)}</p> : null}
     </div>
   );
+
+  // A look already there, painted anew in the background: its Repaint stays, saying so, and keeps focus.
+  const lookPaintingOf = (step: ForgeStep) => step.state === "running" && isPaint(step) && !!portraitOf(step);
+  const canRepaint = (step: ForgeStep) =>
+    (step.state === "done" || lookPaintingOf(step)) && isPaint(step) && hasImages && lookWritten(step);
+  // A failed step's Retry, and a look's Repaint, each with its cost for a paint. `at` is where a failure is said.
+  const retryButton = (step: ForgeStep, at: ErrorAt) => (
+    <>
+      <button
+        type="button"
+        className="of-button of-button--quiet of-glass of-button--small"
+        aria-disabled={!!busy || reviewOpen}
+        aria-label={t("ui.otomeForge.setup.forgeRetryStep", { step: nameOfStep(step) })}
+        onClick={() => retry(step, at)}
+      >
+        <RotateCcw size={14} strokeWidth={2.2} aria-hidden="true" />
+        {t("ui.otomeForge.common.retry")}
+      </button>
+      {isPaint(step) ? <CostHint images={1} /> : null}
+    </>
+  );
+  const repaintButton = (step: ForgeStep, at: ErrorAt) => {
+    const lookPainting = lookPaintingOf(step);
+    return (
+      <>
+        <button
+          type="button"
+          className="of-button of-button--quiet of-glass of-button--small"
+          aria-disabled={!!busy || reviewOpen || lookPainting}
+          aria-label={t("ui.otomeForge.setup.forgeRepaintStep", { step: nameOfStep(step) })}
+          onClick={() => !lookPainting && void repaint(step, at)}
+        >
+          <Paintbrush size={14} strokeWidth={2.2} aria-hidden="true" />
+          {busy === step.id || lookPainting ? t("ui.otomeForge.setup.repainting") : t("ui.otomeForge.setup.repaint")}
+        </button>
+        <CostHint images={1} />
+      </>
+    );
+  };
+  // #2570: the protagonist's card offers their look's Retry or Repaint too, as its step does, and says a failure there.
+  const playerPaintStep = steps.find((step) => step.id === "paint:player");
+  const playerPaint =
+    playerPaintStep && (playerPaintStep.state === "failed" || canRepaint(playerPaintStep)) ? (
+      <>
+        {playerPaintStep.state === "failed"
+          ? retryButton(playerPaintStep, "player")
+          : repaintButton(playerPaintStep, "player")}
+        {errorAlert("player")}
+      </>
+    ) : null;
 
   // While forging, the steps lead; once the world is ready, painting and the cast lead and the steps follow.
   const stepsSection = (
@@ -396,8 +465,7 @@ export function ForgeProgress({ runKey, onOpenBible, onBegin }: ForgeProgressPro
           // 0.47.1: its new faces paint in the background, or did not land.
           const faces = expressionLi?.facesPaint;
           const facesPainting = faces?.state === "pending";
-          // A look already there, painted anew in the background: its Repaint stays, saying so, and keeps focus.
-          const lookPainting = step.state === "running" && isPaint(step) && !!portraitOf(step);
+          const lookPainting = lookPaintingOf(step);
           return (
             <li key={step.id} className="of-forge-step" data-state={step.state}>
               <span className="of-forge-icon" aria-hidden="true">
@@ -416,12 +484,12 @@ export function ForgeProgress({ runKey, onOpenBible, onBegin }: ForgeProgressPro
                 </span>
                 {step.state === "failed" ? (
                   <span className="of-forge-why">
-                    {/* A repaint that failed keeps the look it had. */}
-                    {t(
-                      isPaint(step) && step.error === "failed" && portraitOf(step)
-                        ? "ui.otomeForge.setup.repaintFailed"
-                        : forgeStepErrorKey(step.error),
-                    )}
+                    {/* A repaint that failed keeps the look it had, and says why when its provider refused (#2594). */}
+                    {isPaint(step) && (step.error === "failed" || step.error === "provider") && portraitOf(step)
+                      ? `${t("ui.otomeForge.setup.repaintFailed")}${
+                          step.provider ? ` ${otome.stepErrorMessage(step.error, step.provider)}` : ""
+                        }`
+                      : otome.stepErrorMessage(step.error, step.provider)}
                   </span>
                 ) : null}
                 {step.state === "failed" && debugMode && (paintOf(step)?.error || step.error) ? (
@@ -429,36 +497,10 @@ export function ForgeProgress({ runKey, onOpenBible, onBegin }: ForgeProgressPro
                 ) : null}
               </span>
               {step.state === "failed" ? (
-                <span className="of-forge-retry">
-                  <button
-                    type="button"
-                    className="of-button of-button--quiet of-glass of-button--small"
-                    aria-disabled={!!busy || reviewOpen}
-                    aria-label={t("ui.otomeForge.setup.forgeRetryStep", { step: name })}
-                    onClick={() => retry(step)}
-                  >
-                    <RotateCcw size={14} strokeWidth={2.2} aria-hidden="true" />
-                    {t("ui.otomeForge.common.retry")}
-                  </button>
-                  {isPaint(step) ? <CostHint images={1} /> : null}
-                </span>
-              ) : (step.state === "done" || lookPainting) && isPaint(step) && hasImages && lookWritten(step) ? (
+                <span className="of-forge-retry">{retryButton(step, "steps")}</span>
+              ) : canRepaint(step) ? (
                 <span className={`of-forge-retry${expressionLi ? " of-forge-retry--paints" : ""}`}>
-                  <span className="of-forge-retry">
-                    <button
-                      type="button"
-                      className="of-button of-button--quiet of-glass of-button--small"
-                      aria-disabled={!!busy || reviewOpen || lookPainting}
-                      aria-label={t("ui.otomeForge.setup.forgeRepaintStep", { step: name })}
-                      onClick={() => !lookPainting && void repaint(step)}
-                    >
-                      <Paintbrush size={14} strokeWidth={2.2} aria-hidden="true" />
-                      {busy === step.id || lookPainting
-                        ? t("ui.otomeForge.setup.repainting")
-                        : t("ui.otomeForge.setup.repaint")}
-                    </button>
-                    <CostHint images={1} />
-                  </span>
+                  <span className="of-forge-retry">{repaintButton(step, "steps")}</span>
                   {expressionLi ? (
                     <span className="of-forge-retry">
                       <button
@@ -536,7 +578,7 @@ export function ForgeProgress({ runKey, onOpenBible, onBegin }: ForgeProgressPro
       {ready ? null : stepsSection}
       {paintOffer}
       {errorAlert("offer")}
-      {ready ? <CastList view={view} steps={steps} onOpenBible={onOpenBible} /> : null}
+      {ready ? <CastList view={view} steps={steps} playerPaint={playerPaint} onOpenBible={onOpenBible} /> : null}
 
       {ready ? (
         <div className="of-actions">
@@ -562,7 +604,7 @@ export function ForgeProgress({ runKey, onOpenBible, onBegin }: ForgeProgressPro
           subject={reviewSubject}
           initial={reviewPrompt}
           busy={busy === "review"}
-          error={reviewError}
+          error={reviewError ? otome.errorMessage(reviewError) : null}
           onSend={(prompt) => void sendReviewed(prompt)}
           onSkip={nextReview}
         />
@@ -578,7 +620,7 @@ export function ForgeProgress({ runKey, onOpenBible, onBegin }: ForgeProgressPro
           })}
           initial={expressionReview.prompts[FACES[expressionReview.index]!]}
           busy={busy !== null}
-          error={reviewError}
+          error={reviewError ? otome.errorMessage(reviewError) : null}
           onSend={reviewExpression}
           onSkip={() => setExpressionReview(null)}
           sendLabel={t(
@@ -598,10 +640,13 @@ export function ForgeProgress({ runKey, onOpenBible, onBegin }: ForgeProgressPro
 function CastList({
   view,
   steps,
+  playerPaint,
   onOpenBible,
 }: {
   view: RunView;
   steps: ForgeStep[];
+  /** The protagonist's look's Retry or Repaint, from the steps' own handlers. */
+  playerPaint: ReactNode;
   onOpenBible: (li: string) => void;
 }) {
   const { t } = useTranslation();
@@ -646,7 +691,16 @@ function CastList({
       <h2 id={`${view.runKey}-cast`} className="of-section-title">
         {t("ui.otomeForge.setup.forgeCastTitle")}
       </h2>
-      <ul className="of-cast">{view.lis.map((li) => card(li, li))}</ul>
+      <ul className="of-cast">
+        <PlayerCard
+          key={`${view.runKey}:player`}
+          view={view}
+          steps={steps}
+          paint={playerPaint}
+          onOpenBible={onOpenBible}
+        />
+        {view.lis.map((li) => card(li, li))}
+      </ul>
       {friends.length ? (
         <>
           <h3 id={`${view.runKey}-friends`} className="of-section-title">
@@ -662,6 +716,102 @@ function CastList({
 }
 
 /**
+ * #2570: the protagonist's own card, first in Your cast: their picture, Upload a picture (it becomes their look, and
+ * nothing is painted over it unless the player asks for a Repaint), their look's Repaint (or Retry) as its step has it,
+ * and their bible, which has no spoiler gate. A story with no bible yet shows the empty bible with Create your bible;
+ * once written, it opens.
+ */
+function PlayerCard({
+  view,
+  steps,
+  paint,
+  onOpenBible,
+}: {
+  view: RunView;
+  steps: ForgeStep[];
+  paint: ReactNode;
+  onOpenBible: (li: string) => void;
+}) {
+  const { t } = useTranslation();
+  const otome = useOtomeApi();
+  const queryClient = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState<{ error: boolean; text: string } | null>(null);
+  const { player, runKey } = view;
+  const painting =
+    steps.some((step) => step.id === "paint:player" && step.state === "running") || player.art?.state === "pending";
+  const upload = async (image: string) => {
+    if (busy) return;
+    setBusy(true);
+    setStatus(null);
+    try {
+      const saved = await otome.post<{ player: PlayerView; forge: ForgeStatus }>(
+        `/runs/${encodeURIComponent(runKey)}/player/avatar`,
+        { image },
+      );
+      // Only what the picture changed: a bible written while it was saving stays (the run view, read again below,
+      // has the rest).
+      const { portrait, portraitRef, art } = saved.player;
+      patchRun(queryClient, runKey, (current) => ({
+        ...current,
+        player: { ...current.player, portrait, portraitRef, art },
+        forge: saved.forge,
+      }));
+      // The old picture is deleted already: the Wardrobe, Home, the run view and the other screens that show it read
+      // again.
+      void invalidateCollection(queryClient, runKey);
+      setStatus({ error: false, text: t("ui.otomeForge.setup.playerPictureSaved") });
+    } catch (failure) {
+      setStatus({ error: true, text: otome.errorMessage(failure, "ui.otomeForge.setup.playerPictureFailed") });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <li className="of-cast-card" style={{ ["--of-li-accent" as string]: "var(--of-rose)" }}>
+      <Avatar name={player.name} url={player.portrait} size={64} />
+      <span className="of-cast-name">{player.name}</span>
+      <span className="of-hint">
+        {t("ui.otomeForge.setup.castYou", { pronouns: `${player.pronouns.subject}/${player.pronouns.object}` })}
+      </span>
+      {painting ? (
+        <span className="of-hint" role="status">
+          {t("ui.otomeForge.setup.castPainting")}
+        </span>
+      ) : null}
+      <div className="of-intimacy-fill">
+        <PictureButton
+          label={t(busy ? "ui.otomeForge.setup.playerPictureSaving" : "ui.otomeForge.mcQuiz.avatarUpload")}
+          busy={busy}
+          onPicture={(image) => void upload(image)}
+        />
+        <p className="of-hint">{t("ui.otomeForge.setup.playerPictureHint")}</p>
+        <div className="of-live" role="alert">
+          {status?.error ? <p className="of-notice of-notice--error">{status.text}</p> : null}
+        </div>
+        <div className="of-live" role="status">
+          {status && !status.error ? <p className="of-hint">{status.text}</p> : null}
+        </div>
+        {paint}
+      </div>
+      {player.bible ? (
+        <button
+          type="button"
+          className="of-button of-button--text of-button--small"
+          aria-label={t("ui.otomeForge.setup.openYourBible")}
+          onClick={() => onOpenBible(PLAYER_BIBLE)}
+        >
+          <BookUser size={14} strokeWidth={2} aria-hidden="true" />
+          {t("ui.otomeForge.setup.openBible")}
+        </button>
+      ) : (
+        <PlayerBibleEmpty key={runKey} runKey={runKey} view={view} onCreated={() => onOpenBible(PLAYER_BIBLE)} />
+      )}
+    </li>
+  );
+}
+
+/**
  * An adult NSFW story's way to give an older bible its intimacy preferences (#1936): one call writes that block alone,
  * keeping the rest of the bible, the story and its progress. Its text stays in the spoiler-gated bible. Shown while the
  * bible lacks the block; once added here, a focused status takes the button's place until the cast is left.
@@ -672,7 +822,7 @@ function IntimacyFill({ runKey, li }: { runKey: string; li: RunLiView }) {
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [added, setAdded] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const addedRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (added) addedRef.current?.focus({ preventScroll: true });
@@ -699,7 +849,7 @@ function IntimacyFill({ runKey, li }: { runKey: string; li: RunLiView }) {
       // A bible read before the fill would otherwise show without the block until it went stale.
       void queryClient.invalidateQueries({ queryKey: bibleQueryKey(runKey, li.id) });
     } catch (failure) {
-      setError(otome.errorMessage(failure));
+      setError(failure);
     } finally {
       setBusy(false);
     }
@@ -718,7 +868,7 @@ function IntimacyFill({ runKey, li }: { runKey: string; li: RunLiView }) {
       </button>
       <p className="of-hint">{t("ui.otomeForge.setup.intimacyFillHint")}</p>
       <div role="alert" className="of-live">
-        {error ? <p className="of-notice of-notice--error">{error}</p> : null}
+        {error ? <p className="of-notice of-notice--error">{otome.errorMessage(error)}</p> : null}
       </div>
     </div>
   );

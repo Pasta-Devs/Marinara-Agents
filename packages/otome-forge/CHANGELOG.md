@@ -1,5 +1,145 @@
 # Otome Hearth release notes
 
+## 0.57.1 — 2026-12-03
+
+- When a provider refuses something you asked for, for example because your credit balance is too low, the message now names the connection (Story, Planning, Messages, Memory, Image prompts, or Image for a look being painted) and gives the provider's own reason, instead of "Something went wrong". Work that runs on its own, such as the Caring message, still fails quietly.
+
+## 0.57.0 — 2026-12-02
+
+- Home has a guide. The question mark beside your Starlight walks you through every button on Home and in the menu, one at a time: tap anywhere outside its box, or press Next, to go on.
+- The Home button at the top is just a house now, with no name beside it: its colour shows which love interest is on Home.
+- When an arc ends, its choices for the next arc show on the Story screen even while a side story is still open, such as a Wardrobe look's first-wear scene or a Memory from the Album. So do End the Story and Read the epilogue. Only an unfinished main chapter holds them back.
+
+## 0.56.0 — 2026-12-02
+
+- Sound cues, a new switch in setup and Settings → Audio: scenes can mark a sound in the narration, like [rain against the window], and it plays as a sound effect when its line appears. Each new sound is 1 generation on your music connection or the Engine's default, kept for reuse. Settings → Audio → Levels has a Sound effects slider.
+- Goodnight on Home, from affection rank 5: the love interest on Home talks you to sleep, about six minutes in which only he speaks. One a night (1 call). It is voiced with voices on, plays its sounds with Sound cues and drives your toys with Haptics; otherwise it is a message to read.
+- Rough day? is now Rough day, and holds the Caring message on days the period tracker marks.
+- A love interest who joins mid-story gets a welcome banner in Wish (1 background call): two 5★s, two 4★s and four 3★s, all theirs, with a pity count of its own. It is live for 14 days, then moves to Echoes.
+
+## 0.55.0 — 2026-12-02
+
+- The Shop has a Costumes shelf: a maid costume, a latex bunny suit, a swimsuit and, under NSFW Heat, a kink suit, 1,000 Starlight each.
+- Buy asks who it is for: you or one of your love interests, one each. One model call designs it for that person, and it joins their wardrobe as a 5★ look with a first-wear scene. With an image connection it is painted as any look is. For your own, you pick which love interest sees you in it first.
+- The kink suit is designed from the wearer's own tastes, so it can only be bought for someone whose tastes are written in their bible.
+- A costume is sold out once you and every love interest have it, and on sale again when a new love interest joins.
+- Everyone gets Underwear for free: yours from the start, a love interest's at affection level 5. It is a plain look with no scene, and its outfit is written the first time you open it (1 call). Stories in progress get it on their next visit.
+
+## 0.54.4 — 2026-12-02
+
+- A Caring message is written for today with the Engine's Debug mode on. Debug mode used to hold the line about today back and answer with a comfort line written in advance; now only the tracker's Keep it off the model does that.
+- No debug setting holds that line back any more. While the server logs model requests in full (DEBUG_AGENTS on, or a debug log level), the Engine writes the one line about today into the server log; the Debug mode switch alone does not.
+
+## 0.54.3 — 2026-12-02
+
+- Create your bible keeps your quiz answers. A tap outside the dialog, Escape or a reload used to start the quiz over; now the dialog opens again on the part you were on, with your answers and your name as you left them.
+- They are kept on this device for each story until your bible is written, or until you delete the story here.
+
+## 0.54.2 — 2026-12-02
+
+- Character bibles no longer have sample lines: a love interest's guarded, tender and angry lines, a friend's warm, teasing and worried ones, and the lines in your own voice. The story kept repeating them and fell into patterns.
+- Everything else about how each character speaks stays in their bible. The bible editor no longer shows sample lines, and stories in progress stop using the ones they already have. You don't need to edit anything.
+
+## 0.54.0 — 2026-12-02
+
+- You have a character bible of your own, written first when a new story is forged. Once it exists, the story writes you from it instead of from your persona's text.
+- In setup, You comes after Content and offers From a persona or Create someone new: a name and pronouns, then a quiz and a sheet you can skip any part of. The quiz scores six traits as you answer, such as introverted or extraverted.
+- Under NSFW Heat, Kinks and turn-ons is one free-text field in either mode.
+- Upload a picture makes a picture of your own your look, in setup or on your card in Your cast. Without one, a story with an image connection paints you from your bible.
+- Your cast starts with your card. Your bible there has no spoiler gate, and you can edit it. You are always an adult.
+- A story from before this update offers Create your bible on your card: From my persona or Take the quiz (1 call), which can also rename you. Until then it reads your persona as before.
+
+## 0.53.0 — 2026-12-02
+
+- Settings → Connections has a Memory size: how many tokens of each story prompt memory may use. It is 20,000 by default and goes from 10,000 to 30,000 in steps of 5,000. A smaller size costs less on every call; a larger one remembers more.
+- Three quarters of the size go to the story so far (the running summary and the chapter summaries) and one quarter to smaller memories (messages, dates, games). Earlier chapters that long-term recall brings back now count inside the three quarters.
+- Lowering the size condenses the story so far in the background right away, without waiting for the next chapter.
+- Every memory in a prompt says between which chapters it happened, for example "between chapters 3 and 4". Stories in progress get this on their next prompt.
+- At the default size, the story so far is condensed past 15,000 tokens (it was 14,000) and smaller memories fill 5,000 (it was 6,000).
+
+## 0.52.7 — 2026-12-02
+
+- Love interests now remember the letters they left at your Hearth and the dishes you cooked together, in the chapters they're in and in their messages. Until now neither reached the story. Their Home notes, Read Them and Read Me can recall a dish but not a letter.
+- Only the love interest it happened with remembers each one: a letter as written, with what they drew, while it stays under Kept letters, and a dish by what you cooked and how it came out, for their 40 newest.
+- Letters and dishes share space with their message threads, Snapshots, games and dates, so about thirty kept letters push the older ones of those out.
+- A Spend time scene you finished now reaches the next main, route or repair chapter you start, whoever leads it, before Memory has summarized it. It's marked private between you and that love interest, and the chapter doesn't pick up from it.
+- A chapter already started keeps its memories, so what happens at home reaches the story from the next chapter on.
+
+## 0.52.6 — 2026-12-01
+
+- Under NSFW: Explicit, sex scenes now fit where they happen. The place, the time the two of them have and the risk of being caught decide their positions, their pace and how quiet they keep. A hurried encounter is still written out in full.
+- Positions change during a sex scene and vary from one intimate scene to the next.
+- Love interests act on the kinks and tastes in their bible whenever a scene turns intimate, one or two at a time and different ones from scene to scene, within your Lines and Veils. Before, they were told the tastes were optional, so most scenes left them out. This applies under NSFW: Fade too.
+- Explicit scenes are no longer told to bring every part of the body into the act, which kept steering them to the same moves. This applies to scenes written from now on.
+
+## 0.52.5 — 2026-12-01
+
+- In Read Him, Read Me and Tarot Night, his lines still to come are voiced ahead while the current one plays, so each new moment, guess or card starts its voice as it opens, without a pause.
+- When a voice made ahead fails, the lines you reached while it was being made are still voiced ahead. Before, tapping on during a timeout left the next lines to be voiced only as they appeared.
+
+## 0.52.4 — 2026-12-01
+
+- One voice that couldn't be made ahead (a rate limit or a timeout, for example) no longer stops voices ahead for the rest of your visit. Until now, Character Stories, Memories and dates read after such a failure voiced each line only once it appeared, until you switched a voice setting. Now the lines after a failed voice are made ahead again from the next line on.
+- In Tarot Night, his reaction to your reading is made while your reading plays, so it follows at once.
+- With Emotion cues on, a line that opens with a cue keeps its own ellipsis or dash: "[whispers] …and then I" shows as "…and then I", not "and then I". This applies to scenes written from now on.
+
+## 0.52.3 — 2026-12-01 [highlight]
+
+- Important: please install this update before your next Marinara Engine update. That Engine update hands packages each persona in the same card format as characters, and older Otome Hearth versions would read your protagonist's backstory, appearance and avatar there as blank. Otome Hearth now reads personas in both formats. Your personas and chats stay as they are. (#2554)
+
+## 0.52.2 — 2026-11-30
+
+- Otome Hearth uses less battery on phones. After 30 seconds without a touch, its background motion (stars, light, drifting motes, his breathing, the Wish halo) holds still until you touch the screen again, so a screen left open stops redrawing. Loading and typing indicators keep moving.
+- The light beam on Home, the Wish halo, his glow in the story and the Caring message button's glow cost less to draw while they move. They look the same.
+
+## 0.52.1 — 2026-11-30
+
+- Pressing the locked Hearth door on Home no longer pushes him up or shrinks him: its message now floats over his nameplate for a few seconds and takes no room.
+- Switching Home to **Me** no longer flashes your outfit on its green backdrop: your cleaned picture shows at once.
+- **Cook together** keeps its track, its button and its hint on screen through a whole dish, on a phone and in a desktop window, and its step row no longer jumps as steps are judged.
+- The drawn room shows whole on every screen; its rug and table legs were cut off on phones.
+- **Decorate** keeps the room's preview and **Cancel** / **Save** in view while you scroll the pieces, and **Spend time** shows its cost and **Begin** as it opens.
+- A lamp in a corner no longer overlaps the picture above it, long piece names break at spaces, and the Hearth's smaller buttons are easier to tap.
+
+## 0.52.0 — 2026-11-30
+
+- The **Hearth**, your own home, opens from Home once a love interest reaches affection level 10. Everyone at that level can be home with you.
+- **Decorate** places wallpaper and furniture, with a free starter set. **Paint the room** paints it (1 image). Without images it is drawn from each piece's shape and colours.
+- Each new fortnight's banners add a wallpaper (600 Starlight) and three furniture pieces (800 each), each sold once, to the Shop's **For your Hearth** (no extra call).
+- **Cook together**, a mini-game with no model call, pays 20 Starlight and 30 affection a dish within the daily limits.
+- At most one letter a day waits at home, written on opening (1 call) and kept. With images it may bring a drawing (1 image, on your tap).
+- **Spend time** opens one scene at home: **Relax**, **Talk** or **Get close**, as far as your Heat goes (1 call).
+- Notes, letters, Home lines, caring messages, Read Them, Read Me and Tarot night may now say you were away or that it has been a while.
+
+## 0.51.0 — 2026-11-29
+
+- A new story starts with **Wish** and **Games** locked and greyed out in the menu. **Wish** opens once you finish Chapter 1, and **Games** once you finish the first arc. Tap a locked one to see why. Older stories are never locked.
+- **Open stories** on the Story screen lists every story you opened and haven't finished, each with **Continue**: the chapter you're reading, then the rest, oldest first. Memories, Moments, first-wear scenes, dates and hangouts are listed too.
+- Choosing how to go on after an arc first asks **How was that arc?** Rate its story, character arcs, plot and romance from 1 to 5, and say what you liked, disliked and want more of. Explicit and Dark romance stories also ask about sex and dark themes. Every answer is optional. The next arc is planned from them, with a short note on how to write it sent to each of its chapters.
+- Route chapters now count toward the limit of two confrontations in a row. After two, a route chapter has none unless its stage needs it.
+
+## 0.50.2 — 2026-11-29
+
+- On NovelAI with **Review image prompts** on, a key image's reviewed prompt is painted as shown. A look with a blank line in it, such as a persona's Appearance written in paragraphs, no longer splits that person's prompt and moves half of it into the shared scene.
+- A long reviewed key image prompt can be sent. With each person's prompt shown, the text could pass the 4,000-character limit and fail even unedited; the limit now has room for every person.
+- A scene whose key image mark names no line is no key image, and pays for nothing.
+
+## 0.50.1 — 2026-11-29
+
+- A key image is never paid for after its scene changed while its prompt was being written. If you rewrite or ease off the scene, turn on **Ask before painting** or change the image connection in that time, the painting stops before the image is paid for.
+- **Repaint** with **Review image prompts** on now shows the new prompt and paints that one. On NovelAI, the review shows each person's prompt on its own line, and your edits to it are painted.
+- A key image's prompt is written again when its image connection, prompt style or someone's look changes, not only its rating.
+- A scene that marks a key image without saying where no longer pays for one, and on NovelAI each person's prompt is asked for in English tags.
+
+## 0.50.0 — 2026-11-29
+
+- Known side characters look like themselves: their canonical look, with only their clothes taken from your scenes, and their sprite's prompt names them with their work. If your image service refuses that, turn off **Name known characters in image prompts** in **Settings → Images**. An older look is written again on its next **Paint**, **Paint again** or **Repaint** (1 call on Messages).
+- Key images get their own prompt writer. The scene writer only marks the moment, and a separate call writes the prompt from that scene, following the Illustrator's **Illustration** mode and your image connection's **Image prompting instructions** in full. On NovelAI V4 or newer, each person in a key image of two or three gets a prompt of their own, so their looks no longer mix. **Repaint** writes the prompt again. It runs on Messages, or on **Image prompts** in **Settings → Connections** (1 call per key image).
+
+## 0.49.4 — 2026-11-29
+
+- Everyone in your story talks and narrates more naturally again. 0.49.3's rule on how people speak made the protagonist, friends, passers-by and the narration sound technical and robotic, and the love interests too. The rule now says again that people speak the way their life taught them, keeps room for ordinary chatter and imperfect jokes, and adds that a clever person still talks in everyday words: what they know shows in what they talk about, not in how they say it. Conversations again run the way they do between real people, reacting to what was just said and sometimes saying something silly. The change reaches your story from the next scene.
+
 ## 0.49.3 — 2026-11-28
 
 - Characters sound less alike and less scripted. The story prompt's rule on how people speak is replaced with a fuller one: voices differ in cadence, vocabulary and formality, people interrupt, hesitate, dodge and chat about nothing, and being clever shows in what someone notices, not in how exactly they talk. The change reaches your story from the next scene.

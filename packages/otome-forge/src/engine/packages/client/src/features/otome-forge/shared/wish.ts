@@ -12,19 +12,40 @@
 // Echo (a past banner, never expired) pulls on the same counter. The design's "7.5% per pull from 46" would reach
 // 100% at pull 59, so it could not also be "guaranteed at 60"; this keeps "guaranteed at 60" (flagged for the
 // maintainer). Duplicate refunds are a proposal.
+//
+// #2584: a love interest who arrives mid-story gets a welcome banner (kind "welcome"), written once for them outside
+// the fortnight's rotation: everything on it is theirs (two 5★s, two 4★s, four 3★s; no piece for her home, no season,
+// no couple set), it is live for WELCOME_DAYS from the day it is written and an Echo after (bannerIsEcho), and every
+// welcome banner of a story pulls on one pity counter of its own. Its key is `welcome-<n>`, n the number of the story
+// arc that introduced them, and its `rotation` holds that n, which is no fortnight number. A 5★ pull on it gives the
+// one of its two the player does not own yet (the Memory before the look), then either (S/wish/pull.ts).
 import type { LiId, Paint } from "./api-types";
+import { COSTUME_ITEM_PATTERN, parseCostumeItemId } from "./costumes";
 import { TEN_WISH_COST, WISH_COST } from "./economy";
+import type { HomePiece } from "./hearth";
 
-/** #2303: "dates" came last, so a story's earlier banners keep their order and My Wardrobe still follows His. */
-export const BANNER_KINDS = ["memories", "his-wardrobe", "my-wardrobe", "dates"] as const;
+/**
+ * The kinds that rotate every fortnight. #2303: "dates" came last, so a story's earlier banners keep their order and
+ * My Wardrobe still follows His.
+ */
+export const ROTATION_KINDS = ["memories", "his-wardrobe", "my-wardrobe", "dates"] as const;
+export type RotationKind = (typeof ROTATION_KINDS)[number];
+
+/** Every kind of banner: a rotation's, then (#2584) "welcome", a newcomer's own banner, which never rotates. */
+export const BANNER_KINDS = [...ROTATION_KINDS, "welcome"] as const;
 export type BannerKind = (typeof BANNER_KINDS)[number];
 
 export function isBannerKind(value: unknown): value is BannerKind {
   return typeof value === "string" && (BANNER_KINDS as readonly string[]).includes(value);
 }
 
+/** True for a kind of the fortnight's rotation: every kind but "welcome". */
+export const isRotationKind = (kind: BannerKind): kind is RotationKind => kind !== "welcome";
+
 /** Banners rotate every 14 days, counted from the world's creation day; a rotation is created on the next Wish open. */
 export const ROTATION_DAYS = 14;
+/** #2584: a welcome banner is live for 14 days, counted from the day it is written; after them it is an Echo. */
+export const WELCOME_DAYS = 14;
 
 export const FIVE_STAR_RATE = 0.015;
 /** The pull number from which the 5★ chance rises. */
@@ -42,8 +63,13 @@ export const DUPLICATE_REFUNDS: Record<Rarity, number> = { 5: 400, 4: 60, 3: 10 
 export const PULL_COUNTS = [1, 10] as const;
 export type PullCount = (typeof PULL_COUNTS)[number];
 
-/** How many items of each rarity a banner holds. */
+/** How many items of each rarity a rotation's banner holds. */
 export const BANNER_SIZES = { five: 1, four: 3, three: 6 } as const;
+/**
+ * #2584: what a welcome banner holds, all of it the newcomer's: two 5★s (a Memory, then a look), two 4★s (a Moment,
+ * then a look) and four 3★s (`looks3` everyday looks, then `snapshots` Snapshots).
+ */
+export const WELCOME_SIZES = { five: 2, four: 2, looks3: 2, snapshots: 2 } as const;
 /** #2303: how many of a wardrobe banner's 3★ items are looks (the rest are Snapshots); a banner from before has none. */
 export const WARDROBE_LOOKS3 = 3;
 /** #2303: how many scenes a pulled date has: a 4★ is a place to go (1–3), a 5★ a scenario of its own (4–6). */
@@ -157,15 +183,52 @@ export function rotationSeason(startsDay: string): Season | null {
   return SEASONS[Number(match[2]) - 1]!;
 }
 
-/** `${kind}-${rotation}`: a banner's key, and its document id's tail. */
+/** #2584: a welcome banner's own window: the day it is written (`today`) and the 13 days after it. */
+export const welcomeWindow = (today: string): { startsDay: string; endsDay: string } => ({
+  startsDay: today,
+  endsDay: addDays(today, WELCOME_DAYS - 1),
+});
+
+/**
+ * `${kind}-${rotation}`: a banner's key, and its document id's tail. #2584: a welcome banner's is `welcome-<n>`, n the
+ * number of the story arc that introduced its love interest (welcomeBannerKey), never a fortnight's number.
+ */
 export const bannerKey = (kind: BannerKind, rotation: number) => `${kind}-${rotation}`;
+
+/** #2584: `welcome-<arc>`: the key of the welcome banner of the love interest story arc `arc` brought in. */
+export const welcomeBannerKey = (arc: number) => bannerKey("welcome", arc);
 
 const KIND_PATTERN = BANNER_KINDS.join("|");
 const BANNER_KEY = new RegExp(`^(${KIND_PATTERN})-(0|[1-9]\\d{0,5})$`);
 
+/** The kind and number a banner key names; a welcome banner's `rotation` is its story arc's number (#2584). */
 export function parseBannerKey(value: unknown): { kind: BannerKind; rotation: number } | null {
   const match = typeof value === "string" ? BANNER_KEY.exec(value) : null;
   return match ? { kind: match[1] as BannerKind, rotation: Number(match[2]) } : null;
+}
+
+/**
+ * #2584: the story arc of the story's newest welcome banner (the highest `welcome-<n>`); 0 when it has none (arcs
+ * count from 1). Only that one can be live: bannerIsEcho takes it.
+ */
+export const newestWelcome = (banners: ReadonlyArray<{ kind: BannerKind; rotation: number }>) =>
+  banners.reduce((newest, banner) => (banner.kind === "welcome" ? Math.max(newest, banner.rotation) : newest), 0);
+
+/**
+ * True for a past banner (an Echo): still pullable, on the same pity. A rotation's banner is one once its rotation is
+ * before `rotation`, the current one. #2584: a welcome banner is one after its last day (`today` is the day key in the
+ * request's time zone, as its days are), or as soon as a newer welcome banner exists (`newest`, newestWelcome of the
+ * story's banners), so only one is live at a time; its `rotation` is a story arc's number and is never compared with
+ * `rotation`.
+ */
+export function bannerIsEcho(
+  banner: { kind: BannerKind; rotation: number; endsDay: string },
+  rotation: number,
+  today: string,
+  newest = 0,
+): boolean {
+  if (banner.kind !== "welcome") return banner.rotation < rotation;
+  return today > banner.endsDay || banner.rotation < newest;
 }
 
 // ── Items ──
@@ -207,11 +270,12 @@ export const ITEM_RARITY: Record<ItemKind, Rarity> = {
 };
 
 /**
- * What each banner kind holds at each rarity. #2303: `looks3`, the kind of a wardrobe banner's 3★ looks (WARDROBE_LOOKS3
- * of its six 3★ items; the rest are Snapshots).
+ * What each kind of a rotation's banner holds at each rarity. #2303: `looks3`, the kind of a wardrobe banner's 3★ looks
+ * (WARDROBE_LOOKS3 of its six 3★ items; the rest are Snapshots). #2584: a welcome banner holds two kinds at each
+ * rarity (WELCOME_ITEM_KINDS).
  */
 export const BANNER_ITEM_KINDS: Record<
-  BannerKind,
+  RotationKind,
   { five: ItemKind; four: ItemKind; three: ItemKind; looks3?: ItemKind }
 > = {
   memories: { five: "memory5", four: "moment4", three: "snapshot3" },
@@ -221,10 +285,22 @@ export const BANNER_ITEM_KINDS: Record<
 };
 
 /**
- * #2303: how many Snapshots a banner of `kind` holds: a wardrobe banner's six 3★ items are WARDROBE_LOOKS3 looks and
- * the rest Snapshots.
+ * #2584: what a welcome banner holds, in the order of its slots (`f`, `f2`; `a1`, `a2`; `l1`, `l2`, `s1`, `s2`): a
+ * Memory and a look with a first-wear scene, a Moment and a look, two everyday looks and two Snapshots, every one the
+ * newcomer's.
  */
-export const snapshotsOf = (kind: BannerKind) =>
+export const WELCOME_ITEM_KINDS = {
+  five: ["memory5", "his-look5"],
+  four: ["moment4", "his-look4"],
+  looks3: "his-look3",
+  three: "snapshot3",
+} as const satisfies { five: readonly ItemKind[]; four: readonly ItemKind[]; looks3: ItemKind; three: ItemKind };
+
+/**
+ * #2303: how many Snapshots a rotation's banner of `kind` holds: a wardrobe banner's six 3★ items are WARDROBE_LOOKS3
+ * looks and the rest Snapshots.
+ */
+export const snapshotsOf = (kind: RotationKind) =>
   BANNER_ITEM_KINDS[kind].looks3 ? BANNER_SIZES.three - WARDROBE_LOOKS3 : BANNER_SIZES.three;
 
 /** True for the looks (a his-look is his or another love interest's; a her-look is the protagonist's). */
@@ -242,10 +318,12 @@ export const datePlacePaintable = (item: { kind: ItemKind; place?: { name: strin
 
 /**
  * An item's slot on its banner: `f` the 5★, `a1`–`a3` the 4★s, `s1`–`s6` the Snapshots, and (#2303) `l1`–`l3` a
- * wardrobe banner's 3★ looks.
+ * wardrobe banner's 3★ looks. #2584: `f2` is a welcome banner's second 5★, its look (`f` is its Memory, the featured
+ * item; `a1` its Moment, `a2` its 4★ look, `l1`–`l2` its everyday looks, `s1`–`s2` its Snapshots).
  */
 /** #2458: `g1`–`g5` are gifts no banner writes: a friend's look for her, given at their rank-5 finale. */
-export type ItemSlot = "f" | `a${1 | 2 | 3}` | `s${1 | 2 | 3 | 4 | 5 | 6}` | `l${1 | 2 | 3}` | `g${1 | 2 | 3 | 4 | 5}`;
+export type ItemSlot =
+  "f" | "f2" | `a${1 | 2 | 3}` | `s${1 | 2 | 3 | 4 | 5 | 6}` | `l${1 | 2 | 3}` | `g${1 | 2 | 3 | 4 | 5}`;
 
 /**
  * `${bannerKey}-${slot}` (e.g. `memories-3-f`): an item's id, the tail of its document id, and of its Character
@@ -253,27 +331,33 @@ export type ItemSlot = "f" | `a${1 | 2 | 3}` | `s${1 | 2 | 3 | 4 | 5 | 6}` | `l$
  */
 export const itemIdOf = (key: string, slot: ItemSlot) => `${key}-${slot}`;
 
-// Only ever widened: a narrower pattern would drop owned items (S/schemas/state.ts normalizeOwned).
-const ITEM_ID = new RegExp(`^(?:${KIND_PATTERN})-(?:0|[1-9]\\d{0,5})-(?:f|a[1-3]|s[1-6]|l[1-3]|g[1-5])$`);
+// Only ever widened: a narrower pattern would drop owned items (S/schemas/state.ts normalizeOwned). #2583: a costume,
+// which no banner writes, has its own id (SH/costumes.ts costumeItemId).
+const ITEM_ID = new RegExp(
+  `^(?:(?:${KIND_PATTERN})-(?:0|[1-9]\\d{0,5})-(?:f2?|a[1-3]|s[1-6]|l[1-3]|g[1-5])|${COSTUME_ITEM_PATTERN})$`,
+);
 
 export function isItemId(value: unknown): value is string {
   return typeof value === "string" && ITEM_ID.test(value);
 }
 
-/** The banner key an item id belongs to. */
-export const bannerKeyOfItem = (itemId: string) => itemId.replace(/-(?:f|a[1-3]|s[1-6]|l[1-3]|g[1-5])$/, "");
+/** The banner key an item id belongs to. A costume (#2583) has none: its id comes back as it is, which names no banner. */
+export const bannerKeyOfItem = (itemId: string) => itemId.replace(/-(?:f2?|a[1-3]|s[1-6]|l[1-3]|g[1-5])$/, "");
 
 /** #2458: the look a friend gives her at their rank-5 finale (the `n`th friend to give one, 1–5). */
 export const friendGiftItemId = (n: number) => itemIdOf("my-wardrobe-0", `g${n}` as ItemSlot);
 
 /**
- * Where an owned item is kept (0.21.0): a wardrobe banner's looks (its 5★, 4★s and, #2303, 3★ `l` looks) in the
- * Wardrobe, all else in the Album (a pulled date in its Dates tab).
+ * Where an owned item is kept (0.21.0): a wardrobe banner's looks (its 5★, 4★s and, #2303, 3★ `l` looks), (#2583)
+ * every costume and (#2584) a welcome banner's looks (`f2`, `a2`, `l1`, `l2`) in the Wardrobe, all else in the Album
+ * (a pulled date in its Dates tab).
  */
 export type CollectionScreen = "wardrobe" | "album";
 
+const WARDROBE_ITEM = /^(?:(?:his|my)-wardrobe-\d+-(?:f|a[1-3]|l[1-3]|g[1-5])|welcome-\d+-(?:f2|a2|l[12]))$/;
+
 export const collectionOf = (itemId: string): CollectionScreen =>
-  /^(?:his|my)-wardrobe-\d+-(?:f|a[1-3]|l[1-3]|g[1-5])$/.test(itemId) ? "wardrobe" : "album";
+  WARDROBE_ITEM.test(itemId) || parseCostumeItemId(itemId) ? "wardrobe" : "album";
 
 /** 0.21.0: how many items won from Wish wait unseen in each (the dock's dots). */
 export type UnseenCounts = Record<CollectionScreen, number>;
@@ -293,13 +377,18 @@ export interface ItemLook {
 /**
  * `${R}:item:${itemId}`: written with its banner (P20); `art`, `story` and `voicedLine` are filled on first open
  * (S/items/open.ts). Hidden from the client: `cg` (an English brief) and, until owned, a Snapshot's `text`.
+ * #2583: a costume is an item no banner writes (SH/costumes.ts, S/items/costume.ts): its `look` is written by its own
+ * call, at purchase or on its first open.
  */
 export interface Item {
   id: string;
   kind: ItemKind;
-  /** The banner key it was written for. */
+  /** The banner key it was written for; a costume's is COSTUME_BANNER ("shop"), which is no banner's key. */
   banner: string;
-  /** Whose item it is: the love interest it is about or for; null for a look of the protagonist's own (her-look4). */
+  /**
+   * Whose item it is: the love interest it is about or for; null for a look of the protagonist's own (her-look4). A
+   * costume bought for the protagonist (her-look5) names the love interest who sees it first.
+   */
   li: LiId | null;
   title: string;
   /** memory5 and moment4: the situation, never a plot turn; how close they are follows their stage when opened. */
@@ -332,15 +421,27 @@ export interface Item {
 export interface Banner {
   key: string;
   kind: BannerKind;
+  /** The fortnight it was written for; #2584: a welcome banner's is the number of the story arc that brought them in. */
   rotation: number;
+  /** Its first and last day; #2584: a welcome banner's are the day it was written and the 13 days after (welcomeWindow). */
   startsDay: string;
   endsDay: string;
   /** The month's theme its plan followed (rotationSeason); none on a later rotation or a banner written before 0.6.5. */
   season?: Season;
+  /** Whose banner it is; #2584: a welcome banner's is the newcomer, whose every item on it is. */
   featuredLi: LiId;
+  /**
+   * Its items' ids, the featured 5★ first. #2584: a welcome banner holds two 5★s (its Memory, then its look), two 4★s
+   * (its Moment, then its look) and four 3★s (two looks, then two Snapshots).
+   */
   items: { five: string[]; four: string[]; three: string[] };
   /** Null without an image connection (the client shows a gradient in his accent colour). */
   art: Paint | null;
+  /**
+   * #2542: the piece for her home its plan wrote (SH/hearth.ts): a wallpaper on a Memories banner, a furniture piece on
+   * any other. Sold in the Shop, never pulled; none on a banner written before, or whose plan gave none that reads.
+   */
+  home?: HomePiece;
   createdAt: string;
   connectionId: string;
   model: string;
@@ -385,9 +486,12 @@ export interface BannerView {
   featuredLi: LiId;
   /** The featured item's title. */
   title: string;
-  /** True for a past banner (an Echo): still pullable, on the same pity. */
+  /** True for a past banner (an Echo, bannerIsEcho): still pullable, on the same pity. */
   echo: boolean;
+  /** The featured 5★. */
   five: ItemView;
+  /** #2584: the 5★s after the featured one; only a welcome banner has any (its look). */
+  extraFive?: ItemView[];
   four: ItemView[];
   three: ItemView[];
   art: Paint | null;
@@ -401,27 +505,40 @@ export interface SelectorView {
   /** Level 10 reached and not used yet. */
   available: boolean;
   used: boolean;
-  /** Their memory5 items on Echoes (past rotations' banners) that are not owned (only while available). */
+  /** Their memory5 items on Echoes (past banners, bannerIsEcho) that are not owned (only while available). */
   choices: ItemView[];
 }
 
 /** GET /runs/:run/wish */
 export interface WishView {
   starlight: number;
-  /** The current rotation's banners, in BANNER_KINDS order (fewer until POST .../wish/open creates them). */
+  /**
+   * The live banners, in BANNER_KINDS order: the current rotation's (fewer until POST .../wish/open creates them),
+   * then (#2584) the welcome banner while it is live.
+   */
   banners: BannerView[];
   /** Past banners, newest first. */
   echoes: BannerView[];
   pity: Record<BannerKind, PityView>;
   /** Banners are being created right now (an open is running): ask again shortly. */
   creating: boolean;
-  /** The current rotation's kinds that have no banner yet: Wish open creates them. */
-  missing: BannerKind[];
+  /** The current rotation's kinds that have no banner yet: Wish open creates them. Never "welcome" (see `welcome`). */
+  missing: RotationKind[];
   rotation: { number: number; startsDay: string; endsDay: string };
   selectors: SelectorView[];
+  /**
+   * #2584: the welcome banner still to be written. `owed`: the newcomers who have none yet (the newest story arc's
+   * alone, so at most one), once the chapter that brings them in is planned; it is written by itself then, in the
+   * background behind the player's own calls, and POST .../wish/open writes it while that still waits, when its call
+   * failed or when the story is from before. `creating`: it is being written right now (ask again shortly).
+   */
+  welcome?: { owed: LiId[]; creating: boolean };
 }
 
-/** POST /runs/:run/wish/open: the view, and each kind whose banner could not be created (open again to retry). */
+/**
+ * POST /runs/:run/wish/open: the view, and each kind whose banner could not be created (open again to retry); #2584:
+ * "welcome" for an owed welcome banner.
+ */
 export interface WishOpenResult {
   wish: WishView;
   failed: Array<{ kind: BannerKind; code: string }>;

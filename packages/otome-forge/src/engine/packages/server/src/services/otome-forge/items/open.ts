@@ -11,7 +11,13 @@
 //    Moment or a first-wear beat (no call), written against the canon of the day, in the run's Cancel scope.
 // The art comes first: a declined or failed story never holds back the image, and the next open only retries what is
 // missing. Pulls never call a model; only this open and the taps after it (S/routes/items.ts) do.
+// #2583: a costume (SH/costumes.ts) with no look yet gets it before all of that (S/items/costume.ts ensureCostumeLook:
+// one structured call, in the run's Cancel scope): Underwear's is written here, and so is a bought costume's whose
+// call failed at its purchase. A look cannot be painted or worn without it, so its failure is the open's (503
+// `no-connection`, 422 `declined`, 502 `bad-format`; 409 `locked` for a kink suit under SFW Heat or without tastes),
+// and the next open tries again.
 import type { RunState, TimelineEntry } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
+import { parseCostumeItemId } from "../../../../../client/src/features/otome-forge/shared/costumes.js";
 import type { ItemOpenResult } from "../../../../../client/src/features/otome-forge/shared/wardrobe.js";
 import {
   ITEM_RARITY,
@@ -28,6 +34,7 @@ import { normalizeItem } from "../schemas/wish.js";
 import type { OtomeStore } from "../store.js";
 import { cancellable } from "../story/beats.js";
 import { ensureItemStory } from "./character-story.js";
+import { ensureCostumeLook } from "./costume.js";
 
 const notFound = (what: string) => new OtomeForgeError(404, `No such ${what}.`, "not-found");
 
@@ -129,7 +136,8 @@ export async function dateCouples(deps: Pick<RouteDeps, "store">, runId: string)
 /**
  * POST /runs/:run/items/:item/open: an owned item's art and story, each started once (see the header). Resolves the
  * item as it stands, its story to read (or null) and its art; the story's model call may fail as any plan does (503
- * `no-connection`, 422 `declined`, 502 `bad-format`; a Cancel is a 409), after the art has been claimed.
+ * `no-connection`, 422 `declined`, 502 `bad-format`; a Cancel is a 409), after the art has been claimed. A costume's
+ * missing look is written first, and fails the same way before anything is claimed.
  */
 export async function openItem(
   deps: RouteDeps,
@@ -137,10 +145,15 @@ export async function openItem(
   id: string,
   { debugMode, review }: ItemPaintOptions,
 ): Promise<ItemOpenResult> {
-  const { run, item } = await readOwnedItem(deps, runId, id);
+  const { run, item: owned } = await readOwnedItem(deps, runId, id);
   if (run.world.forge.phase !== "ready") {
     throw new OtomeForgeError(409, "The world is still being forged.", "conflict");
   }
+  // #2583: a costume's look is written now when it has none; the open goes on with the item as saved.
+  const item =
+    !owned.look && parseCostumeItemId(owned.id)
+      ? await cancellable(deps, runId, (signal) => ensureCostumeLook(deps, runId, owned.id, { debugMode, signal }))
+      : owned;
   const art = await queueItemArt(deps, runId, item, { debugMode, review });
   if (art?.state === "ready") await addOutfit(deps, runId, { ...item, art });
   if (isLookKind(item.kind)) await dateCouples(deps, runId);

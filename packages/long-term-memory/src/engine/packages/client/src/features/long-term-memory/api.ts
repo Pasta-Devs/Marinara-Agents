@@ -8,6 +8,7 @@ import type {
   LtmSourceDetailsRequest,
   LtmSourceDetailsResponse,
   LtmStatusResponse,
+  LtmStoryTimelineEntry,
 } from "../../../../shared/src/features/agents/long-term-memory/schema.js";
 import type { ScopeTargets } from "./scope-targets";
 import type {
@@ -128,8 +129,15 @@ export const queryKeys = {
   branchMemories: (chatId: string | null | undefined) =>
     ["long-term-memory", "notes", "branch-memories", chatId] as const,
   branchHiddenTail: (chatId: string | null | undefined) => ["long-term-memory", "branch-hidden-tail", chatId] as const,
+  handHiddenMessages: (chatId: string | null | undefined) =>
+    ["long-term-memory", "hand-hidden-messages", chatId] as const,
+  // Under the list's key, so refreshing the list also drops the whole texts read for "Show full text".
+  handHiddenMessagesFull: (chatId: string | null | undefined, firstMessageId: string) =>
+    ["long-term-memory", "hand-hidden-messages", chatId, "full", firstMessageId] as const,
   // Under `notes`, so every memory change (a save, a Find story dates apply) refreshes the date a memory shows.
   storyDate: (noteId: string) => ["long-term-memory", "notes", "story-date", noteId] as const,
+  // Under `notes` too: a typed or found story date moves a memory on the timeline. `filter` is the notes list's query string.
+  storyTimeline: (filter = "") => ["long-term-memory", "notes", "story-timeline", filter] as const,
 } as const;
 
 /** The memories a chat recalls from the other branches of its conversation, grouped by the branch they are saved to. */
@@ -140,8 +148,21 @@ export const branchMemoriesPath = (chatId: string) => `/branch-memories/${encode
 /** The latest messages a branch copied hidden by hand from its parent. */
 export const branchHiddenTailPath = (chatId: string) => `/branch-hidden-tail/${encodeURIComponent(chatId)}`;
 
+/** The runs of messages the user hid from the AI by hand in a chat. */
+export const handHiddenMessagesPath = (chatId: string) => `/hand-hidden-messages/${encodeURIComponent(chatId)}`;
+
+/** The same, for the one run that starts at this message, each message whole. */
+export const handHiddenMessagesFullPath = (chatId: string, firstMessageId: string) =>
+  `${handHiddenMessagesPath(chatId)}?full=${encodeURIComponent(firstMessageId)}`;
+
 export const ltmScopeTargetsKey = (chatId: string | null | undefined) =>
   [...queryKeys.scopeTargets(chatId), "all-chats"] as const;
+
+/** GET /notes/story-timeline: every memory's story position (text, chat, message order) in one request. */
+export const storyTimelineQueryOptions = (filter = "") => ({
+  queryKey: queryKeys.storyTimeline(filter),
+  queryFn: () => request<LtmStoryTimelineEntry[]>(`/notes/story-timeline${filter ? `?${filter}` : ""}`),
+});
 
 /** One definition per shared query, so every screen reads and invalidates the same cache entry. */
 export const settingsQueryOptions = {
@@ -378,4 +399,31 @@ export async function fetchSourceDetails(
  */
 export async function invalidateLtmQueries(client: QueryClient, keys: readonly QueryKey[]): Promise<void> {
   await Promise.all(keys.map((queryKey) => client.invalidateQueries({ queryKey })));
+}
+
+// The Engine's own limit is none; this only keeps each request small.
+const UNHIDE_IDS_PER_REQUEST = 500;
+
+/**
+ * Shows hand-hidden messages to the AI again, with the body the Engine's /unhide sends. It never throws: `updated`
+ * counts what the Engine reports it changed (messages already visible or gone are not counted) and `error` is the
+ * request that failed, so a half-finished unhide is told as it is.
+ * ponytail: the package client calls the Engine's chat route itself, because the host capability that hides messages
+ * skips every message the user set by hand. A host capability for a user-initiated unhide would replace this call.
+ */
+export async function unhideHandHiddenMessages(chatId: string, messageIds: readonly string[]) {
+  let updated = 0;
+  for (let start = 0; start < messageIds.length; start += UNHIDE_IDS_PER_REQUEST) {
+    try {
+      const result = await requestHost<{ updated?: number }>(
+        `/api/chats/${encodeURIComponent(chatId)}/messages/bulk-hidden`,
+        "PATCH",
+        { messageIds: messageIds.slice(start, start + UNHIDE_IDS_PER_REQUEST), hidden: false },
+      );
+      updated += typeof result?.updated === "number" ? result.updated : 0;
+    } catch (error) {
+      return { updated, error };
+    }
+  }
+  return { updated, error: undefined };
 }

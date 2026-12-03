@@ -22,26 +22,52 @@
 // interest], so only that love interest recalls it (S/memory/sources.ts).
 // The view shows a look's art, and a wardrobe banner's, as its wearer's saved cut-out once ready (`cut` says so) and
 // queues the missing ones, free, as Home does (S/art/cutout.ts viewCutouts); the client cleans the rest meanwhile.
+// #2542: a banner's plan also writes one piece for her home, kept on the banner as `home` (a wallpaper on Memories, a
+// furniture piece on every other): sold in the Shop once the Hearth is unlocked (S/routes/shop.ts), never pulled, and
+// absent from a banner written before or whose plan gave none that reads.
+// #2584: a love interest who arrives mid-story (S/story/introduce.ts) gets a welcome banner, kind "welcome", outside the
+// rotation. It is owed (owedWelcome) once the chapter that brings them in, their arc's first, is planned, and only to
+// the newest arc's newcomer: one of an earlier arc who never got one is not offered one. It is written by itself, one
+// P20 call: a job of the background lane (S/background-queue.ts), queued as soon as that chapter is planned
+// (startWelcomeBanner, from S/routes/story.ts), which yields to the player's own calls, so the chapter's first scene
+// never waits behind it. POST .../wish/open writes it too, in the run's foreground queue: while that job still waits
+// for an idle connection, when its call failed, or when the story is from before. One writes at a time
+// (writeOwedWelcome), so the two never write it twice. Its key is `welcome-<n>`, n the arc's number, which its `rotation`
+// holds too: never a fortnight's number. Everything on it is the newcomer's: two 5★s (a Memory, the featured item whose
+// key image is the banner's art as on a Memories banner, and a look), two 4★s (a Moment and a look) and four 3★s (two
+// looks and two Snapshots); no piece for her home, no season, no couple set. It is live for 14 days from the day it is
+// written (in the request's time zone) and an Echo after, or as soon as a newer welcome banner is written: only the
+// newest is live (SH/wish.ts bannerIsEcho, which every "is this an Echo" here asks). Banners are listed by their first
+// day, then by kind (readBanners), so a welcome banner stands among the fortnight's it was written in.
 import type { ForgeMemorySource } from "@forge-kit/story-memory.mjs";
 import { forgeDayKey } from "@forge-kit/time-zone-server.mjs";
 import type {
+  LiId,
   OtomeErrorCode,
   Paint,
   RunState,
   Unit,
+  World,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { levelOf, MAX_LEVEL } from "../../../../../client/src/features/otome-forge/shared/economy.js";
+import { hearthPieceId } from "../../../../../client/src/features/otome-forge/shared/hearth.js";
 import {
   BANNER_ITEM_KINDS,
   BANNER_KINDS,
+  ROTATION_KINDS,
+  WELCOME_ITEM_KINDS,
+  bannerIsEcho,
   bannerKey,
   isLookKind,
   itemIdOf,
+  newestWelcome,
   parseBannerKey,
   pityView,
   rotationOf,
   rotationSeason,
   rotationWindow,
+  welcomeBannerKey,
+  welcomeWindow,
   type Banner,
   type BannerKind,
   type BannerView,
@@ -49,6 +75,7 @@ import {
   type ItemSlot,
   type ItemView,
   type PityView,
+  type RotationKind,
   type SelectorView,
   type WishOpenResult,
   type WishView,
@@ -82,22 +109,46 @@ import {
   momentBriefs,
   placePrompt,
 } from "../prompts.js";
-import { generateJson, readOrGenerate } from "../generation.js";
+import { generateJson, readOrGenerate, resolveConnectionId, runForeground } from "../generation.js";
 import { itemView } from "../items/open.js";
 import { OtomeForgeError, type RouteDeps } from "../http.js";
-import { bannerId, itemId, mainChapterNumber, playerId, runDocTarget, stateId, unitId, worldId } from "../ids.js";
+import {
+  bannerId,
+  chapterId,
+  itemId,
+  mainChapterKey,
+  mainChapterNumber,
+  playerId,
+  runDocTarget,
+  stateId,
+  unitId,
+  worldId,
+} from "../ids.js";
 import { normalizePlayer } from "../schemas/player.js";
 import { normalizeState, readCastUnits, readRun, type RunDocuments } from "../schemas/state.js";
+import { normalizeChapter } from "../schemas/story.js";
 import { normalizeUnit } from "../schemas/unit.js";
 import { normalizeBanner, normalizeItem } from "../schemas/wish.js";
 import { normalizeWorld } from "../schemas/world.js";
 import { withPersonaImageAppearance } from "../setup/cast.js";
 import type { OtomeStore } from "../store.js";
+import { listArcs } from "../story/arc.js";
 import { cancellable } from "../story/beats.js";
 import { recallText } from "../story/canon.js";
-import { BANNER_PLAN_TOKENS, BannerPlanSchema, normalizeBannerPlan, type BannerPlan } from "./replies.js";
+import {
+  BANNER_PLAN_TOKENS,
+  BannerPlanSchema,
+  WelcomePlanSchema,
+  normalizeBannerPlan,
+  normalizeWelcomePlan,
+  type BannerPlan,
+  type WelcomePlan,
+} from "./replies.js";
 
-export type WishDeps = Pick<RouteDeps, "runtime" | "store" | "images" | "memory" | "cancellation" | "cutouts">;
+export type WishDeps = Pick<
+  RouteDeps,
+  "runtime" | "store" | "images" | "memory" | "cancellation" | "cutouts" | "background"
+>;
 
 export { bannerArtOwner };
 
@@ -106,12 +157,21 @@ const bannerNotFound = () => new OtomeForgeError(404, "No such banner.", "not-fo
 
 // ── Reading ──
 
-/** Every banner of the run, oldest rotation first, kinds in BANNER_KINDS order. */
+/**
+ * Every banner of the run, oldest first: by first day, then kinds in BANNER_KINDS order. #2584: never by `rotation`
+ * across kinds, which is a story arc's number on a welcome banner and a fortnight's on any other; it only orders two
+ * of one kind that start the same day (two welcome banners written that day).
+ */
 export async function readBanners(store: Pick<OtomeStore, "listRun">, runId: string): Promise<Banner[]> {
   return (await store.listRun("banner", runId))
     .map((record) => normalizeBanner(record.data))
     .filter(isComplete)
-    .sort((a, b) => a.rotation - b.rotation || BANNER_KINDS.indexOf(a.kind) - BANNER_KINDS.indexOf(b.kind));
+    .sort(
+      (a, b) =>
+        a.startsDay.localeCompare(b.startsDay) ||
+        BANNER_KINDS.indexOf(a.kind) - BANNER_KINDS.indexOf(b.kind) ||
+        a.rotation - b.rotation,
+    );
 }
 
 /** A banner whose key, kind and rotation agree and that holds a full set of items. */
@@ -155,14 +215,29 @@ export const bannerItemIds = (banner: Pick<Banner, "items">) => [
   ...banner.items.three,
 ];
 
-/** The current rotation in the request's time zone, counted from the world's creation day. */
+/** The current rotation in the request's time zone, counted from the world's creation day, and `today` there. */
 export function currentRotation(world: { createdAt: string }, now = Date.now()) {
   const today = forgeDayKey(now);
   // The kit reads a number (an ISO string would read as now), so the creation time goes in as milliseconds.
   const created = Date.parse(world.createdAt);
   const createdDay = Number.isFinite(created) ? forgeDayKey(created) : today;
   const number = rotationOf(createdDay, today);
-  return { number, createdDay, ...rotationWindow(createdDay, number) };
+  return { number, createdDay, today, ...rotationWindow(createdDay, number) };
+}
+
+/**
+ * Whether a banner of the run is an Echo now (SH/wish.ts bannerIsEcho): `banners` are all of the run's, which say
+ * which welcome banner is the newest. `at` is the currentRotation the caller already read, so a midnight between the
+ * two reads cannot list a banner as both live and an Echo.
+ */
+export function echoCheck(
+  world: { createdAt: string },
+  banners: readonly Banner[],
+  at: Pick<ReturnType<typeof currentRotation>, "number" | "today"> = currentRotation(world),
+) {
+  const { number, today } = at;
+  const newest = newestWelcome(banners);
+  return (banner: Pick<Banner, "kind" | "rotation" | "endsDay">) => bannerIsEcho(banner, number, today, newest);
 }
 
 // ── Views ──
@@ -174,19 +249,30 @@ export const toItemView = (runId: string, item: Item, owned: ReadonlySet<string>
 const bannerArtView = (runId: string, banner: Banner): Paint | null =>
   paintView(runId, bannerArtOwner(banner.key), banner.art ?? undefined) ?? null;
 
-/** The banner as the client sees it, or null while one of its items is missing. */
+/**
+ * The banner as the client sees it, or null while one of its items is missing. `echo`: it is a past banner (echoCheck).
+ * #2584: `extraFive` holds a welcome banner's second 5★, so `five` stays the featured item.
+ */
 export function toBannerView(
   runId: string,
   banner: Banner,
   items: ReadonlyMap<string, Item>,
   owned: ReadonlySet<string>,
-  rotation: number,
+  echo: boolean,
 ): BannerView | null {
   const views = (ids: readonly string[]) => ids.map((id) => items.get(id)).filter((item): item is Item => !!item);
-  const [five] = views(banner.items.five);
+  const fives = views(banner.items.five);
+  const [five, ...extraFive] = fives;
   const four = views(banner.items.four);
   const three = views(banner.items.three);
-  if (!five || four.length !== banner.items.four.length || three.length !== banner.items.three.length) return null;
+  if (
+    !five ||
+    fives.length !== banner.items.five.length ||
+    four.length !== banner.items.four.length ||
+    three.length !== banner.items.three.length
+  ) {
+    return null;
+  }
   return {
     key: banner.key,
     kind: banner.kind,
@@ -196,8 +282,9 @@ export function toBannerView(
     ...(banner.season ? { season: banner.season } : {}),
     featuredLi: banner.featuredLi,
     title: five.title,
-    echo: banner.rotation < rotation,
+    echo,
     five: toItemView(runId, five, owned),
+    ...(extraFive.length ? { extraFive: extraFive.map((item) => toItemView(runId, item, owned)) } : {}),
     four: four.map((item) => toItemView(runId, item, owned)),
     three: three.map((item) => toItemView(runId, item, owned)),
     art: bannerArtView(runId, banner),
@@ -213,17 +300,18 @@ export function pityViews(state: Pick<RunState, "pity">): Record<BannerKind, Pit
 
 /**
  * Each love interest's Memory Selector, in cast order (S/wish/pull.ts claimSelector uses it): its choices are their
- * unowned Memories on Echoes, the banners of rotations before `rotation`.
+ * unowned Memories on Echoes, the banners whose keys `echoes` holds (echoCheck; #2584: a welcome banner's Memory too,
+ * once its banner is one).
  */
 export function selectorViews(
   runId: string,
   state: RunState,
   items: Iterable<Item>,
   owned: ReadonlySet<string>,
-  rotation: number,
+  echoes: ReadonlySet<string>,
 ): SelectorView[] {
   const all = [...items];
-  const isEcho = (item: Item) => (parseBannerKey(item.banner)?.rotation ?? rotation) < rotation;
+  const isEcho = (item: Item) => echoes.has(item.banner);
   return Object.keys(state.lis).map((li) => {
     const used = !!state.selector[li];
     const available = !used && levelOf(state.lis[li]!.points) >= MAX_LEVEL;
@@ -238,6 +326,20 @@ export function selectorViews(
 
 /** Runs whose banners are being created in this process, with how many opens are creating them. */
 const creating = new Map<string, number>();
+/** #2584: runs whose welcome banner is being written right now in this process, by itself or by an open. */
+const welcoming = new Set<string>();
+
+/** Counts `runId` in `marks` while `task` runs. */
+async function marked<T>(marks: Map<string, number>, runId: string, task: () => Promise<T>): Promise<T> {
+  marks.set(runId, (marks.get(runId) ?? 0) + 1);
+  try {
+    return await task();
+  } finally {
+    const left = (marks.get(runId) ?? 1) - 1;
+    if (left > 0) marks.set(runId, left);
+    else marks.delete(runId);
+  }
+}
 
 /**
  * GET /runs/:run/wish. Never creates anything.
@@ -249,14 +351,18 @@ export async function wishView(
   runId: string,
 ): Promise<WishView> {
   const { store } = deps;
-  const [world, state, banners, player] = await Promise.all([
+  // Asked before the reads: a welcome banner that lands while they run then answers "on its way", never "owed".
+  const welcomeOnItsWay = welcoming.has(runId);
+  const [world, state, banners, player, owed] = await Promise.all([
     store.readDoc(worldId(runId), normalizeWorld),
     store.readDoc(stateId(runId), normalizeState),
     readBanners(store, runId),
     store.readDoc(playerId(runId), normalizePlayer),
+    owedWelcome(store, runId),
   ]);
   if (!world || !state) throw runNotFound();
   const rotation = currentRotation(world);
+  const isEcho = echoCheck(world, banners, rotation);
   const [items, units] = await Promise.all([
     readItems(store, runId, banners.flatMap(bannerItemIds)),
     readCastUnits(store, runId, state),
@@ -275,34 +381,50 @@ export async function wishView(
     return cutout && view.art ? { ...view, art: { ...view.art, url: cutout }, cut: true } : view;
   };
   const views = banners
-    .map((banner) => toBannerView(runId, banner, items, owned, rotation.number))
+    .map((banner) => toBannerView(runId, banner, items, owned, isEcho(banner)))
     .filter((view): view is BannerView => !!view)
-    // A banner's art is its 5★'s picture, on its wearer.
+    // A banner's art is its featured 5★'s picture, on its wearer.
     .map((view) => ({
       ...cutArt(view, view.five),
       five: cutArt(view.five, view.five),
+      // #2584: a welcome banner's 5★ look.
+      ...(view.extraFive ? { extraFive: view.extraFive.map((item) => cutArt(item, item)) } : {}),
       four: view.four.map((item) => cutArt(item, item)),
       // #2303: a wardrobe banner's 3★ looks.
       three: view.three.map((item) => cutArt(item, item)),
     }));
   await cutouts.queue();
-  const current = views.filter((view) => view.rotation === rotation.number);
+  // The current rotation's banners, then the welcome banner while it is live (its `rotation` is no fortnight's).
+  const current = views
+    .filter((view) => (view.kind === "welcome" ? !view.echo : view.rotation === rotation.number))
+    .sort((a, b) => BANNER_KINDS.indexOf(a.kind) - BANNER_KINDS.indexOf(b.kind));
   return {
     starlight: state.wallet.starlight,
     banners: current,
-    echoes: views.filter((view) => view.rotation < rotation.number).reverse(),
+    // Newest first.
+    echoes: views.filter((view) => view.echo).reverse(),
     pity: pityViews(state),
     creating: (creating.get(runId) ?? 0) > 0,
-    missing: BANNER_KINDS.filter((kind) => !current.some((view) => view.kind === kind)),
+    missing: ROTATION_KINDS.filter((kind) => !current.some((view) => view.kind === kind)),
     rotation: { number: rotation.number, startsDay: rotation.startsDay, endsDay: rotation.endsDay },
-    selectors: selectorViews(runId, state, items.values(), owned, rotation.number),
+    selectors: selectorViews(
+      runId,
+      state,
+      items.values(),
+      owned,
+      new Set(banners.filter(isEcho).map((banner) => banner.key)),
+    ),
+    welcome: { owed: owed ? [owed.li] : [], creating: welcomeOnItsWay },
   };
 }
 
 // ── Creating a rotation's banners ──
 
-/** The love interest featured least recently in `kind` (never featured first), ties in cast order. */
-export function leastRecentlyFeatured(cast: readonly Unit[], banners: readonly Banner[], kind: BannerKind): Unit {
+/**
+ * The love interest featured least recently in `kind` (never featured first), ties in cast order. A welcome banner
+ * (#2584) is no rotation's: a newcomer is still the one never featured.
+ */
+export function leastRecentlyFeatured(cast: readonly Unit[], banners: readonly Banner[], kind: RotationKind): Unit {
   const last = (li: string) =>
     banners.reduce(
       (latest, banner) =>
@@ -328,22 +450,12 @@ interface CreateOptions {
   active?: () => boolean;
 }
 
-/**
- * The items a plan writes, in banner order (5★, 4★s, then the 3★s: #2303, a wardrobe banner's looks before its
- * Snapshots). A date (#2303) is no one's: the player takes whoever they like on it.
- */
-function itemsOf(
-  key: string,
-  kind: BannerKind,
-  plan: BannerPlan,
-  featured: Unit,
-  coupleWith: string | undefined,
-  at: string,
-) {
-  const kinds = BANNER_ITEM_KINDS[kind];
-  const base = (slot: ItemSlot, itemKind: Item["kind"], li: string | null, title: string): Item => ({
+/** A new item of banner `key` in `slot`, with nothing painted or written yet. */
+const blankItem =
+  (key: string, at: string) =>
+  (slot: ItemSlot, kind: Item["kind"], li: string | null, title: string): Item => ({
     id: itemIdOf(key, slot),
-    kind: itemKind,
+    kind,
     banner: key,
     li,
     title,
@@ -351,6 +463,21 @@ function itemsOf(
     story: null,
     createdAt: at,
   });
+
+/**
+ * The items a plan writes, in banner order (5★, 4★s, then the 3★s: #2303, a wardrobe banner's looks before its
+ * Snapshots). A date (#2303) is no one's: the player takes whoever they like on it.
+ */
+function itemsOf(
+  key: string,
+  kind: RotationKind,
+  plan: BannerPlan,
+  featured: Unit,
+  coupleWith: string | undefined,
+  at: string,
+) {
+  const kinds = BANNER_ITEM_KINDS[kind];
+  const base = blankItem(key, at);
   const dated = (entry: { place?: Item["place"]; scenes?: number }) => ({
     ...(entry.place ? { place: entry.place } : {}),
     ...(entry.scenes ? { scenes: entry.scenes } : {}),
@@ -382,7 +509,36 @@ function itemsOf(
     text: entry.text,
     ...(entry.cg ? { cg: entry.cg } : {}),
   }));
-  return { five, four, three: [...looks, ...snapshots] };
+  return { five: [five], four, three: [...looks, ...snapshots] };
+}
+
+/**
+ * #2584: the items a welcome banner's plan writes, every one `li`'s (the newcomer): the Memory (`f`, featured) and the
+ * 5★ look (`f2`), the Moment (`a1`) and the 4★ look (`a2`), the everyday looks (`l1`, `l2`) and the Snapshots.
+ */
+function welcomeItemsOf(key: string, plan: WelcomePlan, li: LiId, at: string) {
+  const kinds = WELCOME_ITEM_KINDS;
+  const base = blankItem(key, at);
+  const look = (slot: ItemSlot, kind: Item["kind"], entry: WelcomePlan["look5"]): Item => ({
+    ...base(slot, kind, li, entry.title),
+    look: entry.look,
+  });
+  const { title, ...memory } = plan.featured;
+  return {
+    five: [{ ...base("f", kinds.five[0], li, title), ...memory }, look("f2", kinds.five[1], plan.look5)],
+    four: [
+      { ...base("a1", kinds.four[0], li, plan.moment.title), premise: plan.moment.premise },
+      look("a2", kinds.four[1], plan.look4),
+    ],
+    three: [
+      ...plan.looks.map((entry, index) => look(`l${index + 1}` as ItemSlot, kinds.looks3, entry)),
+      ...plan.snapshots.map((entry, index): Item => ({
+        ...base(`s${index + 1}` as ItemSlot, kinds.three, li, entry.title),
+        text: entry.text,
+        ...(entry.cg ? { cg: entry.cg } : {}),
+      })),
+    ],
+  };
 }
 
 /** Writes the banner (after its items) unless one is stored already; null when the run was deleted meanwhile. */
@@ -409,21 +565,95 @@ async function saveBanner(deps: WishDeps, runId: string, banner: Banner, items: 
   return null;
 }
 
-/** P20 for one banner, then its documents; the art is painted in the background (or left waiting for the tap). */
-async function createBanner(
-  deps: WishDeps,
-  runId: string,
-  kind: BannerKind,
-  rotation: number,
-  options: CreateOptions,
-): Promise<Banner> {
-  const { store } = deps;
-  const key = bannerKey(kind, rotation);
+/** The run a banner is planned for, with its cast; a 409 while the world is forged or has no love interest. */
+async function planRun(store: OtomeStore, runId: string) {
   const run = await readRun(store, runId);
   if (!run) throw runNotFound();
   if (run.world.forge.phase !== "ready") throw new OtomeForgeError(409, "The world is still being forged.", "conflict");
   const cast = castOf(run);
   if (!cast.length) throw new OtomeForgeError(409, "This story has no love interests yet.", "conflict");
+  return { run, cast };
+}
+
+/**
+ * The story so far for a banner's plan. Recall as a scene with nobody in it: the overview of the whole timeline (a love
+ * interest's own chapter only as the overview tells it, titled private) and the main story's previous chapter, never
+ * his own details.
+ */
+const planRecall = (deps: WishDeps, runId: string, cast: readonly Unit[], featured: Unit, options: CreateOptions) =>
+  recallText(deps, runId, {
+    job: "narration",
+    cast: [],
+    continues: "main",
+    query: { plan: featured.bible?.want ?? "", speakers: cast.map((unit) => unit.name) },
+    debugMode: options.debugMode,
+    signal: options.signal,
+  });
+
+/**
+ * Writes a planned banner (`planned`, without its item ids and its art) with its `items`, and starts its art: painted
+ * in the background, or left waiting for the tap under Ask before painting or prompt review; none without an image
+ * connection.
+ */
+async function writeBanner(
+  deps: WishDeps,
+  runId: string,
+  world: World,
+  planned: Omit<Banner, "items" | "art">,
+  items: Record<keyof Banner["items"], Item[]>,
+  options: CreateOptions,
+): Promise<Banner> {
+  const { key, createdAt: at } = planned;
+  const ids = (list: Item[]) => list.map((item) => item.id);
+  const imageConnection = world.images.connectionId;
+  const wait = world.images.ask || options.review;
+  const banner: Banner = {
+    ...planned,
+    items: { five: ids(items.five), four: ids(items.four), three: ids(items.three) },
+    art: imageConnection ? { state: wait ? "waiting-consent" : "pending", at } : null,
+  };
+  // Marked live before the pending record is saved, so no view ever reads it as stopped while it paints.
+  const release = banner.art?.state === "pending" ? startPaint(runId, bannerArtOwner(key)) : null;
+  let saved: Banner | null = null;
+  try {
+    saved = await saveBanner(deps, runId, banner, [...items.five, ...items.four, ...items.three]);
+  } catch (error) {
+    release?.();
+    throw error;
+  }
+  if (!saved) {
+    release?.();
+    throw runNotFound();
+  }
+  if (release) {
+    if (saved.createdAt === at && imageConnection) {
+      void paintBanner(deps, runId, key, at, imageConnection, { ...options, consent: false })
+        .catch((error: unknown) =>
+          deps.runtime.logger.warn(
+            "[otome-forge] banner art %s stopped: %s",
+            key,
+            error instanceof Error ? error.message : String(error),
+          ),
+        )
+        .finally(release);
+    } else {
+      release();
+    }
+  }
+  return saved;
+}
+
+/** P20 for one banner, then its documents; the art is painted in the background (or left waiting for the tap). */
+async function createBanner(
+  deps: WishDeps,
+  runId: string,
+  kind: RotationKind,
+  rotation: number,
+  options: CreateOptions,
+): Promise<Banner> {
+  const { store } = deps;
+  const key = bannerKey(kind, rotation);
+  const { run, cast } = await planRun(store, runId);
   const banners = await readBanners(store, runId);
 
   let featured = leastRecentlyFeatured(cast, banners, kind);
@@ -438,16 +668,7 @@ async function createBanner(
     featured = wearer;
   }
 
-  // Recall as a scene with nobody in it: the overview of the whole timeline (a love interest's own chapter only as the
-  // overview tells it, titled private) and the main story's previous chapter, never his own details.
-  const memory = await recallText(deps, runId, {
-    job: "narration",
-    cast: [],
-    continues: "main",
-    query: { plan: featured.bible?.want ?? "", speakers: cast.map((unit) => unit.name) },
-    debugMode: options.debugMode,
-    signal: options.signal,
-  });
+  const memory = await planRecall(deps, runId, cast, featured, options);
   const window = rotationWindow(currentRotation(run.world).createdDay, rotation);
   const season = rotationSeason(window.startsDay);
   const earlierTitles: string[] = [];
@@ -500,57 +721,176 @@ async function createBanner(
   options.signal?.throwIfAborted();
   const plan = normalizeBannerPlan(value, context) as BannerPlan;
   const at = new Date().toISOString();
-  const { five, four, three } = itemsOf(key, kind, plan, featured, partner?.id, at);
-  const imageConnection = run.world.images.connectionId;
-  const wait = run.world.images.ask || options.review;
-  const banner: Banner = {
-    key,
-    kind,
-    rotation,
-    ...window,
-    ...(season ? { season } : {}),
-    featuredLi: featured.id,
-    items: { five: [five.id], four: four.map((item) => item.id), three: three.map((item) => item.id) },
-    art: imageConnection ? { state: wait ? "waiting-consent" : "pending", at } : null,
-    createdAt: at,
-    connectionId,
-    model,
-  };
-  // Marked live before the pending record is saved, so no view ever reads it as stopped while it paints.
-  const release = banner.art?.state === "pending" ? startPaint(runId, bannerArtOwner(key)) : null;
-  let saved: Banner | null = null;
-  try {
-    saved = await saveBanner(deps, runId, banner, [five, ...four, ...three]);
-  } catch (error) {
-    release?.();
-    throw error;
-  }
-  if (!saved) {
-    release?.();
-    throw runNotFound();
-  }
-  if (release) {
-    if (saved.createdAt === at && imageConnection) {
-      void paintBanner(deps, runId, key, at, imageConnection, { ...options, consent: false })
-        .catch((error: unknown) =>
-          deps.runtime.logger.warn(
-            "[otome-forge] banner art %s stopped: %s",
-            key,
-            error instanceof Error ? error.message : String(error),
-          ),
-        )
-        .finally(release);
-    } else {
-      release();
-    }
-  }
-  return saved;
+  return writeBanner(
+    deps,
+    runId,
+    run.world,
+    {
+      key,
+      kind,
+      rotation,
+      ...window,
+      ...(season ? { season } : {}),
+      featuredLi: featured.id,
+      ...(plan.home ? { home: { ...plan.home, id: hearthPieceId(key), banner: key } } : {}),
+      createdAt: at,
+      connectionId,
+      model,
+    },
+    itemsOf(key, kind, plan, featured, partner?.id, at),
+    options,
+  );
+}
+
+// ── #2584: a newcomer's welcome banner ──
+
+/**
+ * The newcomer whose welcome banner is still to be written, or null: the newest story arc's, once the chapter that
+ * brings them in (`from`, the arc's first) is planned, while they are in the cast with a bible and no banner
+ * `welcome-<arc>` exists. A newcomer of an earlier arc who never got one (a story from before) is never owed one.
+ */
+export async function owedWelcome(
+  store: Pick<OtomeStore, "listRun" | "readDoc">,
+  runId: string,
+): Promise<{ li: LiId; arc: number; from: number } | null> {
+  const arc = (await listArcs(store, runId)).at(-1);
+  const li = arc?.newcomer?.li;
+  if (!arc || !li) return null;
+  const [chapter, banner, state, unit] = await Promise.all([
+    store.readDoc(chapterId(runId, mainChapterKey(arc.from)), normalizeChapter),
+    readBanner(store, runId, welcomeBannerKey(arc.number)),
+    store.readDoc(stateId(runId), normalizeState),
+    store.readDoc(unitId(runId, li), normalizeUnit),
+  ]);
+  return chapter && !banner && state?.lis[li] && unit?.bible ? { li, arc: arc.number, from: arc.from } : null;
+}
+
+/** A welcome banner's write. `connectionId`: inside a background job, the connection its admission slot is held on. */
+type WelcomeOptions = CreateOptions & { connectionId?: string };
+
+/** P20 for the welcome banner of `li`, whom story arc `arc` brought in; written and painted as any banner is. */
+async function createWelcomeBanner(
+  deps: WishDeps,
+  runId: string,
+  { li, arc }: { li: LiId; arc: number },
+  options: WelcomeOptions,
+): Promise<Banner> {
+  const key = welcomeBannerKey(arc);
+  const { run, cast } = await planRun(deps.store, runId);
+  const featured = cast.find((unit) => unit.id === li);
+  if (!featured) throw new OtomeForgeError(409, "They are not in this story's cast yet.", "conflict");
+  const memory = await planRecall(deps, runId, cast, featured, options);
+  const context = { featured, playerName: run.player.name };
+  const { value, connectionId, model } = await generateJson(deps, {
+    runId,
+    job: "narration",
+    label: `banner-plan/${key}`,
+    messages: bannerPlanMessages({
+      kind: "welcome",
+      world: run.world,
+      player: run.player,
+      units: cast,
+      state: run.state,
+      featured,
+      earlierTitles: [],
+      memory: memory.text,
+    }),
+    memory,
+    schema: WelcomePlanSchema,
+    normalize: (reply) => {
+      const plan = normalizeWelcomePlan(reply, context);
+      return typeof plan === "string" ? plan : reply;
+    },
+    maxTokens: BANNER_PLAN_TOKENS,
+    debugMode: options.debugMode,
+    ...(options.connectionId
+      ? { lane: "background" as const, connectionId: options.connectionId }
+      : { lane: "foreground" as const }),
+    signal: options.signal,
+  });
+  options.signal?.throwIfAborted();
+  const at = new Date().toISOString();
+  return writeBanner(
+    deps,
+    runId,
+    run.world,
+    {
+      key,
+      kind: "welcome",
+      // The story arc's number, never a fortnight's.
+      rotation: arc,
+      // Its own 14 days, from today in the request's time zone, as every banner's days are.
+      ...welcomeWindow(currentRotation(run.world).today),
+      featuredLi: li,
+      createdAt: at,
+      connectionId,
+      model,
+    },
+    welcomeItemsOf(key, normalizeWelcomePlan(value, context) as WelcomePlan, li, at),
+    options,
+  );
 }
 
 /**
- * POST /runs/:run/wish/open: creates the current rotation's missing banners, one P20 call each, in BANNER_KINDS order
- * (My Wardrobe pairs with His Wardrobe's 5★, so it waits for that banner). A kind that fails is reported by its code
- * and created on the next open; the rest are kept. Opening again once every banner exists calls no model.
+ * Writes the welcome banner that is owed, if one is: one P20 call. One writes at a time per run (`welcoming`, the
+ * view's `welcome.creating`), so the job that writes it by itself and a Wish open never write it twice: the later one
+ * leaves it to the first, and what is owed is read only once the mark is held, so a banner just written is not written
+ * again. Resolves the banner, or null when none is owed or it is being written already.
+ */
+async function writeOwedWelcome(deps: WishDeps, runId: string, options: WelcomeOptions): Promise<Banner | null> {
+  if (welcoming.has(runId)) return null;
+  welcoming.add(runId);
+  try {
+    const owed = await owedWelcome(deps.store, runId);
+    return owed ? await createWelcomeBanner(deps, runId, owed, options) : null;
+  } finally {
+    welcoming.delete(runId);
+  }
+}
+
+/**
+ * After main chapter `planned` was planned (S/routes/story.ts): when it is the one that brings the newest arc's
+ * newcomer in, their welcome banner is written by itself, with no tap: a job of the background lane
+ * (S/background-queue.ts) on the narration connection, queued here and never waited for. It yields to the player's own
+ * calls and stands outside the run's foreground queue, so the chapter's first scene never waits behind it, and
+ * teardown drops it while it waits. Never throws. Until the job has written it the banner stays owed and Wish offers
+ * to write it (POST .../wish/open): while the job waits for an idle connection, and after its call failed, which the
+ * lane logs. Without a background lane or a narration connection nothing is queued.
+ */
+export async function startWelcomeBanner(
+  deps: WishDeps,
+  runId: string,
+  planned: number,
+  options: Omit<CreateOptions, "signal">,
+): Promise<void> {
+  try {
+    const owed = await owedWelcome(deps.store, runId);
+    if (!deps.background || owed?.from !== planned) return;
+    const connectionId = resolveConnectionId(await deps.store.readDoc(worldId(runId), normalizeWorld), "narration");
+    if (!connectionId) return;
+    deps.background.ensure({
+      key: `${runId}:banner:${welcomeBannerKey(owed.arc)}`,
+      connectionId,
+      run: async () => {
+        await writeOwedWelcome(deps, runId, { ...options, connectionId });
+      },
+    });
+  } catch (error) {
+    deps.runtime.logger.warn(
+      "[otome-forge] the welcome banner after chapter %d was not queued: %s",
+      planned,
+      error instanceof Error ? error.message : String(error),
+    );
+  }
+}
+
+/**
+ * POST /runs/:run/wish/open: creates the current rotation's missing banners, one P20 call each, in ROTATION_KINDS order
+ * (My Wardrobe pairs with His Wardrobe's 5★, so it waits for that banner), then (#2584) the welcome banner when one is
+ * owed, unless its own job is writing it right now (the view then says `welcome.creating`). A kind that fails is
+ * reported by its code and created on the next open; the rest are kept. A provider's failure (#2594) is the answer
+ * instead, so the player reads its reason; the banners written before it are kept. Opening again once every banner
+ * exists calls no model.
  */
 export async function openWish(
   deps: WishDeps,
@@ -561,39 +901,47 @@ export async function openWish(
   if (!world) throw runNotFound();
   const rotation = currentRotation(world).number;
   const existing = new Set((await readBanners(deps.store, runId)).map((banner) => banner.key));
-  const missing = BANNER_KINDS.filter((kind) => !existing.has(bannerKey(kind, rotation)));
+  const missing = ROTATION_KINDS.filter((kind) => !existing.has(bannerKey(kind, rotation)));
+  const owed = await owedWelcome(deps.store, runId);
   const failed: WishOpenResult["failed"] = [];
-  if (missing.length) {
-    creating.set(runId, (creating.get(runId) ?? 0) + 1);
+  /** Writes the banner of `kind`; a failure with a code is reported, and the open goes on. */
+  const attempt = async (kind: BannerKind, write: () => Promise<unknown>) => {
     try {
-      // In the run's Cancel scope, as story writes are: a Cancel is a 409 and nothing after it is written.
-      await cancellable(deps, runId, async (signal) => {
-        for (const kind of missing) {
-          signal?.throwIfAborted();
-          const his = failed.find((entry) => entry.kind === "his-wardrobe");
-          if (kind === "my-wardrobe" && his) {
-            failed.push({ kind, code: his.code });
-            continue;
-          }
-          const key = bannerKey(kind, rotation);
-          try {
-            await readOrGenerate(
-              runId,
-              () => readBanner(deps.store, runId, key),
-              () => createBanner(deps, runId, kind, rotation, { ...options, signal }),
-            );
-          } catch (error) {
-            if (!(error instanceof OtomeForgeError) || !error.code || error.code === "not-found") throw error;
-            failed.push({ kind, code: error.code as OtomeErrorCode });
-          }
-        }
-      });
-    } finally {
-      const left = (creating.get(runId) ?? 1) - 1;
-      if (left > 0) creating.set(runId, left);
-      else creating.delete(runId);
+      await write();
+    } catch (error) {
+      if (!(error instanceof OtomeForgeError) || !error.code || error.code === "not-found" || error.provider) {
+        throw error;
+      }
+      failed.push({ kind, code: error.code as OtomeErrorCode });
     }
-  }
+  };
+  // In the run's Cancel scope, as story writes are: a Cancel is a 409 and nothing after it is written.
+  const write = () =>
+    cancellable(deps, runId, async (signal) => {
+      for (const kind of missing) {
+        signal?.throwIfAborted();
+        const his = failed.find((entry) => entry.kind === "his-wardrobe");
+        if (kind === "my-wardrobe" && his) {
+          failed.push({ kind, code: his.code });
+          continue;
+        }
+        const key = bannerKey(kind, rotation);
+        await attempt(kind, () =>
+          readOrGenerate(
+            runId,
+            () => readBanner(deps.store, runId, key),
+            () => createBanner(deps, runId, kind, rotation, { ...options, signal }),
+          ),
+        );
+      }
+      if (!owed) return;
+      signal?.throwIfAborted();
+      // In the run's foreground queue, as every write the player waits for.
+      await attempt("welcome", () => runForeground(runId, () => writeOwedWelcome(deps, runId, { ...options, signal })));
+    });
+  // `creating` says the rotation's banners are being created; the welcome banner has its own mark.
+  if (missing.length) await marked(creating, runId, write);
+  else if (owed) await write();
   return { wish: await wishView(deps, runId), failed };
 }
 
@@ -628,7 +976,8 @@ async function buildBannerArt(deps: WishDeps, runId: string, banner: Banner, edi
       },
     };
   }
-  if (banner.kind === "memories") {
+  // A Memory's key image: a Memories banner's, and (#2584) a welcome banner's, whose featured item is one too.
+  if (five.kind === "memory5") {
     // 0.36.5: each person's outfit goes cut out first (free, art/cg.ts), for the paint and its prompt review alike.
     const subjects = await outfitCutouts(deps, runId, cgSubjects(five.cg?.cast ?? [], run.units, run.player));
     // Banner art stays clothed (at most Suggestive), a Memory's cover too (#2467).

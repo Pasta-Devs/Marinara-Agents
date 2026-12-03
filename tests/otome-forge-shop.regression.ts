@@ -11,6 +11,13 @@
 //   checked again before the paid call; the cut-out follows and every view shows it; with no image connection nothing
 //   is painted; the art routes answer 404, 409 and 503 as the header of S/routes/shop.ts says. The prompt is a clothed
 //   collectible figure on the look's chroma matte, and an old 0.9.0 SVG is dropped on read.
+// - #2583, costumes: the price and the shelf are pinned (the kink suit only under NSFW Heat), a costume's id is an
+//   item's (it survives normalizeState and is kept in the Wardrobe), applyPurchase sells one once per person, the Shop
+//   lists who has it and sells out until someone joins, a purchase writes its look in one call and saves its first-wear
+//   scene (with the love interest picked to see it first for the protagonist's own), a look that could not be written
+//   waits for its first open, its item is saved before the write that buys it (a purchase stopped at either write
+//   charges nothing, and the next one's pick of who sees it first stands), the kink suit is written from its wearer's
+//   tastes, Underwear is given at once and at affection level 5, and the two prompts carry the approved wording.
 import assert from "node:assert/strict";
 import test from "node:test";
 import type {
@@ -18,6 +25,18 @@ import type {
   RunState,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/api-types.ts";
 import { defaultContent } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/content.ts";
+import {
+  COSTUME_BANNER,
+  COSTUME_COST,
+  COSTUME_ME,
+  UNDERWEAR_LEVEL,
+  costumeItemId,
+  costumesFor,
+  parseCostumeItemId,
+  type ShopCostumePerson,
+  type ShopCostumeView,
+} from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/costumes.ts";
+import { levelFloor } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/economy.ts";
 import {
   FIGURINE_COST,
   GIFT_AFFECTION,
@@ -30,8 +49,15 @@ import {
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/shop.ts";
 import {
   wardrobeWorking,
+  type LookView,
   type WardrobeView,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/wardrobe.ts";
+import {
+  collectionOf,
+  isItemId,
+  parseBannerKey,
+  unseenCounts,
+} from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/wish.ts";
 import {
   cutoutsSettled,
   type CutoutClient,
@@ -47,29 +73,41 @@ import type {
 import {
   chapterId,
   isChapterKey,
+  itemId,
+  playerId,
   runDocTarget,
   stateId,
   unitId,
   worldId,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/ids.ts";
+import { ensureUnderwear } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/items/costume.ts";
+import { openItem } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/items/open.ts";
 import { readMemorySources } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/memory/sources.ts";
 import {
   FIGURINE_FRAMING,
+  costumeMessages,
   figurinePrompt,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
 import { registerHomeRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/home.ts";
 import {
   applyPurchase,
   registerShopRoutes,
+  shopView,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/shop.ts";
 import { registerStoryRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/story.ts";
 import { registerWardrobeRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/wardrobe.ts";
-import { normalizeState } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/state.ts";
+import { normalizePlayer } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/player.ts";
+import {
+  normalizeState,
+  readRun,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/state.ts";
 import { normalizeChapter } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/story.ts";
 import { normalizeUnit } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/unit.ts";
+import { normalizeItem } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/wish.ts";
 import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
 import { fakeImages, setImages, until, type PaidCall } from "./fixtures/otome-forge-art.ts";
-import { KAI, MIR, SOL, beatReply, json, storyWorld } from "./fixtures/otome-forge-story.ts";
+import { fakePlayerBible } from "./fixtures/otome-forge-fakes.ts";
+import { HE, KAI, MIR, SOL, beatReply, json, storyWorld } from "./fixtures/otome-forge-story.ts";
 
 const NSFW = { ...defaultContent(), heat: "fade" as const };
 const PAINTED = "/api/global-gallery/file/img1.png";
@@ -733,4 +771,693 @@ test("the Wardrobe keeps reading while a figurine paints or is cut out, and stop
   assert.equal(wardrobeWorking(figurine({ state: "ready" }, true)), true, "painted, its cut-out still being made");
   assert.equal(wardrobeWorking(figurine({ state: "ready" }, false)), false, "cut out");
   assert.equal(wardrobeWorking({ ...base, figurines: undefined } as WardrobeView), false, "an older server's view");
+});
+
+// ── #2583: costumes ──
+
+const REMINDER = "Keep to the CONTENT CONTRACT above, silently.";
+const OUTFIT_RULE =
+  "- An outfit line is English, visual-only, comma-separated tags for one complete look: clothes, shoes and accessories. Never the body, face, hair, pose, background or other people.";
+
+/** A costume's stored item. */
+const costumeOf = async (t: Awaited<ReturnType<typeof shopWorld>>, id: string) =>
+  (await t.store.readDoc(itemId(t.runId, id), normalizeItem))!;
+
+/** `owner`'s look `id` as the Wardrobe lists it. */
+async function wardrobeLook(t: Awaited<ReturnType<typeof shopWorld>>, owner: string, id: string): Promise<LookView> {
+  const { body } = await t.call("GET", "/runs/:run/wardrobe");
+  const looks: LookView[] = owner === COSTUME_ME ? body.me : body.him[owner];
+  const look = looks.find((entry) => entry.id === id);
+  assert.ok(look, `${id} is in ${owner}'s wardrobe`);
+  return look;
+}
+
+test("costumes: the price and the shelf are pinned, and a costume's id is an item's, kept in the Wardrobe", () => {
+  assert.equal(COSTUME_COST, 1000);
+  assert.equal(UNDERWEAR_LEVEL, 5);
+  assert.deepEqual(costumesFor({ heat: "sfw" }), ["maid", "bunny", "swimsuit"]);
+  assert.deepEqual(costumesFor({ heat: "fade" }), ["maid", "bunny", "swimsuit", "kink"]);
+  assert.deepEqual(costumesFor({ heat: "explicit" }), ["maid", "bunny", "swimsuit", "kink"]);
+
+  const ids = [
+    costumeItemId("maid", COSTUME_ME),
+    costumeItemId("kink", KAI),
+    costumeItemId("underwear", "li-abcdefghijklmnop-ab12"),
+  ];
+  for (const id of ids) {
+    assert.ok(isItemId(id), id);
+    assert.equal(collectionOf(id), "wardrobe", id);
+    assert.ok(isChapterKey(`story-${id}`), `${id}: its first-wear scene's key, with room for the longest id`);
+  }
+  assert.deepEqual(parseCostumeItemId(ids[1]), { costume: "kink", owner: KAI });
+  for (const id of [
+    "costume-hat-me",
+    "costume-maid-you",
+    "costume-maid-",
+    `costume-maid-${KAI}-x`,
+    "costume-maid-li-kai",
+  ]) {
+    assert.equal(isItemId(id), false, id);
+    assert.equal(parseCostumeItemId(id), null, id);
+  }
+  assert.equal(parseBannerKey(COSTUME_BANNER), null, "no banner's key: a costume is never read as a banner's item");
+  assert.deepEqual(unseenCounts([...ids, "memories-0-f"]), { wardrobe: 3, album: 1 });
+
+  // An owned costume stays owned on every read of the state, with its date and its dot.
+  const read = normalizeState({
+    owned: {
+      items: ["memories-0-f", ...ids, "costume-hat-me"],
+      at: { [ids[0]!]: "2026-12-02T10:00:00.000Z" },
+      unseen: [ids[1], "costume-hat-me"],
+    },
+  });
+  assert.deepEqual(read.owned.items, ["memories-0-f", ...ids]);
+  assert.deepEqual(read.owned.at, { [ids[0]!]: "2026-12-02T10:00:00.000Z" });
+  assert.deepEqual(read.owned.unseen, [ids[1]]);
+});
+
+test("applyPurchase sells a costume once per person, for 1,000 Starlight, and refuses before changing anything", () => {
+  const at = "2026-12-02T10:00:00.000Z";
+  const state = { ...normalizeState({ lis: { [KAI]: {}, [MIR]: {} } }), wallet: { starlight: 2500 } } as RunState;
+  const sfw = { heat: "sfw" as const };
+  const maid = costumeItemId("maid", KAI);
+  const forKai = { purchase: { costume: "maid" as const, owner: KAI }, content: sfw, at };
+
+  const his = applyPurchase(state, { ...forKai, requestId: "s-cos-0001" });
+  assert.equal(his.replayed, false);
+  assert.equal(his.state.wallet.starlight, 1500);
+  assert.deepEqual(his.state.owned.items, [maid]);
+  assert.deepEqual(his.state.owned.at, { [maid]: at });
+  assert.deepEqual(his.state.owned.unseen, [maid], "new in the Wardrobe, as a pull's");
+  assert.deepEqual(his.state.purchases, [{ id: "s-cos-0001", what: `costume:maid:${KAI}`, at }]);
+  assert.deepEqual(state.owned.items, [], "the state it was given is never changed");
+
+  const again = applyPurchase(his.state, { ...forKai, requestId: "s-cos-0001" });
+  assert.equal(again.replayed, true);
+  assert.equal(again.state, his.state, "a request id seen before charges nothing");
+  assert.throws(
+    () => applyPurchase(his.state, forKai),
+    (error) => code(error) === "conflict",
+    "one of each costume per person",
+  );
+
+  // Someone else can still have theirs, and so can the protagonist, with the love interest who sees it first.
+  const mine = applyPurchase(his.state, {
+    purchase: { costume: "maid", owner: COSTUME_ME, seenBy: MIR },
+    content: sfw,
+    at,
+  });
+  assert.deepEqual(mine.state.owned.items, [maid, "costume-maid-me"]);
+  assert.equal(mine.state.wallet.starlight, 500);
+  // Who sees the protagonist's own first is part of the purchase: its request id sent again with someone else is
+  // refused, not answered with the first one's scene (review of #2588).
+  const seen = { costume: "bunny" as const, owner: COSTUME_ME, seenBy: MIR };
+  const first = applyPurchase(state, { purchase: seen, content: sfw, requestId: "s-cos-0002", at });
+  assert.deepEqual(first.state.purchases, [{ id: "s-cos-0002", what: `costume:bunny:me:${MIR}`, at }]);
+  assert.equal(
+    applyPurchase(first.state, { purchase: seen, content: sfw, requestId: "s-cos-0002", at }).replayed,
+    true,
+  );
+  assert.throws(
+    () => applyPurchase(first.state, { purchase: { ...seen, seenBy: KAI }, content: sfw, requestId: "s-cos-0002", at }),
+    (error) => code(error) === "bad-request",
+    "the same request id with another viewer",
+  );
+  for (const [purchase, errorCode] of [
+    [{ costume: "bunny", owner: COSTUME_ME }, "bad-request"],
+    [{ costume: "bunny", owner: COSTUME_ME, seenBy: SOL }, "not-found"],
+    [{ costume: "bunny", owner: SOL }, "not-found"],
+    [{ costume: "bunny", owner: "constructor" }, "not-found"],
+    [{ costume: "kink", owner: KAI }, "locked"],
+  ] as const) {
+    assert.throws(
+      () => applyPurchase(state, { purchase, content: sfw, at }),
+      (error) => code(error) === errorCode,
+      JSON.stringify(purchase),
+    );
+  }
+  const suit = applyPurchase(state, { purchase: { costume: "kink", owner: KAI }, content: { heat: "fade" }, at });
+  assert.deepEqual(suit.state.owned.items, [costumeItemId("kink", KAI)], "the kink suit is sold under NSFW Heat");
+  assert.throws(
+    () => applyPurchase(mine.state, { purchase: { costume: "bunny", owner: KAI }, content: sfw, at }),
+    (error) => code(error) === "insufficient",
+  );
+});
+
+test("the Shop lists who each costume is for, locks the kink suit without tastes, and sells out until someone joins", async () => {
+  const t = await shopWorld("r-shop08-hhhhhh", { content: NSFW });
+  await t.setUnit(KAI, (unit) => ({
+    ...unit,
+    accent: "#112233",
+    bible: { ...unit.bible!, intimacy: { preferences: ["rope"], attractions: [] } },
+  }));
+  const run = (await readRun(t.store, t.runId))!;
+  const shelf = (costumes: ShopCostumeView[]) =>
+    costumes.map((costume) => [costume.id, costume.price, costume.soldOut]);
+  const people = (costume: ShopCostumeView) =>
+    costume.people.map((person: ShopCostumePerson) => [
+      person.owner,
+      person.name,
+      person.owned,
+      person.locked ?? false,
+    ]);
+
+  const view = shopView(t.runId, run, run.state);
+  assert.deepEqual(shelf(view.costumes), [
+    ["maid", 1000, false],
+    ["bunny", 1000, false],
+    ["swimsuit", 1000, false],
+    ["kink", 1000, false],
+  ]);
+  assert.deepEqual(
+    people(view.costumes[0]!),
+    [
+      [COSTUME_ME, "", false, false],
+      [KAI, "Kai", false, false],
+      [MIR, "Mireille", false, false],
+      [SOL, "Sol", false, false],
+    ],
+    "the protagonist first, then the cast in its order",
+  );
+  assert.equal(view.costumes[0]!.people[1]!.accent, "#112233");
+  assert.equal("accent" in view.costumes[0]!.people[0]!, false);
+  assert.deepEqual(
+    people(view.costumes[3]!).map(([owner, , , locked]) => [owner, locked]),
+    [
+      [COSTUME_ME, true],
+      [KAI, false],
+      [MIR, true],
+      [SOL, true],
+    ],
+    "only someone whose tastes are written can have a kink suit",
+  );
+
+  // Everyone has the maid costume: sold out, until a new love interest joins.
+  const everyone = [COSTUME_ME, KAI, MIR, SOL].map((owner) => costumeItemId("maid", owner));
+  const state = { ...run.state, owned: { ...run.state.owned, items: everyone } };
+  const sold = shopView(t.runId, run, state).costumes;
+  assert.deepEqual(
+    sold.map((costume) => costume.soldOut),
+    [true, false, false, false],
+  );
+  assert.ok(sold[0]!.people.every((person) => person.owned));
+  const newcomer = { ...run.units[0]!, id: "li-noor-gh78", name: "Noor" };
+  const joined = shopView(t.runId, { ...run, units: [...run.units, newcomer] }, state).costumes[0]!;
+  assert.equal(joined.soldOut, false, "on sale again");
+  assert.deepEqual(people(joined).at(-1), ["li-noor-gh78", "Noor", false, false]);
+
+  // The route answers with the same shelf, and without the kink suit once Heat is lowered.
+  const ids = async () =>
+    (await t.call("GET", "/runs/:run/shop")).body.costumes.map((costume: ShopCostumeView) => costume.id);
+  assert.deepEqual(await ids(), ["maid", "bunny", "swimsuit", "kink"]);
+  await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+    ...world,
+    content: defaultContent(),
+  }));
+  assert.deepEqual(await ids(), ["maid", "bunny", "swimsuit"]);
+});
+
+test("buying a costume writes its look in one call, adds it to their wardrobe and saves its first-wear scene", async () => {
+  const t = await shopWorld("r-shop09-iiiiii", {
+    replies: [
+      json({ name: " Harbour Parlour Maid ", outfitLine: "black maid dress,  white apron, lace headband" }),
+      json({ name: "Tide Maid", outfitLine: "navy maid dress, sailor collar" }),
+    ],
+  });
+  await t.setStarlight(2500);
+  const buy = (body: object) => t.call("POST", "/runs/:run/shop/costumes", body);
+
+  for (const [body, status, errorCode] of [
+    [{ costume: "tuxedo", owner: KAI }, 404, "not-found"],
+    [{ costume: "maid", owner: "li-nobody-zz99" }, 404, "not-found"],
+    [{ costume: "maid", owner: "me" }, 400, "bad-request"],
+    [{ costume: "maid", owner: "me", seenBy: "li-nobody-zz99" }, 404, "not-found"],
+    [{ costume: "kink", owner: KAI }, 409, "locked"],
+    [{ owner: KAI }, 400, "bad-request"],
+  ] as const) {
+    const refused = await buy(body);
+    assert.equal(refused.status, status, JSON.stringify([body, refused.body]));
+    assert.equal(refused.body.code, errorCode, JSON.stringify(body));
+  }
+  assert.equal((await t.state()).wallet.starlight, 2500, "a refusal charges nothing");
+  assert.equal(t.calls.length, 0, "and calls no model");
+
+  // For a love interest: a 5★ look of theirs, with its first-wear scene.
+  const id = costumeItemId("maid", KAI);
+  const key = `story-${id}`;
+  const bought = await buy({ costume: "maid", owner: KAI, requestId: "s-cos-00001" });
+  assert.equal(bought.status, 200, JSON.stringify(bought.body));
+  assert.equal(bought.body.starlight, 1500);
+  assert.equal(bought.body.item, id);
+  assert.deepEqual(bought.body.story, { key });
+  assert.equal("lookWaits" in bought.body, false);
+  assert.deepEqual(
+    bought.body.shop.costumes[0].people.map((person: ShopCostumePerson) => [person.owner, person.owned]),
+    [
+      [COSTUME_ME, false],
+      [KAI, true],
+      [MIR, false],
+      [SOL, false],
+    ],
+  );
+  assert.equal(t.calls.length, 1, "one call: the costume's look");
+  const [system, user] = t.calls[0]!.messages.map((message) => message.content);
+  assert.ok(
+    system!.startsWith(
+      "You design one costume for a character in an otome story: a maid costume, made for this one person.\n",
+    ),
+  );
+  assert.ok(user!.includes("WHO WEARS IT: Kai (he/him/his), "));
+  assert.ok(user!.endsWith(`Design Kai's maid costume now. ${REMINDER}`));
+  const look = { name: "Harbour Parlour Maid", outfitLine: "black maid dress, white apron, lace headband" };
+  const item = await costumeOf(t, id);
+  assert.deepEqual(
+    { kind: item.kind, banner: item.banner, li: item.li, title: item.title, look: item.look, story: item.story },
+    { kind: "his-look5", banner: COSTUME_BANNER, li: KAI, title: look.name, look, story: { key } },
+    "the look as written, tidied, and its name as the item's title",
+  );
+  assert.equal(item.art, null, "no image connection: nothing is set to paint");
+  const state = await t.state();
+  assert.deepEqual(state.owned.items, [id]);
+  assert.deepEqual(state.owned.unseen, [id]);
+  const chapter = (await t.store.readDoc(chapterId(t.runId, key), normalizeChapter))!;
+  assert.equal(chapter.li, KAI);
+  assert.equal(chapter.connectionId, "", "no planning call wrote the scene");
+  assert.ok(
+    chapter.nodes[0]!.guide.startsWith(
+      `Kai wears a new look for the first time: "${look.name}" (${look.outfitLine}). The protagonist sees Kai in it`,
+    ),
+    chapter.nodes[0]!.guide,
+  );
+  const his = await wardrobeLook(t, KAI, id);
+  assert.deepEqual(
+    {
+      name: his.name,
+      description: his.description,
+      costume: his.costume,
+      new: his.new,
+      unopened: his.unopened,
+      item: his.item,
+      story: his.story,
+    },
+    {
+      name: look.name,
+      description: look.outfitLine,
+      costume: "maid",
+      new: true,
+      unopened: false,
+      item: { kind: "his-look5", rarity: 5, title: look.name },
+      story: { key },
+    },
+  );
+
+  // The same request again answers as before: nothing charged, nothing written twice.
+  const replay = await buy({ costume: "maid", owner: KAI, requestId: "s-cos-00001" });
+  assert.equal(replay.status, 200, JSON.stringify(replay.body));
+  assert.equal(replay.body.starlight, 1500);
+  assert.deepEqual([replay.body.item, replay.body.story], [id, { key }]);
+  assert.equal(t.calls.length, 1, "a look already written is never written again");
+  const twice = await buy({ costume: "maid", owner: KAI });
+  assert.equal(twice.status, 409);
+  assert.equal(twice.body.code, "conflict");
+
+  // For the protagonist: a 5★ look of their own, first seen by the love interest picked for it.
+  const mineId = costumeItemId("maid", COSTUME_ME);
+  const mine = await buy({ costume: "maid", owner: "me", seenBy: MIR });
+  assert.equal(mine.status, 200, JSON.stringify(mine.body));
+  assert.equal(mine.body.starlight, 500);
+  assert.deepEqual([mine.body.item, mine.body.story], [mineId, { key: `story-${mineId}` }]);
+  assert.ok(t.calls[1]!.messages[1]!.content.includes("WHO WEARS IT: Ines (she/her/her), "));
+  const hers = await costumeOf(t, mineId);
+  assert.deepEqual([hers.kind, hers.li, hers.coupleWith], ["her-look5", MIR, undefined]);
+  const scene = (await t.store.readDoc(chapterId(t.runId, `story-${mineId}`), normalizeChapter))!;
+  assert.equal(scene.li, MIR);
+  assert.deepEqual(scene.nodes[0]!.cast, [MIR]);
+  assert.ok(
+    scene.nodes[0]!.guide.startsWith(
+      'The protagonist wears a new look for the first time, in place of what they wear now: "Tide Maid" (navy maid dress, sailor collar). Mireille sees the protagonist in it',
+    ),
+    scene.nodes[0]!.guide,
+  );
+  assert.equal((await wardrobeLook(t, COSTUME_ME, mineId)).costume, "maid");
+
+  const poor = await buy({ costume: "bunny", owner: SOL });
+  assert.equal(poor.status, 409);
+  assert.equal(poor.body.code, "insufficient");
+  assert.equal(t.calls.length, 2);
+  assert.equal(t.paid.length, 0);
+});
+
+test("a costume whose look could not be written is still theirs, and its first open writes it", async () => {
+  const look = { name: "Lantern Swimsuit", outfitLine: "striped swim trunks, open linen shirt, sandals" };
+  const t = await shopWorld("r-shop10-jjjjjj", { replies: [new Error("the provider is down"), json(look)] });
+  await t.setStarlight(1000);
+  const id = costumeItemId("swimsuit", SOL);
+  const bought = await t.call("POST", "/runs/:run/shop/costumes", { costume: "swimsuit", owner: SOL });
+  assert.equal(bought.status, 200, JSON.stringify(bought.body));
+  assert.deepEqual(
+    [bought.body.starlight, bought.body.item, bought.body.lookWaits, "story" in bought.body],
+    [0, id, true, false],
+    "the purchase stands",
+  );
+  assert.ok(
+    t.logs.some((entry) => entry.level === "warn" && entry.args.includes("the provider is down")),
+    "the failure is logged",
+  );
+  assert.deepEqual((await t.state()).owned.items, [id]);
+  const waiting = await wardrobeLook(t, SOL, id);
+  assert.deepEqual(
+    [waiting.name, waiting.description, waiting.costume, waiting.unopened, waiting.wearable],
+    ["", undefined, "swimsuit", true, false],
+    "named by its costume, and unopened, until its look is written",
+  );
+
+  const opened = await openItem(t.deps, t.runId, id, { debugMode: true });
+  assert.equal(opened.item.look?.name, look.name);
+  assert.equal(opened.item.title, look.name);
+  assert.deepEqual(opened.story, { key: `story-${id}` }, "and its first-wear scene with it");
+  assert.equal(t.calls.length, 2);
+  await openItem(t.deps, t.runId, id, { debugMode: true });
+  assert.equal(t.calls.length, 2, "a later open writes nothing more");
+  const written = await wardrobeLook(t, SOL, id);
+  assert.deepEqual([written.name, written.description, written.unopened], [look.name, look.outfitLine, false]);
+});
+
+test("a costume's item is saved before the write that buys it, so a purchase stopped at either write charges nothing", async () => {
+  const runKey = "r-shop14-nnnnnn";
+  const t = await shopWorld(runKey, {
+    replies: [json({ name: "Tide Maid", outfitLine: "navy maid dress, sailor collar" })],
+  });
+  await t.setStarlight(1000);
+  const id = costumeItemId("maid", COSTUME_ME);
+  // A store whose next write of the document `stop` names fails, as a process stopped there would.
+  let stop = "";
+  const stopped = (doc: string) => {
+    if (doc !== stop) return null;
+    stop = "";
+    return Promise.reject(new Error("the store is down"));
+  };
+  const store: typeof t.store = {
+    ...t.store,
+    mutateDoc: (target, ...rest) => stopped(target.id) ?? t.store.mutateDoc(target, ...rest),
+    updateDoc: (target, ...rest) => stopped(target.id) ?? t.store.updateDoc(target, ...rest),
+  };
+  const call = shopRoutes({ ...t.deps, store }, runKey);
+  const buy = (seenBy: string) => call("POST", "/runs/:run/shop/costumes", { costume: "maid", owner: "me", seenBy });
+  const untouched = async (message: string) => {
+    const state = await t.state();
+    assert.deepEqual(
+      [state.wallet.starlight, state.owned.items, state.owned.unseen, state.purchases],
+      [1000, [], [], []],
+      message,
+    );
+  };
+
+  stop = itemId(t.runId, id);
+  assert.equal((await buy(KAI)).status, 500);
+  await untouched("no item saved: nothing is charged, owned or new");
+
+  stop = stateId(t.runId);
+  assert.equal((await buy(KAI)).status, 500);
+  await untouched("the item saved and the write stopped: nothing is charged, owned or new");
+  assert.equal((await costumeOf(t, id)).li, KAI, "its item is saved, and nobody owns it");
+  const { body: wardrobe } = await t.call("GET", "/runs/:run/wardrobe");
+  assert.equal(
+    wardrobe.me.some((look: LookView) => look.id === id),
+    false,
+    "the Wardrobe does not list it",
+  );
+  assert.equal(t.calls.length, 0, "and no look was written for it");
+
+  const bought = await buy(MIR);
+  assert.equal(bought.status, 200, JSON.stringify(bought.body));
+  assert.deepEqual([bought.body.starlight, bought.body.item, bought.body.story], [0, id, { key: `story-${id}` }]);
+  const hers = await costumeOf(t, id);
+  assert.deepEqual([hers.li, hers.look?.name], [MIR, "Tide Maid"], "who sees it first is the buyer's pick");
+  assert.deepEqual((await t.state()).owned.items, [id]);
+});
+
+test("the protagonist's costume is designed over their everyday look: their own, or else their bible's", async () => {
+  const t = await shopWorld("r-shop15-oooooo", {
+    replies: [
+      json({ name: "Tide Maid", outfitLine: "navy maid dress, sailor collar" }),
+      json({ name: "Night Hare", outfitLine: "black latex bodysuit, satin ears" }),
+    ],
+  });
+  await t.setStarlight(2000);
+  const setPlayer = (change: (player: ReturnType<typeof normalizePlayer>) => ReturnType<typeof normalizePlayer>) =>
+    t.store.updateDoc(runDocTarget("player", playerId(t.runId)), normalizePlayer, change);
+  const fromBible = fakePlayerBible().look.outfitLine;
+  assert.ok(fromBible);
+  await setPlayer((player) => ({ ...player, look: { ...player.look, outfitLine: "" }, bible: fakePlayerBible() }));
+  const buy = (costume: string) => t.call("POST", "/runs/:run/shop/costumes", { costume, owner: "me", seenBy: MIR });
+  assert.equal((await buy("maid")).status, 200);
+  const everyday = () => /^Everyday look: (.*)$/m.exec(t.calls[0]!.messages[1]!.content)?.[1];
+  assert.equal(
+    everyday(),
+    fromBible,
+    "the bible's outfit when the protagonist has none of their own (review of #2588)",
+  );
+
+  await setPlayer((player) => ({ ...player, look: { ...player.look, outfitLine: "red scarf, grey coat" } }));
+  assert.equal((await buy("bunny")).status, 200);
+  const calls = t.calls.filter((call) => call.messages[1]!.content.includes("WHO WEARS IT: "));
+  assert.match(calls[1]!.messages[1]!.content, /^Everyday look: red scarf, grey coat$/m, "their own look comes first");
+});
+
+test("the kink suit is written from its wearer's own tastes, and sold only to someone whose tastes are written", async () => {
+  const t = await shopWorld("r-shop11-kkkkkk", {
+    content: NSFW,
+    replies: [json({ name: "Night Harness", outfitLine: "black leather harness, long gloves, tall boots" })],
+  });
+  await t.setStarlight(3000);
+  const buy = (body: object) => t.call("POST", "/runs/:run/shop/costumes", body);
+  const refused = await buy({ costume: "kink", owner: KAI });
+  assert.equal(refused.status, 409, JSON.stringify(refused.body));
+  assert.equal(refused.body.code, "locked", "no tastes written: refused");
+  assert.equal((await t.state()).wallet.starlight, 3000, "before anything is charged");
+
+  await t.setUnit(KAI, (unit) => ({
+    ...unit,
+    outfitLine: "black greatcoat",
+    bible: { ...unit.bible!, intimacy: { preferences: ["rope", "praise"], attractions: ["gloved hands"] } },
+  }));
+  const bought = await buy({ costume: "kink", owner: KAI });
+  assert.equal(bought.status, 200, JSON.stringify(bought.body));
+  assert.equal(bought.body.item, costumeItemId("kink", KAI));
+  assert.equal(t.calls.length, 1);
+  const [system, user] = t.calls[0]!.messages.map((message) => message.content);
+  assert.ok(
+    system!.startsWith(
+      "You design one costume for a character in an adult otome story: a kink suit, a fetish outfit made for this one person from their own tastes in sex and intimacy.\n",
+    ),
+  );
+  assert.equal(
+    user,
+    [
+      "WHO WEARS IT: Kai (he/him/his), person.",
+      "Everyday look: black greatcoat",
+      "KAI'S TASTES: into rope; praise; drawn to gloved hands",
+      `Design Kai's kink suit now. ${REMINDER}`,
+    ].join("\n"),
+    "their tastes, and nothing of the world",
+  );
+
+  // The protagonist has no tastes written, so none for them; and none is sold once Heat is lowered.
+  const mine = await buy({ costume: "kink", owner: "me", seenBy: KAI });
+  assert.equal(mine.body.code, "locked");
+  await t.setUnit(MIR, (unit) => ({
+    ...unit,
+    bible: { ...unit.bible!, intimacy: { preferences: [], attractions: ["a steady voice"] } },
+  }));
+  await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+    ...world,
+    content: defaultContent(),
+  }));
+  const lowered = await buy({ costume: "kink", owner: MIR });
+  assert.equal(lowered.status, 409);
+  assert.equal(lowered.body.code, "locked", "the server refuses it under SFW Heat");
+  assert.deepEqual((await t.state()).owned.items, [costumeItemId("kink", KAI)], "and the one bought stays owned");
+  assert.equal((await t.state()).wallet.starlight, 2000);
+});
+
+test("Underwear is given once, the protagonist's at once and a love interest's at level 5, and its first open writes its look", async () => {
+  const look = { name: "Plain Cotton Set", outfitLine: "white cotton bralette, matching briefs" };
+  const level = levelFloor(UNDERWEAR_LEVEL);
+  const t = await shopWorld("r-shop12-llllll", {
+    lis: { [KAI]: { points: level }, [MIR]: { points: level - 1 } },
+    replies: [json(look)],
+  });
+  const give = async () => ensureUnderwear(t.deps, t.runId, (await readRun(t.store, t.runId))!);
+  const mine = costumeItemId("underwear", COSTUME_ME);
+  const his = costumeItemId("underwear", KAI);
+  const { starlight } = (await t.state()).wallet;
+  await give();
+  const state = await t.state();
+  assert.deepEqual(state.owned.items, [mine, his], "not Mireille's at level 4, nor Sol's at level 1");
+  assert.deepEqual(state.owned.unseen, [mine, his]);
+  assert.deepEqual(Object.keys(state.owned.at), [mine, his]);
+  assert.equal(state.wallet.starlight, starlight, "given, never sold");
+  const [hers, kais] = [await costumeOf(t, mine), await costumeOf(t, his)];
+  assert.deepEqual(
+    [hers.kind, hers.li, hers.title, hers.banner, hers.look, hers.story],
+    ["her-look4", null, "Underwear", COSTUME_BANNER, undefined, null],
+  );
+  assert.deepEqual([kais.kind, kais.li, kais.look], ["his-look4", KAI, undefined]);
+  assert.equal(t.calls.length, 0, "giving it calls no model");
+
+  const revision = () => t.fake.rows.get(stateId(t.runId))!.revision;
+  const before = revision();
+  await give();
+  assert.equal(revision(), before, "given once: a later read writes nothing");
+  await t.store.updateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, (current) => ({
+    ...current,
+    lis: { ...current.lis, [MIR]: { ...current.lis[MIR]!, points: level } },
+  }));
+  await give();
+  assert.deepEqual((await t.state()).owned.items, [mine, his, costumeItemId("underwear", MIR)], "hers at level 5");
+
+  // A plain look: named by its costume until its first open writes its look, in one call however many ask.
+  const waiting = await wardrobeLook(t, COSTUME_ME, mine);
+  assert.deepEqual(
+    [waiting.name, waiting.costume, waiting.unopened, waiting.new, waiting.item?.kind, "story" in waiting],
+    ["", "underwear", true, true, "her-look4", false],
+  );
+  const [first, second] = await Promise.all([
+    openItem(t.deps, t.runId, mine, { debugMode: true }),
+    openItem(t.deps, t.runId, mine, { debugMode: true }),
+  ]);
+  assert.equal(t.calls.length, 1, "two opens at once share one call");
+  assert.deepEqual([first.item.look, second.item.look], [{ name: look.name }, { name: look.name }]);
+  assert.equal(first.story, null, "no scene");
+  const [system, user] = t.calls[0]!.messages.map((message) => message.content);
+  assert.ok(
+    system!.startsWith(
+      "You design one costume for a character in an otome story: a set of underwear, made for this one person.\n",
+    ),
+  );
+  assert.ok(user!.endsWith(`Design Ines's underwear now. ${REMINDER}`));
+  assert.deepEqual([(await costumeOf(t, mine)).title, (await costumeOf(t, mine)).look], [look.name, look]);
+  const written = await wardrobeLook(t, COSTUME_ME, mine);
+  assert.deepEqual([written.name, written.description, written.unopened], [look.name, look.outfitLine, false]);
+  assert.equal(t.paid.length, 0, "no image connection: nothing is painted");
+});
+
+test("a bought costume is painted as any look is: once, in the background, or held for the tap by prompt review", async () => {
+  const look = { name: "Midnight Bunny", outfitLine: "black latex bunny suit, satin ears, bow tie cuffs" };
+  const t = await shopWorld("r-shop13-mmmmmm", {
+    images: {},
+    replies: [json(look), json({ name: "Rose Bunny", outfitLine: "pink latex bunny suit" })],
+  });
+  await t.setStarlight(2000);
+  const id = costumeItemId("bunny", KAI);
+  const bought = await t.call("POST", "/runs/:run/shop/costumes", { costume: "bunny", owner: KAI });
+  assert.equal(bought.status, 200, JSON.stringify(bought.body));
+  await until(async () => (await costumeOf(t, id)).art?.state === "ready", "the costume's paint");
+  assert.equal(t.paid.length, 1, "one paid image");
+  assert.ok(t.outfitCalls[0]!.prompt.includes(look.outfitLine), "the look as written");
+  assert.match(t.outfitCalls[0]!.prompt, /safe for work, fully clothed, adult person/, "a look's own tags");
+  await until(async () => (await t.unit(KAI)).outfits.some((outfit) => outfit.id === id), "it joins his outfits");
+  assert.equal((await wardrobeLook(t, KAI, id)).wearable, true);
+
+  const held = await t.call("POST", "/runs/:run/shop/costumes", {
+    costume: "bunny",
+    owner: MIR,
+    reviewImagePrompts: true,
+  });
+  assert.equal(held.status, 200, JSON.stringify(held.body));
+  assert.equal((await costumeOf(t, costumeItemId("bunny", MIR))).art?.state, "waiting-consent");
+  await t.settle();
+  assert.equal(t.paid.length, 1, "nothing more is painted before the tap");
+  await cutoutsSettled();
+});
+
+test("the costume prompts carry the approved wording, the wearer and (the kink suit) their tastes", () => {
+  const world = {
+    ...normalizeWorld(undefined),
+    title: "The Lantern Court",
+    setting: "A harbour city.",
+    language: "Polish",
+  };
+  const wearer = { name: "Kai", pronouns: HE, presentation: "man" as const, outfitLine: "black greatcoat" };
+  const shape = [
+    "Reply with ONLY this JSON object:",
+    '{"name": "<2–4 words>", "outfitLine": "<English outfit tags>"}',
+    "RULES",
+  ];
+  const shared = [
+    "- name is written in Polish. outfitLine is always English.",
+    OUTFIT_RULE,
+    "- It stays a complete clothed look: it may be revealing, never nude.",
+    "",
+    "CONTENT CONTRACT",
+  ];
+  for (const [costume, thing, task] of [
+    ["maid", "a maid costume", "maid costume"],
+    ["bunny", "a latex bunny suit", "latex bunny suit"],
+    ["swimsuit", "a swimsuit", "swimsuit"],
+    ["underwear", "a set of underwear", "underwear"],
+  ] as const) {
+    const [system, user] = costumeMessages({ costume, world, wearer });
+    assert.deepEqual([system!.role, user!.role], ["system", "user"]);
+    const lines = system!.content.split("\n");
+    assert.deepEqual(
+      lines.slice(0, 10),
+      [
+        `You design one costume for a character in an otome story: ${thing}, made for this one person.`,
+        ...shape,
+        `- It is plainly ${thing}: its style, colours and accessories suit who this person is and the world they live in.`,
+        ...shared,
+      ],
+      costume,
+    );
+    assert.deepEqual(lines.slice(-2), [
+      "",
+      "IMAGE TAGS the outfit line must fit: safe for work, fully clothed, adult man.",
+    ]);
+    assert.equal(
+      user!.content,
+      [
+        "WORLD: The Lantern Court",
+        "A harbour city.",
+        "WHO WEARS IT: Kai (he/him/his), man.",
+        "Everyday look: black greatcoat",
+        `Design Kai's ${task} now. ${REMINDER}`,
+      ].join("\n"),
+      costume,
+    );
+  }
+
+  // The kink suit: the wearer's tastes in place of the world, and a protagonist with no name or everyday look.
+  const adult = { ...world, content: NSFW, language: "" };
+  const nameless = { ...wearer, name: "", outfitLine: "" };
+  const [system, user] = costumeMessages({
+    costume: "kink",
+    world: adult,
+    wearer: nameless,
+    tastes: { preferences: ["rope", "praise"], attractions: [] },
+  });
+  const lines = system!.content.split("\n");
+  assert.deepEqual(lines.slice(0, 7), [
+    "You design one costume for a character in an adult otome story: a kink suit, a fetish outfit made for this one person from their own tastes in sex and intimacy.",
+    ...shape,
+    "- The suit follows the tastes given below: its materials, cut and accessories come from them, and it suits who this person is.",
+    "- name is written in English. outfitLine is always English.",
+    OUTFIT_RULE,
+  ]);
+  assert.equal(
+    user!.content,
+    [
+      "WHO WEARS IT: The protagonist (he/him/his), man.",
+      "THE PROTAGONIST'S TASTES: into rope; praise",
+      `Design the protagonist's kink suit now. ${REMINDER}`,
+    ].join("\n"),
+  );
+  const drawn = costumeMessages({
+    costume: "kink",
+    world: adult,
+    wearer,
+    tastes: { preferences: [], attractions: ["gloved hands", "a low voice"] },
+  })[1]!.content;
+  assert.ok(drawn.includes("\nKAI'S TASTES: drawn to gloved hands; a low voice\n"), drawn);
 });

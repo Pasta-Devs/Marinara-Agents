@@ -10,8 +10,8 @@
 // the story's timeline, a recollection in prose (0.6.19); one saved before that is folded again from the records, once,
 // in the background; the panel shows no bold label or markdown emphasis.
 // #2066: the overview is the story's timeline. A chapter's summary (at most 1000 words, said in its prompt) joins it with
-// no model call, and only a timeline past 13k tokens and 1k of leeway is condensed (everything before the newest main
-// chapter's entry, #2091, in as few calls as the memory model's context allows; a fold that adds nothing condenses
+// no model call, and only a timeline past the story's part of the memory size is condensed (all but its newest three
+// entries, #2091, 0.34.0, in as few calls as the memory model's context allows; a fold that adds nothing condenses
 // nothing); a date is never in it (a Character Story joins it, titled private). Memory never waits for a context size
 // (the maintainer's, 2026-11-04): a memory model that reports none writes every summary, each request whole, and
 // condenses in one call; a summary its provider refuses is status `error` with the provider's own message, which Retry
@@ -19,29 +19,78 @@
 // again, while upkeep queued by itself meanwhile keeps the failure and its Retry until it is admitted; one that
 // reports a context too small for any summary or condensing fails with no call, its message saying so in Otome's own words (reason `context-too-small`, a wording for each); a run with no connection for it says so in its status, with how many chapters wait for a summary; and a status
 // the earlier gate saved never waits for setup: it reads as behind and catches up, or as ready. Recall sends no ranked
-// details and no recent canon: the small memories this prompt may know come back as `recalls`, newest first within 5k
-// tokens and 1k of leeway, never one the caller lists in full; the Home note, Read Him and Read Me take the newest.
+// details and no recent canon: the small memories this prompt may know come back as `recalls`, newest first within
+// their quarter of the memory size, never one the caller lists in full; the Home note, Read Him and Read Me take the
+// newest.
+// #2572, what happens at her home (the Hearth): an opened letter and a finished Cook together round are each their
+// love interest's private memory, a `chat` source titled private, in story order, recalled only by him; a letter that
+// waits unopened is none, nor is a letter or round of a love interest the run no longer has, and a guest whose
+// grievance with her stands keeps his. A home scene is his own chapter: once read it is a memory source, and once
+// summarized it reaches a main chapter led by someone else through the timeline. Until the timeline covers it, the
+// storyline chapters' plans and scenes get it whoever is in them, private between her and him, and the chapter keeps
+// it in every scene; it is no last Character Story and takes no hand-off. The Home note, Read Him, Read Me and
+// a new letter's own prompt send one memory without its title, so they never take a letter, however many he left. A
+// new round and an opened letter queue memory upkeep, so a summary they landed on is written again.
+// 2026-12-02 (#2571, 0.53.0): the sizes are the run's own, from the memory size its player chose (Settings →
+// Connections; SH/memory.ts memoryBudget): three quarters for the story so far, where the timeline is condensed (15k at
+// the default 20k, where it was 13k and 1k of leeway), and one quarter for the recalls (5k, where it was 5k and 1k).
+// The condensed head's words, its length check and its reply room follow the size; a size lowered in Settings
+// condenses the saved timeline with no new summary; and every recall's title says where it falls among the chapters.
+// 2026-12-02 (#2571 review): with nothing to condense, a lowered size shortens a head written for a larger one alone;
+// a size raised back clears a condensing that failed; and on a small context each condensing call leaves the room the
+// size's longest head may take.
+// 2026-12-02 (#2571 on #2572): a letter and a Cook together round are titled with where they fall as every other small
+// memory is ("[Between chapters 1 and 2] A letter …"), the one memory the Home note, Read Him and Read Me send opens
+// with it ("[Before chapter 1 ended] Ines and Kai cooked …"), and a home scene's block carries the same new wording.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { estimateTextTokens } from "@forge-kit/shared-token-estimator.mjs";
 import { forgeKnowledgeBoundary } from "@forge-kit/story-memory-integration.mjs";
 import type { ForgeMemorySource } from "@forge-kit/story-memory.mjs";
 import {
+  MEMORY_TOKENS_DEFAULT,
+  isMemoryTokens,
+  memoryBudget,
+} from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/memory.ts";
+import {
   memoryNotice,
   nextMemoryView,
   type MemoryView,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/lib/memory-notice.ts";
 import type {
+  Beat,
   Bible,
+  Chapter,
   ChapterNode,
   MemoryStatus,
+  RunState,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/api-types.ts";
+import { levelFloor } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/economy.ts";
+import {
+  COOK_STEPS,
+  HEARTH_UNLOCK_LEVEL,
+  homeSceneKey,
+  letterId,
+  type CookDish,
+  type HearthLetter,
+} from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/hearth.ts";
+import {
+  hearthOf,
+  startVisit,
+  waitingLetter,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/hearth/hearth.ts";
+import {
+  letterMemorySources,
+  openLetter,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/hearth/letters.ts";
 import {
   createHandle,
   type OtomeReply,
   type RouteHandler,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/http.ts";
 import {
+  beatId,
+  chapterId,
   memoryId,
   runDocTarget,
   runIdOf,
@@ -53,19 +102,17 @@ import {
   CHAPTER_SUMMARY_WORDING,
   OVERVIEW_WORDING,
   SUMMARY_WORDING,
-  TIMELINE_FOLD_WORDING,
   beatMessages,
   betweenYou,
   chapterPlanMessages,
   closerMessages,
   confrontationMessages,
   romanticFirstsAsk,
+  timelineFoldWording,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
 import {
-  HEADROOM_TOKENS,
   KEPT_ENTRIES,
   OVERVIEW_STYLE,
-  TIMELINE_CEILING,
   foldedPart,
   keptPart,
   parseTimeline,
@@ -73,12 +120,15 @@ import {
   savedStory,
   serializeTimeline,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/memory/timeline.ts";
+import { recalledLine as noteRecalledLine } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/home/note.ts";
+import { finishCookRound } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/minigames/cook.ts";
 import { recalledLine } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/minigames/read-him.ts";
 import {
-  RECALL_TOKENS,
   createOtomeMemory,
+  timelineOutputTokens,
   type OtomeMemory,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/memory/memory.ts";
+import { readMemorySources } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/memory/sources.ts";
 import {
   overviewParagraphs,
   registerMemoryRoutes,
@@ -90,6 +140,11 @@ import {
   readRun,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/state.ts";
 import { calendarView } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/care.ts";
+import { registerHearthRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/hearth.ts";
+import {
+  normalizeBeat,
+  normalizeChapter,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/story.ts";
 import {
   normalizeBible,
   normalizeUnit,
@@ -97,7 +152,22 @@ import {
 import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
 import { createOtomeStore } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/store.ts";
 import { recallText } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/canon.ts";
-import { createFakeDocuments, createFakeRuntime, type FakeRuntimeOptions } from "./fixtures/otome-forge-fakes.ts";
+import {
+  createFakeDocuments,
+  createFakeRuntime,
+  within,
+  type FakeReply,
+  type FakeRuntimeOptions,
+} from "./fixtures/otome-forge-fakes.ts";
+import {
+  SOL,
+  beatReply,
+  json,
+  planReply,
+  saveStoryMemory,
+  storyWorld,
+  withMireillesPrivateRows,
+} from "./fixtures/otome-forge-story.ts";
 
 const RUN = runIdOf("r-memory-abcdef");
 const KAI = "li-kai-ab12";
@@ -147,6 +217,8 @@ async function setup(
     "replies" | "admissionRun" | "admissionFailures" | "maxContext" | "maxOutputTokens"
   > & {
     sources?: ForgeMemorySource[];
+    /** #2571: the story's memory size; none saved is the default. */
+    memoryTokens?: number;
   } = {},
 ) {
   const fake = createFakeDocuments();
@@ -160,6 +232,7 @@ async function setup(
   await store.mutateDoc(runDocTarget("world", worldId(RUN)), normalizeWorld, (world) => ({
     ...world,
     connections: connections as typeof world.connections,
+    ...(options.memoryTokens ? { memoryTokens: options.memoryTokens } : {}),
   }));
   for (const [id, name] of [
     [KAI, "Kai"],
@@ -406,19 +479,21 @@ const shortening = (messages: Array<{ content: string }>) =>
 const repairNote = (messages: Array<{ content: string }>) =>
   messages.at(-1)!.content.startsWith("That reply did not match") ? messages.at(-1)!.content : null;
 
-test("the timeline grows with no call, has 1k of leeway, and is condensed only past it, all but its newest three entries (#2066, 0.34.0)", async () => {
-  // Six summaries of about 2700 estimated tokens: five (about 13.5k) are past the 13k ceiling but within its leeway (14k
-  // at most), so nothing is condensed; the sixth takes it past, and all but the newest three (KEPT_ENTRIES) are.
+test("the timeline grows with no call and is condensed only past the story's part of the memory size, all but its newest three entries (#2066, 0.34.0, #2571)", async () => {
+  // Six summaries of about 2700 estimated tokens: five (about 13.5k) are within the default size's 15k for the story so
+  // far, so nothing is condensed; the sixth takes it past, and all but the newest three (KEPT_ENTRIES) are.
   const long = (n: number) => filler(`CHAPTER-${n}`, 1560);
-  const five = renderTimeline({
-    head: "",
-    entries: [1, 2, 3, 4, 5].map((n) => ({ key: `k${n}`, title: `Night ${n}`, text: long(n) })),
-  });
-  // The maintainer's sizes: the timeline at most 14k and the recalls at most 6k, leeway included, 20k together.
-  assert.deepEqual([TIMELINE_CEILING + HEADROOM_TOKENS, RECALL_TOKENS + HEADROOM_TOKENS], [14_000, 6_000]);
+  const whole = (count: number) =>
+    renderTimeline({
+      head: "",
+      entries: Array.from({ length: count }, (_, n) => ({ key: `k${n}`, title: `Night ${n + 1}`, text: long(n + 1) })),
+    });
+  // 2026-12-02 (#2571): the maintainer's sizes at the default, 20k together: the story so far at most 15k and the
+  // recalls at most 5k, with no leeway past either (they were 13k and 5k, each with 1k of leeway).
+  assert.deepEqual(memoryBudget(), { summaries: 15_000, memories: 5_000, foldWords: 5000 });
   assert.equal(KEPT_ENTRIES, 3, "the newest chapter (sent in full) and the two summaries before it");
-  assert.ok(estimateTextTokens(five) > TIMELINE_CEILING, "past the ceiling");
-  assert.ok(estimateTextTokens(five) <= TIMELINE_CEILING + HEADROOM_TOKENS, "within its leeway");
+  assert.ok(estimateTextTokens(whole(5)) <= memoryBudget().summaries, "five are within the size");
+  assert.ok(estimateTextTokens(whole(6)) > memoryBudget().summaries, "the sixth takes it past");
   let condensed = 0;
   const { memory, calls, fake } = await setup(undefined, {
     maxContext: 131_072,
@@ -444,10 +519,10 @@ test("the timeline grows with no call, has 1k of leeway, and is condensed only p
     assert.doesNotMatch(system, /period or cycle/iu, "no summary is told to leave out a period or cycle");
     assert.equal(system.includes(CHAPTER_SUMMARY_WORDING), detail, "a chapter summary: at most 1000 words, said");
     assert.match(CHAPTER_SUMMARY_WORDING, /at most 1000 words/u);
-    assert.equal(system.includes(TIMELINE_FOLD_WORDING), !detail, "condensing: at most 5000 words, said");
+    assert.equal(system.includes(timelineFoldWording(5000)), !detail, "condensing: at most 5000 words, said");
     if (!detail) {
       // 0.34.0: the length first, and that it must come back far shorter; what gives way, and what never does.
-      assert.ok(system.includes("at most 5000 words"), "half the 13–14k it condenses at");
+      assert.ok(system.includes("at most 5000 words"), "a third of the 15k it condenses at, in words");
       assert.ok(system.includes("far shorter than the timeline you are given: never copy it out"));
       assert.ok(system.includes("Compress the oldest parts the most"));
       // 0.34.4 (the maintainer's): fitting comes first, and details may go; only what matters most is kept.
@@ -501,7 +576,7 @@ test("condensing folds all but the three newest entries, whatever their kind (0.
 
 test("a small memory model condenses the timeline in pieces it can hold, each with its whole reply room (#2066)", async () => {
   // A 16k compress model: about 5500 tokens of prompt fit beside a 10240-token reply. Eight summaries of about 2000
-  // tokens each take the timeline past 14k; the first five are condensed a few at a time, oldest first.
+  // tokens each take the timeline past 15k; the first five are condensed a few at a time, oldest first.
   const summary = (n: number) => filler(`CHAPTER-${n}`, 1150);
   let condensed = 0;
   const { memory, calls, fake } = await setup(undefined, {
@@ -723,7 +798,7 @@ test("while a rebuild runs, prompts read the earlier timeline and what it covere
 test("a memory model that reports no context size writes every summary whole and condenses in one call", async () => {
   // The maintainer's (2026-11-04): memory sends its requests as they are, the summary prompt and the chapter. Before,
   // the kit waited for configuration and never wrote a summary. Night 1 is far longer than any context the fake has;
-  // eight summaries of about 2000 tokens take the timeline past 14k, as on the small model above.
+  // eight summaries of about 2000 tokens take the timeline past 15k, as on the small model above.
   const summary = (n: number) => filler(`CHAPTER-${n}`, 1150);
   const chapters = mainChapters(8);
   chapters[0] = { ...chapters[0]!, content: filler("NIGHT-1", 60_000) };
@@ -1003,7 +1078,7 @@ test("a private chat is recalled only for its own love interest, or a scene he i
   }
 });
 
-test("the recalls are the newest small memories within 5000 tokens and 1k of leeway, the oldest left out (#2066)", async () => {
+test("the recalls are the newest small memories within their quarter of the memory size, the oldest left out (#2066, #2571)", async () => {
   // Twelve of Kai's closed conversations of about 600 tokens each, oldest first, one of Mireille's, newest of all, and
   // one of his far too long to ever fit, newer than his twelve.
   const talk = (n: number) => `TALK-${n} ${Array.from({ length: 300 }, (_, w) => `lamp${(n + w) % 83}`).join(" ")}`;
@@ -1039,10 +1114,24 @@ test("the recalls are the newest small memories within 5000 tokens and 1k of lee
     Array.from({ length: kept.length }, (_, n) => 12 - kept.length + n),
     "the newest, in order",
   );
-  // Counted as the prompt shows them (S/story/canon.ts renderMemory).
-  const shown = recalls.map((item) => `\n\n# Recalled memory: ${item.title}\n${item.content}`).join("");
-  assert.ok(estimateTextTokens(shown) <= 5000 + HEADROOM_TOKENS, `${estimateTextTokens(shown)} tokens`);
-  assert.ok(estimateTextTokens(shown) > 5000, "the leeway is used before the oldest are left out");
+  // Counted as the prompt shows them (S/story/canon.ts renderMemory), each title with where it falls (#2571).
+  // 2026-12-02 (#2571): the pool holds at most the run's quarter of the memory size, 5000 tokens at the default, with
+  // no leeway past it (it was 5000 and 1k of leeway).
+  const shownAs = (title: string, content: string) => `\n\n# Recalled memory: ${title}\n${content}`;
+  const shown = recalls.map((item) => shownAs(item.title, item.content)).join("");
+  const limit = memoryBudget().memories;
+  assert.equal(limit, 5000);
+  assert.ok(estimateTextTokens(shown) <= limit, `${estimateTextTokens(shown)} tokens`);
+  const older = kept[0]! - 1;
+  assert.ok(
+    estimateTextTokens(shown + shownAs(`[After chapter 1] Kai's talk ${older}`, talk(older))) > limit,
+    "the room is used before the oldest are left out",
+  );
+  assert.deepEqual(
+    recalls.map((item) => item.title),
+    kept.map((n) => `[After chapter 1] Kai's talk ${n}`),
+    "each says where it falls, and the pool counts those words",
+  );
   assert.ok(!recalls.some((item) => item.content.includes("TALK-MIR")), "never another love interest's");
 
   // What the caller lists in full (P17's newest conversations) is never recalled again, so older ones take its room.
@@ -1051,6 +1140,317 @@ test("the recalls are the newest small memories within 5000 tokens and 1k of lee
   assert.ok(!without.includes(11) && !without.includes(10), `${without}`);
   assert.equal(without.at(-1), 9);
   assert.ok(Math.min(...without) < Math.min(...kept), "older ones take the listed ones' room");
+});
+
+test("#2571: a memory size is three quarters the story so far and one quarter small memories, at every size", () => {
+  assert.deepEqual(memoryBudget(10_000), { summaries: 7_500, memories: 2_500, foldWords: 2_500 });
+  assert.deepEqual(memoryBudget(20_000), { summaries: 15_000, memories: 5_000, foldWords: 5_000 });
+  assert.deepEqual(memoryBudget(30_000), { summaries: 22_500, memories: 7_500, foldWords: 7_500 });
+  assert.deepEqual(memoryBudget(), memoryBudget(MEMORY_TOKENS_DEFAULT), "no size saved is the default");
+  assert.equal(MEMORY_TOKENS_DEFAULT, 20_000);
+  for (const tokens of [10_000, 15_000, 20_000, 25_000, 30_000]) {
+    const { summaries, memories, foldWords } = memoryBudget(tokens);
+    assert.equal(summaries + memories, tokens, "the two parts are the whole size");
+    assert.equal(summaries, memories * 3);
+    assert.equal(foldWords % 100, 0, "a round number of words for the prompt");
+  }
+  // Only whole steps between the two ends are sizes.
+  assert.deepEqual(
+    [5_000, 10_000, 12_500, 15_000, 20_000, 20_000.5, 25_000, 30_000, 35_000, "20000", null].map(isMemoryTokens),
+    [false, true, false, true, true, false, true, true, false, false, false],
+  );
+  // A stored world keeps one of the five; anything else reads as none saved, so the story has the default.
+  assert.equal(normalizeWorld({ memoryTokens: 10_000 }).memoryTokens, 10_000);
+  assert.equal(normalizeWorld({ memoryTokens: 12_345 }).memoryTokens, undefined);
+  assert.equal(normalizeWorld({}).memoryTokens, undefined);
+  // A condensing call's reply room: the floor up to the default's head, more for a longer one.
+  assert.deepEqual([2_500, 5_000, 7_500].map(timelineOutputTokens), [24_576, 24_576, 36_750]);
+});
+
+/** What a run's timeline calls were and what it saved, once its upkeep is done. */
+async function condensedAt(
+  memoryTokens: number | undefined,
+  chapters: number,
+  summary: (n: number) => string,
+  head = "CONDENSED",
+  maxContext = 1_000_000,
+) {
+  const t = await setup(undefined, {
+    maxContext,
+    maxOutputTokens: null,
+    sources: mainChapters(chapters),
+    memoryTokens,
+    replies: Array.from({ length: 40 }, () => (messages: Array<{ role?: string; content: string }>) => {
+      const input = foldedInput(messages);
+      if (input.source) return JSON.stringify({ summary: summary(Number(input.source.id.slice(5))) });
+      return JSON.stringify({ summary: shortening(messages) ? "SHORT-HEAD" : head });
+    }),
+  });
+  assert.equal(await t.memory.maintain({ runId: RUN }), true);
+  assert.equal((await settle(t.memory)).phase, "ready");
+  const timelineCalls = t.calls.filter((call) => !foldedInput(call.messages).source);
+  const saved = parseTimeline(
+    (t.fake.rows.get(memoryId(RUN))!.data as { overview: { content: string } }).overview.content,
+  );
+  return { ...t, timelineCalls, saved, titles: saved.entries.map((entry) => entry.title) };
+}
+
+test("#2571: the timeline is condensed at the run's own size, its head asked for, checked and given room by that size", async () => {
+  // Six summaries of about 1340 tokens, a chapter's longest (8k together): past the smallest size's 7.5k for the story
+  // so far, well within the default's 15k. The same story is left whole at 20,000 and condensed at 10,000.
+  const short = (n: number) => filler(`CHAPTER-${n}`, 780);
+  const whole = estimateTextTokens(
+    renderTimeline({
+      head: "",
+      entries: [1, 2, 3, 4, 5, 6].map((n) => ({ key: `k${n}`, title: `Night ${n}`, text: short(n) })),
+    }),
+  );
+  assert.ok(whole > memoryBudget(10_000).summaries && whole < memoryBudget().summaries, `${whole} tokens`);
+  const atDefault = await condensedAt(undefined, 6, short);
+  assert.equal(atDefault.timelineCalls.length, 0, "within the default size: appended, never condensed");
+  assert.equal(atDefault.titles.length, 6);
+  const small = await condensedAt(10_000, 6, short);
+  assert.equal(small.timelineCalls.length, 1, "past the smallest size: condensed");
+  assert.deepEqual([small.saved.head, small.titles], ["CONDENSED", ["Night 4", "Night 5", "Night 6"]]);
+  const asked = small.timelineCalls[0]!.messages[0]!.content;
+  assert.ok(asked.includes(timelineFoldWording(2500)), "its head is asked for at the size's own length");
+  assert.ok(asked.includes("at most 2500 words") && asked.includes("never go past 2500 words"), asked.slice(0, 400));
+  assert.ok(!asked.includes("5000 words"), "never the default's");
+
+  // The largest size: six summaries of 2700 tokens (16.2k), which the default condenses, stay whole within its 22.5k;
+  // nine (24.3k) are condensed, the head asked for at 7500 words and its reply given the room a longer head needs.
+  const long = (n: number) => filler(`CHAPTER-${n}`, 1560);
+  assert.equal((await condensedAt(undefined, 6, long)).timelineCalls.length, 1, "the default condenses these");
+  const large = await condensedAt(30_000, 6, long);
+  assert.equal(large.timelineCalls.length, 0, "the largest size keeps them whole");
+  const larger = await condensedAt(30_000, 9, long);
+  assert.equal(larger.timelineCalls.length, 1);
+  assert.ok(larger.timelineCalls[0]!.messages[0]!.content.includes(timelineFoldWording(7500)));
+  assert.deepEqual(larger.titles, ["Night 7", "Night 8", "Night 9"]);
+  assert.ok(
+    larger.timelineCalls[0]!.options!.maxTokens! >= 36_750 + 16_000,
+    `a 7500-word head may write ${larger.timelineCalls[0]!.options!.maxTokens}`,
+  );
+  assert.ok(small.timelineCalls[0]!.options!.maxTokens! < 36_750 + 16_000, "a shorter head keeps the floor");
+
+  // The length check follows the size too. A head of about 6900 tokens is kept at the default (5000 words and a
+  // quarter, 8438 tokens at most) and goes back to be shortened at the smallest size (4219 at most), told its limit.
+  const head = filler("LONG-HEAD", 4000);
+  const kept = await condensedAt(undefined, 6, long, head);
+  assert.deepEqual([kept.timelineCalls.length, kept.saved.head], [1, head], "within the default's length: kept");
+  const cut = await condensedAt(10_000, 6, short, head);
+  assert.deepEqual(
+    cut.timelineCalls.map((call) => shortening(call.messages)),
+    [false, true],
+    "over the smallest size's length: sent back once",
+  );
+  const [, words, over] = cut.timelineCalls[1]!.messages[0]!.content.match(
+    /It is about (\d+) words\. Rewrite it in at most 2500 words: cut at least (\d+) words\./u,
+  )!;
+  assert.equal(Number(over), Number(words) - 2500, "the words it is over its own limit");
+  assert.equal(cut.saved.head, "SHORT-HEAD");
+});
+
+test("#2571: the recall pool fills to the run's own quarter, read again on each recall", async () => {
+  // Sixteen of Kai's closed conversations of about 600 tokens each: more than the largest size's 7.5k holds.
+  const talk = (n: number) => `TALK-${n} ${Array.from({ length: 300 }, (_, w) => `lamp${(n + w) % 83}`).join(" ")}`;
+  const sources: ForgeMemorySource[] = Array.from({ length: 16 }, (_, n) => ({
+    id: `phone-${n}`,
+    kind: "chat",
+    title: `Kai's talk ${n}`,
+    content: talk(n),
+    order: 10000 + n,
+    audience: [KAI],
+  }));
+  const { memory, store } = await setup(undefined, { sources });
+  const kept: number[] = [];
+  for (const tokens of [10_000, 20_000, 30_000]) {
+    // Saved as Settings saves it: the next recall follows it, with no upkeep in between.
+    await store.updateDoc(runDocTarget("world", worldId(RUN)), normalizeWorld, (world) => ({
+      ...world,
+      memoryTokens: tokens,
+    }));
+    const { recalls = [] } = await memory.recall({ runId: RUN, job: "chat", reader: KAI });
+    const shownAs = (title: string, content: string) => `\n\n# Recalled memory: ${title}\n${content}`;
+    const shown = recalls.map((item) => shownAs(item.title, item.content)).join("");
+    const limit = memoryBudget(tokens).memories;
+    assert.ok(estimateTextTokens(shown) <= limit, `${tokens}: ${estimateTextTokens(shown)} of ${limit} tokens`);
+    assert.ok(recalls.length > 0 && recalls.length < 16, `${tokens}: some, never all (${recalls.length})`);
+    const older = Number(recalls[0]!.id.slice(6)) - 1;
+    assert.ok(
+      estimateTextTokens(shown + shownAs(`[After chapter 1] Kai's talk ${older}`, talk(older))) > limit,
+      `${tokens}: one more would not fit, so only the oldest are left out`,
+    );
+    assert.equal(recalls.at(-1)!.id, "phone-15", "the newest always");
+    kept.push(recalls.length);
+  }
+  assert.ok(kept[0]! < kept[1]! && kept[1]! < kept[2]!, `a larger size remembers more: ${kept}`);
+});
+
+test("#2571: the pool counts each memory as the prompt tells it, the words that say where it falls included", async () => {
+  // Eighty short memories at the smallest size (2,500 tokens for them): the tag is about a tenth of what each costs, so
+  // a pool that counted the titles without it would hold several too many.
+  const note = (n: number) => `NOTE-${n} ${Array.from({ length: 20 }, (_, w) => `lamp${(n + w) % 83}`).join(" ")}`;
+  const sources: ForgeMemorySource[] = Array.from({ length: 80 }, (_, n) => ({
+    id: `phone-${n}`,
+    kind: "chat",
+    title: `Talk ${n}`,
+    content: note(n),
+    order: 10000 + n,
+    audience: [KAI],
+  }));
+  const { memory } = await setup(undefined, { sources, memoryTokens: 10_000 });
+  const { recalls = [] } = await memory.recall({ runId: RUN, job: "chat", reader: KAI });
+  const shownAs = (title: string, content: string) => `\n\n# Recalled memory: ${title}\n${content}`;
+  const limit = memoryBudget(10_000).memories;
+  const shown = recalls.map((item) => shownAs(item.title, item.content)).join("");
+  assert.ok(recalls.length > 10 && recalls.length < 80, `${recalls.length} kept`);
+  assert.ok(recalls.every((item) => item.title.startsWith("[After chapter 1] Talk ")));
+  assert.ok(estimateTextTokens(shown) <= limit, `${estimateTextTokens(shown)} of ${limit} tokens`);
+  // The fixture tells the two counts apart: without the tags, the next older one would still have fit.
+  const older = Number(recalls[0]!.id.slice(6)) - 1;
+  const bare = [older, ...recalls.map((item) => Number(item.id.slice(6)))].map((n) => shownAs(`Talk ${n}`, note(n)));
+  assert.ok(estimateTextTokens(bare.join("")) <= limit, "untagged, one more fits");
+});
+
+test("#2571: a memory size lowered in Settings condenses the saved timeline with no new summary; one that fails waits for Retry", async () => {
+  // Six chapters summarized at the default size: about 8k of timeline, whole. Nothing new is ever added after that.
+  const short = (n: number) => filler(`CHAPTER-${n}`, 780);
+  let stubborn = true;
+  const { memory, calls, fake, store } = await setup(undefined, {
+    maxContext: 1_000_000,
+    maxOutputTokens: null,
+    sources: mainChapters(6),
+    replies: Array.from({ length: 40 }, () => (messages: Array<{ role?: string; content: string }>) => {
+      const input = foldedInput(messages);
+      if (input.source) return JSON.stringify({ summary: short(Number(input.source.id.slice(5))) });
+      // While it is stubborn, the model copies the timeline out however often it is asked to shorten it.
+      return JSON.stringify({ summary: stubborn ? filler("LONG-HEAD", 7000) : "SHORT-HEAD" });
+    }),
+  });
+  const saved = () =>
+    fake.rows.get(memoryId(RUN))!.data as { overview: { content: string; sources: unknown[] }; status: unknown };
+  const timeline = () => parseTimeline(saved().overview.content);
+  const resize = (memoryTokens: number) =>
+    store.updateDoc(runDocTarget("world", worldId(RUN)), normalizeWorld, (world) => ({ ...world, memoryTokens }));
+  const upkeep = async (retry = false) => {
+    assert.equal(await memory.maintain({ runId: RUN, retry }), true);
+    return settle(memory);
+  };
+  assert.equal((await upkeep()).phase, "ready");
+  const summarized = calls.length;
+  assert.equal(summarized, 6, "six chapter summaries, no condensing at the default size");
+  assert.deepEqual([timeline().head, timeline().entries.length], ["", 6]);
+  const covered = JSON.stringify(saved().overview.sources);
+
+  // Raised: nothing to do.
+  await resize(30_000);
+  assert.equal((await upkeep()).phase, "ready");
+  assert.equal(calls.length, summarized, "a larger size costs no call");
+
+  // Lowered: the upkeep Settings queues condenses the timeline where it stands. Here the model fails to keep to the
+  // length, so nothing is saved and the status says so in the new size's words, as a failed summary does.
+  await resize(10_000);
+  const failed = await upkeep();
+  assert.deepEqual([failed.phase, failed.retryable, failed.reason], ["error", true, "timeline-too-long"]);
+  assert.match(failed.message!, /past the 2,500 it may keep, so nothing was saved\./u);
+  assert.deepEqual([timeline().head, timeline().entries.length], ["", 6], "the timeline stays as it was");
+  const tried = calls.slice(summarized);
+  assert.deepEqual(
+    tried.map((call) =>
+      foldedInput(call.messages).source ? "detail" : shortening(call.messages) ? "shorten" : "condense",
+    ),
+    ["condense", "shorten", "shorten", "shorten"],
+    "no chapter summarized again",
+  );
+  assert.ok(tried[0]!.messages[0]!.content.includes(timelineFoldWording(2500)));
+  assert.deepEqual(
+    foldedInput(tried[0]!.messages).timeline!.match(/CHAPTER-\d/gu),
+    ["CHAPTER-1", "CHAPTER-2", "CHAPTER-3"],
+    "all but the newest three",
+  );
+
+  // Raised back (2026-12-02, #2571 review): the upkeep Settings queues owes nothing at that size, so the failure and its
+  // banner go with no call.
+  await resize(20_000);
+  const raised = calls.length;
+  const cleared = await upkeep();
+  assert.deepEqual([cleared.phase, cleared.message], ["ready", undefined]);
+  assert.equal(calls.length, raised, "no call");
+
+  // Lowered again, then Retry: it goes on from the last reply, and the condensed timeline is saved, covering what it
+  // covered before.
+  await resize(10_000);
+  stubborn = false;
+  const before = calls.length;
+  assert.equal((await upkeep(true)).phase, "ready");
+  assert.deepEqual(
+    calls.slice(before).map((call) => shortening(call.messages)),
+    [true],
+    "one shortening, no second condensing",
+  );
+  assert.equal(timeline().head, "SHORT-HEAD");
+  assert.deepEqual(
+    timeline().entries.map((entry) => entry.title),
+    ["Night 4", "Night 5", "Night 6"],
+  );
+  assert.equal(JSON.stringify(saved().overview.sources), covered, "the same six chapters covered");
+  assert.equal(savedStory(saved()).covered.size, 6);
+  // Within the size now: another upkeep owes nothing.
+  const done = calls.length;
+  assert.equal((await upkeep()).phase, "ready");
+  assert.equal(calls.length, done);
+});
+
+test("#2571: a lowered size shortens a head written for a larger one alone when nothing is left to condense", async () => {
+  // Six chapters of about 2700 tokens condensed at the default: a head of about 6900 tokens (within the default's
+  // 8438) and the newest three entries, about 15k. Every condensing leaves a head and three, so there is no entry to
+  // condense when the size is lowered to 10,000 (7,500 for the story so far, a head of 4219 at most).
+  const long = (n: number) => filler(`CHAPTER-${n}`, 1560);
+  const head = filler("LONG-HEAD", 4000);
+  const t = await condensedAt(undefined, 6, long, head);
+  assert.deepEqual([t.saved.head, t.titles], [head, ["Night 4", "Night 5", "Night 6"]]);
+  const saved = () => t.fake.rows.get(memoryId(RUN))!.data as { overview: { content: string; sources: unknown[] } };
+  const before = { entries: t.saved.entries, sources: JSON.stringify(saved().overview.sources) };
+  await t.store.updateDoc(runDocTarget("world", worldId(RUN)), normalizeWorld, (world) => ({
+    ...world,
+    memoryTokens: 10_000,
+  }));
+  const upkeep = async () => {
+    const calls = t.calls.length;
+    assert.equal(await t.memory.maintain({ runId: RUN }), true);
+    assert.equal((await settle(t.memory)).phase, "ready");
+    return t.calls.slice(calls);
+  };
+  // The head alone goes back, told the new size's length, and the three entries stay as they were.
+  const tried = await upkeep();
+  assert.deepEqual(
+    tried.map((call) => shortening(call.messages)),
+    [true],
+    "one shortening, no condensing",
+  );
+  assert.match(tried[0]!.messages[0]!.content, /Rewrite it in at most 2500 words: cut at least \d+ words\./u);
+  assert.ok(JSON.stringify(tried[0]!.messages).includes("LONG-HEAD tide0"), "the saved head itself");
+  const timeline = parseTimeline(saved().overview.content);
+  assert.equal(timeline.head, "SHORT-HEAD");
+  assert.deepEqual(timeline.entries, before.entries, "the same three entries, as they were");
+  assert.equal(JSON.stringify(saved().overview.sources), before.sources, "the same six chapters covered");
+  // The three entries alone keep it past the size, as after a condensing at this size: nothing more is tried.
+  assert.ok(estimateTextTokens(renderTimeline(timeline)) > memoryBudget(10_000).summaries);
+  assert.deepEqual(await upkeep(), [], "a head within its length is never shortened again");
+});
+
+test("#2571: on a small context, each condensing call leaves the room the largest size's head may take", async () => {
+  // The largest size keeps a head of up to 12,656 tokens (7,500 words and a quarter), past a summary's 10,240 of reply
+  // room. A Memory model with a 30,000-token context and no output cap takes fewer of the oldest entries a call, so
+  // each call still has that room, rather than cut a long head off.
+  const long = (n: number) => filler(`CHAPTER-${n}`, 1560);
+  const small = await condensedAt(30_000, 9, long, "CONDENSED", 30_000);
+  assert.ok(small.timelineCalls.length > 1, `in ${small.timelineCalls.length} calls`);
+  for (const call of small.timelineCalls) {
+    assert.ok(call.options!.maxTokens! >= 12_656, `${call.options!.maxTokens} tokens of room`);
+  }
+  assert.deepEqual(small.titles, ["Night 7", "Night 8", "Night 9"]);
 });
 
 test("the Home note, Read Him and Read Me draw on the newest small memory he holds (#2066)", async () => {
@@ -1499,6 +1899,602 @@ test("a memory model too small for any summary or condensing fails with no call,
     ],
   );
   assert.equal(condensing.calls.length, 4, "the four summaries, and no condensing call");
+});
+
+// ── #2572: what happens at her home (the Hearth) ──
+
+type HearthWorld = Awaited<ReturnType<typeof storyWorld>>;
+
+/** A story whose Hearth is open: Kai and Mireille stand at the level that makes them guests, Sol does not. */
+function hearthWorld(runKey: string, replies: FakeReply[] = []) {
+  const guest = { points: levelFloor(HEARTH_UNLOCK_LEVEL) };
+  return storyWorld({ runKey, replies, lis: { [KAI]: guest, [MIR]: guest } });
+}
+
+const changeState = (t: HearthWorld, change: (state: RunState) => RunState) =>
+  t.store.updateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, change);
+
+/** Keeps these letters at her home, as opened ones are kept. */
+const keepLetters = (t: HearthWorld, letters: HearthLetter[]) =>
+  changeState(t, (state) => ({
+    ...state,
+    hearth: { ...hearthOf(state), letters },
+  }));
+
+/** A finished Cook together round with `li`, through the route's own state change; `hits` presses landed. */
+async function cook(t: HearthWorld, li: string, gameId: string, dish: CookDish, hits: number, at: string) {
+  await changeState(
+    t,
+    (state) =>
+      finishCookRound(
+        state,
+        { gameId, li, dish, hits: COOK_STEPS.map((_, step) => step < hits) },
+        { at, dayKey: at.slice(0, 10) },
+      ).state,
+  );
+}
+
+/** Main chapter `n` of one scene, read to its end at `completed`; `changes` make it another chapter. */
+async function completeMain(t: HearthWorld, n: number, completed: string, changes: Partial<Chapter> = {}) {
+  const chapter: Chapter = {
+    key: `main-${n}`,
+    kind: "main",
+    number: n,
+    lead: MIR,
+    title: `Night ${n}`,
+    tags: [],
+    summary: "",
+    nodes: [{ i: 0, kind: "beat", guide: "The scene.", cast: [MIR] }],
+    ledger: { relationship: [], conflict: [], offscreen: [] },
+    plannedAt: completed,
+    connectionId: "conn-text",
+    ...changes,
+  };
+  await t.store.mutateDoc(runDocTarget("chapter", chapterId(t.runId, chapter.key)), normalizeChapter, () => chapter);
+  const beat: Beat = {
+    key: chapter.key,
+    i: 0,
+    kind: "beat",
+    places: [],
+    segments: [{ speaker: "", text: `TEXT-${chapter.key}` }],
+    choices: [],
+    choiceCanon: {},
+    effects: {},
+    applied: {},
+    musicMood: "tense",
+    readThrough: 0,
+    written: { at: completed, connectionId: "conn-text", model: "fake" },
+    rewrites: 0,
+  };
+  await t.store.mutateDoc(runDocTarget("beat", beatId(t.runId, chapter.key, 0)), normalizeBeat, () => beat);
+  await changeState(t, (state) => ({
+    ...state,
+    chapters: { ...state.chapters, [chapter.key]: { beatsRead: 1, completed, applied: [] } },
+  }));
+}
+
+/** The memory's status once no upkeep job waits or runs. */
+async function idle(t: HearthWorld, memory: OtomeMemory) {
+  for (let turn = 0; turn < 2000 && (await memory.status(t.runId)).phase === "pending"; turn += 1) {
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+  return memory.status(t.runId);
+}
+
+/** The run's real memory (or `memory`), its upkeep run to the end. */
+async function upkeep(t: HearthWorld, memory = createOtomeMemory({ runtime: t.runtime, store: t.store })) {
+  assert.equal(await memory.maintain({ runId: t.runId }), true);
+  assert.equal((await idle(t, memory)).phase, "ready");
+  return memory;
+}
+
+/** The Hearth's POST routes on a fake router, each answering with its body. */
+function hearthRoutes(t: HearthWorld, runKey: string) {
+  const routes = new Map<string, RouteHandler>();
+  registerHearthRoutes(
+    { get: () => undefined, post: (path, handler) => routes.set(path, handler as RouteHandler) },
+    t.deps,
+  );
+  const reply: OtomeReply = { status: () => reply, send: () => reply };
+  return (path: string, body: object) =>
+    routes.get(path)!({ params: { run: runKey }, body: { timeZone: "UTC", ...body } }, reply) as Promise<
+      Record<string, unknown>
+    >;
+}
+
+/** `count` opened letters from `li`, one a day from `2026-11-01`, oldest first; each reads `${mark}-${n}` and `body`. */
+const lettersFrom = (li: string, mark: string, count: number, body = ""): HearthLetter[] =>
+  Array.from({ length: count }, (_, index) => {
+    const day = `2026-11-${String(index + 1).padStart(2, "0")}`;
+    return { id: letterId(day), li, day, text: `${mark}-${index + 1}${body}`, opened: `${day}T20:00:00.000Z` };
+  });
+
+/** What a prompt for `who` recalls of the small memories, as it is told them. */
+const recalledBy = async (memory: OtomeMemory, runId: string, who: { reader?: string; cast?: string[] }) =>
+  ((await memory.recall({ runId, job: "chat", ...who })).recalls ?? [])
+    .map((item) => `${item.title}\n${item.content}`)
+    .join("\n");
+
+const hearthSources = async (t: HearthWorld, prefix: "letter:" | "cook:") =>
+  (await readMemorySources(t.store, t.runId)).filter((source) => source.id.startsWith(prefix));
+
+test("#2572: an opened letter is its writer's private memory, with what he drew; one that waits unopened is none", async () => {
+  const TEXT = "I left the kettle warm and the lamp lit.\nCome home before the tide turns.";
+  const t = await hearthWorld("r-hearthletter-aaaaaa", [
+    json({ text: TEXT, drawing: "pencil sketch, a kettle, a lit lamp" }),
+    summarizer,
+  ]);
+  // With an image connection the letter comes with what he drew.
+  await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+    ...world,
+    images: { ...world.images, connectionId: "conn-image" },
+  }));
+  await completeMain(t, 1, "2026-11-01T10:00:00.000Z");
+  // Yesterday's letter, from Mireille, is kept; today's waits, and is Kai's to write.
+  const now = Date.parse("2026-12-01T09:00:00.000Z");
+  await keepLetters(t, [
+    { id: letterId("2026-11-30"), li: MIR, day: "2026-11-30", text: "MIR-LETTER", opened: "2026-11-30T20:00:00.000Z" },
+  ]);
+  const waiting = waitingLetter(await t.state(), "2026-12-01");
+  assert.equal(waiting?.li, KAI, "today's letter waits unopened");
+  assert.deepEqual(
+    (await hearthSources(t, "letter:")).map((source) => source.id),
+    ["letter:l-2026-11-30"],
+    "a letter that waits is no memory: nothing of it is written yet",
+  );
+  // One with no text in the list (nothing stores one) is none either.
+  const unopened = { ...(await t.state()), hearth: { ...hearthOf(await t.state()), letters: [waiting!] } };
+  assert.deepEqual(await letterMemorySources(t.store, t.runId, unopened), []);
+
+  const letter = await openLetter({ runtime: t.runtime, store: t.store }, t.runId, { debugMode: false, now });
+  assert.equal(letter.text, TEXT);
+  const sources = await hearthSources(t, "letter:");
+  assert.deepEqual(
+    sources.map((source) => [source.id, source.kind, source.audience]),
+    [
+      ["letter:l-2026-11-30", "chat", [MIR]],
+      ["letter:l-2026-12-01", "chat", [KAI]],
+    ],
+  );
+  const kai = sources[1]!;
+  assert.equal(
+    kai.title,
+    "A letter Kai left at the protagonist's home (private: only Kai and the protagonist know what it says)",
+  );
+  assert.equal(kai.content, `${TEXT}\nKai drew with it: pencil sketch, a kettle, a lit lamp`);
+  assert.equal(sources[0]!.content, "MIR-LETTER", "a letter with no drawing is its text alone");
+  // In story order by when it was opened: after the main chapter read before it, as a Claw round is.
+  assert.equal(Math.floor(kai.order! / 10000), 1);
+  assert.ok(kai.order! > sources[0]!.order! && kai.order! < 20000);
+
+  // Through the real memory: only he recalls it, a scene without him never, and no model call writes it.
+  const before = t.calls.length;
+  const memory = await upkeep(t);
+  assert.match(await recalledBy(memory, t.runId, { reader: KAI }), /A letter Kai left[^\n]*\nI left the kettle warm/u);
+  assert.doesNotMatch(await recalledBy(memory, t.runId, { reader: KAI }), /MIR-LETTER/u);
+  assert.match(await recalledBy(memory, t.runId, { cast: [KAI, SOL] }), /Kai drew with it/u);
+  assert.match(await recalledBy(memory, t.runId, { reader: MIR }), /MIR-LETTER/u);
+  assert.doesNotMatch(await recalledBy(memory, t.runId, { reader: MIR }), /kettle/u);
+  assert.doesNotMatch(await recalledBy(memory, t.runId, { cast: [SOL] }), /letter/iu);
+  assert.doesNotMatch(await recalledBy(memory, t.runId, { cast: [] }), /letter/iu);
+  // The main chapter was summarized (one call); the letters are their own records.
+  assert.equal(t.calls.length, before + 1, "no model call for a letter's memory");
+  memory.dispose();
+});
+
+test("#2572: a new letter's prompt lists his newest letters once, and recalls something of his that is no letter", async () => {
+  const t = await hearthWorld("r-hearthnext-aaaaaa", [json({ text: "A NEW LETTER" })]);
+  // Kai cooked with her, then left nine letters: two more than a new letter's prompt lists. Mireille left one after.
+  await cook(t, KAI, "c-one-abcdef", "pancakes", 3, "2026-10-20T18:00:00.000Z");
+  await keepLetters(t, [
+    ...lettersFrom(KAI, "KAI-LETTER", 9),
+    { id: letterId("2026-11-30"), li: MIR, day: "2026-11-30", text: "MIR-LETTER", opened: "2026-11-30T20:00:00.000Z" },
+  ]);
+  const real = await upkeep(t);
+  const queued: unknown[] = [];
+  const memory = { ...real, maintain: (options: { runId: string }) => (queued.push(options), real.maintain(options)) };
+  const now = Date.parse("2026-12-01T09:00:00.000Z");
+  const open = () => openLetter({ runtime: t.runtime, store: t.store, memory }, t.runId, { debugMode: false, now });
+  const letter = await open();
+  assert.equal(letter.li, KAI, "the guest who left one least recently");
+  const user = t.calls.at(-1)!.messages.at(-1)!.content;
+  // The seven newest are listed once, under their own heading; the two older ones are his memories in other prompts.
+  const [above, listed] = user.split("EARLIER LETTERS (newest first; do not repeat)\n");
+  assert.deepEqual(
+    listed!.split("\n").slice(0, 8),
+    [9, 8, 7, 6, 5, 4, 3].map((n) => `- KAI-LETTER-${n}`).concat(""),
+    "his seven newest letters, and then the list ends",
+  );
+  assert.ok(!above!.includes("KAI-LETTER"), "no letter of his is sent as what he may know of the story");
+  assert.ok(!user.includes("KAI-LETTER-2") && !user.includes("KAI-LETTER-1\n"), "nor one older than the list");
+  // 2026-12-02 (#2571 on #2572): the one memory says where it falls, as every small memory does.
+  assert.match(
+    above!,
+    /What Kai may know of the story[^\n]*\n\[Before chapter 1 ended\] Ines and Kai cooked pancakes together at Ines's home\. 3 of the 5 steps/u,
+    "his newest memory that is no letter",
+  );
+  assert.ok(!user.includes("MIR-LETTER"), "never another love interest's letter");
+  // The letter kept is new canon for his memory: the write queues the upkeep, once (the day's second open reads back).
+  assert.equal(queued.length, 1, "the opened letter queues memory upkeep");
+  assert.equal((await idle(t, real)).phase, "ready");
+  assert.equal((await open()).text, "A NEW LETTER");
+  assert.equal(queued.length, 1);
+  real.dispose();
+});
+
+test("#2572: the Home note, Read Him and Read Me never send a letter as their one memory, however many he left", async () => {
+  const t = await hearthWorld("r-hearthslot-aaaaaa");
+  const kai = { id: KAI, name: "Kai" };
+  // 2026-12-02 (#2571 on #2572): the one memory says where it falls, as every small memory does.
+  const COOKED =
+    "[Before chapter 1 ended] Ines and Kai cooked pancakes together at Ines's home. 3 of the 5 steps went right, and the dish came out fine.";
+  // Kai cooked with her, then left a letter: the letter is his newest small memory, the round the one before it.
+  await cook(t, KAI, "c-one-abcdef", "pancakes", 3, "2026-10-20T18:00:00.000Z");
+  await keepLetters(t, lettersFrom(KAI, "KAI-LETTER", 1));
+  const one = await upkeep(t);
+  // A prompt that titles its memories has both; the readers that send one by its text alone take the round.
+  assert.match(
+    await recalledBy(one, t.runId, { reader: KAI }),
+    /cooked pancakes[\s\S]*A letter Kai left[^\n]*\nKAI-LETTER-1/u,
+  );
+  assert.equal(await noteRecalledLine(one, t.runId, kai, false), COOKED, "the Home note's, and a letter's own prompt");
+  assert.equal(await recalledLine(one, t.runId, kai, false), COOKED, "Read Him's and Read Me's");
+  one.dispose();
+  // Thirty long letters, more than his whole recall pool holds: the round is still what those readers take.
+  const LONG = ` ${Array.from({ length: 150 }, (_, word) => `word${word}`).join(" ")}`;
+  await keepLetters(t, lettersFrom(KAI, "KAI-LETTER", 30, LONG));
+  const many = await upkeep(t);
+  assert.match(await recalledBy(many, t.runId, { reader: KAI }), /A letter Kai left[^\n]*\nKAI-LETTER-30 word0/u);
+  assert.equal(await noteRecalledLine(many, t.runId, kai, false), COOKED);
+  assert.equal(await recalledLine(many, t.runId, kai, false), COOKED);
+  // With nothing but letters, they send nothing.
+  await changeState(t, (state) => ({ ...state, hearth: { ...hearthOf(state), cook: { rounds: [] } } }));
+  assert.equal(await noteRecalledLine(many, t.runId, kai, false), "");
+  assert.equal(await recalledLine(many, t.runId, kai, false), "");
+  many.dispose();
+});
+
+test("#2572: a finished Cook together round is his private memory, in plain words from the round's own facts", async () => {
+  const t = await hearthWorld("r-hearthcook-aaaaaa");
+  await cook(t, KAI, "c-one-abcdef", "omelette", 5, "2026-12-01T10:00:00.000Z");
+  await cook(t, KAI, "c-two-abcdef", "dumplings", 1, "2026-12-01T10:05:00.000Z");
+  await cook(t, MIR, "c-three-abcdef", "soup", 2, "2026-12-01T10:10:00.000Z");
+  const sources = await hearthSources(t, "cook:");
+  assert.deepEqual(
+    sources.map((source) => [source.id, source.kind, source.audience, source.content]),
+    [
+      [
+        "cook:c-one-abcdef",
+        "chat",
+        [KAI],
+        "Ines and Kai cooked an omelette together at Ines's home. 5 of the 5 steps went right, and the dish came out delicious.",
+      ],
+      [
+        "cook:c-two-abcdef",
+        "chat",
+        [KAI],
+        "Ines and Kai cooked dumplings together at Ines's home. 1 of the 5 steps went right, and the dish came out burnt.",
+      ],
+      [
+        "cook:c-three-abcdef",
+        "chat",
+        [MIR],
+        "Ines and Mireille cooked soup together at Ines's home. 2 of the 5 steps went right, and the dish came out fine.",
+      ],
+    ],
+  );
+  assert.equal(
+    sources[0]!.title,
+    "Cooking together with Kai at the protagonist's home (private: only Kai and the protagonist know how it went)",
+  );
+  for (const source of sources) assert.doesNotMatch(source.content, /\b(?:he|him|his|she|her)\b/iu, "no pronouns");
+  assert.ok(sources[0]!.order! < sources[1]!.order!, "in the order they were cooked");
+
+  const memory = await upkeep(t);
+  assert.match(await recalledBy(memory, t.runId, { reader: KAI }), /cooked an omelette/u);
+  assert.doesNotMatch(await recalledBy(memory, t.runId, { reader: KAI }), /cooked soup/u);
+  assert.match(await recalledBy(memory, t.runId, { reader: MIR }), /cooked soup/u);
+  assert.doesNotMatch(await recalledBy(memory, t.runId, { reader: MIR }), /omelette|dumplings/u);
+  assert.doesNotMatch(await recalledBy(memory, t.runId, { cast: [] }), /cooked/u);
+  assert.equal(t.calls.length, 0, "a round's memory is its own record: no model call");
+  memory.dispose();
+});
+
+test("#2572: a letter or a round of a love interest the run no longer has is no memory; a held guest keeps his", async () => {
+  const t = await hearthWorld("r-hearthgone-aaaaaa");
+  await keepLetters(t, [
+    { id: letterId("2026-11-29"), li: KAI, day: "2026-11-29", text: "KAI-LETTER", opened: "2026-11-29T20:00:00.000Z" },
+    { id: letterId("2026-11-30"), li: MIR, day: "2026-11-30", text: "MIR-LETTER", opened: "2026-11-30T20:00:00.000Z" },
+  ]);
+  await cook(t, KAI, "c-kai-abcdef", "pancakes", 4, "2026-11-30T21:00:00.000Z");
+  await cook(t, MIR, "c-mir-abcdef", "soup", 3, "2026-11-30T21:05:00.000Z");
+  // Kai's grievance with her stands: nothing at home is done with him, and no letter of his waits.
+  await changeState(t, (state) => withMireillesPrivateRows(state, { rupture: true }));
+  const held = await t.state();
+  assert.equal(waitingLetter(held, "2026-12-01")?.li, MIR, "a held guest leaves no new letter");
+  assert.throws(() =>
+    finishCookRound(
+      held,
+      { gameId: "c-held-abcdef", li: KAI, dish: "soup", hits: COOK_STEPS.map(() => true) },
+      { at: "2026-12-01T10:00:00.000Z", dayKey: "2026-12-01" },
+    ),
+  );
+  // What he left and cooked before is still his to remember.
+  const ids = async () => (await readMemorySources(t.store, t.runId)).map((source) => source.id);
+  assert.deepEqual(
+    (await ids()).filter((id) => /^(?:letter|cook):/u.test(id)),
+    ["letter:l-2026-11-29", "letter:l-2026-11-30", "cook:c-kai-abcdef", "cook:c-mir-abcdef"],
+  );
+  const memory = await upkeep(t);
+  assert.match(await recalledBy(memory, t.runId, { reader: KAI }), /KAI-LETTER[\s\S]*cooked pancakes/u);
+  memory.dispose();
+
+  // Mireille leaves the run: her letter and her round are nobody's memory, and Kai's stay.
+  await changeState(t, (state) => {
+    const { [MIR]: _gone, ...lis } = state.lis;
+    return { ...state, lis };
+  });
+  assert.deepEqual(
+    (await ids()).filter((id) => /^(?:letter|cook):/u.test(id)),
+    ["letter:l-2026-11-29", "cook:c-kai-abcdef"],
+  );
+});
+
+test("#2572: time at her home is his own chapter, and once summarized a main chapter reads it in the timeline", async () => {
+  const t = await hearthWorld("r-hearthscene-aaaaaa", [json(beatReply()), summarizer, summarizer]);
+  // The story's own memory, its upkeep counted here and run below, so what a prompt gets before it is told apart.
+  const memory = createOtomeMemory({ runtime: t.runtime, store: t.store });
+  let queued = 0;
+  t.deps.memory = { ...memory, maintain: async () => ((queued += 1), true) };
+  await completeMain(t, 1, "2026-11-01T10:00:00.000Z");
+  // Spend time: the scene is made with no call, written when the reader opens it, and read to its end.
+  const { key } = await startVisit(t.deps, t.runId, KAI, "talk");
+  assert.equal(key, homeSceneKey(KAI, 1));
+  const written = await t.call("POST", "/runs/:run/chapters/:key/beats/:i", {}, { key, i: "0" });
+  assert.equal(written.status, 200, JSON.stringify(written.body));
+  const before = queued;
+  const read = await t.call("POST", "/runs/:run/chapters/:key/beats/:i/read", { segment: 2 }, { key, i: "0" });
+  assert.equal(read.body.chapterDone, true, JSON.stringify(read.body));
+  assert.equal(queued, before + 1, "the read that ends the scene queues memory upkeep, as any chapter's does");
+
+  // It is canon: his own chapter, private to him, after the main chapter read before it.
+  const TITLE = `Kai's own story chapter "At Home with Kai" (private: only the people in its scenes know what happened in it)`;
+  const source = (await readMemorySources(t.store, t.runId)).find((entry) => entry.id === key);
+  assert.deepEqual([source?.kind, source?.audience, source?.title], ["character-story", [KAI], TITLE]);
+  assert.match(source!.content, /Kai: You came back\. How inefficient of you\./u);
+  assert.equal(Math.floor(source!.order! / 10000), 1);
+
+  // The next main chapter, led by Mireille: its plan, and a scene of it Kai is not in.
+  const plan = { job: "structured" as const, continues: "main" as const, cached: {}, lastStory: true, cast: [MIR] };
+  // Until the timeline covers it, the storyline chapters' prompts are given it whoever is in them: in full while it has
+  // no summary, once, in the part every call of the chapter shares, private between her and him.
+  for (const cast of [[MIR], [SOL], [MIR, KAI]]) {
+    const context = await recallText({ store: t.store }, t.runId, { ...plan, cast });
+    assert.ok(context.text.includes(`# Canon in full: ${HOME_BRIDGE}\n`), context.text);
+    assert.equal(context.text.split("How inefficient").length, 2);
+    assert.ok(!context.recalls?.text.includes("How inefficient"));
+  }
+  // Any other prompt keeps it his own, as before: Kai's messages have it, Mireille's do not.
+  const his = await recallText({ store: t.store }, t.runId, { job: "chat", reader: KAI });
+  assert.ok(his.text.includes(`# Canon in full: [After chapter 1] ${TITLE}\n`), his.text);
+  assert.ok(
+    !(await recallText({ store: t.store }, t.runId, { job: "chat", reader: MIR })).text.includes("inefficient"),
+  );
+
+  // Memory upkeep summarizes it and adds its summary to the timeline, after the chapter it followed.
+  await upkeep(t, memory);
+  memory.dispose();
+  const saved = t.fake.rows.get(memoryId(t.runId))!.data as { overview: { content: string } };
+  assert.deepEqual(
+    parseTimeline(saved.overview.content).entries.map((entry) => entry.key),
+    [JSON.stringify(["chapter", "main-1"]), JSON.stringify(["character-story", key])],
+  );
+  // Now every main prompt has it, whoever is in it: in the timeline, under its tag, titled private, and only there.
+  for (const cast of [[MIR], [SOL], []]) {
+    const { text } = await recallText({ store: t.store }, t.runId, { ...plan, cast });
+    const timeline = text.slice(text.indexOf("# Canon to date\n"));
+    assert.ok(timeline.startsWith(`# Canon to date\n[After chapter 1] ${TITLE}\n`), text);
+    assert.match(timeline, /Kai: You came back\. How inefficient of you\./u, "by its summary");
+    assert.equal(text.split("How inefficient").length, 2, text);
+    assert.ok(!text.includes("private between Ines and Kai"));
+  }
+});
+
+/** A home scene's title in the storyline chapters' prompts until the timeline covers it (S/story/canon.ts). */
+const HOME_BRIDGE = `[After chapter 1] "At Home with Kai" (a side story set between main chapters, now in the past, which the main story does not pick up from; private between Ines and Kai; nobody else knows what happened in it)`;
+
+test("#2572: the next chapter another leads is planned and written with her time at home with him, before its summary", async () => {
+  // The reported path: she reads a Spend time scene to its end and plans the next main chapter straight away, before
+  // Memory has summarized the scene. The plan's story context is what every scene of the chapter sends.
+  const RUN_KEY = "r-hearthbridge-aaaaaa";
+  const plans = planReply({
+    foil: "Sol",
+    nodes: [{ kind: "beat", guide: "Mireille opens the ledger at dawn.", cast: [MIR] }, ...planReply().nodes.slice(1)],
+  });
+  const isPlan = (messages: Array<{ role: string; content: string }>) =>
+    messages.some((message) => message.role === "system" && message.content.includes("chapter planner"));
+  const t = await hearthWorld(
+    RUN_KEY,
+    Array.from(
+      { length: 20 },
+      () => (messages: Array<{ role: string; content: string }>) => json(isPlan(messages) ? plans : beatReply()),
+    ),
+  );
+  await completeMain(t, 1, "2026-11-01T10:00:00.000Z");
+  // A bond story with Mireille, then the home scene with Kai.
+  await completeMain(t, 0, "2026-11-01T10:30:00.000Z", {
+    key: `story-bond-${MIR}-11`,
+    kind: "story",
+    number: undefined,
+    li: MIR,
+    title: "The Ledger Room",
+    bond: { rank: 11, reveal: "She keeps every page she ever forged." },
+  });
+  const { key } = await startVisit(t.deps, t.runId, KAI, "talk");
+  assert.equal((await t.call("POST", "/runs/:run/chapters/:key/beats/:i", {}, { key, i: "0" })).status, 200);
+  const read = await t.call("POST", "/runs/:run/chapters/:key/beats/:i/read", { segment: 2 }, { key, i: "0" });
+  assert.equal(read.body.chapterDone, true, JSON.stringify(read.body));
+
+  const planned = await t.call("POST", "/runs/:run/chapters/next", { lead: MIR });
+  assert.equal(planned.status, 200, JSON.stringify(planned.body));
+  const main2 = (i: number) => ({ key: "main-2", i: String(i) });
+  assert.equal((await t.call("POST", "/runs/:run/chapters/:key/beats/:i", {}, main2(0))).status, 200);
+  await t.settle();
+  const planned2 = t.calls.findIndex((call) => isPlan(call.messages));
+  const plan = t.calls[planned2]!.messages;
+  const first = t.calls
+    .slice(planned2)
+    .find((call) => /Narrate node 1 of/u.test(call.messages.at(-1)!.content))!.messages;
+  const told = `# Canon in full: ${HOME_BRIDGE}\n`;
+  assert.ok(plan[0]!.content.includes(told), plan[0]!.content);
+  assert.match(plan[0]!.content, /How inefficient of you/u);
+  assert.equal(first[0]!.content, plan[0]!.content, "a scene Kai is not in shares the plan's story context");
+  // It is no last Character Story: the bond story before it still is, and still hands off to this chapter.
+  assert.match(
+    plan[0]!.content,
+    /# Last Character Story in full: \[Character Story 1, after chapter 1\] "The Ledger Room"/u,
+  );
+  assert.match(plan.at(-1)!.content, /The Ledger Room/u, "the hand-off");
+  const context = { job: "narration" as const, continues: "main" as const, cached: {}, lastStory: true, cast: [SOL] };
+  assert.equal((await recallText({ store: t.store }, t.runId, context)).handOff, "The Ledger Room");
+
+  // By its summary once it has one and the timeline does not cover it yet.
+  const homeKey = JSON.stringify(["character-story", key]);
+  await saveStoryMemory(t.store, t.runId, { summaries: { [homeKey]: "HOME-SUMMARY" } });
+  const summarized = (await recallText({ store: t.store }, t.runId, context)).text;
+  assert.ok(summarized.includes(`# Recent canon summary: ${HOME_BRIDGE}\nHOME-SUMMARY`), summarized);
+  assert.ok(!summarized.includes("How inefficient"));
+  // Once the timeline covers it, the chapter already planned keeps it in every later scene, as its plan had it.
+  const TITLE = `Kai's own story chapter "At Home with Kai" (private: only the people in its scenes know what happened in it)`;
+  await saveStoryMemory(t.store, t.runId, {
+    entries: [{ key: homeKey, title: TITLE, text: "HOME-SUMMARY" }],
+    summaries: { [homeKey]: "HOME-SUMMARY" },
+  });
+  const covered = (await recallText({ store: t.store }, t.runId, context)).text;
+  assert.ok(!covered.includes("private between Ines and Kai") && covered.includes(`${TITLE}\nHOME-SUMMARY`), covered);
+  const before = t.calls.length;
+  const read0 = await t.call("POST", "/runs/:run/chapters/:key/beats/:i/read", { segment: 2 }, main2(0));
+  assert.equal(read0.status, 200, JSON.stringify(read0.body));
+  assert.equal((await t.call("POST", "/runs/:run/chapters/:key/beats/:i", {}, main2(1))).status, 200);
+  await t.settle();
+  const later = t.calls.slice(before);
+  assert.ok(later.length > 0, "a scene written after the timeline covered it");
+  for (const call of later) assert.equal(call.messages[0]!.content, plan[0]!.content);
+});
+
+test("#2572: a round cooked while her home scene is being summarized queues the upkeep again, so the summary is written", async () => {
+  const RUN_KEY = "r-hearthrace-aaaaaa";
+  const t = await hearthWorld(RUN_KEY, [summarizer, json(beatReply()), summarizer, summarizer]);
+  const memory = createOtomeMemory({ runtime: t.runtime, store: t.store });
+  let queued = 0;
+  t.deps.memory = { ...memory, maintain: (options) => ((queued += 1), memory.maintain(options)) };
+  const hearth = hearthRoutes(t, RUN_KEY);
+  await completeMain(t, 1, "2026-11-01T10:00:00.000Z");
+  await upkeep(t, memory);
+  const { key } = await startVisit(t.deps, t.runId, KAI, "talk");
+  assert.equal((await t.call("POST", "/runs/:run/chapters/:key/beats/:i", {}, { key, i: "0" })).status, 200);
+  // The next model call is the scene's summary: its reply is held back until the round below is saved.
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  let begun!: () => void;
+  const summarizing = new Promise<void>((resolve) => (begun = resolve));
+  const resolveModel = t.runtime.languageModels.resolveForRequest;
+  t.runtime.languageModels.resolveForRequest = async (request) => {
+    const model = await resolveModel(request);
+    return {
+      ...model,
+      chatComplete: async (messages, options) => {
+        const reply = await model.chatComplete(messages, options);
+        begun();
+        await gate;
+        return reply;
+      },
+    };
+  };
+  try {
+    const read = await t.call("POST", "/runs/:run/chapters/:key/beats/:i/read", { segment: 2 }, { key, i: "0" });
+    assert.equal(read.body.chapterDone, true, JSON.stringify(read.body));
+    await within(summarizing, "the home scene's summary call");
+    assert.equal(t.calls.length, 3, "main chapter 1's summary, the scene, and the scene's summary on its way");
+    // She cooks with him meanwhile: the round is a new memory source, so the kit does not save the summary in flight.
+    const before = queued;
+    const body = { gameId: "c-race-abcdef", li: KAI, dish: "soup", hits: COOK_STEPS.map(() => true) };
+    assert.equal((await hearth("/runs/:run/hearth/cook", body)).replay, false);
+    assert.equal(queued, before + 1, "a new round queues memory upkeep");
+    // The queued upkeep folds into the job that is running, which then goes round once more.
+    for (let turn = 0; turn < 10; turn += 1) await new Promise((resolve) => setImmediate(resolve));
+    release();
+    assert.equal((await idle(t, memory)).phase, "ready", "not left stale until some later prompt's recall");
+    const saved = t.fake.rows.get(memoryId(t.runId))!.data as { overview: { content: string } };
+    assert.deepEqual(
+      parseTimeline(saved.overview.content).entries.map((entry) => entry.key),
+      [JSON.stringify(["chapter", "main-1"]), JSON.stringify(["character-story", key])],
+      "her time at home with him is in the timeline",
+    );
+    assert.equal(t.calls.length, 4, "the summary the round landed on was paid for and written again, once");
+    assert.match(await recalledBy(memory, t.runId, { reader: KAI }), /Ines and Kai cooked soup together/u);
+    // The same round sent again changes nothing, and queues nothing.
+    assert.equal((await hearth("/runs/:run/hearth/cook", body)).replay, true);
+    assert.equal(queued, before + 1);
+  } finally {
+    release();
+    memory.dispose();
+  }
+});
+
+test("#2571 on #2572: letters, Cook together rounds and time at her home say between which chapters they happened", async () => {
+  const t = await hearthWorld("r-hearthwhere-aaaaaa");
+  const memory = createOtomeMemory({ runtime: t.runtime, store: t.store });
+  await completeMain(t, 1, "2026-11-01T10:00:00.000Z");
+  // After chapter 1: a letter from Kai, a round cooked with him and an afternoon at her home with him.
+  const letter = (day: string, text: string) => ({
+    id: letterId(day),
+    li: KAI,
+    day,
+    text,
+    opened: `${day}T20:00:00.000Z`,
+  });
+  await keepLetters(t, [letter("2026-11-02", "KAI-LETTER-ONE")]);
+  await cook(t, KAI, "c-where-abcdef", "soup", 2, "2026-11-03T18:00:00.000Z");
+  const home = homeSceneKey(KAI, 1);
+  await completeMain(t, 0, "2026-11-03T19:00:00.000Z", {
+    key: home,
+    kind: "story",
+    number: undefined,
+    li: KAI,
+    lead: KAI,
+    title: "At Home with Kai",
+    nodes: [{ i: 0, kind: "beat", guide: "Time at home.", cast: [KAI] }],
+  });
+  const LETTER =
+    "A letter Kai left at the protagonist's home (private: only Kai and the protagonist know what it says)";
+  const COOKING =
+    "Cooking together with Kai at the protagonist's home (private: only Kai and the protagonist know how it went)";
+  // Until chapter 2 is completed, each is "after chapter 1", as every other small memory is.
+  const before = await recalledBy(memory, t.runId, { reader: KAI });
+  assert.ok(before.includes(`[After chapter 1] ${LETTER}\nKAI-LETTER-ONE`), before);
+  assert.ok(before.includes(`[After chapter 1] ${COOKING}\nInes and Kai cooked soup`), before);
+
+  // Chapter 2, then a second letter after it.
+  await completeMain(t, 2, "2026-11-05T10:00:00.000Z");
+  await keepLetters(t, [letter("2026-11-02", "KAI-LETTER-ONE"), letter("2026-11-06", "KAI-LETTER-TWO")]);
+  const after = await recalledBy(memory, t.runId, { reader: KAI });
+  assert.ok(after.includes(`[Between chapters 1 and 2] ${LETTER}\nKAI-LETTER-ONE`), after);
+  assert.ok(after.includes(`[Between chapters 1 and 2] ${COOKING}\nInes and Kai cooked soup`), after);
+  assert.ok(after.includes(`[After chapter 2] ${LETTER}\nKAI-LETTER-TWO`), after);
+  // The home scene not covered by the timeline yet goes into the next storyline chapter under the same words.
+  const { text } = await recallText({ store: t.store }, t.runId, {
+    job: "structured",
+    continues: "main",
+    cached: {},
+    lastStory: true,
+    cast: [MIR],
+  });
+  assert.ok(
+    text.includes(`# Canon in full: ${HOME_BRIDGE.replace("[After chapter 1]", "[Between chapters 1 and 2]")}\n`),
+    text,
+  );
+  memory.dispose();
 });
 
 test("the chapter planner (P5) and the beat narrator (P6) carry the knowledge boundary", () => {

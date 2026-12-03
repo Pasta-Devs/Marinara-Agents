@@ -195,6 +195,15 @@ test("engineLook: a card's full body with its faces, else its neutral bust, else
   assert.equal(await personaAvatarPath(personas({}), "persona-ava"), "");
   assert.equal(await personaAvatarPath(personas({ avatarPath: AVA }), ""), "");
   await assert.rejects(personaAvatarPath(personas({}, true), "persona-ava"), /busy/u);
+  // From Engine #10015's D2 on, `data` is the card and the avatar sits on the record (Marinara-Agents#2554).
+  const cardRecord = (avatarPath: string | null) => ({
+    resources: {
+      listPersonas: async (ids?: string[]) =>
+        (ids ?? []).map((id) => ({ id, data: JSON.stringify({ name: "Ava", extensions: {} }), avatarPath })),
+    },
+  });
+  assert.equal(await personaAvatarPath(cardRecord(AVA), "persona-ava"), AVA);
+  assert.equal(await personaAvatarPath(cardRecord(null), "persona-ava"), "");
 });
 
 test("the loopback client builds sprite and background paths itself and keeps only safe raster files", async () => {
@@ -315,6 +324,8 @@ test("POST /runs with no image connection: card love interests and the protagoni
   assert.equal(player.art?.url, AVA);
   assert.ok(!("expressions" in player), "the protagonist gets no faces");
   assert.deepEqual(stepsOf(created.body.view.forge), {
+    // #2570: a new story's forge writes the protagonist's bible first.
+    "player-bible": "pending",
     "world-plan": "pending",
     [`bible:${kai!.id}`]: "pending",
     [`bible:${vale!.id}`]: "pending",

@@ -13,7 +13,10 @@ import type {
 } from "../../base/state/slp-state-types.js";
 import type { SlurpArcType } from "../projects/slp-projects-contract.js";
 
+import type { SlpGenerationHours } from "../../../../../shared/src/slp/slp-generation-hours.js";
+
 export type SlurpSettings = {
+  generationHours: SlpGenerationHours;
   /** Extension switches (shared slp-extensions.ts); read them through `slpExtensionOn`. */
   extAds: boolean;
   extStorylines: boolean;
@@ -286,7 +289,7 @@ export type SlurpPromptDefinition = {
 
 // The settings read hook is the only part of this feature other features consume. Exposing it here
 // keeps Discovery (and any later reader) on the contract instead of reaching into the hook file.
-export { useSlurpSettings } from "./slp-settings-hooks.js";
+export { useSlurpGenerationTimeZone, useSlurpSettings } from "./slp-settings-hooks.js";
 
 // The Projects arc library resets an arc type back to its shipped default.
 export { useResetSlurpArcType } from "./slp-settings-hooks.js";

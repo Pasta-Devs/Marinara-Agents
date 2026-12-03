@@ -847,6 +847,14 @@ test("a finished reading is a private chat source: its own love interest recalls
       const recalled = (result.recalls ?? []).map((item) => item.content).join("\n");
       assert.equal(recalled.includes("READING-A02"), sees, JSON.stringify(who));
       assert.ok(!result.overview.includes("READING-A02"), "never in the overview");
+      // #2571: recalled, it says where it falls among the main chapters (none is done here).
+      const reading = result.recalls?.find((item) => item.id === source.id);
+      if (sees) {
+        assert.deepEqual(
+          [reading?.tag, reading?.title],
+          ["[Before chapter 1 ended]", `[Before chapter 1 ended] ${source.title}`],
+        );
+      }
     }
   } finally {
     memory.dispose();

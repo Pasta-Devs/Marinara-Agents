@@ -215,11 +215,13 @@ function toConnectionLists(rows: Row[]): ConnectionLists {
   return lists;
 }
 
+const fetchConnections = async () => rowsOf(await api.get<unknown>("/connections"));
+
 /** Text connections (for the story's jobs), image connections and music connections. */
 export function useConnections() {
   const query = useQuery({
     queryKey: engineResourceKeys.connections,
-    queryFn: async () => rowsOf(await api.get<unknown>("/connections")),
+    queryFn: fetchConnections,
     staleTime: STALE_TIME,
     select: toConnectionLists,
   });
@@ -227,6 +229,27 @@ export function useConnections() {
     ...(query.data ?? NO_CONNECTIONS),
     ...loadState(query),
   };
+}
+
+/** Each text and image connection's name by its id. */
+function connectionNames(rows: Row[]): Record<string, string> {
+  const { text: textConnections, image } = toConnectionLists(rows);
+  return Object.fromEntries([...textConnections, ...image].map(({ id, name }) => [id, name]));
+}
+
+/**
+ * #2594: the text and image connections' names by id, from the list useConnections loads (this asks for nothing), or
+ * undefined until it is here. The caller renders again when it arrives, so a provider failure shown before then names
+ * its connection.
+ */
+export function useConnectionNames(): Readonly<Record<string, string>> | undefined {
+  return useQuery({
+    queryKey: engineResourceKeys.connections,
+    queryFn: fetchConnections,
+    staleTime: STALE_TIME,
+    select: connectionNames,
+    enabled: false,
+  }).data;
 }
 
 /** The Engine's default text connection, else the first one. */
