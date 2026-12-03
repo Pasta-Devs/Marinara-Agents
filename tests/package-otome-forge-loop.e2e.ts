@@ -10,7 +10,7 @@
 // nothing answers only a pointer, nothing animates at reduced motion, new lines reach a polite live region, and dialogs
 // hold focus and give it back.
 // Run: node scripts/run-package-browser-tests.mjs otome-forge tests/package-otome-forge-loop.e2e.ts
-import { expect, test, type Locator, type Page } from "./fixtures/package-browser.ts";
+import { expect, test, type CDPSession, type Locator, type Page } from "./fixtures/package-browser.ts";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -1037,11 +1037,103 @@ interface KeyboardAudit {
   walk: string[];
 }
 
+/** `work`'s answer, or `otherwise` once `ms` pass without one. */
+async function within<T, U>(ms: number, work: Promise<T>, otherwise: U): Promise<T | U> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      work,
+      new Promise<U>((resolve) => {
+        timer = setTimeout(resolve, ms, otherwise);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Each page's CDP session for `walkWatchdog`, with the debugger on from the page's first walk. */
+const debuggers = new WeakMap<Page, Promise<CDPSession>>();
+
+/**
+ * Watches a keyboard walk for #2619's hang: on the phone, a key press's focus read once had no answer until the test's
+ * 600 s timeout, with no sign of what the page was doing. A step with no answer in 20 s now fails the walk at once,
+ * after Debugger.pause has shown the script the page was running, or that it ran none (blocked outside script, as when
+ * a frame never finishes). The page's debugger is enabled before its first walk because a page busy in script answers
+ * no Debugger.enable, though it still takes Debugger.pause. It stays on for the page's later walks: enabling it again
+ * for each walk sent the test every loaded script once more and cost it seconds. Its breakpoints are off, so no
+ * `debugger` statement stops the page. With `trace`, the walk also keeps a Chrome trace (every thread's tasks and
+ * frames) for the hang's report.
+ * ponytail: it reports, it does not fix, and only the walk that hung in #2619 keeps a trace (one per walk would cost
+ * the suite seconds). Once a report shows where the hang is, fix that and remove this watchdog.
+ */
+async function walkWatchdog(page: Page, trace: boolean) {
+  const browser = page.context().browser()!;
+  if (!debuggers.has(page)) {
+    debuggers.set(
+      page,
+      page
+        .context()
+        .newCDPSession(page)
+        .then(async (cdp) => {
+          await cdp.send("Debugger.enable");
+          await cdp.send("Debugger.setBreakpointsActive", { active: false });
+          return cdp;
+        }),
+    );
+  }
+  const cdp = await debuggers.get(page)!;
+  if (trace) {
+    await browser.startTracing(undefined, {
+      categories: ["toplevel", "devtools.timeline", "disabled-by-default-devtools.timeline.frame", "cc", "viz", "gpu"],
+    });
+  }
+  return {
+    /** One press or focus read of the walk, failed with what the page was doing if it has no answer in 20 s. */
+    async step<T>(name: string, work: Promise<T>): Promise<T> {
+      const late = Symbol("late");
+      const answer = await within(20_000, work, late);
+      if (answer !== late) return answer;
+      const paused = new Promise<string>((resolve) =>
+        cdp.once("Debugger.paused", ({ callFrames }) =>
+          resolve(
+            callFrames
+              .map(
+                ({ functionName, url, location }) =>
+                  `  at ${functionName || "(anonymous)"} (${url}:${location.lineNumber + 1}:${(location.columnNumber ?? 0) + 1})`,
+              )
+              .join("\n"),
+          ),
+        ),
+      );
+      cdp.send("Debugger.pause").catch(() => undefined);
+      const stack = await within(5_000, paused, null);
+      // Detached, the page runs on, so the failure's own screenshot and video can still be taken.
+      cdp.detach().catch(() => undefined);
+      const report = `Keyboard walk: ${name} had no answer in 20 s. ${
+        stack === null
+          ? "The page did not pause within 5 s of Debugger.pause, so its main thread ran no script: it was blocked outside script (as when a frame never finishes) or idle."
+          : `The page was running script:\n${stack}`
+      }`;
+      await test.info().attach("keyboard walk hang", { body: report, contentType: "text/plain" });
+      const recorded = trace ? await within(15_000, browser.stopTracing(), null) : null;
+      if (recorded) {
+        await test.info().attach("keyboard walk trace.json", { body: recorded, contentType: "application/json" });
+      }
+      throw new Error(report);
+    },
+    /** The walk is over: its trace, if it keeps one, is dropped. */
+    async end() {
+      if (trace) await browser.stopTracing();
+    },
+  };
+}
+
 /**
  * Tabs forward, then backward, from `start` (the screen's heading by default) until focus leaves Otome Hearth or comes
  * round again, and checks what it met against every visible control on the stage.
  */
-async function keyboardAudit(page: Page, root: Locator, start: Locator): Promise<KeyboardAudit> {
+async function keyboardAudit(page: Page, root: Locator, start: Locator, trace = false): Promise<KeyboardAudit> {
   const controls: Array<{ id: string; group: string; label: string }> = await root.evaluate((element) => {
     const SELECTOR = [
       "button",
@@ -1112,12 +1204,14 @@ async function keyboardAudit(page: Page, root: Locator, start: Locator): Promise
   // Where the walk starts counts as reached (its ring is checked when Tab comes back round to it, if it does).
   const startId = await start.getAttribute("data-kb");
   if (startId) met.set(startId, true);
+  const watchdog = await walkWatchdog(page, trace);
   for (const key of ["Tab", "Shift+Tab"]) {
     await start.focus();
     let first: string | null = null;
     for (let press = 0; press < 160; press += 1) {
-      await page.keyboard.press(key);
-      const focus = await page.evaluate(() => {
+      const step = `${key} ${press + 1} (after ${walk.at(-1) ?? "the start"})`;
+      await watchdog.step(`the key press of ${step}`, page.keyboard.press(key));
+      const reading = page.evaluate(() => {
         const element = document.activeElement as HTMLElement | null;
         if (!element || !element.closest(".of-root")) return null;
         const rgb = (value: string) => {
@@ -1151,6 +1245,7 @@ async function keyboardAudit(page: Page, root: Locator, start: Locator): Promise
           visible: visible && opacity > 0.2,
         };
       });
+      const focus = await watchdog.step(`the focus read of ${step}`, reading);
       walk.push(focus ? `${key}→${focus.id}${focus.visible ? "" : " (no ring)"}` : `${key}→out`);
       if (!focus) break;
       if (focus.id === first) break;
@@ -1160,6 +1255,7 @@ async function keyboardAudit(page: Page, root: Locator, start: Locator): Promise
       if (focus.id.startsWith("untracked") && !focus.visible) unringedLabels.add(focus.id);
     }
   }
+  await watchdog.end();
   // Back where the walk began, so the screen's own keys work as they did before it.
   await start.focus();
   const reachedGroups = new Set(controls.filter((control) => met.has(control.id)).map((control) => control.group));
@@ -1221,7 +1317,8 @@ async function expectStill(root: Locator, where: string) {
 async function auditScreen(page: Page, root: Locator, where: string, start?: Locator) {
   await expectStill(root, where);
   const heading = start ?? root.locator("h1").first();
-  const { walk, ...audit } = await keyboardAudit(page, root, heading);
+  // #2619: the phone's Games walk once hung, so that walk keeps a Chrome trace for the next time.
+  const { walk, ...audit } = await keyboardAudit(page, root, heading, where === "dates");
   expect(audit, `${where}: keyboard and focus\n${walk.join("\n")}`).toEqual({
     unreached: [],
     unringed: [],
