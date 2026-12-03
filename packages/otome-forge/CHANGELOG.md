@@ -2,7 +2,7 @@
 
 ## 0.58.0 — 2026-12-03
 
-- A smaller Memory size in Settings now starts shortening the story's memory as soon as you save it, and a chapter you're in the middle of follows it from its first scene after that. With a larger size that chapter keeps its memory as it is until it ends; everything else follows a new size from its next prompt. The size is now split into about two thirds for the story so far, a tenth for earlier chapters and memories that fit the moment, and a quarter for smaller memories. At small sizes the story so far keeps fewer recent summaries word for word. A story whose memory is over its new share gets shortened once after the update (1 Memory call).
+- A smaller Memory size in Settings now starts shortening story memory when you save it, and a chapter you're in the middle of follows it from the first scene after that shortening finishes. A larger size reaches that chapter when it ends; everything else follows a new size from its next prompt. The size is now split into about two thirds for the story so far, a tenth for earlier chapters and memories that fit the moment, and a quarter for smaller memories. At small sizes fewer recent summaries are kept word for word. A story whose memory is over its new share gets shortened once after the update (1 Memory call, more if a reply runs long).
 - Messages, the group chat, the End the Story epilogue, and the plans of dates, route and repair chapters, Character Stories and friends' stories now bring back earlier chapters that fit the moment, as many as fit in that tenth; route and repair chapters also bring back his Character Stories. Main chapters already did, but stopped at three.
 
 ## 0.57.3 — 2026-12-03
