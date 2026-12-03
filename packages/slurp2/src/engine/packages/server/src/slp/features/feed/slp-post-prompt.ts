@@ -270,13 +270,14 @@ export function buildSlurpPostBlocks(input: SlurpPostPromptInput): SlurpPromptBl
       kind: "context" as const,
       optional: true,
       // The closet expands `{{char}}` with the Creator's real name; a Hinted or Secret Creator's is redacted.
-      text: input.allowScenePlan
-        ? (protectCreatorGeneratedIdentity(
-            input.wardrobePrompt?.trim() ?? "",
-            input.disclosureMode,
-            input.publicIdentity,
-          ) ?? "")
-        : "",
+      text:
+        input.allowScenePlan || input.allowImagePrompt
+          ? (protectCreatorGeneratedIdentity(
+              input.wardrobePrompt?.trim() ?? "",
+              input.disclosureMode,
+              input.publicIdentity,
+            ) ?? "")
+          : "",
     },
     {
       id: "output",

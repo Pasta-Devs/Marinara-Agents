@@ -1,3 +1,4 @@
+import { setSlpWardrobeRuntime, type SlpWardrobeRuntime } from "./base/host/slp-wardrobe-host.js";
 import { slpDeepDetailsRoutes } from "./features/feed/slp-deep-details-routes.js";
 import { slpCanonAnchorRoutes } from "./features/feed/slp-canon-anchor-routes.js";
 import type { SceneOriginProvider } from "@marinara-engine/shared";
@@ -126,7 +127,7 @@ export async function activate({
     runInternalRoute?: (options: InjectOptions | string) => ReturnType<FastifyInstance["inject"]>;
     /** Capability API 1.66 with the `scenes` permission: DM threads become scene origins. */
     registerSceneOrigin?(provider: SceneOriginProvider): () => void | Promise<void>;
-    runtime?: { integrations?: CapabilityIntegrationHost };
+    runtime?: SlpWardrobeRuntime & { integrations?: CapabilityIntegrationHost };
   };
 }) {
   return lifecycle.activate(async (addTeardown) => {
@@ -136,6 +137,8 @@ export async function activate({
         "[slurp2] This Marinara Engine does not provide Capability API 1.31 generation integrations. Update the Engine to 2.4.6 or newer.",
       );
     }
+    setSlpWardrobeRuntime(api.runtime);
+    addTeardown(() => setSlpWardrobeRuntime(undefined));
     setSlurpGenerationIntegrations(integrations);
     addTeardown(() => setSlurpGenerationIntegrations(undefined));
     // Every `slurp2_*` table lives in this bundle alone. The host image knows only the legacy

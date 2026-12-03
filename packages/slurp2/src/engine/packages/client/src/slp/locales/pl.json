@@ -1,4 +1,8 @@
 {
+  "ui.slurp.wardrobe.openEngineCard": "Otwórz garderobę w Marinara",
+  "ui.slurp.wardrobe.followChat": "Używaj garderoby z czatu",
+  "ui.slurp.wardrobe.noChat": "Wybieraj stroje w Slurp",
+  "ui.slurp.wardrobe.chatUnavailable": "Powiązany czat jest niedostępny",
   "capabilities.actions.backToAgents": "Wróć do Agentów",
   "capabilities.actions.close": "Zamknij",
   "capabilities.actions.tryAgain": "Spróbuj ponownie",

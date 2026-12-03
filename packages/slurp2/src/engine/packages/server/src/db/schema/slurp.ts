@@ -735,6 +735,7 @@ export const slurpShootSessions = fileTable("slurp2_shoot_sessions", {
    * Empty for shoots recorded before it existed: an unknown detail stays unknown, never invented.
    */
   brief: text("brief").notNull().default(""),
+  wardrobeImage: text("wardrobe_image").notNull().default(""),
   createdAt: text("created_at").notNull(),
 });
 

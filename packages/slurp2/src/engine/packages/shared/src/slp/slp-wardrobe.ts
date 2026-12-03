@@ -3,7 +3,15 @@ import { z } from "zod";
 export const SLP_WARDROBE_LOOK_LIMIT = 64;
 export const SLP_WARDROBE_TAG_LIMIT = 12;
 export const SLP_WARDROBE_SUITABILITIES = ["public", "locked", "both"] as const;
-export const SLP_WARDROBE_SOURCE_KINDS = ["manual", "character", "lorebook", "text", "legacy", "storyline"] as const;
+export const SLP_WARDROBE_SOURCE_KINDS = [
+  "manual",
+  "character",
+  "lorebook",
+  "text",
+  "legacy",
+  "storyline",
+  "engine",
+] as const;
 
 export const slpWardrobeLookInputSchema = z
   .object({
@@ -104,7 +112,7 @@ export function formatSlpWardrobeCloset(looks: readonly SlpWardrobeLook[]): stri
     .filter((look) => look.enabled)
     .map(
       (look) =>
-        `- ${look.id} | ${look.name} | ${look.suitability} | ${look.summary}${look.tags.length ? ` | ${look.tags.join(", ")}` : ""}`,
+        `- ${look.id} | ${look.name} | ${look.suitability} | ${look.summary}${look.source.kind !== "engine" && look.tags.length ? ` | ${look.tags.join(", ")}` : ""}`,
     )
     .join("\n");
 }

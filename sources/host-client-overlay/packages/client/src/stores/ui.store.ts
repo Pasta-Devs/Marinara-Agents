@@ -58,6 +58,8 @@ export type UIState = typeof settingDefaults &
     closeRightPanel: () => void;
     closeBotBrowser: () => void;
     closeAllDetails: () => void;
+    openCharacterDetail?: (id: string, options?: { initialTab?: string }) => void;
+    openPersonaDetail?: (id: string, options?: { initialTab?: string }) => void;
   };
 
 function savedSettings(): Partial<typeof settingDefaults> {

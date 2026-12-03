@@ -1,5 +1,10 @@
 # Slurp release notes
 
+## 0.4.31 — 2026-12-03
+
+- Linked Marinara card outfits join Slurp’s photo rotation and Guided picker. In Creator settings, you can follow a chat’s wardrobe for new photos.
+- Requires Marinara Engine 2.5.3 with Capability API 1.842.
+
 ## 0.4.30 — 2026-11-28
 
 - With **Lorebook context** on, Slurp sends images from matching lorebook entries to compatible image connections.

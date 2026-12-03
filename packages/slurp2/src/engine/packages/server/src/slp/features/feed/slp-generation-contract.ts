@@ -61,4 +61,7 @@ export type SlpCreatorPostGenerationInput = {
   /** Skip continuity writes when `prepareOnly` is used for a settings preview. */
   previewOnly?: boolean;
   skipImagePromptPreview?: boolean;
+  wardrobeLookId?: string;
 };
+
+export class SlpGuidedLookUnavailable extends Error {}

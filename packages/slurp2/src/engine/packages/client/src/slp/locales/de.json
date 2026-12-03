@@ -1,4 +1,8 @@
 {
+  "ui.slurp.wardrobe.openEngineCard": "Garderobe in Marinara öffnen",
+  "ui.slurp.wardrobe.followChat": "Garderobe eines Chats übernehmen",
+  "ui.slurp.wardrobe.noChat": "Outfits in Slurp auswählen",
+  "ui.slurp.wardrobe.chatUnavailable": "Verknüpfter Chat nicht verfügbar",
   "capabilities.actions.backToAgents": "Zurück zu den Agenten",
   "capabilities.actions.close": "Schließen",
   "capabilities.actions.tryAgain": "Erneut versuchen",

@@ -17,9 +17,15 @@ export function useSlurpWardrobe(creatorId: string) {
   return useQuery({
     queryKey: key(creatorId),
     queryFn: () =>
-      api.get<{ looks: SlpWardrobeLook[]; limit: number }>(
-        `/slurp2/slurp/accounts/${encodeURIComponent(creatorId)}/wardrobe`,
-      ),
+      api.get<{
+        looks: SlpWardrobeLook[];
+        limit: number;
+        engineLooks: SlpWardrobeLook[];
+        owner: { kind: string; entityId: string } | null;
+        chats: { id: string; name: string }[];
+        chatId: string | null;
+        chatAvailable: boolean;
+      }>(`/slurp2/slurp/accounts/${encodeURIComponent(creatorId)}/wardrobe`),
   });
 }
 
@@ -27,6 +33,11 @@ export function useSlurpWardrobeMutations(creatorId: string) {
   const qc = useQueryClient();
   const refresh = () => qc.invalidateQueries({ queryKey: key(creatorId) });
   return {
+    followChat: useMutation({
+      mutationFn: (chatId: string | null) =>
+        api.put<{ ok: true }>(`/slurp2/slurp/accounts/${encodeURIComponent(creatorId)}/wardrobe/chat`, { chatId }),
+      onSuccess: refresh,
+    }),
     create: useMutation({
       mutationFn: (input: SlpWardrobeLookInput) =>
         api.post<SlpWardrobeLook>(`/slurp2/slurp/accounts/${encodeURIComponent(creatorId)}/wardrobe`, input),
