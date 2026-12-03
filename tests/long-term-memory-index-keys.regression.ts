@@ -598,6 +598,17 @@ async function main() {
     singleWordCredit("The box played no music", "music-box-chunk") < 0.5,
     "a phrase whose words are apart in the query must stay a partial hit",
   );
+  for (const query of [
+    "She played music, but the box stayed closed.",
+    "Put the music in the box",
+    "She hummed the music. Box after box went by.",
+  ]) {
+    assert.ok(
+      !singleWordHit(query, "music-box-chunk")?.reasons.includes("keyword:exact:music box"),
+      `a phrase split by a removed word or punctuation must not be exact: ${query}`,
+    );
+    assert.ok(singleWordCredit(query, "music-box-chunk") < 0.5, `a split phrase must stay a partial hit: ${query}`);
+  }
   for (const [style, weights] of Object.entries(LTM_RECALL_STYLE_WEIGHTS)) {
     assert.ok(
       singleWordCredit("She tuned the violin", "violin-chunk") * weights.keywordWeight < 0.4,

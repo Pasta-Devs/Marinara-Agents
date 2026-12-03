@@ -2,7 +2,7 @@ import type {
   LtmKeywordIndex,
   LtmMemoryChunk,
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
-import { normalizeKeywordTerms } from "./keyword-extract.js";
+import { keywordPhraseText, normalizeKeywordTerms } from "./keyword-extract.js";
 
 function addKeyword(map: Map<string, string[]>, key: string, value: string) {
   const bucket = map.get(key) ?? [];
@@ -113,6 +113,8 @@ export function searchLtmKeywordIndex(
   const normalizedTerms = normalizeKeywordTerms(queryText, options.stopWords);
   const normalizedQuery = normalizedTerms.join(" ");
   if (normalizedTerms.length === 0 || normalizedQuery.length === 0) return [];
+  // Issue #2604: a keyword phrase counts as whole only where its words stand together in the query.
+  const phraseQuery = keywordPhraseText(queryText, options.stopWords);
   const maxCandidatesPerKeyword = Math.max(1, options.maxCandidatesPerKeyword ?? 128);
   const maxKeywordCatalogEntries = Math.max(1, options.maxKeywordCatalogEntries ?? 512);
   const maxCandidates = Math.max(1, options.maxCandidates ?? options.topK ?? 50);
@@ -210,7 +212,7 @@ export function searchLtmKeywordIndex(
     if (normalizedTerms.includes(keyword)) continue;
     // Issue #2604: a multi-word keyword found whole in the query is an exact
     // match, like a single word, not a partial one.
-    if (keyword !== normalizedQuery && keyword.includes(" ") && containsKeywordToken(normalizedQuery, keyword)) {
+    if (keyword !== normalizedQuery && keyword.includes(" ") && containsKeywordToken(phraseQuery, keyword)) {
       fuzzyCandidates.push({ keyword, chunkIds, score: 3, exact: true });
       continue;
     }

@@ -264,6 +264,25 @@ export function normalizeKeywordTerms(text: string, extraStopWords?: ReadonlySet
   return [...normalized];
 }
 
+/** Issue #2604: the query's runs of consecutive kept words, one per line. A dropped word (stop word, short word,
+ * number) or punctuation ends a run, so a keyword phrase matches only where its words stand next to each other. */
+export function keywordPhraseText(text: string, extraStopWords?: ReadonlySet<string>) {
+  const runs: string[] = [];
+  let run: string[] = [];
+  let previousEnd = 0;
+  for (const match of text.matchAll(TOKEN_PATTERN)) {
+    const token = normalizeKeywordToken(match[0]!, extraStopWords);
+    if (run.length > 0 && (!token || /\S/.test(text.slice(previousEnd, match.index)))) {
+      runs.push(run.join(" "));
+      run = [];
+    }
+    if (token) run.push(token);
+    previousEnd = match.index + match[0]!.length;
+  }
+  if (run.length > 0) runs.push(run.join(" "));
+  return runs.join("\n");
+}
+
 export function mergeKeywords(
   primary: string[],
   secondary: string[],
