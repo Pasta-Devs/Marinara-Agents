@@ -231,7 +231,8 @@ export function ShopPanel({
   const shop = useShop(runKey);
   const paintsByItself = usePaintsByItself(view.world.images);
   const [buying, setBuying] = useState<string | null>(null);
-  const [error, setError] = useState<{ purchase: Purchase; text: string; retry: boolean } | null>(null);
+  // `failure` as it was thrown, put into words when shown (#2594: so a provider's names its connection).
+  const [error, setError] = useState<{ purchase: Purchase; failure: unknown; retry: boolean } | null>(null);
   const [bought, setBought] = useState<string | null>(null);
   // #2583: the costume whose chooser is open, and the one just bought.
   const [choosing, setChoosing] = useState<ShopCostumeId | null>(null);
@@ -360,7 +361,7 @@ export function ShopPanel({
       // request would be refused again, so the next tap is a new purchase.
       const refused = REFUSALS.has(otomeErrorCode(cause) ?? "");
       if (refused) unanswered.current = null;
-      setError({ purchase, text: otome.errorMessage(cause), retry: !refused });
+      setError({ purchase, failure: cause, retry: !refused });
       void shop.refetch();
     } finally {
       lock.current = false;
@@ -672,7 +673,7 @@ export function ShopPanel({
       </div>
       {error ? (
         <div className="of-notice of-notice--error" role="alert">
-          <p>{error.text}</p>
+          <p>{otome.errorMessage(error.failure)}</p>
           {error.retry ? (
             <button
               type="button"
@@ -695,7 +696,11 @@ export function ShopPanel({
           lis={view.lis}
           images={view.world.images}
           busy={!!buying}
-          error={error && "costume" in error.purchase && error.purchase.costume === choosing ? error.text : null}
+          error={
+            error && "costume" in error.purchase && error.purchase.costume === choosing
+              ? otome.errorMessage(error.failure)
+              : null
+          }
           held={held}
           onBuy={(owner, seenBy) => void buy({ costume: choosingCostume.id, owner, ...(seenBy ? { seenBy } : {}) })}
           onClose={() => setChoosing(null)}

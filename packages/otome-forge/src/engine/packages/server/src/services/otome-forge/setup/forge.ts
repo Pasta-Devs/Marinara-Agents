@@ -23,7 +23,8 @@
 //   left to run it, is shown and stored as `failed` (error "stopped"), with Retry.
 // A step's `error` is an OtomeErrorCode when the failure has one, "stopped" after a restart, else "failed"; the
 // English detail goes to the logs, and a failed paint keeps it on its paint record. A `provider` failure (#2594) keeps
-// its connection and the provider's reason on the step (`provider`), for the player to read.
+// its connection and the provider's reason on the step (`provider`), for the player to read; so does a look the image
+// connection refused (S/art/paint.ts paintClaimed), whose paint record keeps them too.
 // Once every bible is done, the personality quiz's love-interest answers are queued as one background call (#2174,
 // S/minigames/quiz.ts); the story never waits for it, and the quiz asks again for whatever is still missing.
 import type {
@@ -502,7 +503,14 @@ export async function paintWithStep(
       await mark(failedStep(error));
       throw error;
     }
-    await mark(paint.state === "ready" ? { state: "done" } : { state: "failed", error: FAILED });
+    // #2594: a look the image connection refused says so on its step, as a text step's provider failure does.
+    await mark(
+      paint.state === "ready"
+        ? { state: "done" }
+        : paint.provider
+          ? { state: "failed", error: "provider", provider: paint.provider }
+          : { state: "failed", error: FAILED },
+    );
     return paint;
   } finally {
     release();

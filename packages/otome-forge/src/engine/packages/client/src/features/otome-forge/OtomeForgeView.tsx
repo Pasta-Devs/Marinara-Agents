@@ -614,7 +614,7 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
 
 /**
  * #2594: keeps the Engine's connection list loaded while Otome Hearth is open, so a provider failure on any screen can
- * name its connection. It renders nothing, so the list arriving re-renders nothing else.
+ * name its connection (useOtomeApi reads the names from it and renders its caller again once it arrives).
  */
 function ConnectionNames() {
   useConnections();

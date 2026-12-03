@@ -9,12 +9,11 @@
 // only in debug mode. A `provider` failure (#2594) also names the connection that failed and gives the provider's own
 // reason, which the player always reads.
 import { useMemo } from "react";
-import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { api, ApiError } from "../../lib/api-client";
-import { loadedConnectionName } from "./hooks/use-engine-resources";
+import { useConnectionNames } from "./hooks/use-engine-resources";
 import { useOtomeProps } from "./props";
-import type { GenerationJob, OtomeErrorCode, OtomeProviderFailure } from "./shared/api-types";
+import type { OtomeErrorCode, OtomeProviderFailure } from "./shared/api-types";
 
 const ROUTE_PREFIX = "/otome-forge";
 
@@ -70,13 +69,14 @@ const ERROR_MESSAGE_KEYS: Record<OtomeErrorCode, string> = {
   provider: "ui.otomeForge.errors.provider",
 };
 
-/** #2594: each job's connection by its label in Settings → Connections. */
-const CONNECTION_LABEL_KEYS: Record<GenerationJob, string> = {
+/** #2594: each job's connection by its label in Settings → Connections, and the image connection by Images'. */
+const CONNECTION_LABEL_KEYS: Record<OtomeProviderFailure["job"], string> = {
   narration: "ui.otomeForge.setup.connectionNarration",
   structured: "ui.otomeForge.setup.connectionStructured",
   chat: "ui.otomeForge.setup.connectionChat",
   compress: "ui.otomeForge.setup.connectionCompress",
   imagePrompts: "ui.otomeForge.setup.connectionImagePrompts",
+  image: "ui.otomeForge.errors.providerImageConnection",
 };
 
 type Translate = (key: string, values?: Record<string, string>) => string;
@@ -89,7 +89,7 @@ function providerFailureOf(value: unknown): OtomeProviderFailure | null {
     Object.prototype.hasOwnProperty.call(CONNECTION_LABEL_KEYS, job) &&
     typeof connectionId === "string" &&
     typeof reason === "string"
-    ? { job: job as GenerationJob, connectionId, reason }
+    ? { job: job as OtomeProviderFailure["job"], connectionId, reason }
     : null;
 }
 
@@ -154,16 +154,17 @@ export function otomeErrorMessage(
 
 /**
  * `get`, `post`, `errorMessage` and `stepErrorMessage`, bound to the current host props. A `provider` failure names its
- * connection once the connection list has loaded (OtomeForgeView keeps it loaded).
+ * connection once the connection list has loaded (OtomeForgeView keeps it loaded): its arrival binds them again and
+ * renders the caller again, so a failure kept as it was thrown (never as its message) gains the name.
  */
 export function useOtomeApi() {
   const { timeZone, debugMode, reviewImagePromptsBeforeSend } = useOtomeProps();
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
+  const names = useConnectionNames();
   return useMemo(() => {
     const context: RequestContext = { timeZone, debugMode, reviewImagePrompts: reviewImagePromptsBeforeSend };
     const translate: Translate = (key, values) => t(key, values);
-    const connectionName = (id: string) => loadedConnectionName(queryClient, id);
+    const connectionName = (id: string) => (names && Object.hasOwn(names, id) ? names[id]! : null);
     return {
       get: <T>(path: string, query?: QueryValues, init?: RequestInit) => otomeGet<T>(context, path, query, init),
       post: <T>(path: string, body?: RequestBody, init?: RequestInit) => otomePost<T>(context, path, body, init),
@@ -181,5 +182,5 @@ export function useOtomeApi() {
           ? providerMessage(translate, provider, connectionName)
           : t(forgeStepErrorKey(error)),
     };
-  }, [debugMode, queryClient, reviewImagePromptsBeforeSend, t, timeZone]);
+  }, [debugMode, names, reviewImagePromptsBeforeSend, t, timeZone]);
 }

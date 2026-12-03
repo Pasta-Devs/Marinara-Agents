@@ -24,6 +24,9 @@ import { ageOf, clearBibleQuiz, loadBibleQuiz, saveBibleQuiz } from "./setup/dra
 import { McQuiz, emptyMcAnswers, mcQuizLastPart, type McAnswers } from "./setup/McQuiz";
 import { TextField } from "./setup/parts";
 
+/** What `error` holds when the sheet has no adult age (any other failure is kept as it was thrown, #2594). */
+const NEED_ADULT_AGE = Symbol("need adult age");
+
 interface PlayerBibleEmptyProps {
   runKey: string;
   view: RunView;
@@ -46,7 +49,7 @@ export function PlayerBibleEmpty({ runKey, view, onCreated }: PlayerBibleEmptyPr
   const [name, setName] = useState(kept?.name ?? view.player.name);
   const [page, setPage] = useState(kept?.page ?? 0);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   // A protagonist with neither a persona nor its saved text has nothing a persona bible could be written from.
   const hasPersona = !!view.player.personaId || !!view.player.about?.trim();
   const age = ageOf(answers.age);
@@ -91,7 +94,7 @@ export function PlayerBibleEmpty({ runKey, view, onCreated }: PlayerBibleEmptyPr
       setOpen(false);
       onCreated?.();
     } catch (failure) {
-      setError(otome.errorMessage(failure, "ui.otomeForge.setup.playerBibleFailed"));
+      setError(failure);
       // The story may have a bible this page has not seen yet (written from another tab): the view is read again.
       void queryClient.invalidateQueries({ queryKey: runQueryKey(runKey) });
     } finally {
@@ -103,7 +106,7 @@ export function PlayerBibleEmpty({ runKey, view, onCreated }: PlayerBibleEmptyPr
     if (age === null) {
       // The age is on the sheet, the last part.
       setPage(mcQuizLastPart(true));
-      setError(t("ui.otomeForge.setup.needAdultAge"));
+      setError(NEED_ADULT_AGE);
       return;
     }
     // A name left blank, or as it was, keeps the one the story has.
@@ -224,7 +227,13 @@ export function PlayerBibleEmpty({ runKey, view, onCreated }: PlayerBibleEmptyPr
             {busy ? t("ui.otomeForge.setup.playerBibleWritingStatus") : ""}
           </p>
           <div role="alert" className="of-live">
-            {error ? <p className="of-notice of-notice--error">{error}</p> : null}
+            {error ? (
+              <p className="of-notice of-notice--error">
+                {error === NEED_ADULT_AGE
+                  ? t("ui.otomeForge.setup.needAdultAge")
+                  : otome.errorMessage(error, "ui.otomeForge.setup.playerBibleFailed")}
+              </p>
+            ) : null}
           </div>
         </Dialog>
       ) : null}

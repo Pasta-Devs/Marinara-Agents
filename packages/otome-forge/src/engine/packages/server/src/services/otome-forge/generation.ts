@@ -245,17 +245,22 @@ async function resolveModel(deps: GenerationDeps, connectionId: string): Promise
 /** #2594: the most of a provider's reason a `provider` failure carries. */
 const REASON_MAX = 300;
 
+/** #2594: the reason a provider failure gives the player: the first line of what the provider said, cut short. */
+export function providerReason(said: string): string {
+  const text = said.trim().split(/\r?\n/u)[0] ?? "";
+  return (text.length > REASON_MAX ? `${text.slice(0, REASON_MAX - 1).trimEnd()}…` : text) || "no reason given";
+}
+
 /**
  * #2594: a call the provider refused or failed, as a 502 `provider` naming `job`'s connection. Its message is what the
  * Engine threw, whole, so a log line or the memory's error status still reads the provider's own words; for an HTTP
  * error that is the Engine's own "<Provider> API error <status>: <the provider's message>", built from the reply's body
  * (never the key or the request's headers), as the Engine's own chats show it. The reason the player reads is its
- * first line, cut short. The Engine's error goes along as the cause.
+ * first line, cut short (providerReason). The Engine's error goes along as the cause.
  */
 function providerFailure(error: unknown, job: GenerationJob, connectionId: string): OtomeForgeError {
   const message = (error instanceof Error ? error.message : String(error)).trim();
-  const text = message.split(/\r?\n/u)[0] ?? "";
-  const reason = (text.length > REASON_MAX ? `${text.slice(0, REASON_MAX - 1).trimEnd()}…` : text) || "no reason given";
+  const reason = providerReason(message);
   return new OtomeForgeError(502, message || reason, "provider", { job, connectionId, reason }, error);
 }
 

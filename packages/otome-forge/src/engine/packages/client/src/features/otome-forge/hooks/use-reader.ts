@@ -266,8 +266,10 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
   );
   const [toasts, setToasts] = useState<ReaderToast[]>([]);
   const [choosing, setChoosing] = useState<string | null>(null);
-  const [choiceError, setChoiceError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  // Failures as they were thrown, put into words as the reader returns them (#2594: so a provider's names its
+  // connection once the connection list is here).
+  const [choiceError, setChoiceError] = useState<unknown>(null);
+  const [notice, setNotice] = useState<{ failure: unknown; fallbackKey?: string } | null>(null);
   /**
    * The love interest whose rupture (opened elsewhere) made the server refuse this route chapter's scene: its gate's
    * end, a Rewrite or an Ease off (holdFor).
@@ -516,7 +518,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
       if (controller.signal.aborted) return;
       setLoad(rewriteFrom.current);
       rewriteFrom.current = null;
-      if (!holdFor(error)) setNotice(otome.errorMessage(error));
+      if (!holdFor(error)) setNotice({ failure: error });
     }
   }, [base, holdFor, node, otome, protagonist, queryClient, ready, refreshStory, runKey]);
 
@@ -577,7 +579,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
             // Next sends it again; nothing moves on until the server has it. A rupture that opened elsewhere holds
             // the gate (holdFor).
             setPosition((current) => (current ? { ...current, ended: false } : current));
-            if (!holdFor(error)) setNotice(otome.errorMessage(error, "ui.otomeForge.reader.endNotSaved"));
+            if (!holdFor(error)) setNotice({ failure: error, fallbackKey: "ui.otomeForge.reader.endNotSaved" });
           }
           return false;
         });
@@ -781,9 +783,8 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
         }
         setReview(null);
       } catch (error) {
-        const text = otome.errorMessage(error);
-        if (edited) setReview((shown) => (shown ? { ...shown, busy: false, error: text } : shown));
-        else setNotice(text);
+        if (edited) setReview((shown) => (shown ? { ...shown, busy: false, error: otome.errorMessage(error) } : shown));
+        else setNotice({ failure: error });
       } finally {
         paintBusy.current = false;
         setPainting(false);
@@ -811,7 +812,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
               : await otome.post<ImagePrompt>(`${runPath(runKey)}/art/place/prompt`, { place: target.place });
         setReview({ target, initial, busy: false, error: null });
       } catch (error) {
-        setNotice(otome.errorMessage(error));
+        setNotice({ failure: error });
       } finally {
         paintBusy.current = false;
         setPainting(false);
@@ -979,7 +980,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
           if (result.remembered) pushToast({ kind: "remember", li: by.length === 1 ? by[0]! : null });
           return true;
         } catch (error) {
-          setChoiceError(otome.errorMessage(error));
+          setChoiceError(error);
           return false;
         } finally {
           choosingRef.current = false;
@@ -1015,7 +1016,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
         if (result.remembered && !moved.length) pushToast({ kind: "remember", li: by.length === 1 ? by[0]! : null });
         return true;
       } catch (error) {
-        setChoiceError(otome.errorMessage(error));
+        setChoiceError(error);
         return false;
       } finally {
         choosingRef.current = false;
@@ -1242,7 +1243,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
     toasts,
     choose,
     choosing,
-    choiceError,
+    choiceError: choiceError ? otome.errorMessage(choiceError) : null,
     easeOff,
     canEaseOff,
     veil,
@@ -1251,7 +1252,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
     rewrite,
     cancel,
     retry,
-    notice,
+    notice: notice ? otome.errorMessage(notice.failure, notice.fallbackKey) : null,
     heldBy,
     clearNotice: () => setNotice(null),
     log,

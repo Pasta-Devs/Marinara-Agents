@@ -180,7 +180,7 @@ export function Thread({
   /** Her message on its way (null when asking again), from when it was sent. */
   const [outgoing, setOutgoing] = useState<{ local: PhoneMessage | null; started: number } | null>(null);
   const [incoming, setIncoming] = useState<Incoming | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   /** #2424: those whose grievance with her the last reply opened. */
   const [hurt, setHurt] = useState<LiId[]>([]);
   const [announce, setAnnounce] = useState("");
@@ -292,7 +292,7 @@ export function Thread({
       }
       setOutgoing(null);
       setAnnounce("");
-      setError(otome.errorMessage(failure));
+      setError(failure);
     } finally {
       sending.delete(threadKey);
     }
@@ -442,7 +442,7 @@ export function Thread({
       if (element) prepend.current = { height: element.scrollHeight, top: element.scrollTop };
       setOlderPages((current) => [...current, page]);
     } catch (failure) {
-      setError(otome.errorMessage(failure));
+      setError(failure);
     } finally {
       setLoadingOlder(false);
     }
@@ -672,7 +672,7 @@ export function Thread({
       ) : null}
       {error ? (
         <p className="of-notice of-notice--error" role="alert">
-          {error}
+          {otome.errorMessage(error)}
         </p>
       ) : null}
       {hurt.map((held) => (

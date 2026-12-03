@@ -3,7 +3,7 @@
 // ──────────────────────────────────────────────
 // Rows are read defensively: the Engine stores flags as "true"/"false" strings, and older routes return arrays where
 // newer ones page. Characters are paged until `hasMore` clears.
-import { useQuery, type QueryClient, type UseQueryResult } from "@tanstack/react-query";
+import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { api } from "../../../lib/api-client";
 import { avatarCropOf, type AvatarCrop } from "../components/Avatar";
 import { musicAssetFolders } from "../shared/audio";
@@ -215,11 +215,13 @@ function toConnectionLists(rows: Row[]): ConnectionLists {
   return lists;
 }
 
+const fetchConnections = async () => rowsOf(await api.get<unknown>("/connections"));
+
 /** Text connections (for the story's jobs), image connections and music connections. */
 export function useConnections() {
   const query = useQuery({
     queryKey: engineResourceKeys.connections,
-    queryFn: async () => rowsOf(await api.get<unknown>("/connections")),
+    queryFn: fetchConnections,
     staleTime: STALE_TIME,
     select: toConnectionLists,
   });
@@ -229,10 +231,25 @@ export function useConnections() {
   };
 }
 
-/** #2594: the name of text connection `id` in the list already loaded (nothing is asked for), or null. */
-export function loadedConnectionName(client: QueryClient, id: string): string | null {
-  const rows = client.getQueryData<Row[]>(engineResourceKeys.connections);
-  return rows ? (toConnectionLists(rows).text.find((connection) => connection.id === id)?.name ?? null) : null;
+/** Each text and image connection's name by its id. */
+function connectionNames(rows: Row[]): Record<string, string> {
+  const { text: textConnections, image } = toConnectionLists(rows);
+  return Object.fromEntries([...textConnections, ...image].map(({ id, name }) => [id, name]));
+}
+
+/**
+ * #2594: the text and image connections' names by id, from the list useConnections loads (this asks for nothing), or
+ * undefined until it is here. The caller renders again when it arrives, so a provider failure shown before then names
+ * its connection.
+ */
+export function useConnectionNames(): Readonly<Record<string, string>> | undefined {
+  return useQuery({
+    queryKey: engineResourceKeys.connections,
+    queryFn: fetchConnections,
+    staleTime: STALE_TIME,
+    select: connectionNames,
+    enabled: false,
+  }).data;
 }
 
 /** The Engine's default text connection, else the first one. */

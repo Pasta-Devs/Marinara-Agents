@@ -2,7 +2,7 @@
 
 ## 0.57.1 — 2026-12-03
 
-- When a connection's provider refuses a request, for example because your credit balance is too low, you now see which connection it was (Story, Planning, Messages, Memory or Image prompts) and the provider's own reason, instead of "Something went wrong".
+- When a provider refuses something you asked for, for example because your credit balance is too low, the message now names the connection (Story, Planning, Messages, Memory, Image prompts, or Image for a look being painted) and gives the provider's own reason, instead of "Something went wrong". Work that runs on its own, such as the Caring message, still fails quietly.
 
 ## 0.57.0 — 2026-12-02
 

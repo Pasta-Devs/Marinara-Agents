@@ -168,7 +168,8 @@ function SeasonBadge({ season }: { season: Season | undefined }) {
 interface PullError {
   banner: string;
   count: PullCount;
-  text: string;
+  /** As it was thrown, put into words when shown (#2594: so a provider's names its connection). */
+  failure: unknown;
   /** False when nothing was charged (not enough Starlight): no Try again. */
   retry: boolean;
 }
@@ -302,7 +303,7 @@ export function WishScreen({ runKey, view, onOpenStory, onOpenWardrobe, onOpenDa
       // Refused for want of Starlight: nothing was charged or rolled, so the next tap is a new wish.
       const refused = otomeErrorCode(error) === "insufficient";
       if (refused) unanswered.current = null;
-      setPullError({ banner: banner.key, count, text: otome.errorMessage(error), retry: !refused });
+      setPullError({ banner: banner.key, count, failure: error, retry: !refused });
       void wish.refetch();
     } finally {
       pullLock.current = false;
@@ -627,6 +628,7 @@ interface BannerPanelProps {
 
 function BannerPanel({ view, banner, wish, actions, pulling, error, onPull, onBack }: BannerPanelProps) {
   const { t } = useTranslation();
+  const otome = useOtomeApi();
   const { localization, timeZone } = useOtomeProps();
   const { locale } = localization;
   const now = useMinute();
@@ -807,7 +809,7 @@ function BannerPanel({ view, banner, wish, actions, pulling, error, onPull, onBa
       </div>
       {error ? (
         <div className="of-notice of-notice--error" role="alert">
-          <span>{error.text}</span>
+          <span>{otome.errorMessage(error.failure)}</span>
           {error.retry ? (
             <button
               type="button"
