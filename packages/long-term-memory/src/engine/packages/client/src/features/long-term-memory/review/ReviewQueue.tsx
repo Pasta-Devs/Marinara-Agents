@@ -458,7 +458,6 @@ export default function ReviewQueue({
   const [extractingSourceId, setExtractingSourceId] = useState<string | null>(null);
   const [reviewStateMessage, setReviewStateMessage] = useState<string | null>(null);
   const [reviewStatePersisted, setReviewStatePersisted] = useState(true);
-  const [reviewStateMismatch, setReviewStateMismatch] = useState(false);
   const batchControllerRef = useRef<AbortController | null>(null);
   // A run keeps focus on the control that started it. When that control is gone (an applied or
   // discarded row, or an emptied selection) or disabled (a blocked row), focus moves to the row
@@ -500,6 +499,9 @@ export default function ReviewQueue({
   const reviewDataRef = useRef(review.data);
   const reviewDataSignatureRef = useRef<string | null>(null);
   const reviewStateHydratedRef = useRef<string | null>(null);
+  // The saved-state key of the chat whose own accept, discard or re-extract run is refetching: that refetch is not an
+  // outside change. Keyed so a chat switch before the refetch lands still reads the new chat's saved state.
+  const ownReviewChangeRef = useRef<string | null>(null);
   const persistenceTimerRef = useRef<number | null>(null);
   const mountedRef = useRef(true);
   const persistReviewStateSnapshotRef = useRef<(key: string, chatId: string | null | undefined) => boolean>(() => true);
@@ -590,7 +592,6 @@ export default function ReviewQueue({
     setResult(null);
     setReviewStateHydrated(null);
     setReviewStateMessage(null);
-    setReviewStateMismatch(false);
     setPreflightRows(new Map());
     setPreflightByDraftId(new Map());
     setPreflightKey(null);
@@ -674,11 +675,28 @@ export default function ReviewQueue({
     }
     const hydrationKey = `${reviewStateKey}:${reviewDataSignature}`;
     if (reviewStateHydrated === hydrationKey) return;
+    const ownChange = ownReviewChangeRef.current === reviewStateKey;
+    ownReviewChangeRef.current = null;
+    if (ownChange) {
+      const pendingIds = new Set(
+        review.data.sources.flatMap((source) =>
+          source.drafts.flatMap((item) => {
+            if (item.draft.status !== "pending") return [];
+            const applied = new Set(item.draft.appliedMutationIds ?? []);
+            return item.draft.mutations.filter((mutation) => !applied.has(mutation.id)).map((mutation) => mutation.id);
+          }),
+        ),
+      );
+      setSelectedIds((current) => new Set([...current].filter((id) => pendingIds.has(id))));
+      setEditedById((current) => new Map([...current].filter(([id]) => pendingIds.has(id))));
+      setLinkChoicesById((current) => new Map([...current].filter(([, choice]) => pendingIds.has(choice.mutationId))));
+      setReviewStateHydrated(hydrationKey);
+      return;
+    }
     if (selectedIds.size || editedById.size || linkChoicesById.size) {
       setSelectedIds(new Set());
       setEditedById(new Map());
       setLinkChoicesById(new Map());
-      setReviewStateMismatch(true);
       setReviewStateMessage(localizeUi("ui.longTermMemory.reviewqueue.savedReviewStateDiscarded"));
       setReviewStateHydrated(hydrationKey);
       return;
@@ -755,7 +773,6 @@ export default function ReviewQueue({
           : null,
     );
     setReviewStatePersisted(!discardedState && !persistedResult.error);
-    setReviewStateMismatch(discardedState);
     setReviewStateHydrated(hydrationKey);
   }, [
     localizeUi,
@@ -874,18 +891,9 @@ export default function ReviewQueue({
   useEffect(
     () =>
       onDirtyChange?.(
-        reviewStateMismatch ||
-          identityDirtyIds.size > 0 ||
-          (!reviewStatePersisted && (editedById.size > 0 || linkChoicesById.size > 0)),
+        identityDirtyIds.size > 0 || (!reviewStatePersisted && (editedById.size > 0 || linkChoicesById.size > 0)),
       ),
-    [
-      editedById.size,
-      identityDirtyIds.size,
-      linkChoicesById.size,
-      onDirtyChange,
-      reviewStateMismatch,
-      reviewStatePersisted,
-    ],
+    [editedById.size, identityDirtyIds.size, linkChoicesById.size, onDirtyChange, reviewStatePersisted],
   );
   useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
 
@@ -1419,6 +1427,7 @@ export default function ReviewQueue({
           );
       }
       if (completedIds.size) {
+        ownReviewChangeRef.current = reviewStateKey;
         await invalidateLtmQueries(queryClient, [
           queryKeys.review,
           queryKeys.pendingDrafts,
@@ -1620,6 +1629,7 @@ export default function ReviewQueue({
     setExtractingSourceId(sourceId);
     try {
       await request(`/notes/${encodeURIComponent(sourceId)}/extract`, "POST", {});
+      ownReviewChangeRef.current = reviewStateKey;
       await invalidateLtmQueries(queryClient, [
         queryKeys.review,
         queryKeys.pendingDrafts,
