@@ -9,7 +9,6 @@ import {
   type LtmDraftPreflightResponse,
   type LtmDraftReviewDraft,
   type LtmDraftReviewResponse,
-  type LtmExtractionDropReason,
   type LtmNote,
   type LtmRejectedSuggestionsClearResponse,
   type LtmRejectedSuggestion,
@@ -17,7 +16,7 @@ import {
   type LtmSavedSubjectIdentityChoice,
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
 import { errorMessage, invalidateLtmQueries, queryKeys, request, requestNotesByIds } from "../api";
-import { humanizeLabel, labelKeys, localizedLabel, rejectionReasonLabels, reviewCodeText } from "../display-labels";
+import { humanizeLabel, labelKeys, localizedLabel, reviewCodeText } from "../display-labels";
 import {
   Button,
   Chip,
@@ -33,7 +32,7 @@ import type { LongTermMemoryDestinationProps } from "../types";
 import { selectLtmPluralForm, useLtmTranslation } from "../localization";
 import { LtmWorkspace, type LtmWorkspacePane } from "../LtmWorkspace";
 import IdentityRepairItem from "./IdentityRepairItem";
-import SkippedSuggestions, { SkippedChip } from "./SkippedSuggestions";
+import SkippedSuggestions, { RejectedSuggestionCard, SkippedChip } from "./SkippedSuggestions";
 import SubjectIdentityReview from "./SubjectIdentityReview";
 import { ambiguousLinkDetails, type AmbiguousLinkDiagnostic } from "./review-queue-ambiguous-link";
 import {
@@ -264,42 +263,6 @@ function savedIdentityChoiceLabel(
   return choice.subject.ref?.id ?? choice.subject.key;
 }
 
-const rejectionRecommendedLabels: Partial<Record<LtmExtractionDropReason, string>> = {
-  invalid_format: "ui.longTermMemory.reviewqueue.recommendedFixInvalidFormat",
-  placeholder_output: "ui.longTermMemory.reviewqueue.recommendedFixPlaceholderOutput",
-  quote_not_found_in_source: "ui.longTermMemory.reviewqueue.recommendedFixQuoteNotFound",
-  missing_source_evidence: "ui.longTermMemory.reviewqueue.recommendedFixMissingEvidence",
-  source_summary_payload: "ui.longTermMemory.reviewqueue.recommendedFixSourceSummary",
-  unsupported_bucket: "ui.longTermMemory.reviewqueue.recommendedFixUnsupportedBucket",
-  target_note_outside_scope: "ui.longTermMemory.reviewqueue.recommendedFixOutsideScope",
-  ambiguous_subject: "ui.longTermMemory.reviewqueue.recommendedFixAmbiguousSubject",
-  untrusted_subject: "ui.longTermMemory.reviewqueue.recommendedFixUntrustedSubject",
-  invalid_subject_cardinality: "ui.longTermMemory.reviewqueue.recommendedFixInvalidSubjectCardinality",
-  too_long_to_keep_safely: "ui.longTermMemory.reviewqueue.recommendedFixTooLong",
-};
-
-const rejectionRecommendedLabelsByCode: Record<string, string> = {
-  invalid_evidence_unit_format: "ui.longTermMemory.reviewqueue.recommendedFixInvalidFormat",
-  source_hash_mismatch: "ui.longTermMemory.reviewqueue.recommendedFixSourceHashMismatch",
-  source_event_graph_open: "ui.longTermMemory.reviewqueue.recommendedFixSourceEventGraph",
-  unsupported_source_extraction_bucket: "ui.longTermMemory.reviewqueue.recommendedFixSourceExtractionBucket",
-  unsupported_mode_bucket: "ui.longTermMemory.reviewqueue.recommendedFixModeBucket",
-  transient_character_state: "ui.longTermMemory.reviewqueue.recommendedFixTransientCharacterState",
-  invalid_timeline_section: "ui.longTermMemory.reviewqueue.recommendedFixTimelineSection",
-  relationship_state_without_history: "ui.longTermMemory.reviewqueue.recommendedFixRelationshipHistory",
-  relationship_state_missing_caused_by: "ui.longTermMemory.reviewqueue.recommendedFixRelationshipCause",
-  invalid_relationship_dimension: "ui.longTermMemory.reviewqueue.recommendedFixRelationshipDimension",
-  invalid_relationship_dimension_change: "ui.longTermMemory.reviewqueue.recommendedFixRelationshipDimensionChange",
-  static_relationship_dimension_change: "ui.longTermMemory.reviewqueue.recommendedFixStaticRelationshipChange",
-  unknown_link_target: "ui.longTermMemory.reviewqueue.recommendedFixUnknownLinkTarget",
-  event_shaped_character_fact: "ui.longTermMemory.reviewqueue.recommendedFixEventShapedCharacterFact",
-  vague_thread: "ui.longTermMemory.reviewqueue.recommendedFixVagueThread",
-  scene_only_tone_or_anchor: "ui.longTermMemory.reviewqueue.recommendedFixSceneOnlyToneOrAnchor",
-  composite_character_subject: "ui.longTermMemory.reviewqueue.recommendedFixCompositeCharacterSubject",
-  ambiguous_subject_identity: "ui.longTermMemory.reviewqueue.recommendedFixAmbiguousSubjectIdentity",
-  untrusted_subject_identity: "ui.longTermMemory.reviewqueue.recommendedFixUntrustedSubjectIdentity",
-};
-
 export default function ReviewQueue({
   props,
   onDirtyChange,
@@ -434,6 +397,11 @@ export default function ReviewQueue({
     selectedReviewSource?.drafts.find((item) => item.draft.id === selectedDraftId) ?? selectedReviewSource?.drafts[0];
   const sourceRejectedSuggestions =
     rejectedSuggestions.data?.suggestions.filter((item) => item.source.sourceNoteId === effectiveSourceId) ?? [];
+  /** Where a rejected suggestion would go, worded the same in the Rejected list and in its source's panel. */
+  const rejectedDestination = (item: LtmRejectedSuggestion) =>
+    item.candidate.recovery
+      ? recoveryLabel(item.candidate.recovery, localizeUi, noteById)
+      : localizeUi("ui.longTermMemory.reviewqueue.reviewAndCorrectSuggestion");
   const sourceSavedIdentityChoices =
     savedIdentityChoices.data?.suggestions.filter(
       (item) => item.identityResolution && item.source.sourceNoteId === effectiveSourceId,
@@ -2549,8 +2517,11 @@ export default function ReviewQueue({
         suggestions={rejectedSuggestions.data?.suggestions ?? []}
         sourceTitle={sourceDisplayTitle}
         sourceExists={(id) => noteById.has(id)}
+        destinationLabel={rejectedDestination}
+        discardLocked={dismissingId !== null || clearingSourceId !== null}
         onOpenSource={onOpenMemory}
         onRecover={onRecoverCandidate}
+        onDiscard={(suggestion) => void deleteRejectedSuggestion(suggestion)}
       />
       {workspaceUnavailable || reviewDataUnavailable ? (
         <header>
@@ -2854,65 +2825,17 @@ export default function ReviewQueue({
                           </Button>
                         </div>
                         {items.map((item) => (
-                          <article
+                          <RejectedSuggestionCard
                             key={item.id}
-                            data-ltm-rejected-suggestion={item.id}
-                            className="space-y-3 rounded-md border border-[var(--border)] p-3"
+                            item={item}
+                            destination={rejectedDestination(item)}
+                            discardLocked={dismissingId !== null || clearingSourceId !== null}
+                            onRecover={onRecoverCandidate}
+                            onDiscard={(suggestion) => void deleteRejectedSuggestion(suggestion)}
+                            onOpenSource={
+                              effectiveSourceId && noteById.has(effectiveSourceId) ? onOpenMemory : undefined
+                            }
                           >
-                            <div>
-                              <p className="text-xs font-semibold text-[var(--muted-foreground)]">
-                                {localizeUi("ui.longTermMemory.reviewqueue.proposedContent")}
-                              </p>
-                              <p className="mt-1 text-sm font-semibold leading-6">
-                                {item.candidate.snippet || item.candidate.message}
-                              </p>
-                            </div>
-                            <div className="space-y-1 border-t border-[var(--border)] pt-3 text-xs text-[var(--muted-foreground)]">
-                              <p>
-                                <span className="font-medium text-[var(--foreground)]">
-                                  {localizeUi("ui.longTermMemory.reviewqueue.whyItWasntSaved")}:
-                                </span>{" "}
-                                {item.candidate.message?.trim() ||
-                                  localizeUi(
-                                    rejectionReasonLabels[item.candidate.reason] ??
-                                      "ui.longTermMemory.reviewqueue.rejectionReasonOther",
-                                  )}
-                              </p>
-                              <p>
-                                <span className="font-medium text-[var(--foreground)]">
-                                  {localizeUi("ui.longTermMemory.reviewqueue.suggestedDestination")}:
-                                </span>{" "}
-                                {item.candidate.recovery
-                                  ? recoveryLabel(item.candidate.recovery, localizeUi, noteById)
-                                  : localizeUi("ui.longTermMemory.reviewqueue.reviewAndCorrectSuggestion")}
-                              </p>
-                              <p>
-                                <span className="font-medium text-[var(--foreground)]">
-                                  {localizeUi("ui.longTermMemory.reviewqueue.recommendedFix")}:
-                                </span>{" "}
-                                {localizeUi(
-                                  (item.candidate.validatorCode
-                                    ? rejectionRecommendedLabelsByCode[item.candidate.validatorCode]
-                                    : undefined) ??
-                                    rejectionRecommendedLabels[item.candidate.reason] ??
-                                    "ui.longTermMemory.reviewqueue.recommendedFixOther",
-                                )}
-                              </p>
-                              {item.candidate.issues?.length ? (
-                                <details>
-                                  <summary className="min-h-11 cursor-pointer py-3 font-medium text-[var(--foreground)]">
-                                    {localizeUi("ui.longTermMemory.reviewqueue.parserIssues", {
-                                      count: item.candidate.issues.length,
-                                    })}
-                                  </summary>
-                                  <ul className="mt-1 list-disc space-y-1 pl-5">
-                                    {item.candidate.issues.map((issue) => (
-                                      <li key={issue}>{issue}</li>
-                                    ))}
-                                  </ul>
-                                </details>
-                              ) : null}
-                            </div>
                             {item.candidate.identityReview?.length ? (
                               <SubjectIdentityReview
                                 suggestionId={item.id}
@@ -2922,29 +2845,7 @@ export default function ReviewQueue({
                                 onResolved={onIdentityResolved}
                               />
                             ) : null}
-                            <div className="flex flex-wrap gap-2">
-                              {onRecoverCandidate ? (
-                                <Button
-                                  aria-label={localizeUi("ui.longTermMemory.reviewqueue.recoverSuggestionNamed", {
-                                    value1: item.candidate.message,
-                                  })}
-                                  onClick={() => onRecoverCandidate(item.candidate, item.scope, item.modes, item.id)}
-                                >
-                                  {localizeUi("ui.longTermMemory.reviewqueue.recoverManually")}
-                                </Button>
-                              ) : null}
-                              <Button
-                                destructive
-                                aria-label={localizeUi("ui.longTermMemory.reviewqueue.deleteSuggestionNamed", {
-                                  value1: item.candidate.message,
-                                })}
-                                {...lockedActionProps(dismissingId !== null || clearingSourceId !== null)}
-                                onClick={() => void deleteRejectedSuggestion(item)}
-                              >
-                                {localizeUi("ui.longTermMemory.reviewqueue.discard")}
-                              </Button>
-                            </div>
-                          </article>
+                          </RejectedSuggestionCard>
                         ))}
                       </article>
                     );

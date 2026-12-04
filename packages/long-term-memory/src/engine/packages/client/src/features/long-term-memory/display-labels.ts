@@ -1,4 +1,5 @@
 import type {
+  LtmExtractionDroppedCandidate,
   LtmExtractionDropReason,
   LtmNote,
 } from "../../../../shared/src/features/agents/long-term-memory/schema.js";
@@ -30,6 +31,63 @@ export const rejectionReasonLabels: Partial<Record<LtmExtractionDropReason, stri
   invalid_subject_cardinality: "ui.longTermMemory.reviewqueue.rejectionReasonInvalidSubjectCardinality",
   too_long_to_keep_safely: "ui.longTermMemory.reviewqueue.rejectionReasonTooLong",
 };
+
+const rejectionRecommendedLabels: Partial<Record<LtmExtractionDropReason, string>> = {
+  invalid_format: "ui.longTermMemory.reviewqueue.recommendedFixInvalidFormat",
+  placeholder_output: "ui.longTermMemory.reviewqueue.recommendedFixPlaceholderOutput",
+  quote_not_found_in_source: "ui.longTermMemory.reviewqueue.recommendedFixQuoteNotFound",
+  missing_source_evidence: "ui.longTermMemory.reviewqueue.recommendedFixMissingEvidence",
+  source_summary_payload: "ui.longTermMemory.reviewqueue.recommendedFixSourceSummary",
+  unsupported_bucket: "ui.longTermMemory.reviewqueue.recommendedFixUnsupportedBucket",
+  target_note_outside_scope: "ui.longTermMemory.reviewqueue.recommendedFixOutsideScope",
+  ambiguous_subject: "ui.longTermMemory.reviewqueue.recommendedFixAmbiguousSubject",
+  untrusted_subject: "ui.longTermMemory.reviewqueue.recommendedFixUntrustedSubject",
+  invalid_subject_cardinality: "ui.longTermMemory.reviewqueue.recommendedFixInvalidSubjectCardinality",
+  too_long_to_keep_safely: "ui.longTermMemory.reviewqueue.recommendedFixTooLong",
+};
+
+const rejectionRecommendedLabelsByCode: Record<string, string> = {
+  invalid_evidence_unit_format: "ui.longTermMemory.reviewqueue.recommendedFixInvalidFormat",
+  source_hash_mismatch: "ui.longTermMemory.reviewqueue.recommendedFixSourceHashMismatch",
+  source_event_graph_open: "ui.longTermMemory.reviewqueue.recommendedFixSourceEventGraph",
+  unsupported_source_extraction_bucket: "ui.longTermMemory.reviewqueue.recommendedFixSourceExtractionBucket",
+  unsupported_mode_bucket: "ui.longTermMemory.reviewqueue.recommendedFixModeBucket",
+  transient_character_state: "ui.longTermMemory.reviewqueue.recommendedFixTransientCharacterState",
+  invalid_timeline_section: "ui.longTermMemory.reviewqueue.recommendedFixTimelineSection",
+  relationship_state_without_history: "ui.longTermMemory.reviewqueue.recommendedFixRelationshipHistory",
+  relationship_state_missing_caused_by: "ui.longTermMemory.reviewqueue.recommendedFixRelationshipCause",
+  invalid_relationship_dimension: "ui.longTermMemory.reviewqueue.recommendedFixRelationshipDimension",
+  invalid_relationship_dimension_change: "ui.longTermMemory.reviewqueue.recommendedFixRelationshipDimensionChange",
+  static_relationship_dimension_change: "ui.longTermMemory.reviewqueue.recommendedFixStaticRelationshipChange",
+  unknown_link_target: "ui.longTermMemory.reviewqueue.recommendedFixUnknownLinkTarget",
+  event_shaped_character_fact: "ui.longTermMemory.reviewqueue.recommendedFixEventShapedCharacterFact",
+  vague_thread: "ui.longTermMemory.reviewqueue.recommendedFixVagueThread",
+  scene_only_tone_or_anchor: "ui.longTermMemory.reviewqueue.recommendedFixSceneOnlyToneOrAnchor",
+  composite_character_subject: "ui.longTermMemory.reviewqueue.recommendedFixCompositeCharacterSubject",
+  ambiguous_subject_identity: "ui.longTermMemory.reviewqueue.recommendedFixAmbiguousSubjectIdentity",
+  untrusted_subject_identity: "ui.longTermMemory.reviewqueue.recommendedFixUntrustedSubjectIdentity",
+};
+
+/** The locale key for the fix a rejected suggestion recommends: by validator code first, then by reason. */
+export function rejectionRecommendedFixKey(candidate: Pick<LtmExtractionDroppedCandidate, "reason" | "validatorCode">) {
+  return (
+    (candidate.validatorCode ? rejectionRecommendedLabelsByCode[candidate.validatorCode] : undefined) ??
+    rejectionRecommendedLabels[candidate.reason] ??
+    "ui.longTermMemory.reviewqueue.recommendedFixOther"
+  );
+}
+
+/**
+ * Whether a rejected suggestion carries content worth recovering. One cut off by the extraction limit, or one whose
+ * only text is the error message (no snippet and no recovery candidate), has nothing to add back, so it offers Discard only.
+ */
+export function rejectionCanRecover(
+  candidate: Pick<LtmExtractionDroppedCandidate, "reason" | "snippet" | "recoveryCandidate">,
+) {
+  return (
+    candidate.reason !== "candidate_overflow" && Boolean(candidate.snippet?.trim() || candidate.recoveryCandidate?.text)
+  );
+}
 
 const healthLabelKeys = {
   not_built: "ui.longTermMemory.longtermmemorydetail.vaultNotBuilt",

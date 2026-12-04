@@ -614,7 +614,7 @@ opens with its heading, the subtitle and one reassurance line ("Most users can k
 in destructive tone; Delete all first offers "Export a backup first", then the host
 confirmation). Sources holds Import detail (Standard or Detailed) at the bottom of its card; it saves on its own. Unsaved edits show a dot on the tab that holds them
 (spoken as "unsaved changes"); the header row with Save, its status word and Discard sticks to the top of the
-scrolling form while anything is unsaved. Identity repair lives in Review (see "Review: same person and Skipped").
+scrolling form while anything is unsaved. Identity repair lives in Review (see "Review: same person and Rejected").
 Inline success messages (`StatusSurface` with the success tone) use the `--ltm-success` token (the accent mixed toward
 the editor text, measured at no less than 10.0:1 in the light and 9.1:1 in the dark default theme) and a check
 icon, never the bare accent color.
@@ -698,7 +698,7 @@ deferred discovery, feedback-clarity for static UI contracts, browser for
 interactive workflows, and lifecycle when the exact installed artifact is
 part of the claim.
 
-## Review: same person and Skipped
+## Review: same person and Rejected
 
 Above the source list, Review shows two blocks that hide when empty. "Same person? (N)" lists duplicate trusted
 identities, each with Merge and Keep both. Merge opens the real identity-repair preview for that pair (canonical
@@ -706,7 +706,9 @@ memory, duplicates to include, content to add, section conflicts) and applies it
 "Preview identity repairs" opens the same preview for every pair still offered. A merged repair says a backup was
 saved first, with no folder path. The server has no "dismiss" for a pair, so Keep both is stored on this device
 only (`localStorage` key `ltm-identity-keep-both`, newest 200 candidate ids) and a one-line hint says so; a pair that
-changes gets a new id and is offered again. "Skipped (N)" is a chip at the top right of the Review heading row (above the list when the queue is hidden) that opens and
-closes a list of every suggestion the extraction left out,
-with the reason the server stored for it (the same text as a source's "N rejected" list), the source note, Add anyway
-(the same recovery as Recover manually) and Open source.
+changes gets a new id and is offered again. "Rejected (N)" is a chip at the top right of the Review heading row (above the list when the queue is hidden) that opens and
+closes a list of every suggestion the extraction rejected. The list and a source's "N rejected" panel draw each one
+with the same card (`RejectedSuggestionCard`): the proposed content, why it was rejected, the suggested destination,
+the recommended fix, then Recover manually, Discard and Open source (the panel is already in the source, so it has no
+source line). A rejection with nothing to recover (its content is only the error text, or the over-limit
+`candidate_overflow` reason) offers Discard and Open source, with no Recover manually.

@@ -594,6 +594,7 @@ async function main() {
       let reviewPreflightBlocked = false;
       let reviewPreflightConflictOnly = false;
       let reviewPreflightConflictBlocks = false;
+      let rejectedOverflowFixture = false;
       let confirmReviewDiscard = false;
       let lastReviewDiscardMessage = "";
       let reviewDiscardConfirms = 0;
@@ -1516,6 +1517,25 @@ async function main() {
                   createdAt: "2026-07-30T00:00:00.000Z",
                   lastSeenAt: "2026-07-30T00:00:00.000Z",
                 },
+                ...(rejectedOverflowFixture
+                  ? [
+                      {
+                        id: "6e5f9a1b-3c4d-4e5f-8a71-8b9c0d1e2f30",
+                        fingerprint: "f".repeat(64),
+                        source: { sourceNoteId: "source_mobile_recovery" },
+                        scope: {},
+                        modes: ["roleplay"],
+                        candidate: {
+                          index: 40,
+                          reason: "candidate_overflow",
+                          validatorCode: "candidate_overflow",
+                          message: "Dropped 3 candidate(s) exceeding the extraction processing limit.",
+                        },
+                        createdAt: "2026-07-30T00:00:00.000Z",
+                        lastSeenAt: "2026-07-30T00:00:00.000Z",
+                      },
+                    ]
+                  : []),
               ].filter(
                 (suggestion) =>
                   !clearedRejectedSourceIds.has(suggestion.source.sourceNoteId) &&
@@ -9018,8 +9038,9 @@ async function main() {
         assert.equal(await identityPreview.locator(":scope > div").count(), 1);
         await identityPage.close();
       }
-      // soup/review-skipped: every skipped change is listed with why it was not saved, and an action.
+      // soup/review-skipped: every rejected suggestion is listed with why it was rejected, and an action.
       {
+        rejectedOverflowFixture = true;
         const skippedPage = await browserContext.newPage();
         await skippedPage.goto(`http://127.0.0.1:${address.port}/`);
         await skippedPage.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
@@ -9032,7 +9053,7 @@ async function main() {
         await skippedPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="review"]').click();
         const skippedChip = skippedPage.locator("[data-ltm-review-navigator] [data-ltm-skipped-toggle]");
         await skippedChip.waitFor();
-        const skippedTotal = Number((await skippedChip.innerText()).match(/^Skipped \((\d+)\)$/u)?.[1]);
+        const skippedTotal = Number((await skippedChip.innerText()).match(/^Rejected \((\d+)\)$/u)?.[1]);
         assert.ok(skippedTotal >= 3, "the seeded rejected suggestions are counted");
         // soup/ltm-sources-review: the chip sits at the right of the Review heading row, the list is closed until it
         // opens, and the heading row's summary strip carries the counts in one line with no "Modes:" text.
@@ -9062,18 +9083,55 @@ async function main() {
         const skippedItem = skippedList.locator(`[data-ltm-skipped-item="${rejectedSuggestionId}"]`);
         const skippedText = (await skippedItem.innerText()).replace(/\s+/gu, " ");
         assert.match(skippedText, /A recoverable mobile memory\./u);
-        assert.match(skippedText, /Why it wasn't saved: A recoverable mobile memory\./u);
+        assert.match(skippedText, /Why it was rejected: A recoverable mobile memory\./u);
         assert.match(skippedText, /Source note: /u);
         // A change with no message of its own says its reason in words, never the raw code.
-        const reasonOnly = skippedList.locator("[data-ltm-skipped-item]").filter({ hasText: "Why it wasn't saved:" });
-        assert.equal(await reasonOnly.count(), skippedTotal, "every change states why it was not saved");
+        const reasonOnly = skippedList.locator("[data-ltm-skipped-item]").filter({ hasText: "Why it was rejected:" });
+        assert.equal(await reasonOnly.count(), skippedTotal, "every rejected suggestion states why it was rejected");
         assert.doesNotMatch(
           await skippedList.innerText(),
           /invalid_format|unsupported_bucket|missing_source_evidence/u,
         );
-        assert.equal(await skippedItem.getByRole("button", { name: "Open source", exact: true }).count(), 1);
-        // Add anyway opens the same recovery as a source's "Recover manually".
-        await skippedItem.getByRole("button", { name: /^Add anyway: / }).click();
+        // soup/review-rejected-one-look: the list and the source's panel draw the same card with the same buttons, and
+        // one word ("rejected") names it on both.
+        const buttonNames = (scope: typeof skippedList) => scope.locator("button").allInnerTexts();
+        const topButtons = await buttonNames(skippedItem);
+        assert.deepEqual(topButtons, ["Recover manually", "Discard", "Open source"]);
+        const overflowItem = skippedList.locator('[data-ltm-skipped-item="6e5f9a1b-3c4d-4e5f-8a71-8b9c0d1e2f30"]');
+        assert.deepEqual(
+          await buttonNames(overflowItem),
+          ["Discard", "Open source"],
+          "an over-limit rejection has nothing to recover",
+        );
+        assert.doesNotMatch(await skippedList.innerText(), /skipped|weren't saved|wasn't saved/iu);
+        await skippedPage.locator('[data-ltm-review-source-select="source_mobile_recovery"]').click();
+        const panel = skippedPage.locator(
+          'details[data-ltm-rejected-suggestions][data-ltm-rejected-source="source_mobile_recovery"]',
+        );
+        if (!(await panel.evaluate((element) => (element as HTMLDetailsElement).open)))
+          await panel.locator("> summary").click();
+        assert.match(await panel.locator("> summary").innerText(), /^\d+ rejected$/u);
+        const panelItem = panel.locator(`[data-ltm-rejected-suggestion="${rejectedSuggestionId}"]`);
+        assert.deepEqual(await buttonNames(panelItem), topButtons, "the panel offers the same buttons as the list");
+        const panelText = (await panelItem.innerText()).replace(/\s+/gu, " ");
+        for (const line of [
+          /Why it was rejected: A recoverable mobile memory\./u,
+          /Suggested destination: /u,
+          /Recommended fix: /u,
+        ]) {
+          assert.match(panelText, line, "the panel card says the same things as the list card");
+          assert.match(skippedText, line);
+        }
+        assert.deepEqual(
+          await buttonNames(panel.locator('[data-ltm-rejected-suggestion="6e5f9a1b-3c4d-4e5f-8a71-8b9c0d1e2f30"]')),
+          ["Discard", "Open source"],
+        );
+        rejectedOverflowFixture = false;
+        // Recover manually opens the same recovery the list's old "Add anyway" did.
+        await skippedPage
+          .getByRole("button", { name: /^Recover suggestion: A recoverable/u })
+          .first()
+          .click();
         await skippedPage.locator("[data-ltm-note-editor]").waitFor();
         await skippedPage.close();
       }
