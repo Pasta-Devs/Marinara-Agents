@@ -1,5 +1,11 @@
 # Otome Hearth release notes
 
+## 0.59.0 — 2026-12-04
+
+- A story can have a single love interest: setup now takes one to five love interests instead of two to five.
+- With one love interest, they lead every main chapter, and the chapter planner adds no second love interest whose goals get in the way. **Meet someone new** can still bring in more, and once there are two, chapters plan as before.
+- With one love interest, the His Wardrobe banner's 4★s are more looks for them, in place of looks for the others.
+
 ## 0.58.2 — 2026-12-04
 
 - On a computer and in fullscreen, a love interest now stands low in the scene, as on a phone: the choices and the text box stand in front of their lower body, and their head is in the upper part of the scene. Before, their whole body was fitted above the text box, so they floated in the middle of the scene.

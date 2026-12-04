@@ -722,6 +722,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.59.0",
+          "date": "2026-12-04",
+          "notes": "- A story can have a single love interest: setup now takes one to five love interests instead of two to five.\n- With one love interest, they lead every main chapter, and the chapter planner adds no second love interest whose goals get in the way. **Meet someone new** can still bring in more, and once there are two, chapters plan as before.\n- With one love interest, the His Wardrobe banner's 4★s are more looks for them, in place of looks for the others.",
+          "highlight": true
+        },
+        {
           "version": "0.58.2",
           "date": "2026-12-04",
           "notes": "- On a computer and in fullscreen, a love interest now stands low in the scene, as on a phone: the choices and the text box stand in front of their lower body, and their head is in the upper part of the scene. Before, their whole body was fitted above the text box, so they floated in the middle of the scene.\n- A painted look whose cut-out fails now shows uncut, with its backdrop, in the Wardrobe, Wish, the Shop and a date's look picker, as it already did on Home. Before, the Wardrobe showed the wearer's initials and Wish showed nothing.",
@@ -834,12 +840,6 @@
           "date": "2026-12-01",
           "notes": "- Important: please install this update before your next Marinara Engine update. That Engine update hands packages each persona in the same card format as characters, and older Otome Hearth versions would read your protagonist's backstory, appearance and avatar there as blank. Otome Hearth now reads personas in both formats. Your personas and chats stay as they are. (#2554)",
           "highlight": true
-        },
-        {
-          "version": "0.52.2",
-          "date": "2026-11-30",
-          "notes": "- Otome Hearth uses less battery on phones. After 30 seconds without a touch, its background motion (stars, light, drifting motes, his breathing, the Wish halo) holds still until you touch the screen again, so a screen left open stops redrawing. Loading and typing indicators keep moving.\n- The light beam on Home, the Wish halo, his glow in the story and the Caring message button's glow cost less to draw while they move. They look the same.",
-          "highlight": false
         }
       ]
     },
