@@ -578,6 +578,7 @@ async function main() {
       let reviewPreflightConflictOnly = false;
       let confirmReviewDiscard = false;
       let lastReviewDiscardMessage = "";
+      let reviewDiscardConfirms = 0;
       let confirmDelete = false;
       let lastDeleteConfirmation: { title: string; message: string; confirmLabel?: string } | null = null;
       let notifyDeleteConfirmation: (() => void) | undefined;
@@ -1867,6 +1868,7 @@ async function main() {
       await page.exposeFunction("declineDestinationChange", () => false);
       await page.exposeFunction("confirmReviewDiscard", (options: { message?: string }) => {
         lastReviewDiscardMessage = options.message ?? "";
+        reviewDiscardConfirms += 1;
         return confirmReviewDiscard;
       });
       await page.exposeFunction(
@@ -11255,9 +11257,11 @@ async function main() {
       ]);
       assert.equal(reviewActionCalls.at(-1)?.action, "skip");
       // #2621: a finished discard leaves nothing unsaved, so leaving Review asks nothing.
+      const confirmsBeforeLeaving = reviewDiscardConfirms;
       await page.locator('[data-ltm-destination="vault"]:visible').first().click();
       await page.locator('[data-ltm-surface="vault"]').waitFor();
       assert.equal(await page.locator("[data-ltm-confirm-dialog], [data-ltm-unsaved-dialog]").count(), 0);
+      assert.equal(reviewDiscardConfirms, confirmsBeforeLeaving, "leaving Review does not reach the host confirm");
 
       const sourcesBeforeDismissal = reviewSources;
       const invalidatedDraftId = "10000000-0000-4000-8000-000000000071";
