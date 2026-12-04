@@ -32,6 +32,34 @@ export const rejectionReasonLabels: Partial<Record<LtmExtractionDropReason, stri
   too_long_to_keep_safely: "ui.longTermMemory.reviewqueue.rejectionReasonTooLong",
 };
 
+/** Validator codes whose own sentence says more than the broad reason they fall under. */
+const rejectionReasonLabelsByCode: Record<string, string> = {
+  source_hash_mismatch: "ui.longTermMemory.reviewqueue.rejectionCodeSourceHashMismatch",
+  source_event_graph_open: "ui.longTermMemory.reviewqueue.rejectionCodeSourceEventGraph",
+  unsupported_mode_bucket: "ui.longTermMemory.reviewqueue.rejectionCodeModeBucket",
+  transient_character_state: "ui.longTermMemory.reviewqueue.rejectionCodeTransientCharacterState",
+  invalid_timeline_section: "ui.longTermMemory.reviewqueue.rejectionCodeTimelineSection",
+  invalid_relationship_dimension: "ui.longTermMemory.reviewqueue.rejectionCodeRelationshipDimension",
+  invalid_relationship_dimension_change: "ui.longTermMemory.reviewqueue.rejectionCodeRelationshipDimensionChange",
+  static_relationship_dimension_change: "ui.longTermMemory.reviewqueue.rejectionCodeStaticRelationshipChange",
+  scene_only_tone_or_anchor: "ui.longTermMemory.reviewqueue.rejectionCodeSceneOnlyToneOrAnchor",
+  composite_character_subject: "ui.longTermMemory.reviewqueue.rejectionCodeCompositeCharacterSubject",
+  ambiguous_subject_identity: "ui.longTermMemory.reviewqueue.rejectionCodeAmbiguousSubjectIdentity",
+  untrusted_subject_identity: "ui.longTermMemory.reviewqueue.rejectionCodeUntrustedSubjectIdentity",
+};
+
+/**
+ * The locale key for why a suggestion was rejected, as one plain sentence: by validator code, then by reason, then one
+ * generic sentence. The server's own message is raw validator text and is never the sentence itself.
+ */
+export function rejectionReasonKey(candidate: Pick<LtmExtractionDroppedCandidate, "reason" | "validatorCode">) {
+  return (
+    (candidate.validatorCode ? rejectionReasonLabelsByCode[candidate.validatorCode] : undefined) ??
+    rejectionReasonLabels[candidate.reason] ??
+    "ui.longTermMemory.reviewqueue.rejectionReasonOther"
+  );
+}
+
 const rejectionRecommendedLabels: Partial<Record<LtmExtractionDropReason, string>> = {
   invalid_format: "ui.longTermMemory.reviewqueue.recommendedFixInvalidFormat",
   placeholder_output: "ui.longTermMemory.reviewqueue.recommendedFixPlaceholderOutput",

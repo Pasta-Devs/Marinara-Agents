@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { CircleAlert } from "lucide-react";
 import type { LtmRejectedSuggestion } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
-import { rejectionCanRecover, rejectionReasonLabels, rejectionRecommendedFixKey } from "../display-labels";
+import { rejectionCanRecover, rejectionReasonKey, rejectionRecommendedFixKey } from "../display-labels";
 import { useLtmTranslation } from "../localization";
 import { Button, lockedActionProps } from "../shared-controls";
 import type { LongTermMemoryDestinationProps } from "../types";
@@ -57,7 +57,17 @@ export function RejectedSuggestionCard({
 }) {
   const { t: localizeUi } = useLtmTranslation();
   const { candidate } = item;
-  const name = candidate.snippet || candidate.message;
+  // The server's message and parser issues are raw validator text: they stay behind the details disclosure.
+  const name =
+    candidate.snippet ||
+    candidate.recoveryCandidate?.text?.trim() ||
+    localizeUi("ui.longTermMemory.reviewqueue.rejectedNoText");
+  const technicalDetails = [
+    ...(candidate.message?.trim() && candidate.message.trim() !== candidate.snippet?.trim()
+      ? [candidate.message.trim()]
+      : []),
+    ...(candidate.issues ?? []),
+  ];
   return (
     <article
       data-ltm-rejected-suggestion={item.id}
@@ -74,8 +84,7 @@ export function RejectedSuggestionCard({
           <span className="font-medium text-[var(--foreground)]">
             {localizeUi("ui.longTermMemory.reviewqueue.whyItWasntSaved")}:
           </span>{" "}
-          {candidate.message?.trim() ||
-            localizeUi(rejectionReasonLabels[candidate.reason] ?? "ui.longTermMemory.reviewqueue.rejectionReasonOther")}
+          {localizeUi(rejectionReasonKey(candidate))}
         </p>
         <p>
           <span className="font-medium text-[var(--foreground)]">
@@ -92,14 +101,14 @@ export function RejectedSuggestionCard({
         {sourceTitle !== undefined ? (
           <p>{localizeUi("ui.longTermMemory.reviewqueue.sourceNote", { title: sourceTitle })}</p>
         ) : null}
-        {candidate.issues?.length ? (
+        {technicalDetails.length ? (
           <details>
             <summary className="min-h-11 cursor-pointer py-3 font-medium text-[var(--foreground)]">
-              {localizeUi("ui.longTermMemory.reviewqueue.parserIssues", { count: candidate.issues.length })}
+              {localizeUi("ui.longTermMemory.reviewqueue.rejectionTechnicalDetails")}
             </summary>
             <ul className="mt-1 list-disc space-y-1 pl-5">
-              {candidate.issues.map((issue) => (
-                <li key={issue}>{issue}</li>
+              {technicalDetails.map((detail) => (
+                <li key={detail}>{detail}</li>
               ))}
             </ul>
           </details>

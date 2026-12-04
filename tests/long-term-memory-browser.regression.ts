@@ -595,6 +595,7 @@ async function main() {
       let reviewPreflightConflictOnly = false;
       let reviewPreflightConflictBlocks = false;
       let rejectedOverflowFixture = false;
+      let rejectedRawTextFixture = false;
       let confirmReviewDiscard = false;
       let lastReviewDiscardMessage = "";
       let reviewDiscardConfirms = 0;
@@ -1530,6 +1531,42 @@ async function main() {
                           reason: "candidate_overflow",
                           validatorCode: "candidate_overflow",
                           message: "Dropped 3 candidate(s) exceeding the extraction processing limit.",
+                        },
+                        createdAt: "2026-07-30T00:00:00.000Z",
+                        lastSeenAt: "2026-07-30T00:00:00.000Z",
+                      },
+                    ]
+                  : []),
+                ...(rejectedRawTextFixture
+                  ? [
+                      {
+                        id: "7a6b5c4d-3e2f-4a1b-9c8d-7e6f5a4b3c2d",
+                        fingerprint: "c".repeat(64),
+                        source: { sourceNoteId: "source_mobile_recovery" },
+                        scope: {},
+                        modes: ["roleplay"],
+                        candidate: {
+                          index: 41,
+                          reason: "placeholder_output",
+                          validatorCode: "placeholder_section_key",
+                          message: "Evidence unit sectionKey uses a copied placeholder identifier.",
+                          snippet: "Mira keeps a spare key.",
+                          recovery: { noteType: "character", noteId: "char_mira", sectionKey: "facts" },
+                        },
+                        createdAt: "2026-07-30T00:00:00.000Z",
+                        lastSeenAt: "2026-07-30T00:00:00.000Z",
+                      },
+                      {
+                        id: "8b7c6d5e-4f3a-4b2c-8d9e-8f7a6b5c4d3e",
+                        fingerprint: "d".repeat(64),
+                        source: { sourceNoteId: "source_mobile_recovery" },
+                        scope: {},
+                        modes: ["roleplay"],
+                        candidate: {
+                          index: 42,
+                          reason: "invalid_format",
+                          validatorCode: "a_code_from_a_newer_validator",
+                          message: "Dropped a relationship_state candidate with 1 resolved subjects.",
                         },
                         createdAt: "2026-07-30T00:00:00.000Z",
                         lastSeenAt: "2026-07-30T00:00:00.000Z",
@@ -9041,6 +9078,7 @@ async function main() {
       // soup/review-skipped: every rejected suggestion is listed with why it was rejected, and an action.
       {
         rejectedOverflowFixture = true;
+        rejectedRawTextFixture = true;
         const skippedPage = await browserContext.newPage();
         await skippedPage.goto(`http://127.0.0.1:${address.port}/`);
         await skippedPage.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
@@ -9083,8 +9121,29 @@ async function main() {
         const skippedItem = skippedList.locator(`[data-ltm-skipped-item="${rejectedSuggestionId}"]`);
         const skippedText = (await skippedItem.innerText()).replace(/\s+/gu, " ");
         assert.match(skippedText, /A recoverable mobile memory\./u);
-        assert.match(skippedText, /Why it was rejected: A recoverable mobile memory\./u);
+        assert.match(skippedText, /Why it was rejected: The extracted candidate had an invalid format\./u);
         assert.match(skippedText, /Source note: /u);
+        // soup/ltm-review-manual-fix: rejection reasons and destinations are plain words, never validator text, ids
+        // or section keys; the raw text sits behind one details disclosure.
+        const rawItem = skippedList.locator('[data-ltm-skipped-item="7a6b5c4d-3e2f-4a1b-9c8d-7e6f5a4b3c2d"]');
+        const rawText = (await rawItem.innerText()).replace(/\s+/gu, " ");
+        assert.match(rawText, /Why it was rejected: The extracted candidate was placeholder output\./u);
+        assert.match(
+          rawText,
+          /Suggested destination: Character(?:\s|$)/u,
+          "the destination is a kind label with no id",
+        );
+        assert.doesNotMatch(rawText, /sectionKey|char_mira|Char mira|placeholder identifier|facts/u);
+        const rawDetails = rawItem.locator("details");
+        assert.equal(await rawDetails.evaluate((element) => (element as HTMLDetailsElement).open), false);
+        await rawDetails.locator("summary").click();
+        assert.match(await rawDetails.innerText(), /Evidence unit sectionKey uses a copied placeholder identifier\./u);
+        const unknownText = (
+          await skippedList.locator('[data-ltm-skipped-item="8b7c6d5e-4f3a-4b2c-8d9e-8f7a6b5c4d3e"]').innerText()
+        ).replace(/\s+/gu, " ");
+        assert.match(unknownText, /Why it was rejected: The extracted candidate had an invalid format\./u);
+        assert.match(unknownText, /No text was kept for this suggestion\./u);
+        assert.doesNotMatch(unknownText, /Dropped a relationship_state/u, "raw validator text is hidden until opened");
         // A change with no message of its own says its reason in words, never the raw code.
         const reasonOnly = skippedList.locator("[data-ltm-skipped-item]").filter({ hasText: "Why it was rejected:" });
         assert.equal(await reasonOnly.count(), skippedTotal, "every rejected suggestion states why it was rejected");
@@ -9115,8 +9174,8 @@ async function main() {
         assert.deepEqual(await buttonNames(panelItem), topButtons, "the panel offers the same buttons as the list");
         const panelText = (await panelItem.innerText()).replace(/\s+/gu, " ");
         for (const line of [
-          /Why it was rejected: A recoverable mobile memory\./u,
-          /Suggested destination: /u,
+          /Why it was rejected: The extracted candidate had an invalid format\./u,
+          /Suggested destination: World/u,
           /Recommended fix: /u,
         ]) {
           assert.match(panelText, line, "the panel card says the same things as the list card");
@@ -9127,6 +9186,7 @@ async function main() {
           ["Discard", "Open source"],
         );
         rejectedOverflowFixture = false;
+        rejectedRawTextFixture = false;
         // Recover manually opens the same recovery the list's old "Add anyway" did.
         await skippedPage
           .getByRole("button", { name: /^Recover suggestion: A recoverable/u })
@@ -11928,8 +11988,8 @@ async function main() {
       assert.match(recoveryReviewText, /Mobile recovery source/u);
       assert.match(recoveryReviewText, /Mobile recovery memory/u);
       assert.match(recoveryReviewText, /A recoverable mobile memory\./u);
-      assert.match(recoveryReviewText, /Show 1 format details/u);
-      await page.getByText("Show 1 format details", { exact: true }).click();
+      assert.match(recoveryReviewText, /Show technical details/u);
+      await page.getByText("Show technical details", { exact: true }).click();
       assert.match(
         await page.locator('[data-ltm-workspace-pane="workbench"]').innerText(),
         /units\.0\.text: Required/u,

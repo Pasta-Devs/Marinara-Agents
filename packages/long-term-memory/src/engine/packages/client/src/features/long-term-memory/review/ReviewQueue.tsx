@@ -16,7 +16,7 @@ import {
   type LtmSavedSubjectIdentityChoice,
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
 import { errorMessage, invalidateLtmQueries, queryKeys, request, requestNotesByIds } from "../api";
-import { humanizeLabel, labelKeys, localizedLabel, reviewCodeText } from "../display-labels";
+import { humanizeLabel, labelKeys, localizedLabel, noteTypeLabel, reviewCodeText } from "../display-labels";
 import {
   Button,
   Chip,
@@ -229,29 +229,13 @@ function recoveryLabel(
   localizeUi: ReturnType<typeof useLtmTranslation>["t"],
   noteById: ReadonlyMap<string, LtmNote>,
 ) {
-  const hints = [
-    recovery.noteType
-      ? localizeUi("ui.longTermMemory.reviewqueue.recoveryMemoryType", {
-          value: humanizeLabel(recovery.noteType),
-        })
-      : null,
-    recovery.noteId
-      ? localizeUi("ui.longTermMemory.reviewqueue.recoveryMemory", {
-          value: noteDisplayTitle(noteById.get(recovery.noteId), humanizeLabel(recovery.noteId)),
-        })
-      : null,
-    recovery.sectionKey
-      ? localizeUi("ui.longTermMemory.reviewqueue.recoverySection", {
-          value: humanizeLabel(recovery.sectionKey),
-        })
-      : null,
-    recovery.status
-      ? localizeUi("ui.longTermMemory.reviewqueue.recoveryStatus", {
-          value: humanizeLabel(recovery.status),
-        })
-      : null,
-  ].filter(Boolean);
-  return hints.join(", ") || localizeUi("ui.longTermMemory.reviewqueue.reviewRejectedCandidate");
+  // Kind and name only: the memory's type label and its title. Never an id, section key or status.
+  const note = recovery.noteId ? noteById.get(recovery.noteId) : undefined;
+  const type = recovery.noteType ?? note?.type;
+  const kind = type ? noteTypeLabel(type, localizeUi) : "";
+  const name = note?.title?.trim() ?? "";
+  if (kind && name) return localizeUi("ui.longTermMemory.reviewqueue.recoveryDestinationNamed", { kind, name });
+  return kind || name || localizeUi("ui.longTermMemory.reviewqueue.reviewRejectedCandidate");
 }
 
 function savedIdentityChoiceLabel(
