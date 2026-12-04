@@ -2739,7 +2739,9 @@ test.describe("Otome Forge reader desktop", () => {
     await expect(line(root)).toContainText("I should have stayed away.");
   });
 
-  test("keeps the existing controls and full cut-out framing", async ({ page }, testInfo) => {
+  test("keeps the existing controls, and the cut-out stands low in the stage and in fullscreen", async ({
+    page,
+  }, testInfo) => {
     test.setTimeout(120_000);
     await page.emulateMedia({ reducedMotion: "reduce" });
     const calls: Call[] = [];
@@ -2755,13 +2757,30 @@ test.describe("Otome Forge reader desktop", () => {
     await expect(root.getByRole("button", { name: "Hide the text" })).toBeVisible();
     await expect(root.getByRole("button", { name: /^Rewrite this scene/u })).toHaveText("Rewrite");
     await expect(root.getByRole("button", { name: "Ease off", exact: true })).toHaveText("Ease off");
-    const sprite = (await root.locator('.of-face-img[data-front="true"]').boundingBox())!;
-    const dialogue = (await root.locator(".of-dialogue").boundingBox())!;
-    expect(sprite.y + sprite.height).toBeLessThanOrEqual(dialogue.y);
+    // #2625: wider than a phone, the cut-out stands as on a phone, its head high in the scene and its lower body
+    // behind the dialogue, with its whole width shown; it used to fit whole above the dialogue, mid-scene.
+    const standsLow = async (where: string) => {
+      const image = root.locator('.of-face-img[data-front="true"][data-cut="true"]');
+      await expect(image).toHaveCSS("object-fit", "cover");
+      const sprite = (await image.boundingBox())!;
+      const dialogue = (await root.locator(".of-dialogue").boundingBox())!;
+      const stage = (await root.locator(".of-stage").boundingBox())!;
+      // The SVG (360 × 800) is drawn from its top: its marked head is y=32..120 and its boots y=600 and below.
+      const scale = Math.max(sprite.width / 360, sprite.height / 800);
+      expect(sprite.y + 120 * scale, `${where}: the head shows above the dialogue`).toBeLessThan(dialogue.y);
+      expect(sprite.y + 600 * scale, `${where}: the boots are behind the dialogue`).toBeGreaterThan(dialogue.y);
+      expect(sprite.y - stage.y, `${where}: the head is in the scene's upper part`).toBeLessThan(0.25 * stage.height);
+      expect(sprite.width, `${where}: the sides are not cropped`).toBeGreaterThanOrEqual(0.95 * 360 * scale);
+    };
+    await standsLow("the 9:16 stage");
     await page.screenshot({ path: testInfo.outputPath("desktop-reader.png") });
     await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });
     await expect(root).toHaveAttribute("data-look", "midnight");
     await page.screenshot({ path: testInfo.outputPath("desktop-reader-midnight.png") });
+    await root.getByRole("button", { name: /fullscreen/iu }).click();
+    await expect(root.locator(".of-frame")).toHaveAttribute("data-fullscreen", "true");
+    await standsLow("fullscreen");
+    await page.screenshot({ path: testInfo.outputPath("desktop-reader-fullscreen.png") });
   });
 });
 

@@ -16,7 +16,8 @@ export function useSpeakerSprite(name: string | null, lineKey: string) {
     retry: false,
   });
   const source = selected.isSuccess && !selected.isFetching ? selected.data : null;
-  const url = useSpriteDisplay(source);
+  // An opaque Engine sprite whose cleanup fails is never shown with its backdrop (README: Other speakers).
+  const url = useSpriteDisplay(source, true, false);
   const [broken, setBroken] = useState<{ lineKey: string; url: string } | null>(null);
   return {
     url: broken?.lineKey === lineKey && broken.url === url ? null : url,
