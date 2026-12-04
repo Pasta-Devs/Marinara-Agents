@@ -326,6 +326,15 @@ async function main() {
           tags: [],
           keywords: [],
           links: [],
+          conflicts: [
+            {
+              field: "facts",
+              existing: "Existing fixture value",
+              proposed: "Proposed fixture value",
+              resolution: "pending",
+              policy: "manual review",
+            },
+          ],
           sections: {
             facts: {
               text: "Pending partial review memory content.",
@@ -1609,8 +1618,17 @@ async function main() {
           for await (const chunk of request) chunks.push(Buffer.from(chunk));
           const body = JSON.parse(Buffer.concat(chunks).toString("utf8")) as {
             mutationIds?: string[];
+            editedMutations?: Array<{ id: string; note?: { conflicts?: Array<{ resolution: string }> } }>;
           };
           const mutationIds = body.mutationIds ?? [];
+          // Like the server, a conflict the user already settled on the edited change comes back resolved.
+          const partialConflictResolution = (body.editedMutations ?? []).some(
+            (mutation) =>
+              mutation.id === reviewMutationIds.partial &&
+              mutation.note?.conflicts?.some((conflict) => conflict.resolution === "user_decided"),
+          )
+            ? "user_decided"
+            : "pending";
           const targetByMutationId: Record<string, string> = {
             [reviewMutationIds.first]: "world_new_mobile",
             [reviewMutationIds.second]: "world_second_mobile",
@@ -1640,7 +1658,7 @@ async function main() {
                       field: "facts",
                       existing: "Existing fixture value",
                       proposed: "Proposed fixture value",
-                      resolution: "pending",
+                      resolution: partialConflictResolution,
                       policy: "manual review",
                     },
                   ]
@@ -1653,9 +1671,23 @@ async function main() {
           for await (const chunk of request) chunks.push(Buffer.from(chunk));
           const body = JSON.parse(Buffer.concat(chunks).toString("utf8")) as {
             mutationIds?: string[];
-            editedMutations?: Array<{ id: string }>;
+            editedMutations?: Array<{ id: string; note?: { conflicts?: Array<{ resolution: string }> } }>;
           };
           const action = url.pathname.endsWith("/accept") ? "accept" : "skip";
+          // The server refuses a change whose conflict is still pending (reconciliation.ts).
+          if (
+            action === "accept" &&
+            reviewPreflightConflictOnly &&
+            (body.mutationIds ?? []).includes(reviewMutationIds.partial) &&
+            (body.editedMutations ?? []).some(
+              (mutation) =>
+                mutation.id === reviewMutationIds.partial &&
+                mutation.note?.conflicts?.some((conflict) => conflict.resolution === "pending"),
+            )
+          )
+            return send(409, {
+              error: "This change has unresolved conflicts. Choose a resolution before applying it.",
+            });
           const draftId = decodeURIComponent(url.pathname.split("/").at(-2)!);
           const mutationIds = body.mutationIds ?? [];
           reviewEditedMutationIds.push((body.editedMutations ?? []).map((mutation) => mutation.id));
@@ -11118,7 +11150,33 @@ async function main() {
       await page.locator("[data-ltm-review-result]").waitFor();
       assert.equal(reviewActionCalls.length, callsBeforeConflictCheck, "a check with a conflict adds nothing");
       assert.equal(await page.getByRole("button", { name: "Add selected (2)" }).count(), 1);
-      reviewPreflightConflictOnly = false;
+      // soup/review-manual-fix: a pending conflict offers the two choices by name; choosing one says what was kept,
+      // and the next Add goes through with no "unresolved conflicts" error.
+      const conflictRow = page.locator(`[data-ltm-review-mutation="${reviewMutationIds.partial}"]`);
+      if ((await conflictRow.locator("[data-ltm-review-conflict-keep]").count()) === 0)
+        await conflictRow.locator("[data-ltm-review-mutation-toggle]").click();
+      await conflictRow
+        .locator("[data-ltm-review-conflicts]")
+        .evaluate((details) => ((details as HTMLDetailsElement).open = true));
+      assert.deepEqual(
+        await conflictRow
+          .locator("[data-ltm-review-conflict-keep]")
+          .evaluateAll((buttons) => buttons.map((button) => button.textContent?.trim())),
+        ["Keep existing text", "Use new text"],
+      );
+      await conflictRow.getByRole("button", { name: "Use new text" }).click();
+      await conflictRow.locator("[data-ltm-review-conflict-kept]").waitFor();
+      assert.match(await conflictRow.locator("[data-ltm-review-conflict-kept]").innerText(), /Proposed fixture value/u);
+      assert.equal(await conflictRow.locator("[data-ltm-review-conflict-keep]").count(), 0);
+      // The choice cleared the last check, so one press re-checks. The settled conflict no longer counts as one.
+      const callsBeforeSettledCheck = reviewActionCalls.length;
+      await Promise.all([
+        page.waitForResponse((response) => response.url().endsWith("/preflight")),
+        page.getByRole("button", { name: "Add selected (2)" }).click(),
+      ]);
+      await page.getByRole("button", { name: "Add selected (2)" }).waitFor();
+      assert.equal(await conflictRow.locator("[data-ltm-review-conflicts]").count(), 0);
+      assert.equal(reviewActionCalls.length, callsBeforeSettledCheck);
       failSecondReviewAccept = true;
       // soup/review-one-press: with nothing blocked, the one press checks and adds without a second step.
       let releaseReviewAccept = () => {};
@@ -11126,6 +11184,7 @@ async function main() {
       await page.getByRole("button", { name: "Add selected (2)" }).click();
       await page.getByRole("button", { name: "Adding..." }).waitFor();
       assert.equal(await page.getByRole("button", { name: "Checking..." }).count(), 0);
+      reviewPreflightConflictOnly = false;
       // The rows being added say so too; none of them claims to be checking.
       const heldRowLabels = await page
         .locator("[data-ltm-review-action]")

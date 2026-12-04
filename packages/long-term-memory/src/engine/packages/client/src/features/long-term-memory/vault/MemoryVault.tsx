@@ -3980,7 +3980,7 @@ export default function MemoryVault({
                                     </p>
                                     <p className="text-xs text-[var(--muted-foreground)]">{conflict.proposed}</p>
                                     <Button onClick={() => updateConflict(index, section.text)}>
-                                      {localizeUi("ui.longTermMemory.memoryvault.resolve")}
+                                      {localizeUi("ui.longTermMemory.reviewqueue.keepExistingText")}
                                     </Button>
                                   </section>
                                 ) : null,

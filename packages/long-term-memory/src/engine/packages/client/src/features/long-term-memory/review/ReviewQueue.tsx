@@ -3,6 +3,7 @@ import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-quer
 import { toast } from "sonner";
 import { Check, ChevronRight, CircleAlert, Pencil, X } from "lucide-react";
 import {
+  type LtmConflict,
   type LtmDraftLinkChoice,
   type LtmDraftMutation,
   type LtmDraftPreflightResponse,
@@ -317,6 +318,12 @@ export default function ReviewQueue({
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [sourceCollapsed, setSourceCollapsed] = useState(false);
   const [expandedMutationIds, setExpandedMutationIds] = useState<Set<string>>(new Set());
+  // What the user chose for each settled conflict, by mutation id. The check that listed the conflict is cleared once
+  // the choice is saved, so the row keeps this line to say which text it kept.
+  const [settledConflicts, setSettledConflicts] = useState<Map<string, Array<{ field: string; text: string }>>>(
+    new Map(),
+  );
+  const [settlingConflict, setSettlingConflict] = useState(false);
   const reviewRef = useRef<HTMLElement>(null);
   const batchBarRef = useRef<HTMLDivElement>(null);
 
@@ -585,6 +592,7 @@ export default function ReviewQueue({
   useEffect(() => {
     setSelectedIds(new Set());
     setEditedById(new Map());
+    setSettledConflicts(new Map());
     setLinkChoicesById(new Map());
     setReviewedIds(new Set());
     setResult(null);
@@ -677,6 +685,7 @@ export default function ReviewQueue({
     if (selectedIds.size || editedById.size || linkChoicesById.size) {
       setSelectedIds(new Set());
       setEditedById(new Map());
+      setSettledConflicts(new Map());
       setLinkChoicesById(new Map());
       setReviewStateMismatch(true);
       setReviewStateMessage(localizeUi("ui.longTermMemory.reviewqueue.savedReviewStateDiscarded"));
@@ -1259,7 +1268,11 @@ export default function ReviewQueue({
           [...preflights.values()].every((response) => !response.autoIncludedMutationIds.length) &&
           applicableRows.every((row) => {
             const checked = nextRows.get(row.mutation.id);
-            return checked?.status === "ready" && !checked.conflicts.length && checked.disposition === row.disposition;
+            return (
+              checked?.status === "ready" &&
+              !checked.conflicts.some((conflict) => conflict.resolution === "pending") &&
+              checked.disposition === row.disposition
+            );
           });
       } finally {
         if (!addNow && !controller.signal.aborted && batchControllerRef.current === controller) {
@@ -1645,6 +1658,63 @@ export default function ReviewQueue({
     }
   };
 
+  // Saves the choice the way the Vault editor does: the conflict gets `resolution: "user_decided"` and the kept text in
+  // `existing`. A conflict carried by the proposed note is edited on the change; one stored on the saved memory is
+  // patched on that memory.
+  const settleConflict = async (
+    row: ReviewRow,
+    mutation: LtmDraftMutation,
+    conflict: LtmConflict,
+    keep: "existing" | "proposed",
+  ) => {
+    if (settlingConflict) return;
+    const text = keep === "existing" ? conflict.existing : conflict.proposed;
+    const matches = (candidate: LtmConflict) => JSON.stringify(candidate) === JSON.stringify(conflict);
+    const settle = (list: LtmConflict[]) =>
+      list.map((candidate) =>
+        matches(candidate) ? { ...candidate, existing: text, resolution: "user_decided" as const } : candidate,
+      );
+    const stored = noteById.get(row.targetId);
+    const inStored = Boolean(stored?.conflicts?.some(matches));
+    const inMutation = mutation.kind === "create_note" && Boolean(mutation.note.conflicts?.some(matches));
+    setSettlingConflict(true);
+    try {
+      // A choice that reached neither list would say "kept" while the conflict stays pending.
+      if (!inStored && !inMutation) throw new Error(localizeUi("ui.longTermMemory.reviewqueue.conflictSettleFailed"));
+      if (inStored && stored?.conflicts) {
+        await request(`/notes/${encodeURIComponent(stored.id)}`, "PATCH", { conflicts: settle(stored.conflicts) });
+        await invalidateLtmQueries(queryClient, [queryKeys.notes, queryKeys.review, queryKeys.pendingDrafts]);
+      }
+      if (inMutation) {
+        // Built from the edit as it is now, so text typed while the save ran is kept.
+        setEditedById((current) => {
+          const base = current.get(row.mutation.id) ?? row.mutation;
+          if (base.kind !== "create_note") return current;
+          return new Map(current).set(row.mutation.id, {
+            ...base,
+            note: { ...base.note, conflicts: settle(base.note.conflicts ?? []) },
+          });
+        });
+      }
+      clearPreflight();
+      setSettledConflicts((current) =>
+        new Map(current).set(row.mutation.id, [
+          ...(current.get(row.mutation.id) ?? []),
+          { field: conflict.field, text },
+        ]),
+      );
+      requestAnimationFrame(() =>
+        document
+          .querySelector<HTMLElement>(`[data-ltm-review-mutation="${row.mutation.id}"] [data-ltm-review-conflict-kept]`)
+          ?.focus(),
+      );
+    } catch (error) {
+      toast.error(errorMessage(error, localizeUi("ui.longTermMemory.reviewqueue.conflictSettleFailed")));
+    } finally {
+      setSettlingConflict(false);
+    }
+  };
+
   const renderRow = (row: ReviewRow, projectionStale = false) => {
     const mutation = editedById.get(row.mutation.id) ?? row.mutation;
     const targetExists = noteById.has(row.targetId);
@@ -1659,6 +1729,7 @@ export default function ReviewQueue({
     const previewChanges = hideProjection ? [] : row.changes;
     const expanded = expandedMutationIds.has(row.mutation.id);
     const preflight = preflightRows.get(row.mutation.id);
+    const pendingConflicts = preflight?.conflicts.filter((conflict) => conflict.resolution === "pending") ?? [];
     const rowPreflight = preflightByDraftId.get(row.draftId)?.selectedMutationIds.includes(row.mutation.id)
       ? preflight
       : undefined;
@@ -1674,6 +1745,50 @@ export default function ReviewQueue({
       : preflightBlocked || (reviewContextReady && !eligibleIds.has(row.mutation.id))
         ? localizeUi("ui.longTermMemory.reviewqueue.acceptRowNotEligible")
         : null;
+    const renderPreflightConflict = (conflict: LtmConflict, key: string) => (
+      <div key={key} className="space-y-1" data-ltm-review-conflict>
+        <p className="font-medium">{humanizeLabel(conflict.field)}</p>
+        <div>
+          <ConflictValue
+            label={localizeUi("ui.longTermMemory.reviewqueue.existingValue", { value: "{{value}}" })}
+            value={conflict.existing}
+          />
+        </div>
+        <div>
+          <ConflictValue
+            label={localizeUi("ui.longTermMemory.reviewqueue.proposedValue", { value: "{{value}}" })}
+            value={conflict.proposed}
+          />
+        </div>
+        <p>
+          {localizeUi("ui.longTermMemory.reviewqueue.conflictPolicy", {
+            value: humanizeLabel(conflict.policy),
+          })}
+        </p>
+        {conflict.resolution === "pending" ? (
+          <div className="flex flex-wrap gap-2" role="group" aria-label={humanizeLabel(conflict.field)}>
+            <Button
+              data-ltm-review-conflict-keep="existing"
+              aria-disabled={settlingConflict || runBusy || undefined}
+              onClick={() => {
+                if (!runBusy) void settleConflict(row, mutation, conflict, "existing");
+              }}
+            >
+              {localizeUi("ui.longTermMemory.reviewqueue.keepExistingText")}
+            </Button>
+            <Button
+              data-ltm-review-conflict-keep="proposed"
+              aria-disabled={settlingConflict || runBusy || undefined}
+              onClick={() => {
+                if (!runBusy) void settleConflict(row, mutation, conflict, "proposed");
+              }}
+            >
+              {localizeUi("ui.longTermMemory.reviewqueue.useNewText")}
+            </Button>
+          </div>
+        ) : null}
+      </div>
+    );
     // The request key walks every row and serialises the edits, so it is built only for a row whose preflight
     // came back ready, not for every row on every keystroke.
     // ponytail: rows with a ready preflight still cost rows x rows per render; past a few hundred ready rows,
@@ -2098,84 +2213,66 @@ export default function ReviewQueue({
                     {reviewCodeText(blocker.code, blocker.message, localizeUi, humanizeText)}
                   </p>
                 ))}
-                {preflight.conflicts.length ? (
+                {pendingConflicts.length ? (
                   <details data-ltm-review-conflicts>
                     <summary className="min-h-11 cursor-pointer py-3 font-medium">
                       {localizeUi(
-                        selectLtmPluralForm(locale, preflight.conflicts.length) === "one"
+                        selectLtmPluralForm(locale, pendingConflicts.length) === "one"
                           ? "ui.longTermMemory.reviewqueue.conflictsFoundOne"
                           : "ui.longTermMemory.reviewqueue.conflictsFoundOther",
-                        { count: preflight.conflicts.length },
+                        { count: pendingConflicts.length },
                       )}
                     </summary>
                     <div className="mt-2 space-y-2">
-                      {preflight.conflicts.slice(0, CONFLICT_PREVIEW_LIMIT).map((conflict, index) => (
-                        <div key={`${conflict.field}-${index}`} className="space-y-1">
-                          <p className="font-medium">{humanizeLabel(conflict.field)}</p>
-                          <div>
-                            <ConflictValue
-                              label={localizeUi("ui.longTermMemory.reviewqueue.existingValue", { value: "{{value}}" })}
-                              value={conflict.existing}
-                            />
-                          </div>
-                          <div>
-                            <ConflictValue
-                              label={localizeUi("ui.longTermMemory.reviewqueue.proposedValue", { value: "{{value}}" })}
-                              value={conflict.proposed}
-                            />
-                          </div>
-                          <p>
-                            {localizeUi("ui.longTermMemory.reviewqueue.conflictPolicy", {
-                              value: humanizeLabel(conflict.policy),
-                            })}
-                          </p>
-                        </div>
-                      ))}
-                      {preflight.conflicts.length > CONFLICT_PREVIEW_LIMIT ? (
+                      {pendingConflicts
+                        .slice(0, CONFLICT_PREVIEW_LIMIT)
+                        .map((conflict, index) => renderPreflightConflict(conflict, `${conflict.field}-${index}`))}
+                      {pendingConflicts.length > CONFLICT_PREVIEW_LIMIT ? (
                         <details>
                           <summary className="min-h-11 cursor-pointer py-3 text-[var(--muted-foreground)]">
                             {localizeUi(
-                              selectLtmPluralForm(locale, preflight.conflicts.length - CONFLICT_PREVIEW_LIMIT) === "one"
+                              selectLtmPluralForm(locale, pendingConflicts.length - CONFLICT_PREVIEW_LIMIT) === "one"
                                 ? "ui.longTermMemory.reviewqueue.moreConflictsOne"
                                 : "ui.longTermMemory.reviewqueue.moreConflictsOther",
                               {
-                                count: preflight.conflicts.length - CONFLICT_PREVIEW_LIMIT,
+                                count: pendingConflicts.length - CONFLICT_PREVIEW_LIMIT,
                               },
                             )}
                           </summary>
                           <div className="mt-2 space-y-2">
-                            {preflight.conflicts.slice(CONFLICT_PREVIEW_LIMIT).map((conflict, index) => (
-                              <div key={`${conflict.field}-${index + CONFLICT_PREVIEW_LIMIT}`} className="space-y-1">
-                                <p className="font-medium">{humanizeLabel(conflict.field)}</p>
-                                <div>
-                                  <ConflictValue
-                                    label={localizeUi("ui.longTermMemory.reviewqueue.existingValue", {
-                                      value: "{{value}}",
-                                    })}
-                                    value={conflict.existing}
-                                  />
-                                </div>
-                                <div>
-                                  <ConflictValue
-                                    label={localizeUi("ui.longTermMemory.reviewqueue.proposedValue", {
-                                      value: "{{value}}",
-                                    })}
-                                    value={conflict.proposed}
-                                  />
-                                </div>
-                                <p>
-                                  {localizeUi("ui.longTermMemory.reviewqueue.conflictPolicy", {
-                                    value: humanizeLabel(conflict.policy),
-                                  })}
-                                </p>
-                              </div>
-                            ))}
+                            {pendingConflicts
+                              .slice(CONFLICT_PREVIEW_LIMIT)
+                              .map((conflict, index) =>
+                                renderPreflightConflict(
+                                  conflict,
+                                  `${conflict.field}-${index + CONFLICT_PREVIEW_LIMIT}`,
+                                ),
+                              )}
                           </div>
                         </details>
                       ) : null}
                     </div>
                   </details>
                 ) : null}
+              </div>
+            ) : null}
+            {settledConflicts.get(row.mutation.id)?.length ? (
+              <div
+                data-ltm-review-conflict-kept
+                role="status"
+                tabIndex={-1}
+                className="mari-editor-panel mari-editor-panel--soft space-y-1 p-3 text-xs"
+              >
+                {settledConflicts.get(row.mutation.id)!.map((settled, index) => (
+                  <ConflictValue
+                    key={`${settled.field}-${index}`}
+                    label={localizeUi("ui.longTermMemory.reviewqueue.conflictKept", {
+                      field: humanizeLabel(settled.field),
+                      value: "{{value}}",
+                    })}
+                    value={settled.text}
+                  />
+                ))}
               </div>
             ) : null}
             {hideProjection ? (
