@@ -6449,7 +6449,8 @@ export function bannerPlanMessages(input: BannerPlanInput): OtomeMessage[] {
       : kind === "his-wardrobe" && units.length === 1
         ? hisWardrobeText(true)
         : KIND_TEXT[kind],
-    `Reply with ONLY this JSON object:\n${welcome ? WELCOME_SHAPE : kind === "memories" ? memoriesShape({ moments }) : SHAPES[kind]}`,
+    // #2627: with one love interest, his 4★ looks are his own, so the shape names his id as the line above does.
+    `Reply with ONLY this JSON object:\n${welcome ? WELCOME_SHAPE : kind === "memories" ? memoriesShape({ moments }) : kind === "his-wardrobe" && units.length === 1 ? SHAPES[kind].replace("<another love interest's id>", "<the featured love interest's id>") : SHAPES[kind]}`,
     [
       "RULES",
       "- A premise is a situation: where they are, what is happening, what each of them wants from it. Never a plot turn, a reveal, a confession or anything the main story has not reached. How close they are follows their current stage; the scene itself is written later, when the item is first opened.",

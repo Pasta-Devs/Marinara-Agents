@@ -583,8 +583,12 @@ test("#2627: His Wardrobe's 4★s are more looks for the only love interest; a l
     })[0]!.content;
   const four = (text: string) => /each 4★ is [^;]*;/u.exec(text)?.[0];
   assert.equal(four(system(units.slice(0, 1))), "each 4★ is another complete look for the featured love interest;");
+  // The reply shape asks for the id the line above means: his own with one love interest, another's otherwise.
+  assert.match(system(units.slice(0, 1)), /"four": \[\{"li": "<the featured love interest's id>"/u);
+  assert.doesNotMatch(system(units.slice(0, 1)), /another love interest's id/u);
   for (const cast of [units.slice(0, 2), units]) {
     assert.equal(four(system(cast)), "each 4★ is a complete look for one of the other love interests;");
+    assert.match(system(cast), /"four": \[\{"li": "<another love interest's id>"/u);
   }
 });
 
