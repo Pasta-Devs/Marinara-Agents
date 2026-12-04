@@ -587,6 +587,7 @@
   "ui.longTermMemory.reviewqueue.openMemory": "기억 열기",
   "ui.longTermMemory.reviewqueue.openSource": "소스 열기",
   "ui.longTermMemory.reviewqueue.reExtractSource": "다시 추출",
+  "ui.longTermMemory.reviewqueue.chooseExtractionModel": "모델 선택",
   "ui.longTermMemory.reviewqueue.sourceReextracted": "소스를 다시 추출했어요. 아직 확인이 필요한 항목으로 검토 목록을 새로고침했어요.",
   "ui.longTermMemory.reviewqueue.sourceReextractionFailed": "소스를 다시 추출하지 못했어요.",
   "ui.longTermMemory.reviewqueue.pendingReviewDraftsCouldNotLoad": "대기 중인 검토 초안을 불러오지 못했어요.",

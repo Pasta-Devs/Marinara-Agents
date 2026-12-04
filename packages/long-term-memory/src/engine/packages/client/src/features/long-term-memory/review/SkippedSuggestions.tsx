@@ -1,12 +1,20 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { CircleAlert } from "lucide-react";
 import type { LtmRejectedSuggestion } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
-import { rejectionCanRecover, rejectionReasonKey, rejectionRecommendedFixKey } from "../display-labels";
+import {
+  rejectionCanRecover,
+  rejectionNeedsReextract,
+  rejectionReasonKey,
+  rejectionRecommendedFixKey,
+} from "../display-labels";
 import { useLtmTranslation } from "../localization";
-import { Button, lockedActionProps } from "../shared-controls";
+import { Button, Spinner, lockedActionProps } from "../shared-controls";
 import type { LongTermMemoryDestinationProps } from "../types";
 
 export const SKIPPED_LIST_ID = "ltm-skipped-list";
+
+/** The page's Re-extract action for one source, as a rejected card needs it. */
+export type RejectedReextract = { run: () => void; locked: boolean; busy: boolean; lockReasonId?: string };
 
 /** The "Rejected (N)" chip in the Review heading row; it opens and closes the list below. */
 export function SkippedChip({ count, open, onToggle }: { count: number; open: boolean; onToggle: () => void }) {
@@ -42,6 +50,7 @@ export function RejectedSuggestionCard({
   onRecover,
   onDiscard,
   onOpenSource,
+  reextract,
   children,
 }: {
   item: LtmRejectedSuggestion;
@@ -53,6 +62,8 @@ export function RejectedSuggestionCard({
   onDiscard?: (item: LtmRejectedSuggestion) => void;
   /** Only passed when the source note still exists. */
   onOpenSource?: (sourceNoteId: string) => void;
+  /** Only passed when the source can be extracted again; shown when the recommended fix is to extract again. */
+  reextract?: RejectedReextract;
   children?: ReactNode;
 }) {
   const { t: localizeUi } = useLtmTranslation();
@@ -124,6 +135,12 @@ export function RejectedSuggestionCard({
             {localizeUi("ui.longTermMemory.reviewqueue.recoverManually")}
           </Button>
         ) : null}
+        {reextract && rejectionNeedsReextract(candidate) ? (
+          <Button {...lockedActionProps(reextract.locked, reextract.lockReasonId)} onClick={reextract.run}>
+            {reextract.busy ? <Spinner /> : null}
+            {localizeUi("ui.longTermMemory.reviewqueue.reExtractSource")}
+          </Button>
+        ) : null}
         {onDiscard ? (
           <Button
             destructive
@@ -159,6 +176,7 @@ export default function SkippedSuggestions({
   onOpenSource,
   onRecover,
   onDiscard,
+  reextractFor,
 }: {
   open: boolean;
   suggestions: LtmRejectedSuggestion[];
@@ -169,6 +187,8 @@ export default function SkippedSuggestions({
   onOpenSource?: (sourceNoteId: string) => void;
   onRecover?: LongTermMemoryDestinationProps["onRecoverCandidate"];
   onDiscard: (item: LtmRejectedSuggestion) => void;
+  /** The Re-extract action for a suggestion's source, or undefined when that source cannot be extracted again. */
+  reextractFor?: (sourceNoteId: string) => RejectedReextract | undefined;
 }) {
   const { t: localizeUi } = useLtmTranslation();
   const listRef = useRef<HTMLElement>(null);
@@ -203,6 +223,7 @@ export default function SkippedSuggestions({
                 onRecover={onRecover}
                 onDiscard={onDiscard}
                 onOpenSource={onOpenSource && sourceExists(item.source.sourceNoteId) ? onOpenSource : undefined}
+                reextract={reextractFor?.(item.source.sourceNoteId)}
               />
             </li>
           ))}

@@ -32,7 +32,7 @@ import type { LongTermMemoryDestinationProps } from "../types";
 import { selectLtmPluralForm, useLtmTranslation } from "../localization";
 import { LtmWorkspace, type LtmWorkspacePane } from "../LtmWorkspace";
 import IdentityRepairItem from "./IdentityRepairItem";
-import SkippedSuggestions, { RejectedSuggestionCard, SkippedChip } from "./SkippedSuggestions";
+import SkippedSuggestions, { RejectedSuggestionCard, SkippedChip, type RejectedReextract } from "./SkippedSuggestions";
 import SubjectIdentityReview from "./SubjectIdentityReview";
 import { ambiguousLinkDetails, type AmbiguousLinkDiagnostic } from "./review-queue-ambiguous-link";
 import {
@@ -254,6 +254,7 @@ export default function ReviewQueue({
   onOpenMemory,
   onOpenVault,
   onOpenSources,
+  onOpenExtractionSettings,
   onRecoverCandidate,
   reviewSourceNoteId,
 }: LongTermMemoryDestinationProps) {
@@ -1582,9 +1583,8 @@ export default function ReviewQueue({
     }
   };
 
-  const reextractSource = async () => {
-    if (!effectiveSourceId || extractingSourceId || identityLocked) return;
-    const sourceId = effectiveSourceId;
+  const reextractSource = async (sourceId: string | null = effectiveSourceId) => {
+    if (!sourceId || extractingSourceId || identityLocked) return;
     const editedSourceMutationIds = new Set(
       [...editedById.keys()].filter((id) => rowByMutationId.get(id)?.sourceNoteId === sourceId),
     );
@@ -1625,11 +1625,32 @@ export default function ReviewQueue({
       });
       toast.success(localizeUi("ui.longTermMemory.reviewqueue.sourceReextracted"));
     } catch (error) {
-      toast.error(errorMessage(error, localizeUi("ui.longTermMemory.reviewqueue.sourceReextractionFailed")));
+      const message = errorMessage(error, localizeUi("ui.longTermMemory.reviewqueue.sourceReextractionFailed"));
+      // With no extraction model chosen, the toast carries the way to choose one.
+      if (onOpenExtractionSettings && (error as { code?: unknown }).code === "ltm_model_configuration")
+        toast.error(message, {
+          action: {
+            label: localizeUi("ui.longTermMemory.reviewqueue.chooseExtractionModel"),
+            onClick: onOpenExtractionSettings,
+          },
+          duration: 10_000,
+        });
+      else toast.error(message);
     } finally {
       setExtractingSourceId(null);
     }
   };
+
+  // The Re-extract action a rejected card carries: the same handler as the source button, for any source that can be extracted.
+  const reextractFor = (sourceNoteId: string): RejectedReextract | undefined =>
+    noteById.get(sourceNoteId)?.type === "source"
+      ? {
+          run: () => void reextractSource(sourceNoteId),
+          locked: extractingSourceId !== null || identityLocked,
+          busy: extractingSourceId === sourceNoteId,
+          lockReasonId: identityLocked ? identityLockReasonId : undefined,
+        }
+      : undefined;
 
   // Saves the choice the way the Vault editor does: the conflict gets `resolution: "user_decided"` and the kept text in
   // `existing`. A conflict carried by the proposed note is edited on the change; one stored on the saved memory is
@@ -2506,6 +2527,7 @@ export default function ReviewQueue({
         onOpenSource={onOpenMemory}
         onRecover={onRecoverCandidate}
         onDiscard={(suggestion) => void deleteRejectedSuggestion(suggestion)}
+        reextractFor={reextractFor}
       />
       {workspaceUnavailable || reviewDataUnavailable ? (
         <header>
@@ -2819,6 +2841,7 @@ export default function ReviewQueue({
                             onOpenSource={
                               effectiveSourceId && noteById.has(effectiveSourceId) ? onOpenMemory : undefined
                             }
+                            reextract={reextractFor(sourceNoteId)}
                           >
                             {item.candidate.identityReview?.length ? (
                               <SubjectIdentityReview

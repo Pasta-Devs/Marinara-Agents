@@ -587,6 +587,7 @@
   "ui.longTermMemory.reviewqueue.openMemory": "Open memory",
   "ui.longTermMemory.reviewqueue.openSource": "Open source",
   "ui.longTermMemory.reviewqueue.reExtractSource": "Re-extract",
+  "ui.longTermMemory.reviewqueue.chooseExtractionModel": "Choose a model",
   "ui.longTermMemory.reviewqueue.sourceReextracted": "Source re-extracted. Review has been refreshed with whatever still needs you.",
   "ui.longTermMemory.reviewqueue.sourceReextractionFailed": "Source could not be re-extracted.",
   "ui.longTermMemory.reviewqueue.pendingReviewDraftsCouldNotLoad": "Pending review drafts could not load.",

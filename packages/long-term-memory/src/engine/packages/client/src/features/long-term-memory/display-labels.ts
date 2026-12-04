@@ -105,6 +105,11 @@ export function rejectionRecommendedFixKey(candidate: Pick<LtmExtractionDroppedC
   );
 }
 
+/** Whether the recommended fix is to extract the source again: its text changed after the suggestion was made. */
+export function rejectionNeedsReextract(candidate: Pick<LtmExtractionDroppedCandidate, "validatorCode">) {
+  return candidate.validatorCode === "source_hash_mismatch";
+}
+
 /**
  * Whether a rejected suggestion carries content worth recovering. One cut off by the extraction limit, or one whose
  * only text is the error message (no snippet and no recovery candidate), has nothing to add back, so it offers Discard only.

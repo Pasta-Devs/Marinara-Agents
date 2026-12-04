@@ -596,6 +596,11 @@ async function main() {
       let reviewPreflightConflictBlocks = false;
       let rejectedOverflowFixture = false;
       let rejectedRawTextFixture = false;
+      // soup/ltm-review-manual-fix: a rejection whose fix is to extract again, and the extractions it starts.
+      let rejectedReextractFixture = false;
+      let recoveryReextractNeedsModel = false;
+      const recoveryReextractRequests: string[] = [];
+      const hashMismatchSuggestionId = "9c8d7e6f-5a4b-4c3d-8e2f-9a8b7c6d5e4f";
       let confirmReviewDiscard = false;
       let lastReviewDiscardMessage = "";
       let reviewDiscardConfirms = 0;
@@ -1537,6 +1542,26 @@ async function main() {
                       },
                     ]
                   : []),
+                ...(rejectedReextractFixture
+                  ? [
+                      {
+                        id: hashMismatchSuggestionId,
+                        fingerprint: "e".repeat(64),
+                        source: { sourceNoteId: "source_mobile_recovery" },
+                        scope: {},
+                        modes: ["roleplay"],
+                        candidate: {
+                          index: 43,
+                          reason: "missing_source_evidence",
+                          validatorCode: "source_hash_mismatch",
+                          message: "The source text changed after this suggestion was made.",
+                          snippet: "A suggestion from an older source text.",
+                        },
+                        createdAt: "2026-07-30T00:00:00.000Z",
+                        lastSeenAt: "2026-07-30T00:00:00.000Z",
+                      },
+                    ]
+                  : []),
                 ...(rejectedRawTextFixture
                   ? [
                       {
@@ -1640,14 +1665,26 @@ async function main() {
             },
           });
         }
-        if (request.method === "POST" && url.pathname.endsWith("/notes/source_desktop_reextract/extract")) {
+        const recoveryReextract = url.pathname.endsWith("/notes/source_mobile_recovery/extract");
+        if (
+          request.method === "POST" &&
+          (recoveryReextract || url.pathname.endsWith("/notes/source_desktop_reextract/extract"))
+        ) {
           const chunks: Buffer[] = [];
           for await (const chunk of request) chunks.push(Buffer.from(chunk));
-          reextractionRequests.push({
-            path: url.pathname,
-            body: JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}") as Record<string, unknown>,
-          });
-          if (reextractionRequests.length === 1)
+          if (recoveryReextract) {
+            recoveryReextractRequests.push(url.pathname);
+            if (recoveryReextractNeedsModel)
+              return send(400, {
+                error: "Choose a language model connection before generating content.",
+                code: "ltm_model_configuration",
+              });
+          } else
+            reextractionRequests.push({
+              path: url.pathname,
+              body: JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}") as Record<string, unknown>,
+            });
+          if (!recoveryReextract && reextractionRequests.length === 1)
             return await new Promise<void>((resolve) => {
               releaseReextraction = () => {
                 releaseReextraction = null;
@@ -9079,6 +9116,7 @@ async function main() {
       {
         rejectedOverflowFixture = true;
         rejectedRawTextFixture = true;
+        rejectedReextractFixture = true;
         const skippedPage = await browserContext.newPage();
         await skippedPage.goto(`http://127.0.0.1:${address.port}/`);
         await skippedPage.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
@@ -9163,6 +9201,28 @@ async function main() {
           "an over-limit rejection has nothing to recover",
         );
         assert.doesNotMatch(await skippedList.innerText(), /skipped|weren't saved|wasn't saved/iu);
+        // A rejection whose fix is to extract again carries the page's Re-extract button; the others do not.
+        const hashMismatchItem = skippedList.locator(`[data-ltm-skipped-item="${hashMismatchSuggestionId}"]`);
+        assert.deepEqual(await buttonNames(hashMismatchItem), [
+          "Recover manually",
+          "Re-extract",
+          "Discard",
+          "Open source",
+        ]);
+        assert.match(
+          await hashMismatchItem.innerText(),
+          /Extract the candidate again from the current source version\./u,
+        );
+        assert.equal(await skippedItem.getByRole("button", { name: "Re-extract" }).count(), 0);
+        await Promise.all([
+          skippedPage.waitForRequest(
+            (outgoing) =>
+              outgoing.method() === "POST" && outgoing.url().endsWith("/notes/source_mobile_recovery/extract"),
+          ),
+          hashMismatchItem.getByRole("button", { name: "Re-extract" }).click(),
+        ]);
+        await skippedPage.locator("[data-ltm-review-source-select]").first().waitFor();
+        assert.equal(recoveryReextractRequests.length, 1, "the list's Re-extract starts one extraction of its source");
         await skippedPage.locator('[data-ltm-review-source-select="source_mobile_recovery"]').click();
         const panel = skippedPage.locator(
           'details[data-ltm-rejected-suggestions][data-ltm-rejected-source="source_mobile_recovery"]',
@@ -9185,7 +9245,34 @@ async function main() {
           await buttonNames(panel.locator('[data-ltm-rejected-suggestion="6e5f9a1b-3c4d-4e5f-8a71-8b9c0d1e2f30"]')),
           ["Discard", "Open source"],
         );
+        const hashMismatchPanelItem = panel.locator(`[data-ltm-rejected-suggestion="${hashMismatchSuggestionId}"]`);
+        assert.deepEqual(await buttonNames(hashMismatchPanelItem), await buttonNames(hashMismatchItem));
+        await Promise.all([
+          skippedPage.waitForRequest(
+            (outgoing) =>
+              outgoing.method() === "POST" && outgoing.url().endsWith("/notes/source_mobile_recovery/extract"),
+          ),
+          hashMismatchPanelItem.getByRole("button", { name: "Re-extract" }).click(),
+        ]);
+        assert.equal(recoveryReextractRequests.length, 2, "the panel's Re-extract starts the same request");
+        assert.deepEqual(
+          recoveryReextractRequests,
+          Array(2).fill("/api/long-term-memory/notes/source_mobile_recovery/extract"),
+        );
+        // With no model chosen the server refuses: the toast carries a button that opens the model choice.
+        recoveryReextractNeedsModel = true;
+        await hashMismatchPanelItem.getByRole("button", { name: "Re-extract" }).click();
+        const needsModel = toastWith(skippedPage, /Choose a language model connection before generating content\./u);
+        await needsModel.waitFor();
+        await needsModel.getByRole("button", { name: "Choose a model" }).click();
+        await skippedPage.locator("#settings-tab-extraction[aria-selected='true']").waitFor();
+        recoveryReextractNeedsModel = false;
+        rejectedReextractFixture = false;
         rejectedOverflowFixture = false;
+        await skippedPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="review"]').click();
+        await skippedPage.locator('[data-ltm-review-source-select="source_mobile_recovery"]').click();
+        if (!(await panel.evaluate((element) => (element as HTMLDetailsElement).open)))
+          await panel.locator("> summary").click();
         rejectedRawTextFixture = false;
         // Recover manually opens the same recovery the list's old "Add anyway" did.
         await skippedPage
