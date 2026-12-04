@@ -587,6 +587,7 @@ async function main() {
       let reviewPreflightConflictOnly = false;
       let confirmReviewDiscard = false;
       let lastReviewDiscardMessage = "";
+      let reviewDiscardConfirms = 0;
       let confirmDelete = false;
       let lastDeleteConfirmation: { title: string; message: string; confirmLabel?: string } | null = null;
       let notifyDeleteConfirmation: (() => void) | undefined;
@@ -1899,6 +1900,7 @@ async function main() {
       await page.exposeFunction("declineDestinationChange", () => false);
       await page.exposeFunction("confirmReviewDiscard", (options: { message?: string }) => {
         lastReviewDiscardMessage = options.message ?? "";
+        reviewDiscardConfirms += 1;
         return confirmReviewDiscard;
       });
       await page.exposeFunction(
@@ -3345,9 +3347,17 @@ async function main() {
         "a status surface keeps its text and actions off its border",
       );
       reviewFingerprintRevision = 0;
-      // #1611: leaving the Review Queue with unsaved state asks first; Stay keeps the screen.
+      // #2621: the discarded work is gone, not unsaved, so the warning alone asks nothing on leaving.
       const confirmDialog = page.locator("[data-ltm-confirm-dialog]");
       const vaultTab = page.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="vault"]');
+      await vaultTab.click();
+      await page.locator('[data-ltm-surface="vault"]').waitFor();
+      assert.equal(await page.locator("[data-ltm-confirm-dialog], [data-ltm-unsaved-dialog]").count(), 0);
+      // #1611: leaving a screen with unsaved state and no save of its own (Memory Settings) asks first; Stay keeps it.
+      await page.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="settings"]').click();
+      await page.locator("#settings-tab-extraction").click();
+      await page.locator("#settings-panel-extraction").getByLabel("Hide remembered messages from the AI").click();
+      await page.locator('[data-ltm-save-state="dirty"]').waitFor();
       await vaultTab.click();
       await confirmDialog.waitFor();
       // #1617: the confirm fallback names where the user is going, like the in-page dialog does.
@@ -3358,7 +3368,7 @@ async function main() {
       await confirmDialog.waitFor({ state: "detached" });
       await vaultTab.and(page.locator(":focus")).waitFor();
       assert.equal(await page.locator("[data-ltm-confirm-dialog]").count(), 0, "No dialog is left to block clicks");
-      assert.equal(await page.locator('[data-ltm-surface="review-queue"]').count(), 1);
+      assert.equal(await page.locator('[data-ltm-save-state="dirty"]').count(), 1);
       await vaultTab.click();
       await confirmDialog.waitFor();
       await page.locator("[data-ltm-confirm-ok]").click();
@@ -11252,6 +11262,10 @@ async function main() {
           mutationIds: [reviewMutationIds.second, reviewMutationIds.partial],
         },
       ]);
+      // #2621: the add above is the page's own run. The refetch lands before the 250 ms save and the old snapshot is
+      // not an outside change, so no warning appears.
+      await page.waitForTimeout(450);
+      assert.equal(await page.locator("[data-ltm-review-state-warning]").count(), 0);
 
       await showWorkspacePane("navigator");
       const discardSource = page.locator('[data-ltm-review-source-select="source_mobile_review"]');
@@ -11301,6 +11315,12 @@ async function main() {
         mergeDiscardMutation.getByRole("button", { name: /^Discard suggestion /u }).click(),
       ]);
       assert.equal(reviewActionCalls.at(-1)?.action, "skip");
+      // #2621: a finished discard leaves nothing unsaved, so leaving Review asks nothing.
+      const confirmsBeforeLeaving = reviewDiscardConfirms;
+      await page.locator('[data-ltm-destination="vault"]:visible').first().click();
+      await page.locator('[data-ltm-surface="vault"]').waitFor();
+      assert.equal(await page.locator("[data-ltm-confirm-dialog], [data-ltm-unsaved-dialog]").count(), 0);
+      assert.equal(reviewDiscardConfirms, confirmsBeforeLeaving, "leaving Review does not reach the host confirm");
 
       const sourcesBeforeDismissal = reviewSources;
       const invalidatedDraftId = "10000000-0000-4000-8000-000000000071";
