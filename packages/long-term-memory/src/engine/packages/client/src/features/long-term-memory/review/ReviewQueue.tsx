@@ -622,7 +622,7 @@ export default function ReviewQueue({
     setPreflightByDraftId(new Map());
     setPreflightKey(null);
     // The check's summary belongs to the source it was run on; another source starts without it.
-    setResult((current) => (current?.phase === "preflight" && !current.failedDraftIds.length ? null : current));
+    setResult((current) => (current?.phase === "preflight" ? null : current));
   }, [effectiveSourceId, selectedReviewSource?.sourceNoteId]);
   useEffect(() => {
     setDetailsOpen(false);
@@ -630,7 +630,7 @@ export default function ReviewQueue({
     setPreflightRows(new Map());
     setPreflightByDraftId(new Map());
     setPreflightKey(null);
-    setResult((current) => (current?.phase === "preflight" && !current.failedDraftIds.length ? null : current));
+    setResult((current) => (current?.phase === "preflight" ? null : current));
   }, [selectedDraft?.draft.id]);
   useEffect(() => {
     setPreflightRows(new Map());
