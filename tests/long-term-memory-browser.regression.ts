@@ -11959,6 +11959,18 @@ async function main() {
         ["", "character:character-a", "persona:persona-a", "character:character-c", ""],
         "identity options keep the raw subject key in the title",
       );
+      // Same-named candidates read differently under the participant, from data the choice already carries.
+      const ariCandidateLines = (
+        await identityReview
+          .locator("[data-ltm-identity-candidate]")
+          .evaluateAll((items) => items.map((item) => item.textContent?.replace(/\s+/gu, " ").trim() ?? ""))
+      ).slice(0, 3);
+      assert.deepEqual(ariCandidateLines, [
+        "Ari · A saved character. ID: character-a",
+        "Ari · One of your personas.",
+        "Ari · A saved character. ID: character-c",
+      ]);
+      assert.equal(new Set(ariCandidateLines).size, 3, "same-named candidates must read differently");
       assert.ok(
         await identitySelects.evaluateAll((selects) =>
           selects.every((select) => select.getBoundingClientRect().height >= 44),
@@ -11970,6 +11982,28 @@ async function main() {
       await identitySelects.nth(0).press("Enter");
       assert.equal(await identitySelects.nth(0).inputValue(), "character:character-a");
       await identitySelects.nth(1).selectOption("different");
+      assert.equal(
+        (await identityReview.locator("[data-ltm-identity-different-hint]").textContent())?.trim(),
+        'Keeps "Mira" as a character of this roleplay only, apart from your saved characters and personas. You review the memory draft before it is added.',
+        "choosing a different identity says what happens next",
+      );
+      // The waiting notice sits in the same card as the buttons it explains.
+      const lockNoticeArticle = page.locator('article[data-ltm-rejected-source="source_mobile_recovery"]');
+      assert.equal(
+        await lockNoticeArticle.locator("[data-ltm-review-identity-lock-reason]").count(),
+        1,
+        "the waiting notice is inside the rejected-suggestions card",
+      );
+      assert.equal(
+        await lockNoticeArticle
+          .locator('[data-ltm-clear-rejected-suggestions][aria-disabled="true"]')
+          .evaluate(
+            (button, noticeId) => button.getAttribute("aria-describedby") === noticeId,
+            await lockNoticeArticle.locator("[data-ltm-review-identity-lock-reason]").getAttribute("id"),
+          ),
+        true,
+        "the locked button in that card points at the notice beside it",
+      );
       // Unsaved identity decisions lock the source list without dropping keyboard focus: the button is
       // aria-disabled (not `disabled`), names its reason, and a click leaves the selection where it was.
       const lockedSource = page.locator('[data-ltm-review-source-select="source_mobile_single"]');

@@ -2504,17 +2504,6 @@ export default function ReviewQueue({
       <span data-ltm-review-context-status role="status" aria-live="polite" className="sr-only">
         {reviewContextRefreshing ? localizeUi("ui.longTermMemory.reviewqueue.loadingMemoryContext") : null}
       </span>
-      {identityLocked ? (
-        <p
-          id={identityLockReasonId}
-          data-ltm-review-identity-lock-reason
-          role="status"
-          className="flex items-start gap-1.5 px-1 text-xs text-[var(--muted-foreground)]"
-        >
-          <CircleAlert aria-hidden="true" size="0.875rem" className="mt-0.5 shrink-0" />
-          {localizeUi("ui.longTermMemory.reviewqueue.identityLockReason")}
-        </p>
-      ) : null}
       <IdentityRepairItem props={props} />
       {workspaceUnavailable || reviewDataUnavailable ? <div className="flex justify-end">{skippedChip}</div> : null}
       <SkippedSuggestions
@@ -2830,6 +2819,17 @@ export default function ReviewQueue({
                             {localizeUi("ui.longTermMemory.reviewqueue.clearRejectedSuggestions")}
                           </Button>
                         </div>
+                        {identityLocked ? (
+                          <p
+                            id={identityLockReasonId}
+                            data-ltm-review-identity-lock-reason
+                            role="status"
+                            className="flex items-start gap-1.5 text-xs text-[var(--muted-foreground)]"
+                          >
+                            <CircleAlert aria-hidden="true" size="0.875rem" className="mt-0.5 shrink-0" />
+                            {localizeUi("ui.longTermMemory.reviewqueue.identityLockReason")}
+                          </p>
+                        ) : null}
                         {items.map((item) => (
                           <RejectedSuggestionCard
                             key={item.id}
