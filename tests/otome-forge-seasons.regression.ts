@@ -179,11 +179,13 @@ const digest = (messages: Array<{ role: string; content: string }>) =>
 // and the spoken-line rule gets its clause back, so the same prompts moved again.
 // #2542: every banner's plan also writes one piece for her home (the `home` field and its rule: a wallpaper on
 // Memories, a furniture piece on the others), so all four moved.
+// 2026-12-05 (0.58.3, #2629): the writing rules say an open grievance shows in how its holder treats the other, so all
+// four moved.
 const BEFORE_SEASONS: Record<wish.RotationKind, string> = {
-  memories: "730cc34e8e4c2f4b",
-  "his-wardrobe": "c9cd4d685ae93a9e",
-  "my-wardrobe": "0947d9168c2a0189",
-  dates: "a1b2e03912dfce68",
+  memories: "0a9a9b281f87515a",
+  "his-wardrobe": "462b046fe5c46bf6",
+  "my-wardrobe": "2d1a668d7be6482a",
+  dates: "441cb5806923a4fa",
 };
 
 test("#2584: the welcome banner's P20 carries its own paragraph, shape and task, and none of a rotation's own lines", () => {

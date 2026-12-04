@@ -853,10 +853,12 @@ test("every other chapter's P6 is byte for byte the builder's from before his si
   // Retaken 2026-11-28 (#2521): the voice line is the maintainer's paragraph; the spoken-line rule loses its clause.
   // Retaken 2026-11-29 (0.49.4): the voice line and the spoken-line rule are reworded again.
   // Retaken 0.50.0: the scene writer writes no cg brief, so its language line asks for "tags in English" only.
-  assert.equal(sha(mainMessages), "9a9d406e17bb4629284e2d40f45934c257a771af9d6118516e5ad9aac65e185d", "a main chapter");
+  // Retaken 0.58.3 (#2629): the grievance writing rule says an open one shows, and choice effects ask for options that
+  // can hurt a love interest.
+  assert.equal(sha(mainMessages), "d56afb13b1c7527e9ff033e48911328637abb612e744da1290b294885553d520", "a main chapter");
   assert.equal(
     sha(beatMessages({ ...common, chapter: story, node: story.nodes[0]!, storySoFar: [], hisSide: "A SCENE" })),
-    "af310c9825af4aadc2cbaab5638a6599bf9d93088a1ea657815081cac06bdeba",
+    "51e4f7ce35affcfd52c7607599cb787675e2738ec0bb5244fe13f30f94c86049",
     "a Character Story, even with a scene handed to it",
   );
 });

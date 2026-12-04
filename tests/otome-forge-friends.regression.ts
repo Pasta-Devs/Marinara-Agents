@@ -709,8 +709,9 @@ function hangoutPlanPrompt(topic?: string) {
 /**
  * The hangout plan without a topic, as it was before #2502 (2026-11-27). Retaken the same day for #2513, which rewords
  * the writing rules it carries, and on 2026-11-28 for #2521, which replaces their voice line, and on 2026-11-29 for 0.49.4, which rewords it again.
+ * Retaken on 2026-12-05 for 0.58.3 (#2629), which rewords the writing rules' grievance line.
  */
-const BEFORE_TOPIC = "017afbc48c83da27";
+const BEFORE_TOPIC = "8df4ad9448b99d9f";
 
 test("#2502: a hangout's topic goes in its plan's task in the player's words; without one the prompt is as it was", () => {
   const digest = (messages: unknown) =>

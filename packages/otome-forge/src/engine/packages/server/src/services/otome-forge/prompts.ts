@@ -505,7 +505,7 @@ export function aboutLine(player: Pick<Player, "about" | "bible">): string {
 
 export const WRITING_RULES = [
   "Put on your I-Have-Good-Theory-Of-Mind Hat.",
-  "An open grievance stays open until a scene resolves it.",
+  "An open grievance stays open until a scene resolves it, and until then it shows in how its holder treats the other.",
   "Before stage 4, tenderness costs a love interest something.",
   "A love interest wants something besides the protagonist in every chapter.",
   "Care is shown in the love interest's own register, never in borrowed comfort lines.",
@@ -2819,7 +2819,8 @@ export const CHOICE_EFFECTS_INSTRUCTION = `
 CHOICE EFFECTS (extend each option above with an optional "effects" array):
 - What picking that option changes between the protagonist and a love interest who is present: "effects":[{"li":"<love interest id>","trust":1,"tension":-1,"grievance":{"by":"li|protagonist","text":"...","severity":"minor|major|rupture"},"disclose":"...","resolve":{"id":"<grievance id>","status":"addressed|forgiven|festering"}}]. Every field but li is optional.
 - trust: 1 when the option earns that love interest's trust, -1 when it costs it. tension: 1 when it charges things between them, -1 when it eases them.
-- grievance: when the option wrongs one of them; by is who holds it. Use rupture only for a betrayal that would break them apart.
+- grievance: when the option wrongs one of them or lets them down where they were counting on the protagonist; by is who holds it. Use rupture only for a betrayal that would break them apart.
+- When a choice touches something that matters to a love interest present, one of its options may be the one that hurts them, with the effects it earns. Most choices have none.
 - disclose: something the protagonist tells that love interest outright in that option, as one short third-person sentence ("The protagonist said their brother drowned here.").
 - resolve: only for a grievance id this node lists as resolvable.
 - Omit "effects" when nothing changes between them. Effects never change the story: every branch still reconverges.`;
@@ -3860,7 +3861,7 @@ export function confrontationMessages(input: ConfrontationMessagesInput): OtomeM
     `- rounds: exactly ${CONFRONTATION_ROUNDS}. lines: 1 to ${CONFRONTATION_HIS_MAX} segments of ${name} pressing the argument on. Round k's lines must follow naturally from ANY of the four stances the protagonist could have taken in round k-1.`,
     `- options: the four stances the protagonist may take, every round: press (push ${name}, accuse, demand), hold (stand firm without attacking), yield (give ground, soften), reveal (tell ${name} something true about the protagonist themselves). ${optionVoice(protagonist)} segments: 1 to ${CONFRONTATION_ANSWER_MAX} segments of ${name}'s answer to that stance.`,
     `- composure: how that stance moves ${name}'s guard, from ${name}'s own character and what stands between them: -1 when it gets through and the guard drops, 1 when it makes ${name} close off, 0 when it does neither. The protagonist is making a case for themselves, so no stance gets through by default; each has its merit in the situation: press when ${name} lied or is in the wrong, yield when ${name} argues out of worry for the protagonist, hold when the protagonist is in the right and ${name} needs to see it, reveal when what the protagonist tells is what the argument is really about. A reveal that answers ${name}'s pain with the protagonist's own, or turns the moment to the protagonist, makes ${name} close off.`,
-    `- endings: truth (${name}'s guard is down and something true comes out), walkout (${name} leaves; it leaves a hurt between them), standoff (neither gives; it ends charged). Each 1 to ${CONFRONTATION_ENDING_MAX} segments that close the scene.`,
+    `- endings: truth (${name}'s guard is down and something true comes out), walkout (${name} leaves, hurt; it costs the protagonist, and ${name} stays wary of them until it is mended), standoff (neither gives; it ends charged). Each 1 to ${CONFRONTATION_ENDING_MAX} segments that close the scene.`,
     `- grievance.text: what a walkout leaves ${name} holding against the protagonist, one short sentence. disclosure: what the protagonist tells ${name} in reveal, as one short third-person sentence.`,
     `- musicMood: tense or angst.`,
     `- speaker: who speaks the segment, written as their exact name every time; "" for narration. Each segment is one speaker's line or one piece of narration. ${SPOKEN_LINE_RULE}`,
@@ -3976,7 +3977,7 @@ export function closerMessages(input: ConfrontationMessagesInput): OtomeMessage[
     `- rounds: exactly ${CONFRONTATION_ROUNDS}. lines: 1 to ${CONFRONTATION_HIS_MAX} segments in which ${name} offers something of themselves: a memory, a fear, a wish, a touch. Round k's lines must follow naturally from ANY of the four answers the protagonist could have given in round k-1.`,
     `- options: the four answers the protagonist may give, every round: reassure (steady warmth), tease (playful; it may lighten the moment or slip past it), mirror (the protagonist opens up in return and tells ${name} something true about themselves), ask (a gentle question that may push). ${optionVoice(protagonist)} segments: 1 to ${CONFRONTATION_ANSWER_MAX} segments of ${name}'s answer to it.`,
     `- guard: how that answer moves ${name}'s guard, from ${name}'s own character, wound and what stands between them: -1 when it reaches ${name} and the guard lowers, 1 when it lands wrong and ${name} closes off, 0 when it does neither. Not every reassure is -1 and not every ask is 1: a tease can be exactly right, and warmth at the wrong moment can feel like pity.`,
-    `- endings: opened (${name}'s guard comes down and they let the protagonist in, the closest the two have been), almost (warm, but ${name} pulls back at the last second and something stays unsaid), shut (it went wrong: the mask goes back on and ${name} withdraws, hurt). Each 1 to ${CONFRONTATION_ENDING_MAX} segments that close the scene.`,
+    `- endings: opened (${name}'s guard comes down and they let the protagonist in, the closest the two have been), almost (warm, but ${name} pulls back at the last second and something stays unsaid), shut (it went wrong: the mask goes back on and ${name} withdraws, hurt, and keeps their distance until it is mended). Each 1 to ${CONFRONTATION_ENDING_MAX} segments that close the scene.`,
     intimacyOpen(world.content)
       ? `- opened may turn intimate when the moment and where they stand call for it, written at the Heat the content contract sets.${world.content.heat === "explicit" ? ` When it reaches sex, opened may run to ${CLOSER_INTIMATE_ENDING_MAX} segments, so it is never rushed.` : ""}`
       : "",

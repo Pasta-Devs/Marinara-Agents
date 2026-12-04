@@ -1420,11 +1420,13 @@ test("the aphrodisiac is refused under SFW Heat; under Fade or Explicit desire b
 // asks for "tags in English" only, and every scene moved.
 // 2026-12-02 (0.54.2, #2577): a love interest's bible holds no sample lines, so the plan's full bible lost its empty
 // `samples` and the plan moved by that alone.
+// 2026-12-05 (0.58.3, #2629): the writing rules say an open grievance shows in how its holder treats the other, and the
+// scenes' choice effects ask for options that can hurt a love interest, so the plan and every scene moved.
 const BEFORE_GIFTS: Record<string, string> = {
-  plan: "e79e7a1dff8cef03",
-  scene1: "a411ec8d7e5e20bb",
-  scene2: "4122bce62063cb42",
-  scene3: "efdd0f6e67669d62",
+  plan: "8d9465b165d174ba",
+  scene1: "4cff6975d785de16",
+  scene2: "256fd49103fde16f",
+  scene3: "e8cf479da1f41970",
 };
 
 /** P26 and the three scenes of one date, from fixed documents, with or without a gift. */
