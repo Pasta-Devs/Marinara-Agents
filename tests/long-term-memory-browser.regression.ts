@@ -11483,11 +11483,15 @@ async function main() {
       ]);
       await page.getByRole("button", { name: "Add selected (2)" }).waitFor();
       assert.equal(await conflictRow.locator("[data-ltm-review-conflicts]").count(), 0);
-      // soup/review-manual-fix: "Use new text" on a conflict of the proposed note keeps the change's own section text
-      // and settles the conflict on the edit the check carried (item 9; the other choices are in
-      // long-term-memory-review-conflict-settle.regression.ts).
+      // soup/review-manual-fix: "Use new text" on a conflict of the proposed note keeps the section as the change
+      // carries it (here the text edited above) and settles the conflict on the edit the check carried (item 9; the
+      // other choices are in long-term-memory-review-conflict-settle.regression.ts).
       const settledEdit = lastPreflightEdits.find((edit) => edit.id === reviewMutationIds.partial);
-      assert.equal(settledEdit?.note.sections.facts.text, "Pending partial review memory content.");
+      assert.equal(
+        settledEdit?.note.sections.facts.text,
+        "Edited pending partial memory",
+        "the section stays as edited",
+      );
       assert.equal(settledEdit?.note.conflicts[0].resolution, "user_decided");
       assert.equal(settledEdit?.note.conflicts[0].existing, "Proposed fixture value");
       assert.equal(reviewActionCalls.length, callsBeforeSettledCheck);
