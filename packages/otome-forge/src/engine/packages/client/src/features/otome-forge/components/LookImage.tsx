@@ -2,8 +2,8 @@ import type { ImgHTMLAttributes, ReactNode } from "react";
 import { useSpriteDisplay } from "../hooks/use-sprite-display";
 
 /**
- * A retained look stays blank until its free display cleanup succeeds; a server cut-out (`cut`) has no backdrop and is
- * shown as it is.
+ * A retained look stays blank until its free display cleanup answers, then shows cut out, or as it is when that cleanup
+ * fails; a server cut-out (`cut`) has no backdrop and is shown as it is.
  */
 export function LookImage({
   src,

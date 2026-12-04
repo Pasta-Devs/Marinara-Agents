@@ -2237,6 +2237,16 @@ ${R} .of-reader-notice { align-items: center; justify-content: space-between; fl
 ${R} .of-reader-notice > span { flex: 1 1 16rem; }
 ${R} .of-reader-notice .of-button { margin-inline-start: auto; white-space: nowrap; }
 ${R} .of-reader-show { position: absolute; bottom: max(14px, env(safe-area-inset-bottom)); inset-inline-end: 14px; }
+/* A frame wider than a phone (the 9:16 stage in a desktop window, or fullscreen) stands the figure as a phone does: it
+   runs on behind the choices and the text box, its head in the scene's upper part, instead of fitting its whole body
+   above them, mid-scene. Its width follows the stage's height (the phone's 420px cap would crop a tall stage's cut-out
+   at its sides). */
+@container of-frame (width > 560px) {
+  ${R} .of-reader-bottom { margin-top: auto; }
+  ${R} .of-reader-stage:has(.of-face-art) { position: absolute; inset: clamp(100px, 18cqh, 150px) 0 0; }
+  ${R} .of-reader-stage .of-face-art { width: min(100%, 64cqh); }
+  ${R} .of-reader-stage .of-face-img[data-cut="true"] { object-fit: cover; object-position: 50% 0; }
+}
 @container of-frame (max-width: 560px) { ${MOBILE_READER_RULES} }
 /* A phone turned sideways still uses the mobile controls, even with a wide viewport. */
 @media (pointer: coarse) and (max-height: 560px) {
