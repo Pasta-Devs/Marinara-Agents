@@ -1,10 +1,15 @@
 # Otome Hearth release notes
 
-## 0.59.0 — 2026-12-04
+## 0.59.0 — 2026-12-05
 
 - A story can have a single love interest: setup now takes one to five love interests instead of two to five.
 - With one love interest, they lead every main chapter, and the chapter planner adds no second love interest whose goals get in the way. **Meet someone new** can still bring in more, and once there are two, chapters plan as before.
 - With one love interest, the His Wardrobe banner's 4★s are more looks for them, in place of looks for the others.
+
+## 0.58.3 — 2026-12-05
+
+- Choices can go badly more often. When a choice touches something that matters to a love interest in the scene, one of its options may hurt them, for example by letting them down when they were counting on you. Picking it can cost their trust or leave them holding a grievance, and on a first play it costs 15 affection, as hostile picks already did. Most choices still have no such option.
+- After a Confrontation walkout, the love interest stays wary of you until it is mended, and after you are Shut out of a Closer they keep their distance until that is mended. An open grievance now shows in how the one holding it treats the other until a scene resolves it. What a walkout, Shut out or hostile pick pays and costs is unchanged. This applies to scenes written from now on.
 
 ## 0.58.2 — 2026-12-04
 
