@@ -12,7 +12,8 @@
 // Confrontation, or a Closer with the Lead in it: #1938; 0.19.1: none when the chapter does not build to one, except a
 // story arc's last, which carries its big event) as the second-to-last or last node, the other kind after the last two
 // climaxes were alike (requiredClimax; 0.51.0: counted over main and route chapters together, in the order planned), at
-// most two CG nodes, the Lead and the Foil each in at least one node, every love interest in chapter 1,
+// most two CG nodes, the Lead and the Foil each in at least one node (#2627: a cast of one has no Foil), every love
+// interest in chapter 1,
 // an off-screen line for each absent one, no tag for a Line, and conflict seeds that never repeat that love interest's
 // last two kinds of angst, counting the seeds planted earlier in the same plan (at most one open misunderstanding
 // each, resolved within two chapters). A failed check is the generation core's one repair turn. A side-with mark
@@ -384,8 +385,9 @@ export function planLedger(
 export function normalizeChapterPlan(reply: ChapterPlanReply, context: PlanContext): PlannedChapter | string {
   const { units, number, lead } = context;
   const ids = units.map((unit) => unit.id);
-  const foil = resolveLi(units, reply.foil);
-  if (!foil || foil === lead) return "foil must be the id of a love interest other than the Lead";
+  // #2627: with one love interest there is no Foil, and none is asked for.
+  const foil = units.length === 1 ? null : resolveLi(units, reply.foil);
+  if (units.length > 1 && (!foil || foil === lead)) return "foil must be the id of a love interest other than the Lead";
   if (reply.nodes.length < NODES_MIN || reply.nodes.length > NODES_MAX) {
     return `the chapter needs ${NODES_MIN} to ${NODES_MAX} nodes, not ${reply.nodes.length}`;
   }
@@ -409,7 +411,7 @@ export function normalizeChapterPlan(reply: ChapterPlanReply, context: PlanConte
   if (empty) return `the ${empty.kind} node ${empty.i + 1} needs a love interest in its cast`;
   if (nodes.filter((node) => node.cg).length > 2) return "at most 2 nodes may have cg";
   if (!nodes.some((node) => node.cast.includes(lead))) return "the Lead must appear in the chapter";
-  if (!nodes.some((node) => node.cast.includes(foil))) return "the Foil must appear in at least one node";
+  if (foil && !nodes.some((node) => node.cast.includes(foil))) return "the Foil must appear in at least one node";
   const present = new Set(nodes.flatMap((node) => node.cast));
   const arc = context.arc ?? null;
   // #1983 M3: an arc that brings someone in introduces them on the page beside another love interest.
@@ -475,7 +477,7 @@ export function normalizeChapterPlan(reply: ChapterPlanReply, context: PlanConte
   return {
     title: clean(reply.title, 200),
     tags,
-    foil,
+    ...(foil ? { foil } : {}),
     summary: clean(reply.summary, 1200),
     nodes,
     ledger,

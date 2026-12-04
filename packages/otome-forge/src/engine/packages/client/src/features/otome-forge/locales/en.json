@@ -2017,7 +2017,7 @@
   "ui.otomeForge.setup.castEmpty": "No one yet. Pick from your characters or an archetype.",
   "ui.otomeForge.setup.castFull": "That’s {{max}}, a full cast. Remove someone to add another.",
   "ui.otomeForge.setup.castHint": "Choose {{min}} to {{max}} love interests, from your cards or the archetypes below.",
-  "ui.otomeForge.setup.castNote": "Two to five. They want you, and something else too.",
+  "ui.otomeForge.setup.castNote": "One to five. They want you, and something else too.",
   "ui.otomeForge.setup.castTitle": "Who waits for you?",
   "ui.otomeForge.setup.chooseConnection": "Choose a connection",
   "ui.otomeForge.setup.connectionChat": "Messages",

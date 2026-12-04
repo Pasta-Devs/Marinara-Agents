@@ -1128,8 +1128,10 @@ export function worldPlanMessages({
   player: Player;
   cast: readonly CastMember[];
 }): OtomeMessage[] {
+  // #2627: a cast of one has no pairs, so no web row is asked for (the maintainer's approved wording).
+  const solo = cast.length === 1;
   const system = [
-    "You are the story architect of an otome game: a romance mystery in which the protagonist grows close to several love interests, each of whom hides one piece of a central secret. You plan the hidden truth the story will reveal slowly. The player never sees this plan as written.",
+    `You are the story architect of an otome game: a romance mystery in which the protagonist grows close to ${solo ? "a love interest who hides" : "several love interests, each of whom hides"} one piece of a central secret. You plan the hidden truth the story will reveal slowly. The player never sees this plan as written.`,
     "Reply with ONLY a JSON object of this shape:",
     '{"title": "...", "setting": "...", "mystery": {"question": "...", "truth": "..."}, "pieces": [{"li": "<love interest id>", "piece": "...", "reasonToHide": "..."}], "web": [{"a": "<love interest id>", "b": "<love interest id>", "history": "...", "stance": "allies|uneasy|rivals|enemies", "debt": "...", "secret": "..."}], "openingSituation": "..."}',
     "FIELDS",
@@ -1137,7 +1139,11 @@ export function worldPlanMessages({
     "- setting: 2 to 4 sentences: the world and where in it the story starts, its era and technology level as the premise sets them, its order, and what makes it strange or dangerous. When the premise or a love interest's card sets the story in an existing world from a game, book, film or show (such as Teyvat from Genshin Impact), the setting is that world, named as it is, with its canon intact; only this story's situation is new.",
     "- mystery.question: the question the protagonist will chase, one sentence. mystery.truth: the full hidden answer, 2 to 4 sentences, in plain cause and effect that makes sense once told.",
     "- pieces: exactly one per love interest, with that love interest's exact id. piece: the part of the truth that love interest holds. reasonToHide: that love interest's own reason to keep it from the protagonist.",
-    "- web: one row for each pair of love interests: their shared history, their stance, what one owes the other, and optionally a secret between them the protagonist does not know (omit it when there is none).",
+    ...(solo
+      ? []
+      : [
+          "- web: one row for each pair of love interests: their shared history, their stance, what one owes the other, and optionally a secret between them the protagonist does not know (omit it when there is none).",
+        ]),
     "- openingSituation: 2 to 3 sentences: where the protagonist is when the story begins, and what has just happened.",
     "RULES",
     `- Write every text field in ${world.language}.`,
@@ -1694,6 +1700,8 @@ export function musicBriefMessages(world: Pick<World, "premise" | "setting">, cu
 // for its big event.
 // 0.51.0: the climax streak counts route chapters too (S/story/chapters.ts requiredClimax): once the last two climaxes
 // were both confrontations, P10 plans none unless its stage asks for one; otherwise P10 is byte for byte as it was.
+// #2627: with one love interest in the cast, P5 has no Foil (its clause, field, rule and THE OTHERS are left out) and
+// P2 no web, in the maintainer's approved wording; a cast of two or more gets the prompts it got before.
 
 // ── The blocks and rules the story prompts share ──
 // Most other prompts carry these blocks too (betweenYou, knowsAboutYou, protagonistBlock, appearanceLine, bibleBlock,
@@ -2621,6 +2629,9 @@ export function chapterPlanMessages({
 }: ChapterPlanInput): OtomeMessage[] {
   const leadUnit = units.find((unit) => unit.id === lead);
   const others = units.filter((unit) => unit.id !== lead);
+  // #2627: a cast of one has no Foil, so its clause, field, rule and heading are left out (the maintainer's approved
+  // wording); a cast of two or more gets the prompt it got before.
+  const solo = units.length === 1;
   const arc = plannedArc;
   const scheduled = arc ? revealAt(arc, number) : undefined;
   const holder = scheduled?.li ? units.find((unit) => unit.id === scheduled.li) : undefined;
@@ -2635,9 +2646,9 @@ export function chapterPlanMessages({
 
   const system = [
     "You are the chapter planner of an otome visual novel: a character-driven romance mystery. The love interests are flawed and dynamic, with real conflicts and angst; each is a human, even if a monster, capable of earned, character-consistent change.",
-    `Plan main chapter ${number}: one Lead love interest (given) and one Foil you pick from the others. The chapter is told as ${NODES_MIN} to ${NODES_MAX} nodes in play order; a narrator writes each node later as one scene the player reads.`,
+    `Plan main chapter ${number}: one Lead love interest (given)${solo ? "" : " and one Foil you pick from the others"}. The chapter is told as ${NODES_MIN} to ${NODES_MAX} nodes in play order; a narrator writes each node later as one scene the player reads.`,
     "Reply with ONLY a JSON object of this shape:",
-    '{"title": "...", "tags": ["..."], "foil": "<love interest id>", "summary": "...", "nodes": [{"kind": "beat|moment|confrontation|closer", "moment": "read-him|call|date", "guide": "...", "cast": ["<love interest id>"], "place": "...", "cg": true, "resolves": ["<grievance id>"]}], "ledger": {"relationship": [{"li": "<id>", "line": "..."}], "conflict": [{"id": "<conflict id>", "li": "<id>", "type": "...", "action": "plant|escalate|complicate|resolve"}], "offscreen": [{"li": "<id>", "line": "..."}]}, "ask": [{"node": <node index>, "question": "..."}]}',
+    `{"title": "...", "tags": ["..."], ${solo ? "" : '"foil": "<love interest id>", '}"summary": "...", "nodes": [{"kind": "beat|moment|confrontation|closer", "moment": "read-him|call|date", "guide": "...", "cast": ["<love interest id>"], "place": "...", "cg": true, "resolves": ["<grievance id>"]}], "ledger": {"relationship": [{"li": "<id>", "line": "..."}], "conflict": [{"id": "<conflict id>", "li": "<id>", "type": "...", "action": "plant|escalate|complicate|resolve"}], "offscreen": [{"li": "<id>", "line": "..."}]}, "ask": [{"node": <node index>, "question": "..."}]}`,
     "FIELDS",
     "- title: the chapter's name, 2 to 6 words. summary: one or two lines on what the chapter is about, without giving away its turns (the player reads it).",
     `- tags: content tags a reader should see before it starts, from: ${CHAPTER_TAGS.join(", ")}. Only what the chapter really holds; [] when none apply.`,
@@ -2653,7 +2664,9 @@ export function chapterPlanMessages({
     climax
       ? `- If this chapter has a climax, it is a ${climax}: the last two climaxes were both ${climax === "closer" ? "confrontation" : "closer"}s.`
       : `- If it has one, choose the climax the story calls for: open grievances and strain lean toward a confrontation, trust and calm toward a closer.${lastClimax ? ` The last main chapter ended with a ${lastClimax}.` : ""}`,
-    "- The Lead is in most nodes and in the climax, if any; the Foil appears in at least one node. The Foil's goal competes with the protagonist's or the Lead's, and not always for the protagonist: a rivalry over a goal, a secret, a duty or the mystery counts too.",
+    solo
+      ? "- The Lead is in most nodes and in the climax, if any."
+      : "- The Lead is in most nodes and in the climax, if any; the Foil appears in at least one node. The Foil's goal competes with the protagonist's or the Lead's, and not always for the protagonist: a rivalry over a goal, a secret, a duty or the mystery counts too.",
     `- Never plan a chapter on the template of the ones before it: vary what drives it, where it is set and where its turn falls. When its last node leaves a lasting decision open, make it ${VARIED_DECISION}, and its guide says the scene ends on that choice for the player; never plan a decision the protagonist puts off until later.`,
     ONLY_CHOICES_MADE,
     ...(riddle
@@ -2736,12 +2749,18 @@ export function chapterPlanMessages({
           .join("\n")
       : "",
     "",
-    "THE OTHERS (full bibles; pick the Foil from these)",
-    others
-      .map((unit) =>
-        [bibleBlock(unit, state, [lead], world), upsetLine(unit, liStateOf(state, unit.id))].filter(Boolean).join("\n"),
-      )
-      .join("\n\n"),
+    ...(solo
+      ? []
+      : [
+          "THE OTHERS (full bibles; pick the Foil from these)",
+          others
+            .map((unit) =>
+              [bibleBlock(unit, state, [lead], world), upsetLine(unit, liStateOf(state, unit.id))]
+                .filter(Boolean)
+                .join("\n"),
+            )
+            .join("\n\n"),
+        ]),
     world.web.length ? `\nTHE WEB BETWEEN THEM\n${webBlock(world, units)}` : "",
     "",
     "LEDGERS",
@@ -6242,6 +6261,7 @@ export function stickerSetMessages({
 //   (its 4★s), two everyday looks and two Snapshots, every one the newcomer's. It keeps a Memories banner's key image
 //   rules and tastes lines, and has no Heat span, no brief for its Moment (painted from its premise, as an SFW story's
 //   is), no piece for her home, no partner look, no earlier titles and no season. A rotation's prompt is unchanged.
+// - #2627: with one love interest, His Wardrobe's 4★s are more looks for him (S/wish/replies.ts accepts them).
 // Prompts are English and never localized; titles, premises, look names and Snapshots are in the world's language. A
 // love interest may be any gender: the prompt names them or uses their bible's pronouns.
 
@@ -6266,10 +6286,14 @@ const SEASON_CUES: Record<Season, { month: string; theme: string }> = {
   christmas: { month: "December", theme: "Christmas" },
 };
 
+/** #2627: His Wardrobe with one love interest, whose 4★s are his own too (the maintainer's approved wording). */
+const hisWardrobeText = (solo: boolean) =>
+  `HIS WARDROBE: the 5★ is a complete new look for the featured love interest; each 4★ is ${solo ? "another complete look for the featured love interest" : "a complete look for one of the other love interests"}; each of the ${WARDROBE_LOOKS3} 3★ looks is an everyday look for the featured love interest.`;
+
 const KIND_TEXT: Record<RotationKind, string> = {
   memories:
     "MEMORIES: the 5★ is a Memory of the featured love interest (a key image, a 3–5 scene Character Story and one voiced line, all written later from your premise); each 4★ is a one-scene Moment with one love interest of the cast.",
-  "his-wardrobe": `HIS WARDROBE: the 5★ is a complete new look for the featured love interest; each 4★ is a complete look for one of the other love interests; each of the ${WARDROBE_LOOKS3} 3★ looks is an everyday look for the featured love interest.`,
+  "his-wardrobe": hisWardrobeText(false),
   "my-wardrobe": `MY WARDROBE: the 5★ is a complete look for the protagonist that pairs with the featured love interest's look named below as a couple set; each 4★ is another complete look for the protagonist; each of the ${WARDROBE_LOOKS3} 3★ looks is an everyday look for the protagonist.`,
   dates: `DATES: each date is one the player plays with love interests of their choosing (one, several or all of them), chosen when they play it, so a date is never written for one love interest. The 5★ is a date scenario with events of its own, played as ${DATE_SCENES.five.min} to ${DATE_SCENES.five.max} scenes; each 4★ is a place to go together, played as ${DATE_SCENES.four.min} to ${DATE_SCENES.four.max} scenes.`,
 };
@@ -6420,7 +6444,11 @@ export function bannerPlanMessages(input: BannerPlanInput): OtomeMessage[] {
     : "every outfit line and key image brief must fit";
   const system = [
     "You plan one banner of Wish in an otome game: the collectible side stories, looks and Snapshots the player pulls for with Starlight they earned. Nothing on a banner changes the main story.",
-    welcome ? welcomeText(featured.name) : KIND_TEXT[kind],
+    welcome
+      ? welcomeText(featured.name)
+      : kind === "his-wardrobe" && units.length === 1
+        ? hisWardrobeText(true)
+        : KIND_TEXT[kind],
     `Reply with ONLY this JSON object:\n${welcome ? WELCOME_SHAPE : kind === "memories" ? memoriesShape({ moments }) : SHAPES[kind]}`,
     [
       "RULES",

@@ -14,7 +14,8 @@
 // main chapter's plan and first scene from chapter 2, never in the cached part, and changes nothing without one.
 // #2503: the plan may ask up to two questions about the protagonist, each on one of its nodes (a bad one is dropped and
 // never fails the plan); they are saved and shown, and POST .../answers takes one answer per question, once, while the
-// chapter is not finished.
+// chapter is not finished. #2627: a cast of one plans its main chapters without a Foil, and its planner is asked for
+// none; a cast of two or more still needs one, in the words it always had.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { forgeKnowledgeBoundary } from "@forge-kit/story-memory-integration.mjs";
@@ -232,6 +233,55 @@ test("a chapter plan keeps the shape: 6–9 nodes, 1–2 moments, one confrontat
     ),
     /the Foil must appear in at least one node/,
   );
+});
+
+test("#2627: a cast of one plans main chapters without a Foil; two or more still need one", () => {
+  const nodes = (planReply().nodes as Array<{ cast: string[] }>).map((node) => ({ ...node, cast: [KAI] }));
+  const { foil: _foil, ...noFoil } = planReply({ nodes });
+  const kai = CAST.slice(0, 1);
+  for (const reply of [noFoil, { ...noFoil, foil: KAI }]) {
+    const plan = normalizeChapterPlan(parse(reply), context({ units: kai }));
+    assert.equal(typeof plan, "object", `a cast of one needs no Foil: ${String(plan)}`);
+    assert.ok(typeof plan !== "string" && !("foil" in plan), "and the chapter names none");
+  }
+  for (const units of [CAST.slice(0, 2), CAST]) {
+    assert.match(String(normalizeChapterPlan(parse(noFoil), context({ units }))), /foil must be the id of a love/);
+  }
+
+  const cards = CAST.map((li) => ({ ...normalizeUnit({}), id: li.id, name: li.name, pronouns: HE, bible: bible() }));
+  const world = normalizeWorld({ connections: { narration: "conn-text" } });
+  const prompt = (units: typeof cards) =>
+    chapterPlanMessages({
+      world,
+      player: normalizePlayer({}),
+      units,
+      state: stateWith({}),
+      number: 2,
+      lead: KAI,
+      memory: "",
+    })
+      .map((message) => message.content)
+      .join("\n");
+  const one = prompt(cards.slice(0, 1));
+  for (const line of [
+    "\nPlan main chapter 2: one Lead love interest (given). The chapter is told as 6 to 9 nodes in play order;",
+    '\n{"title": "...", "tags": ["..."], "summary": "...", "nodes": [',
+    "\n- The Lead is in most nodes and in the climax, if any.\n",
+  ]) {
+    assert.ok(one.includes(line), line);
+  }
+  assert.doesNotMatch(one, /Foil|"foil"|THE OTHERS/u, "no Foil anywhere, nor others to pick one from");
+  for (const units of [cards.slice(0, 2), cards]) {
+    const many = prompt(units);
+    for (const line of [
+      "\nPlan main chapter 2: one Lead love interest (given) and one Foil you pick from the others. The chapter is told",
+      '\n{"title": "...", "tags": ["..."], "foil": "<love interest id>", "summary": "...", "nodes": [',
+      "\n- The Lead is in most nodes and in the climax, if any; the Foil appears in at least one node. The Foil's goal",
+      "\nTHE OTHERS (full bibles; pick the Foil from these)\n",
+    ]) {
+      assert.ok(many.includes(line), line);
+    }
+  }
 });
 
 test("chapter 1 brings in every love interest, and every absent one gets an off-screen line", () => {
