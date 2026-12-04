@@ -1226,6 +1226,7 @@
   "ui.longTermMemory.reviewqueue.codeDraftAmbiguousLinkStale": "The link choices changed. Pick the target again.",
   "ui.longTermMemory.reviewqueue.codeDraftAmbiguousLinkScope": "The chosen link target is outside this memory's scope.",
   "ui.longTermMemory.reviewqueue.codePreflightBlocked": "The check blocked this change.",
+  "ui.longTermMemory.reviewqueue.codeUnresolvedConflict": "This change conflicts with a saved memory. Choose which text to keep, then add it.",
   "ui.longTermMemory.reviewqueue.discardProposalNamed": "Discard suggestion {{title}}",
   "ui.longTermMemory.reviewqueue.discardProposalTitle": "Discard suggestion?",
   "ui.longTermMemory.reviewqueue.discardInvalidatedDraft": "Discard invalidated draft",

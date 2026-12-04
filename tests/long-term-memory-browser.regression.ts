@@ -593,6 +593,7 @@ async function main() {
       const omitReviewContextId: string | null = null;
       let reviewPreflightBlocked = false;
       let reviewPreflightConflictOnly = false;
+      let reviewPreflightConflictBlocks = false;
       let confirmReviewDiscard = false;
       let lastReviewDiscardMessage = "";
       let reviewDiscardConfirms = 0;
@@ -1643,9 +1644,16 @@ async function main() {
             [reviewMutationIds.second]: "world_second_mobile",
             [reviewMutationIds.partial]: "world_partial_mobile",
           };
-          const blockedMutationIds = reviewPreflightBlocked ? [reviewMutationIds.second] : [];
+          // Like the server, a pending conflict can come back as a blocker of its own (reconciliation.ts).
+          const conflictBlocks = reviewPreflightConflictBlocks && partialConflictResolution === "pending";
+          const blockedMutationIds = [
+            ...(reviewPreflightBlocked ? [reviewMutationIds.second] : []),
+            ...(conflictBlocks && mutationIds.includes(reviewMutationIds.partial) ? [reviewMutationIds.partial] : []),
+          ];
           const conflictMutationIds =
-            reviewPreflightBlocked || reviewPreflightConflictOnly ? [reviewMutationIds.partial] : [];
+            reviewPreflightBlocked || reviewPreflightConflictOnly || reviewPreflightConflictBlocks
+              ? [reviewMutationIds.partial]
+              : [];
           return send(200, {
             draftId: decodeURIComponent(url.pathname.split("/").at(-2)!),
             selectedMutationIds: mutationIds,
@@ -1658,9 +1666,16 @@ async function main() {
               disposition: "new",
               status: blockedMutationIds.includes(mutationId) ? "blocked" : "ready",
               autoIncluded: false,
-              blockers: blockedMutationIds.includes(mutationId)
-                ? [{ code: "preflight_blocked", message: "Fixture preflight blocked this mutation." }]
-                : [],
+              blockers: !blockedMutationIds.includes(mutationId)
+                ? []
+                : mutationId === reviewMutationIds.partial
+                  ? [
+                      {
+                        code: "unresolved_conflict",
+                        message: "This change has unresolved conflicts. Choose a resolution before applying it.",
+                      },
+                    ]
+                  : [{ code: "preflight_blocked", message: "Fixture preflight blocked this mutation." }],
               conflicts: conflictMutationIds.includes(mutationId)
                 ? [
                     {
@@ -11121,7 +11136,7 @@ async function main() {
       assert.equal(await blockedRow.locator("[data-ltm-review-state-chip]").count(), 0);
       assert.equal(
         await blockedRow.locator("[data-ltm-review-accept-reason]").innerText(),
-        "Can't add this change: its suggestion is blocked or out of date.",
+        "The check blocked this change. Fixture preflight blocked this mutation.",
       );
       assert.match(
         (await blockedRow.locator("[data-ltm-review-action]").getAttribute("aria-label")) ?? "",
@@ -11157,6 +11172,33 @@ async function main() {
       ]);
       reviewPreflightBlocked = false;
       await page.getByRole("button", { name: "Clear" }).click();
+      // soup/review-manual-fix: one press on a change whose check reports a conflict adds nothing, and the card says
+      // what is stopping it in the check's own words, not "blocked or out of date".
+      reviewPreflightConflictBlocks = true;
+      const callsBeforeConflictPress = reviewActionCalls.length;
+      const pressedConflictRow = page.locator(`[data-ltm-review-mutation="${reviewMutationIds.partial}"]`);
+      await pressedConflictRow.locator('[data-ltm-review-action="add"]').click();
+      await pressedConflictRow.locator('[data-ltm-review-action="blocked"]').waitFor();
+      assert.equal(reviewActionCalls.length, callsBeforeConflictPress, "a blocked check adds nothing");
+      assert.equal(
+        await pressedConflictRow.locator("[data-ltm-review-accept-reason]").innerText(),
+        "This change conflicts with a saved memory. Choose which text to keep, then add it.",
+      );
+      // The check's results belong to the source they were run on; opening another source drops them.
+      assert.equal(await page.locator("[data-ltm-review-result]").count(), 1);
+      await showWorkspacePane("navigator");
+      await page.locator('[data-ltm-review-source-select="source_mobile_recovery"]').click();
+      await page.locator("[data-ltm-review-result]").waitFor({ state: "detached" });
+      assert.equal(await page.locator("[data-ltm-review-preflight]").count(), 0);
+      reviewPreflightConflictBlocks = false;
+      // Opening a source shows the workbench on a narrow screen; the navigator is hidden until asked for.
+      await showWorkspacePane("navigator");
+      const returnSource = page.locator('[data-ltm-review-source-select="source_mobile_review"]');
+      if ((await returnSource.getAttribute("aria-expanded")) === "false") await returnSource.click();
+      await showWorkspacePane("navigator");
+      await page.locator(`[data-ltm-review-draft-select="${reviewDraftIds.second}"]`).click();
+      await showWorkspacePane("workbench");
+      await pressedConflictRow.waitFor();
       await page
         .locator(`[data-ltm-review-mutation="${reviewMutationIds.second}"] [data-ltm-control="review-select"]`)
         .check();

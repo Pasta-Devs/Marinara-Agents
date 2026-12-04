@@ -1226,6 +1226,7 @@
   "ui.longTermMemory.reviewqueue.codeDraftAmbiguousLinkStale": "링크 선택지가 바뀌었어요. 대상을 다시 선택하세요.",
   "ui.longTermMemory.reviewqueue.codeDraftAmbiguousLinkScope": "선택한 링크 대상이 이 기억의 범위 밖에 있어요.",
   "ui.longTermMemory.reviewqueue.codePreflightBlocked": "검사에서 이 변경을 차단했어요.",
+  "ui.longTermMemory.reviewqueue.codeUnresolvedConflict": "이 변경은 저장된 기억과 충돌해요. 유지할 텍스트를 고른 뒤 추가하세요.",
   "ui.longTermMemory.reviewqueue.discardProposalNamed": "제안 {{title}} 버리기",
   "ui.longTermMemory.reviewqueue.discardProposalTitle": "제안을 버릴까요?",
   "ui.longTermMemory.reviewqueue.discardInvalidatedDraft": "무효화된 초안 버리기",

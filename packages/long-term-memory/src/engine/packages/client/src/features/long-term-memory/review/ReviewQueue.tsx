@@ -660,6 +660,8 @@ export default function ReviewQueue({
     setPreflightRows(new Map());
     setPreflightByDraftId(new Map());
     setPreflightKey(null);
+    // The check's summary belongs to the source it was run on; another source starts without it.
+    setResult((current) => (current?.phase === "preflight" && !current.failedDraftIds.length ? null : current));
   }, [effectiveSourceId, selectedReviewSource?.sourceNoteId]);
   useEffect(() => {
     setDetailsOpen(false);
@@ -667,6 +669,7 @@ export default function ReviewQueue({
     setPreflightRows(new Map());
     setPreflightByDraftId(new Map());
     setPreflightKey(null);
+    setResult((current) => (current?.phase === "preflight" && !current.failedDraftIds.length ? null : current));
   }, [selectedDraft?.draft.id]);
   useEffect(() => {
     setPreflightRows(new Map());
@@ -1765,9 +1768,12 @@ export default function ReviewQueue({
             ? "ui.longTermMemory.reviewqueue.acceptNeedsShorterText"
             : "ui.longTermMemory.reviewqueue.acceptNeedsText",
         )
-      : preflightBlocked || (reviewContextReady && !eligibleIds.has(row.mutation.id))
-        ? localizeUi("ui.longTermMemory.reviewqueue.acceptRowNotEligible")
-        : null;
+      : preflightBlocked && rowPreflight?.blockers[0]
+        ? // The check's own blocker (a conflict, a stale source) says what is stopping the add.
+          reviewCodeText(rowPreflight.blockers[0].code, rowPreflight.blockers[0].message, localizeUi, humanizeText)
+        : preflightBlocked || (reviewContextReady && !eligibleIds.has(row.mutation.id))
+          ? localizeUi("ui.longTermMemory.reviewqueue.acceptRowNotEligible")
+          : null;
     const renderPreflightConflict = (conflict: LtmConflict, key: string) => (
       <div key={key} className="space-y-1" data-ltm-review-conflict>
         <p className="font-medium">{humanizeLabel(conflict.field)}</p>

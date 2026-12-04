@@ -163,6 +163,7 @@ export const labelKeys = {
     ltm_draft_ambiguous_link_stale: "ui.longTermMemory.reviewqueue.codeDraftAmbiguousLinkStale",
     ltm_draft_ambiguous_link_scope: "ui.longTermMemory.reviewqueue.codeDraftAmbiguousLinkScope",
     preflight_blocked: "ui.longTermMemory.reviewqueue.codePreflightBlocked",
+    unresolved_conflict: "ui.longTermMemory.reviewqueue.codeUnresolvedConflict",
   },
   transferClassification: {
     ready: "ui.longTermMemory.sourcesworkspace.transferReady",
