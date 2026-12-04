@@ -593,6 +593,8 @@ async function main() {
       const omitReviewContextId: string | null = null;
       let reviewPreflightBlocked = false;
       let reviewPreflightConflictOnly = false;
+      // Every accept request, including one the fixture refuses, which reviewActionCalls leaves out.
+      let reviewAcceptAttempts = 0;
       // The edited changes the last preflight request carried, so a test can read what a conflict choice wrote.
       let lastPreflightEdits: any[] = [];
       let reviewPreflightConflictBlocks = false;
@@ -1795,16 +1797,17 @@ async function main() {
             editedMutations?: Array<{ id: string; note?: { conflicts?: Array<{ resolution: string }> } }>;
           };
           const action = url.pathname.endsWith("/accept") ? "accept" : "skip";
-          // The server refuses a change whose conflict is still pending (reconciliation.ts).
+          if (action === "accept") reviewAcceptAttempts += 1;
+          // The server refuses a change whose conflict is still pending (reconciliation.ts). A change sent without an
+          // edit carries the draft's own conflict, which is pending.
+          const partialEdit = (body.editedMutations ?? []).find((mutation) => mutation.id === reviewMutationIds.partial);
           if (
             action === "accept" &&
             reviewPreflightConflictOnly &&
             (body.mutationIds ?? []).includes(reviewMutationIds.partial) &&
-            (body.editedMutations ?? []).some(
-              (mutation) =>
-                mutation.id === reviewMutationIds.partial &&
-                mutation.note?.conflicts?.some((conflict) => conflict.resolution === "pending"),
-            )
+            (partialEdit?.note
+              ? partialEdit.note.conflicts?.some((conflict) => conflict.resolution === "pending")
+              : true)
           )
             return send(409, {
               error: "This change has unresolved conflicts. Choose a resolution before applying it.",
@@ -11441,9 +11444,15 @@ async function main() {
       // soup/review-one-press: a clean check that still reports a conflict stops before adding, so it is read first.
       reviewPreflightConflictOnly = true;
       const callsBeforeConflictCheck = reviewActionCalls.length;
+      const acceptAttemptsBeforeConflictCheck = reviewAcceptAttempts;
       await page.getByRole("button", { name: "Add selected (2)" }).click();
       await page.locator("[data-ltm-review-result]").waitFor();
       assert.equal(reviewActionCalls.length, callsBeforeConflictCheck, "a check with a conflict adds nothing");
+      assert.equal(
+        reviewAcceptAttempts,
+        acceptAttemptsBeforeConflictCheck,
+        "a check with a conflict sends no accept request",
+      );
       assert.equal(await page.getByRole("button", { name: "Add selected (2)" }).count(), 1);
       // soup/review-manual-fix: a pending conflict offers the two choices by name; choosing one says what was kept,
       // and the next Add goes through with no "unresolved conflicts" error.
