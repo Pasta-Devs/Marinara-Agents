@@ -11191,6 +11191,31 @@ async function main() {
       await page.locator("[data-ltm-review-result]").waitFor({ state: "detached" });
       assert.equal(await page.locator("[data-ltm-review-preflight]").count(), 0);
       reviewPreflightConflictBlocks = false;
+      // soup/review-manual-fix: the blocked count is a pressed filter, and a source that holds a blocked suggestion
+      // says so on its own row. Only source_mobile_recovery holds one here.
+      await showWorkspacePane("navigator");
+      const blockedFilter = page.locator(
+        '[data-ltm-review-progress-band="navigator"] [data-ltm-review-blocked-filter]',
+      );
+      await blockedFilter.waitFor();
+      assert.equal(await blockedFilter.getAttribute("aria-pressed"), "false");
+      assert.match((await blockedFilter.innerText()).trim(), /^\d+ blocked$/u);
+      assert.equal(await touchTargetSize(blockedFilter), "fits");
+      const blockedChipOf = (sourceId: string) =>
+        page.locator(`[data-ltm-review-source-select="${sourceId}"] [data-ltm-review-source-blocked]`);
+      assert.equal(await blockedChipOf("source_mobile_recovery").count(), 1);
+      assert.equal(await blockedChipOf("source_mobile_review").count(), 0);
+      const listedSources = () =>
+        page
+          .locator("[data-ltm-review-source-select]")
+          .evaluateAll((buttons) => buttons.map((button) => button.getAttribute("data-ltm-review-source-select")));
+      assert.ok((await listedSources()).includes("source_mobile_review"));
+      await blockedFilter.click();
+      assert.equal(await blockedFilter.getAttribute("aria-pressed"), "true");
+      assert.deepEqual(await listedSources(), ["source_mobile_recovery"]);
+      await blockedFilter.click();
+      assert.equal(await blockedFilter.getAttribute("aria-pressed"), "false");
+      assert.ok((await listedSources()).includes("source_mobile_review"), "pressing the count again clears the filter");
       // Opening a source shows the workbench on a narrow screen; the navigator is hidden until asked for.
       await showWorkspacePane("navigator");
       const returnSource = page.locator('[data-ltm-review-source-select="source_mobile_review"]');

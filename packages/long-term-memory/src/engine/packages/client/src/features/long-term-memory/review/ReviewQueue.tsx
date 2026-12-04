@@ -451,6 +451,7 @@ export default function ReviewQueue({
   const [linkChoicesById, setLinkChoicesById] = useState<Map<string, LtmDraftLinkChoice>>(new Map());
   const [reviewedIds, setReviewedIds] = useState<Set<string>>(new Set());
   const [skippedOpen, setSkippedOpen] = useState(false);
+  const [blockedOnly, setBlockedOnly] = useState(false);
   const [reviewStateHydrated, setReviewStateHydrated] = useState<string | null>(null);
   const [running, setRunning] = useState<"accept" | "skip" | null>(null);
   const [dismissingId, setDismissingId] = useState<string | null>(null);
@@ -994,20 +995,27 @@ export default function ReviewQueue({
       ),
     [review.data],
   );
+  const blockedDraftCount = (source: { sourceNoteId: string; drafts: { blockReasons: unknown[] }[] }) =>
+    source.drafts.filter(
+      (item) => item.blockReasons.length || (reviewContextReady && !noteById.has(source.sourceNoteId)),
+    ).length;
+  const blockedSourceIds = new Set(
+    review.data?.sources.filter((source) => blockedDraftCount(source) > 0).map((source) => source.sourceNoteId),
+  );
   const reviewProgress = {
     sources: review.data?.counts.sources ?? 0,
     pending: reviewMutationIds.size,
     ready: eligibleIds.size,
-    blocked:
-      review.data?.sources.reduce(
-        (count, source) =>
-          count +
-          source.drafts.filter(
-            (item) => item.blockReasons.length || (reviewContextReady && !noteById.has(source.sourceNoteId)),
-          ).length,
-        0,
-      ) ?? 0,
+    blocked: review.data?.sources.reduce((count, source) => count + blockedDraftCount(source), 0) ?? 0,
   };
+  // The filter ends when nothing is blocked any more, so a later blocked suggestion does not arrive pre-filtered.
+  // A context refresh can make the count dip, so only a ready context may clear it.
+  useEffect(() => {
+    if (reviewContextReady && !reviewProgress.blocked) setBlockedOnly(false);
+  }, [reviewContextReady, reviewProgress.blocked]);
+  // While the memory list reloads the count can dip, so the filter holds until the context is ready again.
+  const blockedFilterActive = blockedOnly && (reviewProgress.blocked > 0 || !reviewContextReady);
+  const listedSourceIds = blockedFilterActive ? sourceIds.filter((id) => blockedSourceIds.has(id)) : sourceIds;
   const preflightApplyDisabled = result?.phase === "preflight" && result.ready === 0;
   const batchAcceptDisabled = !eligibleSelectedRows.length || invalidSelectedEdits.length > 0 || preflightApplyDisabled;
   const runBusy = !reviewContextReady || running !== null;
@@ -2577,11 +2585,15 @@ export default function ReviewQueue({
                   {localizeUi("ui.longTermMemory.longtermmemorynavigation.reviewHint")}
                 </p>
                 <div data-ltm-review-progress-band="navigator">
-                  <ReviewProgress {...reviewProgress} />
+                  <ReviewProgress
+                    {...reviewProgress}
+                    blockedOnly={blockedFilterActive}
+                    onToggleBlockedOnly={() => setBlockedOnly((current) => !current)}
+                  />
                 </div>
               </header>
               <div className="mari-editor-panel overflow-hidden">
-                {sourceIds.map((id) => {
+                {listedSourceIds.map((id) => {
                   const source = review.data?.sources.find((item) => item.sourceNoteId === id);
                   const rejectedCount =
                     rejectedSuggestions.data?.suggestions.filter((item) => item.source.sourceNoteId === id).length ?? 0;
@@ -2625,6 +2637,15 @@ export default function ReviewQueue({
                           <span className="min-w-0 flex-1 truncate font-semibold" title={sourceTitleHint(id)}>
                             {sourceDisplayTitle(id)}
                           </span>
+                          {blockedSourceIds.has(id) ? (
+                            <Chip
+                              data-ltm-review-source-blocked
+                              tone="warning"
+                              className="shrink-0 text-[0.6875rem] font-semibold text-[var(--foreground)]"
+                            >
+                              {localizeUi("ui.longTermMemory.reviewqueue.sourceHasBlocked")}
+                            </Chip>
+                          ) : null}
                           <span className="shrink-0 text-xs text-[var(--foreground)]" title={suggestionsLabel}>
                             <span aria-hidden="true">{suggestionTotal}</span>
                             <span className="sr-only">{suggestionsLabel}</span>
@@ -2998,7 +3019,11 @@ export default function ReviewQueue({
                   }}
                 />
                 <div data-ltm-review-progress-band="workbench">
-                  <ReviewProgress {...reviewProgress} />
+                  <ReviewProgress
+                    {...reviewProgress}
+                    blockedOnly={blockedFilterActive}
+                    onToggleBlockedOnly={() => setBlockedOnly((current) => !current)}
+                  />
                 </div>
               </div>
               {selectedRows.length ? (

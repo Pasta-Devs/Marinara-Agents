@@ -138,7 +138,8 @@ while rows scroll; from `48rem` they sit in the flow. Sources measures its own
 column for this and has no pane switcher at any width. Review rows never use a menu: their
 commit control is the text button "Add to memory" with a visible Edit beside
 it at every width. Review also widens its fields and padding from `40rem`. Review draws one summary strip ("N sources · N pending · N ready", plus "· N blocked" only
-when something is blocked), in the navigator below `48rem` and in the workbench from it, and puts the run summary at the top of the
+when something is blocked; that count is a pressed filter that lists only the sources holding a blocked suggestion, and
+those source rows carry a "Blocked" chip), in the navigator below `48rem` and in the workbench from it, and puts the run summary at the top of the
 workbench while rows are listed (above the pane tabs once the queue is empty), as a warning while a
 change is ready to apply. The Sources scope row stacks until
 its destination container reaches `40rem`. Vault note title and status share a
