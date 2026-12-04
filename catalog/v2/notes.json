@@ -434,6 +434,12 @@
     "long-term-memory": {
       "versions": [
         {
+          "version": "1.6.18",
+          "date": "2026-12-04",
+          "notes": "- Review no longer asks you to discard unsaved changes after you add or discard suggestions, or re-extract a source. Leaving Review asks only when an identity choice is unsaved or an edit could not be stored.",
+          "highlight": false
+        },
+        {
           "version": "1.6.17",
           "date": "2026-12-04",
           "notes": "- A later piece of a chat import now adds to the character, relationship, world and tone memories earlier pieces saved instead of creating a second one, even when it calls someone by first name, and for world and tone memories still in Review. A first name two of those characters share is left for you to choose.\n- A later piece can now continue or close a thread any earlier piece opened. A new thread that depends only on a dropped event is dropped too; you can still recover it in Review.\n- An event from a chat import now links the characters who take part in it and keeps one link to its message.\n- The built-in extraction prompt now saves one event for each moment that changes something, no character memory for someone who appears only once, a character's claim about someone as the speaker's belief unless the narration confirms it, and memories from before the story as backstory. Reset a copied prompt to get these changes.\n- A doubled full stop in memory text is now made single.",
@@ -545,12 +551,6 @@
           "version": "1.5.29",
           "date": "2026-11-01",
           "notes": "- Long-Term Memory no longer imports Advanced Memory scene recaps. Chats that use Advanced Memory are extracted from their own summaries and messages, so their memories get keywords, links and threads, and \"Hide remembered messages\" works for them. Memories already imported from recaps stay.",
-          "highlight": false
-        },
-        {
-          "version": "1.5.28",
-          "date": "2026-11-01",
-          "notes": "- In a hands-off mode, one memory worded like a scene action now waits in Review on its own while the rest of that batch is still saved. Everyday habits such as \"keeps\", \"carries\" or \"wears\" no longer trigger the warning.",
           "highlight": false
         }
       ]
