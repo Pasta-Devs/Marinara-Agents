@@ -1,6 +1,6 @@
 # Long-Term Memory changelog
 
-## Unreleased
+## 1.6.18 — 2026-12-04
 
 - Review no longer asks you to discard unsaved changes after you add or discard suggestions, or re-extract a source. Leaving Review asks only when an identity choice is unsaved or an edit could not be stored.
 
