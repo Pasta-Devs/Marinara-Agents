@@ -593,6 +593,8 @@ async function main() {
       const omitReviewContextId: string | null = null;
       let reviewPreflightBlocked = false;
       let reviewPreflightConflictOnly = false;
+      // The edited changes the last preflight request carried, so a test can read what a conflict choice wrote.
+      let lastPreflightEdits: any[] = [];
       let reviewPreflightConflictBlocks = false;
       let rejectedOverflowFixture = false;
       let rejectedRawTextFixture = false;
@@ -1725,6 +1727,7 @@ async function main() {
             editedMutations?: Array<{ id: string; note?: { conflicts?: Array<{ resolution: string }> } }>;
           };
           const mutationIds = body.mutationIds ?? [];
+          lastPreflightEdits = body.editedMutations ?? [];
           // Like the server, a conflict the user already settled on the edited change comes back resolved.
           const partialConflictResolution = (body.editedMutations ?? []).some(
             (mutation) =>
@@ -11480,6 +11483,13 @@ async function main() {
       ]);
       await page.getByRole("button", { name: "Add selected (2)" }).waitFor();
       assert.equal(await conflictRow.locator("[data-ltm-review-conflicts]").count(), 0);
+      // soup/review-manual-fix: "Use new text" on a conflict of the proposed note keeps the change's own section text
+      // and settles the conflict on the edit the check carried (item 9; the other choices are in
+      // long-term-memory-review-conflict-settle.regression.ts).
+      const settledEdit = lastPreflightEdits.find((edit) => edit.id === reviewMutationIds.partial);
+      assert.equal(settledEdit?.note.sections.facts.text, "Pending partial review memory content.");
+      assert.equal(settledEdit?.note.conflicts[0].resolution, "user_decided");
+      assert.equal(settledEdit?.note.conflicts[0].existing, "Proposed fixture value");
       assert.equal(reviewActionCalls.length, callsBeforeSettledCheck);
       failSecondReviewAccept = true;
       // soup/review-one-press: with nothing blocked, the one press checks and adds without a second step.

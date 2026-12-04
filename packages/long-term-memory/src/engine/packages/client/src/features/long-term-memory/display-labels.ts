@@ -317,3 +317,8 @@ export function scopeTargetLabel(
   if (target?.label && target.label !== id) return target.label;
   return fallbackLabels[kind] ?? humanizeLabel(kind);
 }
+
+/** Whether a conflict's field names this section; the Vault and the review share the match. */
+export function conflictMatchesSection(field: string, sectionKey: string) {
+  return field.includes(sectionKey);
+}

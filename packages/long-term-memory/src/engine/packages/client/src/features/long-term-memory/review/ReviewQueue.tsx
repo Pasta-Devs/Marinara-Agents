@@ -18,6 +18,13 @@ import {
 import { errorMessage, invalidateLtmQueries, queryKeys, request, requestNotesByIds } from "../api";
 import { humanizeLabel, labelKeys, localizedLabel, noteTypeLabel, reviewCodeText } from "../display-labels";
 import {
+  keptConflictText,
+  locateConflict,
+  settleMutationConflict,
+  storedConflictPatch,
+  type ConflictChoice,
+} from "./conflict-settle";
+import {
   Button,
   Chip,
   type ChipTone,
@@ -268,7 +275,7 @@ export default function ReviewQueue({
   const [expandedMutationIds, setExpandedMutationIds] = useState<Set<string>>(new Set());
   // What the user chose for each settled conflict, by mutation id. The check that listed the conflict is cleared once
   // the choice is saved, so the row keeps this line to say which text it kept.
-  const [settledConflicts, setSettledConflicts] = useState<Map<string, Array<{ field: string; text: string }>>>(
+  const [settledConflicts, setSettledConflicts] = useState<Map<string, Array<{ field: string; text: string | null }>>>(
     new Map(),
   );
   const [settlingConflict, setSettlingConflict] = useState(false);
@@ -1652,49 +1659,45 @@ export default function ReviewQueue({
         }
       : undefined;
 
-  // Saves the choice the way the Vault editor does: the conflict gets `resolution: "user_decided"` and the kept text in
-  // `existing`. A conflict carried by the proposed note is edited on the change; one stored on the saved memory is
-  // patched on that memory.
+  // Saves the choice the way the Vault editor does (the conflict gets `resolution: "user_decided"` and the kept text in
+  // `existing`) and makes Add follow it (conflict-settle.ts). A conflict carried by the proposed note is settled on the
+  // change; one stored on the saved memory is patched on that memory. A conflict whose field names no section can
+  // only be marked settled.
   const settleConflict = async (
     row: ReviewRow,
     mutation: LtmDraftMutation,
     conflict: LtmConflict,
-    keep: "existing" | "proposed",
+    choice: ConflictChoice,
   ) => {
     if (settlingConflict) return;
-    const text = keep === "existing" ? conflict.existing : conflict.proposed;
-    const matches = (candidate: LtmConflict) => JSON.stringify(candidate) === JSON.stringify(conflict);
-    const settle = (list: LtmConflict[]) =>
-      list.map((candidate) =>
-        matches(candidate) ? { ...candidate, existing: text, resolution: "user_decided" as const } : candidate,
-      );
     const stored = noteById.get(row.targetId);
-    const inStored = Boolean(stored?.conflicts?.some(matches));
-    const inMutation = mutation.kind === "create_note" && Boolean(mutation.note.conflicts?.some(matches));
+    const { inStored, inMutation } = locateConflict(conflict, mutation, stored);
     setSettlingConflict(true);
     try {
       // A choice that reached neither list would say "kept" while the conflict stays pending.
       if (!inStored && !inMutation) throw new Error(localizeUi("ui.longTermMemory.reviewqueue.conflictSettleFailed"));
       if (inStored && stored?.conflicts) {
-        await request(`/notes/${encodeURIComponent(stored.id)}`, "PATCH", { conflicts: settle(stored.conflicts) });
+        await request(
+          `/notes/${encodeURIComponent(stored.id)}`,
+          "PATCH",
+          storedConflictPatch(stored, conflict, choice, new Date().toISOString()),
+        );
         await invalidateLtmQueries(queryClient, [queryKeys.notes, queryKeys.review, queryKeys.pendingDrafts]);
       }
       if (inMutation) {
         // Built from the edit as it is now, so text typed while the save ran is kept.
-        setEditedById((current) => {
-          const base = current.get(row.mutation.id) ?? row.mutation;
-          if (base.kind !== "create_note") return current;
-          return new Map(current).set(row.mutation.id, {
-            ...base,
-            note: { ...base.note, conflicts: settle(base.note.conflicts ?? []) },
-          });
-        });
+        setEditedById((current) =>
+          new Map(current).set(
+            row.mutation.id,
+            settleMutationConflict(current.get(row.mutation.id) ?? row.mutation, conflict, choice, stored),
+          ),
+        );
       }
       clearPreflight();
       setSettledConflicts((current) =>
         new Map(current).set(row.mutation.id, [
           ...(current.get(row.mutation.id) ?? []),
-          { field: conflict.field, text },
+          { field: conflict.field, text: keptConflictText(conflict, choice, inStored ? stored : undefined) },
         ]),
       );
       requestAnimationFrame(() =>
@@ -1777,24 +1780,28 @@ export default function ReviewQueue({
         </p>
         {conflict.resolution === "pending" ? (
           <div className="flex flex-wrap gap-2" role="group" aria-label={humanizeLabel(conflict.field)}>
-            <Button
-              data-ltm-review-conflict-keep="existing"
-              aria-disabled={settlingConflict || runBusy || undefined}
-              onClick={() => {
-                if (!runBusy) void settleConflict(row, mutation, conflict, "existing");
-              }}
-            >
-              {localizeUi("ui.longTermMemory.reviewqueue.keepExistingText")}
-            </Button>
-            <Button
-              data-ltm-review-conflict-keep="proposed"
-              aria-disabled={settlingConflict || runBusy || undefined}
-              onClick={() => {
-                if (!runBusy) void settleConflict(row, mutation, conflict, "proposed");
-              }}
-            >
-              {localizeUi("ui.longTermMemory.reviewqueue.useNewText")}
-            </Button>
+            {(() => {
+              const located = locateConflict(conflict, mutation, noteById.get(row.targetId));
+              const choices: Array<{ keep: ConflictChoice; label: string }> =
+                located.storedKeys.length || located.mutationKeys.length
+                  ? [
+                      { keep: "existing", label: localizeUi("ui.longTermMemory.reviewqueue.keepExistingText") },
+                      { keep: "proposed", label: localizeUi("ui.longTermMemory.reviewqueue.useNewText") },
+                    ]
+                  : [{ keep: "settled", label: localizeUi("ui.longTermMemory.reviewqueue.markConflictSettled") }];
+              return choices.map((choice) => (
+                <Button
+                  key={choice.keep}
+                  data-ltm-review-conflict-keep={choice.keep}
+                  aria-disabled={settlingConflict || runBusy || undefined}
+                  onClick={() => {
+                    if (!runBusy) void settleConflict(row, mutation, conflict, choice.keep);
+                  }}
+                >
+                  {choice.label}
+                </Button>
+              ));
+            })()}
           </div>
         ) : null}
       </div>
@@ -2284,16 +2291,24 @@ export default function ReviewQueue({
                 tabIndex={-1}
                 className="mari-editor-panel mari-editor-panel--soft space-y-1 p-3 text-xs"
               >
-                {settledConflicts.get(row.mutation.id)!.map((settled, index) => (
-                  <ConflictValue
-                    key={`${settled.field}-${index}`}
-                    label={localizeUi("ui.longTermMemory.reviewqueue.conflictKept", {
-                      field: humanizeLabel(settled.field),
-                      value: "{{value}}",
-                    })}
-                    value={settled.text}
-                  />
-                ))}
+                {settledConflicts.get(row.mutation.id)!.map((settled, index) =>
+                  settled.text === null ? (
+                    <p key={`${settled.field}-${index}`}>
+                      {localizeUi("ui.longTermMemory.reviewqueue.conflictSettled", {
+                        field: humanizeLabel(settled.field),
+                      })}
+                    </p>
+                  ) : (
+                    <ConflictValue
+                      key={`${settled.field}-${index}`}
+                      label={localizeUi("ui.longTermMemory.reviewqueue.conflictKept", {
+                        field: humanizeLabel(settled.field),
+                        value: "{{value}}",
+                      })}
+                      value={settled.text}
+                    />
+                  ),
+                )}
               </div>
             ) : null}
             {hideProjection ? (

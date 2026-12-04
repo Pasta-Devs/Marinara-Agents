@@ -1187,6 +1187,8 @@
   "ui.longTermMemory.reviewqueue.keepExistingText": "Keep existing text",
   "ui.longTermMemory.reviewqueue.useNewText": "Use new text",
   "ui.longTermMemory.reviewqueue.conflictKept": "Kept for {{field}}: {{value}}",
+  "ui.longTermMemory.reviewqueue.markConflictSettled": "Mark as settled",
+  "ui.longTermMemory.reviewqueue.conflictSettled": "{{field}} was marked as settled.",
   "ui.longTermMemory.reviewqueue.conflictSettleFailed": "That choice could not be saved. Try again.",
   "ui.longTermMemory.reviewqueue.cascadeSkippedMutations": "Also discarded {{count}} dependent changes: {{labels}}.",
   "ui.longTermMemory.reviewqueue.appliedSummary": "Applied {{completed}} changes; {{failed}} failed.",
