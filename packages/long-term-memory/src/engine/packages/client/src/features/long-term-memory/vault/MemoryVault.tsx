@@ -75,6 +75,7 @@ import type { LongTermMemoryDestinationProps } from "../types";
 import { readSetupProgress } from "../onboarding/progress";
 import { SetupSprite } from "../onboarding/Sprite";
 import {
+  conflictMatchesSection,
   humanizeLabel,
   labelKeys,
   localizedLabel,
@@ -3969,7 +3970,7 @@ export default function MemoryVault({
                                 ) : null}
                               </fieldset>
                               {draft.conflicts?.map((conflict, index) =>
-                                conflict.resolution === "pending" && conflict.field.includes(key) ? (
+                                conflict.resolution === "pending" && conflictMatchesSection(conflict.field, key) ? (
                                   <section
                                     key={`${conflict.field}-${index}`}
                                     className="space-y-2 border-t border-[var(--destructive)]/35 pt-2"
@@ -3980,7 +3981,7 @@ export default function MemoryVault({
                                     </p>
                                     <p className="text-xs text-[var(--muted-foreground)]">{conflict.proposed}</p>
                                     <Button onClick={() => updateConflict(index, section.text)}>
-                                      {localizeUi("ui.longTermMemory.memoryvault.resolve")}
+                                      {localizeUi("ui.longTermMemory.reviewqueue.keepExistingText")}
                                     </Button>
                                   </section>
                                 ) : null,

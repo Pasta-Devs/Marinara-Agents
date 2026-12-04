@@ -84,6 +84,8 @@ export type LongTermMemoryDestinationProps = {
   onOpenVault?: () => void;
   onOpenSources?: (source?: SourceTab, sourceNoteId?: string) => boolean | Promise<boolean>;
   onOpenReview?: (sourceNoteId?: string) => void;
+  /** Opens Memory Settings on the Extraction tab with the extraction model choice focused. */
+  onOpenExtractionSettings?: () => void;
   /** Opens Professor Mari's setup; passed only until setup is done, so the empty Vault offers it. */
   onOpenSetup?: () => void;
   /** Reopens Mari's setup from Troubleshooting. */

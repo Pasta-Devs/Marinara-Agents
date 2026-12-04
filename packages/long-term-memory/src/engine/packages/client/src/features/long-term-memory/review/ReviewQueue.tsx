@@ -3,12 +3,12 @@ import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-quer
 import { toast } from "sonner";
 import { Check, ChevronRight, CircleAlert, Pencil, X } from "lucide-react";
 import {
+  type LtmConflict,
   type LtmDraftLinkChoice,
   type LtmDraftMutation,
   type LtmDraftPreflightResponse,
   type LtmDraftReviewDraft,
   type LtmDraftReviewResponse,
-  type LtmExtractionDropReason,
   type LtmNote,
   type LtmRejectedSuggestionsClearResponse,
   type LtmRejectedSuggestion,
@@ -16,7 +16,15 @@ import {
   type LtmSavedSubjectIdentityChoice,
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
 import { errorMessage, invalidateLtmQueries, queryKeys, request, requestNotesByIds } from "../api";
-import { humanizeLabel, labelKeys, localizedLabel, rejectionReasonLabels, reviewCodeText } from "../display-labels";
+import { humanizeLabel, labelKeys, localizedLabel, noteTypeLabel, reviewCodeText } from "../display-labels";
+import {
+  addKeepsSavedText,
+  keptConflictText,
+  locateConflict,
+  settleMutationConflict,
+  storedConflictPatch,
+  type ConflictChoice,
+} from "./conflict-settle";
 import {
   Button,
   Chip,
@@ -32,7 +40,7 @@ import type { LongTermMemoryDestinationProps } from "../types";
 import { selectLtmPluralForm, useLtmTranslation } from "../localization";
 import { LtmWorkspace, type LtmWorkspacePane } from "../LtmWorkspace";
 import IdentityRepairItem from "./IdentityRepairItem";
-import SkippedSuggestions, { SkippedChip } from "./SkippedSuggestions";
+import SkippedSuggestions, { RejectedSuggestionCard, SkippedChip, type RejectedReextract } from "./SkippedSuggestions";
 import SubjectIdentityReview from "./SubjectIdentityReview";
 import { ambiguousLinkDetails, type AmbiguousLinkDiagnostic } from "./review-queue-ambiguous-link";
 import {
@@ -229,29 +237,13 @@ function recoveryLabel(
   localizeUi: ReturnType<typeof useLtmTranslation>["t"],
   noteById: ReadonlyMap<string, LtmNote>,
 ) {
-  const hints = [
-    recovery.noteType
-      ? localizeUi("ui.longTermMemory.reviewqueue.recoveryMemoryType", {
-          value: humanizeLabel(recovery.noteType),
-        })
-      : null,
-    recovery.noteId
-      ? localizeUi("ui.longTermMemory.reviewqueue.recoveryMemory", {
-          value: noteDisplayTitle(noteById.get(recovery.noteId), humanizeLabel(recovery.noteId)),
-        })
-      : null,
-    recovery.sectionKey
-      ? localizeUi("ui.longTermMemory.reviewqueue.recoverySection", {
-          value: humanizeLabel(recovery.sectionKey),
-        })
-      : null,
-    recovery.status
-      ? localizeUi("ui.longTermMemory.reviewqueue.recoveryStatus", {
-          value: humanizeLabel(recovery.status),
-        })
-      : null,
-  ].filter(Boolean);
-  return hints.join(", ") || localizeUi("ui.longTermMemory.reviewqueue.reviewRejectedCandidate");
+  // Kind and name only: the memory's type label and its title. Never an id, section key or status.
+  const note = recovery.noteId ? noteById.get(recovery.noteId) : undefined;
+  const type = recovery.noteType ?? note?.type;
+  const kind = type ? noteTypeLabel(type, localizeUi) : "";
+  const name = note?.title?.trim() ?? "";
+  if (kind && name) return localizeUi("ui.longTermMemory.reviewqueue.recoveryDestinationNamed", { kind, name });
+  return kind || name || localizeUi("ui.longTermMemory.reviewqueue.reviewRejectedCandidate");
 }
 
 function savedIdentityChoiceLabel(
@@ -263,42 +255,6 @@ function savedIdentityChoiceLabel(
   return choice.subject.ref?.id ?? choice.subject.key;
 }
 
-const rejectionRecommendedLabels: Partial<Record<LtmExtractionDropReason, string>> = {
-  invalid_format: "ui.longTermMemory.reviewqueue.recommendedFixInvalidFormat",
-  placeholder_output: "ui.longTermMemory.reviewqueue.recommendedFixPlaceholderOutput",
-  quote_not_found_in_source: "ui.longTermMemory.reviewqueue.recommendedFixQuoteNotFound",
-  missing_source_evidence: "ui.longTermMemory.reviewqueue.recommendedFixMissingEvidence",
-  source_summary_payload: "ui.longTermMemory.reviewqueue.recommendedFixSourceSummary",
-  unsupported_bucket: "ui.longTermMemory.reviewqueue.recommendedFixUnsupportedBucket",
-  target_note_outside_scope: "ui.longTermMemory.reviewqueue.recommendedFixOutsideScope",
-  ambiguous_subject: "ui.longTermMemory.reviewqueue.recommendedFixAmbiguousSubject",
-  untrusted_subject: "ui.longTermMemory.reviewqueue.recommendedFixUntrustedSubject",
-  invalid_subject_cardinality: "ui.longTermMemory.reviewqueue.recommendedFixInvalidSubjectCardinality",
-  too_long_to_keep_safely: "ui.longTermMemory.reviewqueue.recommendedFixTooLong",
-};
-
-const rejectionRecommendedLabelsByCode: Record<string, string> = {
-  invalid_evidence_unit_format: "ui.longTermMemory.reviewqueue.recommendedFixInvalidFormat",
-  source_hash_mismatch: "ui.longTermMemory.reviewqueue.recommendedFixSourceHashMismatch",
-  source_event_graph_open: "ui.longTermMemory.reviewqueue.recommendedFixSourceEventGraph",
-  unsupported_source_extraction_bucket: "ui.longTermMemory.reviewqueue.recommendedFixSourceExtractionBucket",
-  unsupported_mode_bucket: "ui.longTermMemory.reviewqueue.recommendedFixModeBucket",
-  transient_character_state: "ui.longTermMemory.reviewqueue.recommendedFixTransientCharacterState",
-  invalid_timeline_section: "ui.longTermMemory.reviewqueue.recommendedFixTimelineSection",
-  relationship_state_without_history: "ui.longTermMemory.reviewqueue.recommendedFixRelationshipHistory",
-  relationship_state_missing_caused_by: "ui.longTermMemory.reviewqueue.recommendedFixRelationshipCause",
-  invalid_relationship_dimension: "ui.longTermMemory.reviewqueue.recommendedFixRelationshipDimension",
-  invalid_relationship_dimension_change: "ui.longTermMemory.reviewqueue.recommendedFixRelationshipDimensionChange",
-  static_relationship_dimension_change: "ui.longTermMemory.reviewqueue.recommendedFixStaticRelationshipChange",
-  unknown_link_target: "ui.longTermMemory.reviewqueue.recommendedFixUnknownLinkTarget",
-  event_shaped_character_fact: "ui.longTermMemory.reviewqueue.recommendedFixEventShapedCharacterFact",
-  vague_thread: "ui.longTermMemory.reviewqueue.recommendedFixVagueThread",
-  scene_only_tone_or_anchor: "ui.longTermMemory.reviewqueue.recommendedFixSceneOnlyToneOrAnchor",
-  composite_character_subject: "ui.longTermMemory.reviewqueue.recommendedFixCompositeCharacterSubject",
-  ambiguous_subject_identity: "ui.longTermMemory.reviewqueue.recommendedFixAmbiguousSubjectIdentity",
-  untrusted_subject_identity: "ui.longTermMemory.reviewqueue.recommendedFixUntrustedSubjectIdentity",
-};
-
 export default function ReviewQueue({
   props,
   onDirtyChange,
@@ -306,6 +262,7 @@ export default function ReviewQueue({
   onOpenMemory,
   onOpenVault,
   onOpenSources,
+  onOpenExtractionSettings,
   onRecoverCandidate,
   reviewSourceNoteId,
 }: LongTermMemoryDestinationProps) {
@@ -317,6 +274,12 @@ export default function ReviewQueue({
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [sourceCollapsed, setSourceCollapsed] = useState(false);
   const [expandedMutationIds, setExpandedMutationIds] = useState<Set<string>>(new Set());
+  // What the user chose for each settled conflict, by mutation id. The check that listed the conflict is cleared once
+  // the choice is saved, so the row keeps this line to say which text it kept.
+  const [settledConflicts, setSettledConflicts] = useState<
+    Map<string, Array<{ field: string; text: string | null; added?: boolean }>>
+  >(new Map());
+  const [settlingConflict, setSettlingConflict] = useState(false);
   const reviewRef = useRef<HTMLElement>(null);
   const batchBarRef = useRef<HTMLDivElement>(null);
 
@@ -427,6 +390,11 @@ export default function ReviewQueue({
     selectedReviewSource?.drafts.find((item) => item.draft.id === selectedDraftId) ?? selectedReviewSource?.drafts[0];
   const sourceRejectedSuggestions =
     rejectedSuggestions.data?.suggestions.filter((item) => item.source.sourceNoteId === effectiveSourceId) ?? [];
+  /** Where a rejected suggestion would go, worded the same in the Rejected list and in its source's panel. */
+  const rejectedDestination = (item: LtmRejectedSuggestion) =>
+    item.candidate.recovery
+      ? recoveryLabel(item.candidate.recovery, localizeUi, noteById)
+      : localizeUi("ui.longTermMemory.reviewqueue.reviewAndCorrectSuggestion");
   const sourceSavedIdentityChoices =
     savedIdentityChoices.data?.suggestions.filter(
       (item) => item.identityResolution && item.source.sourceNoteId === effectiveSourceId,
@@ -444,6 +412,7 @@ export default function ReviewQueue({
   const [linkChoicesById, setLinkChoicesById] = useState<Map<string, LtmDraftLinkChoice>>(new Map());
   const [reviewedIds, setReviewedIds] = useState<Set<string>>(new Set());
   const [skippedOpen, setSkippedOpen] = useState(false);
+  const [blockedOnly, setBlockedOnly] = useState(false);
   const [reviewStateHydrated, setReviewStateHydrated] = useState<string | null>(null);
   const [running, setRunning] = useState<"accept" | "skip" | null>(null);
   const [dismissingId, setDismissingId] = useState<string | null>(null);
@@ -587,6 +556,7 @@ export default function ReviewQueue({
   useEffect(() => {
     setSelectedIds(new Set());
     setEditedById(new Map());
+    setSettledConflicts(new Map());
     setLinkChoicesById(new Map());
     setReviewedIds(new Set());
     setResult(null);
@@ -652,6 +622,8 @@ export default function ReviewQueue({
     setPreflightRows(new Map());
     setPreflightByDraftId(new Map());
     setPreflightKey(null);
+    // The check's summary belongs to the source it was run on; another source starts without it.
+    setResult((current) => (current?.phase === "preflight" ? null : current));
   }, [effectiveSourceId, selectedReviewSource?.sourceNoteId]);
   useEffect(() => {
     setDetailsOpen(false);
@@ -659,6 +631,7 @@ export default function ReviewQueue({
     setPreflightRows(new Map());
     setPreflightByDraftId(new Map());
     setPreflightKey(null);
+    setResult((current) => (current?.phase === "preflight" ? null : current));
   }, [selectedDraft?.draft.id]);
   useEffect(() => {
     setPreflightRows(new Map());
@@ -696,6 +669,7 @@ export default function ReviewQueue({
     if (selectedIds.size || editedById.size || linkChoicesById.size) {
       setSelectedIds(new Set());
       setEditedById(new Map());
+      setSettledConflicts(new Map());
       setLinkChoicesById(new Map());
       setReviewStateMessage(localizeUi("ui.longTermMemory.reviewqueue.savedReviewStateDiscarded"));
       setReviewStateHydrated(hydrationKey);
@@ -982,20 +956,27 @@ export default function ReviewQueue({
       ),
     [review.data],
   );
+  const blockedDraftCount = (source: { sourceNoteId: string; drafts: { blockReasons: unknown[] }[] }) =>
+    source.drafts.filter(
+      (item) => item.blockReasons.length || (reviewContextReady && !noteById.has(source.sourceNoteId)),
+    ).length;
+  const blockedSourceIds = new Set(
+    review.data?.sources.filter((source) => blockedDraftCount(source) > 0).map((source) => source.sourceNoteId),
+  );
   const reviewProgress = {
     sources: review.data?.counts.sources ?? 0,
     pending: reviewMutationIds.size,
     ready: eligibleIds.size,
-    blocked:
-      review.data?.sources.reduce(
-        (count, source) =>
-          count +
-          source.drafts.filter(
-            (item) => item.blockReasons.length || (reviewContextReady && !noteById.has(source.sourceNoteId)),
-          ).length,
-        0,
-      ) ?? 0,
+    blocked: review.data?.sources.reduce((count, source) => count + blockedDraftCount(source), 0) ?? 0,
   };
+  // The filter ends when nothing is blocked any more, so a later blocked suggestion does not arrive pre-filtered.
+  // A context refresh can make the count dip, so only a ready context may clear it.
+  useEffect(() => {
+    if (reviewContextReady && !reviewProgress.blocked) setBlockedOnly(false);
+  }, [reviewContextReady, reviewProgress.blocked]);
+  // While the memory list reloads the count can dip, so the filter holds until the context is ready again.
+  const blockedFilterActive = blockedOnly && (reviewProgress.blocked > 0 || !reviewContextReady);
+  const listedSourceIds = blockedFilterActive ? sourceIds.filter((id) => blockedSourceIds.has(id)) : sourceIds;
   const preflightApplyDisabled = result?.phase === "preflight" && result.ready === 0;
   const batchAcceptDisabled = !eligibleSelectedRows.length || invalidSelectedEdits.length > 0 || preflightApplyDisabled;
   const runBusy = !reviewContextReady || running !== null;
@@ -1267,7 +1248,11 @@ export default function ReviewQueue({
           [...preflights.values()].every((response) => !response.autoIncludedMutationIds.length) &&
           applicableRows.every((row) => {
             const checked = nextRows.get(row.mutation.id);
-            return checked?.status === "ready" && !checked.conflicts.length && checked.disposition === row.disposition;
+            return (
+              checked?.status === "ready" &&
+              !checked.conflicts.some((conflict) => conflict.resolution === "pending") &&
+              checked.disposition === row.disposition
+            );
           });
       } finally {
         if (!addNow && !controller.signal.aborted && batchControllerRef.current === controller) {
@@ -1606,9 +1591,8 @@ export default function ReviewQueue({
     }
   };
 
-  const reextractSource = async () => {
-    if (!effectiveSourceId || extractingSourceId || identityLocked) return;
-    const sourceId = effectiveSourceId;
+  const reextractSource = async (sourceId: string | null = effectiveSourceId) => {
+    if (!sourceId || extractingSourceId || identityLocked) return;
     const editedSourceMutationIds = new Set(
       [...editedById.keys()].filter((id) => rowByMutationId.get(id)?.sourceNoteId === sourceId),
     );
@@ -1649,9 +1633,87 @@ export default function ReviewQueue({
       });
       toast.success(localizeUi("ui.longTermMemory.reviewqueue.sourceReextracted"));
     } catch (error) {
-      toast.error(errorMessage(error, localizeUi("ui.longTermMemory.reviewqueue.sourceReextractionFailed")));
+      const message = errorMessage(error, localizeUi("ui.longTermMemory.reviewqueue.sourceReextractionFailed"));
+      // With no extraction model chosen, the toast carries the way to choose one.
+      if (onOpenExtractionSettings && (error as { code?: unknown }).code === "ltm_model_configuration")
+        toast.error(message, {
+          action: {
+            label: localizeUi("ui.longTermMemory.reviewqueue.chooseExtractionModel"),
+            onClick: onOpenExtractionSettings,
+          },
+          duration: 10_000,
+        });
+      else toast.error(message);
     } finally {
       setExtractingSourceId(null);
+    }
+  };
+
+  // The Re-extract action a rejected card carries: the same handler as the source button, for any source that can be extracted.
+  const reextractFor = (sourceNoteId: string): RejectedReextract | undefined =>
+    noteById.get(sourceNoteId)?.type === "source"
+      ? {
+          run: () => void reextractSource(sourceNoteId),
+          locked: extractingSourceId !== null || identityLocked,
+          busy: extractingSourceId === sourceNoteId,
+          lockReasonId: identityLocked ? identityLockReasonId : undefined,
+        }
+      : undefined;
+
+  // Saves the choice the way the Vault editor does (the conflict gets `resolution: "user_decided"` and the kept text in
+  // `existing`) and makes Add follow it (conflict-settle.ts). A conflict carried by the proposed note is settled on the
+  // change; one stored on the saved memory is patched on that memory. A conflict whose field names no section can
+  // only be marked settled.
+  const settleConflict = async (
+    row: ReviewRow,
+    mutation: LtmDraftMutation,
+    conflict: LtmConflict,
+    choice: ConflictChoice,
+  ) => {
+    if (settlingConflict) return;
+    const stored = noteById.get(row.targetId);
+    const { inStored, inMutation } = locateConflict(conflict, mutation, stored);
+    setSettlingConflict(true);
+    try {
+      // A choice that reached neither list would say "kept" while the conflict stays pending.
+      if (!inStored && !inMutation) throw new Error(localizeUi("ui.longTermMemory.reviewqueue.conflictSettleFailed"));
+      if (inStored && stored?.conflicts) {
+        await request(
+          `/notes/${encodeURIComponent(stored.id)}`,
+          "PATCH",
+          storedConflictPatch(stored, conflict, choice, new Date().toISOString()),
+        );
+        await invalidateLtmQueries(queryClient, [queryKeys.notes, queryKeys.review, queryKeys.pendingDrafts]);
+      }
+      if (inMutation) {
+        // Built from the edit as it is now, so text typed while the save ran is kept.
+        setEditedById((current) =>
+          new Map(current).set(
+            row.mutation.id,
+            settleMutationConflict(current.get(row.mutation.id) ?? row.mutation, conflict, choice, stored),
+          ),
+        );
+      }
+      clearPreflight();
+      setSettledConflicts((current) =>
+        new Map(current).set(row.mutation.id, [
+          ...(current.get(row.mutation.id) ?? []),
+          {
+            field: conflict.field,
+            text: keptConflictText(conflict, choice, stored),
+            ...(choice === "proposed" && addKeepsSavedText(conflict, mutation, stored) ? { added: true } : {}),
+          },
+        ]),
+      );
+      requestAnimationFrame(() =>
+        document
+          .querySelector<HTMLElement>(`[data-ltm-review-mutation="${row.mutation.id}"] [data-ltm-review-conflict-kept]`)
+          ?.focus(),
+      );
+    } catch (error) {
+      toast.error(errorMessage(error, localizeUi("ui.longTermMemory.reviewqueue.conflictSettleFailed")));
+    } finally {
+      setSettlingConflict(false);
     }
   };
 
@@ -1669,6 +1731,20 @@ export default function ReviewQueue({
     const previewChanges = hideProjection ? [] : row.changes;
     const expanded = expandedMutationIds.has(row.mutation.id);
     const preflight = preflightRows.get(row.mutation.id);
+    const pendingConflicts = preflight?.conflicts.filter((conflict) => conflict.resolution === "pending") ?? [];
+    // Why the card is risky, from data the review already holds; no reason is known for a plain risk level.
+    const riskReasons = [
+      [
+        ...(noteById.get(mutation.kind === "create_note" ? mutation.note.id : mutation.noteId)?.conflicts ?? []),
+        ...(mutation.kind === "create_note" ? (mutation.note.conflicts ?? []) : []),
+      ].some((conflict) => conflict.resolution === "pending")
+        ? "conflict"
+        : null,
+      row.diagnostics.some((diagnostic) => diagnostic.code === "suspicious_resolved_thread_create")
+        ? "duplicate"
+        : null,
+      row.diagnostics.some((diagnostic) => diagnostic.code === "shared_memory_update") ? "shared" : null,
+    ].filter((reason): reason is "conflict" | "duplicate" | "shared" => reason !== null);
     const rowPreflight = preflightByDraftId.get(row.draftId)?.selectedMutationIds.includes(row.mutation.id)
       ? preflight
       : undefined;
@@ -1681,9 +1757,67 @@ export default function ReviewQueue({
             ? "ui.longTermMemory.reviewqueue.acceptNeedsShorterText"
             : "ui.longTermMemory.reviewqueue.acceptNeedsText",
         )
-      : preflightBlocked || (reviewContextReady && !eligibleIds.has(row.mutation.id))
-        ? localizeUi("ui.longTermMemory.reviewqueue.acceptRowNotEligible")
-        : null;
+      : preflightBlocked && rowPreflight?.blockers[0]
+        ? // The check's own blocker (a conflict, a stale source) says what is stopping the add.
+          reviewCodeText(rowPreflight.blockers[0].code, rowPreflight.blockers[0].message, localizeUi, humanizeText)
+        : preflightBlocked || (reviewContextReady && !eligibleIds.has(row.mutation.id))
+          ? localizeUi("ui.longTermMemory.reviewqueue.acceptRowNotEligible")
+          : null;
+    const renderPreflightConflict = (conflict: LtmConflict, key: string) => (
+      <div key={key} className="space-y-1" data-ltm-review-conflict>
+        <p className="font-medium">{humanizeLabel(conflict.field)}</p>
+        <div>
+          <ConflictValue
+            label={localizeUi("ui.longTermMemory.reviewqueue.existingValue", { value: "{{value}}" })}
+            value={conflict.existing}
+          />
+        </div>
+        <div>
+          <ConflictValue
+            label={localizeUi("ui.longTermMemory.reviewqueue.proposedValue", { value: "{{value}}" })}
+            value={conflict.proposed}
+          />
+        </div>
+        <p>
+          {localizeUi("ui.longTermMemory.reviewqueue.conflictPolicy", {
+            value: humanizeLabel(conflict.policy),
+          })}
+        </p>
+        {conflict.resolution === "pending" ? (
+          <div className="flex flex-wrap gap-2" role="group" aria-label={humanizeLabel(conflict.field)}>
+            {(() => {
+              const located = locateConflict(conflict, mutation, noteById.get(row.targetId));
+              const choices: Array<{ keep: ConflictChoice; label: string }> =
+                located.storedKeys.length || located.mutationKeys.length
+                  ? [
+                      { keep: "existing", label: localizeUi("ui.longTermMemory.reviewqueue.keepExistingText") },
+                      {
+                        keep: "proposed",
+                        label: localizeUi(
+                          addKeepsSavedText(conflict, mutation, noteById.get(row.targetId))
+                            ? "ui.longTermMemory.reviewqueue.addNewText"
+                            : "ui.longTermMemory.reviewqueue.useNewText",
+                        ),
+                      },
+                    ]
+                  : [{ keep: "settled", label: localizeUi("ui.longTermMemory.reviewqueue.markConflictSettled") }];
+              return choices.map((choice) => (
+                <Button
+                  key={choice.keep}
+                  data-ltm-review-conflict-keep={choice.keep}
+                  aria-disabled={settlingConflict || runBusy || undefined}
+                  onClick={() => {
+                    if (!runBusy) void settleConflict(row, mutation, conflict, choice.keep);
+                  }}
+                >
+                  {choice.label}
+                </Button>
+              ));
+            })()}
+          </div>
+        ) : null}
+      </div>
+    );
     // The request key walks every row and serialises the edits, so it is built only for a row whose preflight
     // came back ready, not for every row on every keystroke.
     // ponytail: rows with a ready preflight still cost rows x rows per render; past a few hundred ready rows,
@@ -1866,6 +2000,17 @@ export default function ReviewQueue({
                     percent: Math.round(row.mutation.confidence * 100),
                   })}
                 </Chip>
+                {riskReasons.map((reason) => (
+                  <Chip key={reason} data-ltm-review-risk-reason={reason}>
+                    {localizeUi(
+                      reason === "conflict"
+                        ? "ui.longTermMemory.reviewqueue.riskReasonConflict"
+                        : reason === "duplicate"
+                          ? "ui.longTermMemory.reviewqueue.riskReasonDuplicate"
+                          : "ui.longTermMemory.reviewqueue.riskReasonShared",
+                    )}
+                  </Chip>
+                ))}
                 {dependencyCount ? (
                   <Chip>
                     {localizeUi(
@@ -2108,84 +2253,79 @@ export default function ReviewQueue({
                     {reviewCodeText(blocker.code, blocker.message, localizeUi, humanizeText)}
                   </p>
                 ))}
-                {preflight.conflicts.length ? (
+                {pendingConflicts.length ? (
                   <details data-ltm-review-conflicts>
                     <summary className="min-h-11 cursor-pointer py-3 font-medium">
                       {localizeUi(
-                        selectLtmPluralForm(locale, preflight.conflicts.length) === "one"
+                        selectLtmPluralForm(locale, pendingConflicts.length) === "one"
                           ? "ui.longTermMemory.reviewqueue.conflictsFoundOne"
                           : "ui.longTermMemory.reviewqueue.conflictsFoundOther",
-                        { count: preflight.conflicts.length },
+                        { count: pendingConflicts.length },
                       )}
                     </summary>
                     <div className="mt-2 space-y-2">
-                      {preflight.conflicts.slice(0, CONFLICT_PREVIEW_LIMIT).map((conflict, index) => (
-                        <div key={`${conflict.field}-${index}`} className="space-y-1">
-                          <p className="font-medium">{humanizeLabel(conflict.field)}</p>
-                          <div>
-                            <ConflictValue
-                              label={localizeUi("ui.longTermMemory.reviewqueue.existingValue", { value: "{{value}}" })}
-                              value={conflict.existing}
-                            />
-                          </div>
-                          <div>
-                            <ConflictValue
-                              label={localizeUi("ui.longTermMemory.reviewqueue.proposedValue", { value: "{{value}}" })}
-                              value={conflict.proposed}
-                            />
-                          </div>
-                          <p>
-                            {localizeUi("ui.longTermMemory.reviewqueue.conflictPolicy", {
-                              value: humanizeLabel(conflict.policy),
-                            })}
-                          </p>
-                        </div>
-                      ))}
-                      {preflight.conflicts.length > CONFLICT_PREVIEW_LIMIT ? (
+                      {pendingConflicts
+                        .slice(0, CONFLICT_PREVIEW_LIMIT)
+                        .map((conflict, index) => renderPreflightConflict(conflict, `${conflict.field}-${index}`))}
+                      {pendingConflicts.length > CONFLICT_PREVIEW_LIMIT ? (
                         <details>
                           <summary className="min-h-11 cursor-pointer py-3 text-[var(--muted-foreground)]">
                             {localizeUi(
-                              selectLtmPluralForm(locale, preflight.conflicts.length - CONFLICT_PREVIEW_LIMIT) === "one"
+                              selectLtmPluralForm(locale, pendingConflicts.length - CONFLICT_PREVIEW_LIMIT) === "one"
                                 ? "ui.longTermMemory.reviewqueue.moreConflictsOne"
                                 : "ui.longTermMemory.reviewqueue.moreConflictsOther",
                               {
-                                count: preflight.conflicts.length - CONFLICT_PREVIEW_LIMIT,
+                                count: pendingConflicts.length - CONFLICT_PREVIEW_LIMIT,
                               },
                             )}
                           </summary>
                           <div className="mt-2 space-y-2">
-                            {preflight.conflicts.slice(CONFLICT_PREVIEW_LIMIT).map((conflict, index) => (
-                              <div key={`${conflict.field}-${index + CONFLICT_PREVIEW_LIMIT}`} className="space-y-1">
-                                <p className="font-medium">{humanizeLabel(conflict.field)}</p>
-                                <div>
-                                  <ConflictValue
-                                    label={localizeUi("ui.longTermMemory.reviewqueue.existingValue", {
-                                      value: "{{value}}",
-                                    })}
-                                    value={conflict.existing}
-                                  />
-                                </div>
-                                <div>
-                                  <ConflictValue
-                                    label={localizeUi("ui.longTermMemory.reviewqueue.proposedValue", {
-                                      value: "{{value}}",
-                                    })}
-                                    value={conflict.proposed}
-                                  />
-                                </div>
-                                <p>
-                                  {localizeUi("ui.longTermMemory.reviewqueue.conflictPolicy", {
-                                    value: humanizeLabel(conflict.policy),
-                                  })}
-                                </p>
-                              </div>
-                            ))}
+                            {pendingConflicts
+                              .slice(CONFLICT_PREVIEW_LIMIT)
+                              .map((conflict, index) =>
+                                renderPreflightConflict(
+                                  conflict,
+                                  `${conflict.field}-${index + CONFLICT_PREVIEW_LIMIT}`,
+                                ),
+                              )}
                           </div>
                         </details>
                       ) : null}
                     </div>
                   </details>
                 ) : null}
+              </div>
+            ) : null}
+            {settledConflicts.get(row.mutation.id)?.length ? (
+              <div
+                data-ltm-review-conflict-kept
+                role="status"
+                tabIndex={-1}
+                className="mari-editor-panel mari-editor-panel--soft space-y-1 p-3 text-xs"
+              >
+                {settledConflicts.get(row.mutation.id)!.map((settled, index) =>
+                  settled.text === null ? (
+                    <p key={`${settled.field}-${index}`}>
+                      {localizeUi("ui.longTermMemory.reviewqueue.conflictSettled", {
+                        field: humanizeLabel(settled.field),
+                      })}
+                    </p>
+                  ) : (
+                    <ConflictValue
+                      key={`${settled.field}-${index}`}
+                      label={localizeUi(
+                        settled.added
+                          ? "ui.longTermMemory.reviewqueue.conflictAdded"
+                          : "ui.longTermMemory.reviewqueue.conflictKept",
+                        {
+                          field: humanizeLabel(settled.field),
+                          value: "{{value}}",
+                        },
+                      )}
+                      value={settled.text}
+                    />
+                  ),
+                )}
               </div>
             ) : null}
             {hideProjection ? (
@@ -2396,17 +2536,6 @@ export default function ReviewQueue({
       <span data-ltm-review-context-status role="status" aria-live="polite" className="sr-only">
         {reviewContextRefreshing ? localizeUi("ui.longTermMemory.reviewqueue.loadingMemoryContext") : null}
       </span>
-      {identityLocked ? (
-        <p
-          id={identityLockReasonId}
-          data-ltm-review-identity-lock-reason
-          role="status"
-          className="flex items-start gap-1.5 px-1 text-xs text-[var(--muted-foreground)]"
-        >
-          <CircleAlert aria-hidden="true" size="0.875rem" className="mt-0.5 shrink-0" />
-          {localizeUi("ui.longTermMemory.reviewqueue.identityLockReason")}
-        </p>
-      ) : null}
       <IdentityRepairItem props={props} />
       {workspaceUnavailable || reviewDataUnavailable ? <div className="flex justify-end">{skippedChip}</div> : null}
       <SkippedSuggestions
@@ -2414,8 +2543,12 @@ export default function ReviewQueue({
         suggestions={rejectedSuggestions.data?.suggestions ?? []}
         sourceTitle={sourceDisplayTitle}
         sourceExists={(id) => noteById.has(id)}
+        destinationLabel={rejectedDestination}
+        discardLocked={dismissingId !== null || clearingSourceId !== null}
         onOpenSource={onOpenMemory}
         onRecover={onRecoverCandidate}
+        onDiscard={(suggestion) => void deleteRejectedSuggestion(suggestion)}
+        reextractFor={reextractFor}
       />
       {workspaceUnavailable || reviewDataUnavailable ? (
         <header>
@@ -2450,11 +2583,15 @@ export default function ReviewQueue({
                   {localizeUi("ui.longTermMemory.longtermmemorynavigation.reviewHint")}
                 </p>
                 <div data-ltm-review-progress-band="navigator">
-                  <ReviewProgress {...reviewProgress} />
+                  <ReviewProgress
+                    {...reviewProgress}
+                    blockedOnly={blockedFilterActive}
+                    onToggleBlockedOnly={() => setBlockedOnly((current) => !current)}
+                  />
                 </div>
               </header>
               <div className="mari-editor-panel overflow-hidden">
-                {sourceIds.map((id) => {
+                {listedSourceIds.map((id) => {
                   const source = review.data?.sources.find((item) => item.sourceNoteId === id);
                   const rejectedCount =
                     rejectedSuggestions.data?.suggestions.filter((item) => item.source.sourceNoteId === id).length ?? 0;
@@ -2498,6 +2635,15 @@ export default function ReviewQueue({
                           <span className="min-w-0 flex-1 truncate font-semibold" title={sourceTitleHint(id)}>
                             {sourceDisplayTitle(id)}
                           </span>
+                          {blockedSourceIds.has(id) ? (
+                            <Chip
+                              data-ltm-review-source-blocked
+                              tone="warning"
+                              className="shrink-0 text-[0.6875rem] font-semibold text-[var(--foreground)]"
+                            >
+                              {localizeUi("ui.longTermMemory.reviewqueue.sourceHasBlocked")}
+                            </Chip>
+                          ) : null}
                           <span className="shrink-0 text-xs text-[var(--foreground)]" title={suggestionsLabel}>
                             <span aria-hidden="true">{suggestionTotal}</span>
                             <span className="sr-only">{suggestionsLabel}</span>
@@ -2705,66 +2851,30 @@ export default function ReviewQueue({
                             {localizeUi("ui.longTermMemory.reviewqueue.clearRejectedSuggestions")}
                           </Button>
                         </div>
-                        {items.map((item) => (
-                          <article
-                            key={item.id}
-                            data-ltm-rejected-suggestion={item.id}
-                            className="space-y-3 rounded-md border border-[var(--border)] p-3"
+                        {identityLocked ? (
+                          <p
+                            id={identityLockReasonId}
+                            data-ltm-review-identity-lock-reason
+                            role="status"
+                            className="flex items-start gap-1.5 text-xs text-[var(--muted-foreground)]"
                           >
-                            <div>
-                              <p className="text-xs font-semibold text-[var(--muted-foreground)]">
-                                {localizeUi("ui.longTermMemory.reviewqueue.proposedContent")}
-                              </p>
-                              <p className="mt-1 text-sm font-semibold leading-6">
-                                {item.candidate.snippet || item.candidate.message}
-                              </p>
-                            </div>
-                            <div className="space-y-1 border-t border-[var(--border)] pt-3 text-xs text-[var(--muted-foreground)]">
-                              <p>
-                                <span className="font-medium text-[var(--foreground)]">
-                                  {localizeUi("ui.longTermMemory.reviewqueue.whyItWasntSaved")}:
-                                </span>{" "}
-                                {item.candidate.message?.trim() ||
-                                  localizeUi(
-                                    rejectionReasonLabels[item.candidate.reason] ??
-                                      "ui.longTermMemory.reviewqueue.rejectionReasonOther",
-                                  )}
-                              </p>
-                              <p>
-                                <span className="font-medium text-[var(--foreground)]">
-                                  {localizeUi("ui.longTermMemory.reviewqueue.suggestedDestination")}:
-                                </span>{" "}
-                                {item.candidate.recovery
-                                  ? recoveryLabel(item.candidate.recovery, localizeUi, noteById)
-                                  : localizeUi("ui.longTermMemory.reviewqueue.reviewAndCorrectSuggestion")}
-                              </p>
-                              <p>
-                                <span className="font-medium text-[var(--foreground)]">
-                                  {localizeUi("ui.longTermMemory.reviewqueue.recommendedFix")}:
-                                </span>{" "}
-                                {localizeUi(
-                                  (item.candidate.validatorCode
-                                    ? rejectionRecommendedLabelsByCode[item.candidate.validatorCode]
-                                    : undefined) ??
-                                    rejectionRecommendedLabels[item.candidate.reason] ??
-                                    "ui.longTermMemory.reviewqueue.recommendedFixOther",
-                                )}
-                              </p>
-                              {item.candidate.issues?.length ? (
-                                <details>
-                                  <summary className="min-h-11 cursor-pointer py-3 font-medium text-[var(--foreground)]">
-                                    {localizeUi("ui.longTermMemory.reviewqueue.parserIssues", {
-                                      count: item.candidate.issues.length,
-                                    })}
-                                  </summary>
-                                  <ul className="mt-1 list-disc space-y-1 pl-5">
-                                    {item.candidate.issues.map((issue) => (
-                                      <li key={issue}>{issue}</li>
-                                    ))}
-                                  </ul>
-                                </details>
-                              ) : null}
-                            </div>
+                            <CircleAlert aria-hidden="true" size="0.875rem" className="mt-0.5 shrink-0" />
+                            {localizeUi("ui.longTermMemory.reviewqueue.identityLockReason")}
+                          </p>
+                        ) : null}
+                        {items.map((item) => (
+                          <RejectedSuggestionCard
+                            key={item.id}
+                            item={item}
+                            destination={rejectedDestination(item)}
+                            discardLocked={dismissingId !== null || clearingSourceId !== null}
+                            onRecover={onRecoverCandidate}
+                            onDiscard={(suggestion) => void deleteRejectedSuggestion(suggestion)}
+                            onOpenSource={
+                              effectiveSourceId && noteById.has(effectiveSourceId) ? onOpenMemory : undefined
+                            }
+                            reextract={reextractFor(sourceNoteId)}
+                          >
                             {item.candidate.identityReview?.length ? (
                               <SubjectIdentityReview
                                 suggestionId={item.id}
@@ -2774,29 +2884,7 @@ export default function ReviewQueue({
                                 onResolved={onIdentityResolved}
                               />
                             ) : null}
-                            <div className="flex flex-wrap gap-2">
-                              {onRecoverCandidate ? (
-                                <Button
-                                  aria-label={localizeUi("ui.longTermMemory.reviewqueue.recoverSuggestionNamed", {
-                                    value1: item.candidate.message,
-                                  })}
-                                  onClick={() => onRecoverCandidate(item.candidate, item.scope, item.modes, item.id)}
-                                >
-                                  {localizeUi("ui.longTermMemory.reviewqueue.recoverManually")}
-                                </Button>
-                              ) : null}
-                              <Button
-                                destructive
-                                aria-label={localizeUi("ui.longTermMemory.reviewqueue.deleteSuggestionNamed", {
-                                  value1: item.candidate.message,
-                                })}
-                                {...lockedActionProps(dismissingId !== null || clearingSourceId !== null)}
-                                onClick={() => void deleteRejectedSuggestion(item)}
-                              >
-                                {localizeUi("ui.longTermMemory.reviewqueue.discard")}
-                              </Button>
-                            </div>
-                          </article>
+                          </RejectedSuggestionCard>
                         ))}
                       </article>
                     );
@@ -2871,7 +2959,11 @@ export default function ReviewQueue({
                   }}
                 />
                 <div data-ltm-review-progress-band="workbench">
-                  <ReviewProgress {...reviewProgress} />
+                  <ReviewProgress
+                    {...reviewProgress}
+                    blockedOnly={blockedFilterActive}
+                    onToggleBlockedOnly={() => setBlockedOnly((current) => !current)}
+                  />
                 </div>
               </div>
               {selectedRows.length ? (

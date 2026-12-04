@@ -3,7 +3,7 @@ import {
   type LtmDraftMutation,
   type LtmNote,
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
-import { inputClass } from "../shared-controls";
+import { Button, inputClass } from "../shared-controls";
 import { selectLtmPluralForm, useLtmTranslation } from "../localization";
 import {
   ambiguousLinkChoiceTarget,
@@ -44,13 +44,20 @@ export function ReviewProgress({
   pending,
   ready,
   blocked,
+  blockedOnly = false,
+  onToggleBlockedOnly,
 }: {
   sources: number;
   pending: number;
   ready: number;
   blocked: number;
+  /** Whether the list shows only the sources that hold a blocked suggestion. */
+  blockedOnly?: boolean;
+  /** Makes the blocked count a filter chip; without it the count is plain text. */
+  onToggleBlockedOnly?: () => void;
 }) {
   const { t: localizeUi, locale } = useLtmTranslation();
+  const blockedLabel = localizeUi("ui.longTermMemory.reviewqueue.reviewSummaryBlocked", { blocked });
   return (
     <span data-ltm-review-summary data-ltm-review-progress className="text-xs text-[var(--muted-foreground)]">
       {localizeUi(
@@ -63,7 +70,25 @@ export function ReviewProgress({
           ready,
         },
       )}
-      {blocked ? localizeUi("ui.longTermMemory.reviewqueue.reviewSummaryBlocked", { blocked }) : null}
+      {blocked ? (
+        <>
+          {" · "}
+          {onToggleBlockedOnly ? (
+            <Button
+              chip
+              data-ltm-review-blocked-filter
+              aria-pressed={blockedOnly}
+              style={{ minHeight: "2.75rem", minWidth: "2.75rem" }}
+              title={localizeUi("ui.longTermMemory.reviewqueue.reviewBlockedFilterHint")}
+              onClick={onToggleBlockedOnly}
+            >
+              {blockedLabel}
+            </Button>
+          ) : (
+            blockedLabel
+          )}
+        </>
+      ) : null}
     </span>
   );
 }

@@ -378,6 +378,12 @@ export function LongTermMemoryDetail({ props }: { props: CapabilityProps }) {
     };
     requestAnimationFrame(focusTab);
   };
+  // Review's "Choose a model": the request the Activity card makes, Memory Settings on Extraction with the model select focused.
+  // The request is set first because Memory Settings picks its starting tab when it mounts.
+  const openExtractionSettings = async () => {
+    setOpenForConnection(true);
+    if (!(await selectDestination("settings"))) setOpenForConnection(false);
+  };
   const indexHealth = status.data?.indexes;
   const savedMemoryCount = status.data?.notes.savedMemories ?? 0;
   const health =
@@ -1021,6 +1027,7 @@ export function LongTermMemoryDetail({ props }: { props: CapabilityProps }) {
                   onOpenSources={openSources}
                   onOpenVault={() => void selectDestination("vault")}
                   onOpenReview={openReview}
+                  onOpenExtractionSettings={() => void openExtractionSettings()}
                   onOpenSetup={setupProgress === "done" ? undefined : () => setSetupOpen(true)}
                   onRunSetup={runSetup}
                   onStartTour={() => void startTour()}

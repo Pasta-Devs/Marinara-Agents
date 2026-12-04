@@ -434,6 +434,12 @@
     "long-term-memory": {
       "versions": [
         {
+          "version": "1.6.19",
+          "date": "2026-12-04",
+          "notes": "- You can now settle a conflict with a saved memory on the Review page by choosing which text to keep.\n- Risky suggestions on the Review page now say why they are risky.\n- \"Add to memory\" now adds on the first press, and says what is stopping it when it can't.\n- The Review page can show only blocked suggestions, and marks the sources that hold one.\n- Rejected suggestions now look and work the same everywhere on the Review page.\n- Rejection reasons on the Review page are written in plain words.\n- Rejected suggestions that need extracting again now carry the Re-extract button.\n- When a name matches two characters, the Review page shows enough of each to tell them apart.",
+          "highlight": false
+        },
+        {
           "version": "1.6.18",
           "date": "2026-12-04",
           "notes": "- Review no longer asks you to discard unsaved changes after you add or discard suggestions, or re-extract a source. Leaving Review asks only when an identity choice is unsaved or an edit could not be stored.",
@@ -546,12 +552,6 @@
           "date": "2026-11-14",
           "notes": "- The Memory Vault has a Graph view of your memories and their links.\n- Each reply has a Long-Term Memory card in the chat's Agent activity panel and drawer, and Activity has its own page.\n- Branched chats remember what their other branches saved and keep their latest messages visible.\n- Recall is set by one token budget, uses whole memories only and matches the meaning of the latest messages.\n- Extraction saves fewer, story-level memories, and \"Newest messages to leave for later\" keeps it off a scene that is still going. Background import now reads messages only; import chat summaries by hand from Sources.\n- Sharing is set per Agent, with \"Can read\" and \"Can add\" switches.\n- New: setup and a tour with Mari, a one-time \"What's new\", and three AI checks for older memories (\"Tidy with AI\", \"Link older relationships\", \"Find duplicate people\") that change only what you tick.\n- Memory Settings, Sources, Review and the Vault are simpler to read.\n- Needs an Engine with Capability API 1.820.",
           "highlight": true
-        },
-        {
-          "version": "1.5.29",
-          "date": "2026-11-01",
-          "notes": "- Long-Term Memory no longer imports Advanced Memory scene recaps. Chats that use Advanced Memory are extracted from their own summaries and messages, so their memories get keywords, links and threads, and \"Hide remembered messages\" works for them. Memories already imported from recaps stay.",
-          "highlight": false
         }
       ]
     },

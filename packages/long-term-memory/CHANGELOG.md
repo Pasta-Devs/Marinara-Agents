@@ -1,5 +1,16 @@
 # Long-Term Memory changelog
 
+## 1.6.19 — 2026-12-04
+
+- You can now settle a conflict with a saved memory on the Review page by choosing which text to keep.
+- Risky suggestions on the Review page now say why they are risky.
+- "Add to memory" now adds on the first press, and says what is stopping it when it can't.
+- The Review page can show only blocked suggestions, and marks the sources that hold one.
+- Rejected suggestions now look and work the same everywhere on the Review page.
+- Rejection reasons on the Review page are written in plain words.
+- Rejected suggestions that need extracting again now carry the Re-extract button.
+- When a name matches two characters, the Review page shows enough of each to tell them apart.
+
 ## 1.6.18 — 2026-12-04
 
 - Review no longer asks you to discard unsaved changes after you add or discard suggestions, or re-extract a source. Leaving Review asks only when an identity choice is unsaved or an edit could not be stored.

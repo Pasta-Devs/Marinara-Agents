@@ -326,6 +326,15 @@ async function main() {
           tags: [],
           keywords: [],
           links: [],
+          conflicts: [
+            {
+              field: "facts",
+              existing: "Existing fixture value",
+              proposed: "Proposed fixture value",
+              resolution: "pending",
+              policy: "manual review",
+            },
+          ],
           sections: {
             facts: {
               text: "Pending partial review memory content.",
@@ -507,7 +516,15 @@ async function main() {
                   draftId: reviewDraftIds.second,
                   mutation: makeExistingReviewMutation(),
                   disposition: "merge",
-                  diagnostics: [],
+                  // soup/review-manual-fix: the server's own duplicate-match warning, which the card names in words.
+                  diagnostics: [
+                    {
+                      severity: "warning",
+                      code: "suspicious_resolved_thread_create",
+                      mutationId: reviewMutationIds.second,
+                      message: "Resolved thread text closely matches open thread thread_open_fixture.",
+                    },
+                  ],
                   changes: [],
                 },
               ],
@@ -576,6 +593,18 @@ async function main() {
       const omitReviewContextId: string | null = null;
       let reviewPreflightBlocked = false;
       let reviewPreflightConflictOnly = false;
+      // Every accept request, including one the fixture refuses, which reviewActionCalls leaves out.
+      let reviewAcceptAttempts = 0;
+      // The edited changes the last preflight request carried, so a test can read what a conflict choice wrote.
+      let lastPreflightEdits: any[] = [];
+      let reviewPreflightConflictBlocks = false;
+      let rejectedOverflowFixture = false;
+      let rejectedRawTextFixture = false;
+      // soup/ltm-review-manual-fix: a rejection whose fix is to extract again, and the extractions it starts.
+      let rejectedReextractFixture = false;
+      let recoveryReextractNeedsModel = false;
+      const recoveryReextractRequests: string[] = [];
+      const hashMismatchSuggestionId = "9c8d7e6f-5a4b-4c3d-8e2f-9a8b7c6d5e4f";
       let confirmReviewDiscard = false;
       let lastReviewDiscardMessage = "";
       let reviewDiscardConfirms = 0;
@@ -1498,6 +1527,81 @@ async function main() {
                   createdAt: "2026-07-30T00:00:00.000Z",
                   lastSeenAt: "2026-07-30T00:00:00.000Z",
                 },
+                ...(rejectedOverflowFixture
+                  ? [
+                      {
+                        id: "6e5f9a1b-3c4d-4e5f-8a71-8b9c0d1e2f30",
+                        fingerprint: "f".repeat(64),
+                        source: { sourceNoteId: "source_mobile_recovery" },
+                        scope: {},
+                        modes: ["roleplay"],
+                        candidate: {
+                          index: 40,
+                          reason: "candidate_overflow",
+                          validatorCode: "candidate_overflow",
+                          message: "Dropped 3 candidate(s) exceeding the extraction processing limit.",
+                        },
+                        createdAt: "2026-07-30T00:00:00.000Z",
+                        lastSeenAt: "2026-07-30T00:00:00.000Z",
+                      },
+                    ]
+                  : []),
+                ...(rejectedReextractFixture
+                  ? [
+                      {
+                        id: hashMismatchSuggestionId,
+                        fingerprint: "e".repeat(64),
+                        source: { sourceNoteId: "source_mobile_recovery" },
+                        scope: {},
+                        modes: ["roleplay"],
+                        candidate: {
+                          index: 43,
+                          reason: "missing_source_evidence",
+                          validatorCode: "source_hash_mismatch",
+                          message: "The source text changed after this suggestion was made.",
+                          snippet: "A suggestion from an older source text.",
+                        },
+                        createdAt: "2026-07-30T00:00:00.000Z",
+                        lastSeenAt: "2026-07-30T00:00:00.000Z",
+                      },
+                    ]
+                  : []),
+                ...(rejectedRawTextFixture
+                  ? [
+                      {
+                        id: "7a6b5c4d-3e2f-4a1b-9c8d-7e6f5a4b3c2d",
+                        fingerprint: "c".repeat(64),
+                        source: { sourceNoteId: "source_mobile_recovery" },
+                        scope: {},
+                        modes: ["roleplay"],
+                        candidate: {
+                          index: 41,
+                          reason: "placeholder_output",
+                          validatorCode: "placeholder_section_key",
+                          message: "Evidence unit sectionKey uses a copied placeholder identifier.",
+                          snippet: "Mira keeps a spare key.",
+                          recovery: { noteType: "character", noteId: "char_mira", sectionKey: "facts" },
+                        },
+                        createdAt: "2026-07-30T00:00:00.000Z",
+                        lastSeenAt: "2026-07-30T00:00:00.000Z",
+                      },
+                      {
+                        id: "8b7c6d5e-4f3a-4b2c-8d9e-8f7a6b5c4d3e",
+                        fingerprint: "d".repeat(64),
+                        source: { sourceNoteId: "source_mobile_recovery" },
+                        scope: {},
+                        modes: ["roleplay"],
+                        candidate: {
+                          index: 42,
+                          reason: "invalid_format",
+                          validatorCode: "a_code_from_a_newer_validator",
+                          message: "Dropped a relationship_state candidate with 1 resolved subjects.",
+                        },
+                        createdAt: "2026-07-30T00:00:00.000Z",
+                        lastSeenAt: "2026-07-30T00:00:00.000Z",
+                      },
+                    ]
+                  : []),
               ].filter(
                 (suggestion) =>
                   !clearedRejectedSourceIds.has(suggestion.source.sourceNoteId) &&
@@ -1565,14 +1669,26 @@ async function main() {
             },
           });
         }
-        if (request.method === "POST" && url.pathname.endsWith("/notes/source_desktop_reextract/extract")) {
+        const recoveryReextract = url.pathname.endsWith("/notes/source_mobile_recovery/extract");
+        if (
+          request.method === "POST" &&
+          (recoveryReextract || url.pathname.endsWith("/notes/source_desktop_reextract/extract"))
+        ) {
           const chunks: Buffer[] = [];
           for await (const chunk of request) chunks.push(Buffer.from(chunk));
-          reextractionRequests.push({
-            path: url.pathname,
-            body: JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}") as Record<string, unknown>,
-          });
-          if (reextractionRequests.length === 1)
+          if (recoveryReextract) {
+            recoveryReextractRequests.push(url.pathname);
+            if (recoveryReextractNeedsModel)
+              return send(400, {
+                error: "Choose a language model connection before generating content.",
+                code: "ltm_model_configuration",
+              });
+          } else
+            reextractionRequests.push({
+              path: url.pathname,
+              body: JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}") as Record<string, unknown>,
+            });
+          if (!recoveryReextract && reextractionRequests.length === 1)
             return await new Promise<void>((resolve) => {
               releaseReextraction = () => {
                 releaseReextraction = null;
@@ -1610,16 +1726,33 @@ async function main() {
           for await (const chunk of request) chunks.push(Buffer.from(chunk));
           const body = JSON.parse(Buffer.concat(chunks).toString("utf8")) as {
             mutationIds?: string[];
+            editedMutations?: Array<{ id: string; note?: { conflicts?: Array<{ resolution: string }> } }>;
           };
           const mutationIds = body.mutationIds ?? [];
+          lastPreflightEdits = body.editedMutations ?? [];
+          // Like the server, a conflict the user already settled on the edited change comes back resolved.
+          const partialConflictResolution = (body.editedMutations ?? []).some(
+            (mutation) =>
+              mutation.id === reviewMutationIds.partial &&
+              mutation.note?.conflicts?.some((conflict) => conflict.resolution === "user_decided"),
+          )
+            ? "user_decided"
+            : "pending";
           const targetByMutationId: Record<string, string> = {
             [reviewMutationIds.first]: "world_new_mobile",
             [reviewMutationIds.second]: "world_second_mobile",
             [reviewMutationIds.partial]: "world_partial_mobile",
           };
-          const blockedMutationIds = reviewPreflightBlocked ? [reviewMutationIds.second] : [];
+          // Like the server, a pending conflict can come back as a blocker of its own (reconciliation.ts).
+          const conflictBlocks = reviewPreflightConflictBlocks && partialConflictResolution === "pending";
+          const blockedMutationIds = [
+            ...(reviewPreflightBlocked ? [reviewMutationIds.second] : []),
+            ...(conflictBlocks && mutationIds.includes(reviewMutationIds.partial) ? [reviewMutationIds.partial] : []),
+          ];
           const conflictMutationIds =
-            reviewPreflightBlocked || reviewPreflightConflictOnly ? [reviewMutationIds.partial] : [];
+            reviewPreflightBlocked || reviewPreflightConflictOnly || reviewPreflightConflictBlocks
+              ? [reviewMutationIds.partial]
+              : [];
           return send(200, {
             draftId: decodeURIComponent(url.pathname.split("/").at(-2)!),
             selectedMutationIds: mutationIds,
@@ -1632,16 +1765,23 @@ async function main() {
               disposition: "new",
               status: blockedMutationIds.includes(mutationId) ? "blocked" : "ready",
               autoIncluded: false,
-              blockers: blockedMutationIds.includes(mutationId)
-                ? [{ code: "preflight_blocked", message: "Fixture preflight blocked this mutation." }]
-                : [],
+              blockers: !blockedMutationIds.includes(mutationId)
+                ? []
+                : mutationId === reviewMutationIds.partial
+                  ? [
+                      {
+                        code: "unresolved_conflict",
+                        message: "This change has unresolved conflicts. Choose a resolution before applying it.",
+                      },
+                    ]
+                  : [{ code: "preflight_blocked", message: "Fixture preflight blocked this mutation." }],
               conflicts: conflictMutationIds.includes(mutationId)
                 ? [
                     {
                       field: "facts",
                       existing: "Existing fixture value",
                       proposed: "Proposed fixture value",
-                      resolution: "pending",
+                      resolution: partialConflictResolution,
                       policy: "manual review",
                     },
                   ]
@@ -1654,9 +1794,26 @@ async function main() {
           for await (const chunk of request) chunks.push(Buffer.from(chunk));
           const body = JSON.parse(Buffer.concat(chunks).toString("utf8")) as {
             mutationIds?: string[];
-            editedMutations?: Array<{ id: string }>;
+            editedMutations?: Array<{ id: string; note?: { conflicts?: Array<{ resolution: string }> } }>;
           };
           const action = url.pathname.endsWith("/accept") ? "accept" : "skip";
+          if (action === "accept") reviewAcceptAttempts += 1;
+          // The server refuses a change whose conflict is still pending (reconciliation.ts). A change sent without an
+          // edit carries the draft's own conflict, which is pending.
+          const partialEdit = (body.editedMutations ?? []).find(
+            (mutation) => mutation.id === reviewMutationIds.partial,
+          );
+          if (
+            action === "accept" &&
+            reviewPreflightConflictOnly &&
+            (body.mutationIds ?? []).includes(reviewMutationIds.partial) &&
+            (partialEdit?.note
+              ? partialEdit.note.conflicts?.some((conflict) => conflict.resolution === "pending")
+              : true)
+          )
+            return send(409, {
+              error: "This change has unresolved conflicts. Choose a resolution before applying it.",
+            });
           const draftId = decodeURIComponent(url.pathname.split("/").at(-2)!);
           const mutationIds = body.mutationIds ?? [];
           reviewEditedMutationIds.push((body.editedMutations ?? []).map((mutation) => mutation.id));
@@ -8963,8 +9120,11 @@ async function main() {
         assert.equal(await identityPreview.locator(":scope > div").count(), 1);
         await identityPage.close();
       }
-      // soup/review-skipped: every skipped change is listed with why it was not saved, and an action.
+      // soup/review-skipped: every rejected suggestion is listed with why it was rejected, and an action.
       {
+        rejectedOverflowFixture = true;
+        rejectedRawTextFixture = true;
+        rejectedReextractFixture = true;
         const skippedPage = await browserContext.newPage();
         await skippedPage.goto(`http://127.0.0.1:${address.port}/`);
         await skippedPage.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
@@ -8977,7 +9137,7 @@ async function main() {
         await skippedPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="review"]').click();
         const skippedChip = skippedPage.locator("[data-ltm-review-navigator] [data-ltm-skipped-toggle]");
         await skippedChip.waitFor();
-        const skippedTotal = Number((await skippedChip.innerText()).match(/^Skipped \((\d+)\)$/u)?.[1]);
+        const skippedTotal = Number((await skippedChip.innerText()).match(/^Rejected \((\d+)\)$/u)?.[1]);
         assert.ok(skippedTotal >= 3, "the seeded rejected suggestions are counted");
         // soup/ltm-sources-review: the chip sits at the right of the Review heading row, the list is closed until it
         // opens, and the heading row's summary strip carries the counts in one line with no "Modes:" text.
@@ -9007,18 +9167,126 @@ async function main() {
         const skippedItem = skippedList.locator(`[data-ltm-skipped-item="${rejectedSuggestionId}"]`);
         const skippedText = (await skippedItem.innerText()).replace(/\s+/gu, " ");
         assert.match(skippedText, /A recoverable mobile memory\./u);
-        assert.match(skippedText, /Why it wasn't saved: A recoverable mobile memory\./u);
+        assert.match(skippedText, /Why it was rejected: The extracted candidate had an invalid format\./u);
         assert.match(skippedText, /Source note: /u);
+        // soup/ltm-review-manual-fix: rejection reasons and destinations are plain words, never validator text, ids
+        // or section keys; the raw text sits behind one details disclosure.
+        const rawItem = skippedList.locator('[data-ltm-skipped-item="7a6b5c4d-3e2f-4a1b-9c8d-7e6f5a4b3c2d"]');
+        const rawText = (await rawItem.innerText()).replace(/\s+/gu, " ");
+        assert.match(rawText, /Why it was rejected: The extracted candidate was placeholder output\./u);
+        assert.match(
+          rawText,
+          /Suggested destination: Character(?:\s|$)/u,
+          "the destination is a kind label with no id",
+        );
+        assert.doesNotMatch(rawText, /sectionKey|char_mira|Char mira|placeholder identifier|facts/u);
+        const rawDetails = rawItem.locator("details");
+        assert.equal(await rawDetails.evaluate((element) => (element as HTMLDetailsElement).open), false);
+        await rawDetails.locator("summary").click();
+        assert.match(await rawDetails.innerText(), /Evidence unit sectionKey uses a copied placeholder identifier\./u);
+        const unknownText = (
+          await skippedList.locator('[data-ltm-skipped-item="8b7c6d5e-4f3a-4b2c-8d9e-8f7a6b5c4d3e"]').innerText()
+        ).replace(/\s+/gu, " ");
+        assert.match(unknownText, /Why it was rejected: The extracted candidate had an invalid format\./u);
+        assert.match(unknownText, /No text was kept for this suggestion\./u);
+        assert.doesNotMatch(unknownText, /Dropped a relationship_state/u, "raw validator text is hidden until opened");
         // A change with no message of its own says its reason in words, never the raw code.
-        const reasonOnly = skippedList.locator("[data-ltm-skipped-item]").filter({ hasText: "Why it wasn't saved:" });
-        assert.equal(await reasonOnly.count(), skippedTotal, "every change states why it was not saved");
+        const reasonOnly = skippedList.locator("[data-ltm-skipped-item]").filter({ hasText: "Why it was rejected:" });
+        assert.equal(await reasonOnly.count(), skippedTotal, "every rejected suggestion states why it was rejected");
         assert.doesNotMatch(
           await skippedList.innerText(),
           /invalid_format|unsupported_bucket|missing_source_evidence/u,
         );
-        assert.equal(await skippedItem.getByRole("button", { name: "Open source", exact: true }).count(), 1);
-        // Add anyway opens the same recovery as a source's "Recover manually".
-        await skippedItem.getByRole("button", { name: /^Add anyway: / }).click();
+        // soup/review-rejected-one-look: the list and the source's panel draw the same card with the same buttons, and
+        // one word ("rejected") names it on both.
+        const buttonNames = (scope: typeof skippedList) => scope.locator("button").allInnerTexts();
+        const topButtons = await buttonNames(skippedItem);
+        assert.deepEqual(topButtons, ["Recover manually", "Discard", "Open source"]);
+        const overflowItem = skippedList.locator('[data-ltm-skipped-item="6e5f9a1b-3c4d-4e5f-8a71-8b9c0d1e2f30"]');
+        assert.deepEqual(
+          await buttonNames(overflowItem),
+          ["Discard", "Open source"],
+          "an over-limit rejection has nothing to recover",
+        );
+        assert.doesNotMatch(await skippedList.innerText(), /skipped|weren't saved|wasn't saved/iu);
+        // A rejection whose fix is to extract again carries the page's Re-extract button; the others do not.
+        const hashMismatchItem = skippedList.locator(`[data-ltm-skipped-item="${hashMismatchSuggestionId}"]`);
+        assert.deepEqual(await buttonNames(hashMismatchItem), [
+          "Recover manually",
+          "Re-extract",
+          "Discard",
+          "Open source",
+        ]);
+        assert.match(
+          await hashMismatchItem.innerText(),
+          /Extract the candidate again from the current source version\./u,
+        );
+        assert.equal(await skippedItem.getByRole("button", { name: "Re-extract" }).count(), 0);
+        await Promise.all([
+          skippedPage.waitForRequest(
+            (outgoing) =>
+              outgoing.method() === "POST" && outgoing.url().endsWith("/notes/source_mobile_recovery/extract"),
+          ),
+          hashMismatchItem.getByRole("button", { name: "Re-extract" }).click(),
+        ]);
+        await skippedPage.locator("[data-ltm-review-source-select]").first().waitFor();
+        assert.equal(recoveryReextractRequests.length, 1, "the list's Re-extract starts one extraction of its source");
+        await skippedPage.locator('[data-ltm-review-source-select="source_mobile_recovery"]').click();
+        const panel = skippedPage.locator(
+          'details[data-ltm-rejected-suggestions][data-ltm-rejected-source="source_mobile_recovery"]',
+        );
+        if (!(await panel.evaluate((element) => (element as HTMLDetailsElement).open)))
+          await panel.locator("> summary").click();
+        assert.match(await panel.locator("> summary").innerText(), /^\d+ rejected$/u);
+        const panelItem = panel.locator(`[data-ltm-rejected-suggestion="${rejectedSuggestionId}"]`);
+        assert.deepEqual(await buttonNames(panelItem), topButtons, "the panel offers the same buttons as the list");
+        const panelText = (await panelItem.innerText()).replace(/\s+/gu, " ");
+        for (const line of [
+          /Why it was rejected: The extracted candidate had an invalid format\./u,
+          /Suggested destination: World/u,
+          /Recommended fix: /u,
+        ]) {
+          assert.match(panelText, line, "the panel card says the same things as the list card");
+          assert.match(skippedText, line);
+        }
+        assert.deepEqual(
+          await buttonNames(panel.locator('[data-ltm-rejected-suggestion="6e5f9a1b-3c4d-4e5f-8a71-8b9c0d1e2f30"]')),
+          ["Discard", "Open source"],
+        );
+        const hashMismatchPanelItem = panel.locator(`[data-ltm-rejected-suggestion="${hashMismatchSuggestionId}"]`);
+        assert.deepEqual(await buttonNames(hashMismatchPanelItem), await buttonNames(hashMismatchItem));
+        await Promise.all([
+          skippedPage.waitForRequest(
+            (outgoing) =>
+              outgoing.method() === "POST" && outgoing.url().endsWith("/notes/source_mobile_recovery/extract"),
+          ),
+          hashMismatchPanelItem.getByRole("button", { name: "Re-extract" }).click(),
+        ]);
+        assert.equal(recoveryReextractRequests.length, 2, "the panel's Re-extract starts the same request");
+        assert.deepEqual(
+          recoveryReextractRequests,
+          Array(2).fill("/api/long-term-memory/notes/source_mobile_recovery/extract"),
+        );
+        // With no model chosen the server refuses: the toast carries a button that opens the model choice.
+        recoveryReextractNeedsModel = true;
+        await hashMismatchPanelItem.getByRole("button", { name: "Re-extract" }).click();
+        const needsModel = toastWith(skippedPage, /Choose a language model connection before generating content\./u);
+        await needsModel.waitFor();
+        await needsModel.getByRole("button", { name: "Choose a model" }).click();
+        await skippedPage.locator("#settings-tab-extraction[aria-selected='true']").waitFor();
+        recoveryReextractNeedsModel = false;
+        rejectedReextractFixture = false;
+        rejectedOverflowFixture = false;
+        await skippedPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="review"]').click();
+        await skippedPage.locator('[data-ltm-review-source-select="source_mobile_recovery"]').click();
+        if (!(await panel.evaluate((element) => (element as HTMLDetailsElement).open)))
+          await panel.locator("> summary").click();
+        rejectedRawTextFixture = false;
+        // Recover manually opens the same recovery the list's old "Add anyway" did.
+        await skippedPage
+          .getByRole("button", { name: /^Recover suggestion: A recoverable/u })
+          .first()
+          .click();
         await skippedPage.locator("[data-ltm-note-editor]").waitFor();
         await skippedPage.close();
       }
@@ -10698,6 +10966,8 @@ async function main() {
       assert.match(await firstMutation.locator("[data-ltm-review-meta]").innerText(), / from /u);
       // Every card names what adding it does with one action chip, and Discard is a labelled button.
       assert.equal(await firstMutation.locator("[data-ltm-review-operation]").count(), 1);
+      // soup/review-manual-fix: a plain low-risk card has no known reason, so it shows none.
+      assert.equal(await firstMutation.locator("[data-ltm-review-risk-reason]").count(), 0);
       assert.equal(await firstMutation.getByRole("button", { name: /^Discard suggestion /u }).innerText(), "Discard");
       assert.equal(await firstMutation.locator("[data-ltm-review-disclosure]").getAttribute("aria-expanded"), "false");
       // An accept keeps the queue on screen while its memory context reloads, and every action waits for the
@@ -11079,7 +11349,7 @@ async function main() {
       assert.equal(await blockedRow.locator("[data-ltm-review-state-chip]").count(), 0);
       assert.equal(
         await blockedRow.locator("[data-ltm-review-accept-reason]").innerText(),
-        "Can't add this change: its suggestion is blocked or out of date.",
+        "The check blocked this change. Fixture preflight blocked this mutation.",
       );
       assert.match(
         (await blockedRow.locator("[data-ltm-review-action]").getAttribute("aria-label")) ?? "",
@@ -11115,6 +11385,58 @@ async function main() {
       ]);
       reviewPreflightBlocked = false;
       await page.getByRole("button", { name: "Clear" }).click();
+      // soup/review-manual-fix: one press on a change whose check reports a conflict adds nothing, and the card says
+      // what is stopping it in the check's own words, not "blocked or out of date".
+      reviewPreflightConflictBlocks = true;
+      const callsBeforeConflictPress = reviewActionCalls.length;
+      const pressedConflictRow = page.locator(`[data-ltm-review-mutation="${reviewMutationIds.partial}"]`);
+      await pressedConflictRow.locator('[data-ltm-review-action="add"]').click();
+      await pressedConflictRow.locator('[data-ltm-review-action="blocked"]').waitFor();
+      assert.equal(reviewActionCalls.length, callsBeforeConflictPress, "a blocked check adds nothing");
+      assert.equal(
+        await pressedConflictRow.locator("[data-ltm-review-accept-reason]").innerText(),
+        "This change conflicts with a saved memory. Choose which text to keep, then add it.",
+      );
+      // The check's results belong to the source they were run on; opening another source drops them.
+      assert.equal(await page.locator("[data-ltm-review-result]").count(), 1);
+      await showWorkspacePane("navigator");
+      await page.locator('[data-ltm-review-source-select="source_mobile_recovery"]').click();
+      await page.locator("[data-ltm-review-result]").waitFor({ state: "detached" });
+      assert.equal(await page.locator("[data-ltm-review-preflight]").count(), 0);
+      reviewPreflightConflictBlocks = false;
+      // soup/review-manual-fix: the blocked count is a pressed filter, and a source that holds a blocked suggestion
+      // says so on its own row. Only source_mobile_recovery holds one here.
+      await showWorkspacePane("navigator");
+      const blockedFilter = page.locator(
+        '[data-ltm-review-progress-band="navigator"] [data-ltm-review-blocked-filter]',
+      );
+      await blockedFilter.waitFor();
+      assert.equal(await blockedFilter.getAttribute("aria-pressed"), "false");
+      assert.match((await blockedFilter.innerText()).trim(), /^\d+ blocked$/u);
+      assert.equal(await touchTargetSize(blockedFilter), "fits");
+      const blockedChipOf = (sourceId: string) =>
+        page.locator(`[data-ltm-review-source-select="${sourceId}"] [data-ltm-review-source-blocked]`);
+      assert.equal(await blockedChipOf("source_mobile_recovery").count(), 1);
+      assert.equal(await blockedChipOf("source_mobile_review").count(), 0);
+      const listedSources = () =>
+        page
+          .locator("[data-ltm-review-source-select]")
+          .evaluateAll((buttons) => buttons.map((button) => button.getAttribute("data-ltm-review-source-select")));
+      assert.ok((await listedSources()).includes("source_mobile_review"));
+      await blockedFilter.click();
+      assert.equal(await blockedFilter.getAttribute("aria-pressed"), "true");
+      assert.deepEqual(await listedSources(), ["source_mobile_recovery"]);
+      await blockedFilter.click();
+      assert.equal(await blockedFilter.getAttribute("aria-pressed"), "false");
+      assert.ok((await listedSources()).includes("source_mobile_review"), "pressing the count again clears the filter");
+      // Opening a source shows the workbench on a narrow screen; the navigator is hidden until asked for.
+      await showWorkspacePane("navigator");
+      const returnSource = page.locator('[data-ltm-review-source-select="source_mobile_review"]');
+      if ((await returnSource.getAttribute("aria-expanded")) === "false") await returnSource.click();
+      await showWorkspacePane("navigator");
+      await page.locator(`[data-ltm-review-draft-select="${reviewDraftIds.second}"]`).click();
+      await showWorkspacePane("workbench");
+      await pressedConflictRow.waitFor();
       await page
         .locator(`[data-ltm-review-mutation="${reviewMutationIds.second}"] [data-ltm-control="review-select"]`)
         .check();
@@ -11124,11 +11446,66 @@ async function main() {
       // soup/review-one-press: a clean check that still reports a conflict stops before adding, so it is read first.
       reviewPreflightConflictOnly = true;
       const callsBeforeConflictCheck = reviewActionCalls.length;
+      const acceptAttemptsBeforeConflictCheck = reviewAcceptAttempts;
       await page.getByRole("button", { name: "Add selected (2)" }).click();
       await page.locator("[data-ltm-review-result]").waitFor();
       assert.equal(reviewActionCalls.length, callsBeforeConflictCheck, "a check with a conflict adds nothing");
+      assert.equal(
+        reviewAcceptAttempts,
+        acceptAttemptsBeforeConflictCheck,
+        "a check with a conflict sends no accept request",
+      );
       assert.equal(await page.getByRole("button", { name: "Add selected (2)" }).count(), 1);
-      reviewPreflightConflictOnly = false;
+      // soup/review-manual-fix: a pending conflict offers the two choices by name; choosing one says what was kept,
+      // and the next Add goes through with no "unresolved conflicts" error.
+      const conflictRow = page.locator(`[data-ltm-review-mutation="${reviewMutationIds.partial}"]`);
+      if ((await conflictRow.locator("[data-ltm-review-conflict-keep]").count()) === 0)
+        await conflictRow.locator("[data-ltm-review-mutation-toggle]").click();
+      await conflictRow
+        .locator("[data-ltm-review-conflicts]")
+        .evaluate((details) => ((details as HTMLDetailsElement).open = true));
+      assert.deepEqual(
+        await conflictRow
+          .locator("[data-ltm-review-conflict-keep]")
+          .evaluateAll((buttons) => buttons.map((button) => button.textContent?.trim())),
+        ["Keep existing text", "Use new text"],
+      );
+      // soup/review-manual-fix: a risky card says why beside its chips, only when the review data holds a reason.
+      const riskReasonOf = (mutationId: string) =>
+        page
+          .locator(`[data-ltm-review-mutation="${mutationId}"] [data-ltm-review-risk-reason]`)
+          .evaluateAll((chips) =>
+            chips.map((chip) => `${chip.getAttribute("data-ltm-review-risk-reason")}:${chip.textContent}`),
+          );
+      assert.deepEqual(await riskReasonOf(reviewMutationIds.partial), ["conflict:Conflicts with a saved memory"]);
+      assert.deepEqual(await riskReasonOf(reviewMutationIds.second), [
+        "duplicate:Looks like an open thread you already have",
+      ]);
+      await conflictRow.getByRole("button", { name: "Use new text" }).click();
+      await conflictRow.locator("[data-ltm-review-conflict-kept]").waitFor();
+      assert.deepEqual(await riskReasonOf(reviewMutationIds.partial), [], "a settled conflict is no longer a reason");
+      assert.match(await conflictRow.locator("[data-ltm-review-conflict-kept]").innerText(), /Proposed fixture value/u);
+      assert.equal(await conflictRow.locator("[data-ltm-review-conflict-keep]").count(), 0);
+      // The choice cleared the last check, so one press re-checks. The settled conflict no longer counts as one.
+      const callsBeforeSettledCheck = reviewActionCalls.length;
+      await Promise.all([
+        page.waitForResponse((response) => response.url().endsWith("/preflight")),
+        page.getByRole("button", { name: "Add selected (2)" }).click(),
+      ]);
+      await page.getByRole("button", { name: "Add selected (2)" }).waitFor();
+      assert.equal(await conflictRow.locator("[data-ltm-review-conflicts]").count(), 0);
+      // soup/review-manual-fix: "Use new text" on a conflict of the proposed note keeps the section as the change
+      // carries it (here the text edited above) and settles the conflict on the edit the check carried (item 9; the
+      // other choices are in long-term-memory-review-conflict-settle.regression.ts).
+      const settledEdit = lastPreflightEdits.find((edit) => edit.id === reviewMutationIds.partial);
+      assert.equal(
+        settledEdit?.note.sections.facts.text,
+        "Edited pending partial memory",
+        "the section stays as edited",
+      );
+      assert.equal(settledEdit?.note.conflicts[0].resolution, "user_decided");
+      assert.equal(settledEdit?.note.conflicts[0].existing, "Proposed fixture value");
+      assert.equal(reviewActionCalls.length, callsBeforeSettledCheck);
       failSecondReviewAccept = true;
       // soup/review-one-press: with nothing blocked, the one press checks and adds without a second step.
       let releaseReviewAccept = () => {};
@@ -11136,6 +11513,7 @@ async function main() {
       await page.getByRole("button", { name: "Add selected (2)" }).click();
       await page.getByRole("button", { name: "Adding..." }).waitFor();
       assert.equal(await page.getByRole("button", { name: "Checking..." }).count(), 0);
+      reviewPreflightConflictOnly = false;
       // The rows being added say so too; none of them claims to be checking.
       const heldRowLabels = await page
         .locator("[data-ltm-review-action]")
@@ -11606,6 +11984,18 @@ async function main() {
         ["", "character:character-a", "persona:persona-a", "character:character-c", ""],
         "identity options keep the raw subject key in the title",
       );
+      // Same-named candidates read differently under the participant, from data the choice already carries.
+      const ariCandidateLines = (
+        await identityReview
+          .locator("[data-ltm-identity-candidate]")
+          .evaluateAll((items) => items.map((item) => item.textContent?.replace(/\s+/gu, " ").trim() ?? ""))
+      ).slice(0, 3);
+      assert.deepEqual(ariCandidateLines, [
+        "Ari · A saved character. ID: character-a",
+        "Ari · One of your personas.",
+        "Ari · A saved character. ID: character-c",
+      ]);
+      assert.equal(new Set(ariCandidateLines).size, 3, "same-named candidates must read differently");
       assert.ok(
         await identitySelects.evaluateAll((selects) =>
           selects.every((select) => select.getBoundingClientRect().height >= 44),
@@ -11617,6 +12007,28 @@ async function main() {
       await identitySelects.nth(0).press("Enter");
       assert.equal(await identitySelects.nth(0).inputValue(), "character:character-a");
       await identitySelects.nth(1).selectOption("different");
+      assert.equal(
+        (await identityReview.locator("[data-ltm-identity-different-hint]").textContent())?.trim(),
+        'Keeps "Mira" as a character of this roleplay only, apart from your saved characters and personas. You review the memory draft before it is added.',
+        "choosing a different identity says what happens next",
+      );
+      // The waiting notice sits in the same card as the buttons it explains.
+      const lockNoticeArticle = page.locator('article[data-ltm-rejected-source="source_mobile_recovery"]');
+      assert.equal(
+        await lockNoticeArticle.locator("[data-ltm-review-identity-lock-reason]").count(),
+        1,
+        "the waiting notice is inside the rejected-suggestions card",
+      );
+      assert.equal(
+        await lockNoticeArticle
+          .locator('[data-ltm-clear-rejected-suggestions][aria-disabled="true"]')
+          .evaluate(
+            (button, noticeId) => button.getAttribute("aria-describedby") === noticeId,
+            await lockNoticeArticle.locator("[data-ltm-review-identity-lock-reason]").getAttribute("id"),
+          ),
+        true,
+        "the locked button in that card points at the notice beside it",
+      );
       // Unsaved identity decisions lock the source list without dropping keyboard focus: the button is
       // aria-disabled (not `disabled`), names its reason, and a click leaves the selection where it was.
       const lockedSource = page.locator('[data-ltm-review-source-select="source_mobile_single"]');
@@ -11722,8 +12134,8 @@ async function main() {
       assert.match(recoveryReviewText, /Mobile recovery source/u);
       assert.match(recoveryReviewText, /Mobile recovery memory/u);
       assert.match(recoveryReviewText, /A recoverable mobile memory\./u);
-      assert.match(recoveryReviewText, /Show 1 format details/u);
-      await page.getByText("Show 1 format details", { exact: true }).click();
+      assert.match(recoveryReviewText, /Show technical details/u);
+      await page.getByText("Show technical details", { exact: true }).click();
       assert.match(
         await page.locator('[data-ltm-workspace-pane="workbench"]').innerText(),
         /units\.0\.text: Required/u,
