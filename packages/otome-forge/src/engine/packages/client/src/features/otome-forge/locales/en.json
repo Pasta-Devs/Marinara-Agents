@@ -2224,7 +2224,7 @@
   "ui.otomeForge.setup.mcRoleSub": "Sub",
   "ui.otomeForge.setup.mcRoleSwitch": "Switch",
   "ui.otomeForge.setup.missingConnection": "Connection not found",
-  "ui.otomeForge.setup.needCast": "Choose at least two love interests.",
+  "ui.otomeForge.setup.needCast": "Choose at least one love interest.",
   "ui.otomeForge.setup.needLanguage": "Choose the story’s language.",
   "ui.otomeForge.setup.needLiName": "Give each original love interest a name.",
   "ui.otomeForge.setup.needLiPronouns": "Choose pronouns for each love interest.",
