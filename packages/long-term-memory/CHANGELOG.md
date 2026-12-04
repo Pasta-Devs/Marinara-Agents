@@ -1,6 +1,6 @@
 # Long-Term Memory changelog
 
-## Unreleased
+## 1.6.19 — 2026-12-04
 
 - You can now settle a conflict with a saved memory on the Review page by choosing which text to keep.
 - Risky suggestions on the Review page now say why they are risky.
