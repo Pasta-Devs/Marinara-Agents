@@ -1740,6 +1740,19 @@ export default function ReviewQueue({
     const expanded = expandedMutationIds.has(row.mutation.id);
     const preflight = preflightRows.get(row.mutation.id);
     const pendingConflicts = preflight?.conflicts.filter((conflict) => conflict.resolution === "pending") ?? [];
+    // Why the card is risky, from data the review already holds; no reason is known for a plain risk level.
+    const riskReasons = [
+      [
+        ...(noteById.get(mutation.kind === "create_note" ? mutation.note.id : mutation.noteId)?.conflicts ?? []),
+        ...(mutation.kind === "create_note" ? (mutation.note.conflicts ?? []) : []),
+      ].some((conflict) => conflict.resolution === "pending")
+        ? "conflict"
+        : null,
+      row.diagnostics.some((diagnostic) => diagnostic.code === "suspicious_resolved_thread_create")
+        ? "duplicate"
+        : null,
+      row.diagnostics.some((diagnostic) => diagnostic.code === "shared_memory_update") ? "shared" : null,
+    ].filter((reason): reason is "conflict" | "duplicate" | "shared" => reason !== null);
     const rowPreflight = preflightByDraftId.get(row.draftId)?.selectedMutationIds.includes(row.mutation.id)
       ? preflight
       : undefined;
@@ -1981,6 +1994,17 @@ export default function ReviewQueue({
                     percent: Math.round(row.mutation.confidence * 100),
                   })}
                 </Chip>
+                {riskReasons.map((reason) => (
+                  <Chip key={reason} data-ltm-review-risk-reason={reason}>
+                    {localizeUi(
+                      reason === "conflict"
+                        ? "ui.longTermMemory.reviewqueue.riskReasonConflict"
+                        : reason === "duplicate"
+                          ? "ui.longTermMemory.reviewqueue.riskReasonDuplicate"
+                          : "ui.longTermMemory.reviewqueue.riskReasonShared",
+                    )}
+                  </Chip>
+                ))}
                 {dependencyCount ? (
                   <Chip>
                     {localizeUi(

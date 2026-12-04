@@ -516,7 +516,15 @@ async function main() {
                   draftId: reviewDraftIds.second,
                   mutation: makeExistingReviewMutation(),
                   disposition: "merge",
-                  diagnostics: [],
+                  // soup/review-manual-fix: the server's own duplicate-match warning, which the card names in words.
+                  diagnostics: [
+                    {
+                      severity: "warning",
+                      code: "suspicious_resolved_thread_create",
+                      mutationId: reviewMutationIds.second,
+                      message: "Resolved thread text closely matches open thread thread_open_fixture.",
+                    },
+                  ],
                   changes: [],
                 },
               ],
@@ -10730,6 +10738,8 @@ async function main() {
       assert.match(await firstMutation.locator("[data-ltm-review-meta]").innerText(), / from /u);
       // Every card names what adding it does with one action chip, and Discard is a labelled button.
       assert.equal(await firstMutation.locator("[data-ltm-review-operation]").count(), 1);
+      // soup/review-manual-fix: a plain low-risk card has no known reason, so it shows none.
+      assert.equal(await firstMutation.locator("[data-ltm-review-risk-reason]").count(), 0);
       assert.equal(await firstMutation.getByRole("button", { name: /^Discard suggestion /u }).innerText(), "Discard");
       assert.equal(await firstMutation.locator("[data-ltm-review-disclosure]").getAttribute("aria-expanded"), "false");
       // An accept keeps the queue on screen while its memory context reloads, and every action waits for the
@@ -11174,8 +11184,20 @@ async function main() {
           .evaluateAll((buttons) => buttons.map((button) => button.textContent?.trim())),
         ["Keep existing text", "Use new text"],
       );
+      // soup/review-manual-fix: a risky card says why beside its chips, only when the review data holds a reason.
+      const riskReasonOf = (mutationId: string) =>
+        page
+          .locator(`[data-ltm-review-mutation="${mutationId}"] [data-ltm-review-risk-reason]`)
+          .evaluateAll((chips) =>
+            chips.map((chip) => `${chip.getAttribute("data-ltm-review-risk-reason")}:${chip.textContent}`),
+          );
+      assert.deepEqual(await riskReasonOf(reviewMutationIds.partial), ["conflict:Conflicts with a saved memory"]);
+      assert.deepEqual(await riskReasonOf(reviewMutationIds.second), [
+        "duplicate:Looks like an open thread you already have",
+      ]);
       await conflictRow.getByRole("button", { name: "Use new text" }).click();
       await conflictRow.locator("[data-ltm-review-conflict-kept]").waitFor();
+      assert.deepEqual(await riskReasonOf(reviewMutationIds.partial), [], "a settled conflict is no longer a reason");
       assert.match(await conflictRow.locator("[data-ltm-review-conflict-kept]").innerText(), /Proposed fixture value/u);
       assert.equal(await conflictRow.locator("[data-ltm-review-conflict-keep]").count(), 0);
       // The choice cleared the last check, so one press re-checks. The settled conflict no longer counts as one.
