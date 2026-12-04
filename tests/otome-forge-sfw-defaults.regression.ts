@@ -261,18 +261,18 @@ test("chapter and scene prompts keep emotional payoffs occasional and permit cha
 });
 
 const EXPECTED_ANGST: Record<string, string> = {
-  bannerDates: "58b6a35d6aafe365",
-  bannerHis: "51f9618c7d5fcd03",
-  bannerMemories: "bcbbb8c38247b405",
-  bannerMine: "c4de8c79bc49ef2e",
-  beat: "0aeec02dbd56701a",
-  beatWithCg: "2eedb9fe90cc99c4",
-  chapterPlan: "8666e87fcac15d96",
-  closer: "50ae8a02c3f410e6",
+  bannerDates: "c491817d41064589",
+  bannerHis: "546ff1e667a60ca6",
+  bannerMemories: "28fc42f9b9ae9daa",
+  bannerMine: "91331a658a94deaf",
+  beat: "22918f47835c96f8",
+  beatWithCg: "848252b89a28c18b",
+  chapterPlan: "8e125084255a7fdc",
+  closer: "03e10be3a7b4825c",
   // 0.38.3 (#2425): P12's composure line gives each stance its situation, and its disclosure field loses its example.
-  confrontation: "9c8ed96eecc9ab1d",
-  repairPlan: "58fa84839666ad2c",
-  routePlan: "d5dceae7d36f4e38",
+  confrontation: "2157dbdf624230aa",
+  repairPlan: "7adc2d396b7b9b22",
+  routePlan: "7c0e096f213b9934",
 };
 // 0.18.1: the canon writing rule names an existing world's characters, so both sets of digests moved.
 // 0.20.2: P10 and P11 open with the story context their chapter's scenes cache, so both sets' routePlan and
@@ -308,19 +308,22 @@ const EXPECTED_ANGST: Record<string, string> = {
 // Memories, a furniture piece on the others), so both sets' four banner digests moved; nothing else did.
 // 2026-12-02 (0.54.2, #2577): a love interest's bible holds no sample lines, so the planners' full bible (bibleBlock)
 // lost its empty `samples`, and both sets' chapterPlan, routePlan and repairPlan moved by that alone.
+// 2026-12-05 (0.58.3, #2629): the writing rules say an open grievance shows in how its holder treats the other, the
+// scenes' choice effects ask for options that can hurt a love interest, and the confrontation's walkout and the
+// closer's shut say the hurt lasts until it is mended, so every digest in both sets moved.
 const EXPECTED_GENTLE: Record<string, string> = {
-  bannerDates: "9897bc95fd86be43",
-  bannerHis: "76d5c0193b70fd25",
-  bannerMemories: "4317d572d550f7aa",
-  bannerMine: "8a4995af6e63b5e1",
-  beat: "7edbff17f5d7c706",
-  beatWithCg: "8d87e9869b0c8ef8",
-  chapterPlan: "c031981f3081dec4",
-  closer: "1dcb200f1562371e",
+  bannerDates: "cce0a760226c277d",
+  bannerHis: "c7ffd0399936f83f",
+  bannerMemories: "5f1b20462c759683",
+  bannerMine: "a3b22a7d00fd5f5f",
+  beat: "bc3a700f5b65ef5d",
+  beatWithCg: "c279c5bc250cb403",
+  chapterPlan: "b21bb2311b4aecc5",
+  closer: "01861485bdfb6d8b",
   // 0.38.3 (#2425): P12's composure line gives each stance its situation, and its disclosure field loses its example.
-  confrontation: "39b8151345c05c59",
-  repairPlan: "be5e9a80f4da67fc",
-  routePlan: "19cb1dd59dc92e2c",
+  confrontation: "b57fb60c67e4e668",
+  repairPlan: "6f6802f31b146f2f",
+  routePlan: "8f2ebc48722e47af",
 };
 
 test("the SFW defaults pin scene pacing and earned character change in story and banner prompts", () => {
