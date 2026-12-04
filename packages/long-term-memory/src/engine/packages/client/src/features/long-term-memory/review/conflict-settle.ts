@@ -34,6 +34,41 @@ export function locateConflict(conflict: LtmConflict, mutation: LtmDraftMutation
   };
 }
 
+// ponytail: mirrors the server's `isAdditiveLtmSection` (drafts/draft-projector.ts); the client cannot import server
+// code. If the two drift, a label says "Use new text" where Add merges, or the reverse; move the rule into shared/.
+const isAdditiveSection = (note: Pick<LtmNote, "type" | "tags">, key: string) => {
+  if (note.tags.includes("anchor")) return false;
+  if (note.type === "timeline_event") return true;
+  if (note.type === "character") return !["items", "progression"].includes(key);
+  if (note.type === "relationship" && key === "history") return true;
+  if (note.type === "world") return true;
+  if (note.type === "tone" && key === "observations") return true;
+  return key === "anchors";
+};
+
+/**
+ * Whether Add, after "Use new text" on a conflict the proposed note carries, would still keep the saved text: the
+ * server merges a note into a saved memory rather than replacing it (`renderSectionContributions`), so an additive
+ * section ends as the saved text plus the new text, and a non-additive section keeps a user-owned saved text (a section
+ * with no contributions is one). Used to say "Add new text" where "Use new text" would overstate what Add does.
+ */
+export function addKeepsSavedText(conflict: LtmConflict, mutation: LtmDraftMutation, stored: LtmNote | undefined) {
+  if (!stored) return false;
+  const { inMutation, mutationKeys } = locateConflict(conflict, mutation, stored);
+  return (
+    inMutation &&
+    mutationKeys.some((key) => {
+      const saved = stored.sections[key];
+      return (
+        saved &&
+        (isAdditiveSection(stored, key) ||
+          !saved.contributions?.length ||
+          saved.contributions.some((contribution) => contribution.owner === "manual"))
+      );
+    })
+  );
+}
+
 /**
  * The text a settled conflict records as kept, or null when the choice only marked it settled. On a conflict stored on
  * the saved memory, keeping the existing text records the saved section's current text, as the Vault's button does.

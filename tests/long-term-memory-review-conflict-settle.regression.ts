@@ -2,6 +2,7 @@
 // Run via the LTM runner: test-ltm.sh review-conflict-settle
 import assert from "node:assert/strict";
 import {
+  addKeepsSavedText,
   keptConflictText,
   locateConflict,
   settleMutationConflict,
@@ -119,5 +120,34 @@ assert.equal(keptConflictText(conflict, "existing", edited), "Edited saved fact"
 const patchSettled = storedConflictPatch(note({ facts: section("x") }, [unmatched]), unmatched, "settled", now);
 assert.equal("sections" in patchSettled, false);
 assert.equal(patchSettled.conflicts[0].resolution, "user_decided");
+
+// Add merges a new note into a saved memory instead of replacing it: an additive section keeps the saved text and gains
+// the new one, and a user-owned section keeps the saved text. Only those cases say "Add new text"; others keep "Use".
+const savedSource = { owner: "source" as const, sourceNoteId: "s", sourceHash: "h", ...section("Saved fact") };
+const savedManual = { owner: "manual" as const, ...section("Saved fact") };
+const withContribution = (type: string, key: string, contributions?: unknown[]) =>
+  ({ ...note({ [key]: { ...section("Saved fact"), ...(contributions ? { contributions } : {}) } }, []), type }) as any;
+const factsMutation = create({ facts: section("New fact text") }, [conflict]);
+const stateConflict = { ...conflict, field: "state" };
+const stateMutation = create({ state: section("New state") }, [stateConflict]);
+// An additive section (a world note's facts) is saved text plus new text.
+assert.equal(addKeepsSavedText(conflict, factsMutation, withContribution("world", "facts", [savedSource])), true);
+// A non-additive section is replaced by the new text, unless the saved text is user-owned.
+const savedState = (contributions?: unknown[]) => withContribution("relationship", "state", contributions);
+assert.equal(addKeepsSavedText(stateConflict, stateMutation, savedState([savedSource])), false);
+assert.equal(addKeepsSavedText(stateConflict, stateMutation, savedState([savedSource, savedManual])), true);
+assert.equal(addKeepsSavedText(stateConflict, stateMutation, savedState()), true);
+// An anchor note's sections are never additive.
+const anchored = { ...savedState([savedSource]), tags: ["anchor"] };
+assert.equal(addKeepsSavedText(stateConflict, stateMutation, anchored), false);
+// Nothing saved to keep, a saved note lacking the section, a conflict settled on the saved memory, or no section
+// match: Add replaces or only marks the conflict, so the label stays.
+assert.equal(addKeepsSavedText(conflict, factsMutation, undefined), false);
+assert.equal(addKeepsSavedText(conflict, factsMutation, withContribution("world", "mood", [savedSource])), false);
+assert.equal(
+  addKeepsSavedText(conflict, create({ mood: section("Calm") }, []), withContribution("world", "facts")),
+  false,
+);
+assert.equal(addKeepsSavedText(unmatched, factsMutation, withContribution("world", "facts")), false);
 
 console.log("LTM review conflict settle regression OK");

@@ -18,6 +18,7 @@ import {
 import { errorMessage, invalidateLtmQueries, queryKeys, request, requestNotesByIds } from "../api";
 import { humanizeLabel, labelKeys, localizedLabel, noteTypeLabel, reviewCodeText } from "../display-labels";
 import {
+  addKeepsSavedText,
   keptConflictText,
   locateConflict,
   settleMutationConflict,
@@ -275,9 +276,9 @@ export default function ReviewQueue({
   const [expandedMutationIds, setExpandedMutationIds] = useState<Set<string>>(new Set());
   // What the user chose for each settled conflict, by mutation id. The check that listed the conflict is cleared once
   // the choice is saved, so the row keeps this line to say which text it kept.
-  const [settledConflicts, setSettledConflicts] = useState<Map<string, Array<{ field: string; text: string | null }>>>(
-    new Map(),
-  );
+  const [settledConflicts, setSettledConflicts] = useState<
+    Map<string, Array<{ field: string; text: string | null; added?: boolean }>>
+  >(new Map());
   const [settlingConflict, setSettlingConflict] = useState(false);
   const reviewRef = useRef<HTMLElement>(null);
   const batchBarRef = useRef<HTMLDivElement>(null);
@@ -1697,7 +1698,11 @@ export default function ReviewQueue({
       setSettledConflicts((current) =>
         new Map(current).set(row.mutation.id, [
           ...(current.get(row.mutation.id) ?? []),
-          { field: conflict.field, text: keptConflictText(conflict, choice, stored) },
+          {
+            field: conflict.field,
+            text: keptConflictText(conflict, choice, stored),
+            ...(choice === "proposed" && addKeepsSavedText(conflict, mutation, stored) ? { added: true } : {}),
+          },
         ]),
       );
       requestAnimationFrame(() =>
@@ -1786,7 +1791,14 @@ export default function ReviewQueue({
                 located.storedKeys.length || located.mutationKeys.length
                   ? [
                       { keep: "existing", label: localizeUi("ui.longTermMemory.reviewqueue.keepExistingText") },
-                      { keep: "proposed", label: localizeUi("ui.longTermMemory.reviewqueue.useNewText") },
+                      {
+                        keep: "proposed",
+                        label: localizeUi(
+                          addKeepsSavedText(conflict, mutation, noteById.get(row.targetId))
+                            ? "ui.longTermMemory.reviewqueue.addNewText"
+                            : "ui.longTermMemory.reviewqueue.useNewText",
+                        ),
+                      },
                     ]
                   : [{ keep: "settled", label: localizeUi("ui.longTermMemory.reviewqueue.markConflictSettled") }];
               return choices.map((choice) => (
@@ -2301,10 +2313,15 @@ export default function ReviewQueue({
                   ) : (
                     <ConflictValue
                       key={`${settled.field}-${index}`}
-                      label={localizeUi("ui.longTermMemory.reviewqueue.conflictKept", {
-                        field: humanizeLabel(settled.field),
-                        value: "{{value}}",
-                      })}
+                      label={localizeUi(
+                        settled.added
+                          ? "ui.longTermMemory.reviewqueue.conflictAdded"
+                          : "ui.longTermMemory.reviewqueue.conflictKept",
+                        {
+                          field: humanizeLabel(settled.field),
+                          value: "{{value}}",
+                        },
+                      )}
                       value={settled.text}
                     />
                   ),
