@@ -80,13 +80,17 @@ export function settleMutationConflict(
   const matched = sectionKeysFor(conflict, mutation.note.sections);
   let sections = mutation.note.sections;
   if (choice === "existing" && matched.length) {
-    // Only a section the saved note holds can be left alone; any other matched section carries the saved text.
-    const withSavedText = (section: (typeof sections)[string]) => ({ ...section, text: conflict.existing });
+    // Only a section the saved note holds can be left alone; any other matched section carries the saved text, which
+    // is the saved section's text now when it holds one, and the text the conflict recorded when it does not.
+    const withSavedText = (key: string, section: (typeof sections)[string]) => ({
+      ...section,
+      text: stored?.sections[key]?.text ?? conflict.existing,
+    });
     const left = Object.entries(sections).filter(([key]) => !matched.includes(key) || !stored?.sections[key]);
     sections = Object.fromEntries(
       (left.length ? left : Object.entries(sections)).map(([key, section]) => [
         key,
-        matched.includes(key) ? withSavedText(section) : section,
+        matched.includes(key) ? withSavedText(key, section) : section,
       ]),
     );
   }
@@ -98,7 +102,7 @@ export function settleMutationConflict(
       conflicts: settleIn(
         mutation.note.conflicts ?? [],
         conflict,
-        keptConflictText(conflict, choice) ?? conflict.existing,
+        keptConflictText(conflict, choice, stored) ?? conflict.existing,
       ),
     },
   };

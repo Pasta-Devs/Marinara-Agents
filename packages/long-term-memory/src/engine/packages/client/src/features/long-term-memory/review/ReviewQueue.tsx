@@ -1697,7 +1697,7 @@ export default function ReviewQueue({
       setSettledConflicts((current) =>
         new Map(current).set(row.mutation.id, [
           ...(current.get(row.mutation.id) ?? []),
-          { field: conflict.field, text: keptConflictText(conflict, choice, inStored ? stored : undefined) },
+          { field: conflict.field, text: keptConflictText(conflict, choice, stored) },
         ]),
       );
       requestAnimationFrame(() =>

@@ -63,6 +63,19 @@ assert.deepEqual(Object.keys(fallback.note.sections), ["facts"]);
 assert.equal(fallback.note.sections.facts.text, "Saved fact");
 assert.equal(fallback.note.sections.facts.updatedAt, "2026-07-30T00:00:00.000Z");
 
+// The saved section was edited since the conflict was recorded: Add keeps its text as it is now, and so does the record.
+const editedSaved = note({ facts: section("Edited saved fact") }, []);
+const keptEdited = settleMutationConflict(only, conflict, "existing", editedSaved);
+assert.equal(keptEdited.note.sections.facts.text, "Edited saved fact");
+assert.equal(keptEdited.note.conflicts[0].existing, "Edited saved fact");
+
+// A section matches a conflict's field only as a whole word: "facts" names no "fact" section, a path to it does.
+const named = (field: string, sections: Record<string, ReturnType<typeof section>>) =>
+  locateConflict({ ...conflict, field }, create(sections, [{ ...conflict, field }]), undefined).mutationKeys;
+assert.deepEqual(named("facts", { fact: section("Other") }), []);
+assert.deepEqual(named("sections.facts.text", { facts: section("New") }), ["facts"]);
+assert.deepEqual(named("factsheet", { facts: section("New") }), []);
+
 // A saved note without that section has nothing to leave alone: the section carries the saved text, so it is not dropped.
 const unsaved = settleMutationConflict(two, conflict, "existing", note({ mood: section("Calm") }, []));
 assert.deepEqual(Object.keys(unsaved.note.sections), ["facts", "mood"]);
