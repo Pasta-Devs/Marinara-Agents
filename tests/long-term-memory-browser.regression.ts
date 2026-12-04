@@ -1800,7 +1800,9 @@ async function main() {
           if (action === "accept") reviewAcceptAttempts += 1;
           // The server refuses a change whose conflict is still pending (reconciliation.ts). A change sent without an
           // edit carries the draft's own conflict, which is pending.
-          const partialEdit = (body.editedMutations ?? []).find((mutation) => mutation.id === reviewMutationIds.partial);
+          const partialEdit = (body.editedMutations ?? []).find(
+            (mutation) => mutation.id === reviewMutationIds.partial,
+          );
           if (
             action === "accept" &&
             reviewPreflightConflictOnly &&
