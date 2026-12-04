@@ -324,7 +324,8 @@ export function scopeTargetLabel(
  */
 export function conflictMatchesSection(field: string, sectionKey: string) {
   if (!sectionKey) return false;
-  const isWordCharacter = (character: string | undefined) => character !== undefined && /[\p{L}\p{N}_]/u.test(character);
+  const isWordCharacter = (character: string | undefined) =>
+    character !== undefined && /[\p{L}\p{N}_]/u.test(character);
   for (let from = field.indexOf(sectionKey); from !== -1; from = field.indexOf(sectionKey, from + 1)) {
     if (!isWordCharacter(field[from - 1]) && !isWordCharacter(field[from + sectionKey.length])) return true;
   }
