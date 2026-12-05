@@ -14,7 +14,8 @@
 //                                             Settings → Connections' dailyMessages, groupSquabbles and dateInvites,
 //                                             and #2448 Settings → Audio's voices and music (`audio`); 0.51.0: the
 //                                             state is written `gated`, so the view's `locked` keeps Wish and Games
-//                                             locked in the menu until they open (S/schemas/state.ts runLocks)
+//                                             locked in the menu until they open (S/schemas/state.ts runLocks);
+//                                             #2637: `setup.lorebookIds` are the Engine lorebooks the story uses
 // GET  /runs/:run                          → {view: RunView}; with the stickers the player has (#2044), whose owed
 //                                             sets and paints it queues in the background, as it queues the love
 //                                             interests' missing personality quiz answers (#2174), long-term recall's
@@ -29,9 +30,11 @@
 //                                             affection level 5), which the next read's view counts as new
 // POST /runs/:run/activate                 → {index}
 // POST /runs/:run/delete {confirmTitle}    → {index}; removes every `${R}:*` document and the run's gallery images
-// POST /runs/:run/settings {content?, images?, connections?, language?, dailyMessages?, groupSquabbles?, dateInvites?,
-//      memoryTokens?}
+// POST /runs/:run/settings {content?, images?, connections?, language?, lorebookIds?, dailyMessages?, groupSquabbles?,
+//      dateInvites?, memoryTokens?}
 //      → {world: WorldView}; with an image connection, each paint step the world lacks is added, waiting for the tap.
+//      #2637: lorebookIds replaces the Engine lorebooks the story uses ([] for none; past 100, the first 100), from the
+//      next prompt on.
 //      dailyMessages and groupSquabbles are 0–24 and dateInvites 0–7 (Settings → Connections, S/phone/daily.ts,
 //      S/phone/group.ts, S/phone/invite.ts). #2571: memoryTokens is the memory size, one of 10000, 15000, 20000, 25000
 //      and 30000 (SH/memory.ts; anything else is a 400); another one than the story had queues the memory upkeep, so
@@ -143,6 +146,7 @@ import {
   ContentSchema,
   DEFAULT_LANGUAGE,
   LANGUAGE_MAX,
+  LorebookIdsSchema,
   normalizeConnections,
   normalizeWorld,
   toWorldView,
@@ -210,6 +214,7 @@ const SetupBody = z.object({
     // The player wrote it: no cap.
     writingStyle: z.string().optional(),
     bannedPhrases: z.string().max(OWN_BANNED_PHRASES_MAX).optional(),
+    lorebookIds: LorebookIdsSchema.optional(),
     protagonist: SetupProtagonistSchema,
     lis: z.array(SetupLiSchema).min(LIS_MIN).max(LIS_MAX),
     content: ContentSchema,
@@ -253,6 +258,7 @@ const SettingsBody = z.object({
   language: z.string().min(1).max(LANGUAGE_MAX).optional(),
   writingStyle: z.string().optional(),
   bannedPhrases: z.string().max(OWN_BANNED_PHRASES_MAX).optional(),
+  lorebookIds: LorebookIdsSchema.optional(),
   dailyMessages: z.number().int().min(0).max(DAILY_MESSAGES_MAX).optional(),
   groupSquabbles: z.number().int().min(0).max(DAILY_MESSAGES_MAX).optional(),
   dateInvites: z.number().int().min(0).max(DATE_INVITES_MAX).optional(),
@@ -493,6 +499,7 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
         language: setup.language.trim() || DEFAULT_LANGUAGE,
         ...(setup.writingStyle?.trim() ? { writingStyle: setup.writingStyle.trim() } : {}),
         ...(setup.bannedPhrases?.trim() ? { bannedPhrases: setup.bannedPhrases.trim() } : {}),
+        ...(setup.lorebookIds?.length ? { lorebookIds: setup.lorebookIds } : {}),
         createdAt: at,
         content,
         images: { ...current.images, ...setup.images },
@@ -767,6 +774,7 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
           language: body.language?.trim() || current.language,
           writingStyle: body.writingStyle !== undefined ? body.writingStyle.trim() : current.writingStyle,
           bannedPhrases: body.bannedPhrases !== undefined ? body.bannedPhrases.trim() : current.bannedPhrases,
+          ...(body.lorebookIds !== undefined ? { lorebookIds: body.lorebookIds } : {}),
           ...(body.dailyMessages !== undefined ? { dailyMessages: body.dailyMessages } : {}),
           ...(body.groupSquabbles !== undefined ? { groupSquabbles: body.groupSquabbles } : {}),
           ...(body.dateInvites !== undefined ? { dateInvites: body.dateInvites } : {}),

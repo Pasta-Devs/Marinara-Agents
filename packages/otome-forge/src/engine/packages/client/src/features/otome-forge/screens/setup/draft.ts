@@ -190,6 +190,8 @@ export interface SetupDraft {
   writingStyle: string;
   /** The player's own banned phrases as typed, added to the built-in list (also in Settings → Content). */
   bannedPhrases: string;
+  /** #2637: the Engine lorebooks the story uses, in the order ticked (also in Settings → Content). */
+  lorebookIds: string[];
   premise: string;
   language: string;
   protagonist: DraftProtagonist;
@@ -223,6 +225,7 @@ export function emptyDraft(): SetupDraft {
     title: "",
     writingStyle: "",
     bannedPhrases: "",
+    lorebookIds: [],
     premise: "",
     language: "English",
     protagonist: {
@@ -357,6 +360,9 @@ export function readDraft(value: unknown): SetupDraft {
     title: str(value.title, TITLE_MAX),
     writingStyle: typeof value.writingStyle === "string" ? value.writingStyle : "",
     bannedPhrases: str(value.bannedPhrases, OWN_BANNED_PHRASES_MAX),
+    lorebookIds: (Array.isArray(value.lorebookIds) ? value.lorebookIds : []).filter(
+      (id): id is string => typeof id === "string" && !!id && id.length <= 200,
+    ),
     premise: str(value.premise, PREMISE_MAX),
     language: str(value.language, LANGUAGE_MAX, draft.language),
     protagonist: {
@@ -657,6 +663,7 @@ export function toSetupInput(draft: SetupDraft): SetupInput {
     ...(draft.title.trim() ? { title: draft.title.trim() } : {}),
     ...(draft.writingStyle.trim() ? { writingStyle: draft.writingStyle.trim() } : {}),
     ...(draft.bannedPhrases.trim() ? { bannedPhrases: draft.bannedPhrases.trim() } : {}),
+    ...(draft.lorebookIds.length ? { lorebookIds: [...draft.lorebookIds] } : {}),
     premise: draft.premise.trim(),
     language: draft.language.trim(),
     protagonist:

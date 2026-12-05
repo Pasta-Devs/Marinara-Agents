@@ -1,5 +1,6 @@
 // ──────────────────────────────────────────────
-// Otome Forge: the Engine's connections, characters and personas, for setup and Settings (Story Writer's pattern)
+// Otome Forge: the Engine's connections, characters, personas and lorebooks, for setup and Settings (Story Writer's
+// pattern)
 // ──────────────────────────────────────────────
 // Rows are read defensively: the Engine stores flags as "true"/"false" strings, and older routes return arrays where
 // newer ones page. Characters are paged until `hasMore` clears.
@@ -49,6 +50,7 @@ export const engineResourceKeys = {
   characters: ["otome-forge", "engine", "characters"] as const,
   personas: ["otome-forge", "engine", "personas"] as const,
   backgrounds: ["otome-forge", "engine", "backgrounds"] as const,
+  lorebooks: ["otome-forge", "engine", "lorebooks"] as const,
 };
 
 function isRecord(value: unknown): value is Row {
@@ -302,4 +304,36 @@ export function usePersonaOptions() {
     ...loadState(query),
     isSuccess: query.isSuccess,
   };
+}
+
+// ── Lorebooks (#2637) ──
+
+export interface LorebookOption {
+  id: string;
+  name: string;
+  /** Switched on in the Engine: a story skips one that is off. */
+  enabled: boolean;
+}
+
+/** The library's lorebooks by name (the Engine's own hidden ones left out, as Story Writer leaves them). */
+const toLorebooks = (rows: Row[]): LorebookOption[] =>
+  rows
+    .flatMap((row) => {
+      const id = text(row.id);
+      const name = text(row.name).trim();
+      if (!id || !name || row.hiddenFromLibrary === true) return [];
+      return [{ id, name, enabled: row.enabled !== false && row.enabled !== "false" }];
+    })
+    .sort(byName);
+
+const NO_LOREBOOKS: LorebookOption[] = [];
+
+export function useLorebookOptions() {
+  const query = useQuery({
+    queryKey: engineResourceKeys.lorebooks,
+    queryFn: async () => rowsOf(await api.get<unknown>("/lorebooks")),
+    staleTime: STALE_TIME,
+    select: toLorebooks,
+  });
+  return { items: query.data ?? NO_LOREBOOKS, ...loadState(query) };
 }

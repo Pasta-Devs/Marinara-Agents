@@ -42,6 +42,8 @@ import { PaintSchema, ProviderFailureSchema, field, isRecord, readFields, text, 
 export const DEFAULT_LANGUAGE = "English";
 export const LANGUAGE_MAX = 60;
 const CONNECTION_ID_MAX = 200;
+/** #2637: the most Engine lorebooks one story may use. */
+export const LOREBOOKS_MAX = 100;
 
 // ── Request input (POST /runs, POST /runs/:run/settings): strict, a bad value is a 400 ──
 
@@ -59,6 +61,12 @@ export const ContentSchema: ZodType<ContentSettings> = z.object({
     .max(CUSTOM_LIMITS_MAX),
   mcRole: z.enum(MC_ROLES).optional(),
 });
+
+/**
+ * #2637: the Engine lorebooks a story uses, by id, in the order picked. Past LOREBOOKS_MAX the first ones are kept, so
+ * ticking more never fails the setup or the Settings save.
+ */
+export const LorebookIdsSchema = z.array(z.string().min(1).max(200)).transform((ids) => ids.slice(0, LOREBOOKS_MAX));
 
 /**
  * The world's connections: narration is required; an empty job falls back to narration (normalizeConnections). An
@@ -224,6 +232,7 @@ export function normalizeWorld(data: unknown): World {
       openingSituation: z.string(),
       writingStyle: z.string().optional(),
       bannedPhrases: z.string().optional(),
+      lorebookIds: LorebookIdsSchema.optional(),
       content: normalizeContent,
       images: normalizeImages,
       connections: normalizeConnections,

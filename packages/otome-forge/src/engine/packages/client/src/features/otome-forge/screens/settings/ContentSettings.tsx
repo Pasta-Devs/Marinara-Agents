@@ -1,6 +1,6 @@
 // ──────────────────────────────────────────────
-// Otome Forge Settings → Content: the story's Heat, Darkness, Lines & Veils, language and how it's written, and the player's 18+
-// confirmation (withdrawing it drops every story to SFW Heat, Angst and SFW images).
+// Otome Forge Settings → Content: the story's Heat, Darkness, Lines & Veils, lorebooks (#2637), language and how it's
+// written, and the player's 18+ confirmation (withdrawing it drops every story to SFW Heat, Angst and SFW images).
 // ──────────────────────────────────────────────
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -17,7 +17,7 @@ import { OWN_BANNED_PHRASES_MAX } from "../../shared/banned-phrases";
 import type { ContentSettings as Content } from "../../shared/content";
 import { ContentControls } from "../setup/ContentStep";
 import { LANGUAGE_MAX, LANGUAGE_SUGGESTIONS } from "../setup/draft";
-import { Section, TextField } from "../setup/parts";
+import { LorebookPicker, Section, TextField } from "../setup/parts";
 
 /**
  * A key for a story form that changes with the stored values, so the form starts again from them when they change
@@ -131,17 +131,21 @@ function StoryContent({ run, settings }: { run: RunView; settings: SaveSettings 
   const [language, setLanguage] = useState(run.world.language);
   const [writingStyle, setWritingStyle] = useState(run.world.writingStyle ?? "");
   const [bannedPhrases, setBannedPhrases] = useState(run.world.bannedPhrases ?? "");
+  const [lorebookIds, setLorebookIds] = useState(run.world.lorebookIds ?? []);
   const languagesId = useId();
   const styleChanged = writingStyle.trim() !== (run.world.writingStyle ?? "");
   const bannedChanged = bannedPhrases.trim() !== (run.world.bannedPhrases ?? "");
+  const lorebooksChanged = JSON.stringify(lorebookIds) !== JSON.stringify(run.world.lorebookIds ?? []);
   const changed =
     JSON.stringify(content) !== JSON.stringify(run.world.content) ||
     language.trim() !== run.world.language ||
     styleChanged ||
-    bannedChanged;
+    bannedChanged ||
+    lorebooksChanged;
   return (
     <>
       <ContentControls content={content} gate={gate} onChange={setContent} />
+      <LorebookPicker value={lorebookIds} onChange={setLorebookIds} />
       <TextField
         label={t("ui.otomeForge.setup.languageLabel")}
         hint={t("ui.otomeForge.settings.languageHint")}
@@ -184,6 +188,7 @@ function StoryContent({ run, settings }: { run: RunView; settings: SaveSettings 
               ...(language.trim() !== run.world.language ? { language: language.trim() } : {}),
               ...(styleChanged ? { writingStyle: writingStyle.trim() } : {}),
               ...(bannedChanged ? { bannedPhrases: bannedPhrases.trim() } : {}),
+              ...(lorebooksChanged ? { lorebookIds } : {}),
             },
             t("ui.otomeForge.settings.saved"),
           )
@@ -240,6 +245,7 @@ export function ContentSettings({ run }: { run: RunView | null }) {
             run.world.language,
             run.world.writingStyle ?? "",
             run.world.bannedPhrases ?? "",
+            run.world.lorebookIds ?? [],
           )}
           run={run}
           settings={settings}

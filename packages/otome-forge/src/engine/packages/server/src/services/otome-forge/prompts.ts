@@ -24,6 +24,10 @@
 //   intimacyLine, groupIntimacyLine: NSFW tastes beside a card (#1936) and group intimacy (#1975)
 //   protagonistIntimacyLine: the protagonist's own NSFW tastes, from their bible (#2570), right after the PROTAGONIST
 //     block of every prompt that carries a love interest's intimacyLine or bibleBlock, but P15
+//   withLore, loreFor, loreAt: #2637, the LORE block (the player's lorebooks) right after the WORLD block of every
+//     prompt that has one, and after the story architect's PREMISE (P2, and the protagonist's bible before the world
+//     exists); in a cached prompt its keyword entries in a LORE block of their own after the cached part.
+//     S/generation.ts generateJson adds it to every prompt of a story whose lorebooks have an entry that applies
 // (c) Setup
 //   castEntry, protagonistEntry: how setup introduces the cast and the protagonist (P2, P3, intimacy)
 //   premiseMessages: P1 premise suggestion (S/routes/setup.ts)
@@ -175,6 +179,7 @@ import { forgeChoiceMessages, forgeChoicePlanMessages } from "@forge-kit/player-
 import { estimateTextTokens, sliceTextToTokenBudget } from "@forge-kit/shared-token-estimator.mjs";
 import { forgeStoryExpressionPrompt } from "@forge-kit/story-expressions-server.mjs";
 import { forgeKnowledgeBoundary } from "@forge-kit/story-memory-integration.mjs";
+import { testPrimaryKeys, testSecondaryKeys, type SelectiveLogic } from "@marinara-engine/shared";
 import type {
   ArcJudgment,
   ArcStageKey,
@@ -1043,6 +1048,149 @@ export function groupIntimacyLine(
         ? `${others.join(", ")} are not yet at that point; they stay out of it if they are in the scene.`
         : "";
   return `Beyond one partner: ${names.join(", ")} are each established with the protagonist. When the chapter, the beat and their ties make it fit, a scene may bring ${together} into the same intimacy — not in most scenes, and never against their own tastes or the content limits.${out ? ` ${out}` : ""} The others' presence changes the tone: each has their own wants, their own jealousy or ease with the others.`;
+}
+
+// ── #2637: the player's lorebooks (the LORE block) ──
+// A story may use Engine lorebooks (world.lorebookIds, picked at setup and in Settings → Content). S/generation.ts
+// generateJson reads their entries for each call (readStoryLore) and passes them to withLore, so no builder here takes
+// them. Only a prompt with a WORLD block (WORLD, or WORLD: and the title), or the PREMISE block of a prompt written
+// before the world exists, gets lore. Always-on entries go into every such prompt, and a keyword entry when its keys
+// match the prompt's story text (storyText: what the story filled in, never the fixed rules) by the Engine's own
+// rules: the entry's whole-word, case and regex options, and a selective entry's secondary keys with their logic. The
+// always-on entries are the LORE block right after the WORLD block. Where that block is in the cached part (a cache
+// mark at or after it), the keyword entries, which change from call to call, are a LORE block of their own after the
+// last mark, as a message just before the call's last one; otherwise they follow the always-on entries in one block.
+// Up to LORE_TOKENS in all, always-on first, each whole or not at all; none that applies, no block. The wording is the
+// maintainer's (2026-12-05), word for word.
+
+/** One entry of the story's lorebooks, as S/generation.ts readStoryLore reads it from the Engine. */
+export interface LoreEntry {
+  content: string;
+  keys: readonly string[];
+  /** Always on: in every prompt with a WORLD block, whatever its text. */
+  constant: boolean;
+  /** The entry's own Engine options for matching its keys; absent is off. */
+  matchWholeWords?: boolean;
+  caseSensitive?: boolean;
+  useRegex?: boolean;
+  /** A selective entry's secondary keys and their logic; absent for any other entry. */
+  secondaryKeys?: readonly string[];
+  selectiveLogic?: SelectiveLogic;
+}
+
+/** The most lore one prompt carries, in estimated tokens (the kit's estimator). */
+export const LORE_TOKENS = 8_000;
+
+const LORE_INTRO =
+  "The player's lore for this world. Where it speaks, it is canon: keep to it over anything else you know.";
+
+/** The line that opens the block LORE follows: WORLD, WORLD: <title>, or PREMISE. */
+const WORLD_HEAD = /^(?:WORLD(?::.*)?|PREMISE)$/u;
+/**
+ * The heading that follows the WORLD or PREMISE block in each builder with one: PROTAGONIST (alone, with its colon or
+ * with its note in brackets), THE PROTAGONIST, THIS LOVE INTEREST, THIS FRIEND, the arc planner's mystery pieces and
+ * the costume's WHO WEARS IT:. Named, so a line in capitals in a premise or setting stays in the block.
+ */
+const NEXT_HEAD =
+  /^(?:(?:THE )?PROTAGONIST(?:$|:| \()|THIS (?:LOVE INTEREST|FRIEND)$|WHAT THE MYSTERY HOLDS, PER LOVE INTEREST$|WHO WEARS IT: )/u;
+
+/** The index of the message whose WORLD (or PREMISE) block gets the LORE block, or -1 when the prompt has none. */
+export function loreAt(messages: readonly OtomeMessage[]): number {
+  return messages.findIndex((message) => message.content.split("\n").some((line) => WORLD_HEAD.test(line)));
+}
+
+/**
+ * The prompt's story text, which keyword entries are matched against: every message but a system one whole, and of a
+ * system message only what follows its WORLD head (the story context's world, cast and memory), never the rules
+ * before it. `story` is more story text the caller knows of (S/generation.ts: the memory contexts, a chapter's small
+ * memories among them).
+ */
+function storyText(messages: readonly OtomeMessage[], story: readonly string[]): string {
+  const told = messages.map(({ role, content }) => {
+    if (role !== "system") return content;
+    const lines = content.split("\n");
+    const head = lines.findIndex((line) => WORLD_HEAD.test(line));
+    return head < 0 ? "" : lines.slice(head + 1).join("\n");
+  });
+  return [...told, ...story].join("\n");
+}
+
+/**
+ * Whether a keyword entry's keys match `text` as the Engine's scanner decides (its
+ * packages/server/src/services/lorebook/keyword-scanner.ts, with the shared testPrimaryKeys and testSecondaryKeys: a
+ * regex key passes the static safety check or is matched as plain text). The Engine's time limit on a regex is
+ * server-side only and is not here.
+ */
+function keysMatch(entry: LoreEntry, text: string): boolean {
+  const options = {
+    useRegex: entry.useRegex === true,
+    matchWholeWords: entry.matchWholeWords === true,
+    caseSensitive: entry.caseSensitive === true,
+  };
+  return (
+    testPrimaryKeys([...entry.keys], text, options).matched &&
+    testSecondaryKeys([...(entry.secondaryKeys ?? [])], text, entry.selectiveLogic ?? "and", options)
+  );
+}
+
+/** The entry texts a prompt whose story text is `text` carries, always-on and keyword ones apart (see above). */
+export function loreFor(entries: readonly LoreEntry[], text: string): { always: string[]; keyed: string[] } {
+  const lore = { always: [] as string[], keyed: [] as string[] };
+  let tokens = 0;
+  for (const entry of [
+    ...entries.filter((entry) => entry.constant),
+    ...entries.filter((entry) => !entry.constant && keysMatch(entry, text)),
+  ]) {
+    const content = entry.content.trim();
+    const size = estimateTextTokens(content);
+    if (!content || tokens + size > LORE_TOKENS) continue;
+    tokens += size;
+    (entry.constant ? lore.always : lore.keyed).push(content);
+  }
+  return lore;
+}
+
+const loreBlock = (lore: readonly string[]) => ["LORE", LORE_INTRO, ...lore];
+
+/** `content` with the LORE block holding `lore` right after its WORLD block, or as it is with none. */
+function afterWorld(content: string, lore: readonly string[]): string {
+  if (!lore.length) return content;
+  const lines = content.split("\n");
+  const start = lines.findIndex((line) => WORLD_HEAD.test(line));
+  // The WORLD block runs to the next block's heading (a premise may have blank lines of its own), less the blank lines
+  // before that heading.
+  let end = start + 1;
+  while (end < lines.length && !NEXT_HEAD.test(lines[end]!)) end += 1;
+  while (end > start + 1 && lines[end - 1] === "") end -= 1;
+  // A block that runs straight into the next one (the costume's WORLD) gets a blank line after LORE too.
+  const after = end < lines.length && lines[end] !== "" ? [""] : [];
+  lines.splice(end, 0, "", ...loreBlock(lore), ...after);
+  return lines.join("\n");
+}
+
+/**
+ * `messages` with the story's lore (see above), or as they are when none applies. `story` is more story text to match
+ * keys against (storyText).
+ */
+export function withLore(
+  messages: readonly OtomeMessage[],
+  entries: readonly LoreEntry[],
+  story: readonly string[] = [],
+): OtomeMessage[] {
+  const at = entries.length ? loreAt(messages) : -1;
+  if (at < 0) return [...messages];
+  const { always, keyed } = loreFor(entries, storyText(messages, story));
+  // The last cache mark: when it is at or after the WORLD block, that block is cached, and the keyword entries go after
+  // the mark, before the call's last message (its task), so the cached part stays the same from call to call.
+  const mark = messages.map((message) => message.cacheBreakpoint === true).lastIndexOf(true);
+  const apart = mark >= at && mark < messages.length - 1;
+  const lored = messages.map((message, index) =>
+    index === at
+      ? { ...message, content: afterWorld(message.content, apart ? always : [...always, ...keyed]) }
+      : message,
+  );
+  if (apart && keyed.length) lored.splice(-1, 0, { role: "user", content: loreBlock(keyed).join("\n") });
+  return lored;
 }
 
 // ──────────────────────────────────────────────

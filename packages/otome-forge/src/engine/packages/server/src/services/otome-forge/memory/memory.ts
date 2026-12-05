@@ -320,7 +320,14 @@ const stampedForm = (data: unknown) => {
 
 export type MemoryRuntime = Pick<
   CapabilityRuntimeHost,
-  "languageModels" | "json" | "logger" | "isDebugAgentsEnabled" | "integrations" | "persistence" | "resolveEmbeddings"
+  | "languageModels"
+  | "json"
+  | "logger"
+  | "isDebugAgentsEnabled"
+  | "integrations"
+  | "persistence"
+  | "resolveEmbeddings"
+  | "resources"
 >;
 
 export interface OtomeMemoryDeps {

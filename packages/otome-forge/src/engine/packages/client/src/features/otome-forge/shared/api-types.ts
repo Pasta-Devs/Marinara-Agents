@@ -296,6 +296,11 @@ export interface World {
   writingStyle?: string;
   /** The player's own banned phrases as typed (Settings → Content), added to the built-in list; "" or absent: none. */
   bannedPhrases?: string;
+  /**
+   * #2637: the Engine lorebooks this story uses, in the order picked (setup and Settings → Content); absent or empty:
+   * none. Their entries go into the prompts as S/generation.ts readStoryLore reads them.
+   */
+  lorebookIds?: string[];
   content: ContentSettings;
   images: ImageSettings;
   connections: Connections;
@@ -2179,6 +2184,8 @@ export interface SetupInput {
   language: string;
   writingStyle?: string;
   bannedPhrases?: string;
+  /** #2637: the Engine lorebooks the story uses (S/schemas/world.ts LOREBOOKS_MAX at most). */
+  lorebookIds?: string[];
   protagonist: SetupProtagonist;
   lis: SetupLi[];
   content: ContentSettings;
@@ -2225,6 +2232,8 @@ export interface SettingsInput {
   language?: string;
   writingStyle?: string;
   bannedPhrases?: string;
+  /** #2637: the Engine lorebooks the story uses (S/schemas/world.ts LOREBOOKS_MAX at most); [] uses none. */
+  lorebookIds?: string[];
   /** 0 to DAILY_MESSAGES_MAX (SH/home.ts). */
   dailyMessages?: number;
   /** #2154: the group chat's squabbles a day, 0 to DAILY_MESSAGES_MAX. */
