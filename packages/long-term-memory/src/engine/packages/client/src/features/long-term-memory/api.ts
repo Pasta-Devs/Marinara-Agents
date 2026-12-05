@@ -96,7 +96,7 @@ export function mergeLorebookPreviewPages(pages: LtmLorebookPreviewResponse[] | 
 const CSRF_HEADER = "x-marinara-csrf";
 const CSRF_HEADER_VALUE = "1";
 const ADMIN_SECRET_STORAGE_KEY = "marinara_admin_secret";
-const MAX_NOTE_IDS_PER_REQUEST = 100;
+export const MAX_NOTE_IDS_PER_REQUEST = 100;
 
 export const API_ROOT = "/api/long-term-memory";
 

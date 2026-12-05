@@ -49,6 +49,7 @@ import {
   errorMessage,
   invalidateLtmQueries,
   derivedNotesQueryOptions,
+  MAX_NOTE_IDS_PER_REQUEST,
   queryKeys,
   request,
   requestAllNotes,
@@ -2467,8 +2468,7 @@ export default function MemoryVault({
       const availabilityScope = bulkAvailabilityScope(
         adding ? bulkAvailabilityTargets : withWholeChatBranches(bulkAvailabilityTargets, availabilityTargets.chats),
       );
-      const result = await request<LtmBulkNoteResult>("/notes/batch", "POST", {
-        noteIds: ids,
+      const batchBody = {
         ...(action === "archive" ? { archive: "notes_only" } : {}),
         ...(action === "edit"
           ? {
@@ -2485,7 +2485,39 @@ export default function MemoryVault({
                 : {}),
             }
           : {}),
-      });
+      };
+      // The route takes 100 memories at a time, so a bigger edit goes out in groups, one after another.
+      const groupSize = action === "edit" ? MAX_NOTE_IDS_PER_REQUEST : ids.length;
+      const groups: string[][] = [];
+      for (let offset = 0; offset < ids.length; offset += groupSize) groups.push(ids.slice(offset, offset + groupSize));
+      const result: LtmBulkNoteResult = {
+        status: "complete",
+        requestedNoteIds: [],
+        updatedNoteIds: [],
+        affectedNoteIds: [],
+        skippedNoteIds: [],
+        failedNoteIds: [],
+      };
+      for (const [index, group] of groups.entries()) {
+        let groupResult: LtmBulkNoteResult;
+        try {
+          groupResult = await request<LtmBulkNoteResult>("/notes/batch", "POST", { noteIds: group, ...batchBody });
+        } catch (cause) {
+          if (!index) throw cause;
+          // Stop here: the groups already sent stay changed, and the rest stay selected and count as failed.
+          const notSent = groups.slice(index).flat();
+          result.requestedNoteIds.push(...notSent);
+          result.failedNoteIds.push(...notSent);
+          result.status = "partial";
+          break;
+        }
+        result.requestedNoteIds.push(...groupResult.requestedNoteIds);
+        result.updatedNoteIds.push(...groupResult.updatedNoteIds);
+        result.affectedNoteIds.push(...groupResult.affectedNoteIds);
+        result.skippedNoteIds.push(...groupResult.skippedNoteIds);
+        result.failedNoteIds.push(...groupResult.failedNoteIds);
+        if (groupResult.status !== "complete") result.status = groups.length === 1 ? groupResult.status : "partial";
+      }
       if (session !== editorSession.current) {
         await refreshAfterBatch(result.affectedNoteIds);
         return;

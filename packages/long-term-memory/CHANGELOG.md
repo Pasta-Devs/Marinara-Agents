@@ -1,5 +1,9 @@
 # Long-Term Memory changelog
 
+## Unreleased
+
+- Editing more than 100 selected memories at once now works. The edit goes out in groups of 100 instead of failing.
+
 ## 1.6.19 — 2026-12-04
 
 - You can now settle a conflict with a saved memory on the Review page by choosing which text to keep.

@@ -5298,6 +5298,26 @@ async function main() {
         await capPage.locator("[data-ltm-select-mode]").click();
         await capPage.getByLabel("Select visible", { exact: true }).check();
         await capPage.locator("[data-ltm-selection-count]").filter({ hasText: "250 selected" }).waitFor();
+        // #2634: the batch route takes 100 memories per request, so editing all 250 goes out in three requests.
+        const capBatchesBefore = batchNotesCalls.length;
+        await capPage.locator("[data-ltm-bulk-edit]").click();
+        const capBulkEdit = capPage.locator("[data-ltm-bulk-availability-workbench]");
+        await capBulkEdit.waitFor();
+        await capBulkEdit.locator("[data-ltm-bulk-edit-status]").selectOption("resolved");
+        await capBulkEdit.locator('[data-ltm-bulk-apply="bottom"]').click();
+        await capPage
+          .locator('[data-sonner-toast][data-type="success"]')
+          .filter({ hasText: "250 memories updated." })
+          .first()
+          .waitFor();
+        const capBatches = batchNotesCalls.slice(capBatchesBefore) as Array<{ noteIds: string[]; status?: string }>;
+        assert.deepEqual(
+          capBatches.map((call) => call.noteIds.length),
+          [100, 100, 50],
+          "a bulk edit of 250 memories is sent 100 at a time",
+        );
+        assert.ok(capBatches.every((call) => call.status === "resolved"));
+        assert.equal(new Set(capBatches.flatMap((call) => call.noteIds)).size, 250, "every memory is sent once");
         await capPage.close();
       }
       // soup/vault-graph: the Vault's List / Graph switch, Focus-first canvas, one filter row and "Link to …".
