@@ -1,6 +1,6 @@
 # Long-Term Memory changelog
 
-## Unreleased
+## 1.6.20 — 2026-12-05
 
 - Editing more than 100 selected memories at once now works. The edit goes out in groups of 100 instead of failing.
 
