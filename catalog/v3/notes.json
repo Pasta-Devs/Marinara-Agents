@@ -722,6 +722,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.59.1",
+          "date": "2026-12-05",
+          "notes": "- A side character who matches one of your character cards with an empty Appearance now gets a look written for them, as other side characters do, and their sprite is painted from that look, named when they are a known character. Before, their sprite's prompt described nobody, so the picture showed someone else. The card's picture is still sent as a reference when it has one. For a side character painted before this update, Repaint writes their look first (1 Messages call).",
+          "highlight": false
+        },
+        {
           "version": "0.59.0",
           "date": "2026-12-05",
           "notes": "- A story can have a single love interest: setup now takes one to five love interests instead of two to five.\n- With one love interest, they lead every main chapter, and the chapter planner adds no second love interest whose goals get in the way. **Meet someone new** can still bring in more, and once there are two, chapters plan as before.\n- With one love interest, the His Wardrobe banner's 4★s are more looks for them, in place of looks for the others.\n- A side character's look no longer asks for adult features. A side character who is a child is now drawn as a child, and their sprite is always painted safe for work, whatever the story's image rating. Everyone else's sprite is painted as before. A side character's look written before this update is written again the next time you paint or repaint their sprite or review its prompt (1 Messages call for each of them).",
@@ -833,12 +839,6 @@
           "version": "0.52.5",
           "date": "2026-12-01",
           "notes": "- In Read Him, Read Me and Tarot Night, his lines still to come are voiced ahead while the current one plays, so each new moment, guess or card starts its voice as it opens, without a pause.\n- When a voice made ahead fails, the lines you reached while it was being made are still voiced ahead. Before, tapping on during a timeout left the next lines to be voiced only as they appeared.",
-          "highlight": false
-        },
-        {
-          "version": "0.52.4",
-          "date": "2026-12-01",
-          "notes": "- One voice that couldn't be made ahead (a rate limit or a timeout, for example) no longer stops voices ahead for the rest of your visit. Until now, Character Stories, Memories and dates read after such a failure voiced each line only once it appeared, until you switched a voice setting. Now the lines after a failed voice are made ahead again from the next line on.\n- In Tarot Night, his reaction to your reading is made while your reading plays, so it follows at once.\n- With Emotion cues on, a line that opens with a cue keeps its own ellipsis or dash: \"[whispers] …and then I\" shows as \"…and then I\", not \"and then I\". This applies to scenes written from now on.",
           "highlight": false
         }
       ]

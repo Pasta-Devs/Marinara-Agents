@@ -400,6 +400,38 @@ test("a unique Engine card match qualifies at once and sends the card; a namesak
   assert.match(request.prompt, /adult woman/u, "drawn as her voice says");
 });
 
+test("a card without an Appearance gets a written look, named and drawn with the card's likeness", async () => {
+  const bare = [{ id: "card-collei", data: JSON.stringify({ name: "Collei" }) }];
+  const look = json({
+    identityLine: "short green hair, amber eyes",
+    outfitLine: "green ranger outfit",
+    presentation: "woman",
+    canon: "Collei (Genshin Impact)",
+  });
+  const t = await sideWorld("r-side14-nnnnnn", { images: {}, characters: bare, replies: [look, look] });
+  await t.read(await t.scene(1, [line("Collei", "I am a bare card.", { gender: "female" })]));
+  await until(async () => (await t.sides()).collei?.art?.state === "ready", "her sprite painted");
+  await t.settle();
+  const collei = (await t.sides()).collei!;
+  assert.equal(collei.cardId, "card-collei", "she qualifies at once as a card");
+  assert.equal(t.lookCalls().length, 1, "her card has no Appearance, so her look is written");
+  assert.equal(collei.look!.canon, "Collei (Genshin Impact)");
+  const request = t.paid[0]!.request;
+  assert.deepEqual(request.unit, { kind: "character", cardId: "card-collei", who: "Collei" }, "the card's likeness");
+  assert.match(request.prompt, /^Collei \(Genshin Impact\), short green hair, amber eyes/u, "named, from her look");
+
+  // A story painted before 0.59.1 has her card and no look: Repaint writes her look first, then paints from it.
+  await t.store.updateDoc(runDocTarget("sides", sideCastId(t.runId)), normalizeSideCast, (sides) => {
+    const { look: _look, ...person } = sides.people.collei!;
+    return { ...sides, people: { ...sides.people, collei: person } };
+  });
+  const repaint = await t.call("POST", "/runs/:run/art/side", { key: "collei", repaint: true });
+  assert.equal(repaint.body.art.state, "ready", JSON.stringify(repaint.body));
+  assert.equal(t.lookCalls().length, 2, "written on the tap");
+  assert.match(t.paid.at(-1)!.request.prompt, /^Collei \(Genshin Impact\), short green hair/u);
+  assert.equal(t.paid.length, 2);
+});
+
 test("opening a story records the scenes read before, once per story, one pass at a time, with no call", async () => {
   const t = await sideWorld("r-side04-dddddd");
   const read = await t.scene(1, [line("Pantalone", "BEFORE: a scene read before 0.20.0.")]);
