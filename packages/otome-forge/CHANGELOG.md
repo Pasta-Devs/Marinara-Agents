@@ -1,5 +1,10 @@
 # Otome Hearth release notes
 
+## 0.59.2 — 2026-12-05
+
+- When a mood has no generated track, it now takes turns through all the Engine library music that fits it, changing track when the mood changes (unless only one fits): calm tracks for calm scenes (never horror), tense and intense ones for tense scenes. Before, the same two tracks played all story long. A music folder laid out like the Engine's library works the same way. A saved generated track still plays for its mood, except while a music folder is chosen with Generate music off.
+- With Generate music on, music that fails to generate is tried again by itself about 30 seconds and 2 minutes later while the Engine's music plays (each try: 1 music call, plus 1 call for the mood's brief if it isn't written yet). A retry waits for its mood to play. After the third failure the reader says so, with Try again and Dismiss. Before, failed music wasn't tried again until the music settings changed.
+
 ## 0.59.1 — 2026-12-05
 
 - A side character who matches one of your character cards with an empty Appearance now gets a look written for them, as other side characters do, and their sprite is painted from that look, named when they are a known character. Before, their sprite's prompt described nobody, so the picture showed someone else. The card's picture is still sent as a reference when it has one. For a side character painted before this update, Repaint writes their look first (1 Messages call).

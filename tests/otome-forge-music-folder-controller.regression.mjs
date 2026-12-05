@@ -65,7 +65,10 @@ const deferred = () => {
   return { promise, resolve };
 };
 
-/** `engine` (#2585) answers the Engine's audio routes in place of the defaults: `get(url)`, `post(url, body, options)`. */
+/**
+ * `engine` (#2585) answers the Engine's audio routes in place of the defaults: `get(url)`, `post(url, body, options)`,
+ * and (#2636) picks its stock music: `selectDefaultMusic(cue, manifest, options)`. `now` is the controller's clock.
+ */
 function fixture(readManifest = () => manifest, brief, engine = {}) {
   const calls = { manifest: 0, play: [], sfx: [], stop: 0, api: [], brief: [], speak: [] };
   const player = {
@@ -84,6 +87,10 @@ function fixture(readManifest = () => manifest, brief, engine = {}) {
     AbortController,
     TextEncoder,
     console,
+    // Looked up as each is called, so a test's mock timers stand in.
+    setTimeout: (...args) => setTimeout(...args),
+    ...(engine.now ? { Date: { now: engine.now } } : {}),
+    clearTimeout: (id) => clearTimeout(id),
     fetch: () => assert.fail("The controller must not make real network requests"),
     fixture: {
       host: {
@@ -94,7 +101,9 @@ function fixture(readManifest = () => manifest, brief, engine = {}) {
               calls.manifest += 1;
               return Promise.resolve().then(() => readManifest(calls.manifest));
             },
-            selectDefaultMusic: (_cue, listed) => Object.keys(listed.assets).find((tag) => tag === stockTag) ?? null,
+            selectDefaultMusic:
+              engine.selectDefaultMusic ??
+              ((_cue, listed) => Object.keys(listed.assets).find((tag) => tag === stockTag) ?? null),
           },
         },
       },
@@ -314,6 +323,268 @@ test("0.44.0: Home plays the Soundtrack row chosen for it, a screen's own music 
   await settle();
   assert.equal(f.calls.play.at(-1).tag, stockTag, "pressed again, Home plays its own music");
   assert.equal(f.calls.api.length + f.calls.brief.length, 0);
+});
+
+// ── #2636: stock music, and music that failed to generate ──
+
+/** The Engine's own library (default-game-assets/music), a calm horror track, and two tags that are no stock. */
+const library = Object.fromEntries(
+  [
+    "combat/fantasy/intense/battle-epic",
+    "dialogue/slice_of_life/calm/town-peaceful",
+    "exploration/fantasy/calm/field-of-dreams",
+    "exploration/horror/tense/dark-forest",
+    "travel_rest/fantasy/calm/old-tower-inn",
+    "exploration/horror/calm/music-box",
+    "area/harbour/quay",
+    "contexts/otome-forge/made",
+  ].map((path) => [`music:${path.replaceAll("/", ":")}`, { path: `music/${path}.mp3` }]),
+);
+const named = (tag) => tag.split(":").at(-1);
+/** The Engine's selectDefaultMusic in short: one state's folder for each cue, and a fitting track playing stays. */
+function engineStock(cue, { assets }, { currentTag } = {}) {
+  const folder = cue === "tense" ? "music:exploration:horror:tense:" : "music:dialogue:";
+  const tags = Object.keys(assets).filter((tag) => tag.startsWith(folder));
+  return tags.includes(currentTag) ? currentTag : (tags[0] ?? null);
+}
+
+test("#2636: each mood goes through every fitting stock track, and never repeats the one playing while another fits", async (t) => {
+  const f = fixture(() => ({ assets: library }), undefined, { selectDefaultMusic: engineStock });
+  t.after(() => f.controller.dispose());
+  f.controller.configure(f.settings({ generate: false }));
+  const heard = async (cues) => {
+    const names = [];
+    for (const cue of cues) {
+      f.controller.setBaseCue(cue);
+      await settle();
+      names.push(named(f.calls.play.at(-1).tag));
+    }
+    return names;
+  };
+  const calm = await heard(["home", "date", "tender", "angst", "confession", "home"]);
+  assert.deepEqual(
+    [...new Set(calm.slice(0, 3))].sort(),
+    ["field-of-dreams", "old-tower-inn", "town-peaceful"],
+    "every calm track before one comes back, and never the calm horror one",
+  );
+  calm.slice(1).forEach((name, index) => assert.notEqual(name, calm[index], "a new cue, a new track"));
+  const tense = await heard(["tense", "home", "tense"]);
+  assert.deepEqual([tense[0], tense[2]].sort(), ["battle-epic", "dark-forest"]);
+  // The same cue played again (a track landing) keeps the track playing.
+  const plays = f.calls.play.length;
+  f.controller.setTracks([{ cue: "date", connectionId: "c1", tag: "music:contexts:otome-forge:made", path: "x.mp3" }]);
+  await settle();
+  assert.equal(f.calls.play.length, plays);
+  // A chosen folder of the library draws on its tracks the same way.
+  f.controller.configure(f.settings({ musicFolder: "music" }));
+  const folder = await heard(["home", "date", "tender"]);
+  assert.equal(new Set(folder).size, 3);
+  assert.equal(f.calls.api.length + f.calls.brief.length, 0);
+});
+
+test("#2636: a music folder with the library's layout inside it takes turns through the calm tracks the same way", async (t) => {
+  const nested = Object.fromEntries(
+    [
+      "exploration/fantasy/calm/meadow",
+      "dialogue/slice_of_life/calm/cafe",
+      "exploration/horror/calm/music-box",
+      "exploration/horror/tense/cellar",
+    ].map((path) => [`music:custom:${path.replaceAll("/", ":")}`, { path: `music/custom/${path}.mp3` }]),
+  );
+  const f = fixture(() => ({ assets: nested }), undefined, { selectDefaultMusic: () => null });
+  t.after(() => f.controller.dispose());
+  f.controller.configure(f.settings({ generate: false, musicFolder: "music/custom" }));
+  const heard = [];
+  for (const cue of ["home", "date", "tender", "angst"]) {
+    f.controller.setBaseCue(cue);
+    await settle();
+    heard.push(named(f.calls.play.at(-1).tag));
+  }
+  assert.deepEqual(
+    [...new Set(heard.slice(0, 2))].sort(),
+    ["cafe", "meadow"],
+    "both calm tracks before one comes back",
+  );
+  assert.ok(
+    heard.every((name) => name === "cafe" || name === "meadow"),
+    "never the calm horror one or the tense one",
+  );
+});
+
+/**
+ * An Engine whose music generation answers from `results` (true made, false failed) and lists what was asked; the
+ * clock is the test's. `readable()` says (or promises) whether its readiness check answers.
+ */
+function failingMusic(t, results, readable = () => true) {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const made = [];
+  let now = 0;
+  const f = fixture(undefined, undefined, {
+    now: () => now,
+    get: async () => {
+      if (!(await readable())) throw new Error("The Engine is restarting");
+      return { configured: true, music: true, connectionId: "connection-1", voices: ["voice-a"] };
+    },
+    post: async (url, body) => {
+      assert.equal(url, "/audio/generate");
+      made.push(body.context.key);
+      if (!results.shift()) throw new Error("502 from the music provider");
+      const key = body.context.key;
+      return { tag: `music:contexts:otome-forge:${key}:take`, path: `music/contexts/otome-forge/${key}/take.mp3` };
+    },
+  });
+  t.after(() => f.controller.dispose());
+  const notices = [];
+  f.controller.subscribe(() => notices.push(f.controller.getSnapshot().notice?.kind));
+  const tick = async (ms) => {
+    now += ms;
+    t.mock.timers.tick(ms);
+    await settle();
+  };
+  return { ...f, made, notices, tick };
+}
+
+for (const [what, hold, notice] of [
+  ["a mood", (controller) => controller.setBaseCue("home"), "musicFailed"],
+  ["a chapter theme", (controller) => controller.claim({ chapterKey: "main-1", mood: "tender" }), "chapterMusicFailed"],
+]) {
+  test(`music that failed is tried again by itself after 30 seconds and 2 minutes, silently; then the notice, and Try again starts over (${what})`, async (t) => {
+    const results = [false, false, false, false, false, false, true];
+    const f = failingMusic(t, results);
+    await warnings(async () => {
+      f.controller.configure(f.settings({ generate: true, chapterThemes: true, audioConnectionId: "connection-1" }));
+      hold(f.controller);
+      await settle();
+      assert.equal(f.made.length, 1);
+      await f.tick(29_999);
+      assert.equal(f.made.length, 1);
+      await f.tick(1);
+      assert.equal(f.made.length, 2, "asked again at once: its cue is still held");
+      await f.tick(119_999);
+      assert.equal(f.made.length, 2);
+      assert.deepEqual(f.notices.filter(Boolean), [], "the tries are silent");
+      await f.tick(1);
+      assert.equal(f.made.length, 3);
+      assert.deepEqual(f.notices.filter(Boolean), [notice], "only the third failure is said");
+      await f.tick(3_600_000);
+      assert.equal(f.made.length, 3, "and then it waits for Try again");
+      assert.deepEqual(
+        f.calls.play.map(({ tag }) => tag),
+        [stockTag],
+        "the stock track plays on through the tries, never restarted",
+      );
+      f.controller.retryMusic();
+      await settle();
+      assert.equal(f.made.length, 4, "Try again asks at once");
+      await f.tick(30_000);
+      await f.tick(120_000);
+      assert.equal(f.made.length, 6, "a fresh round of three tries");
+      assert.deepEqual(f.notices.filter(Boolean), [notice, notice], "whose failure is said again");
+      f.controller.retryMusic();
+      await settle();
+    });
+    assert.equal(f.made.length, 7);
+    assert.match(f.calls.play.at(-1).tag, /:take$/u, "the track made plays");
+    assert.equal(new Set(f.made).size, 1, "always the same track");
+  });
+}
+
+test("a retry waits for its cue to play again, never asks while muted, and a new music source or leaving the story ends it", async (t) => {
+  // Home fails, date is made, and every call after that fails.
+  const f = failingMusic(t, [false, true]);
+  const count = (cue) => f.made.filter((key) => key.endsWith(`-${cue}`)).length;
+  const saved = f.settings({ generate: true, audioConnectionId: "connection-1" });
+  await warnings(async () => {
+    f.controller.configure(saved);
+    f.controller.setBaseCue("home");
+    await settle();
+    f.controller.setBaseCue("date");
+    await settle();
+    assert.deepEqual([count("home"), count("date")], [1, 1]);
+    await f.tick(30_000);
+    assert.equal(count("home"), 1, "not asked while another cue plays");
+    f.controller.setBaseCue("home");
+    await settle();
+    assert.equal(count("home"), 2, "asked the next time its cue plays");
+    f.controller.configure({ ...saved, muted: true });
+    await f.tick(120_000);
+    assert.equal(count("home"), 2, "nothing is asked while muted as saved");
+    f.controller.configure(saved);
+    await settle();
+    assert.equal(count("home"), 3, "unmuted, its cue asks again");
+    assert.deepEqual(f.notices.filter(Boolean), ["musicFailed"], "the third failure of its round");
+    f.controller.retryMusic();
+    await settle();
+    assert.equal(count("home"), 4, "Try again");
+    f.controller.configure({ ...saved, generate: false });
+    f.controller.configure(saved);
+    await settle();
+    assert.equal(count("home"), 5, "a new source asks again at once");
+    await f.tick(30_000);
+    assert.equal(count("home"), 6, "with a full round of tries: the next one is 30 seconds away, not 2 minutes");
+    f.controller.dispose();
+    await f.tick(3_600_000);
+  });
+  assert.equal(count("home"), 6, "no retry outlives the story's audio");
+  assert.deepEqual(f.notices.filter(Boolean), ["musicFailed"]);
+});
+
+test("a due retry whose readiness check cannot be read counts as that try failing, so the round still ends in the notice", async (t) => {
+  let readable = true;
+  const f = failingMusic(t, [false, false, true], () => readable);
+  await warnings(async () => {
+    f.controller.configure(f.settings({ generate: true, audioConnectionId: "connection-1" }));
+    f.controller.setBaseCue("home");
+    await settle();
+    readable = false;
+    await f.tick(30_000);
+    assert.equal(f.made.length, 2, "the first retry still reads the readiness kept from a minute before");
+    await f.tick(120_000);
+    assert.equal(f.made.length, 2, "the kept readiness has expired and the Engine cannot be read: nothing is asked");
+    assert.deepEqual(f.notices.filter(Boolean), ["musicFailed"], "and the round ends with the notice");
+    f.controller.retryMusic();
+    await settle();
+    assert.equal(f.made.length, 2, "Try again while the Engine still cannot be read asks for nothing");
+    assert.deepEqual(f.notices.filter(Boolean), ["musicFailed"], "and is the first try of a new round, not its end");
+    readable = true;
+    await f.tick(30_000);
+  });
+  assert.equal(f.made.length, 3, "30 seconds later the round's next try asks, as the Engine answers again");
+  assert.match(f.calls.play.at(-1).tag, /:take$/u);
+});
+
+test("a readiness check begun before Try again never counts against Try again's round", async (t) => {
+  const probes = [];
+  let held = false;
+  const f = failingMusic(t, [false, false, false, true], () => {
+    if (!held) return true;
+    const probe = deferred();
+    probes.push(probe);
+    return probe.promise;
+  });
+  await warnings(async () => {
+    f.controller.configure(f.settings({ generate: true, audioConnectionId: "connection-1" }));
+    f.controller.setBaseCue("home");
+    await settle();
+    await f.tick(30_000);
+    await f.tick(120_000);
+    assert.deepEqual(f.notices.filter(Boolean), ["musicFailed"]);
+    await f.tick(60_000);
+    held = true;
+    // Away and back: the cue's ask reads the expired readiness again before it sees its failure.
+    f.controller.setBaseCue("date");
+    f.controller.setBaseCue("home");
+    await settle();
+    f.controller.retryMusic();
+    await settle();
+    assert.equal(probes.length, 2, "the cue's own check, then Try again's");
+    probes[0].resolve(false);
+    await settle();
+    probes[1].resolve(true);
+    await settle();
+  });
+  assert.equal(f.made.length, 4, "Try again asks at once");
+  assert.match(f.calls.play.at(-1).tag, /:take$/u);
 });
 
 test("0.34.0: with Emotion cues on, a line's cues are what the voice reads, under a clip key of their own", async (t) => {

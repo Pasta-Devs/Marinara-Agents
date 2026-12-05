@@ -1,5 +1,5 @@
 // ──────────────────────────────────────────────
-// Otome Forge: the pure half of music, voices and sound cues. Which stock cue stands in for each story cue, who speaks a
+// Otome Forge: the pure half of music, voices and sound cues. Which stock track plays for each story cue, who speaks a
 // line (and whether anyone would voice it), the keys a line's audio is cached and generated under, and (#2585) whether
 // a narration line's sound cue would play and which cues are the same sound.
 // ──────────────────────────────────────────────
@@ -23,8 +23,8 @@ import { voiceOf } from "./reader-state";
 export type EngineMusicCue = "home" | "happy" | "bond" | "tense" | "sad";
 
 /**
- * The stock cue for each story cue, while no generated track is ready (plan M2b): roughly one calm and one tense
- * track, from the Engine's own library.
+ * The Engine's stock cue for each story cue (plan M2b). #2636: the Engine picks it from one state's folder, which in
+ * its own library holds one calm and one tense track, so it only stands in when no track fits stockMusic.
  */
 export const ENGINE_MUSIC_CUE: Record<MusicMood, EngineMusicCue> = {
   home: "home",
@@ -34,6 +34,52 @@ export const ENGINE_MUSIC_CUE: Record<MusicMood, EngineMusicCue> = {
   tense: "tense",
   angst: "sad",
 };
+
+/** The Engine's state library (music/<state>/<genre>/<intensity>/<file>), the folders its own modes draw on. */
+const STOCK_STATES = new Set(["exploration", "dialogue", "combat", "travel_rest"]);
+
+/**
+ * A library track's genre and intensity: the two folders after its state folder (music/<state>/<genre>/<intensity>/
+ * <track>), also when that layout sits inside another folder (music/custom/<state>/...). Null for other tags and for
+ * Otome's generated tracks (music/contexts/...).
+ */
+function stockKind(tag: string): { genre: string; intensity: string } | null {
+  const parts = tag.toLowerCase().split(":");
+  if (parts[0] !== "music" || parts[1] === "contexts") return null;
+  const at = parts.findIndex((part, index) => index > 0 && index + 3 < parts.length && STOCK_STATES.has(part));
+  return at < 0 ? null : { genre: parts[at + 1]!, intensity: parts[at + 2]! };
+}
+
+/**
+ * #2636: a stock track for a story cue from the whole state library, as the Engine's modes move between its folders:
+ * any calm track but a horror one for a calm cue, any tense or intense one for "tense". `played` lists the tracks
+ * played in this visit, the newest first. A fitting track not played yet comes first (one at random), then the one
+ * played longest ago, so a cue goes through every fitting track and never repeats the one playing while another
+ * fits; `keep` (the cue did not change) keeps the one playing while it fits. Null when none fits.
+ */
+export function stockMusic(
+  cue: MusicMood,
+  tags: readonly string[],
+  {
+    playing = null,
+    played = [],
+    keep = false,
+  }: { playing?: string | null; played?: readonly string[]; keep?: boolean },
+): string | null {
+  const fitting = tags.filter((tag) => {
+    const kind = stockKind(tag);
+    if (!kind) return false;
+    return cue === "tense"
+      ? kind.intensity === "tense" || kind.intensity === "intense"
+      : kind.intensity === "calm" && kind.genre !== "horror";
+  });
+  if (keep && playing && fitting.includes(playing)) return playing;
+  const fresh = fitting.filter((tag) => tag !== playing && !played.includes(tag));
+  if (fresh.length) return fresh[Math.floor(Math.random() * fresh.length)]!;
+  const others = fitting.filter((tag) => tag !== playing);
+  others.sort((a, b) => played.indexOf(b) - played.indexOf(a));
+  return others[0] ?? fitting[0] ?? null;
+}
 
 /** The package scope the Engine files Otome's generated music under (`music/contexts/otome-forge/...`). */
 export const MUSIC_SCOPE = "otome-forge";

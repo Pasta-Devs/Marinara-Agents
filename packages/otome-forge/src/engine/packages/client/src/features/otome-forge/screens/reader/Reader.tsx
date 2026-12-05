@@ -414,15 +414,32 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
 
   // Music, a voice or (#2585) a sound cue that could not play says so once per kind in this visit, and the scene goes
   // on. The story's audio outlives the reader, so a notice it already held when this visit began (Home's music, an
-  // earlier chapter's voice) is not this visit's news.
+  // earlier chapter's voice) is not this visit's news. Music that could not be generated (after its tries) offers Try
+  // again: a fresh round of tries for the music playing now, whose failure is said again. Its Dismiss lets a later
+  // failure say so too.
   const noticeId = audioNotice?.id ?? 0;
   const [noticesFrom] = useState(noticeId);
   const noticed = useRef(new Set<string>());
   const notify = reader.notify;
   useEffect(() => {
     if (!audioNotice || noticeId <= noticesFrom || noticed.current.has(audioNotice.kind)) return;
-    noticed.current.add(audioNotice.kind);
-    notify({ kind: "audio", text: t(AUDIO_NOTICE_KEYS[audioNotice.kind]) });
+    const { kind } = audioNotice;
+    noticed.current.add(kind);
+    const music = kind === "musicFailed" || kind === "chapterMusicFailed";
+    const release = () => noticed.current.delete(kind);
+    notify({
+      kind: "audio",
+      text: t(AUDIO_NOTICE_KEYS[kind]),
+      ...(music
+        ? {
+            retry: () => {
+              release();
+              audio?.retryMusic();
+            },
+            dismiss: release,
+          }
+        : {}),
+    });
     // Once per notice.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [noticeId]);
@@ -599,9 +616,36 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
             ) : toast.kind === "affection" ? (
               <AffectionToast key={toast.id} li={view.lis.find((li) => li.id === toast.li)} amount={toast.amount} />
             ) : toast.kind === "audio" ? (
-              <p key={toast.id} className="of-toast of-toast--audio">
+              <p key={toast.id} className={`of-toast of-toast--audio${toast.retry ? " of-toast--held" : ""}`}>
                 <VolumeX size={14} strokeWidth={2} aria-hidden="true" />
                 {toast.text}
+                {toast.retry ? (
+                  <>
+                    <button
+                      type="button"
+                      className="of-button of-button--text of-button--small"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        reader.dismissToast(toast.id);
+                        toast.retry?.();
+                      }}
+                    >
+                      {t("ui.otomeForge.common.retry")}
+                    </button>
+                    <button
+                      type="button"
+                      className="of-icon-button"
+                      aria-label={t("ui.otomeForge.reader.dismiss")}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        reader.dismissToast(toast.id);
+                        toast.dismiss?.();
+                      }}
+                    >
+                      <X size={14} strokeWidth={2} aria-hidden="true" />
+                    </button>
+                  </>
+                ) : null}
               </p>
             ) : (
               <p key={toast.id} className="of-toast of-toast--starlight">
