@@ -5,7 +5,10 @@
 // that fits is sent as it is; on overflow its story memory gives way as GF's fitForgeMemoryPrompt has it (recalled
 // details first, then only at the reply floor the oldest uncovered summaries), and one that still cannot fit, or that
 // the Engine would trim, is a 413 `capacity` that sends nothing. A call sends its output size alone: no temperature,
-// no JSON mode, nothing else, so the connection's own saved settings are what the Engine sends.
+// no JSON mode, nothing else, so the connection's own saved settings are what the Engine sends. #2637: a story's
+// lorebooks go into the prompt as the LORE block after its WORLD block: always-on entries, keyword entries whose key
+// is in the prompt, never a switched-off book or entry, up to LORE_TOKENS of whole entries, and no block when none
+// applies.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { z } from "zod";
@@ -37,6 +40,15 @@ import {
   worldId,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/ids.ts";
 import { REDACTED } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompt-log.ts";
+import {
+  LORE_TOKENS,
+  costumeMessages,
+  loreFor,
+  storyContext,
+  withLore,
+  type LoreEntry,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
+import { normalizePlayer } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/player.ts";
 import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
 import { createOtomeStore } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/store.ts";
 import { createFakeDocuments, createFakeRuntime, type FakeReply } from "./fixtures/otome-forge-fakes.ts";
@@ -762,4 +774,142 @@ test("a foreground job (the memory's Retry) goes ahead of the background jobs wa
   assert.deepEqual(order, ["running", "retry", "memory", "lines", "sticker"], "the running job finishes first");
   assert.deepEqual(modes, ["background", "foreground", "foreground", "background", "background"]);
   queue.dispose();
+});
+
+// ── #2637: the story's lorebooks ──
+
+const LORE_INTRO =
+  "The player's lore for this world. Where it speaks, it is canon: keep to it over anything else you know.";
+const LORE_USER = [
+  "WORLD",
+  "A drowned city of bells.",
+  "The central mystery: who rang the bell?",
+  "",
+  "PROTAGONIST",
+  "Mara, who keeps the Lantern Archive.",
+  "",
+  "A premise, please.",
+].join("\n");
+const entry = (content: string, changes: Record<string, unknown> = {}) => ({
+  id: content.slice(0, 12),
+  enabled: true,
+  constant: false,
+  keys: [],
+  content,
+  ...changes,
+});
+const LOREBOOKS = [
+  {
+    id: "book-city",
+    data: { id: "book-city", name: "The drowned city", enabled: true },
+    entries: [
+      entry("The Glass Navy patrols the canals.", { keys: ["glass navy"] }),
+      entry("The Lantern Archive burns no oil.", { keys: ["  LANTERN archive "] }),
+      entry("The bells are cast from moon-iron.", { constant: true }),
+      entry("SWITCHED-OFF ENTRY", { constant: true, enabled: false }),
+    ],
+  },
+  {
+    id: "book-off",
+    data: { id: "book-off", name: "Switched off", enabled: false },
+    entries: [entry("SWITCHED-OFF BOOK", { constant: true })],
+  },
+];
+
+async function loreSetup(lorebookIds: string[], replies: FakeReply[] = ['{"premise":"A bell rings."}']) {
+  const fake = createFakeDocuments();
+  const store = createOtomeStore(fake.documents);
+  await store.mutateDoc(runDocTarget("world", worldId(RUN)), normalizeWorld, (world) => ({
+    ...world,
+    connections: { narration: "conn-narration" },
+    lorebookIds,
+  }));
+  const host = createFakeRuntime({ documents: fake.documents, replies, lorebooks: LOREBOOKS });
+  return { ...host, deps: { runtime: host.runtime, store } };
+}
+
+test("a story's lorebooks go in after the WORLD block: always-on and matching keyword entries, nothing switched off (#2637)", async () => {
+  const { deps, calls } = await loreSetup(["book-off", "book-city", "book-deleted"]);
+  await generateJson(deps, request({ messages: [request().messages[0]!, { role: "user", content: LORE_USER }] }));
+  assert.equal(
+    calls[0]!.messages[1]!.content,
+    [
+      "WORLD",
+      "A drowned city of bells.",
+      "The central mystery: who rang the bell?",
+      "",
+      "LORE",
+      LORE_INTRO,
+      // Always-on first; the keyword entry matched "Lantern Archive" in the prompt, whatever its case and spaces.
+      "The bells are cast from moon-iron.",
+      "The Lantern Archive burns no oil.",
+      "",
+      "PROTAGONIST",
+      "Mara, who keeps the Lantern Archive.",
+      "",
+      "A premise, please.",
+    ].join("\n"),
+    "the Glass Navy is in no key the prompt has, and a switched-off book or entry never goes in",
+  );
+  assert.equal(calls[0]!.messages[0]!.content, "Reply with {premise}.", "only the message with WORLD changes");
+});
+
+test("no LORE block when no entry applies, when the prompt has no WORLD block, or the story has no lorebooks (#2637)", async () => {
+  const keywordOnly = [{ content: "The Glass Navy patrols the canals.", keys: ["glass navy"], constant: false }];
+  const messages = [{ role: "user" as const, content: LORE_USER }];
+  assert.deepEqual(withLore(messages, keywordOnly), messages, "a keyword entry whose key is not in the prompt");
+  const always = [{ content: "The bells are cast from moon-iron.", keys: [], constant: true }];
+  const noWorld = [{ role: "user" as const, content: "PROTAGONIST\nMara.\n\nA premise, please." }];
+  assert.deepEqual(withLore(noWorld, always), noWorld, "a prompt with no WORLD block");
+
+  const { deps, calls } = await loreSetup([]);
+  await generateJson(deps, request({ messages }));
+  assert.equal(calls[0]!.messages[0]!.content, LORE_USER, "a story with no lorebooks sends its prompt as it was");
+});
+
+test("lore is capped at LORE_TOKENS of whole entries, always-on entries first (#2637)", () => {
+  // The kit's estimator counts a Latin letter as a quarter of a token.
+  const sized = (tokens: number, mark: string) => mark + "a".repeat(tokens * 4 - mark.length);
+  const entries: LoreEntry[] = [
+    { content: sized(100, "small keyword:"), keys: ["bell"], constant: false },
+    { content: sized(3_000, "big keyword:"), keys: ["bell"], constant: false },
+    { content: sized(LORE_TOKENS - 2_000, "first always-on:"), keys: [], constant: true },
+    { content: sized(3_000, "second always-on:"), keys: [], constant: true },
+  ];
+  const lore = loreFor(entries, "Who rang the bell?");
+  assert.deepEqual(
+    lore.map((text) => text.split(":")[0]),
+    ["first always-on", "small keyword"],
+    "an entry that does not fit is left out whole, and a smaller one after it still goes in",
+  );
+});
+
+test("the LORE block follows a WORLD: block and a story context's WORLD block (#2637)", () => {
+  const always: LoreEntry[] = [{ content: "The bells are cast from moon-iron.", keys: [], constant: true }];
+  const world = { ...normalizeWorld(undefined), title: "The Drowned Bell", setting: "A drowned city of bells." };
+  const costume = withLore(
+    costumeMessages({
+      costume: "maid",
+      world,
+      wearer: {
+        name: "Kai",
+        pronouns: { subject: "he", object: "him", possessive: "his" },
+        presentation: "man",
+        outfitLine: "",
+      },
+    }),
+    always,
+  );
+  assert.match(
+    costume[1]!.content,
+    /^WORLD: The Drowned Bell\nA drowned city of bells\.\n\nLORE\n.+\nThe bells are cast from moon-iron\.\n\nWHO WEARS IT: /u,
+  );
+  const context = withLore(
+    [{ role: "system", content: storyContext({ world, player: normalizePlayer(undefined), units: [], memory: "" }) }],
+    always,
+  );
+  assert.match(
+    context[0]!.content,
+    /\nWORLD\nA drowned city of bells\.\n\nLORE\n.+\nThe bells are cast from moon-iron\.\n\nPROTAGONIST\n/u,
+  );
 });

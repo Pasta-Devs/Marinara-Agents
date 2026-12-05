@@ -1,5 +1,9 @@
 # Otome Hearth release notes
 
+## 0.60.0 — 2026-12-05
+
+- A story can now use your Engine lorebooks to say more about its world than the premise holds. Pick them under Lorebooks when you set up a story, or later in Settings → Content. Their always-on entries go into every prompt that describes the world, right after it, and an entry with keywords goes in when one of its keywords appears in that prompt. Each prompt carries up to about 8,000 tokens of entries, always-on entries first. Lorebooks and entries switched off in the Engine are skipped. Messages, the group chat and memory summaries don't carry them.
+
 ## 0.59.1 — 2026-12-05
 
 - A side character who matches one of your character cards with an empty Appearance now gets a look written for them, as other side characters do, and their sprite is painted from that look, named when they are a known character. Before, their sprite's prompt described nobody, so the picture showed someone else. The card's picture is still sent as a reference when it has one. For a side character painted before this update, Repaint writes their look first (1 Messages call).

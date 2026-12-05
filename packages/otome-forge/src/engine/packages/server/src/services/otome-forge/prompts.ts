@@ -24,6 +24,9 @@
 //   intimacyLine, groupIntimacyLine: NSFW tastes beside a card (#1936) and group intimacy (#1975)
 //   protagonistIntimacyLine: the protagonist's own NSFW tastes, from their bible (#2570), right after the PROTAGONIST
 //     block of every prompt that carries a love interest's intimacyLine or bibleBlock, but P15
+//   withLore, loreFor: #2637, the LORE block (the player's lorebooks) right after the WORLD block of every prompt that
+//     has one, and after the story architect's PREMISE (P2, and the protagonist's bible before the world exists).
+//     S/generation.ts generateJson adds it to every prompt of a story whose lorebooks have an entry that applies
 // (c) Setup
 //   castEntry, protagonistEntry: how setup introduces the cast and the protagonist (P2, P3, intimacy)
 //   premiseMessages: P1 premise suggestion (S/routes/setup.ts)
@@ -1043,6 +1046,77 @@ export function groupIntimacyLine(
         ? `${others.join(", ")} are not yet at that point; they stay out of it if they are in the scene.`
         : "";
   return `Beyond one partner: ${names.join(", ")} are each established with the protagonist. When the chapter, the beat and their ties make it fit, a scene may bring ${together} into the same intimacy — not in most scenes, and never against their own tastes or the content limits.${out ? ` ${out}` : ""} The others' presence changes the tone: each has their own wants, their own jealousy or ease with the others.`;
+}
+
+// ── #2637: the player's lorebooks (the LORE block) ──
+// A story may use Engine lorebooks (world.lorebookIds, picked at setup and in Settings → Content). S/generation.ts
+// generateJson reads their entries for each call and passes them to withLore, so no builder here takes them. The block
+// goes right after the prompt's WORLD block (WORLD, or WORLD: and the title), or after the PREMISE block of a prompt
+// written before the world exists; a prompt with neither gets none. Always-on entries go into every such prompt, and a
+// keyword entry when one of its keys is in the prompt's own text (any case). Up to LORE_TOKENS of them, always-on
+// first, each whole or not at all; none that applies, no block. The entry text is the player's, sent as written. The
+// wording is the maintainer's (2026-12-05), word for word.
+
+/** One entry of the story's lorebooks, as S/generation.ts readStoryLore reads it from the Engine. */
+export interface LoreEntry {
+  content: string;
+  keys: readonly string[];
+  /** Always on: in every prompt with a WORLD block, whatever its text. */
+  constant: boolean;
+}
+
+/** The most lore one prompt carries, in estimated tokens (the kit's estimator). */
+export const LORE_TOKENS = 8_000;
+
+const LORE_INTRO =
+  "The player's lore for this world. Where it speaks, it is canon: keep to it over anything else you know.";
+
+/** The line that opens the block LORE follows: WORLD, WORLD: <title>, or PREMISE. */
+const WORLD_HEAD = /^(?:WORLD(?::.*)?|PREMISE)$/u;
+/**
+ * A line that opens the next block: capitals up to its end, its colon or its note in brackets (PROTAGONIST,
+ * WHO WEARS IT: …, PROTAGONIST (addressed as "you")).
+ */
+const NEXT_HEAD = /^[A-Z][A-Z0-9 '’&,-]*[A-Z0-9](?:$|:| \()/u;
+
+/** The entry texts a prompt whose whole text is `text` carries, in order (see above). */
+export function loreFor(entries: readonly LoreEntry[], text: string): string[] {
+  const lower = text.toLowerCase();
+  const keyed = (entry: LoreEntry) =>
+    entry.keys.some((key) => key.trim() !== "" && lower.includes(key.trim().toLowerCase()));
+  const lore: string[] = [];
+  let tokens = 0;
+  for (const entry of [
+    ...entries.filter((entry) => entry.constant),
+    ...entries.filter((entry) => !entry.constant && keyed(entry)),
+  ]) {
+    const content = entry.content.trim();
+    const size = estimateTextTokens(content);
+    if (!content || tokens + size > LORE_TOKENS) continue;
+    tokens += size;
+    lore.push(content);
+  }
+  return lore;
+}
+
+/** `messages` with the LORE block right after their WORLD block, or as they are when it gets none (see above). */
+export function withLore(messages: readonly OtomeMessage[], entries: readonly LoreEntry[]): OtomeMessage[] {
+  const at = entries.length
+    ? messages.findIndex((message) => message.content.split("\n").some((line) => WORLD_HEAD.test(line)))
+    : -1;
+  const lore = at < 0 ? [] : loreFor(entries, messages.map((message) => message.content).join("\n"));
+  if (!lore.length) return [...messages];
+  const lines = messages[at]!.content.split("\n");
+  const start = lines.findIndex((line) => WORLD_HEAD.test(line));
+  // The WORLD block runs to the next block's heading (a premise may have blank lines of its own), less the blank lines
+  // before that heading.
+  let end = start + 1;
+  while (end < lines.length && !NEXT_HEAD.test(lines[end]!)) end += 1;
+  while (end > start + 1 && lines[end - 1] === "") end -= 1;
+  // A block that runs straight into the next one (the costume's WORLD) gets a blank line after LORE too.
+  const after = end < lines.length && lines[end] !== "" ? [""] : [];
+  lines.splice(end, 0, "", "LORE", LORE_INTRO, ...lore, ...after);
+  return messages.map((message, index) => (index === at ? { ...message, content: lines.join("\n") } : message));
 }
 
 // ──────────────────────────────────────────────

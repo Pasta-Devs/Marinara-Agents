@@ -1,6 +1,7 @@
 // ──────────────────────────────────────────────
-// Otome Forge setup, step 1: the premise, the story's language, how it's written, banned phrases and an optional
-// title. "Surprise me" asks the model for a premise (POST /premise/suggest) and can be undone.
+// Otome Forge setup, step 1: the premise, the Engine lorebooks for its world (#2637), the story's language, how it's
+// written, banned phrases and an optional title. "Surprise me" asks the model for a premise (POST /premise/suggest) and
+// can be undone.
 // ──────────────────────────────────────────────
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -8,7 +9,7 @@ import { Dices, Undo2 } from "lucide-react";
 import { useOtomeApi } from "../../api";
 import { OWN_BANNED_PHRASES_MAX } from "../../shared/banned-phrases";
 import { LANGUAGE_MAX, LANGUAGE_SUGGESTIONS, PREMISE_MAX, TITLE_MAX, type SetupDraft } from "./draft";
-import { TextField } from "./parts";
+import { LorebookPicker, TextField } from "./parts";
 
 /** What `error` holds when there is no connection to ask (any other failure is kept as it was thrown). */
 const NO_CONNECTION = Symbol("no connection");
@@ -115,6 +116,10 @@ export function PremiseStep({ draft, update, connectionId }: PremiseStepProps) {
           </p>
         ) : null}
       </div>
+      <LorebookPicker
+        value={draft.lorebookIds}
+        onChange={(lorebookIds) => update((current) => ({ ...current, lorebookIds }))}
+      />
       <TextField
         label={t("ui.otomeForge.setup.languageLabel")}
         hint={t("ui.otomeForge.setup.languageHint")}

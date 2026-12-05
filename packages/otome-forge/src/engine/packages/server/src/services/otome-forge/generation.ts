@@ -4,6 +4,8 @@
 // ──────────────────────────────────────────────
 // 1. Connection: the request's own, else world.connections[job], else world.connections.narration; none is a 503.
 // 2. Model: runtime.languageModels.resolveForRequest({connectionId}).
+// 2b. Lore (#2637): with world.lorebookIds, their entries as readStoryLore reads them go into the prompt through
+//    S/prompts.ts withLore (the LORE block after the WORLD block), before the fit, which never cuts them.
 // 3. Fit, as GF's fitForgeMemoryPrompt does (the kit's own fitter): the request's maxTokens is what the reply itself
 //    needs, and every call asks for GF's floor and reasoning headroom on top (outputBudget). A prompt that fits with
 //    all of it is sent unchanged. Otherwise the story memory it carries (`memory`, recallText's context) gives way: its
@@ -64,6 +66,7 @@ import type {
 import { OtomeForgeError } from "./http.js";
 import { worldId } from "./ids.js";
 import { logOtomePrompt, type PromptMessage } from "./prompt-log.js";
+import { withLore, type LoreEntry } from "./prompts.js";
 import { normalizeWorld } from "./schemas/world.js";
 import type { OtomeStore } from "./store.js";
 
@@ -79,7 +82,7 @@ export type GenerationFailureCode = Extract<
 >;
 
 export interface GenerationDeps {
-  runtime: Pick<CapabilityRuntimeHost, "languageModels" | "json" | "logger" | "isDebugAgentsEnabled">;
+  runtime: Pick<CapabilityRuntimeHost, "languageModels" | "json" | "logger" | "isDebugAgentsEnabled" | "resources">;
   store: Pick<OtomeStore, "readDoc">;
 }
 
@@ -233,6 +236,46 @@ function check<T extends object>(
   return { ok: true, value: normalized };
 }
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  !!value && typeof value === "object" && !Array.isArray(value);
+
+/**
+ * #2637: the entries of the story's lorebooks (world.lorebookIds), in the order the books were picked and the Engine
+ * orders their entries. A lorebook or entry switched off in the Engine is skipped, and a deleted one is gone. When the
+ * Engine cannot list them, the prompt goes without them and a warning is logged.
+ */
+export async function readStoryLore(
+  runtime: GenerationDeps["runtime"],
+  world: Pick<World, "lorebookIds"> | null,
+): Promise<LoreEntry[]> {
+  const ids = world?.lorebookIds ?? [];
+  if (!ids.length) return [];
+  try {
+    const books = await runtime.resources.listLorebooks(ids);
+    return books.flatMap((book) =>
+      isRecord(book.data) && book.data.enabled === false
+        ? []
+        : book.entries.flatMap((entry) =>
+            isRecord(entry) && entry.enabled !== false && typeof entry.content === "string"
+              ? [
+                  {
+                    content: entry.content,
+                    keys: Array.isArray(entry.keys) ? entry.keys.filter((key) => typeof key === "string") : [],
+                    constant: entry.constant === true,
+                  },
+                ]
+              : [],
+          ),
+    );
+  } catch (error) {
+    runtime.logger.warn(
+      "[otome-forge] The story's lorebooks could not be read: %s",
+      error instanceof Error ? error.message : String(error),
+    );
+    return [];
+  }
+}
+
 async function resolveModel(deps: GenerationDeps, connectionId: string): Promise<CapabilityResolvedLanguageModel> {
   try {
     return await deps.runtime.languageModels.resolveForRequest({ connectionId });
@@ -337,8 +380,8 @@ export async function generateJson<T extends object>(
   if (request.lane === "background" && !request.connectionId) {
     throw new RangeError(`Background generation ${request.label} must name its job's connection`);
   }
-  const world =
-    request.connectionId || !request.runId ? null : await deps.store.readDoc(worldId(request.runId), normalizeWorld);
+  // Read for its lorebooks too (#2637), so a call that names its connection reads it as well.
+  const world = request.runId ? await deps.store.readDoc(worldId(request.runId), normalizeWorld) : null;
   const connectionId = request.connectionId || resolveConnectionId(world, request.job);
   if (!connectionId) {
     throw new OtomeForgeError(503, `No connection is set for the ${request.job} job.`, "no-connection");
@@ -347,27 +390,25 @@ export async function generateJson<T extends object>(
   const { runtime } = deps;
 
   const budget = outputBudget(request.maxTokens, model.maxOutputTokens);
+  const lored = withLore(request.messages, await readStoryLore(runtime, world));
   // The memory context rides on the first message, so the repair turn (the same messages and two more) carries it too.
   // The recalls' context goes first: the fitter leaves out the first context's optional blocks first, so what follows
   // the cached part (a cached prompt's own canon, S/story/canon.ts) gives way before the cached part does (#2091), and
   // a chapter's small memories before the story context.
   const messages = request.memory
     ? forgeComposeMemoryPrompt(
-        () => request.messages,
+        () => lored,
         [request.memory.recalls, request.memory.pool, request.memory].filter(Boolean),
       )
-    : request.messages;
+    : lored;
   /**
    * #2594: what chatComplete threw, as a `provider` failure naming the Settings connection that failed: the slot the
    * world's connections took it from (Planning falls back to Story), else the job's own. A Cancel goes on as it is.
    */
-  const failed = async (error: unknown): Promise<never> => {
+  const failed = (error: unknown): never => {
     if (request.signal?.aborted || error instanceof OtomeForgeError) throw error;
-    const known =
-      world ??
-      (request.runId ? await deps.store.readDoc(worldId(request.runId), normalizeWorld).catch(() => null) : null);
-    const slot = connectionSlot(known, request.job);
-    throw providerFailure(error, slot && known?.connections[slot] === connectionId ? slot : request.job, connectionId);
+    const slot = connectionSlot(world, request.job);
+    throw providerFailure(error, slot && world?.connections[slot] === connectionId ? slot : request.job, connectionId);
   };
   const complete = async (prompt: OtomeMessage[], label: string) => {
     request.signal?.throwIfAborted();
