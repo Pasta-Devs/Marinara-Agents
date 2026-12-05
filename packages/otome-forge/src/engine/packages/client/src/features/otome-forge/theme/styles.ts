@@ -3134,6 +3134,10 @@ ${R} .of-toast--cg { font-weight: 800; font-size: 0.88rem; color: var(--of-champ
 ${R} .of-toast--cg svg { filter: drop-shadow(0 0 6px var(--of-wish-glow)); }
 ${R} .of-toast-note { font-weight: 600; color: var(--of-text-soft); }
 ${R} .of-toast--audio { font-weight: 700; font-size: 0.8rem; color: var(--of-text-soft); }
+/* Music that could not be generated offers Try again: that toast stays, without the fade out, until Try again or
+   Dismiss is tapped. */
+${R} .of-toast--held { pointer-events: auto; padding-inline-end: 6px; animation: of-rise 0.4s var(--of-ease) both; }
+${R} .of-toast--held .of-icon-button { width: 32px; height: 32px; }
 ${R} .of-reader-chip-slot { flex: none; display: flex; }
 ${R} .of-reader-chip--paint {
   cursor: pointer; color: var(--of-champagne-text); border-color: rgb(230 201 138 / 0.55); font-family: inherit;

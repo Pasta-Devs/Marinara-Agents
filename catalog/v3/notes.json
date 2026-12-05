@@ -722,6 +722,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.59.2",
+          "date": "2026-12-05",
+          "notes": "- When music isn't generated, each scene's mood now draws on all the music in the Engine's library that fits it, and the track changes when the mood does. Calm scenes take turns through the calm tracks (never a horror one), and tense scenes through the tense and intense ones. Before, the same calm track and the same tense track played all story long. A chosen music folder works the same way.\n- With **Generate music** on, music that fails to generate is now tried again by itself, about 30 seconds later and again about 2 minutes after that, while the Engine's music keeps playing (each try is 1 music call). Only when the third try fails does the reader say so, now with a **Try again** button that stays until you tap it or Dismiss. Before, music that failed wasn't tried again until you changed the music settings.",
+          "highlight": false
+        },
+        {
           "version": "0.59.1",
           "date": "2026-12-05",
           "notes": "- A side character who matches one of your character cards with an empty Appearance now gets a look written for them, as other side characters do, and their sprite is painted from that look, named when they are a known character. Before, their sprite's prompt described nobody, so the picture showed someone else. The card's picture is still sent as a reference when it has one. For a side character painted before this update, Repaint writes their look first (1 Messages call).",
@@ -833,12 +839,6 @@
           "version": "0.52.6",
           "date": "2026-12-01",
           "notes": "- Under NSFW: Explicit, sex scenes now fit where they happen. The place, the time the two of them have and the risk of being caught decide their positions, their pace and how quiet they keep. A hurried encounter is still written out in full.\n- Positions change during a sex scene and vary from one intimate scene to the next.\n- Love interests act on the kinks and tastes in their bible whenever a scene turns intimate, one or two at a time and different ones from scene to scene, within your Lines and Veils. Before, they were told the tastes were optional, so most scenes left them out. This applies under NSFW: Fade too.\n- Explicit scenes are no longer told to bring every part of the body into the act, which kept steering them to the same moves. This applies to scenes written from now on.",
-          "highlight": false
-        },
-        {
-          "version": "0.52.5",
-          "date": "2026-12-01",
-          "notes": "- In Read Him, Read Me and Tarot Night, his lines still to come are voiced ahead while the current one plays, so each new moment, guess or card starts its voice as it opens, without a pause.\n- When a voice made ahead fails, the lines you reached while it was being made are still voiced ahead. Before, tapping on during a timeout left the next lines to be voiced only as they appeared.",
           "highlight": false
         }
       ]

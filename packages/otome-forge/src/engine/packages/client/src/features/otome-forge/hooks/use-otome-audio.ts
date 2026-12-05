@@ -2,16 +2,20 @@
 // Otome Forge: music, voices and sound cues, through the Engine's own player (`services.audio.createPlayer()`) and voice
 // service (`services.tts.ttsService`), as Gacha Forge's audio client does it.
 // ──────────────────────────────────────────────
-// - Music: the cue's generated track when this story has one, otherwise the Engine's stock track for its stand-in cue
-//   (lib/audio.ts). With "Generate music" on, a cue without a track is made once on the audio connection: Otome's brief
-//   (POST .../audio/brief), then POST /api/audio/generate (with debugMode, so the Engine logs the prompt), then the track
-//   is recorded on the story (POST .../audio/track). A track the Engine already filed under the story's key (a record
-//   that failed last time) is reused, never paid for twice. A failed generation is not tried again until the music
-//   settings change; stock music plays meanwhile. Nothing is generated while generation is off, muted or silent as
-//   saved: Settings → Audio's unsaved preview of Mute and the volumes changes only what is heard. A chapter's theme is
-//   held with its chapter: its saved track plays wherever it is held (the reader, the Album's Soundtrack), never a
-//   chosen music folder in its place, and a new one is made only while chapter themes are on. 0.44.0: Home's music is
-//   the Album → Soundtrack row the player chose for it (a mood, or a chapter's saved theme), Home's own otherwise.
+// - Music: the cue's generated track when this story has one, otherwise a stock track from the Engine's library (#2636:
+//   lib/audio.ts stockMusic goes through every track that fits the cue, and changes track when the cue does). With
+//   "Generate music" on, a cue without a track is made once on the audio connection: Otome's brief (POST
+//   .../audio/brief), then POST /api/audio/generate (with debugMode, so the Engine logs the prompt), then the track is
+//   recorded on the story (POST .../audio/track). A track the Engine already filed under the story's key (a record that
+//   failed last time) is reused, never paid for twice. A failed generation is tried again by itself, silently, about 30
+//   seconds and then about 2 minutes later (MUSIC_RETRY_MS: at once when its cue is still held, otherwise the next time
+//   it plays); stock music plays meanwhile. Only when the last try fails does the reader say so, with Try again
+//   (retryMusic: a fresh round for the music held now). A new music source starts all of that clean. Nothing is
+//   generated while generation is off, muted or silent as saved: Settings → Audio's unsaved preview of Mute and the
+//   volumes changes only what is heard. A chapter's theme is held with its chapter: its saved track plays wherever it is
+//   held (the reader, the Album's Soundtrack), never a chosen music folder in its place, and a new one is made only
+//   while chapter themes are on. 0.44.0: Home's music is the Album → Soundtrack row the player chose for it (a mood, or
+//   a chapter's saved theme), Home's own otherwise.
 // - Voices: the kit's voice picking over the Engine's TTS settings (explicit assignments win, and anyone outside the
 //   cast takes the voice assigned to their name, lib/audio.ts lineVoice; the protagonist uses her persona's voice or
 //   stays silent; love interests and, with "voice everyone else", anyone else get the Engine's pool voice for their
@@ -65,6 +69,7 @@ import {
   runIdOf,
   soundKey,
   soundsOn,
+  stockMusic,
   VoicePrep,
   worldTracks,
   wouldPlaySound,
@@ -151,6 +156,8 @@ interface SoundClip {
 /** A readiness check or voice list is kept this long, then read again. */
 const PROBE_MS = 60_000;
 const TTS_CONFIG_MS = 30_000;
+/** A failed track is tried again after each of these waits; when the try after the last one fails, the reader says so. */
+const MUSIC_RETRY_MS = [30_000, 120_000];
 
 export type SpeakOutcome = "spoken" | "silent" | "failed" | "stopped";
 export type AudioNoticeKind =
@@ -217,15 +224,24 @@ export class OtomeAudioController {
   private claims: Array<{ id: number; cue: HeldCue }> = [];
   private claimId = 0;
   private currentCue: string | null = null;
+  /** #2636: the cue the music playing was picked for; played again, a fitting stock track stays. */
+  private pickedCue: string | null = null;
   private readonly chapterTracks = new Map<string, SoundtrackTrack>();
   private readonly unavailableChapterTracks = new Set<string>();
   private currentTag: string | null = null;
+  /** #2636: the tracks played in this visit, the newest first (stockMusic goes through the ones played longest ago). */
+  private played: string[] = [];
   private revision = 0;
   private readiness: { at: number; connection: string; promise: Promise<AudioReadiness | null> } | null = null;
   private probedConnection = "";
   private readonly pending = new Map<string, Promise<SoundtrackTrack | null>>();
-  /** `${connection}:${cue}` that failed: never generated again until the music settings change. */
+  /** `${connection}:${cue}` that failed: not generated again until its retry is due or the music settings change. */
   private readonly failed = new Set<string>();
+  /** By the same id: the track's cue, its failures in this round of tries, and the retry waiting to lift its failure. */
+  private readonly retries = new Map<
+    string,
+    { cue: string; failures: number; timer?: ReturnType<typeof setTimeout> }
+  >();
   private readonly requests = new Set<AbortController>();
   private ttsConfig: { at: number; promise: Promise<unknown> } | null = null;
   private readonly voiceLists = new Map<string, Promise<string[]>>();
@@ -328,9 +344,10 @@ export class OtomeAudioController {
       this.unavailableMusicFolder = "";
     }
     if (source) {
-      // A new source starts clean: what failed on the old one may work now (the player changed it, never a timer).
+      // A new source starts clean: what failed on the old one may work now, with a full round of tries.
       this.abortGeneration();
       this.failed.clear();
+      this.clearRetries();
       this.readiness = null;
       this.probedConnection = "";
     }
@@ -439,6 +456,19 @@ export class OtomeAudioController {
     if (!this.player || tag === this.currentTag) return;
     this.player.playMusic(tag, assets);
     this.currentTag = tag;
+    this.played = [tag, ...this.played.filter((item) => item !== tag)];
+  }
+
+  /**
+   * #2636: a stock track for the cue from these assets (lib/audio.ts stockMusic), or the Engine's own pick for its
+   * stand-in cue when none fits there. `keep`: the cue did not change, so a fitting track playing stays.
+   */
+  private stock(cue: MusicMood, assets: AssetMap, keep: boolean): string | null {
+    return (
+      stockMusic(cue, Object.keys(assets), { playing: this.currentTag, played: this.played, keep }) ??
+      this.audio?.selectDefaultMusic(ENGINE_MUSIC_CUE[cue], { assets }, { currentTag: this.currentTag }) ??
+      null
+    );
   }
 
   /** A recorded track whose file the Engine still lists (or one made in this visit, which its manifest predates). */
@@ -465,15 +495,26 @@ export class OtomeAudioController {
     }
   }
 
-  private async playCue(force: boolean) {
-    if (!this.player || this.disposed) return;
+  /** The music held now: its mood, and the chapter whose theme plays in its place. */
+  private heldMusic(): { cue: MusicMood | null; chapter: ChapterCue | null } {
     const held = this.effectiveCue();
     const descriptor = held && typeof held === "object" ? held : null;
     // A saved theme plays wherever it is held (the Album's Soundtrack holds one whatever the settings are now); only
     // making one waits for chapter themes.
     const chapter =
       descriptor && (descriptor.track || (this.saved.generate && this.saved.chapterThemes)) ? descriptor : null;
-    const cue = descriptor ? descriptor.mood : (held as MusicMood | null);
+    return { cue: descriptor ? descriptor.mood : (held as MusicMood | null), chapter };
+  }
+
+  /** The generated track the music held now would be (a mood's, or its chapter's theme), as `failed` names it. */
+  private heldTrackCue(): string | null {
+    const { cue, chapter } = this.heldMusic();
+    return chapter ? chapterMusicCue(chapter.chapterKey) : cue;
+  }
+
+  private async playCue(force: boolean) {
+    if (!this.player || this.disposed) return;
+    const { cue, chapter } = this.heldMusic();
     const identity = chapter ? `${chapterMusicCue(chapter.chapterKey)}:${chapter.track?.tag ?? ""}` : cue;
     if (!force && identity === this.currentCue) return;
     const revision = (this.revision += 1);
@@ -492,6 +533,9 @@ export class OtomeAudioController {
     }
     const manifest = await this.manifest;
     if (this.disposed || revision !== this.revision) return;
+    // The same cue played again (a track landing, a retry, a save) keeps a fitting stock track: no restart, no shuffle.
+    const keep = identity === this.pickedCue;
+    this.pickedCue = identity;
     // A held chapter theme is that track, so a chosen folder never stands in for it (the reader holds one only while
     // generation is on, when no folder plays).
     if (!this.saved.generate && this.saved.musicFolder && !chapter) {
@@ -500,22 +544,17 @@ export class OtomeAudioController {
       const tags = Object.keys(assets);
       if (tags.length) {
         this.unavailableMusicFolder = "";
-        const fitting = this.audio?.selectDefaultMusic(
-          ENGINE_MUSIC_CUE[cue],
-          { assets },
-          { currentTag: this.currentTag },
-        );
         const others = tags.filter((tag) => tag !== this.currentTag);
         const choices = others.length ? others : tags;
-        this.play(fitting || choices[Math.floor(Math.random() * choices.length)]!, assets);
+        this.play(this.stock(cue, assets, keep) || choices[Math.floor(Math.random() * choices.length)]!, assets);
         return;
       }
       if (this.unavailableMusicFolder !== this.saved.musicFolder) {
         this.unavailableMusicFolder = this.saved.musicFolder;
         this.notify("musicFolderUnavailable");
       }
-      const stock = manifest ? this.audio?.selectDefaultMusic(ENGINE_MUSIC_CUE[cue], manifest) : null;
-      if (stock && manifest) this.play(stock, manifest.assets);
+      const stock = this.stock(cue, manifest.assets, keep);
+      if (stock) this.play(stock, manifest.assets);
       else {
         this.player.stopMusic();
         this.currentTag = null;
@@ -530,7 +569,7 @@ export class OtomeAudioController {
       }
       // Keep the music already playing until this chapter's theme is ready, also when generation fails.
       if (!this.currentTag && manifest) {
-        const stock = this.audio?.selectDefaultMusic(ENGINE_MUSIC_CUE[cue], manifest);
+        const stock = this.stock(cue, manifest.assets, keep);
         if (stock) this.play(stock, manifest.assets);
       }
       // A saved theme is never paid for again, even if its Engine file was deleted. Fresh tracks pass listed above.
@@ -551,9 +590,7 @@ export class OtomeAudioController {
     const track = this.trackFor(cue, connection, manifest);
     if (track) this.play(track.tag, { [track.tag]: { path: track.path } });
     else {
-      const stock = manifest
-        ? this.audio?.selectDefaultMusic(ENGINE_MUSIC_CUE[cue], manifest, { currentTag: this.currentTag })
-        : null;
+      const stock = manifest ? this.stock(cue, manifest.assets, keep) : null;
       if (stock && manifest) this.play(stock, manifest.assets);
     }
     if (!this.canGenerate() || (track && !!connection && track.connectionId === connection)) return;
@@ -680,14 +717,54 @@ export class OtomeAudioController {
       return track;
     } catch (error) {
       if (!abort.signal.aborted && (error as { name?: string })?.name !== "AbortError") {
-        this.failed.add(`${connectionId}:${cue}`);
         console.warn("Otome Hearth could not generate music", error);
-        this.notify(chapterKey ? "chapterMusicFailed" : "musicFailed");
+        this.failedTrack(`${connectionId}:${cue}`, cue, chapterKey ? "chapterMusicFailed" : "musicFailed");
       }
       return null;
     } finally {
       this.requests.delete(abort);
     }
+  }
+
+  /**
+   * A track that failed waits for its retry (MUSIC_RETRY_MS), which lifts the failure and, when its cue is still held
+   * and generation is on as saved, asks for it again at once; the cue held then keeps its stock track. The failure
+   * after the last retry is said, and waits for Try again or a new music source.
+   */
+  private failedTrack(id: string, cue: string, notice: "musicFailed" | "chapterMusicFailed") {
+    this.failed.add(id);
+    const retry = this.retries.get(id) ?? { cue, failures: 0 };
+    const wait = MUSIC_RETRY_MS[retry.failures];
+    retry.failures += 1;
+    this.retries.set(id, retry);
+    if (wait === undefined) {
+      this.notify(notice);
+      return;
+    }
+    retry.timer = setTimeout(() => {
+      retry.timer = undefined;
+      if (this.disposed || this.retries.get(id) !== retry) return;
+      this.failed.delete(id);
+      if (this.canGenerate() && this.heldTrackCue() === cue) void this.applyCue(true);
+    }, wait);
+  }
+
+  /** The music notice's Try again: a fresh round of tries for the music held now, which may end in the notice again. */
+  retryMusic() {
+    const cue = this.heldTrackCue();
+    if (this.disposed || !cue) return;
+    for (const [id, retry] of this.retries) {
+      if (retry.cue !== cue) continue;
+      clearTimeout(retry.timer);
+      this.retries.delete(id);
+      this.failed.delete(id);
+    }
+    void this.applyCue(true);
+  }
+
+  private clearRetries() {
+    for (const retry of this.retries.values()) clearTimeout(retry.timer);
+    this.retries.clear();
   }
 
   // ── Sound cues (#2585) ──
@@ -940,6 +1017,7 @@ export class OtomeAudioController {
     this.voicePrep?.reset();
     this.soundPrep.reset();
     this.abortGeneration();
+    this.clearRetries();
     this.abortSounds();
     this.stopVoice();
     this.player?.dispose();

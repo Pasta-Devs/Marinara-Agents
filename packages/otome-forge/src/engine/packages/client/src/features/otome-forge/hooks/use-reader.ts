@@ -168,8 +168,11 @@ type ToastInput =
   | { kind: "affection"; li: LiId; amount: number }
   /** A key image unlocked in the Album. */
   | { kind: "cg" }
-  /** Music or a voice could not play (the scene goes on without it). */
-  | { kind: "audio"; text: string };
+  /**
+   * Music or a voice could not play (the scene goes on without it). With `retry` (music that could not be generated) it
+   * offers Try again, and stays until that or Dismiss is tapped.
+   */
+  | { kind: "audio"; text: string; retry?: () => void };
 export type ReaderToast = ToastInput & { id: number };
 
 export interface LogEntry {
@@ -373,11 +376,15 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
   const voiceHold = !!voice && !!lineKey && voice.key === lineKey && voice.outcome === null;
   const voiced = !!voice && !!lineKey && voice.key === lineKey && voice.outcome === "spoken";
 
-  const pushToast = useCallback((toast: ToastInput) => {
-    const id = (toastId.current += 1);
-    setToasts((list) => [...list, { ...toast, id }]);
-    window.setTimeout(() => setToasts((list) => list.filter((item) => item.id !== id)), TOAST_MS);
-  }, []);
+  const dismissToast = useCallback((id: number) => setToasts((list) => list.filter((item) => item.id !== id)), []);
+  const pushToast = useCallback(
+    (toast: ToastInput) => {
+      const id = (toastId.current += 1);
+      setToasts((list) => [...list, { ...toast, id }]);
+      if (!("retry" in toast && toast.retry)) window.setTimeout(() => dismissToast(id), TOAST_MS);
+    },
+    [dismissToast],
+  );
 
   const refreshStory = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: chapterQueryKey(runKey, chapterKey) });
@@ -1285,6 +1292,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
     sendReview,
     skipReview,
     notify: pushToast,
+    dismissToast,
   };
 }
 

@@ -3310,7 +3310,7 @@ test("Otome Hearth chapter music is optional, saved, starts after Begin and reus
   expect(chapterGenerations(calls)).toHaveLength(2);
 });
 
-test("Otome Hearth keeps current music on chapter generation failure without retrying on another line", async ({
+test("Otome Hearth keeps current music on chapter generation failure, tries again by itself, then offers Try again", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -3324,15 +3324,36 @@ test("Otome Hearth keeps current music on chapter generation failure without ret
         : fixture.answer(call),
     calls,
   );
+  // Each failure is logged as its retry is set, so the clock jumps only once the retry is waiting.
+  let failures = 0;
+  page.on("console", (message) => {
+    if (message.type() === "warning" && message.text().includes("Otome Hearth could not generate music")) failures += 1;
+  });
+  // The page's clock runs as usual, and jumps ahead to each retry.
+  await page.clock.install();
   const root = await openStory(page, { recordMusic: true });
   await expect.poll(async () => (await musicEvents(page)).at(-1)).toContain("-home:");
   await root.getByRole("button", { name: "Continue: The Observation Room", exact: true }).click();
   const before = await musicEvents(page);
   await root.getByRole("button", { name: "Begin" }).click();
-  await expect(root).toContainText("Chapter music couldn’t be generated.");
+  await expect.poll(() => failures).toBe(1);
   await next(root);
   await next(root);
   expect(chapterGenerations(calls)).toHaveLength(1);
+  const notice = root.locator(".of-toast--audio").filter({ hasText: "Chapter music couldn’t be generated." });
+  await expect(notice).toHaveCount(0);
+  await page.clock.fastForward(30_000);
+  await expect.poll(() => failures).toBe(2);
+  await expect(notice).toHaveCount(0);
+  await page.clock.fastForward(120_000);
+  await expect.poll(() => failures).toBe(3);
+  await expect(notice).toBeVisible();
+  expect(chapterGenerations(calls)).toHaveLength(3);
+  expect(await musicEvents(page)).toEqual(before);
+  await notice.getByRole("button", { name: "Try again", exact: true }).click();
+  await expect(notice).toHaveCount(0);
+  await expect.poll(() => failures).toBe(4);
+  expect(chapterGenerations(calls)).toHaveLength(4);
   expect(await musicEvents(page)).toEqual(before);
 });
 
