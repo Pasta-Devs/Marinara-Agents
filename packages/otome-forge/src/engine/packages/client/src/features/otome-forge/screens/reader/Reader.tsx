@@ -415,7 +415,8 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
   // Music, a voice or (#2585) a sound cue that could not play says so once per kind in this visit, and the scene goes
   // on. The story's audio outlives the reader, so a notice it already held when this visit began (Home's music, an
   // earlier chapter's voice) is not this visit's news. Music that could not be generated (after its tries) offers Try
-  // again: a fresh round of tries for the music playing now, whose failure is said again.
+  // again: a fresh round of tries for the music playing now, whose failure is said again. Its Dismiss lets a later
+  // failure say so too.
   const noticeId = audioNotice?.id ?? 0;
   const [noticesFrom] = useState(noticeId);
   const noticed = useRef(new Set<string>());
@@ -424,14 +425,21 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
     if (!audioNotice || noticeId <= noticesFrom || noticed.current.has(audioNotice.kind)) return;
     const { kind } = audioNotice;
     noticed.current.add(kind);
-    const retry =
-      kind === "musicFailed" || kind === "chapterMusicFailed"
-        ? () => {
-            noticed.current.delete(kind);
-            audio?.retryMusic();
+    const music = kind === "musicFailed" || kind === "chapterMusicFailed";
+    const release = () => noticed.current.delete(kind);
+    notify({
+      kind: "audio",
+      text: t(AUDIO_NOTICE_KEYS[kind]),
+      ...(music
+        ? {
+            retry: () => {
+              release();
+              audio?.retryMusic();
+            },
+            dismiss: release,
           }
-        : undefined;
-    notify({ kind: "audio", text: t(AUDIO_NOTICE_KEYS[kind]), ...(retry ? { retry } : {}) });
+        : {}),
+    });
     // Once per notice.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [noticeId]);
@@ -631,6 +639,7 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
                       onClick={(event) => {
                         event.stopPropagation();
                         reader.dismissToast(toast.id);
+                        toast.dismiss?.();
                       }}
                     >
                       <X size={14} strokeWidth={2} aria-hidden="true" />

@@ -237,7 +237,10 @@ export class OtomeAudioController {
   private readonly pending = new Map<string, Promise<SoundtrackTrack | null>>();
   /** `${connection}:${cue}` that failed: not generated again until its retry is due or the music settings change. */
   private readonly failed = new Set<string>();
-  /** By the same id: the track's cue, its failures in this round of tries, and the retry waiting to lift its failure. */
+  /**
+   * By the same id: the track's cue, its failures in this round of tries, and the retry waiting to lift its failure.
+   * A track made ends its round.
+   */
   private readonly retries = new Map<
     string,
     { cue: string; failures: number; timer?: ReturnType<typeof setTimeout> }
@@ -627,10 +630,18 @@ export class OtomeAudioController {
       const manifest = await this.manifest;
       if (this.disposed || !this.canGenerate(chosen)) return null;
       if (chapter && !this.saved.chapterThemes) return null;
-      if (!readiness?.configured || !readiness.connectionId || readiness.music !== true) return null;
+      const trackCue = chapter ? chapterMusicCue(chapter.chapterKey) : cue;
+      // A due retry whose readiness check cannot be read counts as that retry failing, so the next one still comes.
+      if (!readiness) {
+        for (const [id, retry] of this.retries) {
+          if (retry.cue === trackCue && !this.failed.has(id) && !this.pending.has(id))
+            this.failedTrack(id, trackCue, chapter ? "chapterMusicFailed" : "musicFailed");
+        }
+        return null;
+      }
+      if (!readiness.configured || !readiness.connectionId || readiness.music !== true) return null;
       const connectionId = chosen || readiness.connectionId;
       this.probedConnection = connectionId;
-      const trackCue = chapter ? chapterMusicCue(chapter.chapterKey) : cue;
       const id = `${connectionId}:${trackCue}`;
       // A record whose file is gone from the Engine is made again (the stock track plays meanwhile).
       const owned = chapter
@@ -692,6 +703,7 @@ export class OtomeAudioController {
         asset = { tag: made.tag, path: made.path };
       }
       const track: SoundtrackTrack = { cue, connectionId, tag: asset.tag, path: asset.path };
+      this.retries.delete(`${connectionId}:${cue}`);
       this.fresh.add(track.tag);
       if (chapterKey) this.chapterTracks.set(chapterKey, track);
       else this.tracks = [...this.tracks.filter((item) => item.tag !== track.tag), track];
@@ -729,7 +741,8 @@ export class OtomeAudioController {
   /**
    * A track that failed waits for its retry (MUSIC_RETRY_MS), which lifts the failure and, when its cue is still held
    * and generation is on as saved, asks for it again at once; the cue held then keeps its stock track. The failure
-   * after the last retry is said, and waits for Try again or a new music source.
+   * after the last retry is said, and waits for Try again or a new music source. A due retry whose readiness check
+   * cannot be read (generate) fails here too.
    */
   private failedTrack(id: string, cue: string, notice: "musicFailed" | "chapterMusicFailed") {
     this.failed.add(id);
@@ -749,10 +762,14 @@ export class OtomeAudioController {
     }, wait);
   }
 
-  /** The music notice's Try again: a fresh round of tries for the music held now, which may end in the notice again. */
+  /**
+   * The music notice's Try again: a fresh round of tries for the music held now, which may end in the notice again. The
+   * Engine's readiness is read again.
+   */
   retryMusic() {
     const cue = this.heldTrackCue();
     if (this.disposed || !cue) return;
+    this.readiness = null;
     for (const [id, retry] of this.retries) {
       if (retry.cue !== cue) continue;
       clearTimeout(retry.timer);

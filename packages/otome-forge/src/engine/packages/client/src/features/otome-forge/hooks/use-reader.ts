@@ -170,9 +170,9 @@ type ToastInput =
   | { kind: "cg" }
   /**
    * Music or a voice could not play (the scene goes on without it). With `retry` (music that could not be generated) it
-   * offers Try again, and stays until that or Dismiss is tapped.
+   * offers Try again, and stays until that or Dismiss is tapped (`dismiss` runs on Dismiss).
    */
-  | { kind: "audio"; text: string; retry?: () => void };
+  | { kind: "audio"; text: string; retry?: () => void; dismiss?: () => void };
 export type ReaderToast = ToastInput & { id: number };
 
 export interface LogEntry {

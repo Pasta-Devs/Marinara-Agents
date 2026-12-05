@@ -67,7 +67,7 @@ const deferred = () => {
 
 /**
  * `engine` (#2585) answers the Engine's audio routes in place of the defaults: `get(url)`, `post(url, body, options)`,
- * and (#2636) picks its stock music: `selectDefaultMusic(cue, manifest, options)`.
+ * and (#2636) picks its stock music: `selectDefaultMusic(cue, manifest, options)`. `now` is the controller's clock.
  */
 function fixture(readManifest = () => manifest, brief, engine = {}) {
   const calls = { manifest: 0, play: [], sfx: [], stop: 0, api: [], brief: [], speak: [] };
@@ -89,6 +89,7 @@ function fixture(readManifest = () => manifest, brief, engine = {}) {
     console,
     // Looked up as each is called, so a test's mock timers stand in.
     setTimeout: (...args) => setTimeout(...args),
+    ...(engine.now ? { Date: { now: engine.now } } : {}),
     clearTimeout: (id) => clearTimeout(id),
     fetch: () => assert.fail("The controller must not make real network requests"),
     fixture: {
@@ -383,12 +384,18 @@ test("#2636: each mood goes through every fitting stock track, and never repeats
 
 /**
  * An Engine whose music generation answers from `results` (true made, false failed) and lists what was asked; the
- * clock is the test's.
+ * clock is the test's. `readable()` says whether its readiness check answers.
  */
-function failingMusic(t, results) {
+function failingMusic(t, results, readable = () => true) {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const made = [];
+  let now = 0;
   const f = fixture(undefined, undefined, {
+    now: () => now,
+    get: async () => {
+      if (!readable()) throw new Error("The Engine is restarting");
+      return { configured: true, music: true, connectionId: "connection-1", voices: ["voice-a"] };
+    },
     post: async (url, body) => {
       assert.equal(url, "/audio/generate");
       made.push(body.context.key);
@@ -401,6 +408,7 @@ function failingMusic(t, results) {
   const notices = [];
   f.controller.subscribe(() => notices.push(f.controller.getSnapshot().notice?.kind));
   const tick = async (ms) => {
+    now += ms;
     t.mock.timers.tick(ms);
     await settle();
   };
@@ -490,6 +498,27 @@ test("a retry waits for its cue to play again, never asks while muted, and a new
   });
   assert.equal(count("home"), 6, "no retry outlives the story's audio");
   assert.deepEqual(f.notices.filter(Boolean), ["musicFailed"]);
+});
+
+test("a due retry whose readiness check cannot be read counts as that try failing, so the round still ends in the notice", async (t) => {
+  let readable = true;
+  const f = failingMusic(t, [false, false, true], () => readable);
+  await warnings(async () => {
+    f.controller.configure(f.settings({ generate: true, audioConnectionId: "connection-1" }));
+    f.controller.setBaseCue("home");
+    await settle();
+    readable = false;
+    await f.tick(30_000);
+    assert.equal(f.made.length, 2, "the first retry still reads the readiness kept from a minute before");
+    await f.tick(120_000);
+    assert.equal(f.made.length, 2, "the kept readiness has expired and the Engine cannot be read: nothing is asked");
+    assert.deepEqual(f.notices.filter(Boolean), ["musicFailed"], "and the round ends with the notice");
+    readable = true;
+    f.controller.retryMusic();
+    await settle();
+  });
+  assert.equal(f.made.length, 3, "Try again asks");
+  assert.match(f.calls.play.at(-1).tag, /:take$/u);
 });
 
 test("0.34.0: with Emotion cues on, a line's cues are what the voice reads, under a clip key of their own", async (t) => {
