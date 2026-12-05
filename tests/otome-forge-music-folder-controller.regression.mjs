@@ -384,7 +384,7 @@ test("#2636: each mood goes through every fitting stock track, and never repeats
 
 /**
  * An Engine whose music generation answers from `results` (true made, false failed) and lists what was asked; the
- * clock is the test's. `readable()` says whether its readiness check answers.
+ * clock is the test's. `readable()` says (or promises) whether its readiness check answers.
  */
 function failingMusic(t, results, readable = () => true) {
   t.mock.timers.enable({ apis: ["setTimeout"] });
@@ -393,7 +393,7 @@ function failingMusic(t, results, readable = () => true) {
   const f = fixture(undefined, undefined, {
     now: () => now,
     get: async () => {
-      if (!readable()) throw new Error("The Engine is restarting");
+      if (!(await readable())) throw new Error("The Engine is restarting");
       return { configured: true, music: true, connectionId: "connection-1", voices: ["voice-a"] };
     },
     post: async (url, body) => {
@@ -521,6 +521,40 @@ test("a due retry whose readiness check cannot be read counts as that try failin
     await f.tick(30_000);
   });
   assert.equal(f.made.length, 3, "30 seconds later the round's next try asks, as the Engine answers again");
+  assert.match(f.calls.play.at(-1).tag, /:take$/u);
+});
+
+test("a readiness check begun before Try again never counts against Try again's round", async (t) => {
+  const probes = [];
+  let held = false;
+  const f = failingMusic(t, [false, false, false, true], () => {
+    if (!held) return true;
+    const probe = deferred();
+    probes.push(probe);
+    return probe.promise;
+  });
+  await warnings(async () => {
+    f.controller.configure(f.settings({ generate: true, audioConnectionId: "connection-1" }));
+    f.controller.setBaseCue("home");
+    await settle();
+    await f.tick(30_000);
+    await f.tick(120_000);
+    assert.deepEqual(f.notices.filter(Boolean), ["musicFailed"]);
+    await f.tick(60_000);
+    held = true;
+    // Away and back: the cue's ask reads the expired readiness again before it sees its failure.
+    f.controller.setBaseCue("date");
+    f.controller.setBaseCue("home");
+    await settle();
+    f.controller.retryMusic();
+    await settle();
+    assert.equal(probes.length, 2, "the cue's own check, then Try again's");
+    probes[0].resolve(false);
+    await settle();
+    probes[1].resolve(true);
+    await settle();
+  });
+  assert.equal(f.made.length, 4, "Try again asks at once");
   assert.match(f.calls.play.at(-1).tag, /:take$/u);
 });
 

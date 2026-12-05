@@ -629,16 +629,19 @@ export class OtomeAudioController {
     const chosen = this.saved.audioConnectionId;
     const deps = this.deps;
     if (!deps) return Promise.resolve(null);
+    const trackCue = chapter ? chapterMusicCue(chapter.chapterKey) : cue;
+    // The rounds of tries this ask belongs to, taken before the readiness check: Try again may replace them meanwhile.
+    const rounds = [...this.retries.values()].filter((retry) => retry.cue === trackCue);
     const job = (async (): Promise<SoundtrackTrack | null> => {
       const readiness = await this.ready(chosen);
       const manifest = await this.manifest;
       if (this.disposed || !this.canGenerate(chosen)) return null;
       if (chapter && !this.saved.chapterThemes) return null;
-      const trackCue = chapter ? chapterMusicCue(chapter.chapterKey) : cue;
       // A due retry whose readiness check cannot be read counts as that retry failing, so the next one still comes.
+      // A round Try again started after this check began is not charged with it.
       if (!readiness) {
         for (const [id, retry] of this.retries) {
-          if (retry.cue === trackCue && !this.failed.has(id) && !this.pending.has(id))
+          if (rounds.includes(retry) && !this.failed.has(id) && !this.pending.has(id))
             this.failedTrack(id, trackCue, chapter ? "chapterMusicFailed" : "musicFailed");
         }
         return null;
