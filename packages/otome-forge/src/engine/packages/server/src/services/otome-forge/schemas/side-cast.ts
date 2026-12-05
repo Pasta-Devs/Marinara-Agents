@@ -30,9 +30,14 @@ export interface SideLook {
   presentation: Presentation;
   /**
    * 0.50.0: a known character's name with their source work, as fans tag them ("" for anyone else); their sprite's
-   * prompt names them by it. Absent on a look written before 0.50.0, which is written again on the next paint tap.
+   * prompt names them by it. Absent on a look written before 0.50.0.
    */
   canon?: string;
+  /**
+   * 0.59.0: a child, whose sprite is painted safe for work whatever the story's rating (prompts.ts lookPrompt). Absent
+   * on a look written before 0.59.0, which is written again on the next paint tap.
+   */
+  child?: boolean;
   at: string;
 }
 
@@ -70,6 +75,7 @@ const LookSchema: ZodType<SideLook> = z.object({
   outfitLine: z.string().max(LINE_MAX),
   presentation: z.enum(["man", "woman", "person"]),
   canon: z.string().max(CANON_MAX).optional(),
+  child: z.boolean().optional(),
   at: z.string(),
 });
 

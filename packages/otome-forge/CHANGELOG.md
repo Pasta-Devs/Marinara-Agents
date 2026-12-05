@@ -1,5 +1,12 @@
 # Otome Hearth release notes
 
+## 0.59.0 — 2026-12-05
+
+- A story can have a single love interest: setup now takes one to five love interests instead of two to five.
+- With one love interest, they lead every main chapter, and the chapter planner adds no second love interest whose goals get in the way. **Meet someone new** can still bring in more, and once there are two, chapters plan as before.
+- With one love interest, the His Wardrobe banner's 4★s are more looks for them, in place of looks for the others.
+- A side character's look no longer asks for adult features. A side character who is a child is now drawn as a child, and their sprite is always painted safe for work, whatever the story's image rating. Everyone else's sprite is painted as before. A side character's look written before this update is written again the next time you paint or repaint their sprite or review its prompt (1 Messages call for each of them).
+
 ## 0.58.3 — 2026-12-05
 
 - Choices can go badly more often. When a choice touches something that matters to a love interest in the scene, one of its options may hurt them, for example by letting them down when they were counting on you. Picking it can cost their trust or leave them holding a grievance, and on a first play it costs 15 affection, as hostile picks already did. Most choices still have no such option.

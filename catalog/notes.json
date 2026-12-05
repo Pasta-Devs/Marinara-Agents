@@ -722,6 +722,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.59.0",
+          "date": "2026-12-05",
+          "notes": "- A story can have a single love interest: setup now takes one to five love interests instead of two to five.\n- With one love interest, they lead every main chapter, and the chapter planner adds no second love interest whose goals get in the way. **Meet someone new** can still bring in more, and once there are two, chapters plan as before.\n- With one love interest, the His Wardrobe banner's 4★s are more looks for them, in place of looks for the others.\n- A side character's look no longer asks for adult features. A side character who is a child is now drawn as a child, and their sprite is always painted safe for work, whatever the story's image rating. Everyone else's sprite is painted as before. A side character's look written before this update is written again the next time you paint or repaint their sprite or review its prompt (1 Messages call for each of them).",
+          "highlight": true
+        },
+        {
           "version": "0.58.3",
           "date": "2026-12-05",
           "notes": "- Choices can go badly more often. When a choice touches something that matters to a love interest in the scene, one of its options may hurt them, for example by letting them down when they were counting on you. Picking it can cost their trust or leave them holding a grievance, and on a first play it costs 15 affection, as hostile picks already did. Most choices still have no such option.\n- After a Confrontation walkout, the love interest stays wary of you until it is mended, and after you are Shut out of a Closer they keep their distance until that is mended. An open grievance now shows in how the one holding it treats the other until a scene resolves it. What a walkout, Shut out or hostile pick pays and costs is unchanged. This applies to scenes written from now on.",
@@ -834,12 +840,6 @@
           "date": "2026-12-01",
           "notes": "- One voice that couldn't be made ahead (a rate limit or a timeout, for example) no longer stops voices ahead for the rest of your visit. Until now, Character Stories, Memories and dates read after such a failure voiced each line only once it appeared, until you switched a voice setting. Now the lines after a failed voice are made ahead again from the next line on.\n- In Tarot Night, his reaction to your reading is made while your reading plays, so it follows at once.\n- With Emotion cues on, a line that opens with a cue keeps its own ellipsis or dash: \"[whispers] …and then I\" shows as \"…and then I\", not \"and then I\". This applies to scenes written from now on.",
           "highlight": false
-        },
-        {
-          "version": "0.52.3",
-          "date": "2026-12-01",
-          "notes": "- Important: please install this update before your next Marinara Engine update. That Engine update hands packages each persona in the same card format as characters, and older Otome Hearth versions would read your protagonist's backstory, appearance and avatar there as blank. Otome Hearth now reads personas in both formats. Your personas and chats stay as they are. (#2554)",
-          "highlight": true
         }
       ]
     },

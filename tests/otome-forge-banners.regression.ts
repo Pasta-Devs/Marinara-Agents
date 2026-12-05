@@ -3,7 +3,8 @@
 // recently; past banners stay as Echoes; a pull succeeds with a model that throws if called; P20 keeps the knowledge
 // boundary and only shared canon; banner art paints once under the image settings (Ask before painting, prompt review,
 // no connection); a kind that fails is reported and retried on the next open; a Cancel stops the open; a run deleted
-// meanwhile gets nothing back; owned Snapshots are private memory sources of their love interest.
+// meanwhile gets nothing back; owned Snapshots are private memory sources of their love interest. #2627: with one love
+// interest, His Wardrobe's 4★s are more looks for him; a larger cast's prompt keeps its words.
 import assert from "node:assert/strict";
 import test, { mock } from "node:test";
 import { createForgeStoryCancellation } from "@forge-kit/story-cancel-server.mjs";
@@ -39,7 +40,11 @@ import {
   normalizeItem,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/wish.ts";
 import { enforceContent } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/content.ts";
-import { memoryArtBrief } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
+import {
+  bannerPlanMessages,
+  memoryArtBrief,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
+import { normalizePlayer } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/player.ts";
 import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
 import {
   paintBannerArtNow,
@@ -56,6 +61,7 @@ import {
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/wish/replies.ts";
 import { pullWish } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/wish/pull.ts";
 import { setImages, until } from "./fixtures/otome-forge-art.ts";
+import { bible } from "./fixtures/otome-forge-story.ts";
 import {
   KAI,
   MIR,
@@ -559,6 +565,30 @@ test("P20 keeps the knowledge boundary, the contracts and only what the whole ca
     assert.match(user!.content, /SHARED-GRIEVANCE/);
     assert.match(user!.content, /Keep to the CONTENT CONTRACT above, silently\.$/);
     assert.equal(call.options?.temperature, undefined, "the connection's own temperature, never one of Otome's");
+  }
+});
+
+test("#2627: His Wardrobe's 4★s are more looks for the only love interest; a larger cast's are the others'", () => {
+  const units = [KAI, MIR, SOL].map((id) => ({ ...normalizeUnit({}), id, name: id, bible: bible() }));
+  const system = (cast: typeof units) =>
+    bannerPlanMessages({
+      kind: "his-wardrobe",
+      world: normalizeWorld({}),
+      player: normalizePlayer({}),
+      units: cast,
+      state: normalizeState(undefined),
+      featured: cast[0]!,
+      earlierTitles: [],
+      memory: "",
+    })[0]!.content;
+  const four = (text: string) => /each 4★ is [^;]*;/u.exec(text)?.[0];
+  assert.equal(four(system(units.slice(0, 1))), "each 4★ is another complete look for the featured love interest;");
+  // The reply shape asks for the id the line above means: his own with one love interest, another's otherwise.
+  assert.match(system(units.slice(0, 1)), /"four": \[\{"li": "<the featured love interest's id>"/u);
+  assert.doesNotMatch(system(units.slice(0, 1)), /another love interest's id/u);
+  for (const cast of [units.slice(0, 2), units]) {
+    assert.equal(four(system(cast)), "each 4★ is a complete look for one of the other love interests;");
+    assert.match(system(cast), /"four": \[\{"li": "<another love interest's id>"/u);
   }
 });
 

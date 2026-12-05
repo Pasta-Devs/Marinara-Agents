@@ -1095,7 +1095,7 @@ test("an archetype's look painted with no reference keeps xAI's JPEG, which the 
   assert.deepEqual(Buffer.from(await file.arrayBuffer()), jpeg, "the gallery keeps the real image bytes");
 });
 
-test("POST /runs takes 2–5 love interests, enforces the 18+ gate, keeps the player's banned phrases, and its forge reaches ready", async () => {
+test("POST /runs takes 1–5 love interests, enforces the 18+ gate, keeps the player's banned phrases, and its forge reaches ready", async () => {
   const fake = createFakeDocuments();
   fake.seedGachaForgeIndex();
   const store = createOtomeStore(fake.documents);
@@ -1139,7 +1139,7 @@ test("POST /runs takes 2–5 love interests, enforces the 18+ gate, keeps the pl
     },
   });
 
-  for (const count of [1, 6]) {
+  for (const count of [0, 6]) {
     const many = Array.from({ length: count }, (_, index) => ({
       source: "archetype" as const,
       archetype: "gentle-liar",
@@ -1199,6 +1199,13 @@ test("POST /runs takes 2–5 love interests, enforces the 18+ gate, keeps the pl
     assert.doesNotMatch(text(forged.messages), /Who they are \(their persona\)/u);
   }
   assert.match(text(calls[1].messages), /The player's notes: Plays the accordion\./);
+  // #2627: a cast of two or more is asked for the web, in the words it always had.
+  assert.ok(
+    calls[1].messages[0].content.startsWith(
+      "You are the story architect of an otome game: a romance mystery in which the protagonist grows close to several love interests, each of whom hides one piece of a central secret. You plan",
+    ),
+  );
+  assert.ok(calls[1].messages[0].content.includes("\n- web: one row for each pair of love interests: their shared"));
   assert.match(text(calls[1].messages), /CARD-DESCRIPTION/);
   // The protagonist's bible, the world plan and every bible avoid them, beside the built-in list.
   assert.equal(calls.length, 5);
@@ -1241,6 +1248,58 @@ test("POST /runs takes 2–5 love interests, enforces the 18+ gate, keeps the pl
   );
   assert.deepEqual(setupAudioOf(await audioOf(runKey)), setupAudioOf(undefined), "none given: all off, as before");
   await forgeSettled(runIdOf(String(voiced.body.run))).catch(() => undefined);
+});
+
+test("#2627: one love interest is enough: setup takes them, the forge reaches ready, and the architect asks for no web", async () => {
+  const pronouns = { preset: "they" as const, custom: { subject: "", object: "", possessive: "" } };
+  const sol: DraftLi = {
+    key: "k-sol",
+    source: "archetype",
+    cardId: "",
+    archetype: ARCHETYPE_IDS[0],
+    name: "Sol",
+    avatarUrl: null,
+    notes: "",
+    pronouns,
+  };
+  assert.equal(stepProblem({ ...emptyDraft(), lis: [sol] }, "cast", 1), null, "the cast step lets one through");
+  assert.equal(stepProblem(emptyDraft(), "cast", 1), "ui.otomeForge.setup.needCast");
+
+  const fake = createFakeDocuments();
+  fake.seedGachaForgeIndex();
+  const store = createOtomeStore(fake.documents);
+  const { runtime, calls } = createFakeRuntime({
+    documents: fake.documents,
+    replies: [
+      JSON.stringify(fakePlayerBible()),
+      JSON.stringify({ ...plan, pieces: [{ ...plan.pieces[2], li: "Sol" }], web: [] }),
+      JSON.stringify(bible({ pronouns: THEY })),
+    ],
+    personas: [{ id: "persona-ines", data: { id: "persona-ines", name: "Ines" } }],
+  });
+  const call = routeHarness({ runtime, store, handle: createHandle(runtime.logger), images: fakeImages().images });
+  const setup: SetupInput = {
+    premise: "Someone is putting out the harbour's lanterns.",
+    language: "English",
+    protagonist: { personaId: "persona-ines", pronouns: SHE, traits: [], goal: "" },
+    lis: [{ source: "archetype", archetype: "laughing-stranger", name: "Sol", pronouns: THEY }],
+    content: defaultContent(),
+    images: { connectionId: null, rating: "sfw", ask: false, expressions: true },
+    connections: { narration: "conn-text" },
+  };
+  const created = await call("POST", "/runs", { setup });
+  assert.equal(created.status, 200, JSON.stringify(created.body));
+  const runKey = String(created.body.run);
+  await forgeSettled(runIdOf(runKey));
+  assert.equal(((await call("GET", "/runs/:run", {}, runKey)).body.view as RunView).forge.phase, "ready");
+  const architect = calls[1]!.messages[0]!.content;
+  assert.ok(
+    architect.startsWith(
+      "You are the story architect of an otome game: a romance mystery in which the protagonist grows close to a love interest who hides one piece of a central secret. You plan the hidden truth",
+    ),
+    architect.slice(0, 300),
+  );
+  assert.doesNotMatch(architect, /- web:/u, "no pairs, so no web row is asked for");
 });
 
 test("the world plan keeps the world document's limits, so an over-long field gets the repair turn", () => {

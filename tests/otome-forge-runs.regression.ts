@@ -218,7 +218,7 @@ test("POST /runs checks the setup and the 18+ gate, then writes the run and star
   const before = rows();
   const base = setupInput();
   for (const [why, input] of [
-    ["one love interest", setupInput({ lis: base.lis.slice(0, 1) })],
+    ["no love interest", setupInput({ lis: [] })],
     [
       "six love interests",
       setupInput({ lis: [...base.lis, ...base.lis.slice(2), ...base.lis.slice(2), ...base.lis.slice(2)] }),

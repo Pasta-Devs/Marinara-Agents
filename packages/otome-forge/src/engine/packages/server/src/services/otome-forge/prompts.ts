@@ -1128,8 +1128,10 @@ export function worldPlanMessages({
   player: Player;
   cast: readonly CastMember[];
 }): OtomeMessage[] {
+  // #2627: a cast of one has no pairs, so no web row is asked for (the maintainer's approved wording).
+  const solo = cast.length === 1;
   const system = [
-    "You are the story architect of an otome game: a romance mystery in which the protagonist grows close to several love interests, each of whom hides one piece of a central secret. You plan the hidden truth the story will reveal slowly. The player never sees this plan as written.",
+    `You are the story architect of an otome game: a romance mystery in which the protagonist grows close to ${solo ? "a love interest who hides" : "several love interests, each of whom hides"} one piece of a central secret. You plan the hidden truth the story will reveal slowly. The player never sees this plan as written.`,
     "Reply with ONLY a JSON object of this shape:",
     '{"title": "...", "setting": "...", "mystery": {"question": "...", "truth": "..."}, "pieces": [{"li": "<love interest id>", "piece": "...", "reasonToHide": "..."}], "web": [{"a": "<love interest id>", "b": "<love interest id>", "history": "...", "stance": "allies|uneasy|rivals|enemies", "debt": "...", "secret": "..."}], "openingSituation": "..."}',
     "FIELDS",
@@ -1137,7 +1139,11 @@ export function worldPlanMessages({
     "- setting: 2 to 4 sentences: the world and where in it the story starts, its era and technology level as the premise sets them, its order, and what makes it strange or dangerous. When the premise or a love interest's card sets the story in an existing world from a game, book, film or show (such as Teyvat from Genshin Impact), the setting is that world, named as it is, with its canon intact; only this story's situation is new.",
     "- mystery.question: the question the protagonist will chase, one sentence. mystery.truth: the full hidden answer, 2 to 4 sentences, in plain cause and effect that makes sense once told.",
     "- pieces: exactly one per love interest, with that love interest's exact id. piece: the part of the truth that love interest holds. reasonToHide: that love interest's own reason to keep it from the protagonist.",
-    "- web: one row for each pair of love interests: their shared history, their stance, what one owes the other, and optionally a secret between them the protagonist does not know (omit it when there is none).",
+    ...(solo
+      ? []
+      : [
+          "- web: one row for each pair of love interests: their shared history, their stance, what one owes the other, and optionally a secret between them the protagonist does not know (omit it when there is none).",
+        ]),
     "- openingSituation: 2 to 3 sentences: where the protagonist is when the story begins, and what has just happened.",
     "RULES",
     `- Write every text field in ${world.language}.`,
@@ -1694,6 +1700,8 @@ export function musicBriefMessages(world: Pick<World, "premise" | "setting">, cu
 // for its big event.
 // 0.51.0: the climax streak counts route chapters too (S/story/chapters.ts requiredClimax): once the last two climaxes
 // were both confrontations, P10 plans none unless its stage asks for one; otherwise P10 is byte for byte as it was.
+// #2627: with one love interest in the cast, P5 has no Foil (its clause, field, rule and THE OTHERS are left out) and
+// P2 no web, in the maintainer's approved wording; a cast of two or more gets the prompts it got before.
 
 // ── The blocks and rules the story prompts share ──
 // Most other prompts carry these blocks too (betweenYou, knowsAboutYou, protagonistBlock, appearanceLine, bibleBlock,
@@ -2621,6 +2629,9 @@ export function chapterPlanMessages({
 }: ChapterPlanInput): OtomeMessage[] {
   const leadUnit = units.find((unit) => unit.id === lead);
   const others = units.filter((unit) => unit.id !== lead);
+  // #2627: a cast of one has no Foil, so its clause, field, rule and heading are left out (the maintainer's approved
+  // wording); a cast of two or more gets the prompt it got before.
+  const solo = units.length === 1;
   const arc = plannedArc;
   const scheduled = arc ? revealAt(arc, number) : undefined;
   const holder = scheduled?.li ? units.find((unit) => unit.id === scheduled.li) : undefined;
@@ -2635,9 +2646,9 @@ export function chapterPlanMessages({
 
   const system = [
     "You are the chapter planner of an otome visual novel: a character-driven romance mystery. The love interests are flawed and dynamic, with real conflicts and angst; each is a human, even if a monster, capable of earned, character-consistent change.",
-    `Plan main chapter ${number}: one Lead love interest (given) and one Foil you pick from the others. The chapter is told as ${NODES_MIN} to ${NODES_MAX} nodes in play order; a narrator writes each node later as one scene the player reads.`,
+    `Plan main chapter ${number}: one Lead love interest (given)${solo ? "" : " and one Foil you pick from the others"}. The chapter is told as ${NODES_MIN} to ${NODES_MAX} nodes in play order; a narrator writes each node later as one scene the player reads.`,
     "Reply with ONLY a JSON object of this shape:",
-    '{"title": "...", "tags": ["..."], "foil": "<love interest id>", "summary": "...", "nodes": [{"kind": "beat|moment|confrontation|closer", "moment": "read-him|call|date", "guide": "...", "cast": ["<love interest id>"], "place": "...", "cg": true, "resolves": ["<grievance id>"]}], "ledger": {"relationship": [{"li": "<id>", "line": "..."}], "conflict": [{"id": "<conflict id>", "li": "<id>", "type": "...", "action": "plant|escalate|complicate|resolve"}], "offscreen": [{"li": "<id>", "line": "..."}]}, "ask": [{"node": <node index>, "question": "..."}]}',
+    `{"title": "...", "tags": ["..."], ${solo ? "" : '"foil": "<love interest id>", '}"summary": "...", "nodes": [{"kind": "beat|moment|confrontation|closer", "moment": "read-him|call|date", "guide": "...", "cast": ["<love interest id>"], "place": "...", "cg": true, "resolves": ["<grievance id>"]}], "ledger": {"relationship": [{"li": "<id>", "line": "..."}], "conflict": [{"id": "<conflict id>", "li": "<id>", "type": "...", "action": "plant|escalate|complicate|resolve"}], "offscreen": [{"li": "<id>", "line": "..."}]}, "ask": [{"node": <node index>, "question": "..."}]}`,
     "FIELDS",
     "- title: the chapter's name, 2 to 6 words. summary: one or two lines on what the chapter is about, without giving away its turns (the player reads it).",
     `- tags: content tags a reader should see before it starts, from: ${CHAPTER_TAGS.join(", ")}. Only what the chapter really holds; [] when none apply.`,
@@ -2653,7 +2664,9 @@ export function chapterPlanMessages({
     climax
       ? `- If this chapter has a climax, it is a ${climax}: the last two climaxes were both ${climax === "closer" ? "confrontation" : "closer"}s.`
       : `- If it has one, choose the climax the story calls for: open grievances and strain lean toward a confrontation, trust and calm toward a closer.${lastClimax ? ` The last main chapter ended with a ${lastClimax}.` : ""}`,
-    "- The Lead is in most nodes and in the climax, if any; the Foil appears in at least one node. The Foil's goal competes with the protagonist's or the Lead's, and not always for the protagonist: a rivalry over a goal, a secret, a duty or the mystery counts too.",
+    solo
+      ? "- The Lead is in most nodes and in the climax, if any."
+      : "- The Lead is in most nodes and in the climax, if any; the Foil appears in at least one node. The Foil's goal competes with the protagonist's or the Lead's, and not always for the protagonist: a rivalry over a goal, a secret, a duty or the mystery counts too.",
     `- Never plan a chapter on the template of the ones before it: vary what drives it, where it is set and where its turn falls. When its last node leaves a lasting decision open, make it ${VARIED_DECISION}, and its guide says the scene ends on that choice for the player; never plan a decision the protagonist puts off until later.`,
     ONLY_CHOICES_MADE,
     ...(riddle
@@ -2736,12 +2749,18 @@ export function chapterPlanMessages({
           .join("\n")
       : "",
     "",
-    "THE OTHERS (full bibles; pick the Foil from these)",
-    others
-      .map((unit) =>
-        [bibleBlock(unit, state, [lead], world), upsetLine(unit, liStateOf(state, unit.id))].filter(Boolean).join("\n"),
-      )
-      .join("\n\n"),
+    ...(solo
+      ? []
+      : [
+          "THE OTHERS (full bibles; pick the Foil from these)",
+          others
+            .map((unit) =>
+              [bibleBlock(unit, state, [lead], world), upsetLine(unit, liStateOf(state, unit.id))]
+                .filter(Boolean)
+                .join("\n"),
+            )
+            .join("\n\n"),
+        ]),
     world.web.length ? `\nTHE WEB BETWEEN THEM\n${webBlock(world, units)}` : "",
     "",
     "LEDGERS",
@@ -6243,6 +6262,7 @@ export function stickerSetMessages({
 //   (its 4★s), two everyday looks and two Snapshots, every one the newcomer's. It keeps a Memories banner's key image
 //   rules and tastes lines, and has no Heat span, no brief for its Moment (painted from its premise, as an SFW story's
 //   is), no piece for her home, no partner look, no earlier titles and no season. A rotation's prompt is unchanged.
+// - #2627: with one love interest, His Wardrobe's 4★s are more looks for him (S/wish/replies.ts accepts them).
 // Prompts are English and never localized; titles, premises, look names and Snapshots are in the world's language. A
 // love interest may be any gender: the prompt names them or uses their bible's pronouns.
 
@@ -6267,10 +6287,14 @@ const SEASON_CUES: Record<Season, { month: string; theme: string }> = {
   christmas: { month: "December", theme: "Christmas" },
 };
 
+/** #2627: His Wardrobe with one love interest, whose 4★s are his own too (the maintainer's approved wording). */
+const hisWardrobeText = (solo: boolean) =>
+  `HIS WARDROBE: the 5★ is a complete new look for the featured love interest; each 4★ is ${solo ? "another complete look for the featured love interest" : "a complete look for one of the other love interests"}; each of the ${WARDROBE_LOOKS3} 3★ looks is an everyday look for the featured love interest.`;
+
 const KIND_TEXT: Record<RotationKind, string> = {
   memories:
     "MEMORIES: the 5★ is a Memory of the featured love interest (a key image, a 3–5 scene Character Story and one voiced line, all written later from your premise); each 4★ is a one-scene Moment with one love interest of the cast.",
-  "his-wardrobe": `HIS WARDROBE: the 5★ is a complete new look for the featured love interest; each 4★ is a complete look for one of the other love interests; each of the ${WARDROBE_LOOKS3} 3★ looks is an everyday look for the featured love interest.`,
+  "his-wardrobe": hisWardrobeText(false),
   "my-wardrobe": `MY WARDROBE: the 5★ is a complete look for the protagonist that pairs with the featured love interest's look named below as a couple set; each 4★ is another complete look for the protagonist; each of the ${WARDROBE_LOOKS3} 3★ looks is an everyday look for the protagonist.`,
   dates: `DATES: each date is one the player plays with love interests of their choosing (one, several or all of them), chosen when they play it, so a date is never written for one love interest. The 5★ is a date scenario with events of its own, played as ${DATE_SCENES.five.min} to ${DATE_SCENES.five.max} scenes; each 4★ is a place to go together, played as ${DATE_SCENES.four.min} to ${DATE_SCENES.four.max} scenes.`,
 };
@@ -6421,8 +6445,13 @@ export function bannerPlanMessages(input: BannerPlanInput): OtomeMessage[] {
     : "every outfit line and key image brief must fit";
   const system = [
     "You plan one banner of Wish in an otome game: the collectible side stories, looks and Snapshots the player pulls for with Starlight they earned. Nothing on a banner changes the main story.",
-    welcome ? welcomeText(featured.name) : KIND_TEXT[kind],
-    `Reply with ONLY this JSON object:\n${welcome ? WELCOME_SHAPE : kind === "memories" ? memoriesShape({ moments }) : SHAPES[kind]}`,
+    welcome
+      ? welcomeText(featured.name)
+      : kind === "his-wardrobe" && units.length === 1
+        ? hisWardrobeText(true)
+        : KIND_TEXT[kind],
+    // #2627: with one love interest, his 4★ looks are his own, so the shape names his id as the line above does.
+    `Reply with ONLY this JSON object:\n${welcome ? WELCOME_SHAPE : kind === "memories" ? memoriesShape({ moments }) : kind === "his-wardrobe" && units.length === 1 ? SHAPES[kind].replace("<another love interest's id>", "<the featured love interest's id>") : SHAPES[kind]}`,
     [
       "RULES",
       "- A premise is a situation: where they are, what is happening, what each of them wants from it. Never a plot turn, a reveal, a confession or anything the main story has not reached. How close they are follows their current stage; the scene itself is written later, when the item is first opened.",
@@ -7138,6 +7167,9 @@ export interface ImageTagsInput {
   tagged?: boolean;
 }
 
+/** What every SFW image carries. */
+const SFW_TAGS = "safe for work, fully clothed";
+
 /**
  * Said in words for an explicit story CG. xAI (Grok) drops the negative prompt in the Engine, so there this and
  * "adult <presentation>" are the adult guard that arrives. No commas: an edit keeps or restores it whole.
@@ -7180,7 +7212,7 @@ export function otomeImageTags(input: ImageTagsInput): string {
   const { world, use, tagged = false } = input;
   const adults = input.people.map((person) => `adult ${person.presentation ?? "person"}`);
   const people = [...new Set(adults.length ? adults : ["adults only"])];
-  if (world.images.rating === "sfw") return ["safe for work, fully clothed", ...people].join(", ");
+  if (world.images.rating === "sfw") return [SFW_TAGS, ...people].join(", ");
   // Above SFW a place is scenery only: "adults only" or a rating tag would put people or nudity into it.
   if (use === "place") return "";
   // A higher ceiling does not change an otherwise neutral image.
@@ -7311,6 +7343,25 @@ function adultsOnly(world: Pick<World, "images">, prompt: string, keep = ""): st
  */
 const SUGGESTIVE_NEGATIVE_TAGS = "nude, topless, nipples, sex";
 
+/** A child's sprite (LookInput.child): what SFW rules out, in words and as tags. */
+const CHILD_NEGATIVE = `${RATING_NEGATIVE.sfw}, ${SUGGESTIVE_NEGATIVE_TAGS}`;
+/** A part of a prompt that sexualises or undresses someone (English: image prompts are always English). */
+const SEXUAL_TERMS =
+  /\b(nsfw|explicit|uncensored|nude|nudity|naked|topless|bottomless|nipples?|breasts?|cleavage|lingerie|underwear|panties|bra|bikini|swimsuit|sex|sexual|sexy|lewd|erotic|seductive|suggestive)\b/i;
+
+/**
+ * A child's sprite prompt keeps no comma-separated part that sexualises or undresses them, whoever wrote it (the
+ * player's edit, a style profile's tags). ponytail: an English word list, as adultsOnly; ceiling: a paraphrase it does
+ * not list; upgrade path: an Engine-side check before the paid call.
+ */
+function childSafe(prompt: string): string {
+  return prompt
+    .split(",")
+    .filter((part) => !SEXUAL_TERMS.test(part))
+    .join(",")
+    .trim();
+}
+
 /** The negatives an image of this use always keeps: adults only, then what its rating rules out. */
 function requiredNegative(
   world: Pick<World, "content" | "images">,
@@ -7334,6 +7385,11 @@ export interface LookInput {
    * the prompt unless the world's Images setting turns that off (`images.nameKnownCharacters === false`).
    */
   canon?: string;
+  /**
+   * 0.59.0: a side character the look call marked a child (S/schemas/side-cast.ts). Painted safe for work whatever the
+   * world's rating, and drawn as themselves: no adult tags or negatives, and no part of the prompt that sexualises.
+   */
+  child?: boolean;
   world: Pick<World, "content" | "images">;
   style: StyleProfile;
   /** A generated look, painted on a chroma matte for its cut-out (lookFraming). */
@@ -7379,14 +7435,19 @@ function withTags(text: string, required: string): string {
  * rating, adult and negative safety tags it dropped are put back.
  */
 export function lookPrompt(input: LookInput, edited: Partial<ImagePrompt> = {}): ImagePrompt {
-  const { world, style } = input;
-  const required = otomeImageTags({
-    world,
-    people: [{ name: input.name, presentation: input.presentation }],
-    use: "clothed",
-    tagged: style.tagged === true,
-  });
-  const negative = requiredNegative(world, "clothed", style.tagged === true);
+  const { style } = input;
+  const world = input.child
+    ? { ...input.world, images: { ...input.world.images, rating: "sfw" as const } }
+    : input.world;
+  const required = input.child
+    ? SFW_TAGS
+    : otomeImageTags({
+        world,
+        people: [{ name: input.name, presentation: input.presentation }],
+        use: "clothed",
+        tagged: style.tagged === true,
+      });
+  const negative = input.child ? CHILD_NEGATIVE : requiredNegative(world, "clothed", style.tagged === true);
   // With naming off, a known character is never named, the reference note's "this person" included.
   const unnamed = world.images.nameKnownCharacters === false && !!input.canon?.trim();
   const note = lookReferenceNote(unnamed ? { ...input, name: "" } : input);
@@ -7417,7 +7478,8 @@ export function lookPrompt(input: LookInput, edited: Partial<ImagePrompt> = {}):
   const negativePrompt = edited.negativePrompt?.trim()
     ? withTags(edited.negativePrompt, negative)
     : mergeTags(LOOK_NEGATIVE, input.matte ? MATTE_NEGATIVE : "", bareHead, negative, style.negativeTags);
-  return { prompt: adultsOnly(world, prompt, edited.prompt?.trim() ? "" : canon), negativePrompt };
+  const sent = adultsOnly(world, prompt, edited.prompt?.trim() ? "" : canon);
+  return { prompt: input.child ? childSafe(sent) : sent, negativePrompt };
 }
 
 // ── M2b: places, story CGs and expressions ──
@@ -8488,6 +8550,8 @@ export function photoPrompt(input: PhotoInput, edited: Partial<ImagePrompt> = {}
 // a love interest's bible look is. 0.50.0: a known character of an existing world gets their canonical look (the scenes
 // decide only their clothes) and `canon`, their name with its work as fans tag them, which their sprite's prompt names
 // them by (lookPrompt). A character card's own Appearance stands in for this call, so it is never made for one.
+// 0.59.0: the look names no adult features, and `child` marks a child, whose sprite lookPrompt paints safe for work,
+// as themselves, whatever the story's rating.
 
 /** The look call's prompt. `scenes` is the text of the scenes they spoke in, in story order, already bounded. */
 export function sideLookMessages({
@@ -8501,12 +8565,13 @@ export function sideLookMessages({
 }): OtomeMessage[] {
   const system = [
     `You write how one side character of an otome visual novel looks, for a full-body portrait of them: ${name}.`,
-    'Reply with ONLY a JSON object: {"identityLine": "...", "outfitLine": "...", "presentation": "man|woman|person", "canon": "..."}',
+    'Reply with ONLY a JSON object: {"identityLine": "...", "outfitLine": "...", "presentation": "man|woman|person", "canon": "...", "child": true|false}',
     "FIELDS",
-    "- identityLine: English only, visual-only comma-separated tags: face, hair, eyes, build, skin, marks, with adult features.",
+    "- identityLine: English only, visual-only comma-separated tags: face, hair, eyes, build, skin, marks.",
     "- outfitLine: English only, visual-only comma-separated tags: the clothing they wear in these scenes, else their everyday clothing in this world.",
     "- presentation: how to draw them, man, woman or person.",
     "- canon: when they are a known character of an existing book, film, game or series this world comes from, their name and that work as fans tag them on art sites, the work in brackets; otherwise empty.",
+    "- child: true when they are a child; otherwise false.",
     "RULES",
     "- When they are a known character of an existing book, film, game or series this world comes from, write their canonical look; the scenes decide only what they wear.",
     "- Otherwise everything the scenes show or say of their looks and clothing comes first, and what they leave open fits who they are in the scenes, their role and the setting.",
