@@ -335,6 +335,7 @@ test("someone qualifies in a second chapter: one look call, logged, with the con
       outfitLine: ARLE_LOOK.outfitLine,
       presentation: "woman",
       canon: "",
+      child: false,
       at: "",
     },
   );
@@ -676,10 +677,10 @@ test("a look written before 0.50.0 is written again once, on the Messages connec
   await until(async () => (await t.sides()).arlecchino?.art?.state === "waiting-consent", "held for the tap");
   await t.settle();
   assert.equal(t.lookCalls().length, 1);
-  // As a look written before 0.50.0 is stored: no `canon` key.
+  // As a look written before 0.50.0 is stored: no `canon` or `child` key.
   const predate = () =>
     t.store.updateDoc(runDocTarget("sides", sideCastId(t.runId)), normalizeSideCast, (sides) => {
-      const { canon: _canon, ...look } = sides.people.arlecchino!.look!;
+      const { canon: _canon, child: _child, ...look } = sides.people.arlecchino!.look!;
       return { ...sides, people: { ...sides.people, arlecchino: { ...sides.people.arlecchino!, look } } };
     });
   await predate();
@@ -742,4 +743,49 @@ test("above SFW a known character keeps their work's title, and a name that read
   const kid = lookPrompt({ ...look, name: "Eustass", canon: "Eustass Kid (One Piece)", world, style });
   assert.doesNotMatch(kid.prompt, /Eustass Kid|One Piece/u, "a name that reads as a minor is left out above SFW");
   assert.match(kid.prompt, /^red hair/u, "her look still leads the prompt");
+});
+
+test("a child side character is painted safe for work at any rating, as themselves; an older look is written again", async () => {
+  const t = await sideWorld("r-side13-mmmmmm", {
+    images: { ask: true, rating: "explicit" },
+    replies: [json(ARLE_LOOK), json({ ...ARLE_LOOK, canon: "Klee (Genshin Impact)", child: "true" })],
+  });
+  await t.read(await t.scene(1, [ARLE_SAYS("One.")]));
+  await t.read(await t.scene(2, [ARLE_SAYS("Two.")]));
+  await until(async () => (await t.sides()).arlecchino?.art?.state === "waiting-consent", "held for the tap");
+  await t.settle();
+  const system = t.lookCalls()[0]!.messages[0]!.content;
+  assert.doesNotMatch(system, /adult features/u, "the look call names no adult features");
+  assert.match(system, /"child": true\|false/u, "it asks whether they are a child");
+  assert.equal((await t.sides()).arlecchino!.look!.child, false, "a look without the field is not a child");
+  const adult = await t.call("POST", "/runs/:run/art/side/prompt", { key: "arlecchino" });
+  assert.match(adult.body.prompt, /adult woman/u, "an adult keeps the adult tags");
+  assert.match(adult.body.negativePrompt, /childlike/u);
+
+  // A look written by 0.50.0 (canon, no `child`) is written again on the review, which marks her a child.
+  await t.store.updateDoc(runDocTarget("sides", sideCastId(t.runId)), normalizeSideCast, (sides) => {
+    const { child: _child, ...look } = sides.people.arlecchino!.look!;
+    return { ...sides, people: { ...sides.people, arlecchino: { ...sides.people.arlecchino!, look } } };
+  });
+  const review = await t.call("POST", "/runs/:run/art/side/prompt", { key: "arlecchino" });
+  assert.equal(t.lookCalls().length, 2, "written again");
+  assert.equal((await t.sides()).arlecchino!.look!.child, true);
+  assert.match(review.body.prompt, /^Klee \(Genshin Impact\), tall woman/u, "named and drawn as written");
+  assert.match(review.body.prompt, /safe for work, fully clothed/u, "safe for work above SFW");
+  assert.doesNotMatch(review.body.prompt, /\badult\b|nsfw|explicit/u, "no adult or rating tags");
+  assert.match(review.body.negativePrompt, /nudity/u);
+  assert.match(review.body.negativePrompt, /nipples/u);
+  assert.doesNotMatch(review.body.negativePrompt, /child|minor|underage/u, "no negatives that would age them up");
+
+  // The player's edit keeps the SFW tags and loses whatever sexualises.
+  const painted = await t.call("POST", "/runs/:run/art/side", {
+    key: "arlecchino",
+    prompt: "Klee (Genshin Impact), red hat, nsfw, lingerie, cleavage, smiling",
+    negativePrompt: "blurry",
+  });
+  assert.equal(painted.body.art.state, "ready", JSON.stringify(painted.body));
+  const sent = t.paid.at(-1)!.request;
+  assert.match(sent.prompt, /^Klee \(Genshin Impact\), red hat, smiling, safe for work, fully clothed$/u);
+  assert.match(sent.negativePrompt, /^blurry, nudity/u, "her negatives are put back");
+  assert.equal(t.lookCalls().length, 2, "a look with `child` is not written again");
 });

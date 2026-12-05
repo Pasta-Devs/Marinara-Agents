@@ -7167,6 +7167,9 @@ export interface ImageTagsInput {
   tagged?: boolean;
 }
 
+/** What every SFW image carries. */
+const SFW_TAGS = "safe for work, fully clothed";
+
 /**
  * Said in words for an explicit story CG. xAI (Grok) drops the negative prompt in the Engine, so there this and
  * "adult <presentation>" are the adult guard that arrives. No commas: an edit keeps or restores it whole.
@@ -7209,7 +7212,7 @@ export function otomeImageTags(input: ImageTagsInput): string {
   const { world, use, tagged = false } = input;
   const adults = input.people.map((person) => `adult ${person.presentation ?? "person"}`);
   const people = [...new Set(adults.length ? adults : ["adults only"])];
-  if (world.images.rating === "sfw") return ["safe for work, fully clothed", ...people].join(", ");
+  if (world.images.rating === "sfw") return [SFW_TAGS, ...people].join(", ");
   // Above SFW a place is scenery only: "adults only" or a rating tag would put people or nudity into it.
   if (use === "place") return "";
   // A higher ceiling does not change an otherwise neutral image.
@@ -7340,6 +7343,25 @@ function adultsOnly(world: Pick<World, "images">, prompt: string, keep = ""): st
  */
 const SUGGESTIVE_NEGATIVE_TAGS = "nude, topless, nipples, sex";
 
+/** A child's sprite (LookInput.child): what SFW rules out, in words and as tags. */
+const CHILD_NEGATIVE = `${RATING_NEGATIVE.sfw}, ${SUGGESTIVE_NEGATIVE_TAGS}`;
+/** A part of a prompt that sexualises or undresses someone (English: image prompts are always English). */
+const SEXUAL_TERMS =
+  /\b(nsfw|explicit|uncensored|nude|nudity|naked|topless|bottomless|nipples?|breasts?|cleavage|lingerie|underwear|panties|bra|bikini|swimsuit|sex|sexual|sexy|lewd|erotic|seductive|suggestive)\b/i;
+
+/**
+ * A child's sprite prompt keeps no comma-separated part that sexualises or undresses them, whoever wrote it (the
+ * player's edit, a style profile's tags). ponytail: an English word list, as adultsOnly; ceiling: a paraphrase it does
+ * not list; upgrade path: an Engine-side check before the paid call.
+ */
+function childSafe(prompt: string): string {
+  return prompt
+    .split(",")
+    .filter((part) => !SEXUAL_TERMS.test(part))
+    .join(",")
+    .trim();
+}
+
 /** The negatives an image of this use always keeps: adults only, then what its rating rules out. */
 function requiredNegative(
   world: Pick<World, "content" | "images">,
@@ -7363,6 +7385,11 @@ export interface LookInput {
    * the prompt unless the world's Images setting turns that off (`images.nameKnownCharacters === false`).
    */
   canon?: string;
+  /**
+   * 0.59.0: a side character the look call marked a child (S/schemas/side-cast.ts). Painted safe for work whatever the
+   * world's rating, and drawn as themselves: no adult tags or negatives, and no part of the prompt that sexualises.
+   */
+  child?: boolean;
   world: Pick<World, "content" | "images">;
   style: StyleProfile;
   /** A generated look, painted on a chroma matte for its cut-out (lookFraming). */
@@ -7408,14 +7435,19 @@ function withTags(text: string, required: string): string {
  * rating, adult and negative safety tags it dropped are put back.
  */
 export function lookPrompt(input: LookInput, edited: Partial<ImagePrompt> = {}): ImagePrompt {
-  const { world, style } = input;
-  const required = otomeImageTags({
-    world,
-    people: [{ name: input.name, presentation: input.presentation }],
-    use: "clothed",
-    tagged: style.tagged === true,
-  });
-  const negative = requiredNegative(world, "clothed", style.tagged === true);
+  const { style } = input;
+  const world = input.child
+    ? { ...input.world, images: { ...input.world.images, rating: "sfw" as const } }
+    : input.world;
+  const required = input.child
+    ? SFW_TAGS
+    : otomeImageTags({
+        world,
+        people: [{ name: input.name, presentation: input.presentation }],
+        use: "clothed",
+        tagged: style.tagged === true,
+      });
+  const negative = input.child ? CHILD_NEGATIVE : requiredNegative(world, "clothed", style.tagged === true);
   // With naming off, a known character is never named, the reference note's "this person" included.
   const unnamed = world.images.nameKnownCharacters === false && !!input.canon?.trim();
   const note = lookReferenceNote(unnamed ? { ...input, name: "" } : input);
@@ -7446,7 +7478,8 @@ export function lookPrompt(input: LookInput, edited: Partial<ImagePrompt> = {}):
   const negativePrompt = edited.negativePrompt?.trim()
     ? withTags(edited.negativePrompt, negative)
     : mergeTags(LOOK_NEGATIVE, input.matte ? MATTE_NEGATIVE : "", bareHead, negative, style.negativeTags);
-  return { prompt: adultsOnly(world, prompt, edited.prompt?.trim() ? "" : canon), negativePrompt };
+  const sent = adultsOnly(world, prompt, edited.prompt?.trim() ? "" : canon);
+  return { prompt: input.child ? childSafe(sent) : sent, negativePrompt };
 }
 
 // ── M2b: places, story CGs and expressions ──
@@ -8517,6 +8550,8 @@ export function photoPrompt(input: PhotoInput, edited: Partial<ImagePrompt> = {}
 // a love interest's bible look is. 0.50.0: a known character of an existing world gets their canonical look (the scenes
 // decide only their clothes) and `canon`, their name with its work as fans tag them, which their sprite's prompt names
 // them by (lookPrompt). A character card's own Appearance stands in for this call, so it is never made for one.
+// 0.59.0: the look names no adult features, and `child` marks a child, whose sprite lookPrompt paints safe for work,
+// as themselves, whatever the story's rating.
 
 /** The look call's prompt. `scenes` is the text of the scenes they spoke in, in story order, already bounded. */
 export function sideLookMessages({
@@ -8530,12 +8565,13 @@ export function sideLookMessages({
 }): OtomeMessage[] {
   const system = [
     `You write how one side character of an otome visual novel looks, for a full-body portrait of them: ${name}.`,
-    'Reply with ONLY a JSON object: {"identityLine": "...", "outfitLine": "...", "presentation": "man|woman|person", "canon": "..."}',
+    'Reply with ONLY a JSON object: {"identityLine": "...", "outfitLine": "...", "presentation": "man|woman|person", "canon": "...", "child": true|false}',
     "FIELDS",
-    "- identityLine: English only, visual-only comma-separated tags: face, hair, eyes, build, skin, marks, with adult features.",
+    "- identityLine: English only, visual-only comma-separated tags: face, hair, eyes, build, skin, marks.",
     "- outfitLine: English only, visual-only comma-separated tags: the clothing they wear in these scenes, else their everyday clothing in this world.",
     "- presentation: how to draw them, man, woman or person.",
     "- canon: when they are a known character of an existing book, film, game or series this world comes from, their name and that work as fans tag them on art sites, the work in brackets; otherwise empty.",
+    "- child: true when they are a child; otherwise false.",
     "RULES",
     "- When they are a known character of an existing book, film, game or series this world comes from, write their canonical look; the scenes decide only what they wear.",
     "- Otherwise everything the scenes show or say of their looks and clothing comes first, and what they leave open fits who they are in the scenes, their role and the setting.",
