@@ -6,9 +6,10 @@
 // details first, then only at the reply floor the oldest uncovered summaries), and one that still cannot fit, or that
 // the Engine would trim, is a 413 `capacity` that sends nothing. A call sends its output size alone: no temperature,
 // no JSON mode, nothing else, so the connection's own saved settings are what the Engine sends. #2637: a story's
-// lorebooks go into the prompt as the LORE block after its WORLD block: always-on entries, keyword entries whose key
-// is in the prompt, never a switched-off book or entry, up to LORE_TOKENS of whole entries, and no block when none
-// applies.
+// lorebooks go into the prompt as the LORE block after its WORLD block: always-on entries, keyword entries whose keys
+// match the prompt's story text by the entry's own Engine options (never the fixed rules), in a cached prompt after its
+// cached part; never a switched-off book, folder or entry; {{user}} as the protagonist's name; up to LORE_TOKENS of
+// whole entries, and no block when none applies.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { z } from "zod";
@@ -35,6 +36,7 @@ import {
   createHandle,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/http.ts";
 import {
+  playerId,
   runDocTarget,
   runIdOf,
   worldId,
@@ -49,9 +51,21 @@ import {
   type LoreEntry,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
 import { normalizePlayer } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/player.ts";
-import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
+import { registerRunRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/runs.ts";
+import {
+  LOREBOOKS_MAX,
+  LorebookIdsSchema,
+  normalizeWorld,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
 import { createOtomeStore } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/store.ts";
-import { createFakeDocuments, createFakeRuntime, type FakeReply } from "./fixtures/otome-forge-fakes.ts";
+import { routesOf } from "./fixtures/otome-forge-art.ts";
+import {
+  createFakeDocuments,
+  createFakeRuntime,
+  type FakeReply,
+  type FakeRuntimeOptions,
+} from "./fixtures/otome-forge-fakes.ts";
+import { storyWorld } from "./fixtures/otome-forge-story.ts";
 
 const RUN = runIdOf("r-gen-abcdef");
 const Premise = z.object({ premise: z.string().min(1) });
@@ -816,7 +830,10 @@ const LOREBOOKS = [
   },
 ];
 
-async function loreSetup(lorebookIds: string[], replies: FakeReply[] = ['{"premise":"A bell rings."}']) {
+async function loreSetup(
+  lorebookIds: string[],
+  { lorebooks = LOREBOOKS, name = "" }: { lorebooks?: FakeRuntimeOptions["lorebooks"]; name?: string } = {},
+) {
   const fake = createFakeDocuments();
   const store = createOtomeStore(fake.documents);
   await store.mutateDoc(runDocTarget("world", worldId(RUN)), normalizeWorld, (world) => ({
@@ -824,8 +841,12 @@ async function loreSetup(lorebookIds: string[], replies: FakeReply[] = ['{"premi
     connections: { narration: "conn-narration" },
     lorebookIds,
   }));
-  const host = createFakeRuntime({ documents: fake.documents, replies, lorebooks: LOREBOOKS });
-  return { ...host, deps: { runtime: host.runtime, store } };
+  if (name) await store.mutateDoc(runDocTarget("player", playerId(RUN)), normalizePlayer, (p) => ({ ...p, name }));
+  const host = createFakeRuntime({ documents: fake.documents, replies: ['{"premise":"A bell rings."}'], lorebooks });
+  const reads: string[][] = [];
+  const list = host.runtime.resources.listLorebooks;
+  host.runtime.resources.listLorebooks = async (ids) => (reads.push(ids ?? []), list(ids));
+  return { ...host, reads, deps: { runtime: host.runtime, store } };
 }
 
 test("a story's lorebooks go in after the WORLD block: always-on and matching keyword entries, nothing switched off (#2637)", async () => {
@@ -876,9 +897,9 @@ test("lore is capped at LORE_TOKENS of whole entries, always-on entries first (#
     { content: sized(LORE_TOKENS - 2_000, "first always-on:"), keys: [], constant: true },
     { content: sized(3_000, "second always-on:"), keys: [], constant: true },
   ];
-  const lore = loreFor(entries, "Who rang the bell?");
+  const { always, keyed } = loreFor(entries, "Who rang the bell?");
   assert.deepEqual(
-    lore.map((text) => text.split(":")[0]),
+    [...always, ...keyed].map((text) => text.split(":")[0]),
     ["first always-on", "small keyword"],
     "an entry that does not fit is left out whole, and a smaller one after it still goes in",
   );
@@ -912,4 +933,194 @@ test("the LORE block follows a WORLD: block and a story context's WORLD block (#
     context[0]!.content,
     /\nWORLD\nA drowned city of bells\.\n\nLORE\n.+\nThe bells are cast from moon-iron\.\n\nPROTAGONIST\n/u,
   );
+});
+
+const always = (content: string): LoreEntry => ({ content, keys: [], constant: true });
+const keyed = (content: string, keys: string[], options: Partial<LoreEntry> = {}): LoreEntry => ({
+  content,
+  keys,
+  constant: false,
+  ...options,
+});
+/** The entry texts withLore put into `messages`, in order. */
+const sentLore = (messages: readonly { content: string }[], entries: readonly LoreEntry[]) =>
+  entries
+    .map(({ content }) => content)
+    .filter((content) => messages.some((message) => message.content.includes(content)));
+
+test("keys match the prompt's story text only, never Otome's fixed rules (#2637)", () => {
+  const world = { ...normalizeWorld(undefined), setting: "A drowned city of bells." };
+  const context = storyContext({ world, player: normalizePlayer(undefined), units: [], memory: "" });
+  assert.match(context, /visual novel[\s\S]*\nWORLD\n/u, "the rules before WORLD name a visual novel");
+  const entries = [
+    keyed("LORE-RULES", ["visual novel"]),
+    keyed("LORE-INSTRUCTIONS", ["chapter planner"]),
+    keyed("LORE-SETTING", ["drowned city"]),
+    keyed("LORE-TASK", ["lantern market"]),
+    keyed("LORE-MEMORY", ["tide gate"]),
+  ];
+  const messages = [
+    { role: "system" as const, content: context },
+    { role: "system" as const, content: "You are the chapter planner." },
+    { role: "user" as const, content: "Plan the scene in the lantern market." },
+  ];
+  assert.deepEqual(
+    sentLore(withLore(messages, entries, ["The pool remembers the tide gate."]), entries),
+    ["LORE-SETTING", "LORE-TASK", "LORE-MEMORY"],
+    "the world after WORLD, the user turn and the memory the caller names match; the rules and instructions never do",
+  );
+});
+
+test("each keyword entry's own Engine options decide its match (#2637)", () => {
+  const text = "Mara walks the bells' tower. The navy sails at dawn. (a+)+ is carved on the gate.";
+  const matched = (entry: Partial<LoreEntry> & { keys: string[] }) =>
+    loreFor([{ content: "X", constant: false, ...entry }], text).keyed.length === 1;
+  assert.ok(matched({ keys: ["bell"] }), "a plain key matches inside a word");
+  assert.ok(!matched({ keys: ["bell"], matchWholeWords: true }), "a whole-word key does not");
+  assert.ok(matched({ keys: ["bells"], matchWholeWords: true }));
+  assert.ok(matched({ keys: ["NAVY"] }), "any case by default");
+  assert.ok(!matched({ keys: ["NAVY"], caseSensitive: true }), "a case-sensitive key keeps its case");
+  assert.ok(matched({ keys: ["sails\\s+at\\s+dawn"], useRegex: true }), "a regex key");
+  assert.ok(!matched({ keys: ["sails\\s+at\\s+dawn"] }), "the same key as plain text");
+  assert.ok(matched({ keys: ["(a+)+"], useRegex: true }), "an unsafe regex is matched as plain text");
+  assert.ok(!matched({ keys: ["(m+)+"], useRegex: true }), "never as a regex, which would match Mara's M");
+  const secondary = (secondaryKeys: string[], selectiveLogic: LoreEntry["selectiveLogic"]) =>
+    matched({ keys: ["tower"], secondaryKeys, selectiveLogic });
+  assert.ok(secondary(["mara", "kai"], "and") && secondary(["mara", "kai"], "or"), "and/or: any secondary key");
+  assert.ok(!secondary(["kai"], "and"), "and: none of them, no match");
+  assert.ok(secondary(["mara", "dawn"], "and_all") && !secondary(["mara", "kai"], "and_all"), "and_all: every one");
+  assert.ok(secondary(["kai"], "not") && !secondary(["mara", "kai"], "not"), "not: none of them");
+  assert.ok(secondary(["mara", "kai"], "not_all") && !secondary(["mara", "dawn"], "not_all"), "not_all: not all");
+  assert.ok(
+    !matched({ keys: ["kai"], secondaryKeys: ["mara"], selectiveLogic: "or" }),
+    "the primary key still decides",
+  );
+});
+
+test("an entry's {{user}} is the protagonist's name, and its other macros are sent as written (#2637)", async () => {
+  const book = {
+    id: "book-user",
+    data: { id: "book-user", name: "Names", enabled: true },
+    entries: [entry("{{user}} keeps the archive; {{USER}}'s lamp is $& bright. {{char}} watches.", { constant: true })],
+  };
+  const { deps, calls } = await loreSetup(["book-user"], { lorebooks: [book], name: "Mara" });
+  await generateJson(deps, request({ messages: [{ role: "user", content: LORE_USER }] }));
+  assert.ok(
+    calls[0]!.messages[0]!.content.includes("Mara keeps the archive; Mara's lamp is $& bright. {{char}} watches."),
+    calls[0]!.messages[0]!.content,
+  );
+});
+
+test("in a cached prompt always-on entries stay after WORLD and keyword entries follow the cached part (#2637)", () => {
+  const world = { ...normalizeWorld(undefined), setting: "A drowned city of bells." };
+  const context = storyContext({ world, player: normalizePlayer(undefined), units: [], memory: "" });
+  const entries = [always("The bells are cast from moon-iron."), keyed("The Glass Navy patrols.", ["glass navy"])];
+  const scene = (last: string) =>
+    withLore(
+      [
+        { role: "system", content: context, cacheBreakpoint: true },
+        { role: "system", content: "You are the narrator.", cacheBreakpoint: true },
+        { role: "user", content: "The chapter so far.", cacheBreakpoint: true },
+        { role: "user", content: last },
+      ],
+      entries,
+    );
+  const navy = scene("The Glass Navy sails in. Write the scene.");
+  assert.equal(navy.length, 5, "the keyword entries are a message of their own");
+  assert.match(
+    navy[0]!.content,
+    /\nWORLD\nA drowned city of bells\.\n\nLORE\n.+\nThe bells are cast from moon-iron\.\n\n/u,
+  );
+  assert.ok(!navy[0]!.content.includes("Glass Navy patrols"), "no keyword entry in the cached part");
+  assert.deepEqual(navy[4], { role: "user", content: "The Glass Navy sails in. Write the scene." });
+  assert.deepEqual(navy[3], { role: "user", content: `LORE\n${LORE_INTRO}\nThe Glass Navy patrols.` });
+  const quiet = scene("Nobody sails in. Write the scene.");
+  assert.equal(quiet.length, 4, "no keyword entry, no message for them");
+  assert.deepEqual(quiet.slice(0, 3), navy.slice(0, 3), "the cached part is the same whatever the keys match");
+
+  // The story context alone is cached (a plan): the keyword block goes after the instructions, before the task.
+  const plan = withLore(
+    [
+      { role: "system", content: context, cacheBreakpoint: true },
+      { role: "system", content: "You are the chapter planner." },
+      { role: "user", content: "The Glass Navy waits. Plan the chapter." },
+    ],
+    entries,
+  );
+  assert.deepEqual(
+    plan.map(({ role, content }) => [role, content.slice(0, 22)]),
+    [
+      ["system", context.slice(0, 22)],
+      ["system", "You are the chapter pl"],
+      ["user", "LORE\nThe player's lore"],
+      ["user", "The Glass Navy waits. "],
+    ],
+  );
+  // Nothing cached: one block after WORLD, always-on first.
+  const plain = withLore([{ role: "user", content: `${LORE_USER}\nThe Glass Navy waits.` }], entries);
+  assert.match(
+    plain[0]!.content,
+    /\nLORE\n.+\nThe bells are cast from moon-iron\.\nThe Glass Navy patrols\.\n\nPROTAGONIST\n/u,
+  );
+});
+
+test("an entry in a folder the Engine lists as switched off is left out; without the list nothing changes (#2637)", async () => {
+  const book = (disabled?: unknown) => ({
+    id: "book-folders",
+    data: { id: "book-folders", name: "Folders", enabled: "true" },
+    ...(disabled === undefined ? {} : { disabledFolderIds: disabled }),
+    entries: [
+      entry("IN AN OFF FOLDER", { constant: true, folderId: "folder-off" }),
+      entry("IN AN ON FOLDER", { constant: true, folderId: "folder-on" }),
+      entry("IN NO FOLDER", { constant: true, folderId: null }),
+      entry("OFF AS A STRING", { constant: true, enabled: "false" }),
+      entry("ALWAYS AS A STRING", { constant: "true" }),
+    ],
+  });
+  const sent = async (lorebooks: Array<ReturnType<typeof book>>) => {
+    const { deps, calls } = await loreSetup(["book-folders"], { lorebooks });
+    await generateJson(deps, request({ messages: [{ role: "user", content: LORE_USER }] }));
+    const texts = ["IN AN OFF FOLDER", "IN AN ON FOLDER", "IN NO FOLDER", "OFF AS A STRING", "ALWAYS AS A STRING"];
+    return texts.filter((text) => calls[0]!.messages[0]!.content.includes(text));
+  };
+  const on = ["IN AN ON FOLDER", "IN NO FOLDER", "ALWAYS AS A STRING"];
+  assert.deepEqual(await sent([book(["folder-off", 7])]), on, "a flag stored as a string counts too");
+  assert.deepEqual(await sent([book()]), ["IN AN OFF FOLDER", ...on], "an older Engine lists no folders");
+  assert.deepEqual(await sent([book("folder-off")]), ["IN AN OFF FOLDER", ...on], "a list that is not one is none");
+});
+
+test("a line in capitals in a premise or setting stays in its block, before the LORE block (#2637)", () => {
+  const lore = [always("The bells are cast from moon-iron.")];
+  const premise = withLore(
+    [{ role: "user", content: "PREMISE\nTHE GLASS COURT\nA city of mirrors.\n\nPROTAGONIST\nMara." }],
+    lore,
+  );
+  assert.equal(
+    premise[0]!.content,
+    `PREMISE\nTHE GLASS COURT\nA city of mirrors.\n\nLORE\n${LORE_INTRO}\nThe bells are cast from moon-iron.\n\nPROTAGONIST\nMara.`,
+  );
+  const world = { ...normalizeWorld(undefined), setting: "A drowned city.\nRULES OF MAGIC:\nBells bind the dead." };
+  const context = withLore(
+    [{ role: "system", content: storyContext({ world, player: normalizePlayer(undefined), units: [], memory: "" }) }],
+    lore,
+  );
+  assert.match(context[0]!.content, /\nRULES OF MAGIC:\nBells bind the dead\.\n\nLORE\n.+\n.+\n\nPROTAGONIST\n/u);
+});
+
+test("a prompt with no WORLD block never reads the story's lorebooks (#2637)", async () => {
+  const { deps, reads } = await loreSetup(["book-city"]);
+  await generateJson(deps, request());
+  assert.deepEqual(reads, [], "a prompt without WORLD, such as Messages, lists none");
+  const next = await loreSetup(["book-city"]);
+  await generateJson(next.deps, request({ messages: [{ role: "user", content: LORE_USER }] }));
+  assert.deepEqual(next.reads, [["book-city"]]);
+});
+
+test("more than LOREBOOKS_MAX lorebooks keep the first ones, at setup and in Settings (#2637)", async () => {
+  const ids = Array.from({ length: LOREBOOKS_MAX + 1 }, (_, index) => `book-${index}`);
+  assert.deepEqual(LorebookIdsSchema.parse(ids), ids.slice(0, LOREBOOKS_MAX), "POST /runs and the Settings save");
+  const t = await storyWorld({ runKey: "r-lore0101-aaaaaa" });
+  const runs = routesOf(registerRunRoutes, t.deps, "r-lore0101-aaaaaa");
+  assert.equal((await runs("POST", "/runs/:run/settings", { lorebookIds: ids })).status, 200);
+  assert.deepEqual((await t.store.readDoc(worldId(t.runId), normalizeWorld))!.lorebookIds, ids.slice(0, LOREBOOKS_MAX));
 });

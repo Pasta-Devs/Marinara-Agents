@@ -170,8 +170,11 @@ export interface FakeRuntimeOptions {
   admissionRun?: <T>(operation: () => Promise<T>, mode: { kind: string }) => Promise<T>;
   characters?: Array<{ id: string; data: unknown; comment?: string }>;
   personas?: Array<{ id: string; data: unknown }>;
-  /** #2637: the Engine's lorebooks with their entries, as resources.listLorebooks lists them. */
-  lorebooks?: Array<{ id: string; data: unknown; entries: unknown[] }>;
+  /**
+   * #2637: the Engine's lorebooks with their entries, as resources.listLorebooks lists them; a newer Engine's record
+   * also lists the folders switched off (disabledFolderIds).
+   */
+  lorebooks?: Array<{ id: string; data: unknown; entries: unknown[]; disabledFolderIds?: unknown }>;
   /** The connection's own output cap (the resolved model's maxOutputTokens); 4096 by default, null for none. */
   maxOutputTokens?: number | null;
   /** The connection's context window (the resolved model's maxContext); 32768 by default, null for unknown. */

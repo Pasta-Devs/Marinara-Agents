@@ -2,7 +2,7 @@
 
 ## 0.60.0 — 2026-12-05
 
-- A story can now use your Engine lorebooks to say more about its world than the premise holds. Pick them under Lorebooks when you set up a story, or later in Settings → Content. Their always-on entries go into every prompt that describes the world, right after it, and an entry with keywords goes in when one of its keywords appears in that prompt. Each prompt carries up to about 8,000 tokens of entries, always-on entries first. Lorebooks and entries switched off in the Engine are skipped. Messages, the group chat and memory summaries don't carry them.
+- A story can now use your Engine lorebooks to say more about its world than the premise holds. Pick them under Lorebooks in setup or in Settings → Content. Always-on entries go into every prompt that describes the world, right after it. A keyword entry goes in when its keys match the story in that prompt, never Otome's own instructions, and its Whole Words, Case Sensitive, Regex and Selective settings work as in the Engine. In prompts with a cached story context, keyword entries come after the cached part. {{user}} becomes your protagonist's name; other macros stay as written. Each prompt carries up to about 8,000 tokens of entries, always-on first. Switched-off lorebooks and entries are skipped, and so are switched-off folders on an Engine that reports them. A story uses at most 100 lorebooks. Messages, the group chat and memory summaries carry none.
 
 ## 0.59.1 — 2026-12-05
 

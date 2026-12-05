@@ -4,8 +4,9 @@
 // ──────────────────────────────────────────────
 // 1. Connection: the request's own, else world.connections[job], else world.connections.narration; none is a 503.
 // 2. Model: runtime.languageModels.resolveForRequest({connectionId}).
-// 2b. Lore (#2637): with world.lorebookIds, their entries as readStoryLore reads them go into the prompt through
-//    S/prompts.ts withLore (the LORE block after the WORLD block), before the fit, which never cuts them.
+// 2b. Lore (#2637): with world.lorebookIds, a prompt with a WORLD block gets their entries as readStoryLore reads them
+//    through S/prompts.ts withLore (the LORE block after the WORLD block, and in a cached prompt the keyword entries
+//    after the cached part), before the fit, which never cuts them. The memory contexts are story text its keys match.
 // 3. Fit, as GF's fitForgeMemoryPrompt does (the kit's own fitter): the request's maxTokens is what the reply itself
 //    needs, and every call asks for GF's floor and reasoning headroom on top (outputBudget). A prompt that fits with
 //    all of it is sent unchanged. Otherwise the story memory it carries (`memory`, recallText's context) gives way: its
@@ -56,7 +57,12 @@ import {
   forgeComposeMemoryPrompt,
   type ForgeMemoryContext,
 } from "@forge-kit/story-memory-fit.mjs";
-import type { CapabilityResolvedLanguageModel, CapabilityRuntimeHost } from "@marinara-engine/shared";
+import type {
+  CapabilityLorebookRecord,
+  CapabilityResolvedLanguageModel,
+  CapabilityRuntimeHost,
+  SelectiveLogic,
+} from "@marinara-engine/shared";
 import type { ZodType } from "zod";
 import type {
   GenerationJob,
@@ -64,9 +70,10 @@ import type {
   World,
 } from "../../../../client/src/features/otome-forge/shared/api-types.js";
 import { OtomeForgeError } from "./http.js";
-import { worldId } from "./ids.js";
+import { playerId, worldId } from "./ids.js";
 import { logOtomePrompt, type PromptMessage } from "./prompt-log.js";
-import { withLore, type LoreEntry } from "./prompts.js";
+import { loreAt, withLore, type LoreEntry } from "./prompts.js";
+import { normalizePlayer } from "./schemas/player.js";
 import { normalizeWorld } from "./schemas/world.js";
 import type { OtomeStore } from "./store.js";
 
@@ -238,37 +245,69 @@ function check<T extends object>(
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === "object" && !Array.isArray(value);
+/** An Engine flag, which a record may carry as a boolean or as "true"/"false". */
+const flag = (value: unknown) => value === true || value === "true";
+const off = (value: unknown) => value === false || value === "false";
+const strings = (value: unknown): string[] =>
+  Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
+const SELECTIVE_LOGICS: readonly unknown[] = ["and", "and_all", "or", "not", "not_all"] satisfies SelectiveLogic[];
+/** The Engine's {{user}} macro in any letter case, as its macro-engine.ts matches it ({{userName}} is not this one). */
+const USER_MACRO = /\{\{user\}\}/giu;
 
 /**
  * #2637: the entries of the story's lorebooks (world.lorebookIds), in the order the books were picked and the Engine
- * orders their entries. A lorebook or entry switched off in the Engine is skipped, and a deleted one is gone. When the
- * Engine cannot list them, the prompt goes without them and a warning is logged.
+ * orders their entries, with each one's own options for matching its keys (a selective entry's secondary keys and
+ * their logic, "and" when it names none). A lorebook or entry switched off in the Engine is skipped, and a deleted one
+ * is gone; so is an entry in a folder the record lists as switched off (`disabledFolderIds`, a parent's included),
+ * which an Engine without the field never lists. {{user}} in an entry is the protagonist's name; every other macro is
+ * sent as written. When the Engine cannot list them, the prompt goes without them and a warning is logged.
  */
 export async function readStoryLore(
-  runtime: GenerationDeps["runtime"],
+  deps: GenerationDeps,
+  runId: string | null,
   world: Pick<World, "lorebookIds"> | null,
 ): Promise<LoreEntry[]> {
   const ids = world?.lorebookIds ?? [];
   if (!ids.length) return [];
   try {
-    const books = await runtime.resources.listLorebooks(ids);
-    return books.flatMap((book) =>
-      isRecord(book.data) && book.data.enabled === false
-        ? []
-        : book.entries.flatMap((entry) =>
-            isRecord(entry) && entry.enabled !== false && typeof entry.content === "string"
-              ? [
-                  {
-                    content: entry.content,
-                    keys: Array.isArray(entry.keys) ? entry.keys.filter((key) => typeof key === "string") : [],
-                    constant: entry.constant === true,
-                  },
-                ]
-              : [],
-          ),
-    );
+    const books: Array<CapabilityLorebookRecord & { disabledFolderIds?: unknown }> =
+      await deps.runtime.resources.listLorebooks(ids);
+    const entries = books.flatMap((book) => {
+      if (isRecord(book.data) && off(book.data.enabled)) return [];
+      const folders = new Set(strings(book.disabledFolderIds));
+      return book.entries.flatMap((entry): LoreEntry[] =>
+        isRecord(entry) &&
+        !off(entry.enabled) &&
+        typeof entry.content === "string" &&
+        !(typeof entry.folderId === "string" && folders.has(entry.folderId))
+          ? [
+              {
+                content: entry.content,
+                keys: strings(entry.keys),
+                constant: flag(entry.constant),
+                matchWholeWords: flag(entry.matchWholeWords),
+                caseSensitive: flag(entry.caseSensitive),
+                useRegex: flag(entry.useRegex),
+                ...(flag(entry.selective)
+                  ? {
+                      secondaryKeys: strings(entry.secondaryKeys),
+                      selectiveLogic: SELECTIVE_LOGICS.includes(entry.selectiveLogic)
+                        ? (entry.selectiveLogic as SelectiveLogic)
+                        : "and",
+                    }
+                  : {}),
+              },
+            ]
+          : [],
+      );
+    });
+    const named = entries.some((entry) => entry.content.search(USER_MACRO) >= 0);
+    const name = runId && named ? (await deps.store.readDoc(playerId(runId), normalizePlayer))?.name.trim() : "";
+    return name
+      ? entries.map((entry) => ({ ...entry, content: entry.content.replace(USER_MACRO, () => name) }))
+      : entries;
   } catch (error) {
-    runtime.logger.warn(
+    deps.runtime.logger.warn(
       "[otome-forge] The story's lorebooks could not be read: %s",
       error instanceof Error ? error.message : String(error),
     );
@@ -390,7 +429,15 @@ export async function generateJson<T extends object>(
   const { runtime } = deps;
 
   const budget = outputBudget(request.maxTokens, model.maxOutputTokens);
-  const lored = withLore(request.messages, await readStoryLore(runtime, world));
+  // #2637: only a prompt with a WORLD block takes lore, so no other one reads the lorebooks. The memory it carries is
+  // story text its keys match, a chapter's small memories in their own system message too.
+  const lore = loreAt(request.messages) < 0 ? [] : await readStoryLore(deps, request.runId, world);
+  const memory = request.memory;
+  const lored = withLore(
+    request.messages,
+    lore,
+    memory ? [memory.text, memory.recalls?.text ?? "", memory.pool?.text ?? ""] : [],
+  );
   // The memory context rides on the first message, so the repair turn (the same messages and two more) carries it too.
   // The recalls' context goes first: the fitter leaves out the first context's optional blocks first, so what follows
   // the cached part (a cached prompt's own canon, S/story/canon.ts) gives way before the cached part does (#2091), and

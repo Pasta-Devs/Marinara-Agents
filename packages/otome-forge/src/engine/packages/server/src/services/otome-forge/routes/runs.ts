@@ -33,7 +33,8 @@
 // POST /runs/:run/settings {content?, images?, connections?, language?, lorebookIds?, dailyMessages?, groupSquabbles?,
 //      dateInvites?, memoryTokens?}
 //      → {world: WorldView}; with an image connection, each paint step the world lacks is added, waiting for the tap.
-//      #2637: lorebookIds replaces the Engine lorebooks the story uses ([] for none), from the next prompt on.
+//      #2637: lorebookIds replaces the Engine lorebooks the story uses ([] for none; past 100, the first 100), from the
+//      next prompt on.
 //      dailyMessages and groupSquabbles are 0–24 and dateInvites 0–7 (Settings → Connections, S/phone/daily.ts,
 //      S/phone/group.ts, S/phone/invite.ts). #2571: memoryTokens is the memory size, one of 10000, 15000, 20000, 25000
 //      and 30000 (SH/memory.ts; anything else is a 400); another one than the story had queues the memory upkeep, so

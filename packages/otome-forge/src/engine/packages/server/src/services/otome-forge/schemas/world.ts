@@ -62,8 +62,11 @@ export const ContentSchema: ZodType<ContentSettings> = z.object({
   mcRole: z.enum(MC_ROLES).optional(),
 });
 
-/** #2637: the Engine lorebooks a story uses, by id, in the order picked. */
-export const LorebookIdsSchema = z.array(z.string().min(1).max(200)).max(LOREBOOKS_MAX);
+/**
+ * #2637: the Engine lorebooks a story uses, by id, in the order picked. Past LOREBOOKS_MAX the first ones are kept, so
+ * ticking more never fails the setup or the Settings save.
+ */
+export const LorebookIdsSchema = z.array(z.string().min(1).max(200)).transform((ids) => ids.slice(0, LOREBOOKS_MAX));
 
 /**
  * The world's connections: narration is required; an empty job falls back to narration (normalizeConnections). An
