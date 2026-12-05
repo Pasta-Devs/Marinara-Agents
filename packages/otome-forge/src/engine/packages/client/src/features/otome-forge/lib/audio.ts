@@ -36,7 +36,19 @@ export const ENGINE_MUSIC_CUE: Record<MusicMood, EngineMusicCue> = {
 };
 
 /** The Engine's state library (music/<state>/<genre>/<intensity>/<file>), the folders its own modes draw on. */
-const STOCK_MUSIC = /^music:(?:exploration|dialogue|combat|travel_rest):[^:]+:[^:]+:/u;
+const STOCK_STATES = new Set(["exploration", "dialogue", "combat", "travel_rest"]);
+
+/**
+ * A library track's genre and intensity: the two folders after its state folder (music/<state>/<genre>/<intensity>/
+ * <track>), also when that layout sits inside another folder (music/custom/<state>/...). Null for other tags and for
+ * Otome's generated tracks (music/contexts/...).
+ */
+function stockKind(tag: string): { genre: string; intensity: string } | null {
+  const parts = tag.toLowerCase().split(":");
+  if (parts[0] !== "music" || parts[1] === "contexts") return null;
+  const at = parts.findIndex((part, index) => index > 0 && index + 3 < parts.length && STOCK_STATES.has(part));
+  return at < 0 ? null : { genre: parts[at + 1]!, intensity: parts[at + 2]! };
+}
 
 /**
  * #2636: a stock track for a story cue from the whole state library, as the Engine's modes move between its folders:
@@ -55,11 +67,11 @@ export function stockMusic(
   }: { playing?: string | null; played?: readonly string[]; keep?: boolean },
 ): string | null {
   const fitting = tags.filter((tag) => {
-    const [, , genre, intensity] = tag.toLowerCase().split(":");
-    if (!STOCK_MUSIC.test(tag)) return false;
+    const kind = stockKind(tag);
+    if (!kind) return false;
     return cue === "tense"
-      ? intensity === "tense" || intensity === "intense"
-      : intensity === "calm" && genre !== "horror";
+      ? kind.intensity === "tense" || kind.intensity === "intense"
+      : kind.intensity === "calm" && kind.genre !== "horror";
   });
   if (keep && playing && fitting.includes(playing)) return playing;
   const fresh = fitting.filter((tag) => tag !== playing && !played.includes(tag));

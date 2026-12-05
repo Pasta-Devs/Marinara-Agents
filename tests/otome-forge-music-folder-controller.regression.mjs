@@ -382,6 +382,35 @@ test("#2636: each mood goes through every fitting stock track, and never repeats
   assert.equal(f.calls.api.length + f.calls.brief.length, 0);
 });
 
+test("#2636: a music folder with the library's layout inside it takes turns through the calm tracks the same way", async (t) => {
+  const nested = Object.fromEntries(
+    [
+      "exploration/fantasy/calm/meadow",
+      "dialogue/slice_of_life/calm/cafe",
+      "exploration/horror/calm/music-box",
+      "exploration/horror/tense/cellar",
+    ].map((path) => [`music:custom:${path.replaceAll("/", ":")}`, { path: `music/custom/${path}.mp3` }]),
+  );
+  const f = fixture(() => ({ assets: nested }), undefined, { selectDefaultMusic: () => null });
+  t.after(() => f.controller.dispose());
+  f.controller.configure(f.settings({ generate: false, musicFolder: "music/custom" }));
+  const heard = [];
+  for (const cue of ["home", "date", "tender", "angst"]) {
+    f.controller.setBaseCue(cue);
+    await settle();
+    heard.push(named(f.calls.play.at(-1).tag));
+  }
+  assert.deepEqual(
+    [...new Set(heard.slice(0, 2))].sort(),
+    ["cafe", "meadow"],
+    "both calm tracks before one comes back",
+  );
+  assert.ok(
+    heard.every((name) => name === "cafe" || name === "meadow"),
+    "never the calm horror one or the tense one",
+  );
+});
+
 /**
  * An Engine whose music generation answers from `results` (true made, false failed) and lists what was asked; the
  * clock is the test's. `readable()` says (or promises) whether its readiness check answers.
