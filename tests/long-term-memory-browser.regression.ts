@@ -209,6 +209,8 @@ async function main() {
       const batchNotesCalls: Array<Record<string, unknown>> = [];
       const batchNotesFailure = false;
       let batchNotesPartial = false;
+      // The 1-based batch call that answers 500, so a test can fail one group of a grouped edit.
+      let batchNotesFailAtCall: number | null = null;
       let deletedSuggestionId: string | null = null;
       const clearedRejectedSourceIds = new Set<string>();
       let clearRejectedSuggestionsFailure = false;
@@ -695,7 +697,7 @@ async function main() {
             addScope?: Record<string, unknown>;
           };
           batchNotesCalls.push(body);
-          if (batchNotesFailure) {
+          if (batchNotesFailure || batchNotesCalls.length === batchNotesFailAtCall) {
             return send(500, { error: "batch notes failed" });
           }
           if (batchNotesPartial) {
@@ -5298,6 +5300,52 @@ async function main() {
         await capPage.locator("[data-ltm-select-mode]").click();
         await capPage.getByLabel("Select visible", { exact: true }).check();
         await capPage.locator("[data-ltm-selection-count]").filter({ hasText: "250 selected" }).waitFor();
+        // #2634: the batch route takes 100 memories per request, so editing all 250 goes out in three requests.
+        const capBatchesBefore = batchNotesCalls.length;
+        await capPage.locator("[data-ltm-bulk-edit]").click();
+        const capBulkEdit = capPage.locator("[data-ltm-bulk-availability-workbench]");
+        await capBulkEdit.waitFor();
+        await capBulkEdit.locator("[data-ltm-bulk-edit-status]").selectOption("resolved");
+        await capBulkEdit.locator('[data-ltm-bulk-apply="bottom"]').click();
+        await capPage
+          .locator('[data-sonner-toast][data-type="success"]')
+          .filter({ hasText: "250 memories updated." })
+          .first()
+          .waitFor();
+        const capBatches = batchNotesCalls.slice(capBatchesBefore) as Array<{ noteIds: string[]; status?: string }>;
+        assert.deepEqual(
+          capBatches.map((call) => call.noteIds.length),
+          [100, 100, 50],
+          "a bulk edit of 250 memories is sent 100 at a time",
+        );
+        assert.ok(capBatches.every((call) => call.status === "resolved"));
+        assert.equal(new Set(capBatches.flatMap((call) => call.noteIds)).size, 250, "every memory is sent once");
+        // A grouped edit that fails must say so and keep what it did not change selected for a retry.
+        const capEditAll = async () => {
+          if (!(await capBulkEdit.isVisible())) await capPage.locator("[data-ltm-bulk-edit]").click();
+          await capBulkEdit.waitFor();
+          await capBulkEdit.locator("[data-ltm-bulk-edit-status]").selectOption("resolved");
+          await capBulkEdit.locator('[data-ltm-bulk-apply="bottom"]').click();
+        };
+        await capPage.getByLabel("Select visible", { exact: true }).check();
+        await capPage.locator("[data-ltm-selection-count]").filter({ hasText: "250 selected" }).waitFor();
+        const capFirstFailBefore = batchNotesCalls.length;
+        batchNotesFailAtCall = capFirstFailBefore + 1;
+        await capEditAll();
+        await capPage.locator('[data-sonner-toast][data-type="error"]').first().waitFor();
+        assert.equal(batchNotesCalls.length, capFirstFailBefore + 1, "a rejected first group stops the edit there");
+        await capPage.locator("[data-ltm-selection-count]").filter({ hasText: "250 selected" }).waitFor();
+        const capLaterFailBefore = batchNotesCalls.length;
+        batchNotesFailAtCall = capLaterFailBefore + 2;
+        await capEditAll();
+        await capPage
+          .locator('[data-sonner-toast][data-type="warning"]')
+          .filter({ hasText: "100 memories updated; 0 skipped, 150 failed." })
+          .first()
+          .waitFor();
+        batchNotesFailAtCall = null;
+        assert.equal(batchNotesCalls.length, capLaterFailBefore + 2, "a rejected later group stops the edit there");
+        await capPage.locator("[data-ltm-selection-count]").filter({ hasText: "150 selected" }).waitFor();
         await capPage.close();
       }
       // soup/vault-graph: the Vault's List / Graph switch, Focus-first canvas, one filter row and "Link to …".
