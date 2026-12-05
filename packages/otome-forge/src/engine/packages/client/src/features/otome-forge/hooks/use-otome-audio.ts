@@ -617,6 +617,10 @@ export class OtomeAudioController {
     if (cached && cached.connection === connection && Date.now() - cached.at < PROBE_MS) return cached.promise;
     const promise = this.probe(connection);
     this.readiness = { at: Date.now(), connection, promise };
+    // An unreadable answer is not kept: the next ask (a retry) reads again.
+    void promise.then((readiness) => {
+      if (!readiness && this.readiness?.promise === promise) this.readiness = null;
+    });
     return promise;
   }
 
@@ -770,10 +774,11 @@ export class OtomeAudioController {
     const cue = this.heldTrackCue();
     if (this.disposed || !cue) return;
     this.readiness = null;
+    // Its records start over rather than go, so a try the Engine cannot answer still counts (generate).
     for (const [id, retry] of this.retries) {
       if (retry.cue !== cue) continue;
       clearTimeout(retry.timer);
-      this.retries.delete(id);
+      this.retries.set(id, { cue, failures: 0 });
       this.failed.delete(id);
     }
     void this.applyCue(true);

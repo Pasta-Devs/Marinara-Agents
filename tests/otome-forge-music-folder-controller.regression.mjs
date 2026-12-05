@@ -513,11 +513,14 @@ test("a due retry whose readiness check cannot be read counts as that try failin
     await f.tick(120_000);
     assert.equal(f.made.length, 2, "the kept readiness has expired and the Engine cannot be read: nothing is asked");
     assert.deepEqual(f.notices.filter(Boolean), ["musicFailed"], "and the round ends with the notice");
-    readable = true;
     f.controller.retryMusic();
     await settle();
+    assert.equal(f.made.length, 2, "Try again while the Engine still cannot be read asks for nothing");
+    assert.deepEqual(f.notices.filter(Boolean), ["musicFailed"], "and is the first try of a new round, not its end");
+    readable = true;
+    await f.tick(30_000);
   });
-  assert.equal(f.made.length, 3, "Try again asks");
+  assert.equal(f.made.length, 3, "30 seconds later the round's next try asks, as the Engine answers again");
   assert.match(f.calls.play.at(-1).tag, /:take$/u);
 });
 
