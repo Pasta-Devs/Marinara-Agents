@@ -1,5 +1,9 @@
 # Otome Hearth release notes
 
+## 0.59.1 — 2026-12-05
+
+- A side character who matches one of your character cards with an empty Appearance now gets a look written for them, as other side characters do, and their sprite is painted from that look, named when they are a known character. Before, their sprite's prompt described nobody, so the picture showed someone else. The card's picture is still sent as a reference when it has one. For a side character painted before this update, Repaint writes their look first (1 Messages call).
+
 ## 0.59.0 — 2026-12-05
 
 - A story can have a single love interest: setup now takes one to five love interests instead of two to five.

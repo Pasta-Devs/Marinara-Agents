@@ -8,7 +8,8 @@
 // - Whose look: theirs as the look call wrote it, or for an Engine card the card's own Appearance (read at the paid
 //   call) in place of the look call, drawn as the card's likeness: the image client sends the card's Full Body →
 //   Neutral sprite and its avatar as references (S/art/image-client.ts likeness), and a card whose pictures exist but
-//   none loads stops before the paid call (MissingLikenessError), saved as failed with Retry.
+//   none loads stops before the paid call (MissingLikenessError), saved as failed with Retry. 0.59.1: a card without an
+//   Appearance gets the look call too, and is drawn from that look with the card's likeness.
 // - Its record is `person.art`, with the item art's rules for paid work (S/art/outfits.ts, S/art/figurine.ts): claimed
 //   once, `pending` (or `waiting-consent` under Ask before painting or the Engine's prompt review) in one
 //   revision-checked write of `${R}:sides`; checked again right before the paid call (still the record this paint
@@ -27,7 +28,7 @@ import type {
 import { OtomeForgeError } from "../http.js";
 import { runDocTarget, sideCastId, worldId } from "../ids.js";
 import { type ImagePrompt, LOOK_SIZE, lookPrompt } from "../prompts.js";
-import { normalizeSideCast, qualifies, type SideCast, type SidePerson } from "../schemas/side-cast.js";
+import { normalizeSideCast, qualifies, type SideCast, type SideLook, type SidePerson } from "../schemas/side-cast.js";
 import { normalizeWorld } from "../schemas/world.js";
 import { readCard } from "../setup/cast.js";
 import { cutoutView, queueCutouts, type CutoutClient } from "./cutout.js";
@@ -133,25 +134,31 @@ async function spriteSubject(
 }> {
   if (person.cardId) {
     const card = await readCard(deps.runtime, person.cardId);
+    const likeness: ImageSubject = { kind: "character", cardId: person.cardId, who: person.name };
+    // 0.59.1: a card without an Appearance is drawn from the look written for them (S/story/side-cast.ts), with the
+    // card's picture as their likeness. Before, its prompt described nobody, so its sprite showed someone else.
+    if (!card?.appearance.trim() && person.look) return { ...lookSubject(person.name, person.look), image: likeness };
     return {
       name: person.name,
       identityLine: card?.appearance ?? "",
       outfitLine: "",
       presentation: presentationOf(person.voice),
-      image: { kind: "character", cardId: person.cardId, who: person.name },
+      image: likeness,
     };
   }
   if (!person.look) throw new OtomeForgeError(409, `${person.name}'s look is not written yet.`, "conflict");
-  return {
-    name: person.name,
-    identityLine: person.look.identityLine,
-    outfitLine: person.look.outfitLine,
-    presentation: person.look.presentation,
-    ...(person.look.canon ? { canon: person.look.canon } : {}),
-    ...(person.look.child ? { child: true } : {}),
-    image: { kind: "character" },
-  };
+  return { ...lookSubject(person.name, person.look), image: { kind: "character" } };
 }
+
+/** The prompt's side of a written look. */
+const lookSubject = (name: string, look: SideLook) => ({
+  name,
+  identityLine: look.identityLine,
+  outfitLine: look.outfitLine,
+  presentation: look.presentation,
+  ...(look.canon ? { canon: look.canon } : {}),
+  ...(look.child ? { child: true } : {}),
+});
 
 /** The prompt and the paid call for their sprite, from the documents as they are now. */
 async function buildSprite(deps: SideSpriteDeps, runId: string, key: string, edited: Partial<ImagePrompt>) {
