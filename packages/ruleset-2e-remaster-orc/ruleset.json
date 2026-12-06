@@ -72,6 +72,7 @@
     "version": 1,
     "sections": [
       { "id": "about", "label": "Character" },
+      { "id": "patron", "label": "Cleric patron" },
       { "id": "health", "label": "Hit points" },
       { "id": "magic", "label": "Spellcasting and focus" }
     ],
@@ -109,6 +110,28 @@
     ],
     "fields": [
       { "id": "level", "label": "Level", "type": "number", "min": 1, "max": 20, "default": 1, "section": "about" },
+      { "id": "ancestry", "label": "Ancestry", "type": "text", "maxLength": 40, "section": "about" },
+      { "id": "heritage", "label": "Heritage", "type": "text", "maxLength": 60, "section": "about" },
+      { "id": "background", "label": "Background", "type": "text", "maxLength": 40, "section": "about" },
+      { "id": "class", "label": "Class", "type": "text", "maxLength": 40, "section": "about" },
+      {
+        "id": "size",
+        "label": "Size",
+        "type": "enum",
+        "values": ["tiny", "small", "medium", "large"],
+        "valueLabels": { "tiny": "Tiny", "small": "Small", "medium": "Medium", "large": "Large" },
+        "default": "medium",
+        "section": "about"
+      },
+      {
+        "id": "speed",
+        "label": "Speed (feet)",
+        "type": "number",
+        "min": 0,
+        "max": 120,
+        "default": 25,
+        "section": "about"
+      },
       {
         "id": "key_ability",
         "label": "Key attribute",
@@ -280,6 +303,269 @@
         "max": 6,
         "default": 0,
         "section": "magic"
+      },
+      {
+        "$comment": "A cleric's patron, chosen by its parts. It is never a named god of a setting: the player names it here.",
+        "id": "patron_name",
+        "label": "Patron's name",
+        "type": "text",
+        "maxLength": 80,
+        "section": "patron",
+        "hideWhen": { "field": "class", "notEquals": "Cleric" }
+      },
+      {
+        "id": "divine_font",
+        "label": "Divine font",
+        "type": "enum",
+        "values": ["heal", "harm"],
+        "valueLabels": { "heal": "Heal", "harm": "Harm" },
+        "default": "heal",
+        "section": "patron",
+        "hideWhen": { "field": "class", "notEquals": "Cleric" }
+      },
+      {
+        "id": "sanctification",
+        "label": "Sanctification",
+        "type": "enum",
+        "values": ["none", "holy", "unholy"],
+        "valueLabels": { "none": "None", "holy": "Holy", "unholy": "Unholy" },
+        "default": "none",
+        "section": "patron",
+        "hideWhen": { "field": "class", "notEquals": "Cleric" }
+      },
+      {
+        "id": "favored_weapon",
+        "label": "Favored weapon",
+        "type": "text",
+        "maxLength": 60,
+        "section": "patron",
+        "hideWhen": { "field": "class", "notEquals": "Cleric" }
+      },
+      {
+        "id": "domain_1",
+        "label": "First domain",
+        "type": "enum",
+        "values": [
+          "none",
+          "air",
+          "ambition",
+          "cities",
+          "confidence",
+          "creation",
+          "darkness",
+          "death",
+          "destruction",
+          "dreams",
+          "earth",
+          "family",
+          "fate",
+          "fire",
+          "freedom",
+          "healing",
+          "indulgence",
+          "knowledge",
+          "luck",
+          "magic",
+          "might",
+          "moon",
+          "nature",
+          "nightmares",
+          "pain",
+          "passion",
+          "perfection",
+          "protection",
+          "sun",
+          "travel",
+          "trickery",
+          "truth",
+          "tyranny",
+          "undeath",
+          "water",
+          "wealth",
+          "zeal"
+        ],
+        "valueLabels": {
+          "none": "Not chosen",
+          "air": "Air",
+          "ambition": "Ambition",
+          "cities": "Cities",
+          "confidence": "Confidence",
+          "creation": "Creation",
+          "darkness": "Darkness",
+          "death": "Death",
+          "destruction": "Destruction",
+          "dreams": "Dreams",
+          "earth": "Earth",
+          "family": "Family",
+          "fate": "Fate",
+          "fire": "Fire",
+          "freedom": "Freedom",
+          "healing": "Healing",
+          "indulgence": "Indulgence",
+          "knowledge": "Knowledge",
+          "luck": "Luck",
+          "magic": "Magic",
+          "might": "Might",
+          "moon": "Moon",
+          "nature": "Nature",
+          "nightmares": "Nightmares",
+          "pain": "Pain",
+          "passion": "Passion",
+          "perfection": "Perfection",
+          "protection": "Protection",
+          "sun": "Sun",
+          "travel": "Travel",
+          "trickery": "Trickery",
+          "truth": "Truth",
+          "tyranny": "Tyranny",
+          "undeath": "Undeath",
+          "water": "Water",
+          "wealth": "Wealth",
+          "zeal": "Zeal"
+        },
+        "default": "none",
+        "section": "patron",
+        "hideWhen": { "field": "class", "notEquals": "Cleric" }
+      },
+      {
+        "id": "domain_2",
+        "label": "Second domain",
+        "type": "enum",
+        "values": [
+          "none",
+          "air",
+          "ambition",
+          "cities",
+          "confidence",
+          "creation",
+          "darkness",
+          "death",
+          "destruction",
+          "dreams",
+          "earth",
+          "family",
+          "fate",
+          "fire",
+          "freedom",
+          "healing",
+          "indulgence",
+          "knowledge",
+          "luck",
+          "magic",
+          "might",
+          "moon",
+          "nature",
+          "nightmares",
+          "pain",
+          "passion",
+          "perfection",
+          "protection",
+          "sun",
+          "travel",
+          "trickery",
+          "truth",
+          "tyranny",
+          "undeath",
+          "water",
+          "wealth",
+          "zeal"
+        ],
+        "valueLabels": {
+          "none": "Not chosen",
+          "air": "Air",
+          "ambition": "Ambition",
+          "cities": "Cities",
+          "confidence": "Confidence",
+          "creation": "Creation",
+          "darkness": "Darkness",
+          "death": "Death",
+          "destruction": "Destruction",
+          "dreams": "Dreams",
+          "earth": "Earth",
+          "family": "Family",
+          "fate": "Fate",
+          "fire": "Fire",
+          "freedom": "Freedom",
+          "healing": "Healing",
+          "indulgence": "Indulgence",
+          "knowledge": "Knowledge",
+          "luck": "Luck",
+          "magic": "Magic",
+          "might": "Might",
+          "moon": "Moon",
+          "nature": "Nature",
+          "nightmares": "Nightmares",
+          "pain": "Pain",
+          "passion": "Passion",
+          "perfection": "Perfection",
+          "protection": "Protection",
+          "sun": "Sun",
+          "travel": "Travel",
+          "trickery": "Trickery",
+          "truth": "Truth",
+          "tyranny": "Tyranny",
+          "undeath": "Undeath",
+          "water": "Water",
+          "wealth": "Wealth",
+          "zeal": "Zeal"
+        },
+        "default": "none",
+        "section": "patron",
+        "hideWhen": { "field": "class", "notEquals": "Cleric" }
+      },
+      {
+        "id": "divine_skill",
+        "label": "Divine skill",
+        "type": "enum",
+        "values": [
+          "none",
+          "acrobatics",
+          "arcana",
+          "athletics",
+          "crafting",
+          "deception",
+          "diplomacy",
+          "intimidation",
+          "medicine",
+          "nature",
+          "occultism",
+          "performance",
+          "religion",
+          "society",
+          "stealth",
+          "survival",
+          "thievery"
+        ],
+        "valueLabels": {
+          "none": "Not chosen",
+          "acrobatics": "Acrobatics",
+          "arcana": "Arcana",
+          "athletics": "Athletics",
+          "crafting": "Crafting",
+          "deception": "Deception",
+          "diplomacy": "Diplomacy",
+          "intimidation": "Intimidation",
+          "medicine": "Medicine",
+          "nature": "Nature",
+          "occultism": "Occultism",
+          "performance": "Performance",
+          "religion": "Religion",
+          "society": "Society",
+          "stealth": "Stealth",
+          "survival": "Survival",
+          "thievery": "Thievery"
+        },
+        "default": "none",
+        "section": "patron",
+        "hideWhen": { "field": "class", "notEquals": "Cleric" }
+      },
+      {
+        "id": "anathema",
+        "label": "Anathema",
+        "type": "longtext",
+        "maxLength": 600,
+        "section": "patron",
+        "hideWhen": { "field": "class", "notEquals": "Cleric" }
       }
     ],
     "derived": [
@@ -420,6 +706,57 @@
             "default": "trained"
           }
         ]
+      },
+      {
+        "$comment": "What the character's ancestry, heritage, background and class give that the sheet has no number for: senses, special abilities, granted feats.",
+        "id": "features",
+        "label": "Features",
+        "section": "about",
+        "maxItems": 60,
+        "columns": [
+          { "id": "name", "label": "Name", "type": "text", "maxLength": 80, "required": true },
+          {
+            "id": "source",
+            "label": "From",
+            "type": "enum",
+            "values": ["ancestry", "heritage", "background", "class", "feat", "other"],
+            "valueLabels": {
+              "ancestry": "Ancestry",
+              "heritage": "Heritage",
+              "background": "Background",
+              "class": "Class",
+              "feat": "Feat",
+              "other": "Other"
+            },
+            "default": "other"
+          },
+          { "id": "text", "label": "What it does", "type": "longtext", "maxLength": 1000 }
+        ]
+      },
+      {
+        "$comment": "Weapon and armor training. The sheet keeps no attack or Armor Class numbers yet, so the ranks are a record for the player and the Game Master.",
+        "id": "training",
+        "label": "Weapon and armor training",
+        "section": "about",
+        "maxItems": 16,
+        "columns": [
+          { "id": "name", "label": "Weapons or armor", "type": "text", "maxLength": 80, "required": true },
+          {
+            "id": "rank",
+            "label": "Rank",
+            "type": "enum",
+            "values": ["trained", "expert", "master", "legendary"],
+            "valueLabels": { "trained": "Trained", "expert": "Expert", "master": "Master", "legendary": "Legendary" },
+            "default": "trained"
+          }
+        ]
+      },
+      {
+        "id": "languages",
+        "label": "Languages",
+        "section": "about",
+        "maxItems": 20,
+        "columns": [{ "id": "name", "label": "Language", "type": "text", "maxLength": 40, "required": true }]
       }
     ],
     "live": {
@@ -525,10 +862,61 @@
     "checkGuidance": "This game uses the 2e Remaster rules. When the outcome of an action is uncertain and failing would matter, call for a check with a skill, Perception, or a save (Fortitude, Reflex or Will) from the sheet, against a DC. For a task tied to no level, name a step of the ladder by the proficiency the task demands: Untrained, Trained, Expert, Master or Legendary. For a task tied to a level, such as a creature, a hazard, a spell or an item, take the DC from that level's line in the rules reference. The Engine rolls the d20, works out the total from the sheet and reports one of four degrees: critical success, success, failure or critical failure. It also moves the degree one step on a natural 20 or a natural 1. Narrate the degree it reports, and never write a roll or a result yourself. Some actions need training in their skill; an untrained character cannot try them, so offer another approach instead of a check.",
     "sheetGuidance": "The character sheets below are authoritative. Hit points drop with damage and come back with healing. Hero points: a character holds at most 3 and starts each session with 1; give one for heroic, clever or selfless play. A player may spend 1 to have a check they just made rolled again and keep the second result, or spend every hero point they have when they would die, to stay alive and stable at 0 hit points without their wounded value rising. Focus points pay for focus spells, spell slots are counted by spell rank, and both come back with rest. Dying, wounded and doomed are tracks: the rules reference says what values to set them to.",
     "sheetSummary": {
-      "fields": ["level", "key_ability", "spellcasting_ability"],
+      "fields": ["level", "ancestry", "heritage", "background", "class", "key_ability", "spellcasting_ability"],
       "derived": ["class_dc", "spell_attack", "spell_dc", "hp_max", "rest_hp"],
-      "lists": [{ "list": "lore", "nameColumn": "subject", "columns": ["rank"] }]
+      "lists": [
+        { "list": "lore", "nameColumn": "subject", "columns": ["rank"] },
+        { "list": "features", "nameColumn": "name" },
+        { "list": "training", "nameColumn": "name", "columns": ["rank"] },
+        { "list": "languages", "nameColumn": "name" }
+      ]
     }
   },
-  "gmReference": "Degrees of success. A check that beats its DC by 10 or more is a critical success; one that meets the DC is a success; one that misses is a failure; one that misses by 10 or more is a critical failure. The Engine reports the degree, already moved one step better on a natural 20 or one step worse on a natural 1. Choosing a DC for a task tied to a level. Use that level's line below. Standard is the usual DC. Take an easier entry on the same line when the task is unusually easy, or when the character's ancestry, background or tools suit it; take a harder entry when it is unusually hard, or uncommon, rare or unique. Level 0: incredibly easy 4, very easy 9, easy 12, standard 14, hard 16, very hard 19, incredibly hard 24. Level 1: incredibly easy 5, very easy 10, easy 13, standard 15, hard 17, very hard 20, incredibly hard 25. Level 2: incredibly easy 6, very easy 11, easy 14, standard 16, hard 18, very hard 21, incredibly hard 26. Level 3: incredibly easy 8, very easy 13, easy 16, standard 18, hard 20, very hard 23, incredibly hard 28. Level 4: incredibly easy 9, very easy 14, easy 17, standard 19, hard 21, very hard 24, incredibly hard 29. Level 5: incredibly easy 10, very easy 15, easy 18, standard 20, hard 22, very hard 25, incredibly hard 30. Level 6: incredibly easy 12, very easy 17, easy 20, standard 22, hard 24, very hard 27, incredibly hard 32. Level 7: incredibly easy 13, very easy 18, easy 21, standard 23, hard 25, very hard 28, incredibly hard 33. Level 8: incredibly easy 14, very easy 19, easy 22, standard 24, hard 26, very hard 29, incredibly hard 34. Level 9: incredibly easy 16, very easy 21, easy 24, standard 26, hard 28, very hard 31, incredibly hard 36. Level 10: incredibly easy 17, very easy 22, easy 25, standard 27, hard 29, very hard 32, incredibly hard 37. Level 11: incredibly easy 18, very easy 23, easy 26, standard 28, hard 30, very hard 33, incredibly hard 38. Level 12: incredibly easy 20, very easy 25, easy 28, standard 30, hard 32, very hard 35, incredibly hard 40. Level 13: incredibly easy 21, very easy 26, easy 29, standard 31, hard 33, very hard 36, incredibly hard 41. Level 14: incredibly easy 22, very easy 27, easy 30, standard 32, hard 34, very hard 37, incredibly hard 42. Level 15: incredibly easy 24, very easy 29, easy 32, standard 34, hard 36, very hard 39, incredibly hard 44. Level 16: incredibly easy 25, very easy 30, easy 33, standard 35, hard 37, very hard 40, incredibly hard 45. Level 17: incredibly easy 26, very easy 31, easy 34, standard 36, hard 38, very hard 41, incredibly hard 46. Level 18: incredibly easy 28, very easy 33, easy 36, standard 38, hard 40, very hard 43, incredibly hard 48. Level 19: incredibly easy 29, very easy 34, easy 37, standard 39, hard 41, very hard 44, incredibly hard 49. Level 20: incredibly easy 30, very easy 35, easy 38, standard 40, hard 42, very hard 45, incredibly hard 50. For a task tied to no level, use the simple DC for the proficiency it needs, the steps of the ladder: Untrained 10, Trained 15, Expert 20, Master 30, Legendary 40. Lore. A Lore row on the sheet is a narrow subject the character knows. The Engine does not roll Lore rows yet: for a question a character's Lore covers, call for the closest of Arcana, Crafting, Nature, Occultism, Religion or Society and take the easy or very easy entry of the level line. Knocked out and dying. A character reduced to 0 hit points falls unconscious and takes the dying value by wounded: wounded 0 gives dying 1, wounded 1 gives dying 2, wounded 2 gives dying 3, wounded 3 gives dying 4. If a critical hit or a critical failure on their save brought them down, wounded 0 gives dying 2, wounded 1 gives dying 3, and wounded 2 or more gives dying 4. Doomed lowers the dying value that kills: a character dies at dying 4, or dying 3 with doomed 1, dying 2 with doomed 2, dying 1 with doomed 3. A dying character who takes damage gets worse: dying 1 becomes 2, dying 2 becomes 3, dying 3 becomes 4; if the damage came from a critical hit or a critically failed save, dying 1 becomes 3 and dying 2 or more becomes 4. When a dying character gets hit points back, or is stabilised, set dying to 0 and raise wounded one step: 0 becomes 1, 1 becomes 2, 2 becomes 3. The Engine has no plain d20 roll for recovery checks yet, so a dying character stays dying until an ally restores hit points or succeeds at a Medicine check to stabilise them, or a hero point saves them. Rest. A night's rest is 8 hours of sleep: use the Rest for 8 hours command. It refills spell slots and focus points and lowers doomed one step. It does not clear wounded: wounded ends only when someone restores the character's hit points with Treat Wounds, or when the character is back at full hit points and rests for 10 minutes; then set wounded to 0. It does not restore hit points: restore the number the sheet shows as Night's rest healing. Refocus is 10 minutes spent on the source of a character's focus spells, and it restores 1 focus point."
+  "gmReference": "Degrees of success. A check that beats its DC by 10 or more is a critical success; one that meets the DC is a success; one that misses is a failure; one that misses by 10 or more is a critical failure. The Engine reports the degree, already moved one step better on a natural 20 or one step worse on a natural 1. Choosing a DC for a task tied to a level. Use that level's line below. Standard is the usual DC. Take an easier entry on the same line when the task is unusually easy, or when the character's ancestry, background or tools suit it; take a harder entry when it is unusually hard, or uncommon, rare or unique. Level 0: incredibly easy 4, very easy 9, easy 12, standard 14, hard 16, very hard 19, incredibly hard 24. Level 1: incredibly easy 5, very easy 10, easy 13, standard 15, hard 17, very hard 20, incredibly hard 25. Level 2: incredibly easy 6, very easy 11, easy 14, standard 16, hard 18, very hard 21, incredibly hard 26. Level 3: incredibly easy 8, very easy 13, easy 16, standard 18, hard 20, very hard 23, incredibly hard 28. Level 4: incredibly easy 9, very easy 14, easy 17, standard 19, hard 21, very hard 24, incredibly hard 29. Level 5: incredibly easy 10, very easy 15, easy 18, standard 20, hard 22, very hard 25, incredibly hard 30. Level 6: incredibly easy 12, very easy 17, easy 20, standard 22, hard 24, very hard 27, incredibly hard 32. Level 7: incredibly easy 13, very easy 18, easy 21, standard 23, hard 25, very hard 28, incredibly hard 33. Level 8: incredibly easy 14, very easy 19, easy 22, standard 24, hard 26, very hard 29, incredibly hard 34. Level 9: incredibly easy 16, very easy 21, easy 24, standard 26, hard 28, very hard 31, incredibly hard 36. Level 10: incredibly easy 17, very easy 22, easy 25, standard 27, hard 29, very hard 32, incredibly hard 37. Level 11: incredibly easy 18, very easy 23, easy 26, standard 28, hard 30, very hard 33, incredibly hard 38. Level 12: incredibly easy 20, very easy 25, easy 28, standard 30, hard 32, very hard 35, incredibly hard 40. Level 13: incredibly easy 21, very easy 26, easy 29, standard 31, hard 33, very hard 36, incredibly hard 41. Level 14: incredibly easy 22, very easy 27, easy 30, standard 32, hard 34, very hard 37, incredibly hard 42. Level 15: incredibly easy 24, very easy 29, easy 32, standard 34, hard 36, very hard 39, incredibly hard 44. Level 16: incredibly easy 25, very easy 30, easy 33, standard 35, hard 37, very hard 40, incredibly hard 45. Level 17: incredibly easy 26, very easy 31, easy 34, standard 36, hard 38, very hard 41, incredibly hard 46. Level 18: incredibly easy 28, very easy 33, easy 36, standard 38, hard 40, very hard 43, incredibly hard 48. Level 19: incredibly easy 29, very easy 34, easy 37, standard 39, hard 41, very hard 44, incredibly hard 49. Level 20: incredibly easy 30, very easy 35, easy 38, standard 40, hard 42, very hard 45, incredibly hard 50. For a task tied to no level, use the simple DC for the proficiency it needs, the steps of the ladder: Untrained 10, Trained 15, Expert 20, Master 30, Legendary 40. Lore. A Lore row on the sheet is a narrow subject the character knows. The Engine does not roll Lore rows yet: for a question a character's Lore covers, call for the closest of Arcana, Crafting, Nature, Occultism, Religion or Society and take the easy or very easy entry of the level line. Knocked out and dying. A character reduced to 0 hit points falls unconscious and takes the dying value by wounded: wounded 0 gives dying 1, wounded 1 gives dying 2, wounded 2 gives dying 3, wounded 3 gives dying 4. If a critical hit or a critical failure on their save brought them down, wounded 0 gives dying 2, wounded 1 gives dying 3, and wounded 2 or more gives dying 4. Doomed lowers the dying value that kills: a character dies at dying 4, or dying 3 with doomed 1, dying 2 with doomed 2, dying 1 with doomed 3. A dying character who takes damage gets worse: dying 1 becomes 2, dying 2 becomes 3, dying 3 becomes 4; if the damage came from a critical hit or a critically failed save, dying 1 becomes 3 and dying 2 or more becomes 4. When a dying character gets hit points back, or is stabilised, set dying to 0 and raise wounded one step: 0 becomes 1, 1 becomes 2, 2 becomes 3. The Engine has no plain d20 roll for recovery checks yet, so a dying character stays dying until an ally restores hit points or succeeds at a Medicine check to stabilise them, or a hero point saves them. Rest. A night's rest is 8 hours of sleep: use the Rest for 8 hours command. It refills spell slots and focus points and lowers doomed one step. It does not clear wounded: wounded ends only when someone restores the character's hit points with Treat Wounds, or when the character is back at full hit points and rests for 10 minutes; then set wounded to 0. It does not restore hit points: restore the number the sheet shows as Night's rest healing. Refocus is 10 minutes spent on the source of a character's focus spells, and it restores 1 focus point.",
+  "catalogs": [
+    {
+      "$comment": "The eight ancestries of the core player book. A guided-builder pick gives the ancestry's fixed boosts and flaw, its free boosts to choose, its hit points, size and Speed; a pick from any picker writes its languages and senses. Generated by scripts/build-2e-remaster-orc-catalogs.mjs from scripts/ruleset-2e-remaster-orc-source/ancestries.json.",
+      "id": "ancestries",
+      "label": "Ancestries",
+      "feeds": ["features", "languages"],
+      "filters": [
+        { "id": "size", "label": "Size", "type": "text" },
+        { "id": "hp", "label": "Hit points", "type": "number" },
+        { "id": "speed", "label": "Speed", "type": "number" }
+      ],
+      "asset": "catalogs/ancestries.json"
+    },
+    {
+      "$comment": "Each ancestry's heritages from the core player book, and the versatile heritages any ancestry may take in place of its own. The guided builder offers the heritages whose ancestry ids name the ancestry picked. A pick writes the heritage's abilities on the Features list; a few also train a skill, or change the ancestry's hit points or Speed. Generated by scripts/build-2e-remaster-orc-catalogs.mjs from scripts/ruleset-2e-remaster-orc-source/heritages.json.",
+      "id": "heritages",
+      "label": "Heritages",
+      "feeds": ["features"],
+      "filters": [
+        { "id": "ancestries", "label": "Ancestry", "type": "tags", "startFrom": { "field": "ancestry" } },
+        { "id": "ancestry_ids", "label": "Ancestry (guided builder)", "type": "tags" },
+        { "id": "kind", "label": "Ancestry or versatile heritage", "type": "text" }
+      ],
+      "asset": "catalogs/heritages.json"
+    },
+    {
+      "$comment": "The forty backgrounds of the core player book. A guided-builder pick gives one boost from the background's two attributes and one free boost to a different attribute, and trains its skill; any pick writes its Lore and its skill feat. Generated by scripts/build-2e-remaster-orc-catalogs.mjs from scripts/ruleset-2e-remaster-orc-source/backgrounds.json.",
+      "id": "backgrounds",
+      "label": "Backgrounds",
+      "feeds": ["features", "lore"],
+      "filters": [{ "id": "skills", "label": "Skill", "type": "tags" }],
+      "asset": "catalogs/backgrounds.json"
+    },
+    {
+      "$comment": "The eight classes of the core player book. A guided-builder pick gives the boost to the class's key attribute, its hit points per level, class DC and spellcasting ranks, starting spell slots and focus points, and trains the skills and saves it trains to trained; any pick writes its weapon and armor training and its main 1st-level features. Ranks above trained at 1st level and the class's level table are kept in the source for the guided builder. Generated by scripts/build-2e-remaster-orc-catalogs.mjs from scripts/ruleset-2e-remaster-orc-source/classes.json.",
+      "id": "classes",
+      "label": "Classes",
+      "feeds": ["features", "training"],
+      "filters": [
+        { "id": "key", "label": "Key attribute", "type": "tags" },
+        { "id": "hp", "label": "Hit points per level", "type": "number" },
+        { "id": "tradition", "label": "Spell tradition", "type": "text" }
+      ],
+      "asset": "catalogs/classes.json"
+    }
+  ]
 }

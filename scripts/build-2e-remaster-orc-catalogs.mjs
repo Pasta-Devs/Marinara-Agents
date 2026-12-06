@@ -50,6 +50,19 @@ export const RESERVED_NAMES = Object.freeze(
     "torag",
     "urgathoa",
     "zon-kuthon",
+    // Met while writing the catalogs: setting planes, places, peoples and region-named languages.
+    "first world",
+    "magnimar",
+    "drathnelar",
+    "sakvroth",
+    "wildsong",
+    "taldane",
+    "kelish",
+    "osiriani",
+    "mwangi",
+    "varisian",
+    "vudrani",
+    "hallit",
   ].map((name) => new RegExp(`\\b${name.replace(/[-\s]/gu, "[-\\s]")}\\b`, "iu")),
 );
 
@@ -69,6 +82,282 @@ function assertStringsClean(value, where) {
       assertNoReservedNames(key, `${where} (key)`);
       assertStringsClean(item, `${where}.${key}`);
     }
+  }
+}
+
+// ── Catalog entries from source data ──
+//
+// Each catalog source lists plain facts (hit points, boosts, ranks, the class table), and the functions
+// below turn one source entry into the catalog entry the Engine reads: its picker summary, its filters,
+// what a guided-builder pick grants, and the rows it writes. The source keeps facts the catalog format
+// cannot hold (a class's level table), for the guided builder to read; nothing here copies them out.
+
+const ATTRIBUTE_NAMES = {
+  str: "Strength",
+  dex: "Dexterity",
+  con: "Constitution",
+  int: "Intelligence",
+  wis: "Wisdom",
+  cha: "Charisma",
+};
+const RANKS = ["untrained", "trained", "expert", "master", "legendary"];
+const SUMMARY_MAX = 300;
+const ROWS_MAX = 6;
+
+const capitalise = (word) => word[0].toUpperCase() + word.slice(1);
+const attribute = (id) => {
+  if (!ATTRIBUTE_NAMES[id]) throw new Error(`Unknown attribute "${id}"`);
+  return ATTRIBUTE_NAMES[id];
+};
+/** "a", "a and b", "a, b and c" (or "or"). */
+function listWords(words, last = "and") {
+  if (words.length <= 1) return words.join("");
+  return `${words.slice(0, -1).join(", ")} ${last} ${words.at(-1)}`;
+}
+function skillLabel(skillLabels, id) {
+  if (!skillLabels.has(id)) throw new Error(`Unknown skill "${id}"`);
+  return skillLabels.get(id);
+}
+const feature = (source, { name, text }) => ({ list: "features", values: { name, source, text } });
+
+function finish(name, entry) {
+  if (entry.summary.length > SUMMARY_MAX) {
+    throw new Error(
+      `${name}.json entry ${entry.id} has a ${entry.summary.length}-character summary, over ${SUMMARY_MAX}`,
+    );
+  }
+  if (entry.rows && entry.rows.length > ROWS_MAX) {
+    throw new Error(`${name}.json entry ${entry.id} writes ${entry.rows.length} rows, over ${ROWS_MAX}`);
+  }
+  return entry;
+}
+
+const SENSES = {
+  darkvision: {
+    name: "Darkvision",
+    text: "Sees normally in dim light and in darkness, though without color in darkness.",
+  },
+  "low-light": {
+    name: "Low-light vision",
+    text: "Dim light is as good as bright light to this character, so dim light never conceals a target from them.",
+  },
+};
+
+function ancestryEntry(source) {
+  const { id, label, hp, size, speed, boosts, freeBoosts, flaws = [], languages, extraLanguages, senses } = source;
+  const add = Object.fromEntries([...boosts.map((each) => [each, 1]), ...flaws.map((each) => [each, -1])]);
+  const boostWords = [...boosts.map(attribute), ...(freeBoosts === 1 ? ["one free"] : [`${freeBoosts} free`])];
+  const summary = [
+    `${hp} Hit Points, ${capitalise(size)}, Speed ${speed} feet.`,
+    `Boosts: ${listWords(boostWords)}${flaws.length ? `; flaw: ${listWords(flaws.map(attribute))}` : "; no flaw"}.`,
+    senses ? `${SENSES[senses].name}.` : "",
+    `Languages: ${listWords(languages)}.`,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return finish("ancestries", {
+    id,
+    label,
+    summary,
+    filters: { size, hp, speed },
+    grants: {
+      abilities: {
+        ...(Object.keys(add).length ? { add } : {}),
+        choose: [{ id: "ancestry_free", count: freeBoosts, amount: 1, ...(boosts.length ? { except: boosts } : {}) }],
+      },
+      sets: { ancestry: label, ancestry_hp: hp, size, speed },
+    },
+    rows: [
+      ...languages.map((name) => ({ list: "languages", values: { name } })),
+      ...(senses ? [feature("ancestry", SENSES[senses])] : []),
+      ...(source.features ?? []).map((each) => feature("ancestry", each)),
+      feature("ancestry", { name: "More languages", text: extraLanguages }),
+    ],
+  });
+}
+
+function heritageEntry(source, ancestryLabels) {
+  const { id, label, ancestries, summary, features, sets, trained } = source;
+  const labels = ancestries.map((each) => {
+    if (!ancestryLabels.has(each)) throw new Error(`heritages.json entry ${id} names unknown ancestry "${each}"`);
+    return ancestryLabels.get(each);
+  });
+  return finish("heritages", {
+    id,
+    label,
+    summary,
+    filters: { ancestries: labels, ancestry_ids: ancestries, kind: source.versatile ? "versatile" : "ancestry" },
+    grants: {
+      sets: { heritage: label, ...sets },
+      ...(trained ? { trained: { tier: "trained", ...trained } } : {}),
+    },
+    rows: features.map((each) => feature("heritage", each)),
+  });
+}
+
+function backgroundEntry(source, skillLabels) {
+  // skillChoice is a list to pick one from, or "any" with skillText saying which (the patron's skill).
+  const { id, label, boosts, skills = [], skillChoice, skillText, lore, feat } = source;
+  const anySkill = skillChoice === "any";
+  const skillWords = skills.map((each) => skillLabel(skillLabels, each));
+  if (anySkill) skillWords.push(skillText);
+  else if (skillChoice)
+    skillWords.push(
+      listWords(
+        skillChoice.map((each) => skillLabel(skillLabels, each)),
+        "or",
+      ),
+    );
+  const summary = [
+    boosts ? `Boosts: ${attribute(boosts[0])} or ${attribute(boosts[1])}, and one free.` : "Boosts: two free.",
+    `Trained in ${listWords(skillWords)}. Lore: ${lore}.`,
+    `Skill feat: ${feat.name}.`,
+  ].join(" ");
+  const choice = anySkill ? {} : { from: skillChoice };
+  const free = { id: "free", count: 1, amount: 1 };
+  return finish("backgrounds", {
+    id,
+    label,
+    summary,
+    filters: {
+      skills: [...skills, ...(anySkill ? [] : (skillChoice ?? []))].map((each) => skillLabel(skillLabels, each)),
+    },
+    grants: {
+      abilities: {
+        choose: boosts
+          ? [
+              { id: "restricted", count: 1, amount: 1, from: boosts },
+              { ...free, excludeChoices: ["background/restricted"] },
+            ]
+          : [{ ...free, count: 2 }],
+      },
+      trained: {
+        tier: "trained",
+        ...(skills.length ? { skills } : {}),
+        ...(skillChoice ? { choose: [{ id: "background_skill", what: "skills", count: 1, ...choice }] } : {}),
+      },
+      sets: { background: label },
+    },
+    rows: [
+      { list: "lore", values: { subject: lore, rank: "trained" } },
+      feature("feat", feat),
+      ...(source.features ?? []).map((each) => feature("background", each)),
+    ],
+  });
+}
+
+// Weapon and armor categories in the order a class lists them, and what a training row calls them.
+const ATTACKS = {
+  simple: "simple weapons",
+  martial: "martial weapons",
+  advanced: "advanced weapons",
+  unarmed: "unarmed attacks",
+  favored: "the patron's favored weapon",
+};
+const DEFENSES = { unarmored: "unarmored defense", light: "light armor", medium: "medium armor", heavy: "heavy armor" };
+
+/** One training row per rank, its categories in the class's order: "Simple weapons, martial weapons and unarmed attacks". */
+function trainingRows(ranks, names) {
+  const rows = [];
+  for (const rank of RANKS.slice(1).reverse()) {
+    const held = Object.keys(names).filter((each) => ranks[each] === rank);
+    if (held.length)
+      rows.push({ list: "training", values: { name: capitalise(listWords(held.map((each) => names[each]))), rank } });
+  }
+  return rows;
+}
+
+function classEntry(source, skillLabels) {
+  const { id, label, keyAbility, hp, perception, saves, skills, attacks, defenses, classDc, spellcasting } = source;
+  for (const rank of [
+    perception,
+    classDc,
+    ...Object.values(saves),
+    ...Object.values(attacks),
+    ...Object.values(defenses),
+  ]) {
+    if (!RANKS.includes(rank)) throw new Error(`classes.json entry ${id} has an unknown rank "${rank}"`);
+  }
+  const saveWords = Object.entries(saves).map(([save, rank]) => `${capitalise(save)} ${rank}`);
+  const skillWords = [
+    ...skills.trained.map((each) => skillLabel(skillLabels, each)),
+    ...(skills.choose
+      ? [
+          listWords(
+            skills.choose.map((each) => skillLabel(skillLabels, each)),
+            "or",
+          ),
+        ]
+      : []),
+    ...(skills.note ? [skills.note] : []),
+  ];
+  const summary = [
+    `Key attribute: ${listWords(keyAbility.map(attribute), "or")}${source.keyNote ? ` ${source.keyNote}` : ""}. ${hp} Hit Points a level, with Constitution.`,
+    `Perception ${perception}; ${listWords(saveWords)}.`,
+    `Trained in ${listWords([...skillWords, `${skills.additional} more skills`])}, plus one per point of Intelligence modifier.`,
+    spellcasting
+      ? `${capitalise(spellcasting.kind)} ${spellcasting.tradition ? `${spellcasting.tradition} spells` : `spells of ${spellcasting.traditionText}`}, with ${attribute(spellcasting.ability)}.`
+      : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const trainedSaves = Object.keys(saves).filter((save) => saves[save] === "trained");
+  const trainedSkills = [...(perception === "trained" ? ["perception"] : []), ...skills.trained];
+  return finish("classes", {
+    id,
+    label,
+    summary,
+    filters: {
+      key: keyAbility.map(attribute),
+      hp,
+      tradition: spellcasting ? (spellcasting.tradition ?? "chosen") : "none",
+    },
+    grants: {
+      abilities:
+        keyAbility.length === 1
+          ? { add: { [keyAbility[0]]: 1 } }
+          : { choose: [{ id: "class_key", count: 1, amount: 1, from: keyAbility }] },
+      trained: {
+        tier: "trained",
+        ...(trainedSkills.length ? { skills: trainedSkills } : {}),
+        ...(trainedSaves.length ? { saves: trainedSaves } : {}),
+        choose: [
+          ...(skills.choose ? [{ id: "class_skill", what: "skills", count: 1, from: skills.choose }] : []),
+          { id: "class_skills", what: "skills", count: skills.additional },
+        ],
+      },
+      sets: {
+        class: label,
+        class_hp: hp,
+        class_dc_rank: classDc,
+        ...(keyAbility.length === 1 ? { key_ability: keyAbility[0] } : {}),
+        spellcasting_ability: spellcasting?.ability ?? "none",
+        spellcasting_rank: spellcasting?.rank ?? "untrained",
+        focus_max: spellcasting?.focus ?? source.focus ?? 0,
+        slots_1_max: spellcasting?.slots ?? 0,
+      },
+    },
+    rows: [
+      ...trainingRows(attacks, ATTACKS),
+      ...trainingRows(defenses, DEFENSES),
+      ...source.features.map((each) => feature("class", each)),
+    ],
+  });
+}
+
+/** The catalog entries one source file builds, with what each transform needs from the others. */
+function catalogEntries(name, entries, context) {
+  switch (name) {
+    case "ancestries":
+      return entries.map(ancestryEntry);
+    case "heritages":
+      return entries.map((each) => heritageEntry(each, context.ancestryLabels));
+    case "backgrounds":
+      return entries.map((each) => backgroundEntry(each, context.skillLabels));
+    case "classes":
+      return entries.map((each) => classEntry(each, context.skillLabels));
+    default:
+      return entries;
   }
 }
 
@@ -127,9 +416,15 @@ export async function buildPackage({ sourceDir = defaultSourceDir, packageRoot =
   ruleset.catalogs = [];
   const catalogs = {};
   const files = [];
+  const context = {
+    skillLabels: new Map(body.sheet.skills.map((skill) => [skill.id, skill.label])),
+    ancestryLabels: new Map(),
+  };
 
   for (const name of CATALOG_SOURCES) {
-    const { catalog, entries } = await readSource(sourceDir, name);
+    const { catalog, entries: sourceEntries } = await readSource(sourceDir, name);
+    if (name === "ancestries") for (const each of sourceEntries ?? []) context.ancestryLabels.set(each.id, each.label);
+    const entries = Array.isArray(sourceEntries) ? catalogEntries(name, sourceEntries, context) : sourceEntries;
     if (!catalog?.id || !Array.isArray(entries))
       throw new Error(`${name}.json needs a "catalog" with an id and an "entries" array`);
     if (entries.length === 0) continue;

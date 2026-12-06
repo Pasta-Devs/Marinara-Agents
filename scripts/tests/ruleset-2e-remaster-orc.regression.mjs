@@ -3,6 +3,7 @@
 // limits, and emits the sheet, checks, rests and Game Master text the rules call for.
 import assert from "node:assert/strict";
 import { cp, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -284,6 +285,128 @@ try {
   for (const text of [gm.checkGuidance, gm.sheetGuidance, gmReference]) {
     assert.doesNotMatch(text, /\b(add|adds|adding|plus|subtract|minus|multiply|multiplied)\b/iu);
   }
+
+  // ── catalogs: ancestries, heritages, backgrounds and classes ──
+  const source = async (name) => JSON.parse(await readFile(join(sourceDir, `${name}.json`), "utf8"));
+  const entriesOf = (id) => built.catalogs[id]?.entries ?? [];
+  const entryOf = (catalog, id) => entriesOf(catalog).find((each) => each.id === id);
+
+  // eight ancestries, each with its numbers in the source
+  assert.deepEqual(
+    entriesOf("ancestries").map((each) => each.id),
+    ["dwarf", "elf", "gnome", "goblin", "halfling", "human", "leshy", "orc"],
+  );
+  for (const ancestry of (await source("ancestries")).entries) {
+    for (const key of ["hp", "size", "speed", "boosts", "freeBoosts", "languages", "extraLanguages"]) {
+      assert.ok(ancestry[key] !== undefined, `${ancestry.id} has ${key}`);
+    }
+    assert.ok("senses" in ancestry, `${ancestry.id} says its senses`);
+  }
+  const dwarf = entryOf("ancestries", "dwarf");
+  assert.deepEqual(dwarf.grants.abilities, {
+    add: { cha: -1, con: 1, wis: 1 },
+    choose: [{ amount: 1, count: 1, except: ["con", "wis"], id: "ancestry_free" }],
+  });
+  assert.deepEqual(dwarf.grants.sets, { ancestry: "Dwarf", ancestry_hp: 10, size: "medium", speed: 20 });
+  assert.deepEqual(entryOf("ancestries", "human").grants.abilities, {
+    choose: [{ amount: 1, count: 2, id: "ancestry_free" }],
+  });
+
+  // heritages name their ancestry, and versatile heritages are offered to every ancestry they fit
+  const heritages = entriesOf("heritages");
+  for (const ancestry of entriesOf("ancestries")) {
+    assert.ok(
+      heritages.some((each) => each.filters.kind === "ancestry" && each.filters.ancestry_ids.includes(ancestry.id)),
+      `${ancestry.id} has heritages`,
+    );
+  }
+  assert.equal(entryOf("heritages", "changeling")?.filters.ancestry_ids.length, 8);
+  assert.equal(entryOf("heritages", "goblin-unbreakable")?.grants.sets.ancestry_hp, 10);
+  assert.equal(entryOf("heritages", "orc-hold-scarred")?.grants.sets.ancestry_hp, 12);
+
+  // all forty backgrounds of the book, each a restricted boost, a free boost, a skill, a Lore and a skill feat
+  assert.equal(entriesOf("backgrounds").length, 40);
+  const acrobat = entryOf("backgrounds", "acrobat");
+  assert.deepEqual(acrobat.grants.abilities.choose[0], { amount: 1, count: 1, from: ["str", "dex"], id: "restricted" });
+  assert.deepEqual(acrobat.grants.trained.skills, ["acrobatics"]);
+  assert.deepEqual(acrobat.rows[0], { list: "lore", values: { rank: "trained", subject: "Circus" } });
+
+  // eight classes
+  assert.deepEqual(
+    entriesOf("classes").map((each) => each.id),
+    ["bard", "cleric", "druid", "fighter", "ranger", "rogue", "witch", "wizard"],
+  );
+  // fighter numbers: 10 Hit Points, key Strength or Dexterity, expert Perception
+  const classSource = (await source("classes")).entries;
+  const fighterSource = classSource.find((each) => each.id === "fighter");
+  assert.equal(fighterSource.hp, 10);
+  assert.deepEqual(fighterSource.keyAbility, ["str", "dex"]);
+  assert.equal(fighterSource.perception, "expert");
+  const fighter = entryOf("classes", "fighter");
+  assert.equal(fighter.grants.sets.class_hp, 10);
+  assert.deepEqual(fighter.filters.key, ["Strength", "Dexterity"]);
+  assert.deepEqual(fighter.grants.abilities.choose, [{ amount: 1, count: 1, from: ["str", "dex"], id: "class_key" }]);
+  // every class keeps its level table as data for the guided builder
+  for (const each of classSource) {
+    const { progression } = each;
+    assert.ok(progression, `${each.id} has a progression`);
+    for (const key of [
+      "skillIncreases",
+      "skillFeats",
+      "generalFeats",
+      "ancestryFeats",
+      "classFeats",
+      "attributeBoosts",
+    ]) {
+      assert.ok(Array.isArray(progression[key]) && progression[key].length > 0, `${each.id} ${key}`);
+    }
+    for (const step of progression.increases) {
+      assert.ok(step.level >= 1 && step.level <= 20, `${each.id} increase level`);
+      assert.ok(["trained", "expert", "master", "legendary"].includes(step.rank), `${each.id} ${step.feature} rank`);
+      assert.ok(step.targets.length > 0, `${each.id} ${step.feature} targets`);
+    }
+  }
+  assert.ok(
+    fighterSource.progression.increases.some(
+      (step) => step.level === 7 && step.targets.includes("perception") && step.rank === "master",
+    ),
+  );
+
+  // cleric patron: chosen by parts with a name the player writes, never a deity
+  const clericSource = classSource.find((each) => each.id === "cleric");
+  assert.ok(clericSource.patron, "cleric has a patron section");
+  assert.deepEqual(Object.keys(clericSource.patron).sort(), [
+    "anathema",
+    "divineFont",
+    "divineSkill",
+    "domains",
+    "favoredWeapon",
+    "patron_name",
+    "sanctification",
+  ]);
+  assert.deepEqual(clericSource.patron.divineFont, ["heal", "harm"]);
+  assert.deepEqual(clericSource.patron.sanctification, ["holy", "unholy", "none"]);
+  const fieldIds = sheet.fields.map((field) => field.id);
+  for (const id of [
+    "patron_name",
+    "divine_font",
+    "sanctification",
+    "favored_weapon",
+    "domain_1",
+    "domain_2",
+    "divine_skill",
+    "anathema",
+  ]) {
+    assert.ok(fieldIds.includes(id), `sheet has ${id}`);
+  }
+  assert.ok(!fieldIds.some((id) => /deity/u.test(id)), "no deity field");
+  assert.doesNotMatch(JSON.stringify(clericSource), /"deity/iu);
+  const domainValues = sheet.fields.find((field) => field.id === "domain_1").values;
+  assert.deepEqual(domainValues.slice(1), clericSource.patron.domains);
+
+  // every catalog row fits its list: the repository's own validator, as CI runs it
+  const validate = spawnSync(process.execPath, [join(scriptsDir, "validate-catalog.mjs")], { encoding: "utf8" });
+  assert.equal(validate.status, 0, validate.stderr || validate.stdout);
 
   console.log("ruleset-2e-remaster-orc regression passed");
 } finally {

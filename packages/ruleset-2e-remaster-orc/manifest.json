@@ -11,7 +11,7 @@
   "id": "ruleset-2e-remaster-orc",
   "name": "2e Remaster (ORC)",
   "version": "0.1.0",
-  "description": "Play Game Mode by a first slice of the 2e Remaster rules: d20 checks with proficiency ranks against a DC, read as four degrees of success, a character sheet with saves, Perception, the sixteen skills, class and spell DCs, hit, hero and focus points, spell slots and the dying track, and the 8-hour rest and Refocus. Ancestries, classes and a guided builder follow. Not affiliated with or endorsed by Paizo Inc. After installing, choose it under Rules in the Game Mode setup wizard when you create a new game.",
+  "description": "Play Game Mode by a first slice of the 2e Remaster rules: d20 checks with proficiency ranks against a DC, read as four degrees of success, a character sheet with saves, Perception, the sixteen skills, class and spell DCs, hit, hero and focus points, spell slots and the dying track, the 8-hour rest and Refocus, and the core book's ancestries, heritages, backgrounds and classes to pick from. A guided builder follows. Not affiliated with or endorsed by Paizo Inc. After installing, choose it under Rules in the Game Mode setup wizard when you create a new game.",
   "engine": {
     "min": "2.5.1",
     "maxExclusive": "4.0.0"
@@ -23,15 +23,39 @@
   "contributions": {
     "assets": {
       "paths": [
-        "ruleset.json"
+        "ruleset.json",
+        "catalogs/ancestries.json",
+        "catalogs/backgrounds.json",
+        "catalogs/classes.json",
+        "catalogs/heritages.json"
       ]
     }
   },
   "files": [
     {
       "path": "ruleset.json",
-      "sha256": "3ebf99db1f01cce8dc9df037ef84c44f38702b3551f342dd4eecad4b7c550069",
-      "bytes": 24907
+      "sha256": "fb94792cbe81b1ae14fb66af92402f90a70c6917e4b4d9bccaedaabe16e0de2b",
+      "bytes": 38432
+    },
+    {
+      "path": "catalogs/ancestries.json",
+      "sha256": "56a38a7a434720c6cf963eb407833ee8cb92be4b401b242f42f5264c715db2b4",
+      "bytes": 10892
+    },
+    {
+      "path": "catalogs/backgrounds.json",
+      "sha256": "e2665a8d3d60d79cc2dab08e1da42960623a5583863b35dcc5c57e0775751f67",
+      "bytes": 42942
+    },
+    {
+      "path": "catalogs/classes.json",
+      "sha256": "bf69116ffd987aa24fb3177fd630b157270c322019ad1a9beff591f6a8d69de9",
+      "bytes": 17702
+    },
+    {
+      "path": "catalogs/heritages.json",
+      "sha256": "a2f4a38ae60deb85aaa375c9c85d5b0ff2792e327db802fb8ad6078b7315945b",
+      "bytes": 32899
     }
   ],
   "permissions": [],

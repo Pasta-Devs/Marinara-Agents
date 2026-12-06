@@ -14,6 +14,11 @@ Plain JSON that `scripts/build-2e-remaster-orc-catalogs.mjs` turns into `package
 
 Each catalog file is `{ "catalog": { "id", "label", ... }, "entries": [ ... ] }`. The `catalog` object is the declaration `ruleset.json` carries (the generator adds `asset`). A file with no entries produces no catalog. The generator writes entries sorted by `id` and object keys sorted, so a rebuild is byte-identical.
 
+A catalog source entry holds facts, not a catalog entry: the generator turns each one into the entry the Engine reads (summary, filters, builder `grants` and `rows`) in `ancestryEntry`, `heritageEntry`, `backgroundEntry` and `classEntry`. Facts the catalog format has no place for stay in the source for the guided builder to read:
+
+- `classes.json`: each class's starting ranks (`perception`, `saves`, `attacks`, `defenses`, `classDc`, `skills`), `spellcasting`, and `progression`: `increases` (level, feature, targets, rank, and a `note` when it applies only in part), the cleric's `doctrines`, `weaponSpecialization`, and the levels of skill increases, skill, general, ancestry and class feats, attribute boosts and new spell ranks. The cleric's `patron` lists the parts a patron is chosen by; the sheet's Cleric patron fields hold the choice.
+- `ancestries.json`: `boosts`, `freeBoosts`, `flaws`, `traits`; the alternative of two free boosts and no flaw is not written as a grant.
+
 ## Own-words rule
 
 Every sentence here is written fresh. Copy no rules text from the book or the Archives of Nethys, only names, numbers and facts, and keep paragraphs of rules text out of the data. Do not use Paizo Reserved Material: no deity, place, organisation or named-character names. The build fails on any string that matches `RESERVED_NAMES`, the list exported from `scripts/build-2e-remaster-orc-catalogs.mjs`; add to it there, not here.
@@ -31,4 +36,7 @@ Rules the Engine's sheet, rest and check format cannot hold yet. Each is written
 - **Hero points.** Rerolling a check and avoiding death are Game Master text; the pool only counts the points.
 - **Lore checks.** A Lore row is not rolled as a check; the Game Master calls the closest skill at an easier DC.
 - **Spell slots and focus pool size by class.** Typed in as fields (0 by default) until the class tables arrive.
+- **Ranks above trained at 1st level.** A class pick trains only what the class trains to trained; a fighter's expert Perception, Fortitude and Reflex, and every class's expert or better starting weapons and saves, are in the source for the guided builder.
+- **Extra skills from Intelligence.** A class's skill choice offers its fixed count; the extra skills an Intelligence modifier gives are not counted for the player.
+- **Two picks setting one field.** A heritage that changes the ancestry's hit points or Speed (unbreakable goblin, root leshy, hold-scarred orc, seaweed leshy) sets the field too; which pick wins depends on the guided builder.
 - **Trained-only skill actions.** The Game Master text says an untrained character cannot try them; the sheet does not mark which actions they are.
