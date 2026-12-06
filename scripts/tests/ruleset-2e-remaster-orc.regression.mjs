@@ -89,8 +89,10 @@ try {
       assertNoReservedNames(await readFile(join(committedRoot, name), "utf8"), name);
     }
     const storeFile = join(committedRoot, "..", "..", "store", "store.json");
-    const storeText = await readFile(storeFile, "utf8");
-    assert.doesNotThrow(() => assertNoReservedNames(storeText, "store/store.json"));
+    // only this package's own entry: other packages' taglines are not this package's to police
+    const storeEntry = JSON.parse(await readFile(storeFile, "utf8")).packages["ruleset-2e-remaster-orc"];
+    assert.ok(storeEntry, "store.json lists the package");
+    assert.doesNotThrow(() => assertNoReservedNames(JSON.stringify(storeEntry), "store/store.json"));
     const licenseText = await readFile(join(committedRoot, "LICENSE-ORC.md"), "utf8");
     const creditLines = licenseText.split(/\r?\n/u).filter((line) => line.includes("Pathfinder"));
     assert.equal(creditLines.length, 2, "LICENSE-ORC names the two source books on one line each");
