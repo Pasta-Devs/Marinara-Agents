@@ -75,10 +75,17 @@ export const RESERVED_NAMES = Object.freeze(
   ].map((name) => new RegExp(`\\b${name.replace(/[-\s]/gu, "[-\\s]")}\\b`, "iu")),
 );
 
-/** Throws, naming `where`, when `text` holds a reserved name. */
+// The ORC attribution the package must ship, word for word. It names the books by their full titles,
+// so it is the one text allowed to hold a reserved name. rules.json's license.attribution is "$orcAttribution",
+// which the build replaces with this, and the manifest description quotes it whole (the regression checks).
+export const ORC_ATTRIBUTION =
+  "This product is licensed under the ORC License located at the Library of Congress at TX 9-307-067 and available online at various locations. All warranties are disclaimed as set forth therein. This product is based on the following Licensed Material: Pathfinder Player Core, © 2023 Paizo Inc., Designed by Logan Bonner, Jason Bulmahn, Stephen Radney-MacFarland, and Mark Seifter; Pathfinder GM Core, © 2023 Paizo Inc., Designed by Logan Bonner and Mark Seifter. Not affiliated with or endorsed by Paizo Inc.";
+
+/** Throws, naming `where`, when `text` holds a reserved name outside an exact copy of ORC_ATTRIBUTION. */
 export function assertNoReservedNames(text, where) {
+  const scanned = text.split(ORC_ATTRIBUTION).join(" ");
   for (const pattern of RESERVED_NAMES) {
-    const match = pattern.exec(text);
+    const match = pattern.exec(scanned);
     if (match) throw new Error(`Reserved name "${match[0]}" in ${where}`);
   }
 }
@@ -805,6 +812,10 @@ async function writeOut(path, text) {
 export async function buildPackage({ sourceDir = defaultSourceDir, packageRoot = defaultPackageRoot } = {}) {
   const { $comment: _comment, $dcByLevel, $dcSteps, gmReference, ...body } = await readSource(sourceDir, "rules");
   SKILLS = body.sheet.skills.map((skill) => skill.id).filter((id) => id !== "perception");
+  if (body.license?.attribution !== "$orcAttribution") {
+    throw new Error('rules.json license.attribution must be "$orcAttribution"');
+  }
+  body.license.attribution = ORC_ATTRIBUTION;
   const ruleset = { schemaVersion: 1, ...body, gmReference: renderGmReference(gmReference, $dcByLevel, $dcSteps) };
   ruleset.catalogs = [];
   const catalogs = {};

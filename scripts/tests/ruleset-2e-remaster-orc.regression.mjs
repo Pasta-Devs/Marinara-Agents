@@ -7,7 +7,7 @@ import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { assertNoReservedNames, buildPackage } from "../build-2e-remaster-orc-catalogs.mjs";
+import { assertNoReservedNames, buildPackage, ORC_ATTRIBUTION } from "../build-2e-remaster-orc-catalogs.mjs";
 import { applyBuilder, evaluateSheet } from "../ruleset-2e-remaster-orc-sheet.mjs";
 
 const scriptsDir = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -57,6 +57,52 @@ try {
   assert.throws(() => assertNoReservedNames("Blessing of Pathfinder", "x"), /x/);
   assert.throws(() => assertNoReservedNames("a Cayden Cailean shrine", "y"), /y/);
   assert.doesNotThrow(() => assertNoReservedNames("A plain shrine to nobody", "z"));
+  // only the exact ORC attribution may name the books' full titles
+  assert.match(ORC_ATTRIBUTION, /Pathfinder Player Core, © 2023 Paizo Inc\./u);
+  assert.match(ORC_ATTRIBUTION, /Pathfinder GM Core, © 2023 Paizo Inc\./u);
+  assert.match(ORC_ATTRIBUTION, /ORC License/u);
+  assert.match(ORC_ATTRIBUTION, /Not affiliated with or endorsed by Paizo Inc\.$/u);
+  assert.doesNotThrow(() => assertNoReservedNames(ORC_ATTRIBUTION, "attribution"));
+  assert.doesNotThrow(() => assertNoReservedNames(`Play it. ${ORC_ATTRIBUTION} Then choose it.`, "description"));
+  assert.throws(
+    () => assertNoReservedNames(`${ORC_ATTRIBUTION} A Pathfinder lodge.`, "after"),
+    /Reserved name "Pathfinder" in after/u,
+  );
+  assert.throws(() => assertNoReservedNames(`Pathfinder Player Core ${ORC_ATTRIBUTION}`, "before"), /before/u);
+  assert.throws(
+    () => assertNoReservedNames(ORC_ATTRIBUTION.replace("Mark Seifter;", "Mark Seifter,"), "altered"),
+    /altered/u,
+  );
+  assert.throws(() => assertNoReservedNames("Pathfinder Player Core, © 2023 Paizo Inc.", "title only"), /title only/u);
+  assert.equal(built.ruleset.license.attribution, ORC_ATTRIBUTION);
+  {
+    const shipped = JSON.parse(await readFile(join(committedRoot, "manifest.json"), "utf8"));
+    const locale = JSON.parse(await readFile(join(committedRoot, "locales", "en.json"), "utf8"));
+    assert.ok(
+      shipped.description.includes(ORC_ATTRIBUTION),
+      "the manifest description quotes the ORC attribution whole",
+    );
+    assert.doesNotThrow(() => assertNoReservedNames(shipped.description, "manifest.json description"));
+    assert.doesNotThrow(() => assertNoReservedNames(locale.package.description, "locales/en.json description"));
+  }
+  {
+    const badRules = await mkdtemp(join(temp, "bad-attribution-"));
+    await cp(sourceDir, badRules, { recursive: true });
+    const path = join(badRules, "rules.json");
+    const rulesText = await readFile(path, "utf8");
+    // a hand-written title in the source is a reserved name
+    await writeFile(path, rulesText.replace('"$orcAttribution"', '"Pathfinder Player Core"'));
+    await assert.rejects(
+      () => buildPackage({ sourceDir: badRules, packageRoot: join(temp, "bad-attribution-out") }),
+      /Reserved name "Pathfinder" in rules\.json\.license\.attribution/u,
+    );
+    // any other attribution text is refused too: only the constant ships
+    await writeFile(path, rulesText.replace('"$orcAttribution"', '"Some other credit"'));
+    await assert.rejects(
+      () => buildPackage({ sourceDir: badRules, packageRoot: join(temp, "bad-attribution-out") }),
+      /license\.attribution must be "\$orcAttribution"/u,
+    );
+  }
   const badSource = await mkdtemp(join(temp, "bad-"));
   await cp(sourceDir, badSource, { recursive: true });
   const rulesPath = join(badSource, "rules.json");

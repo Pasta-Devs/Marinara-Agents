@@ -16,7 +16,7 @@
   "edition": "Second edition, Remaster rules, written from the open ORC-licensed reference",
   "license": {
     "spdx": "LicenseRef-ORC-1.0",
-    "attribution": "This product is licensed under the ORC License located at the Library of Congress at TX 9-307-067 and available online at various locations. All warranties are disclaimed as set forth therein. Attribution: this product is based on Licensed Material from Player Core, © 2023 Paizo Inc., designed by Logan Bonner, Jason Bulmahn, Stephen Radney-MacFarland and Mark Seifter, and GM Core, © 2023 Paizo Inc., designed by Logan Bonner and Mark Seifter. The rules are written in this package's own words. The full notice is in packages/ruleset-2e-remaster-orc/LICENSE-ORC.md in the Marinara-Agents repository. Not affiliated with or endorsed by Paizo Inc."
+    "attribution": "$orcAttribution"
   },
   "coverage": {
     "checks": true,
