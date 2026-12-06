@@ -12,7 +12,36 @@
           ]
         },
         "sets": { "background": "Acolyte" },
-        "trained": { "skills": ["religion"], "tier": "trained" }
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["religion"],
+              "id": "acolyte_religion",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
       },
       "id": "acolyte",
       "label": "Acolyte",
@@ -39,7 +68,36 @@
           ]
         },
         "sets": { "background": "Acrobat" },
-        "trained": { "skills": ["acrobatics"], "tier": "trained" }
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["acrobatics"],
+              "id": "acrobat_acrobatics",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
       },
       "id": "acrobat",
       "label": "Acrobat",
@@ -71,7 +129,36 @@
           ]
         },
         "sets": { "background": "Animal Whisperer" },
-        "trained": { "skills": ["nature"], "tier": "trained" }
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["nature"],
+              "id": "animal_whisperer_nature",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
       },
       "id": "animal-whisperer",
       "label": "Animal Whisperer",
@@ -98,7 +185,36 @@
           ]
         },
         "sets": { "background": "Artisan" },
-        "trained": { "skills": ["crafting"], "tier": "trained" }
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["crafting"],
+              "id": "artisan_crafting",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
       },
       "id": "artisan",
       "label": "Artisan",
@@ -125,7 +241,36 @@
           ]
         },
         "sets": { "background": "Artist" },
-        "trained": { "skills": ["crafting"], "tier": "trained" }
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["crafting"],
+              "id": "artist_crafting",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
       },
       "id": "artist",
       "label": "Artist",
@@ -152,7 +297,36 @@
           ]
         },
         "sets": { "background": "Bandit" },
-        "trained": { "skills": ["intimidation"], "tier": "trained" }
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["intimidation"],
+              "id": "bandit_intimidation",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
       },
       "id": "bandit",
       "label": "Bandit",
@@ -179,7 +353,36 @@
           ]
         },
         "sets": { "background": "Barkeep" },
-        "trained": { "skills": ["diplomacy"], "tier": "trained" }
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["diplomacy"],
+              "id": "barkeep_diplomacy",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
       },
       "id": "barkeep",
       "label": "Barkeep",
@@ -206,7 +409,36 @@
           ]
         },
         "sets": { "background": "Barrister" },
-        "trained": { "skills": ["diplomacy"], "tier": "trained" }
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["diplomacy"],
+              "id": "barrister_diplomacy",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
       },
       "id": "barrister",
       "label": "Barrister",
@@ -238,7 +470,36 @@
           ]
         },
         "sets": { "background": "Bounty Hunter" },
-        "trained": { "skills": ["survival"], "tier": "trained" }
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["survival"],
+              "id": "bounty_hunter_survival",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
       },
       "id": "bounty-hunter",
       "label": "Bounty Hunter",
@@ -265,7 +526,36 @@
           ]
         },
         "sets": { "background": "Charlatan" },
-        "trained": { "skills": ["deception"], "tier": "trained" }
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["deception"],
+              "id": "charlatan_deception",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
       },
       "id": "charlatan",
       "label": "Charlatan",
@@ -292,7 +582,36 @@
           ]
         },
         "sets": { "background": "Cook" },
-        "trained": { "skills": ["survival"], "tier": "trained" }
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["survival"],
+              "id": "cook_survival",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
       },
       "id": "cook",
       "label": "Cook",
@@ -319,7 +638,36 @@
           ]
         },
         "sets": { "background": "Criminal" },
-        "trained": { "skills": ["stealth"], "tier": "trained" }
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["stealth"],
+              "id": "criminal_stealth",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
       },
       "id": "criminal",
       "label": "Criminal",
@@ -346,7 +694,36 @@
           ]
         },
         "sets": { "background": "Cultist" },
-        "trained": { "skills": ["occultism"], "tier": "trained" }
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["occultism"],
+              "id": "cultist_occultism",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
       },
       "id": "cultist",
       "label": "Cultist",
@@ -373,7 +750,36 @@
           ]
         },
         "sets": { "background": "Detective" },
-        "trained": { "skills": ["society"], "tier": "trained" }
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["society"],
+              "id": "detective_society",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
       },
       "id": "detective",
       "label": "Detective",
@@ -400,7 +806,36 @@
           ]
         },
         "sets": { "background": "Emissary" },
-        "trained": { "skills": ["society"], "tier": "trained" }
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["society"],
+              "id": "emissary_society",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
       },
       "id": "emissary",
       "label": "Emissary",
@@ -428,7 +863,36 @@
           ]
         },
         "sets": { "background": "Entertainer" },
-        "trained": { "skills": ["performance"], "tier": "trained" }
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["performance"],
+              "id": "entertainer_performance",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
       },
       "id": "entertainer",
       "label": "Entertainer",
@@ -455,7 +919,36 @@
           ]
         },
         "sets": { "background": "Farmhand" },
-        "trained": { "skills": ["athletics"], "tier": "trained" }
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["athletics"],
+              "id": "farmhand_athletics",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
       },
       "id": "farmhand",
       "label": "Farmhand",
@@ -487,7 +980,36 @@
           ]
         },
         "sets": { "background": "Field Medic" },
-        "trained": { "skills": ["medicine"], "tier": "trained" }
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["medicine"],
+              "id": "field_medic_medicine",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
       },
       "id": "field-medic",
       "label": "Field Medic",
@@ -519,7 +1041,36 @@
           ]
         },
         "sets": { "background": "Fortune Teller" },
-        "trained": { "skills": ["occultism"], "tier": "trained" }
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["occultism"],
+              "id": "fortune_teller_occultism",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
       },
       "id": "fortune-teller",
       "label": "Fortune Teller",
@@ -546,7 +1097,36 @@
           ]
         },
         "sets": { "background": "Gambler" },
-        "trained": { "skills": ["deception"], "tier": "trained" }
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["deception"],
+              "id": "gambler_deception",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
       },
       "id": "gambler",
       "label": "Gambler",
@@ -573,7 +1153,36 @@
           ]
         },
         "sets": { "background": "Gladiator" },
-        "trained": { "skills": ["performance"], "tier": "trained" }
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["performance"],
+              "id": "gladiator_performance",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
       },
       "id": "gladiator",
       "label": "Gladiator",
@@ -600,7 +1209,36 @@
           ]
         },
         "sets": { "background": "Guard" },
-        "trained": { "skills": ["intimidation"], "tier": "trained" }
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["intimidation"],
+              "id": "guard_intimidation",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
       },
       "id": "guard",
       "label": "Guard",
@@ -627,7 +1265,36 @@
           ]
         },
         "sets": { "background": "Herbalist" },
-        "trained": { "skills": ["nature"], "tier": "trained" }
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["nature"],
+              "id": "herbalist_nature",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
       },
       "id": "herbalist",
       "label": "Herbalist",
@@ -655,7 +1322,33 @@
         },
         "sets": { "background": "Hermit" },
         "trained": {
-          "choose": [{ "count": 1, "from": ["nature", "occultism"], "id": "hermit_skill", "what": "skills" }],
+          "choose": [
+            {
+              "count": 1,
+              "from": ["nature", "occultism"],
+              "id": "hermit_skill",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
           "tier": "trained"
         }
       },
@@ -684,7 +1377,36 @@
           ]
         },
         "sets": { "background": "Hunter" },
-        "trained": { "skills": ["survival"], "tier": "trained" }
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["survival"],
+              "id": "hunter_survival",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
       },
       "id": "hunter",
       "label": "Hunter",
@@ -711,7 +1433,36 @@
           ]
         },
         "sets": { "background": "Laborer" },
-        "trained": { "skills": ["athletics"], "tier": "trained" }
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["athletics"],
+              "id": "laborer_athletics",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
       },
       "id": "laborer",
       "label": "Laborer",
@@ -745,7 +1496,31 @@
         "sets": { "background": "Martial Disciple" },
         "trained": {
           "choose": [
-            { "count": 1, "from": ["acrobatics", "athletics"], "id": "martial_disciple_skill", "what": "skills" }
+            {
+              "count": 1,
+              "from": ["acrobatics", "athletics"],
+              "id": "martial_disciple_skill",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
           ],
           "tier": "trained"
         }
@@ -775,7 +1550,36 @@
           ]
         },
         "sets": { "background": "Merchant" },
-        "trained": { "skills": ["diplomacy"], "tier": "trained" }
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["diplomacy"],
+              "id": "merchant_diplomacy",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
       },
       "id": "merchant",
       "label": "Merchant",
@@ -802,7 +1606,36 @@
           ]
         },
         "sets": { "background": "Miner" },
-        "trained": { "skills": ["survival"], "tier": "trained" }
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["survival"],
+              "id": "miner_survival",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
       },
       "id": "miner",
       "label": "Miner",
@@ -829,7 +1662,36 @@
           ]
         },
         "sets": { "background": "Noble" },
-        "trained": { "skills": ["society"], "tier": "trained" }
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["society"],
+              "id": "noble_society",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
       },
       "id": "noble",
       "label": "Noble",
@@ -856,7 +1718,36 @@
           ]
         },
         "sets": { "background": "Nomad" },
-        "trained": { "skills": ["survival"], "tier": "trained" }
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["survival"],
+              "id": "nomad_survival",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
       },
       "id": "nomad",
       "label": "Nomad",
@@ -883,7 +1774,36 @@
           ]
         },
         "sets": { "background": "Prisoner" },
-        "trained": { "skills": ["stealth"], "tier": "trained" }
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["stealth"],
+              "id": "prisoner_stealth",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
       },
       "id": "prisoner",
       "label": "Prisoner",
@@ -905,7 +1825,53 @@
       "grants": {
         "abilities": { "choose": [{ "amount": 1, "count": 2, "id": "raised_by_belief_free" }] },
         "sets": { "background": "Raised by Belief" },
-        "trained": { "choose": [{ "count": 1, "id": "raised_by_belief_skill", "what": "skills" }], "tier": "trained" }
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "raised_by_belief_skill",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
       },
       "id": "raised-by-belief",
       "label": "Raised by Belief",
@@ -932,7 +1898,36 @@
           ]
         },
         "sets": { "background": "Sailor" },
-        "trained": { "skills": ["athletics"], "tier": "trained" }
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["athletics"],
+              "id": "sailor_athletics",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
       },
       "id": "sailor",
       "label": "Sailor",
@@ -965,6 +1960,25 @@
               "count": 1,
               "from": ["arcana", "nature", "occultism", "religion"],
               "id": "scholar_skill",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
               "what": "skills"
             }
           ],
@@ -996,7 +2010,36 @@
           ]
         },
         "sets": { "background": "Scout" },
-        "trained": { "skills": ["survival"], "tier": "trained" }
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["survival"],
+              "id": "scout_survival",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
       },
       "id": "scout",
       "label": "Scout",
@@ -1028,7 +2071,36 @@
           ]
         },
         "sets": { "background": "Street Urchin" },
-        "trained": { "skills": ["thievery"], "tier": "trained" }
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["thievery"],
+              "id": "street_urchin_thievery",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
       },
       "id": "street-urchin",
       "label": "Street Urchin",
@@ -1056,7 +2128,33 @@
         },
         "sets": { "background": "Teacher" },
         "trained": {
-          "choose": [{ "count": 1, "from": ["performance", "society"], "id": "teacher_skill", "what": "skills" }],
+          "choose": [
+            {
+              "count": 1,
+              "from": ["performance", "society"],
+              "id": "teacher_skill",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
           "tier": "trained"
         }
       },
@@ -1085,7 +2183,36 @@
           ]
         },
         "sets": { "background": "Tinker" },
-        "trained": { "skills": ["crafting"], "tier": "trained" }
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["crafting"],
+              "id": "tinker_crafting",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
       },
       "id": "tinker",
       "label": "Tinker",
@@ -1112,7 +2239,36 @@
           ]
         },
         "sets": { "background": "Warrior" },
-        "trained": { "skills": ["intimidation"], "tier": "trained" }
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["intimidation"],
+              "id": "warrior_intimidation",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
       },
       "id": "warrior",
       "label": "Warrior",

@@ -142,6 +142,7 @@
     {
       "exclusive": "cleric_doctrine",
       "filters": { "class_ids": ["cleric"], "kind": "choice", "level": 1 },
+      "grants": { "sets": { "focus_max": 1 } },
       "id": "cleric-01-doctrine-cloistered",
       "label": "Doctrine: Cloistered",
       "rows": [
@@ -183,7 +184,53 @@
     {
       "filters": { "class_ids": ["cleric"], "kind": "feature", "level": 1 },
       "grants": {
-        "trained": { "choose": [{ "count": 1, "id": "cleric_note_skill", "what": "skills" }], "tier": "trained" }
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "cleric_note_skill",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
       },
       "id": "cleric-01-note-skill",
       "label": "Patron's divine skill",
@@ -339,13 +386,200 @@
       "summary": "From 1st level: expert in Will."
     },
     {
-      "filters": { "class_ids": ["druid"], "kind": "feature", "level": 1 },
+      "exclusive": "druid_order",
+      "filters": { "class_ids": ["druid"], "kind": "choice", "level": 1 },
       "grants": {
-        "trained": { "choose": [{ "count": 1, "id": "druid_note_skill", "what": "skills" }], "tier": "trained" }
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["athletics"],
+              "id": "druid_01_order_animal_athletics",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
       },
-      "id": "druid-01-note-skill",
-      "label": "Order's skill",
-      "summary": "Trained in your order's skill, a skill of your choice."
+      "id": "druid-01-order-animal",
+      "label": "Order: Animal (Athletics)",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Order: Animal",
+            "source": "class",
+            "text": "An animal companion fights beside you, and your order spell heals it."
+          }
+        }
+      ],
+      "summary": "Your order trains you in Athletics. An animal companion fights beside you, and your order spell heals it."
+    },
+    {
+      "exclusive": "druid_order",
+      "filters": { "class_ids": ["druid"], "kind": "choice", "level": 1 },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["diplomacy"],
+              "id": "druid_01_order_leaf_diplomacy",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "druid-01-order-leaf",
+      "label": "Order: Leaf (Diplomacy)",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Order: Leaf",
+            "source": "class",
+            "text": "A leshy familiar keeps you company, and your order spell grows healing fruit."
+          }
+        }
+      ],
+      "summary": "Your order trains you in Diplomacy. A leshy familiar keeps you company, and your order spell grows healing fruit."
+    },
+    {
+      "exclusive": "druid_order",
+      "filters": { "class_ids": ["druid"], "kind": "choice", "level": 1 },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["acrobatics"],
+              "id": "druid_01_order_storm_acrobatics",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "druid-01-order-storm",
+      "label": "Order: Storm (Acrobatics)",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Order: Storm",
+            "source": "class",
+            "text": "Wind and rain do not hinder you (Storm Born), and your order spell calls lightning."
+          }
+        }
+      ],
+      "summary": "Your order trains you in Acrobatics. Wind and rain do not hinder you (Storm Born), and your order spell calls lightning."
+    },
+    {
+      "exclusive": "druid_order",
+      "filters": { "class_ids": ["druid"], "kind": "choice", "level": 1 },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["intimidation"],
+              "id": "druid_01_order_untamed_intimidation",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "druid-01-order-untamed",
+      "label": "Order: Untamed (Intimidation)",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Order: Untamed",
+            "source": "class",
+            "text": "You can take the shape of a beast (Untamed Form), and your order spell is that shapeshifting."
+          }
+        }
+      ],
+      "summary": "Your order trains you in Intimidation. You can take the shape of a beast (Untamed Form), and your order spell is that shapeshifting."
     },
     {
       "filters": { "class_ids": ["druid"], "kind": "feature", "level": 3 },
@@ -407,6 +641,50 @@
       "id": "druid-19-legendary",
       "label": "Legendary spellcaster (19th level)",
       "summary": "From 19th level: legendary in spell attacks and DCs."
+    },
+    {
+      "exclusive": "dwarf_boosts",
+      "filters": { "ancestry_ids": ["dwarf"], "kind": "ancestry" },
+      "grants": { "abilities": { "choose": [{ "amount": 1, "count": 2, "id": "dwarf_alternative" }] } },
+      "id": "dwarf-boosts-alternative",
+      "label": "Two free boosts, no flaw",
+      "summary": "In place of the ancestry's boosts and flaw: two free boosts, each to a different attribute, and no flaw."
+    },
+    {
+      "exclusive": "dwarf_boosts",
+      "exclusiveDefault": true,
+      "filters": { "ancestry_ids": ["dwarf"], "kind": "ancestry" },
+      "grants": {
+        "abilities": {
+          "add": { "cha": -1, "con": 1, "wis": 1 },
+          "choose": [{ "amount": 1, "count": 1, "except": ["con", "wis"], "id": "dwarf_free" }]
+        }
+      },
+      "id": "dwarf-boosts-standard",
+      "label": "Standard ancestry boosts",
+      "summary": "Boosts: Constitution, Wisdom and 1 free; flaw: Charisma."
+    },
+    {
+      "exclusive": "elf_boosts",
+      "filters": { "ancestry_ids": ["elf"], "kind": "ancestry" },
+      "grants": { "abilities": { "choose": [{ "amount": 1, "count": 2, "id": "elf_alternative" }] } },
+      "id": "elf-boosts-alternative",
+      "label": "Two free boosts, no flaw",
+      "summary": "In place of the ancestry's boosts and flaw: two free boosts, each to a different attribute, and no flaw."
+    },
+    {
+      "exclusive": "elf_boosts",
+      "exclusiveDefault": true,
+      "filters": { "ancestry_ids": ["elf"], "kind": "ancestry" },
+      "grants": {
+        "abilities": {
+          "add": { "con": -1, "dex": 1, "int": 1 },
+          "choose": [{ "amount": 1, "count": 1, "except": ["dex", "int"], "id": "elf_free" }]
+        }
+      },
+      "id": "elf-boosts-standard",
+      "label": "Standard ancestry boosts",
+      "summary": "Boosts: Dexterity, Intelligence and 1 free; flaw: Constitution."
     },
     {
       "filters": { "class_ids": ["fighter"], "kind": "feature", "level": 1 },
@@ -580,6 +858,108 @@
       "summary": "From 19th level: master in class DC and advanced weapons."
     },
     {
+      "exclusive": "gnome_boosts",
+      "filters": { "ancestry_ids": ["gnome"], "kind": "ancestry" },
+      "grants": { "abilities": { "choose": [{ "amount": 1, "count": 2, "id": "gnome_alternative" }] } },
+      "id": "gnome-boosts-alternative",
+      "label": "Two free boosts, no flaw",
+      "summary": "In place of the ancestry's boosts and flaw: two free boosts, each to a different attribute, and no flaw."
+    },
+    {
+      "exclusive": "gnome_boosts",
+      "exclusiveDefault": true,
+      "filters": { "ancestry_ids": ["gnome"], "kind": "ancestry" },
+      "grants": {
+        "abilities": {
+          "add": { "cha": 1, "con": 1, "str": -1 },
+          "choose": [{ "amount": 1, "count": 1, "except": ["con", "cha"], "id": "gnome_free" }]
+        }
+      },
+      "id": "gnome-boosts-standard",
+      "label": "Standard ancestry boosts",
+      "summary": "Boosts: Constitution, Charisma and 1 free; flaw: Strength."
+    },
+    {
+      "exclusive": "goblin_boosts",
+      "filters": { "ancestry_ids": ["goblin"], "kind": "ancestry" },
+      "grants": { "abilities": { "choose": [{ "amount": 1, "count": 2, "id": "goblin_alternative" }] } },
+      "id": "goblin-boosts-alternative",
+      "label": "Two free boosts, no flaw",
+      "summary": "In place of the ancestry's boosts and flaw: two free boosts, each to a different attribute, and no flaw."
+    },
+    {
+      "exclusive": "goblin_boosts",
+      "exclusiveDefault": true,
+      "filters": { "ancestry_ids": ["goblin"], "kind": "ancestry" },
+      "grants": {
+        "abilities": {
+          "add": { "cha": 1, "dex": 1, "wis": -1 },
+          "choose": [{ "amount": 1, "count": 1, "except": ["dex", "cha"], "id": "goblin_free" }]
+        }
+      },
+      "id": "goblin-boosts-standard",
+      "label": "Standard ancestry boosts",
+      "summary": "Boosts: Dexterity, Charisma and 1 free; flaw: Wisdom."
+    },
+    {
+      "exclusive": "halfling_boosts",
+      "filters": { "ancestry_ids": ["halfling"], "kind": "ancestry" },
+      "grants": { "abilities": { "choose": [{ "amount": 1, "count": 2, "id": "halfling_alternative" }] } },
+      "id": "halfling-boosts-alternative",
+      "label": "Two free boosts, no flaw",
+      "summary": "In place of the ancestry's boosts and flaw: two free boosts, each to a different attribute, and no flaw."
+    },
+    {
+      "exclusive": "halfling_boosts",
+      "exclusiveDefault": true,
+      "filters": { "ancestry_ids": ["halfling"], "kind": "ancestry" },
+      "grants": {
+        "abilities": {
+          "add": { "dex": 1, "str": -1, "wis": 1 },
+          "choose": [{ "amount": 1, "count": 1, "except": ["dex", "wis"], "id": "halfling_free" }]
+        }
+      },
+      "id": "halfling-boosts-standard",
+      "label": "Standard ancestry boosts",
+      "summary": "Boosts: Dexterity, Wisdom and 1 free; flaw: Strength."
+    },
+    {
+      "filters": { "ancestry_ids": ["human"], "kind": "ancestry" },
+      "grants": { "abilities": { "choose": [{ "amount": 1, "count": 2, "id": "human_free" }] } },
+      "id": "human-boosts-standard",
+      "label": "Standard ancestry boosts",
+      "summary": "Boosts: 2 free."
+    },
+    {
+      "exclusive": "leshy_boosts",
+      "filters": { "ancestry_ids": ["leshy"], "kind": "ancestry" },
+      "grants": { "abilities": { "choose": [{ "amount": 1, "count": 2, "id": "leshy_alternative" }] } },
+      "id": "leshy-boosts-alternative",
+      "label": "Two free boosts, no flaw",
+      "summary": "In place of the ancestry's boosts and flaw: two free boosts, each to a different attribute, and no flaw."
+    },
+    {
+      "exclusive": "leshy_boosts",
+      "exclusiveDefault": true,
+      "filters": { "ancestry_ids": ["leshy"], "kind": "ancestry" },
+      "grants": {
+        "abilities": {
+          "add": { "con": 1, "int": -1, "wis": 1 },
+          "choose": [{ "amount": 1, "count": 1, "except": ["con", "wis"], "id": "leshy_free" }]
+        }
+      },
+      "id": "leshy-boosts-standard",
+      "label": "Standard ancestry boosts",
+      "summary": "Boosts: Constitution, Wisdom and 1 free; flaw: Intelligence."
+    },
+    {
+      "filters": { "ancestry_ids": ["orc"], "kind": "ancestry" },
+      "grants": { "abilities": { "choose": [{ "amount": 1, "count": 2, "id": "orc_free" }] } },
+      "id": "orc-boosts-standard",
+      "label": "Standard ancestry boosts",
+      "summary": "Boosts: 2 free."
+    },
+    {
       "filters": { "class_ids": ["ranger"], "kind": "feature", "level": 1 },
       "grants": { "trained": { "saves": ["fortitude", "reflex"], "skills": ["perception"], "tier": "expert" } },
       "id": "ranger-01-expert",
@@ -729,12 +1109,55 @@
           "choose": [
             {
               "count": 1,
+              "from": ["society"],
+              "id": "rogue_01_racket_mastermind_dex_society",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            },
+            {
+              "count": 1,
               "from": ["arcana", "nature", "occultism", "religion"],
               "id": "mastermind_dex_skill",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
               "what": "skills"
             }
           ],
-          "skills": ["society"],
           "tier": "trained"
         }
       },
@@ -762,12 +1185,55 @@
           "choose": [
             {
               "count": 1,
+              "from": ["society"],
+              "id": "rogue_01_racket_mastermind_int_society",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            },
+            {
+              "count": 1,
               "from": ["arcana", "nature", "occultism", "religion"],
               "id": "mastermind_int_skill",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
               "what": "skills"
             }
           ],
-          "skills": ["society"],
           "tier": "trained"
         }
       },
@@ -791,7 +1257,36 @@
       "grants": {
         "abilities": { "add": { "dex": 1 } },
         "sets": { "key_ability": "dex" },
-        "trained": { "skills": ["intimidation"], "tier": "trained" }
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["intimidation"],
+              "id": "rogue_01_racket_ruffian_dex_intimidation",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
       },
       "id": "rogue-01-racket-ruffian-dex",
       "label": "Ruffian, key Dexterity",
@@ -813,7 +1308,36 @@
       "grants": {
         "abilities": { "add": { "str": 1 } },
         "sets": { "key_ability": "str" },
-        "trained": { "skills": ["intimidation"], "tier": "trained" }
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["intimidation"],
+              "id": "rogue_01_racket_ruffian_str_intimidation",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
       },
       "id": "rogue-01-racket-ruffian-str",
       "label": "Ruffian, key Strength",
@@ -835,7 +1359,61 @@
       "grants": {
         "abilities": { "add": { "cha": 1 } },
         "sets": { "key_ability": "cha" },
-        "trained": { "skills": ["deception", "diplomacy"], "tier": "trained" }
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["deception"],
+              "id": "rogue_01_racket_scoundrel_cha_deception",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            },
+            {
+              "count": 1,
+              "from": ["diplomacy"],
+              "id": "rogue_01_racket_scoundrel_cha_diplomacy",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
       },
       "id": "rogue-01-racket-scoundrel-cha",
       "label": "Scoundrel, key Charisma",
@@ -857,7 +1435,61 @@
       "grants": {
         "abilities": { "add": { "dex": 1 } },
         "sets": { "key_ability": "dex" },
-        "trained": { "skills": ["deception", "diplomacy"], "tier": "trained" }
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["deception"],
+              "id": "rogue_01_racket_scoundrel_dex_deception",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            },
+            {
+              "count": 1,
+              "from": ["diplomacy"],
+              "id": "rogue_01_racket_scoundrel_dex_diplomacy",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
       },
       "id": "rogue-01-racket-scoundrel-dex",
       "label": "Scoundrel, key Dexterity",
@@ -879,7 +1511,36 @@
       "grants": {
         "abilities": { "add": { "dex": 1 } },
         "sets": { "key_ability": "dex" },
-        "trained": { "skills": ["thievery"], "tier": "trained" }
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["thievery"],
+              "id": "rogue_01_racket_thief_dex_thievery",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
       },
       "id": "rogue-01-racket-thief-dex",
       "label": "Thief, key Dexterity",
@@ -975,7 +1636,31 @@
       "grants": {
         "trained": {
           "choose": [
-            { "count": 1, "held": "trained", "id": "skill_increase_02_expert", "tier": "expert", "what": "skills" }
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "trained",
+              "id": "skill_increase_02_expert",
+              "tier": "expert",
+              "what": "skills"
+            }
           ],
           "tier": "expert"
         }
@@ -989,7 +1674,32 @@
       "filters": { "class_ids": ["rogue"], "kind": "skill", "level": 2 },
       "grants": {
         "trained": {
-          "choose": [{ "count": 1, "id": "skill_increase_02_trained", "tier": "trained", "what": "skills" }],
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_increase_02_trained",
+              "tier": "trained",
+              "what": "skills"
+            }
+          ],
           "tier": "trained"
         }
       },
@@ -1007,7 +1717,31 @@
       "grants": {
         "trained": {
           "choose": [
-            { "count": 1, "held": "trained", "id": "skill_increase_03_expert", "tier": "expert", "what": "skills" }
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "trained",
+              "id": "skill_increase_03_expert",
+              "tier": "expert",
+              "what": "skills"
+            }
           ],
           "tier": "expert"
         }
@@ -1025,7 +1759,32 @@
       },
       "grants": {
         "trained": {
-          "choose": [{ "count": 1, "id": "skill_increase_03_trained", "tier": "trained", "what": "skills" }],
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_increase_03_trained",
+              "tier": "trained",
+              "what": "skills"
+            }
+          ],
           "tier": "trained"
         }
       },
@@ -1039,7 +1798,31 @@
       "grants": {
         "trained": {
           "choose": [
-            { "count": 1, "held": "trained", "id": "skill_increase_04_expert", "tier": "expert", "what": "skills" }
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "trained",
+              "id": "skill_increase_04_expert",
+              "tier": "expert",
+              "what": "skills"
+            }
           ],
           "tier": "expert"
         }
@@ -1053,7 +1836,32 @@
       "filters": { "class_ids": ["rogue"], "kind": "skill", "level": 4 },
       "grants": {
         "trained": {
-          "choose": [{ "count": 1, "id": "skill_increase_04_trained", "tier": "trained", "what": "skills" }],
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_increase_04_trained",
+              "tier": "trained",
+              "what": "skills"
+            }
+          ],
           "tier": "trained"
         }
       },
@@ -1071,7 +1879,31 @@
       "grants": {
         "trained": {
           "choose": [
-            { "count": 1, "held": "trained", "id": "skill_increase_05_expert", "tier": "expert", "what": "skills" }
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "trained",
+              "id": "skill_increase_05_expert",
+              "tier": "expert",
+              "what": "skills"
+            }
           ],
           "tier": "expert"
         }
@@ -1089,7 +1921,32 @@
       },
       "grants": {
         "trained": {
-          "choose": [{ "count": 1, "id": "skill_increase_05_trained", "tier": "trained", "what": "skills" }],
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_increase_05_trained",
+              "tier": "trained",
+              "what": "skills"
+            }
+          ],
           "tier": "trained"
         }
       },
@@ -1103,7 +1960,31 @@
       "grants": {
         "trained": {
           "choose": [
-            { "count": 1, "held": "trained", "id": "skill_increase_06_expert", "tier": "expert", "what": "skills" }
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "trained",
+              "id": "skill_increase_06_expert",
+              "tier": "expert",
+              "what": "skills"
+            }
           ],
           "tier": "expert"
         }
@@ -1117,7 +1998,32 @@
       "filters": { "class_ids": ["rogue"], "kind": "skill", "level": 6 },
       "grants": {
         "trained": {
-          "choose": [{ "count": 1, "id": "skill_increase_06_trained", "tier": "trained", "what": "skills" }],
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_increase_06_trained",
+              "tier": "trained",
+              "what": "skills"
+            }
+          ],
           "tier": "trained"
         }
       },
@@ -1135,7 +2041,31 @@
       "grants": {
         "trained": {
           "choose": [
-            { "count": 1, "held": "trained", "id": "skill_increase_07_expert", "tier": "expert", "what": "skills" }
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "trained",
+              "id": "skill_increase_07_expert",
+              "tier": "expert",
+              "what": "skills"
+            }
           ],
           "tier": "expert"
         }
@@ -1154,7 +2084,31 @@
       "grants": {
         "trained": {
           "choose": [
-            { "count": 1, "held": "expert", "id": "skill_increase_07_master", "tier": "master", "what": "skills" }
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "expert",
+              "id": "skill_increase_07_master",
+              "tier": "master",
+              "what": "skills"
+            }
           ],
           "tier": "master"
         }
@@ -1172,7 +2126,32 @@
       },
       "grants": {
         "trained": {
-          "choose": [{ "count": 1, "id": "skill_increase_07_trained", "tier": "trained", "what": "skills" }],
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_increase_07_trained",
+              "tier": "trained",
+              "what": "skills"
+            }
+          ],
           "tier": "trained"
         }
       },
@@ -1186,7 +2165,31 @@
       "grants": {
         "trained": {
           "choose": [
-            { "count": 1, "held": "trained", "id": "skill_increase_08_expert", "tier": "expert", "what": "skills" }
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "trained",
+              "id": "skill_increase_08_expert",
+              "tier": "expert",
+              "what": "skills"
+            }
           ],
           "tier": "expert"
         }
@@ -1201,7 +2204,31 @@
       "grants": {
         "trained": {
           "choose": [
-            { "count": 1, "held": "expert", "id": "skill_increase_08_master", "tier": "master", "what": "skills" }
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "expert",
+              "id": "skill_increase_08_master",
+              "tier": "master",
+              "what": "skills"
+            }
           ],
           "tier": "master"
         }
@@ -1215,7 +2242,32 @@
       "filters": { "class_ids": ["rogue"], "kind": "skill", "level": 8 },
       "grants": {
         "trained": {
-          "choose": [{ "count": 1, "id": "skill_increase_08_trained", "tier": "trained", "what": "skills" }],
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_increase_08_trained",
+              "tier": "trained",
+              "what": "skills"
+            }
+          ],
           "tier": "trained"
         }
       },
@@ -1233,7 +2285,31 @@
       "grants": {
         "trained": {
           "choose": [
-            { "count": 1, "held": "trained", "id": "skill_increase_09_expert", "tier": "expert", "what": "skills" }
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "trained",
+              "id": "skill_increase_09_expert",
+              "tier": "expert",
+              "what": "skills"
+            }
           ],
           "tier": "expert"
         }
@@ -1252,7 +2328,31 @@
       "grants": {
         "trained": {
           "choose": [
-            { "count": 1, "held": "expert", "id": "skill_increase_09_master", "tier": "master", "what": "skills" }
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "expert",
+              "id": "skill_increase_09_master",
+              "tier": "master",
+              "what": "skills"
+            }
           ],
           "tier": "master"
         }
@@ -1270,7 +2370,32 @@
       },
       "grants": {
         "trained": {
-          "choose": [{ "count": 1, "id": "skill_increase_09_trained", "tier": "trained", "what": "skills" }],
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_increase_09_trained",
+              "tier": "trained",
+              "what": "skills"
+            }
+          ],
           "tier": "trained"
         }
       },
@@ -1284,7 +2409,31 @@
       "grants": {
         "trained": {
           "choose": [
-            { "count": 1, "held": "trained", "id": "skill_increase_10_expert", "tier": "expert", "what": "skills" }
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "trained",
+              "id": "skill_increase_10_expert",
+              "tier": "expert",
+              "what": "skills"
+            }
           ],
           "tier": "expert"
         }
@@ -1299,7 +2448,31 @@
       "grants": {
         "trained": {
           "choose": [
-            { "count": 1, "held": "expert", "id": "skill_increase_10_master", "tier": "master", "what": "skills" }
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "expert",
+              "id": "skill_increase_10_master",
+              "tier": "master",
+              "what": "skills"
+            }
           ],
           "tier": "master"
         }
@@ -1313,7 +2486,32 @@
       "filters": { "class_ids": ["rogue"], "kind": "skill", "level": 10 },
       "grants": {
         "trained": {
-          "choose": [{ "count": 1, "id": "skill_increase_10_trained", "tier": "trained", "what": "skills" }],
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_increase_10_trained",
+              "tier": "trained",
+              "what": "skills"
+            }
+          ],
           "tier": "trained"
         }
       },
@@ -1331,7 +2529,31 @@
       "grants": {
         "trained": {
           "choose": [
-            { "count": 1, "held": "trained", "id": "skill_increase_11_expert", "tier": "expert", "what": "skills" }
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "trained",
+              "id": "skill_increase_11_expert",
+              "tier": "expert",
+              "what": "skills"
+            }
           ],
           "tier": "expert"
         }
@@ -1350,7 +2572,31 @@
       "grants": {
         "trained": {
           "choose": [
-            { "count": 1, "held": "expert", "id": "skill_increase_11_master", "tier": "master", "what": "skills" }
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "expert",
+              "id": "skill_increase_11_master",
+              "tier": "master",
+              "what": "skills"
+            }
           ],
           "tier": "master"
         }
@@ -1368,7 +2614,32 @@
       },
       "grants": {
         "trained": {
-          "choose": [{ "count": 1, "id": "skill_increase_11_trained", "tier": "trained", "what": "skills" }],
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_increase_11_trained",
+              "tier": "trained",
+              "what": "skills"
+            }
+          ],
           "tier": "trained"
         }
       },
@@ -1382,7 +2653,31 @@
       "grants": {
         "trained": {
           "choose": [
-            { "count": 1, "held": "trained", "id": "skill_increase_12_expert", "tier": "expert", "what": "skills" }
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "trained",
+              "id": "skill_increase_12_expert",
+              "tier": "expert",
+              "what": "skills"
+            }
           ],
           "tier": "expert"
         }
@@ -1397,7 +2692,31 @@
       "grants": {
         "trained": {
           "choose": [
-            { "count": 1, "held": "expert", "id": "skill_increase_12_master", "tier": "master", "what": "skills" }
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "expert",
+              "id": "skill_increase_12_master",
+              "tier": "master",
+              "what": "skills"
+            }
           ],
           "tier": "master"
         }
@@ -1411,7 +2730,32 @@
       "filters": { "class_ids": ["rogue"], "kind": "skill", "level": 12 },
       "grants": {
         "trained": {
-          "choose": [{ "count": 1, "id": "skill_increase_12_trained", "tier": "trained", "what": "skills" }],
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_increase_12_trained",
+              "tier": "trained",
+              "what": "skills"
+            }
+          ],
           "tier": "trained"
         }
       },
@@ -1429,7 +2773,31 @@
       "grants": {
         "trained": {
           "choose": [
-            { "count": 1, "held": "trained", "id": "skill_increase_13_expert", "tier": "expert", "what": "skills" }
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "trained",
+              "id": "skill_increase_13_expert",
+              "tier": "expert",
+              "what": "skills"
+            }
           ],
           "tier": "expert"
         }
@@ -1448,7 +2816,31 @@
       "grants": {
         "trained": {
           "choose": [
-            { "count": 1, "held": "expert", "id": "skill_increase_13_master", "tier": "master", "what": "skills" }
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "expert",
+              "id": "skill_increase_13_master",
+              "tier": "master",
+              "what": "skills"
+            }
           ],
           "tier": "master"
         }
@@ -1466,7 +2858,32 @@
       },
       "grants": {
         "trained": {
-          "choose": [{ "count": 1, "id": "skill_increase_13_trained", "tier": "trained", "what": "skills" }],
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_increase_13_trained",
+              "tier": "trained",
+              "what": "skills"
+            }
+          ],
           "tier": "trained"
         }
       },
@@ -1480,7 +2897,31 @@
       "grants": {
         "trained": {
           "choose": [
-            { "count": 1, "held": "trained", "id": "skill_increase_14_expert", "tier": "expert", "what": "skills" }
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "trained",
+              "id": "skill_increase_14_expert",
+              "tier": "expert",
+              "what": "skills"
+            }
           ],
           "tier": "expert"
         }
@@ -1495,7 +2936,31 @@
       "grants": {
         "trained": {
           "choose": [
-            { "count": 1, "held": "expert", "id": "skill_increase_14_master", "tier": "master", "what": "skills" }
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "expert",
+              "id": "skill_increase_14_master",
+              "tier": "master",
+              "what": "skills"
+            }
           ],
           "tier": "master"
         }
@@ -1509,7 +2974,32 @@
       "filters": { "class_ids": ["rogue"], "kind": "skill", "level": 14 },
       "grants": {
         "trained": {
-          "choose": [{ "count": 1, "id": "skill_increase_14_trained", "tier": "trained", "what": "skills" }],
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_increase_14_trained",
+              "tier": "trained",
+              "what": "skills"
+            }
+          ],
           "tier": "trained"
         }
       },
@@ -1527,7 +3017,31 @@
       "grants": {
         "trained": {
           "choose": [
-            { "count": 1, "held": "trained", "id": "skill_increase_15_expert", "tier": "expert", "what": "skills" }
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "trained",
+              "id": "skill_increase_15_expert",
+              "tier": "expert",
+              "what": "skills"
+            }
           ],
           "tier": "expert"
         }
@@ -1546,7 +3060,31 @@
       "grants": {
         "trained": {
           "choose": [
-            { "count": 1, "held": "master", "id": "skill_increase_15_legendary", "tier": "legendary", "what": "skills" }
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "master",
+              "id": "skill_increase_15_legendary",
+              "tier": "legendary",
+              "what": "skills"
+            }
           ],
           "tier": "legendary"
         }
@@ -1565,7 +3103,31 @@
       "grants": {
         "trained": {
           "choose": [
-            { "count": 1, "held": "expert", "id": "skill_increase_15_master", "tier": "master", "what": "skills" }
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "expert",
+              "id": "skill_increase_15_master",
+              "tier": "master",
+              "what": "skills"
+            }
           ],
           "tier": "master"
         }
@@ -1583,7 +3145,32 @@
       },
       "grants": {
         "trained": {
-          "choose": [{ "count": 1, "id": "skill_increase_15_trained", "tier": "trained", "what": "skills" }],
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_increase_15_trained",
+              "tier": "trained",
+              "what": "skills"
+            }
+          ],
           "tier": "trained"
         }
       },
@@ -1597,7 +3184,31 @@
       "grants": {
         "trained": {
           "choose": [
-            { "count": 1, "held": "trained", "id": "skill_increase_16_expert", "tier": "expert", "what": "skills" }
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "trained",
+              "id": "skill_increase_16_expert",
+              "tier": "expert",
+              "what": "skills"
+            }
           ],
           "tier": "expert"
         }
@@ -1612,7 +3223,31 @@
       "grants": {
         "trained": {
           "choose": [
-            { "count": 1, "held": "master", "id": "skill_increase_16_legendary", "tier": "legendary", "what": "skills" }
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "master",
+              "id": "skill_increase_16_legendary",
+              "tier": "legendary",
+              "what": "skills"
+            }
           ],
           "tier": "legendary"
         }
@@ -1627,7 +3262,31 @@
       "grants": {
         "trained": {
           "choose": [
-            { "count": 1, "held": "expert", "id": "skill_increase_16_master", "tier": "master", "what": "skills" }
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "expert",
+              "id": "skill_increase_16_master",
+              "tier": "master",
+              "what": "skills"
+            }
           ],
           "tier": "master"
         }
@@ -1641,7 +3300,32 @@
       "filters": { "class_ids": ["rogue"], "kind": "skill", "level": 16 },
       "grants": {
         "trained": {
-          "choose": [{ "count": 1, "id": "skill_increase_16_trained", "tier": "trained", "what": "skills" }],
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_increase_16_trained",
+              "tier": "trained",
+              "what": "skills"
+            }
+          ],
           "tier": "trained"
         }
       },
@@ -1659,7 +3343,31 @@
       "grants": {
         "trained": {
           "choose": [
-            { "count": 1, "held": "trained", "id": "skill_increase_17_expert", "tier": "expert", "what": "skills" }
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "trained",
+              "id": "skill_increase_17_expert",
+              "tier": "expert",
+              "what": "skills"
+            }
           ],
           "tier": "expert"
         }
@@ -1678,7 +3386,31 @@
       "grants": {
         "trained": {
           "choose": [
-            { "count": 1, "held": "master", "id": "skill_increase_17_legendary", "tier": "legendary", "what": "skills" }
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "master",
+              "id": "skill_increase_17_legendary",
+              "tier": "legendary",
+              "what": "skills"
+            }
           ],
           "tier": "legendary"
         }
@@ -1697,7 +3429,31 @@
       "grants": {
         "trained": {
           "choose": [
-            { "count": 1, "held": "expert", "id": "skill_increase_17_master", "tier": "master", "what": "skills" }
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "expert",
+              "id": "skill_increase_17_master",
+              "tier": "master",
+              "what": "skills"
+            }
           ],
           "tier": "master"
         }
@@ -1715,7 +3471,32 @@
       },
       "grants": {
         "trained": {
-          "choose": [{ "count": 1, "id": "skill_increase_17_trained", "tier": "trained", "what": "skills" }],
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_increase_17_trained",
+              "tier": "trained",
+              "what": "skills"
+            }
+          ],
           "tier": "trained"
         }
       },
@@ -1729,7 +3510,31 @@
       "grants": {
         "trained": {
           "choose": [
-            { "count": 1, "held": "trained", "id": "skill_increase_18_expert", "tier": "expert", "what": "skills" }
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "trained",
+              "id": "skill_increase_18_expert",
+              "tier": "expert",
+              "what": "skills"
+            }
           ],
           "tier": "expert"
         }
@@ -1744,7 +3549,31 @@
       "grants": {
         "trained": {
           "choose": [
-            { "count": 1, "held": "master", "id": "skill_increase_18_legendary", "tier": "legendary", "what": "skills" }
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "master",
+              "id": "skill_increase_18_legendary",
+              "tier": "legendary",
+              "what": "skills"
+            }
           ],
           "tier": "legendary"
         }
@@ -1759,7 +3588,31 @@
       "grants": {
         "trained": {
           "choose": [
-            { "count": 1, "held": "expert", "id": "skill_increase_18_master", "tier": "master", "what": "skills" }
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "expert",
+              "id": "skill_increase_18_master",
+              "tier": "master",
+              "what": "skills"
+            }
           ],
           "tier": "master"
         }
@@ -1773,7 +3626,32 @@
       "filters": { "class_ids": ["rogue"], "kind": "skill", "level": 18 },
       "grants": {
         "trained": {
-          "choose": [{ "count": 1, "id": "skill_increase_18_trained", "tier": "trained", "what": "skills" }],
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_increase_18_trained",
+              "tier": "trained",
+              "what": "skills"
+            }
+          ],
           "tier": "trained"
         }
       },
@@ -1791,7 +3669,31 @@
       "grants": {
         "trained": {
           "choose": [
-            { "count": 1, "held": "trained", "id": "skill_increase_19_expert", "tier": "expert", "what": "skills" }
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "trained",
+              "id": "skill_increase_19_expert",
+              "tier": "expert",
+              "what": "skills"
+            }
           ],
           "tier": "expert"
         }
@@ -1810,7 +3712,31 @@
       "grants": {
         "trained": {
           "choose": [
-            { "count": 1, "held": "master", "id": "skill_increase_19_legendary", "tier": "legendary", "what": "skills" }
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "master",
+              "id": "skill_increase_19_legendary",
+              "tier": "legendary",
+              "what": "skills"
+            }
           ],
           "tier": "legendary"
         }
@@ -1829,7 +3755,31 @@
       "grants": {
         "trained": {
           "choose": [
-            { "count": 1, "held": "expert", "id": "skill_increase_19_master", "tier": "master", "what": "skills" }
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "expert",
+              "id": "skill_increase_19_master",
+              "tier": "master",
+              "what": "skills"
+            }
           ],
           "tier": "master"
         }
@@ -1847,7 +3797,32 @@
       },
       "grants": {
         "trained": {
-          "choose": [{ "count": 1, "id": "skill_increase_19_trained", "tier": "trained", "what": "skills" }],
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_increase_19_trained",
+              "tier": "trained",
+              "what": "skills"
+            }
+          ],
           "tier": "trained"
         }
       },
@@ -1861,7 +3836,31 @@
       "grants": {
         "trained": {
           "choose": [
-            { "count": 1, "held": "trained", "id": "skill_increase_20_expert", "tier": "expert", "what": "skills" }
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "trained",
+              "id": "skill_increase_20_expert",
+              "tier": "expert",
+              "what": "skills"
+            }
           ],
           "tier": "expert"
         }
@@ -1876,7 +3875,31 @@
       "grants": {
         "trained": {
           "choose": [
-            { "count": 1, "held": "master", "id": "skill_increase_20_legendary", "tier": "legendary", "what": "skills" }
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "master",
+              "id": "skill_increase_20_legendary",
+              "tier": "legendary",
+              "what": "skills"
+            }
           ],
           "tier": "legendary"
         }
@@ -1891,7 +3914,31 @@
       "grants": {
         "trained": {
           "choose": [
-            { "count": 1, "held": "expert", "id": "skill_increase_20_master", "tier": "master", "what": "skills" }
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "expert",
+              "id": "skill_increase_20_master",
+              "tier": "master",
+              "what": "skills"
+            }
           ],
           "tier": "master"
         }
@@ -1905,7 +3952,32 @@
       "filters": { "class_ids": ["rogue"], "kind": "skill", "level": 20 },
       "grants": {
         "trained": {
-          "choose": [{ "count": 1, "id": "skill_increase_20_trained", "tier": "trained", "what": "skills" }],
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_increase_20_trained",
+              "tier": "trained",
+              "what": "skills"
+            }
+          ],
           "tier": "trained"
         }
       },
@@ -2049,7 +4121,39 @@
     {
       "exclusive": "witch_patron",
       "filters": { "class_ids": ["witch"], "kind": "choice", "level": 1 },
-      "grants": { "sets": { "witch_patron": "faith" }, "trained": { "skills": ["religion"], "tier": "trained" } },
+      "grants": {
+        "sets": { "witch_patron": "faith" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["religion"],
+              "id": "witch_01_patron_faith_religion",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
       "id": "witch-01-patron-faith",
       "label": "Patron: Faith (divine)",
       "rows": [
@@ -2067,7 +4171,39 @@
     {
       "exclusive": "witch_patron",
       "filters": { "class_ids": ["witch"], "kind": "choice", "level": 1 },
-      "grants": { "sets": { "witch_patron": "fate" }, "trained": { "skills": ["occultism"], "tier": "trained" } },
+      "grants": {
+        "sets": { "witch_patron": "fate" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["occultism"],
+              "id": "witch_01_patron_fate_occultism",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
       "id": "witch-01-patron-fate",
       "label": "Patron: Fate (occult)",
       "rows": [
@@ -2085,7 +4221,39 @@
     {
       "exclusive": "witch_patron",
       "filters": { "class_ids": ["witch"], "kind": "choice", "level": 1 },
-      "grants": { "sets": { "witch_patron": "night" }, "trained": { "skills": ["occultism"], "tier": "trained" } },
+      "grants": {
+        "sets": { "witch_patron": "night" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["occultism"],
+              "id": "witch_01_patron_night_occultism",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
       "id": "witch-01-patron-night",
       "label": "Patron: Night (occult)",
       "rows": [
@@ -2103,7 +4271,39 @@
     {
       "exclusive": "witch_patron",
       "filters": { "class_ids": ["witch"], "kind": "choice", "level": 1 },
-      "grants": { "sets": { "witch_patron": "script" }, "trained": { "skills": ["arcana"], "tier": "trained" } },
+      "grants": {
+        "sets": { "witch_patron": "script" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["arcana"],
+              "id": "witch_01_patron_script_arcana",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
       "id": "witch-01-patron-script",
       "label": "Patron: Written word (arcane)",
       "rows": [
@@ -2121,7 +4321,39 @@
     {
       "exclusive": "witch_patron",
       "filters": { "class_ids": ["witch"], "kind": "choice", "level": 1 },
-      "grants": { "sets": { "witch_patron": "spite" }, "trained": { "skills": ["occultism"], "tier": "trained" } },
+      "grants": {
+        "sets": { "witch_patron": "spite" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["occultism"],
+              "id": "witch_01_patron_spite_occultism",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
       "id": "witch-01-patron-spite",
       "label": "Patron: Spite (occult)",
       "rows": [
@@ -2139,7 +4371,39 @@
     {
       "exclusive": "witch_patron",
       "filters": { "class_ids": ["witch"], "kind": "choice", "level": 1 },
-      "grants": { "sets": { "witch_patron": "wilds" }, "trained": { "skills": ["nature"], "tier": "trained" } },
+      "grants": {
+        "sets": { "witch_patron": "wilds" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["nature"],
+              "id": "witch_01_patron_wilds_nature",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
       "id": "witch-01-patron-wilds",
       "label": "Patron: Wilds (primal)",
       "rows": [
@@ -2157,7 +4421,39 @@
     {
       "exclusive": "witch_patron",
       "filters": { "class_ids": ["witch"], "kind": "choice", "level": 1 },
-      "grants": { "sets": { "witch_patron": "winter" }, "trained": { "skills": ["nature"], "tier": "trained" } },
+      "grants": {
+        "sets": { "witch_patron": "winter" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["nature"],
+              "id": "witch_01_patron_winter_nature",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
       "id": "witch-01-patron-winter",
       "label": "Patron: Winter (primal)",
       "rows": [

@@ -79,7 +79,7 @@ export function evaluateSheet(definition, build) {
  * package uses (docs/extending/ruleset-character-builder.md): catalog steps with `within`, `upTo`, `when`
  * and `takesAll` (one pick per `exclusive` group), grants' `add`, `sets`, outright training and rows, and
  * choices of attributes (`from`, `except`, `excludeChoices`, `upTo`, `partialFrom`) and of skills (`tier`,
- * `held`, `countFrom`). Choices are keyed `step/entry/choiceId` as the Engine keys them; a trained step's
+ * `held`, `countFrom`, `onDuplicate: "replace"`), and `exclusiveDefault`. Choices are keyed `step/entry/choiceId` as the Engine keys them; a trained step's
  * own choices `step//choiceId`. Anything else it refuses.
  *
  * `state` is `{ fields, picks: { stepId: [entryId] }, abilityChoices, trainedChoices }`. Returns
@@ -144,6 +144,9 @@ export function applyBuilder(definition, catalogs, state) {
           const entry = offered.find((each) => each.id === id);
           if (entry?.exclusive) chosen.set(entry.exclusive, id);
         }
+        // A group not yet picked takes its default (exclusiveDefault).
+        for (const entry of offered)
+          if (entry.exclusiveDefault && !chosen.has(entry.exclusive)) chosen.set(entry.exclusive, entry.id);
         picks.set(
           step.id,
           offered.filter((entry) => !entry.exclusive || chosen.get(entry.exclusive) === entry.id),
@@ -234,20 +237,37 @@ export function applyBuilder(definition, catalogs, state) {
         ? Math.min(Math.max(Math.floor(read(choice.countFrom)), 0), choice.max)
         : choice.count;
       const pool = choice.what === "saves" ? sheet.saves : sheet.skills;
+      const replace = choice.onDuplicate === "replace";
       const from = pool
         .map((each) => each.id)
         .filter(
           (id) =>
             (!choice.from || choice.from.includes(id)) &&
-            rank(atRank[id] ?? "untrained") < rank(tier) &&
+            (replace || rank(atRank[id] ?? "untrained") < rank(tier)) &&
             (choice.held === undefined || rank(atRank[id] ?? "untrained") >= rank(choice.held)),
         );
       const chosen = [...new Set(state.trainedChoices?.[key] ?? [])].filter((id) => from.includes(id)).slice(0, count);
+      // A skill already trained, picked where duplicates are replaced, opens a choice of an untrained one.
+      const duplicates = replace ? chosen.filter((id) => rank(atRank[id] ?? "untrained") > 0) : [];
       for (const id of chosen) {
+        if (duplicates.includes(id)) continue;
         atRank[id] = tier;
         train(id, tier);
       }
       trainedSlots.push({ key, count, chosen });
+      if (duplicates.length) {
+        const options = (choice.replacementFrom ?? pool.map((each) => each.id)).filter(
+          (id) => rank(atRank[id] ?? "untrained") === 0,
+        );
+        const replacement = [...new Set(state.trainedChoices?.[`${key}/replacement`] ?? [])]
+          .filter((id) => options.includes(id))
+          .slice(0, duplicates.length);
+        for (const id of replacement) {
+          atRank[id] = tier;
+          train(id, tier);
+        }
+        trainedSlots.push({ key: `${key}/replacement`, count: duplicates.length, chosen: replacement });
+      }
     }
     return { build, abilitySlots, trainedSlots, offers, visible };
   }

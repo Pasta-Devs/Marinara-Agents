@@ -290,6 +290,9 @@ try {
   const source = async (name) => JSON.parse(await readFile(join(sourceDir, `${name}.json`), "utf8"));
   const entriesOf = (id) => built.catalogs[id]?.entries ?? [];
   const entryOf = (catalog, id) => entriesOf(catalog).find((each) => each.id === id);
+  // every skill a choice may train: Perception is a class's alone
+  const SIXTEEN = sheet.skills.map((skill) => skill.id).filter((id) => id !== "perception");
+  assert.equal(SIXTEEN.length, 16);
 
   // eight ancestries, each with its numbers in the source
   assert.deepEqual(
@@ -303,12 +306,13 @@ try {
     assert.ok("senses" in ancestry, `${ancestry.id} says its senses`);
   }
   const dwarf = entryOf("ancestries", "dwarf");
-  assert.deepEqual(dwarf.grants.abilities, {
+  assert.equal(dwarf.grants.abilities, undefined, "the boosts are the Ancestry boosts step's");
+  assert.deepEqual(entryOf("advancement", "dwarf-boosts-standard").grants.abilities, {
     add: { cha: -1, con: 1, wis: 1 },
     choose: [{ amount: 1, count: 1, except: ["con", "wis"], id: "dwarf_free" }],
   });
   assert.deepEqual(dwarf.grants.sets, { ancestry: "Dwarf", ancestry_hp: 10, size: "medium", speed: 20 });
-  assert.deepEqual(entryOf("ancestries", "human").grants.abilities, {
+  assert.deepEqual(entryOf("advancement", "human-boosts-standard").grants.abilities, {
     choose: [{ amount: 1, count: 2, id: "human_free" }],
   });
 
@@ -333,7 +337,14 @@ try {
     from: ["str", "dex"],
     id: "acrobat_restricted",
   });
-  assert.deepEqual(acrobat.grants.trained.skills, ["acrobatics"]);
+  assert.deepEqual(acrobat.grants.trained.choose[0], {
+    id: "acrobat_acrobatics",
+    what: "skills",
+    count: 1,
+    from: ["acrobatics"],
+    onDuplicate: "replace",
+    replacementFrom: SIXTEEN,
+  });
   assert.deepEqual(acrobat.rows[0], { list: "lore", values: { rank: "trained", subject: "Circus" } });
 
   // eight classes
@@ -401,7 +412,6 @@ try {
     "favored_weapon",
     "domain_1",
     "domain_2",
-    "divine_skill",
     "anathema",
   ]) {
     assert.ok(fieldIds.includes(id), `sheet has ${id}`);
@@ -455,6 +465,7 @@ try {
     [
       "ancestry",
       "heritage",
+      "ancestry_boosts",
       "background",
       "class",
       "level",
@@ -481,7 +492,7 @@ try {
       advancement: ["fighter-01-key-str", "skill-increase-03-expert", "skill-increase-07-master"],
     },
     abilityChoices: {
-      "ancestry/human/human_free": ["str", "wis"],
+      "ancestry_boosts/human-boosts-standard/human_free": ["str", "wis"],
       "background/acrobat/acrobat_restricted": ["str"],
       "background/acrobat/acrobat_free": ["dex"],
       // a fifth boost to Strength at 1st level: the same set may not name it twice
@@ -490,6 +501,7 @@ try {
       "advancement/boosts-10/boosts_10": ["str", "dex", "con", "wis"],
     },
     trainedChoices: {
+      "background/acrobat/acrobat_acrobatics": ["acrobatics"],
       "class/fighter/fighter_skill": ["athletics"],
       "class/fighter/fighter_skills": ["intimidation", "medicine", "survival"],
       "advancement/skill-increase-03-expert/skill_increase_03_expert": ["athletics"],
@@ -575,7 +587,7 @@ try {
     fields: { level },
     picks: { ancestry: ["human"], background: ["detective"], class: ["wizard"] },
     abilityChoices: {
-      "ancestry/human/human_free": ["int", "dex"],
+      "ancestry_boosts/human-boosts-standard/human_free": ["int", "dex"],
       "background/detective/detective_restricted": ["int"],
       "background/detective/detective_free": ["con"],
       "advancement/boosts-01/boosts_01": ["int", "dex", "con", "wis"],
@@ -583,6 +595,8 @@ try {
       "advancement/boosts-10/boosts_10": ["int", "dex", "con", "wis"],
     },
     trainedChoices: {
+      "class/wizard/wizard_arcana": ["arcana"],
+      "background/detective/detective_society": ["society"],
       "class/wizard/wizard_skills": ["crafting", "medicine"],
       "skills//int_skills": ["nature", "occultism", "religion", "diplomacy", "stealth"],
     },
@@ -625,7 +639,11 @@ try {
 
   // a rogue's racket gives the key attribute it allows, and its skills
   const rogueWith = (pick) =>
-    make({ fields: { level: 1 }, picks: { ancestry: ["human"], class: ["rogue"], advancement: [pick] } });
+    make({
+      fields: { level: 1 },
+      picks: { ancestry: ["human"], class: ["rogue"], advancement: [pick] },
+      trainedChoices: { [`advancement/${pick}/${pick.replaceAll("-", "_")}_intimidation`]: ["intimidation"] },
+    });
   const ruffian = rogueWith("rogue-01-racket-ruffian-str");
   assert.equal(ruffian.build.fields.key_ability, "str");
   assert.equal(ruffian.build.abilities.str, 1);
@@ -649,6 +667,7 @@ try {
   const winter = make({
     fields: { level: 1 },
     picks: { ancestry: ["human"], class: ["witch"], advancement: ["witch-01-patron-winter"] },
+    trainedChoices: { "advancement/witch-01-patron-winter/witch_01_patron_winter_nature": ["nature"] },
   });
   assert.equal(winter.build.ranks.nature, "trained");
   assert.equal(winter.build.fields.witch_patron, "winter");
@@ -671,6 +690,93 @@ try {
   assert.equal(clericAt(11, "warpriest").build.fields.spellcasting_rank, "expert");
   assert.equal(clericAt(1, "cloistered").build.ranks.diplomacy, "trained", "the patron's divine skill");
   assert.equal(clericAt(1, "cloistered").build.ranks.will, "expert");
+
+  // no skill choice offers Perception; a free one offers the sixteen skills
+  const skillChoices = [];
+  for (const [catalog, entries] of Object.entries(catalogs)) {
+    for (const entry of entries) {
+      for (const choice of entry.grants?.trained?.choose ?? []) skillChoices.push([`${catalog}/${entry.id}`, choice]);
+    }
+  }
+  for (const step of sheet.builder.steps) {
+    for (const choice of step.trained?.choose ?? []) skillChoices.push([step.id, choice]);
+  }
+  assert.ok(skillChoices.length > 100);
+  for (const [where, choice] of skillChoices) {
+    if (choice.what !== "skills") continue;
+    assert.ok(Array.isArray(choice.from), `${where} ${choice.id} names its skills`);
+    assert.ok(!choice.from.includes("perception"), `${where} ${choice.id} never offers Perception`);
+    if (choice.from.length > 4) assert.deepEqual(choice.from, SIXTEEN, `${where} ${choice.id}`);
+  }
+  // a skill increase refuses Perception
+  const perceptionPick = make({
+    ...wizardAt(3),
+    picks: { ...wizardAt(3).picks, advancement: ["skill-increase-03-expert"] },
+    trainedChoices: {
+      ...wizardAt(3).trainedChoices,
+      "advancement/skill-increase-03-expert/skill_increase_03_expert": ["perception"],
+    },
+  });
+  assert.equal(perceptionPick.build.ranks.perception, "trained");
+
+  // training a skill twice: the second source trains another skill of the player's choice
+  const acolyte = make({
+    fields: { level: 1 },
+    picks: {
+      ancestry: ["human"],
+      background: ["acolyte"],
+      class: ["cleric"],
+      advancement: ["cleric-01-doctrine-warpriest"],
+    },
+    abilityChoices: { "ancestry_boosts/human-boosts-standard/human_free": ["wis", "con"] },
+    trainedChoices: {
+      "background/acolyte/acolyte_religion": ["religion"],
+      "class/cleric/cleric_religion": ["religion"],
+      "class/cleric/cleric_religion/replacement": ["medicine"],
+      "class/cleric/cleric_skills": ["diplomacy", "nature"],
+      "advancement/cleric-01-note-skill/cleric_note_skill": ["stealth"],
+    },
+  });
+  assert.equal(acolyte.build.abilities.int ?? 0, 0);
+  assert.equal(acolyte.trainedSlots.find((slot) => slot.key === "class/cleric/cleric_religion/replacement").count, 1);
+  assert.deepEqual(
+    SIXTEEN.filter((id) => acolyte.build.ranks[id] === "trained"),
+    ["diplomacy", "medicine", "nature", "religion", "stealth"],
+  );
+
+  // alternative ancestry boosts: two free boosts and no flaw; the standard set until the player picks otherwise
+  const dwarfWith = (pick) =>
+    make({
+      fields: { level: 1 },
+      picks: { ancestry: ["dwarf"], class: ["fighter"], ...(pick ? { ancestry_boosts: [pick] } : {}) },
+      abilityChoices: {
+        "ancestry_boosts/dwarf-boosts-standard/dwarf_free": ["str"],
+        "ancestry_boosts/dwarf-boosts-alternative/dwarf_alternative": ["str", "dex"],
+      },
+    });
+  const standardDwarf = dwarfWith();
+  assert.deepEqual([standardDwarf.build.abilities.cha, standardDwarf.build.abilities.con], [-1, 1]);
+  assert.equal(standardDwarf.build.abilities.str, 1);
+  const alternativeDwarf = dwarfWith("dwarf-boosts-alternative");
+  assert.deepEqual(
+    ["str", "dex", "con", "wis", "cha"].map((id) => alternativeDwarf.build.abilities[id] ?? 0),
+    [1, 1, 0, 0, 0],
+  );
+
+  // a druid's order trains its skill
+  const storm = entryOf("advancement", "druid-01-order-storm");
+  assert.deepEqual(storm.grants.trained.choose[0].from, ["acrobatics"]);
+  const stormDruid = make({
+    fields: { level: 1 },
+    picks: { ancestry: ["human"], class: ["druid"], advancement: ["druid-01-order-storm"] },
+    trainedChoices: { "advancement/druid-01-order-storm/druid_01_order_storm_acrobatics": ["acrobatics"] },
+  });
+  assert.equal(stormDruid.build.ranks.acrobatics, "trained");
+  assert.ok(!entriesOf("advancement").some((each) => each.id === "druid-01-note-skill"));
+
+  // a cloistered cleric's domain spell comes with a 1-point focus pool
+  assert.equal(clericAt(1, "cloistered").build.fields.focus_max, 1);
+  assert.equal(clericAt(1, "warpriest").build.fields.focus_max ?? 0, 0);
 
   // ── the battle block ──
   const { battle } = definition;

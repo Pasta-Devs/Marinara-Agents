@@ -507,7 +507,34 @@
       "filters": { "ancestries": ["Human"], "ancestry_ids": ["human"], "kind": "ancestry" },
       "grants": {
         "sets": { "heritage": "Skilled Human" },
-        "trained": { "choose": [{ "count": 1, "id": "heritage_skill", "what": "skills" }], "tier": "trained" }
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "heritage_skill",
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
       },
       "id": "human-skilled",
       "label": "Skilled Human",

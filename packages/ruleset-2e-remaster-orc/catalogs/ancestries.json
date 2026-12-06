@@ -4,13 +4,7 @@
   "entries": [
     {
       "filters": { "hp": 10, "size": "medium", "speed": 20 },
-      "grants": {
-        "abilities": {
-          "add": { "cha": -1, "con": 1, "wis": 1 },
-          "choose": [{ "amount": 1, "count": 1, "except": ["con", "wis"], "id": "dwarf_free" }]
-        },
-        "sets": { "ancestry": "Dwarf", "ancestry_hp": 10, "size": "medium", "speed": 20 }
-      },
+      "grants": { "sets": { "ancestry": "Dwarf", "ancestry_hp": 10, "size": "medium", "speed": 20 } },
       "id": "dwarf",
       "label": "Dwarf",
       "rows": [
@@ -41,17 +35,11 @@
           }
         }
       ],
-      "summary": "10 Hit Points, Medium, Speed 20 feet. Boosts: Constitution, Wisdom and one free; flaw: Charisma. Darkvision. Languages: Common and Dwarven."
+      "summary": "10 Hit Points, Medium, Speed 20 feet. Boosts: Constitution, Wisdom and one free; flaw: Charisma, or two free boosts and no flaw. Darkvision. Languages: Common and Dwarven."
     },
     {
       "filters": { "hp": 6, "size": "medium", "speed": 30 },
-      "grants": {
-        "abilities": {
-          "add": { "con": -1, "dex": 1, "int": 1 },
-          "choose": [{ "amount": 1, "count": 1, "except": ["dex", "int"], "id": "elf_free" }]
-        },
-        "sets": { "ancestry": "Elf", "ancestry_hp": 6, "size": "medium", "speed": 30 }
-      },
+      "grants": { "sets": { "ancestry": "Elf", "ancestry_hp": 6, "size": "medium", "speed": 30 } },
       "id": "elf",
       "label": "Elf",
       "rows": [
@@ -74,17 +62,11 @@
           }
         }
       ],
-      "summary": "6 Hit Points, Medium, Speed 30 feet. Boosts: Dexterity, Intelligence and one free; flaw: Constitution. Low-light vision. Languages: Common and Elven."
+      "summary": "6 Hit Points, Medium, Speed 30 feet. Boosts: Dexterity, Intelligence and one free; flaw: Constitution, or two free boosts and no flaw. Low-light vision. Languages: Common and Elven."
     },
     {
       "filters": { "hp": 8, "size": "small", "speed": 25 },
-      "grants": {
-        "abilities": {
-          "add": { "cha": 1, "con": 1, "str": -1 },
-          "choose": [{ "amount": 1, "count": 1, "except": ["con", "cha"], "id": "gnome_free" }]
-        },
-        "sets": { "ancestry": "Gnome", "ancestry_hp": 8, "size": "small", "speed": 25 }
-      },
+      "grants": { "sets": { "ancestry": "Gnome", "ancestry_hp": 8, "size": "small", "speed": 25 } },
       "id": "gnome",
       "label": "Gnome",
       "rows": [
@@ -108,17 +90,11 @@
           }
         }
       ],
-      "summary": "8 Hit Points, Small, Speed 25 feet. Boosts: Constitution, Charisma and one free; flaw: Strength. Low-light vision. Languages: Common, Fey and Gnomish."
+      "summary": "8 Hit Points, Small, Speed 25 feet. Boosts: Constitution, Charisma and one free; flaw: Strength, or two free boosts and no flaw. Low-light vision. Languages: Common, Fey and Gnomish."
     },
     {
       "filters": { "hp": 6, "size": "small", "speed": 25 },
-      "grants": {
-        "abilities": {
-          "add": { "cha": 1, "dex": 1, "wis": -1 },
-          "choose": [{ "amount": 1, "count": 1, "except": ["dex", "cha"], "id": "goblin_free" }]
-        },
-        "sets": { "ancestry": "Goblin", "ancestry_hp": 6, "size": "small", "speed": 25 }
-      },
+      "grants": { "sets": { "ancestry": "Goblin", "ancestry_hp": 6, "size": "small", "speed": 25 } },
       "id": "goblin",
       "label": "Goblin",
       "rows": [
@@ -141,17 +117,11 @@
           }
         }
       ],
-      "summary": "6 Hit Points, Small, Speed 25 feet. Boosts: Dexterity, Charisma and one free; flaw: Wisdom. Darkvision. Languages: Common and Goblin."
+      "summary": "6 Hit Points, Small, Speed 25 feet. Boosts: Dexterity, Charisma and one free; flaw: Wisdom, or two free boosts and no flaw. Darkvision. Languages: Common and Goblin."
     },
     {
       "filters": { "hp": 6, "size": "small", "speed": 25 },
-      "grants": {
-        "abilities": {
-          "add": { "dex": 1, "str": -1, "wis": 1 },
-          "choose": [{ "amount": 1, "count": 1, "except": ["dex", "wis"], "id": "halfling_free" }]
-        },
-        "sets": { "ancestry": "Halfling", "ancestry_hp": 6, "size": "small", "speed": 25 }
-      },
+      "grants": { "sets": { "ancestry": "Halfling", "ancestry_hp": 6, "size": "small", "speed": 25 } },
       "id": "halfling",
       "label": "Halfling",
       "rows": [
@@ -174,14 +144,11 @@
           }
         }
       ],
-      "summary": "6 Hit Points, Small, Speed 25 feet. Boosts: Dexterity, Wisdom and one free; flaw: Strength. Languages: Common and Halfling."
+      "summary": "6 Hit Points, Small, Speed 25 feet. Boosts: Dexterity, Wisdom and one free; flaw: Strength, or two free boosts and no flaw. Languages: Common and Halfling."
     },
     {
       "filters": { "hp": 8, "size": "medium", "speed": 25 },
-      "grants": {
-        "abilities": { "choose": [{ "amount": 1, "count": 2, "id": "human_free" }] },
-        "sets": { "ancestry": "Human", "ancestry_hp": 8, "size": "medium", "speed": 25 }
-      },
+      "grants": { "sets": { "ancestry": "Human", "ancestry_hp": 8, "size": "medium", "speed": 25 } },
       "id": "human",
       "label": "Human",
       "rows": [
@@ -199,13 +166,7 @@
     },
     {
       "filters": { "hp": 8, "size": "small", "speed": 25 },
-      "grants": {
-        "abilities": {
-          "add": { "con": 1, "int": -1, "wis": 1 },
-          "choose": [{ "amount": 1, "count": 1, "except": ["con", "wis"], "id": "leshy_free" }]
-        },
-        "sets": { "ancestry": "Leshy", "ancestry_hp": 8, "size": "small", "speed": 25 }
-      },
+      "grants": { "sets": { "ancestry": "Leshy", "ancestry_hp": 8, "size": "small", "speed": 25 } },
       "id": "leshy",
       "label": "Leshy",
       "rows": [
@@ -236,14 +197,11 @@
           }
         }
       ],
-      "summary": "8 Hit Points, Small, Speed 25 feet. Boosts: Constitution, Wisdom and one free; flaw: Intelligence. Low-light vision. Languages: Common and Fey."
+      "summary": "8 Hit Points, Small, Speed 25 feet. Boosts: Constitution, Wisdom and one free; flaw: Intelligence, or two free boosts and no flaw. Low-light vision. Languages: Common and Fey."
     },
     {
       "filters": { "hp": 10, "size": "medium", "speed": 25 },
-      "grants": {
-        "abilities": { "choose": [{ "amount": 1, "count": 2, "id": "orc_free" }] },
-        "sets": { "ancestry": "Orc", "ancestry_hp": 10, "size": "medium", "speed": 25 }
-      },
+      "grants": { "sets": { "ancestry": "Orc", "ancestry_hp": 10, "size": "medium", "speed": 25 } },
       "id": "orc",
       "label": "Orc",
       "rows": [

@@ -35,33 +35,33 @@
   "files": [
     {
       "path": "ruleset.json",
-      "sha256": "cfedfb44a28564f669c87d068ebc90b0d7a235a5a0ffe7219313bae176d1eed7",
-      "bytes": 45221
+      "sha256": "85397cc7473522105eeef1e78796ba9acc2e478e2120ec2b81902ef68aca5ccb",
+      "bytes": 45278
     },
     {
       "path": "catalogs/advancement.json",
-      "sha256": "0ca539660f5f93de9f01e1565c2367a9de17d6e5be0593a7e5878fdabddc8b2d",
-      "bytes": 93825
+      "sha256": "c06d558171d6499e3dffb4f85f816ddd5b3f4a2d78e0712bb1c1b5586bd39746",
+      "bytes": 153531
     },
     {
       "path": "catalogs/ancestries.json",
-      "sha256": "145e41336baf1dca0ae55483cf2341f8356ece0d694e4655d01caaf0ddeec9d1",
-      "bytes": 10890
+      "sha256": "9fab481b87e20e55976019ff371f436b8f6023d385b3e203b1af1ec6f0779e05",
+      "bytes": 9706
     },
     {
       "path": "catalogs/backgrounds.json",
-      "sha256": "c739dbd94841123bdbc4864cdebefe83e0d9c83c666245270784687805840339",
-      "bytes": 44520
+      "sha256": "6e9f548fb6aa5babbc84b92b0eab931c34c1cc22e01b2bbe037f7023510e7177",
+      "bytes": 73917
     },
     {
       "path": "catalogs/classes.json",
-      "sha256": "8782674b585f4e93e5882e7cb22e9149c8f0ef6e3f97ae651f629036bfecfd07",
-      "bytes": 17550
+      "sha256": "29f511b6949e347d9a041e66f4a3dc314a66be426cb988a8089aff11d49e95d3",
+      "bytes": 28231
     },
     {
       "path": "catalogs/heritages.json",
-      "sha256": "a2f4a38ae60deb85aaa375c9c85d5b0ff2792e327db802fb8ad6078b7315945b",
-      "bytes": 32899
+      "sha256": "758c3cdcd03da64dce9a57e78e249acc878e8db5e85123a6cb37fbf710d9d70c",
+      "bytes": 33500
     }
   ],
   "permissions": [],

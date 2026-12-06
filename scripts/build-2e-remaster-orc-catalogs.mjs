@@ -129,6 +129,26 @@ function skillLabel(skillLabels, id) {
 }
 // A builder choice id must be unique across every entry of one step, so each carries its entry's id.
 const choiceId = (entryId, name) => `${entryId.replace(/-/gu, "_")}_${name}`;
+// The sixteen skills a choice may train: every skill but Perception, which only a class trains.
+let SKILLS = [];
+/** Training in one named skill, as a choice: picking a skill the character already has opens a choice of
+ *  another (the rules' replacement), which an outright grant cannot do. */
+const fixedSkill = (entryId, skill) => ({
+  id: choiceId(entryId, skill),
+  what: "skills",
+  count: 1,
+  from: [skill],
+  onDuplicate: "replace",
+  replacementFrom: SKILLS,
+});
+/** A free choice of skills, never Perception; a skill already trained may be replaced when `replace`. */
+const skillChoiceOf = (id, count, from = SKILLS, replace = false) => ({
+  id,
+  what: "skills",
+  count,
+  from,
+  ...(replace ? { onDuplicate: "replace", replacementFrom: SKILLS } : {}),
+});
 const feature = (source, { name, text }) => ({ list: "features", values: { name, source, text } });
 
 function finish(name, entry) {
@@ -156,11 +176,10 @@ const SENSES = {
 
 function ancestryEntry(source) {
   const { id, label, hp, size, speed, boosts, freeBoosts, flaws = [], languages, extraLanguages, senses } = source;
-  const add = Object.fromEntries([...boosts.map((each) => [each, 1]), ...flaws.map((each) => [each, -1])]);
   const boostWords = [...boosts.map(attribute), ...(freeBoosts === 1 ? ["one free"] : [`${freeBoosts} free`])];
   const summary = [
     `${hp} Hit Points, ${capitalise(size)}, Speed ${speed} feet.`,
-    `Boosts: ${listWords(boostWords)}${flaws.length ? `; flaw: ${listWords(flaws.map(attribute))}` : "; no flaw"}.`,
+    `Boosts: ${listWords(boostWords)}${flaws.length ? `; flaw: ${listWords(flaws.map(attribute))}` : "; no flaw"}${boosts.length || flaws.length ? ", or two free boosts and no flaw" : ""}.`,
     senses ? `${SENSES[senses].name}.` : "",
     `Languages: ${listWords(languages)}.`,
   ]
@@ -171,15 +190,8 @@ function ancestryEntry(source) {
     label,
     summary,
     filters: { size, hp, speed },
-    grants: {
-      abilities: {
-        ...(Object.keys(add).length ? { add } : {}),
-        choose: [
-          { id: choiceId(id, "free"), count: freeBoosts, amount: 1, ...(boosts.length ? { except: boosts } : {}) },
-        ],
-      },
-      sets: { ancestry: label, ancestry_hp: hp, size, speed },
-    },
+    // The boosts are the Ancestry boosts step's: the standard set, or two free boosts and no flaw.
+    grants: { sets: { ancestry: label, ancestry_hp: hp, size, speed } },
     rows: [
       ...languages.map((name) => ({ list: "languages", values: { name } })),
       ...(senses ? [feature("ancestry", SENSES[senses])] : []),
@@ -202,7 +214,15 @@ function heritageEntry(source, ancestryLabels) {
     filters: { ancestries: labels, ancestry_ids: ancestries, kind: source.versatile ? "versatile" : "ancestry" },
     grants: {
       sets: { heritage: label, ...sets },
-      ...(trained ? { trained: { tier: "trained", ...trained } } : {}),
+      ...(trained
+        ? {
+            trained: {
+              tier: "trained",
+              ...trained,
+              ...(trained.choose ? { choose: trained.choose.map((each) => ({ from: SKILLS, ...each })) } : {}),
+            },
+          }
+        : {}),
     },
     rows: features.map((each) => feature("heritage", each)),
   });
@@ -226,7 +246,6 @@ function backgroundEntry(source, skillLabels) {
     `Trained in ${listWords(skillWords)}. Lore: ${lore}.`,
     `Skill feat: ${feat.name}.`,
   ].join(" ");
-  const choice = anySkill ? {} : { from: skillChoice };
   const free = { id: choiceId(id, "free"), count: 1, amount: 1 };
   return finish("backgrounds", {
     id,
@@ -246,8 +265,10 @@ function backgroundEntry(source, skillLabels) {
       },
       trained: {
         tier: "trained",
-        ...(skills.length ? { skills } : {}),
-        ...(skillChoice ? { choose: [{ id: choiceId(id, "skill"), what: "skills", count: 1, ...choice }] } : {}),
+        choose: [
+          ...skills.map((each) => fixedSkill(id, each)),
+          ...(skillChoice ? [skillChoiceOf(choiceId(id, "skill"), 1, anySkill ? SKILLS : skillChoice, true)] : []),
+        ],
       },
       sets: { background: label },
     },
@@ -315,7 +336,7 @@ function classEntry(source, skillLabels) {
     .filter(Boolean)
     .join(" ");
   const trainedSaves = Object.keys(saves).filter((save) => saves[save] === "trained");
-  const trainedSkills = [...(perception === "trained" ? ["perception"] : []), ...skills.trained];
+  const trainedSkills = perception === "trained" ? ["perception"] : [];
   return finish("classes", {
     id,
     label,
@@ -334,8 +355,9 @@ function classEntry(source, skillLabels) {
         ...(trainedSkills.length ? { skills: trainedSkills } : {}),
         ...(trainedSaves.length ? { saves: trainedSaves } : {}),
         choose: [
-          ...(skills.choose ? [{ id: choiceId(id, "skill"), what: "skills", count: 1, from: skills.choose }] : []),
-          { id: choiceId(id, "skills"), what: "skills", count: skills.additional },
+          ...skills.trained.map((each) => fixedSkill(id, each)),
+          ...(skills.choose ? [skillChoiceOf(choiceId(id, "skill"), 1, skills.choose, true)] : []),
+          skillChoiceOf(choiceId(id, "skills"), skills.additional),
         ],
       },
       sets: {
@@ -432,9 +454,44 @@ function byLevelAndRank(increases) {
   return [...groups.values()];
 }
 
-function advancementEntries(rules, classes, skillLabels) {
+function advancementEntries(rules, classes, skillLabels, ancestries) {
   const entries = [];
   if (classes.length === 0) return entries;
+  // Ancestry boosts: the standard set (taken until the player picks otherwise), or two free boosts and no flaw.
+  for (const { id, boosts, freeBoosts, flaws = [] } of ancestries) {
+    const add = Object.fromEntries([...boosts.map((each) => [each, 1]), ...flaws.map((each) => [each, -1])]);
+    const alternative = boosts.length > 0 || flaws.length > 0;
+    const words = [...boosts.map(attribute), `${freeBoosts} free`];
+    entries.push(
+      finish("advancement", {
+        id: `${id}-boosts-standard`,
+        label: "Standard ancestry boosts",
+        ...(alternative ? { exclusive: `${id}_boosts`, exclusiveDefault: true } : {}),
+        summary: `Boosts: ${listWords(words)}${flaws.length ? `; flaw: ${listWords(flaws.map(attribute))}` : ""}.`,
+        filters: { kind: "ancestry", ancestry_ids: [id] },
+        grants: {
+          abilities: {
+            ...(Object.keys(add).length ? { add } : {}),
+            choose: [
+              { id: choiceId(id, "free"), count: freeBoosts, amount: 1, ...(boosts.length ? { except: boosts } : {}) },
+            ],
+          },
+        },
+      }),
+    );
+    if (alternative)
+      entries.push(
+        finish("advancement", {
+          id: `${id}-boosts-alternative`,
+          label: "Two free boosts, no flaw",
+          exclusive: `${id}_boosts`,
+          summary:
+            "In place of the ancestry's boosts and flaw: two free boosts, each to a different attribute, and no flaw.",
+          filters: { kind: "ancestry", ancestry_ids: [id] },
+          grants: { abilities: { choose: [{ id: choiceId(id, "alternative"), count: 2, amount: 1 }] } },
+        }),
+      );
+  }
   const allIds = classes.map((each) => each.id);
   for (const source of classes) {
     const { id, label, perception, saves, keyAbility, spellcasting, progression } = source;
@@ -467,7 +524,7 @@ function advancementEntries(rules, classes, skillLabels) {
           label: capitalise(source.skills.note.replace(/^your /u, "")),
           summary: `Trained in ${source.skills.note}, a skill of your choice.`,
           filters: { kind: "feature", level: 1, ...filters },
-          grants: { trained: { tier: "trained", choose: [{ id: `${id}_note_skill`, what: "skills", count: 1 }] } },
+          grants: { trained: { tier: "trained", choose: [skillChoiceOf(`${id}_note_skill`, 1, SKILLS, true)] } },
         }),
       );
     }
@@ -490,10 +547,10 @@ function advancementEntries(rules, classes, skillLabels) {
           pick.exclusive = `${id}_racket`;
           pick.grants.trained = {
             tier: "trained",
-            skills: racket.skills.map((each) => (skillLabel(skillLabels, each), each)),
-            ...(racket.skillChoice
-              ? { choose: [{ id: `${racket.id}_${attr}_skill`, what: "skills", count: 1, from: racket.skillChoice }] }
-              : {}),
+            choose: [
+              ...racket.skills.map((each) => (skillLabel(skillLabels, each), fixedSkill(pick.id, each))),
+              ...(racket.skillChoice ? [skillChoiceOf(`${racket.id}_${attr}_skill`, 1, racket.skillChoice, true)] : []),
+            ],
           };
           entries.push(finish("advancement", pick));
         }
@@ -520,13 +577,30 @@ function advancementEntries(rules, classes, skillLabels) {
           exclusive: `${id}_patron`,
           summary: `Your patron teaches ${patron.tradition} spells and trains you in ${skillLabel(skillLabels, patron.skill)}. ${text}`,
           filters: { kind: "choice", level: 1, ...filters },
-          grants: { trained: { tier: "trained", skills: [patron.skill] }, sets: { witch_patron: patron.id } },
+          grants: {
+            trained: { tier: "trained", choose: [fixedSkill(`${id}-01-patron-${patron.id}`, patron.skill)] },
+            sets: { witch_patron: patron.id },
+          },
           rows: [
             feature("class", {
               name: `Patron: ${patron.label}`,
               text: `${capitalise(patron.tradition)} spells. ${text}`,
             }),
           ],
+        }),
+      );
+    }
+    for (const order of source.orders ?? []) {
+      const orderId = `${id}-01-order-${order.id}`;
+      entries.push(
+        finish("advancement", {
+          id: orderId,
+          label: `Order: ${order.label} (${skillLabel(skillLabels, order.skill)})`,
+          exclusive: `${id}_order`,
+          summary: `Your order trains you in ${skillLabel(skillLabels, order.skill)}. ${order.text}`,
+          filters: { kind: "choice", level: 1, ...filters },
+          grants: { trained: { tier: "trained", choose: [fixedSkill(orderId, order.skill)] } },
+          rows: [feature("class", { name: `Order: ${order.label}`, text: order.text })],
         }),
       );
     }
@@ -540,6 +614,8 @@ function advancementEntries(rules, classes, skillLabels) {
           exclusive: `${id}_doctrine`,
           summary: text,
           filters: { kind: "choice", level: 1, ...filters },
+          // Domain Initiate gives a cloistered cleric a domain spell and a 1-point focus pool.
+          ...(doctrine === "cloistered" ? { grants: { sets: { focus_max: 1 } } } : {}),
           rows: [feature("class", { name: `Doctrine: ${capitalise(doctrine)}`, text })],
         }),
       );
@@ -613,6 +689,7 @@ function advancementEntries(rules, classes, skillLabels) {
                   id: `skill_increase_${pad(level)}_${raise.rank}`,
                   what: "skills",
                   count: 1,
+                  from: SKILLS,
                   tier: raise.rank,
                   ...(raise.held ? { held: raise.held } : {}),
                 },
@@ -665,7 +742,12 @@ function catalogEntries(name, entries, context) {
     case "classes":
       return entries.map((each) => classEntry(each, context.skillLabels));
     case "advancement":
-      return advancementEntries(context.advancementRules, context.classSources, context.skillLabels);
+      return advancementEntries(
+        context.advancementRules,
+        context.classSources,
+        context.skillLabels,
+        context.ancestrySources,
+      );
     default:
       return entries;
   }
@@ -722,12 +804,15 @@ async function writeOut(path, text) {
  */
 export async function buildPackage({ sourceDir = defaultSourceDir, packageRoot = defaultPackageRoot } = {}) {
   const { $comment: _comment, $dcByLevel, $dcSteps, gmReference, ...body } = await readSource(sourceDir, "rules");
+  SKILLS = body.sheet.skills.map((skill) => skill.id).filter((id) => id !== "perception");
   const ruleset = { schemaVersion: 1, ...body, gmReference: renderGmReference(gmReference, $dcByLevel, $dcSteps) };
   ruleset.catalogs = [];
   const catalogs = {};
   const files = [];
   const context = {
     skillLabels: new Map(body.sheet.skills.map((skill) => [skill.id, skill.label])),
+    ancestrySources: [],
+    classSources: [],
     ancestryLabels: new Map(),
   };
 
@@ -735,6 +820,7 @@ export async function buildPackage({ sourceDir = defaultSourceDir, packageRoot =
     const { catalog, entries: listed, ...rules } = await readSource(sourceDir, name);
     if (name === "ancestries") for (const each of listed ?? []) context.ancestryLabels.set(each.id, each.label);
     if (name === "classes") context.classSources = listed ?? [];
+    if (name === "ancestries") context.ancestrySources = listed ?? [];
     let sourceEntries = listed;
     if (name === "advancement") {
       context.advancementRules = rules;

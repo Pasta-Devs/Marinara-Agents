@@ -549,52 +549,6 @@
         "hideWhen": { "field": "class", "notEquals": "cleric" }
       },
       {
-        "id": "divine_skill",
-        "label": "Divine skill",
-        "type": "enum",
-        "values": [
-          "none",
-          "acrobatics",
-          "arcana",
-          "athletics",
-          "crafting",
-          "deception",
-          "diplomacy",
-          "intimidation",
-          "medicine",
-          "nature",
-          "occultism",
-          "performance",
-          "religion",
-          "society",
-          "stealth",
-          "survival",
-          "thievery"
-        ],
-        "valueLabels": {
-          "none": "Not chosen",
-          "acrobatics": "Acrobatics",
-          "arcana": "Arcana",
-          "athletics": "Athletics",
-          "crafting": "Crafting",
-          "deception": "Deception",
-          "diplomacy": "Diplomacy",
-          "intimidation": "Intimidation",
-          "medicine": "Medicine",
-          "nature": "Nature",
-          "occultism": "Occultism",
-          "performance": "Performance",
-          "religion": "Religion",
-          "society": "Society",
-          "stealth": "Stealth",
-          "survival": "Survival",
-          "thievery": "Thievery"
-        },
-        "default": "none",
-        "section": "patron",
-        "hideWhen": { "field": "class", "notEquals": "cleric" }
-      },
-      {
         "id": "anathema",
         "label": "Anathema",
         "type": "longtext",
@@ -921,6 +875,15 @@
           "catalog": "heritages",
           "within": { "step": "ancestry", "filter": "ancestry_ids" }
         },
+        {
+          "$comment": "The ancestry's standard boosts and flaw, taken until the player picks the alternative: two free boosts and no flaw.",
+          "id": "ancestry_boosts",
+          "label": "Ancestry boosts",
+          "kind": "catalog",
+          "catalog": "advancement",
+          "takesAll": true,
+          "within": { "step": "ancestry", "filter": "ancestry_ids" }
+        },
         { "id": "background", "label": "Background", "kind": "catalog", "catalog": "backgrounds" },
         { "id": "class", "label": "Class", "kind": "catalog", "catalog": "classes" },
         { "id": "level", "label": "Level", "kind": "fields", "fields": ["level"] },
@@ -936,10 +899,9 @@
             "favored_weapon",
             "domain_1",
             "domain_2",
-            "divine_skill",
             "anathema"
           ],
-          "unansweredAtDefault": ["domain_1", "domain_2", "divine_skill"]
+          "unansweredAtDefault": ["domain_1", "domain_2"]
         },
         {
           "$comment": "Everything the class gives up to the character's level, taken without asking. The picks it waits on are exclusive groups: a fighter's or ranger's key attribute, a rogue's racket, a witch's patron, a cleric's doctrine and each skill increase.",
@@ -970,12 +932,36 @@
           "methods": { "manual": { "min": 0, "max": 0 } }
         },
         {
-          "$comment": "The skills the picks train or let the player choose, and one more trained skill per point of Intelligence modifier as the character finally stands.",
+          "$comment": "The skills the picks train or let the player choose, and one more trained skill per point of Intelligence modifier as the character finally stands. A skill a class, background, racket, patron or order names is a one-skill choice: picking one the character already has opens a choice of another, as the rules give.",
           "id": "skills",
           "label": "Skills",
           "kind": "trained",
           "choose": [
-            { "id": "int_skills", "what": "skills", "count": 1, "countFrom": { "abilityMod": "int" }, "max": 7 }
+            {
+              "id": "int_skills",
+              "what": "skills",
+              "count": 1,
+              "countFrom": { "abilityMod": "int" },
+              "max": 7,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ]
+            }
           ]
         }
       ]

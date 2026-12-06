@@ -17,9 +17,82 @@
           "spellcasting_rank": "trained"
         },
         "trained": {
-          "choose": [{ "count": 4, "id": "bard_skills", "what": "skills" }],
+          "choose": [
+            {
+              "count": 1,
+              "from": ["occultism"],
+              "id": "bard_occultism",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            },
+            {
+              "count": 1,
+              "from": ["performance"],
+              "id": "bard_performance",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            },
+            {
+              "count": 4,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "bard_skills",
+              "what": "skills"
+            }
+          ],
           "saves": ["fortitude", "reflex"],
-          "skills": ["occultism", "performance"],
           "tier": "trained"
         }
       },
@@ -65,9 +138,58 @@
           "spellcasting_rank": "trained"
         },
         "trained": {
-          "choose": [{ "count": 2, "id": "cleric_skills", "what": "skills" }],
+          "choose": [
+            {
+              "count": 1,
+              "from": ["religion"],
+              "id": "cleric_religion",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            },
+            {
+              "count": 2,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "cleric_skills",
+              "what": "skills"
+            }
+          ],
           "saves": ["fortitude", "reflex"],
-          "skills": ["perception", "religion"],
+          "skills": ["perception"],
           "tier": "trained"
         }
       },
@@ -84,7 +206,7 @@
           "values": {
             "name": "Patron",
             "source": "class",
-            "text": "Your power comes from a patron you describe in the Cleric patron fields: its name, divine font, sanctification, favored weapon, two domains, divine skill, and the acts that are anathema to it. You are trained in its favored weapon and its divine skill."
+            "text": "Your power comes from a patron you describe in the Cleric patron fields: its name, divine font, sanctification, favored weapon, two domains, and the acts that are anathema to it. You are trained in its favored weapon and in its divine skill, which you choose in the builder."
           }
         },
         {
@@ -121,9 +243,58 @@
           "spellcasting_rank": "trained"
         },
         "trained": {
-          "choose": [{ "count": 2, "id": "druid_skills", "what": "skills" }],
+          "choose": [
+            {
+              "count": 1,
+              "from": ["nature"],
+              "id": "druid_nature",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            },
+            {
+              "count": 2,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "druid_skills",
+              "what": "skills"
+            }
+          ],
           "saves": ["fortitude", "reflex"],
-          "skills": ["perception", "nature"],
+          "skills": ["perception"],
           "tier": "trained"
         }
       },
@@ -176,8 +347,54 @@
         },
         "trained": {
           "choose": [
-            { "count": 1, "from": ["acrobatics", "athletics"], "id": "fighter_skill", "what": "skills" },
-            { "count": 3, "id": "fighter_skills", "what": "skills" }
+            {
+              "count": 1,
+              "from": ["acrobatics", "athletics"],
+              "id": "fighter_skill",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            },
+            {
+              "count": 3,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "fighter_skills",
+              "what": "skills"
+            }
           ],
           "saves": ["will"],
           "tier": "trained"
@@ -227,9 +444,82 @@
           "spellcasting_rank": "untrained"
         },
         "trained": {
-          "choose": [{ "count": 4, "id": "ranger_skills", "what": "skills" }],
+          "choose": [
+            {
+              "count": 1,
+              "from": ["nature"],
+              "id": "ranger_nature",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            },
+            {
+              "count": 1,
+              "from": ["survival"],
+              "id": "ranger_survival",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            },
+            {
+              "count": 4,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "ranger_skills",
+              "what": "skills"
+            }
+          ],
           "saves": ["will"],
-          "skills": ["nature", "survival"],
           "tier": "trained"
         }
       },
@@ -276,9 +566,57 @@
           "spellcasting_rank": "untrained"
         },
         "trained": {
-          "choose": [{ "count": 7, "id": "rogue_skills", "what": "skills" }],
+          "choose": [
+            {
+              "count": 1,
+              "from": ["stealth"],
+              "id": "rogue_stealth",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            },
+            {
+              "count": 7,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "rogue_skills",
+              "what": "skills"
+            }
+          ],
           "saves": ["fortitude"],
-          "skills": ["stealth"],
           "tier": "trained"
         }
       },
@@ -332,7 +670,31 @@
           "spellcasting_rank": "trained"
         },
         "trained": {
-          "choose": [{ "count": 3, "id": "witch_skills", "what": "skills" }],
+          "choose": [
+            {
+              "count": 3,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "witch_skills",
+              "what": "skills"
+            }
+          ],
           "saves": ["fortitude", "reflex"],
           "skills": ["perception"],
           "tier": "trained"
@@ -377,9 +739,58 @@
           "spellcasting_rank": "trained"
         },
         "trained": {
-          "choose": [{ "count": 2, "id": "wizard_skills", "what": "skills" }],
+          "choose": [
+            {
+              "count": 1,
+              "from": ["arcana"],
+              "id": "wizard_arcana",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            },
+            {
+              "count": 2,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "wizard_skills",
+              "what": "skills"
+            }
+          ],
           "saves": ["fortitude", "reflex"],
-          "skills": ["perception", "arcana"],
+          "skills": ["perception"],
           "tier": "trained"
         }
       },

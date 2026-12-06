@@ -162,7 +162,7 @@
       "features": [
         {
           "name": "Patron",
-          "text": "Your power comes from a patron you describe in the Cleric patron fields: its name, divine font, sanctification, favored weapon, two domains, divine skill, and the acts that are anathema to it. You are trained in its favored weapon and its divine skill."
+          "text": "Your power comes from a patron you describe in the Cleric patron fields: its name, divine font, sanctification, favored weapon, two domains, and the acts that are anathema to it. You are trained in its favored weapon and in its divine skill, which you choose in the builder."
         },
         {
           "name": "Divine font",
@@ -232,7 +232,33 @@
       "hp": 8,
       "perception": "trained",
       "saves": { "fortitude": "trained", "reflex": "trained", "will": "expert" },
-      "skills": { "trained": ["nature"], "note": "your order's skill", "noteChoice": true, "additional": 2 },
+      "skills": { "trained": ["nature"], "note": "your order's skill", "additional": 2 },
+      "orders": [
+        {
+          "id": "animal",
+          "label": "Animal",
+          "skill": "athletics",
+          "text": "An animal companion fights beside you, and your order spell heals it."
+        },
+        {
+          "id": "leaf",
+          "label": "Leaf",
+          "skill": "diplomacy",
+          "text": "A leshy familiar keeps you company, and your order spell grows healing fruit."
+        },
+        {
+          "id": "storm",
+          "label": "Storm",
+          "skill": "acrobatics",
+          "text": "Wind and rain do not hinder you (Storm Born), and your order spell calls lightning."
+        },
+        {
+          "id": "untamed",
+          "label": "Untamed",
+          "skill": "intimidation",
+          "text": "You can take the shape of a beast (Untamed Form), and your order spell is that shapeshifting."
+        }
+      ],
       "attacks": { "simple": "trained", "unarmed": "trained" },
       "defenses": { "unarmored": "trained", "light": "trained", "medium": "trained" },
       "classDc": "trained",
