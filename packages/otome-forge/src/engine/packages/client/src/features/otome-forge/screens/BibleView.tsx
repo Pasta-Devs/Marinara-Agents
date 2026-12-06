@@ -16,6 +16,7 @@ import { Avatar } from "../components/Avatar";
 import { RetryNotice } from "../components/RetryNotice";
 import { useCharacterOptions } from "../hooks/use-engine-resources";
 import { bibleQueryKey, patchCastMember, patchRun, runQueryKey, useRun } from "../hooks/use-run";
+import { wardrobeQueryKey } from "../hooks/use-items";
 import { accentOf } from "../lib/accent";
 import type {
   ArcStageKey,
@@ -51,7 +52,7 @@ import {
 } from "../shared/player-bible";
 import { ARCANA_NAME_KEYS } from "../components/TarotCard";
 import { PlayerBibleEmpty } from "./CreatePlayerBible";
-import { TextField } from "./setup/parts";
+import { Switch, TextField } from "./setup/parts";
 
 type FieldKind = "text" | "long" | "lines" | "number" | "choice";
 
@@ -252,6 +253,7 @@ const PROBLEM_KEYS: Record<BibleProblem, string> = {
   secrets: "ui.otomeForge.setup.bibleNeedSecrets",
   secretTells: "ui.otomeForge.setup.bibleSecretTellsMax",
   woundSecret: "ui.otomeForge.setup.bibleNeedWoundSecret",
+  alternateForm: "ui.otomeForge.setup.bibleNeedAlternateForm",
 };
 const PROBLEM_VALUES = {
   min: MASK_TELLS_MIN,
@@ -387,9 +389,18 @@ function trimLines<T>(value: T, sections: readonly { fields: readonly FieldSpec[
 
 function cleanLines(bible: Bible): Bible {
   const next = trimLines(bible, bible.intimacy ? [...SECTIONS, INTIMACY_SECTION] : SECTIONS);
+  const alternateForm = next.alternateForm
+    ? {
+        name: next.alternateForm.name.trim(),
+        visualDescription: next.alternateForm.visualDescription.trim(),
+        keepLikeness: next.alternateForm.keepLikeness,
+      }
+    : undefined;
+  const { alternateForm: _oldAlt, ...rest } = next;
   return {
-    ...next,
+    ...rest,
     secrets: next.secrets.map((secret) => ({ ...secret, tells: fromLines(toLines(secret.tells)) })),
+    ...(alternateForm ? { alternateForm } : {}),
   };
 }
 
@@ -657,6 +668,7 @@ export function BibleView({ runKey, li, lis }: BibleViewProps) {
   const run = useRun(runKey);
   const [revealed, setRevealed] = useState(false);
   const [draft, setDraft] = useState<Bible | null>(null);
+  const [lastAltForm, setLastAltForm] = useState<Bible["alternateForm"]>(undefined);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<{ error: boolean; text: string } | null>(null);
   const path = `/runs/${encodeURIComponent(runKey)}/lis/${encodeURIComponent(li.id)}/bible`;
@@ -687,9 +699,11 @@ export function BibleView({ runKey, li, lis }: BibleViewProps) {
     try {
       const saved = await otome.post<{ bible: Bible }>(path, { bible: bibleToSave });
       queryClient.setQueryData(queryKey, saved.bible);
-      // The cast's "Add intimacy preferences" follows whether the block is there.
+      // The cast's "Add intimacy preferences" follows whether the block is there, and the Wardrobe tracks alternate forms.
       void queryClient.invalidateQueries({ queryKey: runQueryKey(runKey) });
+      void queryClient.invalidateQueries({ queryKey: wardrobeQueryKey(runKey) });
       setDraft(null);
+      setLastAltForm(undefined);
       setStatus({ error: false, text: t("ui.otomeForge.setup.bibleSaved") });
     } catch (failure) {
       // A rule the editor does not check (a field too long, too many entries in a list) is the bible's, not a retry's.
@@ -739,10 +753,12 @@ export function BibleView({ runKey, li, lis }: BibleViewProps) {
             status={status}
             onEdit={() => {
               setDraft(shown);
+              setLastAltForm(undefined);
               setStatus(null);
             }}
             onCancel={() => {
               setDraft(null);
+              setLastAltForm(undefined);
               setStatus(null);
             }}
             onSave={() => void save()}
@@ -766,6 +782,94 @@ export function BibleView({ runKey, li, lis }: BibleViewProps) {
               )}
             </Block>
           ))}
+
+          <Block title={t("ui.otomeForge.setup.bibleAlternateForm")}>
+            {editing ? (
+              <>
+                <Switch
+                  label={t("ui.otomeForge.setup.bibleAlternateFormToggle")}
+                  hint={t("ui.otomeForge.setup.bibleAlternateFormToggleHint")}
+                  checked={!!shown.alternateForm}
+                  onChange={(enabled) => {
+                    if (!draft) return;
+                    if (enabled) {
+                      setDraft({
+                        ...draft,
+                        alternateForm: lastAltForm ?? { name: "", visualDescription: "", keepLikeness: true },
+                      });
+                    } else {
+                      if (draft.alternateForm) setLastAltForm(draft.alternateForm);
+                      const { alternateForm: _removed, ...rest } = draft;
+                      setDraft(rest);
+                    }
+                  }}
+                />
+                {shown.alternateForm ? (
+                  <>
+                    <TextField
+                      label={t("ui.otomeForge.setup.bibleAlternateFormName")}
+                      value={shown.alternateForm.name}
+                      onChange={(name) =>
+                        draft &&
+                        draft.alternateForm &&
+                        setDraft({ ...draft, alternateForm: { ...draft.alternateForm, name } })
+                      }
+                    />
+                    <TextField
+                      label={t("ui.otomeForge.setup.bibleAlternateFormDescription")}
+                      hint={t("ui.otomeForge.setup.bibleAlternateFormDescriptionHint")}
+                      rows={3}
+                      value={shown.alternateForm.visualDescription}
+                      onChange={(visualDescription) =>
+                        draft &&
+                        draft.alternateForm &&
+                        setDraft({ ...draft, alternateForm: { ...draft.alternateForm, visualDescription } })
+                      }
+                    />
+                    <Switch
+                      label={t("ui.otomeForge.setup.bibleAlternateFormKeepLikeness")}
+                      hint={t("ui.otomeForge.setup.bibleAlternateFormKeepLikenessHint")}
+                      checked={shown.alternateForm.keepLikeness}
+                      onChange={(keepLikeness) =>
+                        draft &&
+                        draft.alternateForm &&
+                        setDraft({ ...draft, alternateForm: { ...draft.alternateForm, keepLikeness } })
+                      }
+                    />
+                  </>
+                ) : null}
+              </>
+            ) : shown.alternateForm ? (
+              <dl className="of-bible-fields">
+                <div className="of-bible-row">
+                  <dt>{t("ui.otomeForge.setup.bibleAlternateFormName")}</dt>
+                  <dd>
+                    <ReadValue value={shown.alternateForm.name} />
+                  </dd>
+                </div>
+                <div className="of-bible-row">
+                  <dt>{t("ui.otomeForge.setup.bibleAlternateFormDescription")}</dt>
+                  <dd>
+                    <ReadValue value={shown.alternateForm.visualDescription} />
+                  </dd>
+                </div>
+                <div className="of-bible-row">
+                  <dt>{t("ui.otomeForge.setup.bibleAlternateFormKeepLikeness")}</dt>
+                  <dd>
+                    <ReadValue
+                      value={t(
+                        shown.alternateForm.keepLikeness
+                          ? "ui.otomeForge.setup.bibleAlternateFormKeepLikenessYes"
+                          : "ui.otomeForge.setup.bibleAlternateFormKeepLikenessNo",
+                      )}
+                    />
+                  </dd>
+                </div>
+              </dl>
+            ) : (
+              <p className="of-hint">{t("ui.otomeForge.setup.bibleAlternateFormNone")}</p>
+            )}
+          </Block>
 
           <Block title={t("ui.otomeForge.setup.bibleSecrets")}>
             {shown.secrets.map((secret, index) =>

@@ -584,9 +584,12 @@ test("buying a figurine paints it once in the background, never on a read, and i
     { kind: "character", portrait, outfits: [], who: "Kai" },
     "their likeness, as a look gets it, never painted as a stranger",
   );
-  assert.ok(request!.prompt.startsWith("tall man, cyan hair, red eyes, white dress uniform with gold braid"));
+  assert.ok(
+    request!.prompt.startsWith("tall man, cyan hair, red eyes, black greatcoat"),
+    "figurines always paint in their standard outfit",
+  );
   assert.ok(request!.prompt.includes(FIGURINE_FRAMING));
-  assert.ok(!request!.prompt.includes("black greatcoat"), "the look they wear now");
+  assert.ok(!request!.prompt.includes("white dress uniform with gold braid"), "never a temporary worn outfit");
   assert.match(request!.prompt, /plain flat solid chroma (green|magenta) #[0-9A-F]{6} background/);
   assert.match(request!.prompt, /safe for work, fully clothed, adult person/);
   assert.match(request!.negativePrompt, /child, childlike, minor/);

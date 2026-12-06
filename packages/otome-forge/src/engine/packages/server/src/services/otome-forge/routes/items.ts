@@ -54,7 +54,10 @@ export const registerItemRoutes: RegisterRoutes = (router, deps) => {
     handle(async (request) => {
       parseBody(NoFields, request.body);
       const { runId } = runParam(request);
-      return openItem(deps, runId, itemParam(request), {
+      const id = itemParam(request);
+      const { item } = await readOwnedItem(deps, runId, id);
+      if (item.spoilered) throw new OtomeForgeError(409, "This alternate form has not been revealed yet.", "locked");
+      return openItem(deps, runId, id, {
         debugMode: debugModeOf(request),
         review: reviewModeOf(request),
       });
@@ -68,11 +71,16 @@ export const registerItemRoutes: RegisterRoutes = (router, deps) => {
       const id = itemParam(request);
       const { item } = await readOwnedItem(deps, runId, id);
       const { prompt, negativePrompt } = parseBody(item.kind === "snapshot3" ? SnapshotArtBody : ArtBody, request.body);
+      // #2646: allow spoiler-safe paint consent for a spoilered alternate form without edited prompt text, and mask the
+      // returned Paint record so url/ref are not leaked before reveal.
+      if (item.spoilered && (prompt !== undefined || negativePrompt !== undefined)) {
+        throw new OtomeForgeError(409, "This alternate form has not been revealed yet.", "locked");
+      }
       const art = await paintItemNow(deps, runId, id, {
         debugMode: debugModeOf(request),
         edited: { prompt, negativePrompt },
       });
-      return { art };
+      return { art: item.spoilered && art ? { state: art.state, at: art.at } : art };
     }),
   );
 
@@ -82,6 +90,7 @@ export const registerItemRoutes: RegisterRoutes = (router, deps) => {
       parseBody(NoFields, request.body);
       const { runId } = runParam(request);
       const { item } = await readOwnedItem(deps, runId, itemParam(request));
+      if (item.spoilered) throw new OtomeForgeError(409, "This alternate form has not been revealed yet.", "locked");
       return itemArtPrompt(deps, runId, item, {}, debugModeOf(request));
     }),
   );

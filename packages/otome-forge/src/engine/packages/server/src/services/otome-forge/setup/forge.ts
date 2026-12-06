@@ -28,6 +28,7 @@
 // Once every bible is done, the personality quiz's love-interest answers are queued as one background call (#2174,
 // S/minigames/quiz.ts); the story never waits for it, and the quiz asks again for whatever is still missing.
 import type {
+  Bible,
   ForgeStatus,
   ForgeStep,
   LiId,
@@ -57,8 +58,9 @@ import { ID_PREFIX, INDEX_ID, INDEX_TARGET, playerId, runDocTarget, unitId, worl
 import { normalizeIndex } from "../schemas/index.js";
 import { readRun } from "../schemas/state.js";
 import { normalizePlayer } from "../schemas/player.js";
-import { BibleSchema, normalizeUnit } from "../schemas/unit.js";
+import { BibleReplySchema, normalizeUnit } from "../schemas/unit.js";
 import { normalizeWorld } from "../schemas/world.js";
+import { queueAlternateFormArt, syncAlternateFormItem } from "../items/alternate-form.js";
 import { checkBible } from "./bible.js";
 import { writePlayerBible } from "./player-bible.js";
 import { castOf, normalizeWorldPlan, withPersonaStoryAbout, WorldPlanSchema, type WorldPlan } from "./cast.js";
@@ -68,7 +70,15 @@ import { intimacyOpen } from "../../../../../client/src/features/otome-forge/sha
  * The background lane, when there is one, takes the personality quiz's answers once every bible is written; the art
  * service, when there is one, a painted love interest's faces.
  */
-export type ForgeDeps = ArtDeps & { background?: BackgroundQueue; art?: Pick<OtomeArt, "queueExpressions"> };
+export type ForgeDeps = ArtDeps & {
+  background?: BackgroundQueue;
+  art?: Pick<OtomeArt, "queueExpressions"> & Partial<Pick<OtomeArt, "active">>;
+};
+
+const itemArtDeps = (deps: ForgeDeps) => ({
+  ...deps,
+  art: deps.art?.active ? { active: deps.art.active } : undefined,
+});
 
 export const WORLD_PLAN_STEP = "world-plan";
 export { PLAYER_BIBLE_STEP };
@@ -401,21 +411,31 @@ async function writeBible(deps: ForgeDeps, runId: string, li: LiId, debugMode: b
     job: "structured",
     label: `bible/${li}`,
     messages: bibleMessages({ world, player, member, others: others.map((other) => ({ unit: other })) }),
-    schema: BibleSchema,
+    schema: BibleReplySchema,
     normalize: (bible) => checkBible(bible, context),
     maxTokens: 5000,
     debugMode,
     lane: "foreground",
   });
+  // checkBible already stripped hasAlternateForm and normalized alternateForm to Bible.
+  const bible = value as Bible;
   const saved = await deps.store.updateDoc(runDocTarget("unit", unitId(runId, li)), normalizeUnit, (current) => ({
     ...current,
-    bible: value,
+    bible,
     bibleEdited: false,
-    identityLine: value.look.identityLine,
-    outfitLine: value.look.outfitLine,
-    voiceGender: current.voiceGender || VOICE_GENDER[value.look.presentation],
+    identityLine: bible.look.identityLine,
+    outfitLine: bible.look.outfitLine,
+    voiceGender: current.voiceGender || VOICE_GENDER[bible.look.presentation],
   }));
   if (!saved) throw new OtomeForgeError(404, "No such love interest.", "not-found");
+  // #2646: AI-generated alternate forms start spoilered in the Wardrobe and paint once his portrait is ready.
+  if (bible.alternateForm) {
+    await syncAlternateFormItem(itemArtDeps(deps), runId, li, bible.alternateForm, {
+      revealed: false,
+      paint: false,
+      debugMode,
+    });
+  }
   await updateWorld(deps, runId, (current) => withStep(current, bibleStepId(li), { state: "done" }));
 }
 
@@ -485,7 +505,7 @@ export async function paintWithStep(
   deps: ForgeDeps,
   runId: string,
   owner: LookOwner,
-  options: PaintClaimedOptions,
+  options: PaintClaimedOptions & { review?: boolean },
 ): Promise<Paint> {
   const release = claimPaint(runId, owner);
   const stepId = paintStepId(owner);
@@ -511,6 +531,19 @@ export async function paintWithStep(
           ? { state: "failed", error: "provider", provider: paint.provider }
           : { state: "failed", error: FAILED },
     );
+    // #2646: once a love interest's portrait is ready, paint their alternate form if they have one.
+    if (paint.state === "ready" && owner.startsWith("li:")) {
+      void queueAlternateFormArt(itemArtDeps(deps), runId, owner.slice(3), {
+        debugMode: options.debugMode,
+        review: options.review,
+      }).catch((error: unknown) =>
+        deps.runtime.logger.warn(
+          "[otome-forge] alternate form paint for %s stopped: %s",
+          owner.slice(3),
+          error instanceof Error ? error.message : String(error),
+        ),
+      );
+    }
     return paint;
   } finally {
     release();
@@ -526,7 +559,7 @@ export const startPaintWithStep = (
   deps: ForgeDeps,
   runId: string,
   owner: LookOwner,
-  options: Omit<PaintClaimedOptions, "started">,
+  options: Omit<PaintClaimedOptions, "started"> & { review?: boolean },
 ): Promise<Paint> =>
   answerOnceStarted(deps, owner, (started) => paintWithStep(deps, runId, owner, { ...options, started }));
 
@@ -548,6 +581,15 @@ async function runPaintSteps(deps: ForgeDeps, runId: string, debugMode: boolean)
       await updateWorld(deps, runId, (current) =>
         stepOf(current, next.id)?.state === "pending" ? withStep(current, next.id, { state: "done" }) : current,
       );
+      if (owner.startsWith("li:")) {
+        void queueAlternateFormArt(itemArtDeps(deps), runId, owner.slice(3), { debugMode }).catch((error: unknown) =>
+          deps.runtime.logger.warn(
+            "[otome-forge] alternate form paint for %s stopped: %s",
+            owner.slice(3),
+            error instanceof Error ? error.message : String(error),
+          ),
+        );
+      }
       continue;
     }
     try {

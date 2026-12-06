@@ -1369,6 +1369,12 @@ ${R} .of-ward-frame {
 ${R} .of-ward-frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center; }
 ${R} .of-ward-frame--small { width: 64px; border-radius: 10px; }
 ${R} .of-ward-frame--small .of-item-initials { font-size: 1rem; }
+${R} .of-ward-frame--spoiler {
+  background: radial-gradient(75% 65% at 50% 40%, color-mix(in srgb, var(--of-li-accent, var(--of-rarity-violet)) 35%, transparent), transparent 72%),
+    linear-gradient(180deg, #4b4557, #2d2936);
+}
+${R} .of-ward-spoiler-icon { color: rgb(255 255 255 / 0.72); }
+${R} .of-ward-alt-badge { margin: 0; font-size: 0.72rem; font-weight: 700; color: var(--of-text-soft); letter-spacing: 0.02em; }
 ${R} .of-ward-worn {
   position: absolute; top: 6px; inset-inline-end: 6px; z-index: 2; display: grid; place-items: center; width: 24px;
   height: 24px; border-radius: 50%; color: ${PALETTE.ink}; background: ${PALETTE.champagne};

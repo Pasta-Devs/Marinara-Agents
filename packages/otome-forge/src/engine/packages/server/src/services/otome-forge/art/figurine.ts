@@ -1,7 +1,7 @@
 // ──────────────────────────────────────────────
 // Otome Hearth: a love interest's Shop figurine, painted once it is bought (#2138)
 // ──────────────────────────────────────────────
-// A figurine is one paid image (figurinePrompt): a small collectible figure of them in the look they wear now, on a
+// A figurine is one paid image (figurinePrompt): a small collectible figure of them in their standard outfit, on a
 // round display base, full figure on a look's chroma matte and at a look's size, with their likeness as a look gets it
 // (generateOutfit: their card or portrait, never a look they wear). Its record is `unit.figurine`, with the item art's
 // rules for paid work (S/art/outfits.ts, S/art/paint.ts):
@@ -96,13 +96,10 @@ async function buildFigurine(deps: FigurineDeps, runId: string, li: LiId, edited
   if (!world) throw notFound("Otome Hearth story");
   if (!unit) throw notFound("love interest");
   const subject = await readSubject(deps, runId, world, `li:${li}`, false);
-  const worn = unit.outfits.find((outfit) => outfit.id === unit.wornOutfit);
   const images = imagesOf(deps);
   const style = await worldStyle(images, world.images);
-  const prompt = figurinePrompt(
-    { ...subject, outfitLine: worn?.outfitLine || subject.outfitLine, world, style },
-    edited,
-  );
+  // #2647: figurines always depict their standard outfit, never whatever temporary look they happen to wear.
+  const prompt = figurinePrompt({ ...subject, world, style }, edited);
   return {
     ...prompt,
     paint: (connectionId: string, debugMode: boolean) =>
@@ -149,7 +146,7 @@ async function paintFigurine(
       if (!consent && world.images.ask) return "waiting-consent";
       return "paint";
     },
-    // Built now, so the look they wear and the rating are the ones in force at the paid call.
+    // Built now, so their standard outfit and the rating are the ones in force at the paid call.
     paint: async () => (await buildFigurine(deps, runId, li, edited)).paint(connectionId, debugMode),
     save: async (art) =>
       !!(

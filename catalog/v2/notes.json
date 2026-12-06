@@ -722,6 +722,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.61.0",
+          "date": "2026-12-06",
+          "notes": "- Love interests can now have an **Alternative form** (a disguise, masked persona, or full transformation such as a werewolf). During bible creation, the model decides whether they have one, writes its name and visual description, and chooses whether painting it keeps their likeness or paints purely from the description. Once painted, it is always attached to scene wardrobes alongside Underwear so scenes can switch into and out of it. AI-created forms stay hidden behind a spoiler card in the Wardrobe (with an optional **Reveal spoiler** button) until they first appear in a scene. For existing stories, toggle **Alternative form** on in a love interest's bible and save to create and paint (or repaint) its sprite.\n- Shop figurines now always paint in the love interest's standard outfit rather than whichever temporary look they happen to wear.",
+          "highlight": true
+        },
+        {
           "version": "0.60.1",
           "date": "2026-12-06",
           "notes": "- Love interests now remember their earlier character chapters during Character Stories and route chapters. A Character Story carries that love interest's own previous character chapter in full, and both Character Stories and route or repair chapters put his earlier character chapters' summaries first inside the recall budget, newest first, even without embeddings or an overlapping topic. Route and repair chapters carry that love interest's own newest Character Story instead of another love interest's. Friends' rank and make-up stories do the same. Applies to chapters started after the update.\n- Daily messages, group squabbles, weekly date invitations and friends' weekly messages now space remaining attempts across the time left before reset, capped at 2 hours daily and 24 hours weekly. Previously, a limit of 2 a day waited 12 hours, and 2 a week waited 3.5 days.",
@@ -833,12 +839,6 @@
           "version": "0.54.0",
           "date": "2026-12-02",
           "notes": "- You have a character bible of your own, written first when a new story is forged. Once it exists, the story writes you from it instead of from your persona's text.\n- In setup, You comes after Content and offers From a persona or Create someone new: a name and pronouns, then a quiz and a sheet you can skip any part of. The quiz scores six traits as you answer, such as introverted or extraverted.\n- Under NSFW Heat, Kinks and turn-ons is one free-text field in either mode.\n- Upload a picture makes a picture of your own your look, in setup or on your card in Your cast. Without one, a story with an image connection paints you from your bible.\n- Your cast starts with your card. Your bible there has no spoiler gate, and you can edit it. You are always an adult.\n- A story from before this update offers Create your bible on your card: From my persona or Take the quiz (1 call), which can also rename you. Until then it reads your persona as before.",
-          "highlight": true
-        },
-        {
-          "version": "0.53.0",
-          "date": "2026-12-02",
-          "notes": "- Settings → Connections has a Memory size: how many tokens of each story prompt memory may use. It is 20,000 by default and goes from 10,000 to 30,000 in steps of 5,000. A smaller size costs less on every call; a larger one remembers more.\n- Three quarters of the size go to the story so far (the running summary and the chapter summaries) and one quarter to smaller memories (messages, dates, games). Earlier chapters that long-term recall brings back now count inside the three quarters.\n- Lowering the size condenses the story so far in the background right away, without waiting for the next chapter.\n- Every memory in a prompt says between which chapters it happened, for example \"between chapters 3 and 4\". Stories in progress get this on their next prompt.\n- At the default size, the story so far is condensed past 15,000 tokens (it was 14,000) and smaller memories fill 5,000 (it was 6,000).",
           "highlight": true
         }
       ]

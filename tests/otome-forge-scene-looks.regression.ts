@@ -121,7 +121,7 @@ test("#2509: a chapter offers the everyday look, the one worn as it opens, and a
     [count(first, 3), count(first, 4), count(first, 5)],
     [SCENE_LOOKS[3], SCENE_LOOKS[4], SCENE_LOOKS[5]],
   );
-  assert.equal(first.length, SCENE_OFFERED_MAX - 1, "all but Underwear's place");
+  assert.equal(first.length, SCENE_OFFERED_MAX - 2, "all but Underwear's and alternate form's places");
   assert.equal(new Set(first).size, first.length, "no look twice");
   // At random among the owned ones: another draw picks others.
   const second = pickOffered(looks, BASE_LOOK, () => 0.999);
@@ -132,7 +132,7 @@ test("#2509: a chapter offers the everyday look, the one worn as it opens, and a
     const kept = pickOffered(looks, "look5-3", random);
     assert.deepEqual(kept.slice(0, 2), [BASE_LOOK, "look5-3"]);
     assert.equal(count(kept, 5), 1);
-    assert.equal(kept.length, SCENE_OFFERED_MAX - 1);
+    assert.equal(kept.length, SCENE_OFFERED_MAX - 2);
   }
   // Fewer than the caps: all of them. None: the everyday look alone.
   assert.deepEqual(pickOffered([{ id: "x", rarity: 4 }], BASE_LOOK), [BASE_LOOK, "x"]);
@@ -401,12 +401,12 @@ test("#2617: a chapter offers each person's written Underwear on top of the rand
   const fours = (ids: readonly string[]) => ids.filter((id) => id.startsWith("his-wardrobe-1-a")).length;
 
   const first = await wardrobeOf(chapterOf("main-1", 1, { nodes }));
-  assert.equal(first.offered[KAI]!.length, SCENE_OFFERED_MAX, "everyday, 3, 2 and 1 at random, and Underwear");
+  assert.equal(first.offered[KAI]!.length, SCENE_OFFERED_MAX - 1, "everyday, 3, 2 and 1 at random, and Underwear");
   assert.equal(fours(first.offered[KAI]!), SCENE_LOOKS[4], "Underwear takes none of the random 4★ places");
   assert.equal(first.offered[KAI]!.filter((id) => id === kai).length, 1);
   assert.deepEqual(first.offered.me, [BASE_LOOK], "Underwear never opened has no look to offer");
   assert.deepEqual(first.offered[MIR], [BASE_LOOK], "nor one someone does not own");
-  // The full list is saved (SCENE_OFFERED_MAX counts Underwear's place).
+  // The full list is saved (SCENE_OFFERED_MAX counts Underwear's and alternate form's places).
   assert.deepEqual((await readChapter(t.store, t.runId, "main-1"))!.wardrobe, first);
 
   // A chapter that opens with him in it lists it once, and still picks two 4★ at random.
@@ -421,7 +421,7 @@ test("#2617: a chapter offers each person's written Underwear on top of the rand
   assert.equal(next.start[KAI], kai);
   assert.equal(next.offered[KAI]!.filter((id) => id === kai).length, 1, "the start look is not listed twice");
   assert.equal(fours(next.offered[KAI]!), SCENE_LOOKS[4]);
-  assert.equal(next.offered[KAI]!.length, SCENE_OFFERED_MAX);
+  assert.equal(next.offered[KAI]!.length, SCENE_OFFERED_MAX - 1);
 });
 
 test("#2617: the scene writer sees Underwear tagged (underwear) and is told to undress people into it; a reply with its plain name dresses them", async () => {

@@ -19,6 +19,7 @@
 // welcome banner of a story pulls on one pity counter of its own. Its key is `welcome-<n>`, n the number of the story
 // arc that introduced them, and its `rotation` holds that n, which is no fortnight number. A 5★ pull on it gives the
 // one of its two the player does not own yet (the Memory before the look), then either (S/wish/pull.ts).
+import { ALT_FORM_ITEM_PATTERN, parseAltFormItemId } from "./alternate-form";
 import type { LiId, Paint } from "./api-types";
 import { COSTUME_ITEM_PATTERN, parseCostumeItemId } from "./costumes";
 import { TEN_WISH_COST, WISH_COST } from "./economy";
@@ -332,9 +333,10 @@ export type ItemSlot =
 export const itemIdOf = (key: string, slot: ItemSlot) => `${key}-${slot}`;
 
 // Only ever widened: a narrower pattern would drop owned items (S/schemas/state.ts normalizeOwned). #2583: a costume,
-// which no banner writes, has its own id (SH/costumes.ts costumeItemId).
+// which no banner writes, has its own id (SH/costumes.ts costumeItemId); #2646: an alternate form likewise
+// (SH/alternate-form.ts altFormItemId).
 const ITEM_ID = new RegExp(
-  `^(?:(?:${KIND_PATTERN})-(?:0|[1-9]\\d{0,5})-(?:f2?|a[1-3]|s[1-6]|l[1-3]|g[1-5])|${COSTUME_ITEM_PATTERN})$`,
+  `^(?:(?:${KIND_PATTERN})-(?:0|[1-9]\\d{0,5})-(?:f2?|a[1-3]|s[1-6]|l[1-3]|g[1-5])|${COSTUME_ITEM_PATTERN}|${ALT_FORM_ITEM_PATTERN})$`,
 );
 
 export function isItemId(value: unknown): value is string {
@@ -357,7 +359,7 @@ export type CollectionScreen = "wardrobe" | "album";
 const WARDROBE_ITEM = /^(?:(?:his|my)-wardrobe-\d+-(?:f|a[1-3]|l[1-3]|g[1-5])|welcome-\d+-(?:f2|a2|l[12]))$/;
 
 export const collectionOf = (itemId: string): CollectionScreen =>
-  WARDROBE_ITEM.test(itemId) || parseCostumeItemId(itemId) ? "wardrobe" : "album";
+  WARDROBE_ITEM.test(itemId) || parseCostumeItemId(itemId) || parseAltFormItemId(itemId) ? "wardrobe" : "album";
 
 /** 0.21.0: how many items won from Wish wait unseen in each (the dock's dots). */
 export type UnseenCounts = Record<CollectionScreen, number>;
@@ -372,6 +374,8 @@ export function unseenCounts(unseen: readonly string[]): UnseenCounts {
 export interface ItemLook {
   name: string;
   outfitLine: string;
+  /** #2646: alternate form only: false paints purely from outfitLine without the wearer's base likeness. */
+  keepLikeness?: boolean;
 }
 
 /**
@@ -414,6 +418,8 @@ export interface Item {
   /** The Character Story (memory5), Moment (moment4) or first-wear beat (his-look5, her-look5), once written. */
   story: { key: string } | null;
   voicedLine?: string;
+  /** #2646: alternate form only: hidden behind a spoiler card in the Wardrobe until revealed in a scene or manually. */
+  spoilered?: true;
   createdAt: string;
 }
 

@@ -39,8 +39,8 @@ export interface ChapterWardrobe {
 
 /** #2509: beside the everyday look, at most this many of someone's owned looks of each rarity, chosen at random. */
 export const SCENE_LOOKS: Record<Rarity, number> = { 3: 3, 4: 2, 5: 1 };
-/** #2509: the most looks a chapter offers one person: the everyday look, SCENE_LOOKS and their Underwear. */
-export const SCENE_OFFERED_MAX = 2 + SCENE_LOOKS[3] + SCENE_LOOKS[4] + SCENE_LOOKS[5];
+/** #2509, #2646: the most looks a chapter offers one person: everyday, SCENE_LOOKS, Underwear, and an alternate form. */
+export const SCENE_OFFERED_MAX = 3 + SCENE_LOOKS[3] + SCENE_LOOKS[4] + SCENE_LOOKS[5];
 
 /** P19: what a love interest says on noticing her new look, at most this many words. */
 export const NOTICED_WORDS_MAX = 20;
@@ -99,6 +99,10 @@ export interface LookView {
    * no `description`: the client names it by this.
    */
   costume?: CostumeId;
+  /** #2646: true when this look is a love interest's alternate form from their bible. */
+  alternateForm?: true;
+  /** #2646: true while an AI-created alternate form stays hidden behind a spoiler card in the Wardrobe. */
+  spoilered?: true;
 }
 
 /**
