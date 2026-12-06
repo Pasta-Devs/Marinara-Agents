@@ -1,0 +1,79 @@
+{
+  "$comment": "Source for the minimal 2e Remaster (ORC) ruleset: everything ruleset.json holds except its catalogs, which the generator adds from the other source files. Task 2 replaces the sheet with the full one.",
+  "id": "2e-remaster-orc",
+  "version": 1,
+  "name": "2e Remaster (ORC)",
+  "edition": "Second edition, Remaster rules, written from the open ORC-licensed reference",
+  "license": {
+    "spdx": "LicenseRef-ORC-1.0",
+    "attribution": "Rules are written in this package's own words from the openly licensed second-edition reference material, used under the ORC License 1.0 (https://paizo.com/orclicense). Not affiliated with or endorsed by Paizo Inc."
+  },
+  "coverage": {
+    "checks": true,
+    "saves": false,
+    "sheet": true,
+    "resources": true,
+    "rests": true,
+    "combat": false,
+    "summary": "A d20 plus modifier and proficiency against a difficulty, a short sheet and one rest. A first slice of the 2e Remaster rules."
+  },
+  "resolution": {
+    "kind": "dice-sum",
+    "dice": { "count": 1, "sides": 20 },
+    "abilityModifier": { "op": "identity" },
+    "proficiencyTiers": [
+      { "id": "untrained", "label": "Untrained" },
+      { "id": "trained", "label": "Trained", "flat": 2 },
+      { "id": "expert", "label": "Expert", "flat": 4 },
+      { "id": "master", "label": "Master", "flat": 6 },
+      { "id": "legendary", "label": "Legendary", "flat": 8 }
+    ],
+    "advantage": false,
+    "difficultyLadder": [
+      { "label": "Easy", "dc": 15 },
+      { "label": "Standard", "dc": 20 },
+      { "label": "Hard", "dc": 25 },
+      { "label": "Very hard", "dc": 30 }
+    ]
+  },
+  "sheet": {
+    "version": 1,
+    "sections": [{ "id": "about", "label": "About" }],
+    "abilities": [
+      { "id": "str", "label": "Strength", "short": "STR", "min": -5, "max": 10, "default": 0 },
+      { "id": "dex", "label": "Dexterity", "short": "DEX", "min": -5, "max": 10, "default": 0 },
+      { "id": "con", "label": "Constitution", "short": "CON", "min": -5, "max": 10, "default": 0 },
+      { "id": "int", "label": "Intelligence", "short": "INT", "min": -5, "max": 10, "default": 0 },
+      { "id": "wis", "label": "Wisdom", "short": "WIS", "min": -5, "max": 10, "default": 0 },
+      { "id": "cha", "label": "Charisma", "short": "CHA", "min": -5, "max": 10, "default": 0 }
+    ],
+    "skills": [
+      { "id": "athletics", "label": "Athletics", "ability": "str" },
+      { "id": "stealth", "label": "Stealth", "ability": "dex" },
+      { "id": "perception", "label": "Perception", "ability": "wis" }
+    ],
+    "fields": [{ "id": "level", "label": "Level", "type": "number", "min": 1, "max": 20, "default": 1, "section": "about" }],
+    "derived": [
+      {
+        "id": "hp_max",
+        "label": "Hit points maximum",
+        "op": "sum",
+        "of": [{ "const": 8 }, { "abilityMod": "con" }],
+        "section": "about"
+      }
+    ],
+    "live": { "pools": [{ "id": "hp", "label": "Hit points", "max": { "derived": "hp_max" } }] }
+  },
+  "rests": [
+    {
+      "id": "rest",
+      "label": "Rest for the night",
+      "restore": [{ "pool": "hp", "to": "max" }]
+    }
+  ],
+  "gm": {
+    "checkGuidance": "This game uses the 2e Remaster rules. When the outcome of an action is in doubt, call for a check with a skill on the sheet and pick a difficulty from the ladder. The Engine rolls a d20 and adds the numbers from the sheet. Never write the result yourself.",
+    "sheetGuidance": "The character sheets below are authoritative. Track hit points as they are lost and restored.",
+    "sheetSummary": { "fields": ["level"], "derived": ["hp_max"] }
+  }
+}

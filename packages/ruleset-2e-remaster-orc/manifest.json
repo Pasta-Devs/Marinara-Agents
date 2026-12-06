@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 2,
+  "capabilityApi": {
+    "major": 1,
+    "minor": 813
+  },
+  "builtAgainst": {
+    "engineVersion": "2.5.1",
+    "engineCommit": "05ad846e7615f72709949043d8d519f1f2e37505"
+  },
+  "id": "ruleset-2e-remaster-orc",
+  "name": "2e Remaster (ORC)",
+  "version": "0.1.0",
+  "description": "Play Game Mode by a first slice of the 2e Remaster rules: d20 checks with proficiency tiers against a difficulty ladder, a short character sheet and a night's rest. Placeholder text until the full package lands. Not affiliated with or endorsed by Paizo Inc. After installing, choose it under Rules in the Game Mode setup wizard when you create a new game.",
+  "engine": {
+    "min": "2.5.1",
+    "maxExclusive": "4.0.0"
+  },
+  "kind": [
+    "ruleset"
+  ],
+  "entrypoints": {},
+  "contributions": {
+    "assets": {
+      "paths": [
+        "ruleset.json"
+      ]
+    }
+  },
+  "files": [
+    {
+      "path": "ruleset.json",
+      "sha256": "0a93b6b43d5d5e081646cb8f46b8c1f9a3e0bb9b3fb7955bdf4c6f3557261c9c",
+      "bytes": 3383
+    }
+  ],
+  "permissions": [],
+  "restartRequired": false
+}

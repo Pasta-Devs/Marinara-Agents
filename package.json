@@ -22,6 +22,7 @@
   },
   "scripts": {
     "build:5e-srd-catalogs": "node scripts/build-5e-srd-catalogs.mjs",
+    "build:2e-remaster-orc-catalogs": "node scripts/build-2e-remaster-orc-catalogs.mjs",
     "build:rulesets": "node scripts/build-ruleset-packages.mjs",
     "check": "node scripts/run-parallel.mjs \"npm run format:check\" \"npm run lint\"",
     "format": "prettier --experimental-cli --write \"packages/**/src/**/*.{js,mjs,ts,tsx}\" \"sources/*-overlay/**/*.{mjs,ts,tsx}\" \"sources/forge-kit/**/*.mjs\" \"scripts/**/*.{js,mjs}\" \"tests/**/*.{js,mjs,ts,tsx}\" eslint.config.mjs",

@@ -1,0 +1,11 @@
+{
+  "$schema": "../../../schemas/package-localization.schema.json",
+  "_meta": {
+    "locale": "en",
+    "direction": "ltr"
+  },
+  "package": {
+    "name": "2e Remaster (ORC)",
+    "description": "Play Game Mode by a first slice of the 2e Remaster rules: d20 checks with proficiency tiers against a difficulty ladder, a short character sheet and a night's rest. Placeholder text until the full package lands. Not affiliated with or endorsed by Paizo Inc. After installing, choose it under Rules in the Game Mode setup wizard when you create a new game."
+  }
+}
