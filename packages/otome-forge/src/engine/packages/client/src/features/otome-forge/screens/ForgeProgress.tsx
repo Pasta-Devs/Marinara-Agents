@@ -34,7 +34,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useOtomeApi } from "../api";
-import { Avatar } from "../components/Avatar";
+import { Avatar, playerPortraitUrl } from "../components/Avatar";
 import { CostHint } from "../components/CostHint";
 import { PictureButton } from "../components/PictureButton";
 import { PromptReviewDialog, type ImagePrompt } from "../components/PromptReviewDialog";
@@ -751,10 +751,10 @@ function PlayerCard({
       );
       // Only what the picture changed: a bible written while it was saving stays (the run view, read again below,
       // has the rest).
-      const { portrait, portraitRef, art } = saved.player;
+      const { portrait, portraitRef, art, cutouts } = saved.player;
       patchRun(queryClient, runKey, (current) => ({
         ...current,
-        player: { ...current.player, portrait, portraitRef, art },
+        player: { ...current.player, portrait, portraitRef, art, cutouts },
         forge: saved.forge,
       }));
       // The old picture is deleted already: the Wardrobe, Home, the run view and the other screens that show it read
@@ -769,7 +769,7 @@ function PlayerCard({
   };
   return (
     <li className="of-cast-card" style={{ ["--of-li-accent" as string]: "var(--of-rose)" }}>
-      <Avatar name={player.name} url={player.portrait} size={64} />
+      <Avatar name={player.name} url={playerPortraitUrl(player)} size={64} />
       <span className="of-cast-name">{player.name}</span>
       <span className="of-hint">
         {t("ui.otomeForge.setup.castYou", { pronouns: `${player.pronouns.subject}/${player.pronouns.object}` })}

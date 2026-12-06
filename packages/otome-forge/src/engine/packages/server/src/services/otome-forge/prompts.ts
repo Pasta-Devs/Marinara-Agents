@@ -7438,10 +7438,11 @@ export function lookMatte(outfit: string, identity = ""): string {
 }
 
 /** A generated look on its selected chroma matte; callers can retain legacy mid-grey framing by omitting matte. */
-export function lookFraming(input: Pick<LookInput, "identityLine" | "outfitLine" | "matte">): string {
-  if (!input.matte) return LOOK_FRAMING;
+export function lookFraming(input: Pick<LookInput, "identityLine" | "outfitLine" | "matte" | "alternateForm">): string {
+  const pose = input.alternateForm ? `solo, single character, ${LOOK_POSE}` : LOOK_POSE;
+  if (!input.matte) return `${pose}, plain flat mid-grey background`;
   const matte = lookMatte(input.outfitLine, input.identityLine);
-  return `${LOOK_POSE}, plain flat solid ${matte} background`;
+  return `${pose}, plain flat solid ${matte} background`;
 }
 
 /** Headwear an outfit line can name. */
@@ -7455,9 +7456,22 @@ const REFERENCE_HEADWEAR_NEGATIVE = "hood up, hooded, hat";
  * own clothes are not the look's (2026-11-17: a hooded avatar put the hood on every look). Only for an outfit the
  * prompt writes out; a look without one keeps the reference's clothes. Sentence prompts only, as cgPrompt's line.
  */
-function lookReferenceNote(input: Pick<LookInput, "name" | "outfitLine" | "style" | "noLikenessReference">): string {
-  if (input.noLikenessReference || !input.outfitLine.trim() || input.style.tagged === true) return "";
+function lookReferenceNote(
+  input: Pick<LookInput, "name" | "outfitLine" | "style" | "noLikenessReference" | "alternateForm">,
+): string {
+  if (!input.outfitLine.trim() || input.style.tagged === true) return "";
   const name = input.name.trim() || "this person";
+  if (input.alternateForm) {
+    if (input.noLikenessReference) {
+      return sentence(
+        `Draw only one single figure in this alternate form, centered alone: never draw two figures, a side-by-side comparison, or any other version of the character`,
+      );
+    }
+    return sentence(
+      `Draw only one single figure of ${name} in this alternate form, centered alone: never draw two figures, a side-by-side comparison, or the original look from the reference picture. If a reference picture of ${name} is attached, use it only for ${name}'s underlying facial likeness and build where compatible: replace all clothes, disguise, mask, headwear, accessories and form details with the alternate form written here, and never copy the reference's pose, framing or background`,
+    );
+  }
+  if (input.noLikenessReference) return "";
   return sentence(
     `If a reference picture of ${name} is attached, use it only for ${name}'s face, hair and build: ${name} wears only the outfit written here, never the clothes, hood, hat or accessories in that picture, and never its pose, framing or background`,
   );
@@ -7467,6 +7481,9 @@ function lookReferenceNote(input: Pick<LookInput, "name" | "outfitLine" | "style
 const MATTE_NEGATIVE = "cast shadow, floor shadow, gradient background, colour spill";
 const LOOK_NEGATIVE =
   "text, captions, logos, watermarks, borders, UI, collage layouts, duplicate faces, extra people, cropped-off heads, cropped feet, busy background, scenery";
+/** Alternate-form looks must never paint the original look next to the alternate form. */
+const ALT_FORM_NEGATIVE =
+  "two people, multiple characters, side by side, split screen, comparison, before and after, character sheet, duplicate body";
 /** Kept on every image, whatever the settings or the player's edits. */
 const ADULT_NEGATIVE = "child, childlike, minor, underage, school uniform";
 /** Explicit story CGs retain these additional adult exclusions. */
@@ -7561,6 +7578,8 @@ export interface LookInput {
   matte?: boolean;
   /** #2646: true for an alternate form painted without the wearer's base likeness reference. */
   noLikenessReference?: boolean;
+  /** #2646: true for an alternate-form wardrobe sprite so the prompt enforces a single figure and never paints a side-by-side comparison. */
+  alternateForm?: boolean;
 }
 
 export interface ImagePrompt {
@@ -7644,7 +7663,14 @@ export function lookPrompt(input: LookInput, edited: Partial<ImagePrompt> = {}):
   const bareHead = input.outfitLine.trim() && !HEADWEAR.test(input.outfitLine) ? REFERENCE_HEADWEAR_NEGATIVE : "";
   const negativePrompt = edited.negativePrompt?.trim()
     ? withTags(edited.negativePrompt, negative)
-    : mergeTags(LOOK_NEGATIVE, input.matte ? MATTE_NEGATIVE : "", bareHead, negative, style.negativeTags);
+    : mergeTags(
+        LOOK_NEGATIVE,
+        input.alternateForm ? ALT_FORM_NEGATIVE : "",
+        input.matte ? MATTE_NEGATIVE : "",
+        bareHead,
+        negative,
+        style.negativeTags,
+      );
   const sent = adultsOnly(world, prompt, edited.prompt?.trim() ? "" : canon);
   return { prompt: input.child ? childSafe(sent) : sent, negativePrompt };
 }

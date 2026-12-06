@@ -12,7 +12,7 @@ import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookLock, Eye, Heart, Info, PencilLine, Plus, RotateCcw, Save, Trash } from "lucide-react";
 import { otomeErrorCode, useOtomeApi } from "../api";
-import { Avatar } from "../components/Avatar";
+import { Avatar, playerPortraitUrl } from "../components/Avatar";
 import { RetryNotice } from "../components/RetryNotice";
 import { useCharacterOptions } from "../hooks/use-engine-resources";
 import { bibleQueryKey, patchCastMember, patchRun, runQueryKey, useRun } from "../hooks/use-run";
@@ -1368,7 +1368,7 @@ export function PlayerBibleView({ runKey, view }: { runKey: string; view: RunVie
   return (
     <div className="of-page">
       <div className="of-page-head">
-        <Avatar name={player.name} url={player.portrait} size={72} className="of-avatar--hero" />
+        <Avatar name={player.name} url={playerPortraitUrl(player)} size={72} className="of-avatar--hero" />
         <h1 ref={headingRef} className="of-title" tabIndex={-1}>
           {t("ui.otomeForge.setup.playerBibleTitle")}
         </h1>

@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { CapabilityLanguageModelMessage } from "@marinara-engine/shared";
+import { playerPortraitUrl } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/lib/accent.ts";
 import {
   altFormItemId,
   parseAltFormItemId,
@@ -272,8 +273,21 @@ test("#2646: toggling alternate form in an existing story bible creates, paints 
   assert.equal(t.outfitCalls.length, 1, "keepLikeness: true paints via generateOutfit");
   assert.equal(t.imageCalls.length, 0, "did not bypass generateOutfit");
   assert.equal(t.outfitCalls[0]!.unit.portrait, portrait, "base portrait sent as likeness reference");
-  assert.ok(t.outfitCalls[0]!.prompt.includes("tall man, silver hair, amber eyes"), "includes base identityLine");
+  assert.ok(
+    !t.outfitCalls[0]!.prompt.includes("tall man, silver hair, amber eyes"),
+    "omits conflicting base identityLine when a likeness reference is attached so the model does not draw two figures",
+  );
   assert.ok(t.outfitCalls[0]!.prompt.includes("porcelain half-mask"), "includes disguise description");
+  assert.ok(t.outfitCalls[0]!.prompt.includes("solo, single character"), "enforces a single figure in positive prompt");
+  assert.ok(
+    t.outfitCalls[0]!.prompt.includes("Draw only one single figure of Kai in this alternate form"),
+    "instructs image model not to draw a side-by-side comparison with the reference look",
+  );
+  assert.ok(
+    t.outfitCalls[0]!.negativePrompt.includes("side by side") &&
+      t.outfitCalls[0]!.negativePrompt.includes("two people"),
+    "adds anti-comparison negatives for alternate forms",
+  );
 
   const item1 = (await t.readAltItem(KAI))!;
   assert.equal(item1.spoilered, undefined, "manually enabled alternate form starts revealed");
@@ -320,6 +334,11 @@ test("#2646: toggling alternate form in an existing story bible creates, paints 
   assert.equal(t.imageCalls[0]!.referenceImages, undefined, "no likeness reference attached");
   assert.ok(!t.imageCalls[0]!.prompt.includes("tall man, silver hair"), "no base human identityLine");
   assert.ok(!t.imageCalls[0]!.prompt.includes("If a reference picture"), "no likeness reference note");
+  assert.ok(
+    t.imageCalls[0]!.prompt.includes("solo, single character") &&
+      t.imageCalls[0]!.prompt.includes("Draw only one single figure in this alternate form"),
+    "keepLikeness: false still enforces a single figure",
+  );
   assert.ok(t.imageCalls[0]!.prompt.includes("massive silver-furred werewolf"));
 
   // Wear the werewolf form, then verify expressions & CGs respect keepLikeness: false.
@@ -644,4 +663,13 @@ test("#2646: AI-created alternate forms start spoilered in Wardrobe, stay offere
     (await t.call("POST", "/runs/:run/wardrobe/wear", { owner: MIR, look: altFormItemId(MIR) })).status,
     200,
   );
+});
+
+test("playerPortraitUrl prefers the ready transparent cut-out over the raw chroma-matte portrait", () => {
+  const raw = "/api/global-gallery/file/mc-matte.png";
+  const cut = "/api/global-gallery/file/mc-cutout.png";
+  assert.equal(playerPortraitUrl({}), undefined);
+  assert.equal(playerPortraitUrl({ portrait: raw }), raw);
+  assert.equal(playerPortraitUrl({ portrait: raw, cutouts: { [raw]: {} } }), raw);
+  assert.equal(playerPortraitUrl({ portrait: raw, cutouts: { [raw]: { url: cut } } }), cut);
 });
