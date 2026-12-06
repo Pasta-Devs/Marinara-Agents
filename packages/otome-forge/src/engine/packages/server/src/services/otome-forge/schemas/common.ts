@@ -123,6 +123,7 @@ export const OutfitSchema: ZodType<Outfit> = z.object({
   url: z.string().min(1).max(2000),
   ref: z.string().max(200).optional(),
   at: z.string(),
+  keepLikeness: z.boolean().optional(),
 });
 
 /** At most this many looks per person: every look of every banner fits many times over. */

@@ -958,6 +958,14 @@ function render(
       ["Moral code: ", one(bible.moralCode)],
       ["Darkness: ", list(bible.darkness.kinds)],
     ),
+    ...(bible.alternateForm
+      ? [
+          sentence(
+            ["Alternate form: ", one(bible.alternateForm.name)],
+            ["Looks like: ", one(bible.alternateForm.visualDescription)],
+          ),
+        ]
+      : []),
   ]
     .filter(Boolean)
     .join("\n");
@@ -1346,7 +1354,8 @@ const BIBLE_SHAPE = `{
   "secrets": [{"id": "", "truth": "", "tells": [""], "revealAt": {"stage": 4}}],
   "arc": {"1": {"wantsFromHer": "", "seed": ""}, "2": {}, "3": {}, "4": {}, "5": {}, "6": {}},
   "look": {"identityLine": "", "outfitLine": "", "presentation": "man|woman|person"},
-  "play": {"style": "", "cheat": "steady|nudge|extra|freeze|calculate"}
+  "play": {"style": "", "cheat": "steady|nudge|extra|freeze|calculate"},
+  "hasAlternateForm": false
 }`;
 
 /** The shape a bible is asked for: with the intimacy block only in a story that may have it (#1936). */
@@ -1385,6 +1394,7 @@ export function bibleMessages({
     '- arc: one entry for each stage "1" to "6" (Mask, Crack, Pull, Wound, Reckoning, Bond): wantsFromHer is what they want from the protagonist at that stage, whatever the protagonist\'s gender; seed is a story seed for that stage.',
     "- look: English only, visual-only comma-separated tags. identityLine: face, hair, eyes, build, skin, marks, with adult features. outfitLine: their everyday clothing in this world. presentation: how to draw them, man, woman or person.",
     "- play: how they would play a claw machine. style: one sentence. cheat: steady, nudge, extra, freeze or calculate.",
+    `- hasAlternateForm: true ONLY if this love interest has a disguise, masked persona, transformation, or second form (for example a werewolf form, demon form, or secret disguise) in canon or by their concept; false for ordinary characters. When true, also include "alternateForm": {"name": "<short form name in ${world.language}>", "visualDescription": "<English only, visual-only comma-separated tags describing how this form looks>", "keepLikeness": true|false} — set keepLikeness to true if they still look like themselves under a disguise, mask, horns, or wings, or false if the form has a different face, species, or body. Omit alternateForm when hasAlternateForm is false.`,
     ...(intimacy ? [INTIMACY_FIELD] : []),
     "RULES",
     fromCard
@@ -3185,17 +3195,23 @@ export interface SceneLooks {
   /** Someone in the chapter may change looks: the writer gets the `wear` rule, the same for each of its scenes. */
   change: boolean;
   /**
-   * The protagonist and the node's love interests with more than one look: the one worn now, all of theirs, and the
-   * name of their Underwear among them, tagged "(underwear)" in the list.
+   * The protagonist and the node's love interests with more than one look: the one worn now, all of theirs, the name of
+   * their Underwear among them (tagged "(underwear)"), and (#2646) the name of their alternate form (tagged "(alternate form)").
    */
-  people: Array<{ name: string; now: string; can: string[]; underwear?: string | undefined }>;
+  people: Array<{
+    name: string;
+    now: string;
+    can: string[];
+    underwear?: string | undefined;
+    alternateForm?: string | undefined;
+  }>;
   /** A date's love interests who choose what to wear for it, in its first scene. */
   choosing?: string[];
 }
 
-/** #2509: P6's `wear` (S/story/beats.ts wearOf). */
+/** #2509, #2646: P6's `wear` (S/story/beats.ts wearOf). */
 const WEAR_RULE =
-  '- wear: everyone in this node who is in other clothes than they wear now, changing on the page or coming in already changed: {"<exact name>": "<a look from their list under WHAT THEY WEAR>"}, else {}. Only "wear" dresses them and changes their picture, for this whole node and the ones after, so never write a change of clothes without it. Change clothes only when it makes sense, and when someone undresses in a sex scene, put them in their underwear look.';
+  '- wear: everyone in this node who is in other clothes than they wear now, changing on the page or coming in already changed: {"<exact name>": "<a look from their list under WHAT THEY WEAR>"}, else {}. Only "wear" dresses them and changes their picture, for this whole node and the ones after, so never write a change of clothes without it. Change clothes only when it makes sense, and when someone undresses in a sex scene, put them in their underwear look. When someone shifts into or out of a disguise, transformation, or alternate form, switch them to their alternate form look (or back to everyday).';
 
 export function beatMessages({
   world,
@@ -3396,10 +3412,11 @@ const listNames = (names: readonly string[]) =>
  */
 function wearingLines(player: Player, looks: SceneLooks | undefined): string[] {
   const hers = protagonistLook(player);
-  const lists = (looks?.people ?? []).map(
-    ({ name, now, can, underwear }) =>
-      `- ${name}, in ${JSON.stringify(now)} now; their looks: ${can.map((look) => `${JSON.stringify(look)}${look === underwear ? " (underwear)" : ""}`).join(", ")}.`,
-  );
+  const lists = (looks?.people ?? []).map(({ name, now, can, underwear, alternateForm }) => {
+    const tag = (look: string) =>
+      look === underwear ? " (underwear)" : look === alternateForm ? " (alternate form)" : "";
+    return `- ${name}, in ${JSON.stringify(now)} now; their looks: ${can.map((look) => `${JSON.stringify(look)}${tag(look)}`).join(", ")}.`;
+  });
   return hers || lists.length ? ["", "WHAT THEY WEAR", ...(hers ? [hers] : []), ...lists] : [];
 }
 
@@ -7438,8 +7455,8 @@ const REFERENCE_HEADWEAR_NEGATIVE = "hood up, hooded, hat";
  * own clothes are not the look's (2026-11-17: a hooded avatar put the hood on every look). Only for an outfit the
  * prompt writes out; a look without one keeps the reference's clothes. Sentence prompts only, as cgPrompt's line.
  */
-function lookReferenceNote(input: Pick<LookInput, "name" | "outfitLine" | "style">): string {
-  if (!input.outfitLine.trim() || input.style.tagged === true) return "";
+function lookReferenceNote(input: Pick<LookInput, "name" | "outfitLine" | "style" | "noLikenessReference">): string {
+  if (input.noLikenessReference || !input.outfitLine.trim() || input.style.tagged === true) return "";
   const name = input.name.trim() || "this person";
   return sentence(
     `If a reference picture of ${name} is attached, use it only for ${name}'s face, hair and build: ${name} wears only the outfit written here, never the clothes, hood, hat or accessories in that picture, and never its pose, framing or background`,
@@ -7542,6 +7559,8 @@ export interface LookInput {
   style: StyleProfile;
   /** A generated look, painted on a chroma matte for its cut-out (lookFraming). */
   matte?: boolean;
+  /** #2646: true for an alternate form painted without the wearer's base likeness reference. */
+  noLikenessReference?: boolean;
 }
 
 export interface ImagePrompt {
@@ -8097,9 +8116,15 @@ export function expressionPrompt(input: ExpressionInput): ImagePrompt {
   const profile = tagged
     ? { ...style, positiveTags: [style.styleText, style.positiveTags].filter(Boolean).join(", ") }
     : style;
-  const expressionUnit = unit.identityLine.trim()
-    ? unit
-    : { ...unit, identityLine: (unit.bible ?? unit.friend)?.look.identityLine ?? "" };
+  // #2646: when editing expressions on a non-likeness alternate form, omit the base human identityLine so it does not
+  // override the alternate form's face in the reference image.
+  const baseOutfit = unit.outfits.find((outfit) => outfit.url === input.base);
+  const expressionUnit =
+    baseOutfit?.keepLikeness === false
+      ? { ...unit, identityLine: "" }
+      : unit.identityLine.trim()
+        ? unit
+        : { ...unit, identityLine: (unit.bible ?? unit.friend)?.look.identityLine ?? "" };
   const { prompt } = forgeStoryExpressionPrompt(expressionUnit, input.base, input.face, profile, {
     tagged,
     looks: FACE_LOOKS,

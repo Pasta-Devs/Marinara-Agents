@@ -17,6 +17,7 @@
 // The story's helpers read the look someone wears from `wornOutfit` (appearanceLine, cgSubjects, wornLookUrl): `dressed`
 // hands them the person with the scene's look there instead, and nothing is written.
 import type { Beat, Chapter, LiId, Outfit } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
+import { altFormItemId } from "../../../../../client/src/features/otome-forge/shared/alternate-form.js";
 import { costumeItemId } from "../../../../../client/src/features/otome-forge/shared/costumes.js";
 import {
   BASE_LOOK,
@@ -202,10 +203,13 @@ export async function chapterWardrobe(
     const own = ownedLooks(items, run.state.owned.items, who);
     const first = lookOf(begun, who);
     start[who] = own.some((look) => look.id === first) ? first : BASE_LOOK;
-    // Their Underwear, once written and painted, is always offered and takes none of the random 4★ places.
+    // Their Underwear and (#2646) alternate form, once painted, are always offered and take none of the random 4★ places.
     const underwear = costumeItemId("underwear", who);
-    const looks = own.filter((look) => look.id !== underwear);
-    offered[who] = [...pickOffered(looks, start[who]!), ...(looks.length < own.length ? [underwear] : [])];
+    const altForm = who === ME ? null : altFormItemId(who);
+    const fixed = [underwear, ...(altForm ? [altForm] : [])].filter((id) => own.some((look) => look.id === id));
+    const fixedSet = new Set(fixed);
+    const looks = own.filter((look) => !fixedSet.has(look.id));
+    offered[who] = [...pickOffered(looks, start[who]!), ...fixed];
   }
   // Each offered look among its wearer's outfits, as Wear at home adds it: it stands on stage and gets its faces.
   const used = new Set(Object.values(offered).flat());

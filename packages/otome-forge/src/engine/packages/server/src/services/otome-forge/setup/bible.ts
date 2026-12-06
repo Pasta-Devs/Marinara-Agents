@@ -11,7 +11,7 @@ import {
   SCHOOL_ROLE,
   WOUND_STAGE,
 } from "../../../../../client/src/features/otome-forge/shared/bible.js";
-import { normalizeIntimacy } from "../schemas/unit.js";
+import { normalizeAlternateForm, normalizeIntimacy, type BibleReply } from "../schemas/unit.js";
 
 export interface BibleContext {
   /** The pronouns the player picked for him; the bible always carries these. */
@@ -23,7 +23,10 @@ export interface BibleContext {
 }
 
 /** The bible made consistent with its love interest, or the reason it is refused (a string the model is shown). */
-export function checkBible(bible: Bible, { pronouns, others, intimacy = true }: BibleContext = {}): Bible | string {
+export function checkBible(
+  bible: Bible | BibleReply,
+  { pronouns, others, intimacy = true }: BibleContext = {},
+): Bible | string {
   if (!(bible.age >= MIN_AGE)) return `age must be ${MIN_AGE} or older; this love interest is an adult`;
   if (SCHOOL_ROLE.test(bible.role)) {
     return `role must be an adult role, never a school or student role (got "${bible.role.slice(0, 80)}")`;
@@ -53,8 +56,20 @@ export function checkBible(bible: Bible, { pronouns, others, intimacy = true }: 
       if (id && !web[id]) web[id] = row;
     }
   }
+  // #2646: alternateForm is optional; hasAlternateForm: false drops any stray block, hasAlternateForm: true requires one.
+  const { intimacy: written, hasAlternateForm, alternateForm: rawAlt, ...rest } = bible as BibleReply;
+  let alternateForm: Bible["alternateForm"];
+  if (hasAlternateForm === true) {
+    if (!rawAlt) return "hasAlternateForm is true, so alternateForm with name and visualDescription is required";
+    const normalized = normalizeAlternateForm(rawAlt);
+    if (typeof normalized === "string") return normalized;
+    alternateForm = normalized;
+  } else if (hasAlternateForm !== false && rawAlt) {
+    const normalized = normalizeAlternateForm(rawAlt);
+    if (typeof normalized === "string") return normalized;
+    alternateForm = normalized;
+  }
   // Intimacy is optional: kept trimmed where the story may have it, dropped where it may not, or when nothing is left.
-  const { intimacy: written, ...rest } = bible;
   const kept = intimacy && written ? normalizeIntimacy(written) : null;
   return {
     ...rest,
@@ -63,5 +78,6 @@ export function checkBible(bible: Bible, { pronouns, others, intimacy = true }: 
     secrets,
     web,
     ...(kept && typeof kept !== "string" ? { intimacy: kept } : {}),
+    ...(alternateForm ? { alternateForm } : {}),
   };
 }

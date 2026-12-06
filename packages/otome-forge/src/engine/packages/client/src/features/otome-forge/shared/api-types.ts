@@ -371,6 +371,8 @@ export interface Outfit {
   url: string;
   ref?: string;
   at: string;
+  /** #2646: false for an alternate form painted without the wearer's base likeness; absent or true keeps likeness. */
+  keepLikeness?: boolean;
 }
 
 /** P19 (M4): what a love interest noticed about the protagonist's new look, one line of 20 words or fewer. */
@@ -492,6 +494,20 @@ export interface BibleIntimacy {
   attractions: string[];
 }
 
+/**
+ * #2646: an alternate form (disguise, transformation, or second form) a love interest can switch into during scenes.
+ * `keepLikeness: true` paints with their portrait/card likeness (disguises, masks, horns, wings); `false` paints purely
+ * from `visualDescription` (werewolf, beast, or completely different identity).
+ */
+export interface BibleAlternateForm {
+  /** Short name in the world's language. */
+  name: string;
+  /** English, visual-only description/tags for painting this form. */
+  visualDescription: string;
+  /** True keeps their base portrait/card likeness; false paints solely from visualDescription. */
+  keepLikeness: boolean;
+}
+
 /** An LI's hidden character bible (behind the spoiler gate). For a card LI it never contradicts the card. */
 export interface Bible {
   /** 18 or older, always. */
@@ -542,6 +558,8 @@ export interface Bible {
    * finale the scene card sends these, up to the rank he stands at, instead of his stage secrets.
    */
   bond?: BibleBond[];
+  /** Optional (#2646): a disguise, transformation, or second form this love interest can take in the story. */
+  alternateForm?: BibleAlternateForm;
 }
 
 /** One bond rank's reveal: what the protagonist learns about him at that rank. */

@@ -54,7 +54,10 @@ export const registerItemRoutes: RegisterRoutes = (router, deps) => {
     handle(async (request) => {
       parseBody(NoFields, request.body);
       const { runId } = runParam(request);
-      return openItem(deps, runId, itemParam(request), {
+      const id = itemParam(request);
+      const { item } = await readOwnedItem(deps, runId, id);
+      if (item.spoilered) throw new OtomeForgeError(409, "This alternate form has not been revealed yet.", "locked");
+      return openItem(deps, runId, id, {
         debugMode: debugModeOf(request),
         review: reviewModeOf(request),
       });
@@ -67,6 +70,7 @@ export const registerItemRoutes: RegisterRoutes = (router, deps) => {
       const { runId } = runParam(request);
       const id = itemParam(request);
       const { item } = await readOwnedItem(deps, runId, id);
+      if (item.spoilered) throw new OtomeForgeError(409, "This alternate form has not been revealed yet.", "locked");
       const { prompt, negativePrompt } = parseBody(item.kind === "snapshot3" ? SnapshotArtBody : ArtBody, request.body);
       const art = await paintItemNow(deps, runId, id, {
         debugMode: debugModeOf(request),
@@ -82,6 +86,7 @@ export const registerItemRoutes: RegisterRoutes = (router, deps) => {
       parseBody(NoFields, request.body);
       const { runId } = runParam(request);
       const { item } = await readOwnedItem(deps, runId, itemParam(request));
+      if (item.spoilered) throw new OtomeForgeError(409, "This alternate form has not been revealed yet.", "locked");
       return itemArtPrompt(deps, runId, item, {}, debugModeOf(request));
     }),
   );

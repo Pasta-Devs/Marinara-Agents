@@ -161,6 +161,7 @@ import { PLAYER_AVATAR_URL_MAX, readPlayerAvatar, savePlayerAvatar } from "../ar
 import { PLAYER_STICKER_OWNER } from "../../../../../client/src/features/otome-forge/shared/stickers.js";
 import { ensureStickerSets, stickerArtUrls, stickerBook, stickersComing } from "../art/stickers.js";
 import { fillIntimacy } from "../intimacy.js";
+import { ensureAlternateForms, syncAlternateFormItem } from "../items/alternate-form.js";
 import { ensureUnderwear } from "../items/costume.js";
 import { cancellable } from "../story/beats.js";
 import { backfillSideCast, tendSideCast } from "../story/side-cast.js";
@@ -610,8 +611,9 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
       // #2458: a friend's rank-5 finale gives her their look and their card, once (no model call; the card paints).
       if (!ended) await ensureFinaleRewards(deps, runId, read, sideMode);
       // #2583: Underwear is given, once each: the protagonist's at once, a love interest's at affection level 5 (no
-      // model call and no paint; the next read's dot shows it).
+      // model call and no paint; the next read's dot shows it). #2646: alternate forms from bibles likewise.
       if (!ended) await ensureUnderwear(deps, runId, read);
+      if (!ended) await ensureAlternateForms(deps, runId, read);
       const run = await withPersonaAbout(await withEngineLooks(read, runId, sideMode), runId);
       // Each image he stands on stage in, and each painted sticker (#2044), is cut out of its backdrop in the
       // background, once (free: the Engine's sprite cleanup); the view shows the cut-out from the read after it is ready.
@@ -966,6 +968,13 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
           return { ...state, lis: { ...state.lis, [li]: { ...state.lis[li]!, tellsLearned: remapped } } };
         });
       }
+      // #2646: sync the love interest's alternate form item and queue/repaint its sprite if enabled or edited.
+      await syncAlternateFormItem(deps, runId, li, unit.bible?.alternateForm, {
+        revealed: true,
+        paint: true,
+        debugMode: debugModeOf(request),
+        review: reviewModeOf(request),
+      });
       return { bible: unit.bible };
     }),
   );

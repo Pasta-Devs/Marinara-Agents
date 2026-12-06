@@ -32,7 +32,11 @@ const LINE_MAX = 600;
 /** An illustration brief: one to four sentences that stage the people (S/prompts.ts BRIEF_STAGING), as a CG's. */
 const BRIEF_MAX = 1200;
 
-const LookSchema: ZodType<ItemLook> = z.object({ name: text(TITLE_MAX), outfitLine: text(LINE_MAX) });
+const LookSchema: ZodType<ItemLook> = z.object({
+  name: text(TITLE_MAX),
+  outfitLine: text(LINE_MAX),
+  keepLikeness: z.boolean().optional(),
+});
 const CgSchema = z.object({
   brief: text(BRIEF_MAX),
   cast: z.array(z.string().max(120)).max(3),
@@ -132,6 +136,7 @@ export function normalizeItem(data: unknown): Item {
       art: PaintSchema.nullable(),
       story: z.object({ key: z.string().max(120) }).nullable(),
       voicedLine: text(LINE_MAX).optional(),
+      spoilered: z.literal(true).optional(),
       createdAt: z.string(),
     },
     defaultItem,

@@ -19,7 +19,7 @@ export const SECRETS_MIN = 1;
 export const SECRETS_MAX = 8;
 
 export type BibleProblem =
-  "age" | "pronouns" | "birthday" | "role" | "maskTells" | "secrets" | "secretTells" | "woundSecret";
+  "age" | "pronouns" | "birthday" | "role" | "maskTells" | "secrets" | "secretTells" | "woundSecret" | "alternateForm";
 
 /** The first rule the bible breaks, with its lists as they are saved (blank lines dropped), or null. */
 export function bibleProblem(bible: Bible): BibleProblem | null {
@@ -32,5 +32,8 @@ export function bibleProblem(bible: Bible): BibleProblem | null {
   if (bible.secrets.length < SECRETS_MIN || bible.secrets.length > SECRETS_MAX) return "secrets";
   if (bible.secrets.some((secret) => secret.tells.length > SECRET_TELLS_MAX)) return "secretTells";
   if (!bible.secrets.some((secret) => secret.revealAt.stage === WOUND_STAGE)) return "woundSecret";
+  if (bible.alternateForm && (!bible.alternateForm.name.trim() || !bible.alternateForm.visualDescription.trim())) {
+    return "alternateForm";
+  }
   return null;
 }

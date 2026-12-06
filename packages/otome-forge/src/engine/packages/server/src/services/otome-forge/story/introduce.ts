@@ -12,7 +12,13 @@
 // takes that unit back and pays for no second bible.
 // Their bible is checked with every existing love interest as `others`, or its web silently empties; their ties go into
 // world.web as rows against each of them, which the planner and the narrator already read.
-import type { Player, Pronouns, Unit, World } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
+import type {
+  Bible,
+  Player,
+  Pronouns,
+  Unit,
+  World,
+} from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { ARCHETYPE_IDS, type ArchetypeId } from "../../../../../client/src/features/otome-forge/shared/archetypes.js";
 import { intimacyOpen } from "../../../../../client/src/features/otome-forge/shared/content.js";
 import { LIS_MAX } from "../../../../../client/src/features/otome-forge/shared/cast.js";
@@ -23,7 +29,8 @@ import { newLiId, runDocTarget, stateId, unitId, worldId } from "../ids.js";
 import { checkBible } from "../setup/bible.js";
 import { bibleMessages } from "../prompts.js";
 import { castOf, readCard } from "../setup/cast.js";
-import { BibleSchema, normalizeUnit } from "../schemas/unit.js";
+import { BibleReplySchema, normalizeUnit } from "../schemas/unit.js";
+import { syncAlternateFormItem } from "../items/alternate-form.js";
 import { defaultLiState, normalizeState, readRun } from "../schemas/state.js";
 import { normalizeWorld } from "../schemas/world.js";
 import { namesClash } from "./side-cast.js";
@@ -131,7 +138,7 @@ export async function introduceLoveInterest(
   const worldHost = run.world;
   const player: Player = run.player;
   if (!unit.bible) {
-    const { value: bible } = await generateJson(deps, {
+    const { value: checked } = await generateJson(deps, {
       runId,
       job: "structured",
       label: `bible/${li}`,
@@ -141,7 +148,7 @@ export async function introduceLoveInterest(
         member: member!,
         others: others.map((other) => ({ unit: other })),
       }),
-      schema: BibleSchema,
+      schema: BibleReplySchema,
       normalize: (reply) =>
         checkBible(reply, {
           pronouns: unit.pronouns,
@@ -153,6 +160,7 @@ export async function introduceLoveInterest(
       lane: "foreground",
       ...(signal ? { signal } : {}),
     });
+    const bible = checked as Bible;
     await deps.store.updateDoc(runDocTarget("unit", unitId(runId, li)), normalizeUnit, (current) => ({
       ...current,
       bible,
@@ -161,6 +169,13 @@ export async function introduceLoveInterest(
       outfitLine: bible.look.outfitLine,
       voiceGender: current.voiceGender || VOICE_GENDER[bible.look.presentation],
     }));
+    if (bible.alternateForm) {
+      await syncAlternateFormItem(deps, runId, li, bible.alternateForm, {
+        revealed: false,
+        paint: false,
+        debugMode: !!debugMode,
+      });
+    }
   }
   // Their ties to the cast, in the world's own web: what the planner and the narrator read, and what a bible's own web
   // cannot carry (it keeps only rows for ids it was written with).

@@ -108,6 +108,10 @@ import {
 import { heldAgainst, type DateScore } from "../../../../../client/src/features/otome-forge/shared/dates.js";
 import { SIDE_WITH_AFFECTION } from "../../../../../client/src/features/otome-forge/shared/economy.js";
 import { LIMIT_IDS, type LimitId } from "../../../../../client/src/features/otome-forge/shared/content.js";
+import {
+  altFormItemId,
+  parseAltFormItemId,
+} from "../../../../../client/src/features/otome-forge/shared/alternate-form.js";
 import { costumeItemId } from "../../../../../client/src/features/otome-forge/shared/costumes.js";
 import {
   FACES,
@@ -143,6 +147,7 @@ import { payClearing, payFriends, readBeatToEnd } from "../state/rewards.js";
 import { countedNow, gateShut, healRupture, passGate } from "../state/stages.js";
 import { arcCovering, listArcs } from "./arc.js";
 import type { ChapterDeps } from "./chapters.js";
+import { revealAlternateForm } from "../items/alternate-form.js";
 import { noteSideSpeakers, type SideCastDeps } from "./side-cast.js";
 import {
   OWN_ANSWER_LABEL,
@@ -825,7 +830,7 @@ function wearOf(
     if (typeof look !== "string" || !riddleKey(look)) continue;
     const wearer = wearers.find((entry) => riddleKey(entry.name) === riddleKey(name));
     const id = wearer?.looks.find(
-      (entry) => riddleKey(entry.name) === riddleKey(look.trim().replace(/\s*\(underwear\)$/i, "")),
+      (entry) => riddleKey(entry.name) === riddleKey(look.trim().replace(/\s*\((?:underwear|alternate form)\)$/i, "")),
     )?.id;
     if (wearer && id && id !== lookOf(now, wearer.who)) wear[wearer.who] = id;
   }
@@ -1342,6 +1347,7 @@ async function generateBeat(
           now: own.find((look) => look.id === lookOf(looksNow, who))?.name ?? EVERYDAY,
           can: own.map((look) => look.name),
           underwear: own.find((look) => look.id === costumeItemId("underwear", who))?.name,
+          alternateForm: who === ME ? undefined : own.find((look) => look.id === altFormItemId(who))?.name,
         })),
         // A date's love interests choose what they wear for it, in its first scene.
         ...(chapter.kind === "date"
@@ -1772,6 +1778,12 @@ export async function serveBeat(
       (await deps.store.updateDoc(runDocTarget("beat", beatId(runId, key, i)), normalizeBeat, (current) =>
         current && !current.shown ? { ...current, shown: true as const } : current,
       )) ?? beat;
+  }
+  // #2646: reveal any spoilered alternate form once the scene that wears it is actually served to the reader.
+  if (beat.wear) {
+    for (const lookId of Object.values(beat.wear)) {
+      if (parseAltFormItemId(lookId)) await revealAlternateForm(deps, runId, lookId);
+    }
   }
   // A rewrite of the scene just read to its end took that read back, so it is the one being read again.
   if (!ended && !run.state.chapters[key]?.completed && (rewrite || i >= (run.state.chapters[key]?.beatsRead ?? 0))) {

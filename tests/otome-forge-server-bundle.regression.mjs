@@ -222,6 +222,7 @@ test("the bundle registers its routes under /api/otome-forge, keeps the id prefi
     "POST /api/otome-forge/runs/:run/veil",
     "POST /api/otome-forge/runs/:run/wardrobe/pair",
     "POST /api/otome-forge/runs/:run/wardrobe/pair/prompt",
+    "POST /api/otome-forge/runs/:run/wardrobe/reveal",
     "POST /api/otome-forge/runs/:run/wardrobe/show",
     "POST /api/otome-forge/runs/:run/wardrobe/wear",
     "POST /api/otome-forge/runs/:run/wish/art",

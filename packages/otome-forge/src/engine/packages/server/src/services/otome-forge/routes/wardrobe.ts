@@ -38,6 +38,7 @@ import type {
   Unit,
   World,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
+import { parseAltFormItemId } from "../../../../../client/src/features/otome-forge/shared/alternate-form.js";
 import { parseCostumeItemId } from "../../../../../client/src/features/otome-forge/shared/costumes.js";
 import { AFFECTION_EARNINGS } from "../../../../../client/src/features/otome-forge/shared/economy.js";
 import { isEngineArt } from "../../../../../client/src/features/otome-forge/shared/engine-art.js";
@@ -75,6 +76,7 @@ import { paintView, updateIfChanged } from "../art/paint.js";
 import { generateJson, runForeground } from "../generation.js";
 import { OtomeForgeError, debugModeOf, parseBody, runParam, type RegisterRoutes, type RouteDeps } from "../http.js";
 import { isLiId, playerId, runDocTarget, stateId, unitId } from "../ids.js";
+import { revealAlternateForm } from "../items/alternate-form.js";
 import { STORY_KINDS } from "../items/character-story.js";
 import { couplesOf, ownedItems, readItem, readItems, readOwnedItem } from "../items/open.js";
 import { noticedMessages, showMessages } from "../prompts.js";
@@ -94,6 +96,7 @@ const PairBody = z.object({
   negativePrompt: z.string().max(PROMPT_MAX).optional(),
 });
 const PairPromptBody = z.object({ hers: LookId });
+const RevealBody = z.object({ look: LookId });
 
 const notFound = (what: string) => new OtomeForgeError(404, `No such ${what}.`, "not-found");
 const badRequest = (message: string) => new OtomeForgeError(400, message, "bad-request");
@@ -142,6 +145,23 @@ function itemLook(runId: string, item: Item, owner: "me" | LiId, worn: string | 
   const outfit = outfitOf(item);
   // #2583: a costume says which one it is; until its look is written the client names it by that.
   const costume = parseCostumeItemId(item.id)?.costume;
+  // #2646: an alternate form from a love interest's bible; while spoilered, conceal its name, description, and image.
+  const alternateForm = !!parseAltFormItemId(item.id);
+  const art = itemArtView(runId, item);
+  if (alternateForm && item.spoilered) {
+    return {
+      id: item.id,
+      owner,
+      name: "",
+      item: { kind: item.kind, rarity: ITEM_RARITY[item.kind], title: "" },
+      art: art ? { state: art.state, at: art.at } : null,
+      worn: false,
+      wearable: false,
+      unopened: false,
+      alternateForm: true,
+      spoilered: true,
+    };
+  }
   return {
     id: item.id,
     owner,
@@ -149,15 +169,17 @@ function itemLook(runId: string, item: Item, owner: "me" | LiId, worn: string | 
     description: item.look?.outfitLine,
     item: { kind: item.kind, rarity: ITEM_RARITY[item.kind], title: item.title },
     ...(outfit ? { url: outfit.url } : {}),
-    art: itemArtView(runId, item),
+    art,
     worn: worn === item.id,
     wearable: !!outfit,
     unopened:
-      (!!costume && !item.look) ||
-      (STORY_KINDS.has(item.kind) && !item.story) ||
-      (hasArt(item) && !item.art && !!world.images.connectionId),
+      !alternateForm &&
+      ((!!costume && !item.look) ||
+        (STORY_KINDS.has(item.kind) && !item.story) ||
+        (hasArt(item) && !item.art && !!world.images.connectionId)),
     ...(STORY_KINDS.has(item.kind) ? { story: item.story } : {}),
     ...(costume ? { costume } : {}),
+    ...(alternateForm ? { alternateForm: true as const } : {}),
   };
 }
 
@@ -306,6 +328,7 @@ export async function wearableLook(
   if (!isItemId(look)) throw notFound("look");
   const { item } = await readOwnedItem(deps, runId, look);
   if (!isLookKind(item.kind) || lookWearer(item) !== wearer) throw badRequest("That look is not theirs to wear.");
+  if (item.spoilered) throw new OtomeForgeError(409, "This alternate form has not been revealed yet.", "locked");
   const outfit = outfitOf(item);
   if (!outfit) throw new OtomeForgeError(409, "That look is not painted yet.", "conflict");
   return { item, outfit };
@@ -533,6 +556,18 @@ export const registerWardrobeRoutes: RegisterRoutes = (router, deps) => {
       const { runId } = runParam(request);
       if (!isItemId(hers)) throw notFound("couple set");
       return pairPrompt(deps, runId, hers);
+    }),
+  );
+
+  router.post(
+    "/runs/:run/wardrobe/reveal",
+    handle(async (request) => {
+      const { look } = parseBody(RevealBody, request.body);
+      const { runId } = runParam(request);
+      if (!parseAltFormItemId(look)) throw notFound("alternate form");
+      await readOwnedItem(deps, runId, look);
+      await revealAlternateForm(deps, runId, look);
+      return { wardrobe: await wardrobeView(deps, runId) };
     }),
   );
 };

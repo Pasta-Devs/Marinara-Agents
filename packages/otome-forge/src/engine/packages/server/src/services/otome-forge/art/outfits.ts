@@ -174,6 +174,7 @@ export function outfitOf(item: Item): Outfit | null {
     url: art.url,
     ...(art.ref ? { ref: art.ref } : {}),
     at: art.at,
+    ...(item.look.keepLikeness === false ? { keepLikeness: false } : {}),
   };
 }
 
@@ -195,7 +196,15 @@ export async function addOutfit(
   const add = <T extends { outfits: Outfit[] }>(current: T) => {
     const at = current.outfits.findIndex((entry) => entry.id === outfit.id);
     if (at < 0) return repoint ? undefined : { ...current, outfits: [...current.outfits, outfit] };
-    if (current.outfits[at].url === outfit.url) return undefined;
+    const existing = current.outfits[at]!;
+    if (
+      existing.url === outfit.url &&
+      existing.name === outfit.name &&
+      existing.outfitLine === outfit.outfitLine &&
+      existing.keepLikeness === outfit.keepLikeness
+    ) {
+      return undefined;
+    }
     const outfits = [...current.outfits];
     outfits[at] = outfit;
     return { ...current, outfits };
@@ -308,24 +317,46 @@ async function buildItemArt(
   const wearer = lookWearer(item);
   if (!wearer) throw notFound("love interest");
   const subject = await readSubject(deps, runId, run.world, wearer, debugMode);
+  // #2646: an alternate form with keepLikeness === false paints purely from its visualDescription without base likeness.
+  const keepLikeness = item.look!.keepLikeness !== false;
   const prompt = lookPrompt(
-    { ...subject, outfitLine: item.look!.outfitLine, world: run.world, style, matte: true },
+    {
+      ...subject,
+      ...(keepLikeness ? {} : { identityLine: "", noLikenessReference: true }),
+      outfitLine: item.look!.outfitLine,
+      world: run.world,
+      style,
+      matte: true,
+    },
     edited,
   );
   return {
     ...prompt,
     world: run.world,
-    paint: (connectionId, debug) =>
-      images.generateOutfit({
-        connectionId,
-        name: subject.name,
-        // The likeness, never a look he wears: the card or persona avatar, else the base portrait.
-        unit: { ...subject.image, outfits: [], who: subject.name },
-        prompt: prompt.prompt,
-        negativePrompt: prompt.negativePrompt,
-        ...LOOK_SIZE,
-        debugMode: debug,
-      }),
+    paint: keepLikeness
+      ? (connectionId, debug) =>
+          images.generateOutfit({
+            connectionId,
+            name: subject.name,
+            // The likeness, never a look he wears: the card or persona avatar, else the base portrait.
+            unit: { ...subject.image, outfits: [], who: subject.name },
+            prompt: prompt.prompt,
+            negativePrompt: prompt.negativePrompt,
+            ...LOOK_SIZE,
+            debugMode: debug,
+          })
+      : async (connectionId, debug) => {
+          const name = item.look!.name || subject.name;
+          const image = await images.generateImage({
+            connectionId,
+            name,
+            prompt: prompt.prompt,
+            negativePrompt: prompt.negativePrompt,
+            ...LOOK_SIZE,
+            debugMode: debug,
+          });
+          return images.uploadToGallery({ image, name, prompt: prompt.prompt });
+        },
   };
 }
 
@@ -442,6 +473,54 @@ export async function queueItemArt(
       .catch((error: unknown) =>
         deps.runtime.logger.warn(
           "[otome-forge] painting item %s stopped: %s",
+          item.id,
+          error instanceof Error ? error.message : String(error),
+        ),
+      )
+      .finally(release);
+    return claimed.value.art;
+  } finally {
+    if (!handed) release();
+  }
+}
+
+/**
+ * #2646: schedules a background repaint of an item whose visual description or likeness setting changed (keeping any
+ * existing picture on screen until the new one lands, or holding for consent under Ask before painting / prompt review).
+ */
+export async function requeueItemArt(
+  deps: ItemArtDeps,
+  runId: string,
+  item: Item,
+  { debugMode, review }: ItemPaintOptions,
+): Promise<Paint | null> {
+  if (!hasArt(item)) return itemArtView(runId, item);
+  if (!item.art) return queueItemArt(deps, runId, item, { debugMode, review });
+  const world = await deps.store.readDoc(worldId(runId), normalizeWorld);
+  if (!world) throw notFound("Otome Hearth story");
+  const connectionId = world.images.connectionId;
+  if (!connectionId || !activeOf(deps)()) return itemArtView(runId, item);
+  const owner = itemArtOwner(item.id);
+  const release = startPaint(runId, owner);
+  if (!release) return itemArtView(runId, (await readItem(deps, runId, item.id)) ?? item);
+  let handed = false;
+  try {
+    const wait = world.images.ask || review === true;
+    const at = new Date().toISOString();
+    const claimed = await updateIfChanged(deps.store, itemTarget(runId, item.id), normalizeItem, (current) => {
+      if (!current.id) return undefined;
+      const next: Paint = wait
+        ? withKeptPicture({ state: "waiting-consent", at }, current.art ?? undefined)
+        : repainting(current.art, at);
+      return { ...current, art: next };
+    });
+    if (!claimed) throw notFound("item");
+    if (!claimed.changed || wait) return itemArtView(runId, claimed.value);
+    handed = true;
+    void paintItem(deps, runId, claimed.value, at, connectionId, { debugMode, consent: false })
+      .catch((error: unknown) =>
+        deps.runtime.logger.warn(
+          "[otome-forge] repainting item %s stopped: %s",
           item.id,
           error instanceof Error ? error.message : String(error),
         ),
