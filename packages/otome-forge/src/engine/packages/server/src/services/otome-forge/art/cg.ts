@@ -502,14 +502,19 @@ function castSubjects(
       // The look worn now dresses them in the CG: its outfit line in the prompt, its picture as their reference.
       const worn = unit.wornOutfit ? unit.outfits.find((outfit) => outfit.id === unit.wornOutfit) : undefined;
       const outfit = outfitPicture(worn, unit.portrait);
-      // #2646: an alternate form with keepLikeness === false uses its own description and picture, never base identity/card.
+      // #2646: an alternate form with keepLikeness === false uses its own description as identityLine (so explicit CGs
+      // keep its anatomy when clothing is stripped) and omits base identity and card/portrait references.
       const keepLikeness = worn?.keepLikeness !== false;
       return {
         person: {
           name: unit.name,
           // #2458: a friend's look is in their friend bible, as a love interest's is in his.
-          identityLine: keepLikeness ? unit.identityLine || (unit.bible ?? unit.friend)?.look.identityLine || "" : "",
-          outfitLine: worn?.outfitLine || unit.outfitLine || (unit.bible ?? unit.friend)?.look.outfitLine || "",
+          identityLine: keepLikeness
+            ? unit.identityLine || (unit.bible ?? unit.friend)?.look.identityLine || ""
+            : worn!.outfitLine,
+          outfitLine: keepLikeness
+            ? worn?.outfitLine || unit.outfitLine || (unit.bible ?? unit.friend)?.look.outfitLine || ""
+            : "",
           presentation: (unit.bible ?? unit.friend)?.look.presentation ?? "person",
         },
         image: {

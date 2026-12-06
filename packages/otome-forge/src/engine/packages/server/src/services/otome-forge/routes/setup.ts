@@ -22,7 +22,7 @@ import { expressionPromptsFor } from "../art/expressions.js";
 import { FACES } from "../../../../../client/src/features/otome-forge/shared/faces.js";
 import { imagesOf, lookPromptFor, parseLookOwner, type LookOwner } from "../art/paint.js";
 import { generateJson } from "../generation.js";
-import { OtomeForgeError, debugModeOf, parseBody, runParam, type RegisterRoutes } from "../http.js";
+import { OtomeForgeError, debugModeOf, parseBody, reviewModeOf, runParam, type RegisterRoutes } from "../http.js";
 import { isLiId } from "../ids.js";
 import { answerOnceStarted } from "../art/paint.js";
 import { consentForge, retryForgeStep, startPaintWithStep } from "../setup/forge.js";
@@ -160,6 +160,7 @@ export const registerSetupRoutes: RegisterRoutes = (router, deps) => {
         prompt,
         negativePrompt,
         debugMode: debugModeOf(request),
+        review: reviewModeOf(request),
       });
       return { paint };
     }),

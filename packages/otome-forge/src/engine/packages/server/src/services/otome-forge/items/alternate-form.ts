@@ -20,8 +20,8 @@ import {
   parseAltFormItemId,
 } from "../../../../../client/src/features/otome-forge/shared/alternate-form.js";
 import type { Item } from "../../../../../client/src/features/otome-forge/shared/wish.js";
-import { addOutfit, queueItemArt, requeueItemArt, type ItemArtDeps } from "../art/outfits.js";
-import { releaseReplacedImage, updateIfChanged } from "../art/paint.js";
+import { addOutfit, itemArtOwner, queueItemArt, requeueItemArt, type ItemArtDeps } from "../art/outfits.js";
+import { paintIsLive, paintSettled, releaseReplacedImage, updateIfChanged } from "../art/paint.js";
 import { itemId, runDocTarget, stateId, unitId } from "../ids.js";
 import { normalizeState, type RunDocuments } from "../schemas/state.js";
 import { normalizeUnit } from "../schemas/unit.js";
@@ -72,35 +72,55 @@ export async function syncAlternateFormItem(
 ): Promise<Paint | null> {
   const id = altFormItemId(li);
   if (!form) {
-    // Toggled OFF: clear from unit outfits / wornOutfit first so gallery cleanup can release the old image safely.
-    await updateIfChanged(deps.store, runDocTarget("unit", unitId(runId, li)), normalizeUnit, (current) => {
-      const hasOutfit = current.outfits.some((outfit) => outfit.id === id);
-      if (!hasOutfit && current.wornOutfit !== id) return undefined;
-      const { wornOutfit, ...rest } = current;
-      return {
-        ...rest,
-        outfits: current.outfits.filter((outfit) => outfit.id !== id),
-        ...(wornOutfit && wornOutfit !== id ? { wornOutfit } : {}),
-      };
-    });
-    await updateIfChanged(deps.store, runDocTarget("state", stateId(runId)), normalizeState, (state) => {
-      if (!state.owned.items.includes(id) && !state.owned.unseen.includes(id) && !(id in state.owned.at)) {
-        return undefined;
-      }
-      const { [id]: _removedAt, ...restAt } = state.owned.at;
-      return {
-        ...state,
-        owned: {
-          ...state.owned,
-          items: state.owned.items.filter((entry) => entry !== id),
-          unseen: state.owned.unseen.filter((entry) => entry !== id),
-          at: restAt,
-        },
-      };
-    });
+    // Toggled OFF: remove the item doc first so any queued/active paintItem cannot save onto it, then clear unit
+    // outfits/wornOutfit and owned state. If a paint is mid-finish (between save and addOutfit), schedule a post-settle
+    // pass so any late-added outfit reference is also cleaned up once it finishes.
+    const cleanUnitAndOwned = async () => {
+      let outfitRef: string | undefined;
+      await updateIfChanged(deps.store, runDocTarget("unit", unitId(runId, li)), normalizeUnit, (current) => {
+        const existing = current.outfits.find((outfit) => outfit.id === id);
+        if (!existing && current.wornOutfit !== id) return undefined;
+        outfitRef = existing?.ref;
+        const { wornOutfit, ...rest } = current;
+        return {
+          ...rest,
+          outfits: current.outfits.filter((outfit) => outfit.id !== id),
+          ...(wornOutfit && wornOutfit !== id ? { wornOutfit } : {}),
+        };
+      });
+      await updateIfChanged(deps.store, runDocTarget("state", stateId(runId)), normalizeState, (state) => {
+        if (!state.owned.items.includes(id) && !state.owned.unseen.includes(id) && !(id in state.owned.at)) {
+          return undefined;
+        }
+        const { [id]: _removedAt, ...restAt } = state.owned.at;
+        return {
+          ...state,
+          owned: {
+            ...state.owned,
+            items: state.owned.items.filter((entry) => entry !== id),
+            unseen: state.owned.unseen.filter((entry) => entry !== id),
+            at: restAt,
+          },
+        };
+      });
+      return outfitRef;
+    };
     const removed = await deps.store.takeDoc(itemId(runId, id), normalizeItem);
-    if (removed?.art?.ref) {
-      await releaseReplacedImage(deps, removed.art, {});
+    const outfitRef = await cleanUnitAndOwned();
+    const refToRelease = removed?.art?.ref || outfitRef;
+    if (refToRelease) {
+      await releaseReplacedImage(deps, { ref: refToRelease }, {});
+    }
+    const owner = itemArtOwner(id);
+    if (paintIsLive(runId, owner)) {
+      void paintSettled(runId, owner).then(async () => {
+        const current = await deps.store.readDoc(itemId(runId, id), normalizeItem);
+        if (current?.id) return;
+        const lateRef = await cleanUnitAndOwned();
+        if (lateRef && lateRef !== refToRelease) {
+          await releaseReplacedImage(deps, { ref: lateRef }, {});
+        }
+      });
     }
     return null;
   }
@@ -150,7 +170,9 @@ export async function syncAlternateFormItem(
 
   if (!paint) return item.art;
   if (!item.art) return queueItemArt(deps, runId, item, { debugMode, review });
-  if (artChanged) return requeueItemArt(deps, runId, item, { debugMode, review });
+  if (artChanged || item.art.state === "waiting-consent") {
+    return requeueItemArt(deps, runId, item, { debugMode, review });
+  }
   return item.art;
 }
 

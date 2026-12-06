@@ -518,6 +518,7 @@ function LookCard({
       nameRef.current,
   );
   if (look.spoilered) {
+    const canConsentPaint = !!item && images && (!look.art || paintWaits(look.art));
     return (
       <article
         className="of-ward-look"
@@ -543,6 +544,28 @@ function LookCard({
             </p>
           ) : null}
           <div ref={actionsRef} className="of-ward-actions">
+            {canConsentPaint ? (
+              <>
+                <button
+                  type="button"
+                  className="of-button of-button--primary of-button--small"
+                  aria-disabled={busy}
+                  onClick={() => {
+                    if (!busy) void actions.paintItem(item, { skipReview: true });
+                  }}
+                >
+                  {look.art && look.art.state !== "waiting-consent" ? (
+                    <RotateCcw size={14} strokeWidth={2} aria-hidden="true" />
+                  ) : (
+                    <Paintbrush size={14} strokeWidth={2} aria-hidden="true" />
+                  )}
+                  {!look.art || look.art.state === "waiting-consent"
+                    ? t("ui.otomeForge.wish.paint")
+                    : t("ui.otomeForge.wish.paintRetry")}
+                </button>
+                <CostHint images={1} />
+              </>
+            ) : null}
             <button
               type="button"
               className="of-button of-button--quiet of-glass of-button--small"
@@ -555,6 +578,11 @@ function LookCard({
               {revealing ? t("ui.otomeForge.wardrobe.revealingSpoiler") : t("ui.otomeForge.wardrobe.revealSpoiler")}
             </button>
           </div>
+          {error ? (
+            <p className="of-notice of-notice--error" role="alert">
+              {error}
+            </p>
+          ) : null}
         </div>
       </article>
     );

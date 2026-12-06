@@ -338,10 +338,10 @@ export function useItemActions(runKey: string) {
     }
   };
 
-  /** A tap on Paint or Try again: with prompt review on, the prompt shows for editing first. */
-  const paint = async (target: PaintTarget) => {
+  /** A tap on Paint or Try again: with prompt review on, the prompt shows for editing first (unless skipReview is set). */
+  const paint = async (target: PaintTarget, { skipReview = false }: { skipReview?: boolean } = {}) => {
     if (busy.has(target.id) || review) return;
-    if (!reviewImagePromptsBeforeSend) {
+    if (skipReview || !reviewImagePromptsBeforeSend) {
       await sendPaint(target);
       return;
     }
@@ -360,7 +360,7 @@ export function useItemActions(runKey: string) {
   return {
     open,
     paint,
-    paintItem: (item: ItemView) => paint(itemPaintTarget(runKey, item)),
+    paintItem: (item: ItemView, options?: { skipReview?: boolean }) => paint(itemPaintTarget(runKey, item), options),
     paintBanner: (banner: BannerView) => paint(bannerPaintTarget(runKey, banner)),
     busy,
     errors,

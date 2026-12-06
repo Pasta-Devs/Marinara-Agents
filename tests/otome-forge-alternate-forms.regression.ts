@@ -47,8 +47,10 @@ import {
 import { syncAlternateFormItem } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/items/alternate-form.ts";
 import {
   bibleMessages,
+  cgPrompt,
   expressionPrompt,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
+import { readChapter } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/canon.ts";
 import { registerItemRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/items.ts";
 import { registerRunRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/runs.ts";
 import { registerStoryRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/story.ts";
@@ -193,8 +195,13 @@ test("#2646: alternate form ids, P3 bible schema/checkBible, and bibleProblem va
   assert.ok(promptText.includes('"hasAlternateForm": false'));
   assert.ok(promptText.includes("keepLikeness"));
 
-  // hasAlternateForm: false drops alternateForm cleanly.
-  const noAltReply = BibleReplySchema.parse({ ...baseBible, hasAlternateForm: false, alternateForm: null });
+  // hasAlternateForm: false drops even a valid non-null alternateForm cleanly (#11).
+  const validAlt = {
+    name: "  Plague Doctor Disguise  ",
+    visualDescription: "  beaked dark mask, hooded cloak, leather gloves  ",
+    keepLikeness: true,
+  };
+  const noAltReply = BibleReplySchema.parse({ ...baseBible, hasAlternateForm: false, alternateForm: validAlt });
   const checkedNoAlt = checkBible(noAltReply);
   assert.ok(typeof checkedNoAlt !== "string");
   assert.equal(checkedNoAlt.alternateForm, undefined);
@@ -207,11 +214,7 @@ test("#2646: alternate form ids, P3 bible schema/checkBible, and bibleProblem va
   const withAltReply = BibleReplySchema.parse({
     ...baseBible,
     hasAlternateForm: true,
-    alternateForm: {
-      name: "  Plague Doctor Disguise  ",
-      visualDescription: "  beaked dark mask, hooded cloak, leather gloves  ",
-      keepLikeness: true,
-    },
+    alternateForm: validAlt,
   });
   const checkedWithAlt = checkBible(withAltReply);
   assert.ok(typeof checkedWithAlt !== "string");
@@ -246,6 +249,7 @@ test("#2646: toggling alternate form in an existing story bible creates, paints 
   const portrait = "/api/global-gallery/file/kai-base.png";
   await t.store.updateDoc(runDocTarget("unit", unitId(t.runId, KAI)), normalizeUnit, (current) => ({
     ...current,
+    cardId: "card-kai-1",
     portrait,
     identityLine: "tall man, silver hair, amber eyes",
     outfitLine: "dark coat",
@@ -338,9 +342,69 @@ test("#2646: toggling alternate form in an existing story bible creates, paints 
     "expression edit on non-likeness form omits base identityLine",
   );
 
+  // Compare CG subjects with keepLikeness: true vs keepLikeness: false (real cardId + portrait present, #3 & #12).
+  const likenessUnit = {
+    ...wolfUnit,
+    outfits: wolfUnit.outfits.map((o) => (o.id === altFormItemId(KAI) ? { ...o, keepLikeness: true } : o)),
+  };
+  const likenessSubjects = cgSubjects([KAI], [likenessUnit], run.player);
+  assert.equal(likenessSubjects[0]!.likeness?.cardId, "card-kai-1", "keepLikeness: true retains cardId");
+  assert.ok(likenessSubjects[0]!.person.identityLine.includes("tall man, silver hair"));
+
   const subjects = cgSubjects([KAI], [wolfUnit], run.player);
-  assert.equal(subjects[0]!.person.identityLine, "", "CG on non-likeness form omits base identityLine");
+  assert.equal(subjects[0]!.image?.cardId, undefined, "CG on non-likeness form omits image.cardId");
+  assert.equal(subjects[0]!.image?.portrait, undefined, "CG on non-likeness form omits image.portrait");
   assert.equal(subjects[0]!.likeness?.cardId, undefined, "CG on non-likeness form omits card fallback");
+  assert.equal(
+    subjects[0]!.person.identityLine,
+    wolf.visualDescription,
+    "non-likeness form places visualDescription in identityLine so explicit CGs keep anatomy",
+  );
+  assert.equal(subjects[0]!.person.outfitLine, "", "non-likeness form does not duplicate description in outfitLine");
+  const explicitCg = cgPrompt({
+    brief: "An intimate embrace under moonlight.",
+    people: subjects.map((subject) => subject.person),
+    world: {
+      ...run.world,
+      content: { ...run.world.content, heat: "explicit" },
+      images: { ...run.world.images, rating: "explicit" },
+    },
+    style: { styleText: "", positiveTags: "", negativeTags: "" },
+    use: "cg",
+    explicit: true,
+  });
+  assert.ok(
+    explicitCg.prompt.includes("massive silver-furred werewolf"),
+    "explicit CG preserves non-likeness form anatomy",
+  );
+
+  // 3b. Editing description while images are disconnected records owed repaint (waiting-consent with old picture kept, #4).
+  await setImages(t.store, t.runId, { connectionId: null });
+  const updatedWolf = { ...wolf, visualDescription: "giant obsidian werewolf, crimson eyes" };
+  const savedOffline = await t.call(
+    "POST",
+    "/runs/:run/lis/:li/bible",
+    { bible: { ...kai.bible!, alternateForm: updatedWolf } },
+    { li: KAI },
+  );
+  assert.equal(savedOffline.status, 200);
+  const offlineItem = (await t.readAltItem(KAI))!;
+  assert.equal(offlineItem.art?.state, "waiting-consent", "owed repaint recorded while disconnected");
+  assert.ok(offlineItem.art?.url, "previous picture kept on screen while disconnected");
+  // Reconnecting and saving again (even without changing text) resumes the owed repaint.
+  await setImages(t.store, t.runId, { connectionId: "conn-image" });
+  const savedReconnected = await t.call(
+    "POST",
+    "/runs/:run/lis/:li/bible",
+    { bible: { ...kai.bible!, alternateForm: updatedWolf } },
+    { li: KAI },
+  );
+  assert.equal(savedReconnected.status, 200);
+  await until(
+    async () => t.imageCalls.length === 2 && (await t.readAltItem(KAI))?.art?.state === "ready",
+    "owed repaint resumed after reconnect",
+  );
+  assert.ok(t.imageCalls[1]!.prompt.includes("giant obsidian werewolf"));
 
   // 4. Toggle OFF -> removes item, removes from owned & unit.outfits, and resets wornOutfit back to base.
   const { alternateForm: _off, ...bibleWithoutAlt } = kai.bible!;
@@ -359,22 +423,23 @@ test("#2646: toggling alternate form in an existing story bible creates, paints 
 
 test("#2646: AI-created alternate forms start spoilered in Wardrobe, stay offered in chapterWardrobe, and unspoiler on first scene appearance or manual reveal", async () => {
   const t = await altWorld("r-altspoiler-aaaaaa", {
+    images: { ask: true },
     replies: Array.from({ length: 40 }, () => (messages: Messages) => {
       if (isPlanner(messages)) return json(planReply());
       if (isConfrontationPrompt(messages)) return json(confrontationReply());
-      // Kai shifts into his alternate form in node 0 (copying the prompt tag to test stripping too).
-      return json(beatReply(nodeOf(messages) === 0 ? { wear: { Kai: "Doctor Disguise (alternate form)" } } : {}));
+      // Node 0 has no transformation; node 1 (written ahead by lookahead!) shifts Kai into "everyday (alternate form)"
+      // to verify BOTH lookahead non-reveal (#13) AND tagged alternate-form disambiguation (#10).
+      return json(beatReply(nodeOf(messages) === 1 ? { wear: { Kai: "everyday (alternate form)" } } : {}));
     }),
   });
 
-  // Create spoilered AI-generated alternate forms for Kai and Mireille, both painted.
-  await syncAlternateFormItem(
-    t.deps,
-    t.runId,
-    KAI,
-    { name: "Doctor Disguise", visualDescription: "plague mask, dark coat", keepLikeness: true },
-    { revealed: false, paint: false },
-  );
+  // Create spoilered AI-generated alternate forms for Kai (named "everyday" to test tag disambiguation) and Mireille.
+  const kaiAlt = { name: "everyday", visualDescription: "plague mask, dark coat", keepLikeness: true };
+  await t.store.updateDoc(runDocTarget("unit", unitId(t.runId, KAI)), normalizeUnit, (current) => ({
+    ...current,
+    bible: current.bible ? { ...current.bible, alternateForm: kaiAlt } : current.bible,
+  }));
+  await syncAlternateFormItem(t.deps, t.runId, KAI, kaiAlt, { revealed: false, paint: true });
   await syncAlternateFormItem(
     t.deps,
     t.runId,
@@ -382,15 +447,34 @@ test("#2646: AI-created alternate forms start spoilered in Wardrobe, stay offere
     { name: "Shadow Form", visualDescription: "cloaked silhouette, glowing violet eyes", keepLikeness: false },
     { revealed: false, paint: false },
   );
-  for (const [li, url] of [
-    [KAI, "/api/global-gallery/file/kai-alt.png"],
-    [MIR, "/api/global-gallery/file/mir-alt.png"],
-  ] as const) {
-    await t.store.updateDoc(runDocTarget("item", itemId(t.runId, altFormItemId(li))), normalizeItem, (current) => ({
-      ...current,
-      art: { state: "ready", at, url, ref: `global-gallery:${li}-alt` },
-    }));
-  }
+  // Under Ask before painting, Kai's spoilered form waits for consent and can be painted spoiler-safely (#2).
+  assert.equal((await t.readAltItem(KAI))?.art?.state, "waiting-consent");
+  assert.equal(
+    (await t.call("POST", "/runs/:run/items/:item/art", { prompt: "spoiler peek" }, { item: altFormItemId(KAI) }))
+      .status,
+    409,
+    "edited prompt still blocked while spoilered",
+  );
+  const consentPaint = await t.call("POST", "/runs/:run/items/:item/art", {}, { item: altFormItemId(KAI) });
+  assert.equal(consentPaint.status, 200, "spoiler-safe paint consent succeeds");
+  assert.equal(consentPaint.body.art.state, "ready");
+  assert.equal(consentPaint.body.art.url, undefined, "masked paint response never leaks URL before reveal");
+
+  // Unrelated bible edit (e.g. changing age) preserves spoilered flag on Kai's AI-generated form (#7).
+  const kaiBeforeEdit = await t.unit(KAI);
+  const unrelatedSave = await t.call(
+    "POST",
+    "/runs/:run/lis/:li/bible",
+    { bible: { ...kaiBeforeEdit.bible!, age: kaiBeforeEdit.bible!.age + 1 } },
+    { li: KAI },
+  );
+  assert.equal(unrelatedSave.status, 200);
+  assert.equal((await t.readAltItem(KAI))?.spoilered, true, "unrelated bible edit preserves spoilered");
+
+  await t.store.updateDoc(runDocTarget("item", itemId(t.runId, altFormItemId(MIR))), normalizeItem, (current) => ({
+    ...current,
+    art: { state: "ready", at, url: "/api/global-gallery/file/mir-alt.png", ref: `global-gallery:${MIR}-alt` },
+  }));
 
   // Wardrobe conceals spoilered forms completely and blocks wearing/prompting them.
   const wardBefore = await t.call("GET", "/runs/:run/wardrobe");
@@ -472,8 +556,10 @@ test("#2646: AI-created alternate forms start spoilered in Wardrobe, stay offere
     kind: "main",
     number: 99,
     title: "Test",
+    lead: KAI,
+    ledger: {},
+    plannedAt: at,
     nodes: [{ i: 0, kind: "beat", guide: "Node 0.", cast: [KAI] }],
-    createdAt: at,
     connectionId: "conn-1",
     model: "m",
   };
@@ -481,38 +567,66 @@ test("#2646: AI-created alternate forms start spoilered in Wardrobe, stay offere
   const picked = await chapterWardrobe(t.deps, t.runId, testChapter, (await readRun(t.store, t.runId))!, {
     underway: false,
   });
-  assert.equal(picked.offered[KAI]!.length, SCENE_OFFERED_MAX, "everyday + 3/2/1 + underwear + alternate form");
-  assert.ok(picked.offered[KAI]!.includes(altFormItemId(KAI)), "alternate form always included");
-  assert.ok(picked.offered[KAI]!.includes(costumeItemId("underwear", KAI)), "underwear always included");
+  const storedChapter = await readChapter(t.store, t.runId, "main-99");
+  assert.ok(storedChapter?.wardrobe, "wardrobe persisted and survived normalizeChapter (#14)");
+  assert.deepEqual(storedChapter.wardrobe, picked);
   assert.equal(
-    picked.offered[KAI]!.filter((id) => id.startsWith("his-wardrobe-1-a")).length,
+    storedChapter.wardrobe.offered[KAI]!.length,
+    SCENE_OFFERED_MAX,
+    "everyday + 3/2/1 + underwear + alternate form",
+  );
+  assert.ok(storedChapter.wardrobe.offered[KAI]!.includes(altFormItemId(KAI)), "alternate form always included");
+  assert.ok(
+    storedChapter.wardrobe.offered[KAI]!.includes(costumeItemId("underwear", KAI)),
+    "underwear always included",
+  );
+  assert.equal(
+    storedChapter.wardrobe.offered[KAI]!.filter((id) => id.startsWith("his-wardrobe-1-a")).length,
     SCENE_LOOKS[4],
     "alternate form takes none of the random 4★ slots",
   );
   // Remove scratch chapter so POST /chapters/next can plan main-1 cleanly.
   await t.store.removeDoc(chapterId(t.runId, "main-99"));
 
-  // Now play main-1 node 0 where Kai switches into "Doctor Disguise (alternate form)".
+  // Serve node 0 -> triggers lookahead for node 1 (where Kai transforms into "everyday (alternate form)").
   assert.equal((await t.call("POST", "/runs/:run/chapters/next", { lead: KAI })).status, 200);
-  const beatResp = await t.call("POST", "/runs/:run/chapters/:key/beats/:i", {}, { key: "main-1", i: "0" });
-  assert.equal(beatResp.status, 200, JSON.stringify(beatResp.body));
+  const beat0Resp = await t.call("POST", "/runs/:run/chapters/:key/beats/:i", {}, { key: "main-1", i: "0" });
+  assert.equal(beat0Resp.status, 200, JSON.stringify(beat0Resp.body));
+  await until(
+    async () => !!(await t.store.readDoc(beatId(t.runId, "main-1", 1), normalizeBeat)),
+    "lookahead wrote node 1",
+  );
   await t.settle();
 
-  // Prompt tagged it `(alternate form)` and beat.wear matched it cleanly.
-  const scenePrompt = whole(
-    t.calls.filter((call) => !isPlanner(call.messages) && nodeOf(call.messages) === 0).at(-1)!.messages,
+  // Lookahead already wrote node 1 with beat.wear = alt-form-kai, yet Kai's card MUST remain spoilered until served (#13)!
+  const savedBeat1 = (await t.store.readDoc(beatId(t.runId, "main-1", 1), normalizeBeat))!;
+  assert.deepEqual(
+    savedBeat1.wear,
+    { [KAI]: altFormItemId(KAI) },
+    "tagged 'everyday (alternate form)' resolved to alt form, not BASE_LOOK (#10)",
   );
-  assert.ok(scenePrompt.includes('"Doctor Disguise" (alternate form)'), "prompt tags alternate form");
-  const savedBeat = (await t.store.readDoc(beatId(t.runId, "main-1", 0), normalizeBeat))!;
-  assert.deepEqual(savedBeat.wear, { [KAI]: altFormItemId(KAI) });
+  const wardAfterLookahead = await t.call("GET", "/runs/:run/wardrobe");
+  const kaiCardDuringLookahead = (wardAfterLookahead.body.him[KAI] as LookView[]).find(
+    (look) => look.id === altFormItemId(KAI),
+  )!;
+  assert.equal(kaiCardDuringLookahead.spoilered, true, "lookahead beat does NOT reveal spoiler before it is served");
 
-  // Serving that beat automatically revealed Kai's alternate form in the Wardrobe, while Mireille's stays spoilered!
+  // Prompt tagged it `(alternate form)`.
+  const scenePrompt = whole(
+    t.calls.filter((call) => !isPlanner(call.messages) && nodeOf(call.messages) === 1).at(-1)!.messages,
+  );
+  assert.ok(scenePrompt.includes('"everyday" (alternate form)'), "prompt tags alternate form");
+
+  // Now finish node 0 and serve node 1 -> automatically reveals Kai's alternate form in the Wardrobe!
+  await t.call("POST", "/runs/:run/chapters/:key/beats/:i/read", { segment: 2 }, { key: "main-1", i: "0" });
+  const beat1Resp = await t.call("POST", "/runs/:run/chapters/:key/beats/:i", {}, { key: "main-1", i: "1" });
+  assert.equal(beat1Resp.status, 200, JSON.stringify(beat1Resp.body));
   const wardAfterBeat = await t.call("GET", "/runs/:run/wardrobe");
   const kaiCardAfter = (wardAfterBeat.body.him[KAI] as LookView[]).find((look) => look.id === altFormItemId(KAI))!;
-  assert.equal(kaiCardAfter.spoilered, undefined, "auto-revealed once shown in story");
-  assert.equal(kaiCardAfter.name, "Doctor Disguise");
+  assert.equal(kaiCardAfter.spoilered, undefined, "auto-revealed once node 1 is actually served");
+  assert.equal(kaiCardAfter.name, "everyday");
   assert.equal(kaiCardAfter.wearable, true);
-  assert.equal(kaiCardAfter.url, "/api/global-gallery/file/kai-alt.png");
+  assert.ok(kaiCardAfter.url);
 
   const mirCardStillSpoilered = (wardAfterBeat.body.him[MIR] as LookView[]).find(
     (look) => look.id === altFormItemId(MIR),

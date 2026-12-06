@@ -161,7 +161,7 @@ import { PLAYER_AVATAR_URL_MAX, readPlayerAvatar, savePlayerAvatar } from "../ar
 import { PLAYER_STICKER_OWNER } from "../../../../../client/src/features/otome-forge/shared/stickers.js";
 import { ensureStickerSets, stickerArtUrls, stickerBook, stickersComing } from "../art/stickers.js";
 import { fillIntimacy } from "../intimacy.js";
-import { ensureAlternateForms, syncAlternateFormItem } from "../items/alternate-form.js";
+import { ensureAlternateForms, queueAlternateFormArt, syncAlternateFormItem } from "../items/alternate-form.js";
 import { ensureUnderwear } from "../items/costume.js";
 import { cancellable } from "../story/beats.js";
 import { backfillSideCast, tendSideCast } from "../story/side-cast.js";
@@ -756,6 +756,7 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
       // #2571: whether this write changed the memory size, read inside the write as `replaced` is; #2614: lowered it.
       let memoryChanged = false;
       let memoryLowered = false;
+      let settledEngineLis: string[] = [];
       const world = await store.updateDoc(runDocTarget("world", worldId(runId)), normalizeWorld, (current) => {
         replaced = current.connections.embeddings ?? null;
         memoryChanged =
@@ -771,6 +772,18 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
         sideSpritesOn = !!images.sideSprites && !current.images.sideSprites;
         const from = { ...current.content, imageRating: current.images.rating };
         if (!ageGate && raisesGatedSetting(from, { ...content, imageRating: images.rating })) throw ageGateNeeded();
+        const nextForge = images.connectionId ? withEngineSteps(withPaintSteps(current.forge), cast) : current.forge;
+        settledEngineLis = images.connectionId
+          ? nextForge.steps
+              .filter(
+                (step) =>
+                  step.id.startsWith("paint:") &&
+                  step.id !== "paint:player" &&
+                  step.state === "done" &&
+                  current.forge.steps.find((prev) => prev.id === step.id)?.state !== "done",
+              )
+              .map((step) => step.id.slice("paint:".length))
+          : [];
         return {
           ...current,
           language: body.language?.trim() || current.language,
@@ -787,13 +800,26 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
           content: enforceContent(content, ageGate),
           images: { ...images, rating: ageGate ? images.rating : DEFAULT_IMAGE_RATING },
           // A world made without images that gains a connection gets its paint steps, waiting for the tap.
-          forge: images.connectionId ? withEngineSteps(withPaintSteps(current.forge), cast) : current.forge,
+          forge: nextForge,
         };
       });
       if (!world) throw runNotFound();
       if (!intimacyOpen(world.content)) await dropKinks(runId);
       // #2459: an ended story's settings are kept, but start no painting nor indexing.
       const ended = await runEnded(store, runId);
+      // #2646: when enabling images settles an Engine-art love interest's portrait step as done, queue their alternate form.
+      if (!ended && settledEngineLis.length) {
+        const mode = { debugMode: debugModeOf(request), review: reviewModeOf(request) };
+        for (const li of settledEngineLis) {
+          void queueAlternateFormArt(deps, runId, li, mode).catch((error: unknown) =>
+            runtime.logger.warn(
+              "[otome-forge] alternate form paint for %s stopped: %s",
+              li,
+              error instanceof Error ? error.message : String(error),
+            ),
+          );
+        }
+      }
       // Side character sprites turned on: the recurring ones' looks and sprites start in the background.
       if (sideSpritesOn && !ended) {
         void tendSideCast(deps, runId, { debugMode: debugModeOf(request), review: reviewModeOf(request) });
@@ -931,9 +957,11 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
       // one, which alone would read as an edit that never carried it).
       const cleared = open && body.bible.intimacy !== undefined && !bible.intimacy;
       let tellsBefore: readonly string[] = [];
+      let altBefore: NonNullable<Unit["bible"]>["alternateForm"];
       const unit = await store.updateDoc(runDocTarget("unit", unitId(runId, li)), normalizeUnit, (current) => {
         if (!current.bible) throw new OtomeForgeError(409, "This bible is still being written.", "conflict");
         tellsBefore = current.bible.mask.tells;
+        altBefore = current.bible.alternateForm;
         // His pronouns and look live on the unit too (the run view and scene cards read the pronouns there, and the
         // next paint reads the look), so an edit to either steers what comes next.
         return {
@@ -969,8 +997,10 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
         });
       }
       // #2646: sync the love interest's alternate form item and queue/repaint its sprite if enabled or edited.
+      // Only reveal an existing spoilered form when the save actually enabled or changed its alternateForm fields.
+      const altChanged = JSON.stringify(altBefore ?? null) !== JSON.stringify(unit.bible?.alternateForm ?? null);
       await syncAlternateFormItem(deps, runId, li, unit.bible?.alternateForm, {
-        revealed: true,
+        revealed: altChanged,
         paint: true,
         debugMode: debugModeOf(request),
         review: reviewModeOf(request),

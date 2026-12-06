@@ -753,10 +753,12 @@ export function BibleView({ runKey, li, lis }: BibleViewProps) {
             status={status}
             onEdit={() => {
               setDraft(shown);
+              setLastAltForm(undefined);
               setStatus(null);
             }}
             onCancel={() => {
               setDraft(null);
+              setLastAltForm(undefined);
               setStatus(null);
             }}
             onSave={() => void save()}

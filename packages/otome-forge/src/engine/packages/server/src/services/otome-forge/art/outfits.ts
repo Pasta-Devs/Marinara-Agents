@@ -422,8 +422,12 @@ async function paintItem(
       if (!consent && world.images.ask) return "waiting-consent";
       return "paint";
     },
-    // Built now, so the rating and everyone's looks are the ones in force at the paid call.
-    paint: async () => (await buildItemArt(deps, runId, item, edited ?? {}, debugMode)).paint(connectionId, debugMode),
+    // Built now, so the rating, latest look description, and everyone's looks are the ones in force at the paid call.
+    paint: async () =>
+      (await buildItemArt(deps, runId, (await readItem(deps, runId, item.id)) ?? item, edited ?? {}, debugMode)).paint(
+        connectionId,
+        debugMode,
+      ),
     save,
   });
   const saved = await readItem(deps, runId, item.id);
@@ -484,9 +488,14 @@ export async function queueItemArt(
   }
 }
 
+/** #2646: latest repaint request queued while an active paint of `${runId}|${itemId}` is still settling. */
+const trailingRepaints = new Map<string, { deps: ItemArtDeps; options: ItemPaintOptions }>();
+
 /**
  * #2646: schedules a background repaint of an item whose visual description or likeness setting changed (keeping any
  * existing picture on screen until the new one lands, or holding for consent under Ask before painting / prompt review).
+ * If images are currently disconnected, records the owed repaint (`waiting-consent` with kept picture) so reconnecting
+ * preserves it. If a paint is already live, queues one trailing repaint once it settles so newer edits are never lost.
  */
 export async function requeueItemArt(
   deps: ItemArtDeps,
@@ -499,10 +508,40 @@ export async function requeueItemArt(
   const world = await deps.store.readDoc(worldId(runId), normalizeWorld);
   if (!world) throw notFound("Otome Hearth story");
   const connectionId = world.images.connectionId;
-  if (!connectionId || !activeOf(deps)()) return itemArtView(runId, item);
+  if (!connectionId) {
+    const at = new Date().toISOString();
+    const held = await updateIfChanged(deps.store, itemTarget(runId, item.id), normalizeItem, (current) =>
+      current.id
+        ? { ...current, art: withKeptPicture({ state: "waiting-consent", at }, current.art ?? undefined) }
+        : undefined,
+    );
+    return itemArtView(runId, held?.value ?? item);
+  }
+  if (!activeOf(deps)()) return itemArtView(runId, item);
   const owner = itemArtOwner(item.id);
   const release = startPaint(runId, owner);
-  if (!release) return itemArtView(runId, (await readItem(deps, runId, item.id)) ?? item);
+  if (!release) {
+    const key = `${runId}|${item.id}`;
+    const alreadyWaiting = trailingRepaints.has(key);
+    trailingRepaints.set(key, { deps, options: { debugMode, review } });
+    if (!alreadyWaiting) {
+      void paintSettled(runId, owner).then(async () => {
+        const queued = trailingRepaints.get(key);
+        trailingRepaints.delete(key);
+        if (!queued || !activeOf(queued.deps)()) return;
+        const latest = await readItem(queued.deps, runId, item.id);
+        if (!latest || !hasArt(latest)) return;
+        await requeueItemArt(queued.deps, runId, latest, queued.options).catch((error: unknown) =>
+          queued.deps.runtime.logger.warn(
+            "[otome-forge] trailing repaint for item %s stopped: %s",
+            item.id,
+            error instanceof Error ? error.message : String(error),
+          ),
+        );
+      });
+    }
+    return itemArtView(runId, (await readItem(deps, runId, item.id)) ?? item);
+  }
   let handed = false;
   try {
     const wait = world.images.ask || review === true;

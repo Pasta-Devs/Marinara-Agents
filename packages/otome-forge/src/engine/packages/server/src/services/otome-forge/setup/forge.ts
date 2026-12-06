@@ -505,7 +505,7 @@ export async function paintWithStep(
   deps: ForgeDeps,
   runId: string,
   owner: LookOwner,
-  options: PaintClaimedOptions,
+  options: PaintClaimedOptions & { review?: boolean },
 ): Promise<Paint> {
   const release = claimPaint(runId, owner);
   const stepId = paintStepId(owner);
@@ -533,13 +533,15 @@ export async function paintWithStep(
     );
     // #2646: once a love interest's portrait is ready, paint their alternate form if they have one.
     if (paint.state === "ready" && owner.startsWith("li:")) {
-      void queueAlternateFormArt(itemArtDeps(deps), runId, owner.slice(3), { debugMode: options.debugMode }).catch(
-        (error: unknown) =>
-          deps.runtime.logger.warn(
-            "[otome-forge] alternate form paint for %s stopped: %s",
-            owner.slice(3),
-            error instanceof Error ? error.message : String(error),
-          ),
+      void queueAlternateFormArt(itemArtDeps(deps), runId, owner.slice(3), {
+        debugMode: options.debugMode,
+        review: options.review,
+      }).catch((error: unknown) =>
+        deps.runtime.logger.warn(
+          "[otome-forge] alternate form paint for %s stopped: %s",
+          owner.slice(3),
+          error instanceof Error ? error.message : String(error),
+        ),
       );
     }
     return paint;
@@ -557,7 +559,7 @@ export const startPaintWithStep = (
   deps: ForgeDeps,
   runId: string,
   owner: LookOwner,
-  options: Omit<PaintClaimedOptions, "started">,
+  options: Omit<PaintClaimedOptions, "started"> & { review?: boolean },
 ): Promise<Paint> =>
   answerOnceStarted(deps, owner, (started) => paintWithStep(deps, runId, owner, { ...options, started }));
 

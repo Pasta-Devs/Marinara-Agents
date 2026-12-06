@@ -112,7 +112,7 @@ import {
   altFormItemId,
   parseAltFormItemId,
 } from "../../../../../client/src/features/otome-forge/shared/alternate-form.js";
-import { costumeItemId } from "../../../../../client/src/features/otome-forge/shared/costumes.js";
+import { costumeItemId, parseCostumeItemId } from "../../../../../client/src/features/otome-forge/shared/costumes.js";
 import {
   FACES,
   MUSIC_MOODS,
@@ -829,9 +829,20 @@ function wearOf(
   for (const [name, look] of Object.entries(raw as Record<string, unknown>)) {
     if (typeof look !== "string" || !riddleKey(look)) continue;
     const wearer = wearers.find((entry) => riddleKey(entry.name) === riddleKey(name));
-    const id = wearer?.looks.find(
-      (entry) => riddleKey(entry.name) === riddleKey(look.trim().replace(/\s*\((?:underwear|alternate form)\)$/i, "")),
-    )?.id;
+    const trimmed = look.trim();
+    const isAltTagged = /\s*\(alternate form\)$/i.test(trimmed);
+    const isUnderwearTagged = /\s*\(underwear\)$/i.test(trimmed);
+    const stripped = riddleKey(trimmed.replace(/\s*\((?:underwear|alternate form)\)$/i, ""));
+    // #2646: resolve tagged alternate form / underwear by ID before general name lookup so a form named "everyday"
+    // does not collide with BASE_LOOK.
+    const id =
+      (isAltTagged
+        ? wearer?.looks.find((entry) => parseAltFormItemId(entry.id) !== null && riddleKey(entry.name) === stripped)?.id
+        : isUnderwearTagged
+          ? wearer?.looks.find(
+              (entry) => parseCostumeItemId(entry.id)?.costume === "underwear" && riddleKey(entry.name) === stripped,
+            )?.id
+          : undefined) ?? wearer?.looks.find((entry) => riddleKey(entry.name) === stripped)?.id;
     if (wearer && id && id !== lookOf(now, wearer.who)) wear[wearer.who] = id;
   }
   return Object.keys(wear).length ? wear : undefined;
