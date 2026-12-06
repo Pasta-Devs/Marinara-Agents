@@ -1494,6 +1494,74 @@ test("#2643: Character Stories and Bond Stories remember his previous character 
   assert.equal(storyPart(await firstScene(t, bond.key)), bondPlan, "bond first scene matches plan byte-for-byte");
 });
 
+test("#2643: Character Story falling back to main excludes another LI's hisSide, and hangouts never count as a friend's own chapter", async () => {
+  const t = await plansHarbour("r-csguard-aaaaaa", { index: false });
+  await complete(
+    t,
+    {
+      key: `side-${MIR}-6`,
+      kind: "story",
+      li: MIR,
+      lead: MIR,
+      title: "Night 6",
+      hisSide: {
+        ref: "main-6/0",
+        li: MIR,
+        title: "Night 6",
+        moment: "truth",
+        stage: 2,
+        trust: 1,
+        tension: 0,
+        open: [],
+        rupture: null,
+        at: "2026-10-28T06:35:00.000Z",
+      },
+    },
+    "MIR-PRIVATE-SIDE-FULL",
+    "2026-10-28T06:35:00.000Z",
+  );
+  // Kai has no completed character chapters yet, so his Character Story falls back to main-6. Mireille's hisSide of
+  // main-6 must never leak into his Character Story prompt.
+  const from = t.calls.length;
+  const story = (await ensureItemStory(t.deps, t.runId, memoryItem(KAI, "memory5", "Tea on the quiet porch."), {
+    debugMode: true,
+  }))!;
+  const planText = t.calls
+    .slice(from)
+    .find((call) => isPlan(call.messages))!
+    .messages.map((m) => m.content)
+    .join("\n");
+  assert.ok(!planText.includes("MIR-PRIVATE-SIDE-FULL"), "another LI's hisSide must not leak on main fallback");
+  const sceneText = (await firstScene(t, story.key)).map((m) => m.content).join("\n");
+  assert.ok(!sceneText.includes("MIR-PRIVATE-SIDE-FULL"), "first scene also excludes another LI's hisSide");
+
+  // A shared hangout with Kaveh listed first must not displace Kaveh's own rank-2 story as his previous full chapter.
+  await complete(
+    t,
+    {
+      key: "story-hangout-1",
+      kind: "story",
+      title: "Market Square",
+      friendStory: { kind: "hangout", friends: [KAVEH, "f-other"] },
+    },
+    "HANGOUT-SHARED-FULL",
+    "2026-10-28T07:00:00.000Z",
+  );
+  const friendRecall = await recallText({ store: t.store }, t.runId, {
+    job: "narration",
+    cast: [KAVEH],
+    continues: { story: KAVEH },
+  });
+  assert.ok(
+    !friendRecall.text.includes("HANGOUT-SHARED-FULL"),
+    "shared hangout must not be selected as Kaveh's previous full chapter",
+  );
+  assert.ok(
+    friendRecall.text.includes("# Previous chapter in full:") && friendRecall.text.includes("Bridge Plans"),
+    "Kaveh's own rank-2 story stays his previous full chapter",
+  );
+});
+
 test("#2615: a Moment, with no plan, chooses its earlier chapters in its first scene and saves them", async () => {
   const t = await plansHarbour("r-plansmoment-aaaaaa");
   const moment = (await ensureItemStory(

@@ -488,6 +488,7 @@ const lastStoryOf = (chapters: readonly Completed[], owner?: LiId) =>
  */
 const isOwnCharacterChapter = ({ chapter, audience }: Completed, owner: LiId) =>
   !chapter.hisSide &&
+  !chapter.key.startsWith("story-hangout-") &&
   audience?.[0] === owner &&
   (chapter.kind === "route" || chapter.kind === "repair" || (chapter.kind === "story" && isItemStoryKey(chapter.key)));
 
@@ -1222,7 +1223,7 @@ export async function recallText(
     ? chapters.filter(
         ({ chapter, audience }) =>
           chapter.hisSide?.ref.startsWith(`${previousKey}/`) &&
-          (withLastStory || (mayKnow(recall, audience) && !own(chapter))),
+          ((withLastStory && typeof continues !== "object") || (mayKnow(recall, audience) && !own(chapter))),
       )
     : [];
   const sideBlocks: Block[] = [];

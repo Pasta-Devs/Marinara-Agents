@@ -1889,6 +1889,39 @@ test("#2644: opening late in the day or week still delivers both daily messages 
   // Re-arming 30 minutes later pulls nextAt in to at most 2 hours from now (16:30), well before midnight.
   assert.equal((await raised.due(afternoon + 30 * 60_000, { random: () => 0 })).status, "scheduled");
   assert.equal((await raised.daily())!.days["2026-11-02"]!.nextAt, afternoon + 30 * 60_000 + 2 * HOUR);
+
+  // Raising dailyMessages during continuous heartbeats (no gap / re-arm) persists the shortened ceiling once and
+  // preserves it on later ticks until due, rather than letting the deadline drift out to the old nextAt.
+  const live = await dailyWorld("r-dailylive-aaaaaa", { limit: 1 });
+  assert.equal((await live.due(afternoon, { random: () => 0 })).status, "scheduled");
+  assert.equal((await live.due(afternoon + 60_000, { random: () => 0 })).status, "queued");
+  await live.drain();
+  await live.store.mutateDoc(runDocTarget("world", worldId(live.runId)), normalizeWorld, (world) => ({
+    ...world,
+    dailyMessages: 2,
+    phoneDaily: {
+      ...world.phoneDaily,
+      days: { "2026-11-02": { ...world.phoneDaily!.days["2026-11-02"]!, nextAt: midnight } },
+    },
+  }));
+  const shortenedAt = afternoon + 2 * 60_000;
+  const expectedNext = shortenedAt + 2 * HOUR;
+  assert.equal((await live.due(shortenedAt, { random: () => 0 })).status, "waiting");
+  assert.equal((await live.daily())!.days["2026-11-02"]!.nextAt, expectedNext, "shortened deadline persisted");
+  // Next continuous heartbeat keeps the earlier persisted deadline instead of pushing it forward.
+  assert.equal((await live.due(shortenedAt + 60_000, { random: () => 0 })).status, "waiting");
+  assert.equal((await live.daily())!.days["2026-11-02"]!.nextAt, expectedNext, "earlier deadline preserved");
+  // Continuous heartbeats (every 2 min, under the 3 min gap) keep waiting until expectedNext, then queue with no re-arm.
+  for (let tickAt = shortenedAt + 2 * 60_000; tickAt < expectedNext; tickAt += 2 * 60_000) {
+    assert.equal((await live.due(tickAt, { random: () => 0 })).status, "waiting");
+  }
+  assert.equal((await live.due(expectedNext, { random: () => 0 })).status, "queued");
+  await live.drain();
+  assert.equal(
+    (await live.daily())!.days["2026-11-02"]!.wrote!.length,
+    2,
+    "second message delivered at shortened time",
+  );
 });
 
 test("date invitations: one whose invitation started waiting after the heartbeat is passed over for the next", async () => {

@@ -133,7 +133,8 @@ export async function dailyCandidates(
   return cast.filter((_, index) => free[index]);
 }
 
-export type DailyDecision = { status: "quota" | "waiting" } | { status: "scheduled" | "queued"; next: PhoneDaily };
+export type DailyDecision =
+  { status: "quota" | "waiting" } | { status: "waiting" | "scheduled" | "queued"; next: PhoneDaily };
 
 /**
  * #2644: wait before the next attempt so every remaining attempt fits before the local reset (`remaining / (slots + 1)`),
@@ -174,8 +175,11 @@ export function dailyDecision(
     quota.nextAt = Math.max(now + DAILY_ARM_MS, held);
     return { status: "scheduled", next: next() };
   }
-  const dueAt = Math.min(quota.nextAt, ceiling);
-  if (now < dueAt) return { status: "waiting" };
+  if (ceiling < quota.nextAt) {
+    quota.nextAt = ceiling;
+    return { status: "waiting", next: next() };
+  }
+  if (now < quota.nextAt) return { status: "waiting" };
   quota.attempts += 1;
   quota.nextAt = now + nextIntervalMs(now, limit - quota.attempts, week);
   return { status: "queued", next: next() };
