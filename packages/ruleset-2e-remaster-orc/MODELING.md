@@ -16,7 +16,7 @@ See the [README](README.md) for what the package holds and how to install it.
 
 - A check is a d20 plus an attribute modifier plus a proficiency bonus. Untrained adds 0. Trained,
   expert, master and legendary add the level plus 2, 4, 6 or 8.
-- Every skill, Perception and the three saves use this. The class DC and spell DC are 10 plus the
+- Outside a fight, every skill, Perception and the three saves use this. The class DC and spell DC are 10 plus the
   same bonus, and the spell attack is the bonus itself.
 - The result is one of four degrees. 10 or more over the DC is a critical success, meeting it is a
   success, missing it is a failure, and 10 or more under is a critical failure.

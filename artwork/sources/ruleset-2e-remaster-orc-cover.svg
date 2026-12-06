@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-<!-- Catalog cover for ruleset-2e-remaster-orc, drawn by hand in the 5e cover's style: a navy disc with a sunburst and a gold rim, three action diamonds and gold "2e". Rasterised to artwork/agent-covers/ruleset-2e-remaster-orc.png at 512 x 512. -->
+<!-- Catalog cover for ruleset-2e-remaster-orc, drawn by hand in the 5e cover's style: a navy disc with a sunburst and a gold rim, three diamonds and gold "2e". Rasterised to artwork/agent-covers/ruleset-2e-remaster-orc.png at 512 x 512. -->
 <defs>
 <radialGradient id="g2e-disc" cx="256" cy="240" r="256" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2A4C8F"/><stop offset="0.55" stop-color="#162E66"/><stop offset="1" stop-color="#0B1A40"/></radialGradient>
 <linearGradient id="g2e-gem" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#0B1A40"/></linearGradient>

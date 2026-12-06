@@ -7,7 +7,12 @@ import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { assertNoReservedNames, buildPackage, ORC_ATTRIBUTION } from "../build-2e-remaster-orc-catalogs.mjs";
+import {
+  assertNoReservedNames,
+  buildPackage,
+  ORC_ATTRIBUTION,
+  ORC_RESERVED_NOTICE,
+} from "../build-2e-remaster-orc-catalogs.mjs";
 import { applyBuilder, evaluateSheet } from "../ruleset-2e-remaster-orc-sheet.mjs";
 
 const scriptsDir = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -74,7 +79,37 @@ try {
     /altered/u,
   );
   assert.throws(() => assertNoReservedNames("Pathfinder Player Core, © 2023 Paizo Inc.", "title only"), /title only/u);
-  assert.equal(built.ruleset.license.attribution, ORC_ATTRIBUTION);
+  assert.equal(built.ruleset.license.attribution, `${ORC_ATTRIBUTION} ${ORC_RESERVED_NOTICE}`);
+  assert.doesNotThrow(() => assertNoReservedNames(built.ruleset.license.attribution, "license.attribution"));
+  {
+    // hand-written package files and the store entry: no reserved name outside the attribution, and the licence
+    // file's credit lines and Reserved Material sentence are the attribution's own clauses
+    const handWritten = ["README.md", "MODELING.md", "CHANGELOG.md", "manifest.json", join("locales", "en.json")];
+    for (const name of handWritten) {
+      assertNoReservedNames(await readFile(join(committedRoot, name), "utf8"), name);
+    }
+    const storeFile = join(committedRoot, "..", "..", "store", "store.json");
+    const storeText = await readFile(storeFile, "utf8");
+    assert.doesNotThrow(() => assertNoReservedNames(storeText, "store/store.json"));
+    const licenseText = await readFile(join(committedRoot, "LICENSE-ORC.md"), "utf8");
+    const creditLines = licenseText.split(/\r?\n/u).filter((line) => line.includes("Pathfinder"));
+    assert.equal(creditLines.length, 2, "LICENSE-ORC names the two source books on one line each");
+    for (const line of creditLines) {
+      const credit = line.replace(/^- /u, "").replace(/\.$/u, "");
+      assert.ok(
+        ORC_ATTRIBUTION.includes(credit),
+        `LICENSE-ORC credit line is not a clause of the attribution: ${credit}`,
+      );
+    }
+    assert.ok(
+      licenseText.includes(
+        "the names and logos of Marinara Engine and Marinara-Agents, this package's store icon, banner and catalog cover",
+      ),
+      "LICENSE-ORC names the cover as Reserved Material",
+    );
+    const noPathfinderLines = licenseText.split(/\r?\n/u).filter((line) => !creditLines.includes(line));
+    assertNoReservedNames(noPathfinderLines.join("\n"), "LICENSE-ORC.md outside its credit lines");
+  }
   {
     const shipped = JSON.parse(await readFile(join(committedRoot, "manifest.json"), "utf8"));
     const locale = JSON.parse(await readFile(join(committedRoot, "locales", "en.json"), "utf8"));
@@ -215,9 +250,6 @@ try {
     "a band a critical lands in would sit past the ends the shift stops at",
   );
   assert.equal(tiers.at(-1).atLeast, undefined);
-  const shifted = (index, by) => Math.min(tiers.length - 1, Math.max(0, index + by));
-  assert.equal(shifted(0, -1), 0);
-  assert.equal(shifted(tiers.length - 1, 1), tiers.length - 1);
 
   // four bands, read off the emitted tiers
   const band = (margin) => tiers.find((tier) => tier.atLeast === undefined || margin >= tier.atLeast).id;
@@ -491,10 +523,8 @@ try {
     assert.ok(patron.hexCantrip && patron.lesson.spell && patron.lesson.text && patron.familiarAbility, patron.id);
   }
   const witchField = sheet.fields.find((field) => field.id === "witch_patron");
-  assert.deepEqual(
-    witchField.values,
-    witchPatrons.map((each) => each.id),
-  );
+  assert.deepEqual(witchField.values, ["none", ...witchPatrons.map((each) => each.id)]);
+  assert.equal(witchField.default, "none");
   assert.deepEqual(witchField.hideWhen, { field: "class", notEquals: "witch" });
 
   // ── the guided builder ──
@@ -745,7 +775,7 @@ try {
     }
   }
   for (const step of sheet.builder.steps) {
-    for (const choice of step.trained?.choose ?? []) skillChoices.push([step.id, choice]);
+    for (const choice of step.choose ?? step.trained?.choose ?? []) skillChoices.push([step.id, choice]);
   }
   assert.ok(skillChoices.length > 100);
   for (const [where, choice] of skillChoices) {

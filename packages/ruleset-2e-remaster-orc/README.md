@@ -1,8 +1,8 @@
 # 2e Remaster (ORC)
 
 A downloadable Game Mode **ruleset** (capability package, `ruleset` kind). It plays the 2e Remaster
-rules, written in this package's own words from material released under the ORC License. This first
-slice (version 0.1.0) covers checks, the character sheet, rests, the core book's ancestries,
+rules, written in this package's own words from material released under the ORC License. "The core
+book" below means the Remaster's Player Core. This first slice (version 0.1.0) covers checks, the character sheet, rests, the core book's ancestries,
 heritages, backgrounds and classes, and a guided builder. Combat by the 2e rules comes later: for now
 a fight uses the Engine's generic battle rules.
 
@@ -107,7 +107,7 @@ them blocks the next.
 
 ## Enforced rules and gaps
 
-The Engine rolls and grades every check and save that comes from the sheet. It works out the
+Outside a fight, the Engine rolls and grades every skill check, Perception check and save that comes from the sheet. It works out the
 totals, DCs, hit points and slots from the sheet and the builder's picks.
 
 Some rules are written as Game Master text for now, because the Engine's sheet and rest format
@@ -133,6 +133,17 @@ spell slots from the sheet, but it does not play by the 2e combat rules. These a
 - Actions that cost one, two or three actions.
 
 Each needs an Engine feature first. MODELING.md has the full list.
+
+## When something goes wrong
+
+- **The builder's sheet will not save.** A game needs a player persona, or another game character
+  card, for the sheet to attach to. Without one the Engine says "There is no game card for <name>
+  yet, so the sheet was not saved." Create the persona or card, then build the character again.
+- **A step shows a count badge.** The badge is the number of picks that step still waits on, such as
+  a skill or a boost. Open the step and make them.
+- **The key attribute shows Strength.** A class with a choice of key attribute (fighter, ranger,
+  rogue) shows Strength, and a Strength class DC, until the pick is made. Pick the key attribute and
+  it changes.
 
 ## License
 

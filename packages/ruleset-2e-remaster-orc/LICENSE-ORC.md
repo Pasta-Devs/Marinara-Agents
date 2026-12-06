@@ -13,7 +13,7 @@ If you use our Licensed Material in your own published works, please credit us a
 
 # Reserved Material
 
-Reserved Material elements in this product include, but may not be limited to: the names and logos of Marinara Engine and Marinara-Agents, this package's store icon and banner, and all elements designated as Reserved Material under the ORC License.
+Reserved Material elements in this product include, but may not be limited to: the names and logos of Marinara Engine and Marinara-Agents, this package's store icon, banner and catalog cover, and all elements designated as Reserved Material under the ORC License.
 
 # Expressly Designated Licensed Material
 

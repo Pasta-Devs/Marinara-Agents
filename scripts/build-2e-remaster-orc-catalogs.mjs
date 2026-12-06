@@ -81,6 +81,11 @@ export const RESERVED_NAMES = Object.freeze(
 export const ORC_ATTRIBUTION =
   "This product is licensed under the ORC License located at the Library of Congress at TX 9-307-067 and available online at various locations. All warranties are disclaimed as set forth therein. This product is based on the following Licensed Material: Pathfinder Player Core, © 2023 Paizo Inc., Designed by Logan Bonner, Jason Bulmahn, Stephen Radney-MacFarland, and Mark Seifter; Pathfinder GM Core, © 2023 Paizo Inc., Designed by Logan Bonner and Mark Seifter. Not affiliated with or endorsed by Paizo Inc.";
 
+// The ORC Reserved Material notice the installed copy carries after the attribution (the repo's LICENSE-ORC.md
+// has the same facts); the regression pins the two together.
+export const ORC_RESERVED_NOTICE =
+  "Reserved Material in this product includes the names and logos of Marinara Engine and Marinara-Agents, this package's store icon, banner and catalog cover, and all elements designated as Reserved Material under the ORC License. This product designates no Reserved Material as Licensed Material.";
+
 /** Throws, naming `where`, when `text` holds a reserved name outside an exact copy of ORC_ATTRIBUTION. */
 export function assertNoReservedNames(text, where) {
   const scanned = text.split(ORC_ATTRIBUTION).join(" ");
@@ -815,7 +820,7 @@ export async function buildPackage({ sourceDir = defaultSourceDir, packageRoot =
   if (body.license?.attribution !== "$orcAttribution") {
     throw new Error('rules.json license.attribution must be "$orcAttribution"');
   }
-  body.license.attribution = ORC_ATTRIBUTION;
+  body.license.attribution = `${ORC_ATTRIBUTION} ${ORC_RESERVED_NOTICE}`;
   const ruleset = { schemaVersion: 1, ...body, gmReference: renderGmReference(gmReference, $dcByLevel, $dcSteps) };
   ruleset.catalogs = [];
   const catalogs = {};
