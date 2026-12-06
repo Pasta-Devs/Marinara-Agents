@@ -152,7 +152,6 @@ import {
   frozenContext,
   chapterScenes,
   chapterSoFar,
-  isCharacterStory,
   readBeat,
   readChapter,
   recallText,
@@ -1194,10 +1193,26 @@ async function generateBeat(
   // a plan saves the earlier chapters it chose with no context (but a main chapter's), at a size that may have been
   // lowered since.
   const fit = !currentContext(chapter.context, run.world.memoryTokens ?? MEMORY_TOKENS_DEFAULT);
-  // #2615: a Character Story with no plan call (S/items/character-story.ts singleStoryChapter: a Moment, a first-wear
-  // scene) chooses its earlier chapters in its first scene, by what its plan would (its title and premise, him), saved
-  // below.
-  const choosing = !chapter.recalled && !chapter.context && !chapter.connectionId && isCharacterStory(chapter);
+  // #2615, #2643: a character's own `story-*` chapter (Memory Character Story, bond story, Moment, first-wear, home,
+  // birthday, figurine, clear-the-air, or a friend's rank/make-up/clear-air story) continues his own character chapters
+  // (`continues: { story: ownStoryOwner }`), and one with no plan call chooses its recalled chapters in its first scene.
+  const ownStoryOwner =
+    chapter.kind === "story" && !chapter.hisSide && !chapter.prestige && !chapter.ending
+      ? chapter.friendStory
+        ? chapter.friendStory.kind === "hangout"
+          ? undefined
+          : chapter.friendStory.friends[0]
+        : (chapter.li ?? chapter.lead) || undefined
+      : undefined;
+  const continues =
+    chapter.kind === "main"
+      ? ("main" as const)
+      : (chapter.kind === "route" || chapter.kind === "repair") && chapter.li
+        ? chapter.li
+        : ownStoryOwner
+          ? { story: ownStoryOwner }
+          : undefined;
+  const choosing = !chapter.recalled && !chapter.context && !chapter.connectionId && !!ownStoryOwner;
   const recall = (memories: readonly string[] | undefined): Promise<StoryContext> =>
     recallText(deps, runId, {
       job: "narration",
@@ -1205,9 +1220,12 @@ async function generateBeat(
       ...(pov ? { reader: pov } : {}),
       // #2459: the epilogue is everyone's, as a main chapter is.
       cached: chapter.kind === "main" || chapter.ending ? {} : { li: friendly[0] ?? chapter.li ?? chapter.lead },
-      ...(chapter.kind === "main" ? { continues: "main" as const } : {}),
-      ...((chapter.kind === "route" || chapter.kind === "repair") && chapter.li ? { continues: chapter.li } : {}),
-      lastStory: chapter.kind === "main" || chapter.kind === "route" || chapter.kind === "repair",
+      ...(continues ? { continues } : {}),
+      lastStory:
+        chapter.kind === "main" ||
+        chapter.kind === "route" ||
+        chapter.kind === "repair" ||
+        (!!ownStoryOwner && !chapter.friendStory),
       // Long-term recall: exactly the earlier chapters its plan chose, in their order (S/story/canon.ts), its Lead's
       // route and repair chapters among them (#2304).
       ...(chapter.recalled ? { recalled: chapter.recalled } : {}),

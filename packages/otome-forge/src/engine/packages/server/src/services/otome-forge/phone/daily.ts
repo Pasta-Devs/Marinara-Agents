@@ -9,8 +9,9 @@
 // - The client asks POST /runs/:run/phone/due every 60 s while Otome Hearth is open and visible (PhoneScreen.tsx
 //   useDailyMessages); nothing is sent otherwise.
 // - The quota is per local day in the request's time zone (forgeDayKey; every route runs in it): at most `limit`
-//   attempts a day, max(60 s, 24 h / limit) apart and never past the next local midnight (forgeResetIn), so they
-//   spread over the day and the count starts again each day. world.phoneDaily keeps four local days, as GF does.
+//   attempts a day, spaced across the time left before the local reset (capped at 2 h daily / 24 h weekly, floor 60 s,
+//   #2644) and never past the next local midnight (forgeResetIn), so remaining attempts fit before the count resets.
+//   world.phoneDaily keeps four local days, as GF does.
 // - The limit is how many love interests write first a day, not how many messages (the maintainer's, 2026-11-03):
 //   one who wrote first today is not picked again until tomorrow, and each writes one to REPLY_MESSAGES_MAX messages
 //   (S/phone/replies.ts). The day's `wrote` lists them; an attempt that sent nothing names no one. Attempts are spread
@@ -62,7 +63,10 @@ export const DAILY_ARM_MS = 60_000;
 /** A heartbeat gap longer than this starts a new visit (GF). */
 export const DAILY_HEARTBEAT_GAP_MS = 120_000;
 const DAY_MS = 86_400_000;
-const WEEK_MS = 7 * DAY_MS;
+/** #2644: maximum wait between daily attempts so a normal day of play delivers every slot. */
+export const DAILY_MAX_INTERVAL_MS = 2 * 3_600_000;
+/** #2644: maximum wait between weekly attempts so a normal week delivers every slot. */
+export const WEEKLY_MAX_INTERVAL_MS = DAY_MS;
 /**
  * Local days kept: neighbouring dates cover a change of time zone without resetting today's count (GF). A weekly quota
  * (S/phone/invite.ts) keeps as many local weeks.
@@ -129,11 +133,27 @@ export async function dailyCandidates(
   return cast.filter((_, index) => free[index]);
 }
 
-export type DailyDecision = { status: "quota" | "waiting" } | { status: "scheduled" | "queued"; next: PhoneDaily };
+export type DailyDecision =
+  { status: "quota" | "waiting" } | { status: "waiting" | "scheduled" | "queued"; next: PhoneDaily };
+
+/**
+ * #2644: wait before the next attempt so every remaining attempt fits before the local reset (`remaining / (slots + 1)`),
+ * capped at DAILY_MAX_INTERVAL_MS (2 h) for daily quotas and WEEKLY_MAX_INTERVAL_MS (24 h) for weekly quotas, never
+ * below DAILY_MIN_INTERVAL_MS (60 s) unless less than that remains before the reset.
+ */
+function nextIntervalMs(now: number, remaining: number, week: boolean): number {
+  const resetIn = Math.max(1, forgeResetIn(now, week ? "week" : "day"));
+  const slots = Math.max(1, remaining);
+  const cap = week ? WEEKLY_MAX_INTERVAL_MS : DAILY_MAX_INTERVAL_MS;
+  const gap = Math.max(DAILY_MIN_INTERVAL_MS, Math.min(cap, Math.floor(resetIn / (slots + 1))));
+  return Math.min(gap, resetIn);
+}
 
 /**
  * GF's rule for a heartbeat at `now` (the run's last one at `seen`): see the header. Pure but for the time zone. With
  * `week` (#2424, date invitations), the quota is per local week from Monday, spread over the week instead of the day.
+ * #2644: spreads remaining attempts across the time left before the local reset (capped at 2 h daily / 24 h weekly)
+ * instead of a fixed `span / limit` that clamps to midnight or Monday when the first visit starts mid-day or mid-week.
  */
 export function dailyDecision(
   daily: PhoneDaily | undefined,
@@ -149,17 +169,19 @@ export function dailyDecision(
   days[day] = quota;
   const next = (): PhoneDaily => ({ ...daily, days });
   if (quota.attempts >= limit) return { status: "quota" };
+  const ceiling = now + nextIntervalMs(now, limit - quota.attempts, week);
   if (quota.nextAt === undefined || seen === undefined || now < seen || now - seen > DAILY_HEARTBEAT_GAP_MS) {
-    quota.nextAt = Math.max(now + DAILY_ARM_MS, quota.nextAt ?? now);
+    const held = quota.nextAt !== undefined ? Math.min(quota.nextAt, ceiling) : now;
+    quota.nextAt = Math.max(now + DAILY_ARM_MS, held);
     return { status: "scheduled", next: next() };
+  }
+  if (ceiling < quota.nextAt) {
+    quota.nextAt = ceiling;
+    return { status: "waiting", next: next() };
   }
   if (now < quota.nextAt) return { status: "waiting" };
   quota.attempts += 1;
-  const span = week ? WEEK_MS : DAY_MS;
-  quota.nextAt = Math.min(
-    now + Math.max(DAILY_MIN_INTERVAL_MS, span / limit),
-    now + Math.max(1, forgeResetIn(now, week ? "week" : "day")),
-  );
+  quota.nextAt = now + nextIntervalMs(now, limit - quota.attempts, week);
   return { status: "queued", next: next() };
 }
 

@@ -10,10 +10,11 @@
 // runs once in the background lane while sends and first messages wait; a restart's mark resumes once from a read or
 // the heartbeat, a failure keeps the conversation open with Try again, and her next message lets it go; one landing on
 // a later day never turns the daily tally back.
-// Daily messages (#2044): off by default, armed a minute after the app opens, spaced 24 h / limit apart and never past
-// the local midnight of the request's zone, a spent attempt never retried, a random met love interest who is not in
-// the open thread, not busy and not waiting on her message, written by P17 "first" in the background lane on the chat
-// connection (never the run's foreground queue), dropped when the thread changed meanwhile, and landing unread.
+// Daily messages (#2044, #2644): off by default, armed a minute after the app opens, spaced across the remaining local
+// day (capped at 2 h; weekly date invites capped at 24 h) and never past the local midnight of the request's zone, a
+// spent attempt never retried, a random met love interest who is not in the open thread, not busy and not waiting on
+// her message, written by P17 "first" in the background lane on the chat connection (never the run's foreground queue),
+// dropped when the thread changed meanwhile, and landing unread.
 // #2504: his [note: …] and [selfie: …] in his own thread only: taken out of his message, his notes kept on his state
 // (the newest three) and read after P17's cached part, and his selfie painted once, by itself or on Paint.
 // #2571: each conversation P17 lists as over says where it falls among the main chapters, worked out, never saved.
@@ -1382,10 +1383,10 @@ test("daily messages: off by default, armed a minute after the app opens, spread
   assert.equal(await status(T0 + 30_000), "waiting");
   assert.equal(t.calls.length, 0);
 
-  // Due: the attempt is spent before anything is written, the next is 24 h / 3 away, and the job runs in the background.
+  // Due: the attempt is spent before anything is written, the next capped at 2 h (#2644), and the job runs in the background.
   const due = await t.due(T0 + 60_000, { random: () => 0 });
   assert.deepEqual(due, { status: "queued", latest: null });
-  assert.deepEqual((await t.daily())!.days["2026-11-02"], { attempts: 1, nextAt: T0 + 60_000 + 8 * HOUR });
+  assert.deepEqual((await t.daily())!.days["2026-11-02"], { attempts: 1, nextAt: T0 + 60_000 + 2 * HOUR });
   assert.equal(await status(T0 + 61_000), "busy", "one attempt at a time");
   await t.drain();
 
@@ -1415,26 +1416,26 @@ test("daily messages: off by default, armed a minute after the app opens, spread
     "its prompt is logged",
   );
 
-  // The heartbeat reports the newest one, so the client reads the phone again; the next attempt is 8 h away.
+  // The heartbeat reports the newest one, so the client reads the phone again; the next attempt is 2 h away.
   assert.deepEqual(await t.due(T0 + 120_000), { status: "waiting", latest });
   assert.equal(t.calls.length, 1);
-  // Back after a gap three hours later: re-arming keeps the interval already set rather than a minute from now.
-  assert.equal(await status(T0 + 3 * HOUR), "scheduled");
-  assert.equal((await t.daily())!.days["2026-11-02"]!.nextAt, T0 + 60_000 + 8 * HOUR);
-  assert.equal(await status(T0 + 3 * HOUR + 61_000), "waiting");
+  // Back after a gap an hour later: re-arming keeps the interval already set rather than a minute from now.
+  assert.equal(await status(T0 + HOUR), "scheduled");
+  assert.equal((await t.daily())!.days["2026-11-02"]!.nextAt, T0 + 60_000 + 2 * HOUR);
+  assert.equal(await status(T0 + HOUR + 61_000), "waiting");
   // After a long gap the app re-arms (a minute, never sooner than the interval already set)…
-  assert.equal(await status(T0 + 60_000 + 8 * HOUR), "scheduled");
-  assert.equal((await t.daily())!.days["2026-11-02"]!.nextAt, T0 + 120_000 + 8 * HOUR);
-  // …and at 17:02 the next attempt is capped at the local midnight, so the third waits for tomorrow's count.
-  assert.equal(await status(T0 + 120_000 + 8 * HOUR, { random: () => 0.999 }), "queued");
+  assert.equal(await status(T0 + 60_000 + 2 * HOUR), "scheduled");
+  assert.equal((await t.daily())!.days["2026-11-02"]!.nextAt, T0 + 120_000 + 2 * HOUR);
+  // …and at 11:02 the third attempt is scheduled 2 h later (13:02), still well before local midnight.
+  assert.equal(await status(T0 + 120_000 + 2 * HOUR, { random: () => 0.999 }), "queued");
   await t.drain();
   assert.deepEqual((await t.daily())!.days["2026-11-02"], {
     attempts: 2,
-    nextAt: Date.UTC(2026, 10, 3),
+    nextAt: T0 + 120_000 + 4 * HOUR,
     wrote: [MIR, KAI],
   });
   assert.equal((await t.thread(KAI))!.messages.length, 1, "random 0.999 keeps the cast order: Kai");
-  assert.equal(await status(T0 + 180_000 + 8 * HOUR), "waiting");
+  assert.equal(await status(T0 + 180_000 + 2 * HOUR), "waiting");
 });
 
 test("daily messages: the limit is how many love interests write first a day, each once, spread over those met", async () => {
@@ -1444,19 +1445,19 @@ test("daily messages: the limit is how many love interests write first a day, ea
   assert.equal(await status(T0), "scheduled");
   assert.equal(await status(T0 + 60_000), "queued");
   await t.drain();
-  // Random 0 puts Mireille first whenever she may write; 24 h / 2 to the next.
+  // Random 0 puts Mireille first whenever she may write; capped at 2 h to the next (#2644).
   assert.deepEqual((await t.daily())!.days["2026-11-02"], {
     attempts: 1,
-    nextAt: T0 + 60_000 + 12 * HOUR,
+    nextAt: T0 + 60_000 + 2 * HOUR,
     wrote: [MIR],
   });
-  assert.equal(await status(T0 + 60_000 + 12 * HOUR), "scheduled");
-  assert.equal(await status(T0 + 120_000 + 12 * HOUR), "queued");
+  assert.equal(await status(T0 + 60_000 + 2 * HOUR), "scheduled");
+  assert.equal(await status(T0 + 120_000 + 2 * HOUR), "queued");
   await t.drain();
   assert.equal((await t.thread(MIR))!.messages.length, 1, "Mireille wrote first today already");
   assert.equal((await t.thread(SOL))!.messages.length, 1, "random 0 among the others puts Sol first");
   assert.deepEqual((await t.daily())!.days["2026-11-02"]!.wrote, [MIR, SOL]);
-  assert.equal(await status(T0 + 180_000 + 12 * HOUR), "quota");
+  assert.equal(await status(T0 + 180_000 + 2 * HOUR), "quota");
   // The next day she may write again.
   const tomorrow = Date.UTC(2026, 10, 3, 9);
   assert.equal(await status(tomorrow), "scheduled");
@@ -1469,21 +1470,21 @@ test("daily messages: the limit is how many love interests write first a day, ea
 test("daily messages: a limit above the cast spreads over those met, and nobody writes first twice a day", async () => {
   const t = await dailyWorld("r-daily7-aaaaaa", { limit: 24 });
   const status = async (now: number) => (await t.due(now, { random: () => 0 })).status;
-  /** 01:00 UTC, so three attempts 8 h apart fit in the day. */
+  /** 01:00 UTC, so three attempts 2 h apart fit cleanly in the day. */
   const early = Date.UTC(2026, 10, 2, 1);
   assert.equal(await status(early), "scheduled");
   assert.equal(await status(early + 60_000), "queued");
   await t.drain();
-  // 24 h over the three met, not over 24.
-  assert.equal((await t.daily())!.days["2026-11-02"]!.nextAt, early + 60_000 + 8 * HOUR);
-  for (const at of [early + 8 * HOUR, early + 16 * HOUR]) {
+  // Capped at 2 h across the three met, not 8 h.
+  assert.equal((await t.daily())!.days["2026-11-02"]!.nextAt, early + 60_000 + 2 * HOUR);
+  for (const at of [early + 2 * HOUR, early + 4 * HOUR]) {
     assert.equal(await status(at + 60_000), "scheduled");
     assert.equal(await status(at + 120_000), "queued");
     await t.drain();
   }
   assert.deepEqual((await t.daily())!.days["2026-11-02"]!.wrote, [MIR, SOL, KAI]);
   for (const li of [MIR, SOL, KAI]) assert.equal((await t.thread(li))!.messages.length, 1, li);
-  assert.equal((await t.due(early + 16 * HOUR + 180_000)).status, "no-eligible", "each of them wrote today");
+  assert.equal((await t.due(early + 4 * HOUR + 180_000)).status, "no-eligible", "each of them wrote today");
 });
 
 test("daily messages count each local day of the request's zone, and a spent attempt is never retried", async () => {
@@ -1497,7 +1498,11 @@ test("daily messages count each local day of the request's zone, and a spent att
   // The model declined twice: nothing landed, and the day's one attempt is gone, never tried again.
   assert.equal(t.calls.length, 2);
   assert.equal((await t.daily())!.last, undefined);
-  assert.deepEqual((await t.daily())!.days["2026-11-02"], { attempts: 1, nextAt: Date.UTC(2026, 10, 2, 10) });
+  // 59 min left before local midnight -> nextAt is half the remaining time (29.5 min) so raising the limit later works.
+  assert.deepEqual((await t.daily())!.days["2026-11-02"], {
+    attempts: 1,
+    nextAt: T0 + 60_000 + Math.floor((59 * 60_000) / 2),
+  });
   assert.equal((await t.due(T0 + 90_000, kiritimati)).status, "quota");
   assert.equal(t.calls.length, 2);
 
@@ -1794,10 +1799,10 @@ test("date invitations: off by default, weekly, each love interest once a week, 
   await t.setInvites(2);
   assert.equal((await t.due(T0)).status, "scheduled");
   assert.equal((await t.due(T0 + 60_000)).status, "queued");
-  // Monday's week, the attempt spent before any call, the next 7 days / 2 away.
+  // Monday's week, the attempt spent before any call, the next capped at 24 h (#2644).
   assert.deepEqual((await t.weekly())!.days["2026-11-02"], {
     attempts: 1,
-    nextAt: T0 + 60_000 + 84 * HOUR,
+    nextAt: T0 + 60_000 + 24 * HOUR,
   });
   await t.drain();
   // Nothing read this week and main-1 has no chapter to read: a tie, so cast order: Kai asks.
@@ -1821,17 +1826,102 @@ test("date invitations: off by default, weekly, each love interest once a week, 
 
   // Kai asked this week and his invitation waits: Mireille asks next, and only once the next attempt is due.
   assert.equal((await t.due(T0 + 2 * HOUR)).status, "scheduled", "a new visit re-arms");
-  assert.equal((await t.due(T0 + 60_000 + 84 * HOUR)).status, "scheduled");
-  assert.equal((await t.due(T0 + 120_000 + 84 * HOUR)).status, "queued");
+  assert.equal((await t.due(T0 + 60_000 + 24 * HOUR)).status, "scheduled");
+  assert.equal((await t.due(T0 + 120_000 + 24 * HOUR)).status, "queued");
   await t.drain();
   assert.equal((await t.thread(MIR))!.messages.at(-1)!.invite?.kind, "date");
   assert.equal((await t.thread(KAI))!.messages.length, 1);
-  assert.equal((await t.due(T0 + 180_000 + 84 * HOUR)).status, "quota", "two this week");
+  assert.equal((await t.due(T0 + 180_000 + 24 * HOUR)).status, "quota", "two this week");
   // A new week starts the count again; Sol, who has not asked, is the one left free.
   assert.equal((await t.due(T0 + 7 * 24 * HOUR)).status, "scheduled");
   assert.equal((await t.due(T0 + 7 * 24 * HOUR + 60_000)).status, "queued");
   await t.drain();
   assert.equal((await t.thread(SOL))!.messages.at(-1)!.invite?.kind, "date");
+});
+
+test("#2644: opening late in the day or week still delivers both daily messages and both date invites before reset", async () => {
+  // Daily messages set to 2, first opened at 21:00 UTC (3 h left in the day): before #2644, 24h / 2 = 12h clamped to
+  // midnight so the second love interest could never write. Now it splits the remaining time (1.5 h) and both land.
+  const evening = Date.UTC(2026, 10, 2, 21, 0);
+  const daily = await dailyWorld("r-dailylate-aaaaaa", { limit: 2 });
+  assert.equal((await daily.due(evening, { random: () => 0 })).status, "scheduled");
+  assert.equal((await daily.due(evening + 60_000, { random: () => 0 })).status, "queued");
+  await daily.drain();
+  const nextDaily = (await daily.daily())!.days["2026-11-02"]!.nextAt!;
+  const midnight = Date.UTC(2026, 10, 3, 0, 0);
+  assert.ok(nextDaily < midnight, `second daily message scheduled before midnight (${nextDaily} < ${midnight})`);
+  assert.equal((await daily.due(nextDaily, { random: () => 0 })).status, "scheduled");
+  assert.equal((await daily.due(nextDaily + 60_000, { random: () => 0 })).status, "queued");
+  await daily.drain();
+  assert.equal((await daily.daily())!.days["2026-11-02"]!.wrote!.length, 2, "both love interests wrote today");
+
+  // Date invites set to 2, first opened Friday 18:00 UTC (past Thursday noon): before #2644, 7d / 2 = 84h clamped to
+  // Monday midnight so the second invite could never fire. Now capped at 24h (Saturday 18:01) and both land.
+  const friday = Date.UTC(2026, 10, 6, 18, 0);
+  const invites = await inviteWorld("r-invitlate-aaaaaa", 2);
+  assert.equal((await invites.due(friday)).status, "scheduled");
+  assert.equal((await invites.due(friday + 60_000)).status, "queued");
+  await invites.drain();
+  const nextInvite = (await invites.weekly())!.days["2026-11-02"]!.nextAt!;
+  const monday = Date.UTC(2026, 10, 9, 0, 0);
+  assert.equal(nextInvite, friday + 60_000 + 24 * HOUR);
+  assert.ok(nextInvite < monday, "second invite scheduled before Monday reset");
+  assert.equal((await invites.due(nextInvite)).status, "scheduled");
+  assert.equal((await invites.due(nextInvite + 60_000)).status, "queued");
+  await invites.drain();
+  assert.equal((await invites.weekly())!.days["2026-11-02"]!.wrote!.length, 2, "both date invites landed this week");
+
+  // Raising dailyMessages from 1 to 2 mid-day (or upgrading from an older 12 h nextAt) pulls nextAt inside the new cap.
+  const raised = await dailyWorld("r-dailyraise-aaaaaa", { limit: 1 });
+  const afternoon = Date.UTC(2026, 10, 2, 14, 0);
+  assert.equal((await raised.due(afternoon, { random: () => 0 })).status, "scheduled");
+  assert.equal((await raised.due(afternoon + 60_000, { random: () => 0 })).status, "queued");
+  await raised.drain();
+  // Simulate an older saved nextAt pushed out to midnight before this fix.
+  await raised.store.mutateDoc(runDocTarget("world", worldId(raised.runId)), normalizeWorld, (world) => ({
+    ...world,
+    dailyMessages: 2,
+    phoneDaily: {
+      ...world.phoneDaily,
+      days: { "2026-11-02": { ...world.phoneDaily!.days["2026-11-02"]!, nextAt: midnight } },
+    },
+  }));
+  // Re-arming 30 minutes later pulls nextAt in to at most 2 hours from now (16:30), well before midnight.
+  assert.equal((await raised.due(afternoon + 30 * 60_000, { random: () => 0 })).status, "scheduled");
+  assert.equal((await raised.daily())!.days["2026-11-02"]!.nextAt, afternoon + 30 * 60_000 + 2 * HOUR);
+
+  // Raising dailyMessages during continuous heartbeats (no gap / re-arm) persists the shortened ceiling once and
+  // preserves it on later ticks until due, rather than letting the deadline drift out to the old nextAt.
+  const live = await dailyWorld("r-dailylive-aaaaaa", { limit: 1 });
+  assert.equal((await live.due(afternoon, { random: () => 0 })).status, "scheduled");
+  assert.equal((await live.due(afternoon + 60_000, { random: () => 0 })).status, "queued");
+  await live.drain();
+  await live.store.mutateDoc(runDocTarget("world", worldId(live.runId)), normalizeWorld, (world) => ({
+    ...world,
+    dailyMessages: 2,
+    phoneDaily: {
+      ...world.phoneDaily,
+      days: { "2026-11-02": { ...world.phoneDaily!.days["2026-11-02"]!, nextAt: midnight } },
+    },
+  }));
+  const shortenedAt = afternoon + 2 * 60_000;
+  const expectedNext = shortenedAt + 2 * HOUR;
+  assert.equal((await live.due(shortenedAt, { random: () => 0 })).status, "waiting");
+  assert.equal((await live.daily())!.days["2026-11-02"]!.nextAt, expectedNext, "shortened deadline persisted");
+  // Next continuous heartbeat keeps the earlier persisted deadline instead of pushing it forward.
+  assert.equal((await live.due(shortenedAt + 60_000, { random: () => 0 })).status, "waiting");
+  assert.equal((await live.daily())!.days["2026-11-02"]!.nextAt, expectedNext, "earlier deadline preserved");
+  // Continuous heartbeats (every 2 min, under the 3 min gap) keep waiting until expectedNext, then queue with no re-arm.
+  for (let tickAt = shortenedAt + 2 * 60_000; tickAt < expectedNext; tickAt += 2 * 60_000) {
+    assert.equal((await live.due(tickAt, { random: () => 0 })).status, "waiting");
+  }
+  assert.equal((await live.due(expectedNext, { random: () => 0 })).status, "queued");
+  await live.drain();
+  assert.equal(
+    (await live.daily())!.days["2026-11-02"]!.wrote!.length,
+    2,
+    "second message delivered at shortened time",
+  );
 });
 
 test("date invitations: one whose invitation started waiting after the heartbeat is passed over for the next", async () => {

@@ -393,6 +393,10 @@ export async function ensureItemStory(
     const memory = await recallText(deps, runId, {
       job: "narration",
       cast: [li],
+      // #2643: continues his own character chapters (his previous Character Story or route/repair chapter in full,
+      // his own last Character Story if different, and his earlier character chapters prioritized in recall).
+      continues: { story: li },
+      lastStory: true,
       query: { plan: item.premise ?? item.title, speakers: [unit.name] },
       // #2615, long-term recall (S/story/canon.ts): the earlier chapters this story is about, among those every scene of
       // it may know (shared, or his own), saved below for its scenes.
