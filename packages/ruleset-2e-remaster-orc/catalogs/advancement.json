@@ -351,17 +351,8 @@
       "filters": { "doctrine_ids": ["cleric-01-doctrine-warpriest"], "kind": "feature", "level": 13 },
       "id": "cleric-warpriest-13-expert",
       "label": "Divine defense (13th level)",
-      "rows": [
-        {
-          "list": "features",
-          "values": {
-            "name": "Divine defense",
-            "source": "class",
-            "text": "Expert in light armor and medium armor, with Divine defense."
-          }
-        }
-      ],
-      "summary": "From 13th level: expert in light armor and medium armor (with Divine defense)."
+      "rows": [{ "list": "training", "values": { "name": "Light armor and medium armor", "rank": "expert" } }],
+      "summary": "From 13th level: expert in light armor and medium armor."
     },
     {
       "filters": { "doctrine_ids": ["cleric-01-doctrine-warpriest"], "kind": "feature", "level": 15 },

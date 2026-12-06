@@ -231,6 +231,9 @@ export function applyBuilder(definition, catalogs, state) {
         for (const choice of step.choose ?? [])
           choices.push({ key: `${step.id}//${choice.id}`, choice, tier: choice.tier ?? sheet.builder.tier });
     }
+    // The Engine counts a lower pick toward a choice's `held` rank wherever that pick sits on the sheet, so
+    // a choice that needs a rank held is weighed after every choice that could give it (a stable sort).
+    choices.sort((a, b) => rank(a.choice.held ?? "untrained") - rank(b.choice.held ?? "untrained"));
     const atRank = { ...outright };
     for (const { key, choice, tier } of choices) {
       const count = choice.countFrom

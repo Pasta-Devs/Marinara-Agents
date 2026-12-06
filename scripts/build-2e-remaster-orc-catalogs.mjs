@@ -241,8 +241,9 @@ function heritageEntry(source, ancestryLabels) {
 }
 
 function backgroundEntry(source, skillLabels) {
-  // skillChoice is a list to pick one from, or "any" with skillText saying which (the patron's skill).
-  const { id, label, boosts, skills = [], skillChoice, skillText, lore, feat } = source;
+  // skillChoice is a list to pick one from, or "any" with skillText saying which (the patron's skill). With no
+  // boosts, boostText says what the two free boosts are for, when the builder cannot hold the rule.
+  const { id, label, boosts, boostText, skills = [], skillChoice, skillText, lore, feat } = source;
   const anySkill = skillChoice === "any";
   const skillWords = skills.map((each) => skillLabel(skillLabels, each));
   if (anySkill) skillWords.push(skillText);
@@ -254,7 +255,9 @@ function backgroundEntry(source, skillLabels) {
       ),
     );
   const summary = [
-    boosts ? `Boosts: ${attribute(boosts[0])} or ${attribute(boosts[1])}, and one free.` : "Boosts: two free.",
+    boosts
+      ? `Boosts: ${attribute(boosts[0])} or ${attribute(boosts[1])}, and one free.`
+      : `Boosts: ${boostText ?? "two free"}.`,
     `Trained in ${listWords(skillWords)}. Lore: ${lore}.`,
     `Skill feat: ${feat.name}.`,
   ].join(" ");
@@ -852,6 +855,9 @@ export async function buildPackage({ sourceDir = defaultSourceDir, packageRoot =
       if (ids.has(entry.id)) throw new Error(`${name}.json repeats the id ${entry.id}`);
       ids.add(entry.id);
     }
+    // the id becomes a file name under the package, so it may hold nothing that leaves the catalogs folder
+    if (!/^[a-z0-9][a-z0-9-]*$/u.test(catalog.id))
+      throw new Error(`${name}.json's catalog id must be lowercase letters, digits and dashes: ${catalog.id}`);
     const asset = `catalogs/${catalog.id}.json`;
     ruleset.catalogs.push({ ...catalog, asset });
     catalogs[catalog.id] = {

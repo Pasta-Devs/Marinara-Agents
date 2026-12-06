@@ -340,12 +340,12 @@
       "id": "human-skilled",
       "label": "Skilled Human",
       "ancestries": ["human"],
-      "summary": "Trained in one skill of your choice, which becomes expert at 5th level.",
+      "summary": "Trained in one skill of your choice, which becomes expert at 5th level (raise it on the sheet yourself).",
       "trained": { "choose": [{ "id": "heritage_skill", "what": "skills", "count": 1 }] },
       "features": [
         {
           "name": "Skilled",
-          "text": "Trained in one skill of your choice. At 5th level, that skill becomes expert."
+          "text": "Trained in one skill of your choice. At 5th level, that skill becomes expert. The builder does not raise it for you: at 5th level, set the skill to expert on the sheet yourself, without spending a skill increase."
         }
       ]
     },

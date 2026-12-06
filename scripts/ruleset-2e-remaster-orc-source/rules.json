@@ -1,6 +1,6 @@
 {
   "$comment": "Source for the 2e Remaster (ORC) ruleset: everything ruleset.json holds except its catalogs, which the generator adds from the other source files. Top-level keys starting with $ are the generator's own: $dcByLevel and $dcSteps become the level table written where gmReference says $dcTable, and gmReference's parts are joined with spaces.",
-  "$dcByLevel": [14, 15, 16, 18, 19, 20, 22, 23, 24, 26, 27, 28, 30, 31, 32, 34, 35, 36, 38, 39, 40],
+  "$dcByLevel": [14, 15, 16, 18, 19, 20, 22, 23, 24, 26, 27, 28, 30, 31, 32, 34, 35, 36, 38, 39, 40, 42, 44, 46, 48, 50],
   "$dcSteps": [
     ["incredibly easy", -10],
     ["very easy", -5],
@@ -865,7 +865,7 @@
         }
       ],
       "tracks": [
-        { "id": "dying", "label": "Dying", "min": 0, "max": 4 },
+        { "id": "dying", "label": "Dying", "min": 0, "max": 5 },
         { "id": "wounded", "label": "Wounded", "min": 0, "max": 3 },
         { "id": "doomed", "label": "Doomed", "min": 0, "max": 3 }
       ]
@@ -1026,7 +1026,7 @@
     "$dcTable",
     "For a task tied to no level, use the simple DC for the proficiency it needs, the steps of the ladder: Untrained 10, Trained 15, Expert 20, Master 30, Legendary 40.",
     "Lore. A Lore row on the sheet is a narrow subject the character knows. The Engine does not roll Lore rows yet: for a question a character's Lore covers, call for the closest of Arcana, Crafting, Nature, Occultism, Religion or Society and take the easy or very easy entry of the level line.",
-    "Knocked out and dying. A character reduced to 0 hit points falls unconscious and takes the dying value by wounded: wounded 0 gives dying 1, wounded 1 gives dying 2, wounded 2 gives dying 3, wounded 3 gives dying 4. If a critical hit or a critical failure on their save brought them down, wounded 0 gives dying 2, wounded 1 gives dying 3, and wounded 2 or more gives dying 4. Doomed lowers the dying value that kills: a character dies at dying 4, or dying 3 with doomed 1, dying 2 with doomed 2, dying 1 with doomed 3; a character with Diehard (a hold-scarred orc) dies one step later: dying 5, or dying 4 with doomed 1, dying 3 with doomed 2, dying 2 with doomed 3. A dying character who takes damage gets worse: dying 1 becomes 2, dying 2 becomes 3, dying 3 becomes 4; if the damage came from a critical hit or a critically failed save, dying 1 becomes 3 and dying 2 or more becomes 4. When a dying character gets hit points back, or is stabilised, set dying to 0 and raise wounded one step: 0 becomes 1, 1 becomes 2, 2 becomes 3. The Engine has no plain d20 roll for recovery checks yet, so a dying character stays dying until an ally restores hit points or succeeds at a Medicine check to stabilise them (DC 16 at dying 1, DC 17 at dying 2, DC 18 at dying 3, DC 19 at dying 4), or a hero point saves them.",
+    "Knocked out and dying. A character reduced to 0 hit points falls unconscious and takes the dying value by wounded: wounded 0 gives dying 1, wounded 1 gives dying 2, wounded 2 gives dying 3, wounded 3 gives dying 4. If a critical hit or a critical failure on their save brought them down, wounded 0 gives dying 2, wounded 1 gives dying 3, and wounded 2 or more gives dying 4; with Diehard, wounded 3 gives dying 5. Doomed lowers the dying value that kills: a character dies at dying 4, or dying 3 with doomed 1, dying 2 with doomed 2, dying 1 with doomed 3; a character with Diehard (a hold-scarred orc) dies one step later: dying 5, or dying 4 with doomed 1, dying 3 with doomed 2, dying 2 with doomed 3. A dying character who takes damage gets worse: dying 1 becomes 2, dying 2 becomes 3, dying 3 becomes 4, and with Diehard dying 4 becomes 5. If the damage came from a critical hit or a critically failed save, dying 1 becomes 3 and dying 2 or more becomes 4; with Diehard, dying 3 or more becomes 5. When a dying character gets hit points back, or is stabilised, set dying to 0 and raise wounded one step: 0 becomes 1, 1 becomes 2, 2 becomes 3. The Engine has no plain d20 roll for recovery checks yet, so a dying character stays dying until an ally restores hit points or succeeds at a Medicine check to stabilise them (DC 16 at dying 1, DC 17 at dying 2, DC 18 at dying 3, DC 19 at dying 4, DC 20 at dying 5), or a hero point saves them.",
     "Rest. A night's rest is 8 hours of sleep: use the Rest for 8 hours command. It refills spell slots and focus points and lowers doomed one step. It does not clear wounded: wounded ends only when someone restores the character's hit points with Treat Wounds, or when the character is back at full hit points and rests for 10 minutes; then set wounded to 0. It does not restore hit points: restore the number the sheet shows as Night's rest healing. Refocus is 10 minutes spent on the source of a character's focus spells, and it restores 1 focus point."
   ]
 }

@@ -40,13 +40,13 @@
         "files": [
           {
             "path": "ruleset.json",
-            "sha256": "83dc8d1873762e65f5913fbbea7872238bbb542452738bf1075c8c00e845aeff",
-            "bytes": 46260
+            "sha256": "2345ce039a4847c4f5fe2c0a6394f8c8906d95b8ca7e3689dee8596c29755b61",
+            "bytes": 46939
           },
           {
             "path": "catalogs/advancement.json",
-            "sha256": "c06d558171d6499e3dffb4f85f816ddd5b3f4a2d78e0712bb1c1b5586bd39746",
-            "bytes": 153531
+            "sha256": "13472cf5deef5cf0fcb99a241cc50cd7a20e03acf821a00b79c73ff9e33b05ea",
+            "bytes": 153360
           },
           {
             "path": "catalogs/ancestries.json",
@@ -55,18 +55,18 @@
           },
           {
             "path": "catalogs/backgrounds.json",
-            "sha256": "6e9f548fb6aa5babbc84b92b0eab931c34c1cc22e01b2bbe037f7023510e7177",
-            "bytes": 73917
+            "sha256": "307364798e4fe651ad9332d172533d95b379cbdf7a3efd288c382f0429b2cfe6",
+            "bytes": 74034
           },
           {
             "path": "catalogs/classes.json",
-            "sha256": "29f511b6949e347d9a041e66f4a3dc314a66be426cb988a8089aff11d49e95d3",
-            "bytes": 28231
+            "sha256": "d5cb19dc719234d055d4583c2bc45c6f6f1655e0467d81e8b735b2c6e44a1c7d",
+            "bytes": 28346
           },
           {
             "path": "catalogs/heritages.json",
-            "sha256": "758c3cdcd03da64dce9a57e78e249acc878e8db5e85123a6cb37fbf710d9d70c",
-            "bytes": 33500
+            "sha256": "e6f86b78fbc8861039a81eb66173bef8a6e06d9d4d7727a6d5d098979f0f0fa9",
+            "bytes": 33668
           }
         ],
         "permissions": [],
@@ -76,8 +76,8 @@
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/ruleset-2e-remaster-orc.png",
       "artifact": {
         "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/ruleset-2e-remaster-orc-0.1.0.ruleset.json",
-        "sha256": "23d6071187165d44040382cf57f6a74371c6cfdbe3a42cbf8a5376479fe94a11",
-        "bytes": 463377
+        "sha256": "a22d715ee396966daf9dee45ba04ed60c620a913ddbec2ea85032455d5f42423",
+        "bytes": 464589
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/game/getting-started.md#choosing-rules"
     },

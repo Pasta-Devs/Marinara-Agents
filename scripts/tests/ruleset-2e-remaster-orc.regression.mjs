@@ -96,6 +96,13 @@ try {
     const licenseText = await readFile(join(committedRoot, "LICENSE-ORC.md"), "utf8");
     const creditLines = licenseText.split(/\r?\n/u).filter((line) => line.includes("Pathfinder"));
     assert.equal(creditLines.length, 2, "LICENSE-ORC names the two source books on one line each");
+    // one line per book: a repeated credit must not stand in for a missing one
+    assert.deepEqual(
+      creditLines
+        .map((line) => (/Player Core/u.test(line) ? "Player Core" : /GM Core/u.test(line) ? "GM Core" : line))
+        .sort(),
+      ["GM Core", "Player Core"],
+    );
     for (const line of creditLines) {
       const credit = line.replace(/^- /u, "").replace(/\.$/u, "");
       assert.ok(
@@ -329,7 +336,7 @@ try {
   assert.deepEqual(
     ["dying", "wounded", "doomed"].map((id) => [tracks.get(id).min, tracks.get(id).max]),
     [
-      [0, 4],
+      [0, 5],
       [0, 3],
       [0, 3],
     ],
@@ -350,12 +357,18 @@ try {
   assert.match(gmReference, /A dying character who takes damage gets worse: dying 1 becomes 2/u);
   assert.match(
     gmReference,
-    /critical hit or a critically failed save, dying 1 becomes 3 and dying 2 or more becomes 4/u,
+    /critical hit or a critically failed save, dying 1 becomes 3 and dying 2 or more becomes 4; with Diehard, dying 3 or more becomes 5\./u,
   );
+  // Diehard (a hold-scarred orc) dies at dying 5, so the track and every step reach 5
+  assert.match(gmReference, /dying 3 becomes 4, and with Diehard dying 4 becomes 5\./u);
+  assert.match(gmReference, /with Diehard, wounded 3 gives dying 5\./u);
+  assert.match(gmReference, /DC 19 at dying 4, DC 20 at dying 5\)/u);
   assert.deepEqual(rest("refocus"), [{ pool: "focus_points", by: { const: 1 } }]);
 
   // Game Master reference: the DC-by-level table, each level's adjusted DCs written out to pick from
-  const dcByLevel = [14, 15, 16, 18, 19, 20, 22, 23, 24, 26, 27, 28, 30, 31, 32, 34, 35, 36, 38, 39, 40];
+  const dcByLevel = [
+    14, 15, 16, 18, 19, 20, 22, 23, 24, 26, 27, 28, 30, 31, 32, 34, 35, 36, 38, 39, 40, 42, 44, 46, 48, 50,
+  ];
   dcByLevel.forEach((dc, at) => {
     const line = `Level ${at}: incredibly easy ${dc - 10}, very easy ${dc - 5}, easy ${dc - 2}, standard ${dc}, hard ${dc + 2}, very hard ${dc + 5}, incredibly hard ${dc + 10}.`;
     assert.ok(gmReference.includes(line), `level ${at} DCs`);
@@ -426,6 +439,10 @@ try {
     replacementFrom: SIXTEEN,
   });
   assert.deepEqual(acrobat.rows[0], { list: "lore", values: { rank: "trained", subject: "Circus" } });
+  // the patron's attribute is the player's to keep to: two free boosts, and the summary says what one is for
+  const belief = entryOf("backgrounds", "raised-by-belief");
+  assert.equal(belief.grants.abilities.choose[0].count, 2);
+  assert.match(belief.summary, /^Boosts: one to an attribute your patron favors .*, and one free\. /u);
 
   // eight classes
   assert.deepEqual(
@@ -680,6 +697,11 @@ try {
     },
   });
   const wizard1 = make(wizardAt(1));
+  // a skill trained by Intelligence at 1st level can take the 3rd-level raise to expert, as the Engine allows
+  const wizard3 = wizardAt(3);
+  wizard3.picks.advancement = ["skill-increase-03-expert"];
+  wizard3.trainedChoices["advancement/skill-increase-03-expert/skill_increase_03_expert"] = ["nature"];
+  assert.equal(make(wizard3).build.ranks.nature, "expert");
   assert.equal(wizard1.build.abilities.int, 4);
   assert.equal(wizard1.trainedSlots.find((slot) => slot.key === "skills//int_skills").count, 4);
   assert.equal(trainedSkills(wizard1), 1 + 2 + 4 + 1);
@@ -766,6 +788,17 @@ try {
   assert.equal(clericAt(7, "cloistered").build.fields.spellcasting_rank, "expert");
   assert.equal(clericAt(7, "warpriest").build.fields.spellcasting_rank, "trained");
   assert.equal(clericAt(11, "warpriest").build.fields.spellcasting_rank, "expert");
+  // a warpriest's Divine Defense raises light and medium armor to expert at 13th
+  const armorExpert = (made) =>
+    ["light armor", "medium armor"].map((name) =>
+      made.build.rows.some(
+        (row) =>
+          row.list === "training" && row.values.rank === "expert" && row.values.name.toLowerCase().includes(name),
+      ),
+    );
+  assert.deepEqual(armorExpert(clericAt(12, "warpriest")), [false, false]);
+  assert.deepEqual(armorExpert(clericAt(13, "warpriest")), [true, true]);
+  assert.deepEqual(armorExpert(clericAt(13, "cloistered")), [false, false]);
   assert.equal(clericAt(1, "cloistered").build.ranks.diplomacy, "trained", "the patron's divine skill");
   assert.equal(clericAt(1, "cloistered").build.ranks.will, "expert");
 

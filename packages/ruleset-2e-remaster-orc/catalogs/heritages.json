@@ -544,11 +544,11 @@
           "values": {
             "name": "Skilled",
             "source": "heritage",
-            "text": "Trained in one skill of your choice. At 5th level, that skill becomes expert."
+            "text": "Trained in one skill of your choice. At 5th level, that skill becomes expert. The builder does not raise it for you: at 5th level, set the skill to expert on the sheet yourself, without spending a skill increase."
           }
         }
       ],
-      "summary": "Trained in one skill of your choice, which becomes expert at 5th level."
+      "summary": "Trained in one skill of your choice, which becomes expert at 5th level (raise it on the sheet yourself)."
     },
     {
       "filters": { "ancestries": ["Human"], "ancestry_ids": ["human"], "kind": "ancestry" },

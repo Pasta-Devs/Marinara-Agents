@@ -1886,7 +1886,7 @@
           }
         }
       ],
-      "summary": "Boosts: two free. Trained in the skill your patron favors. Lore: Your patron. Skill feat: Assurance (your patron's skill)."
+      "summary": "Boosts: one to an attribute your patron favors (agree which with your GM, and pick it yourself: the builder offers any), and one free. Trained in the skill your patron favors. Lore: Your patron. Skill feat: Assurance (your patron's skill)."
     },
     {
       "filters": { "skills": ["Athletics"] },

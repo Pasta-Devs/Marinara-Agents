@@ -359,6 +359,7 @@
     {
       "id": "raised-by-belief",
       "label": "Raised by Belief",
+      "boostText": "one to an attribute your patron favors (agree which with your GM, and pick it yourself: the builder offers any), and one free",
       "skillChoice": "any",
       "skillText": "the skill your patron favors",
       "lore": "Your patron",
