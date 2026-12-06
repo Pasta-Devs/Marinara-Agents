@@ -7,8 +7,8 @@
       "grants": {
         "abilities": {
           "choose": [
-            { "amount": 1, "count": 1, "from": ["int", "wis"], "id": "restricted" },
-            { "amount": 1, "count": 1, "excludeChoices": ["background/restricted"], "id": "free" }
+            { "amount": 1, "count": 1, "from": ["int", "wis"], "id": "acolyte_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/acolyte_restricted"], "id": "acolyte_free" }
           ]
         },
         "sets": { "background": "Acolyte" },
@@ -34,8 +34,8 @@
       "grants": {
         "abilities": {
           "choose": [
-            { "amount": 1, "count": 1, "from": ["str", "dex"], "id": "restricted" },
-            { "amount": 1, "count": 1, "excludeChoices": ["background/restricted"], "id": "free" }
+            { "amount": 1, "count": 1, "from": ["str", "dex"], "id": "acrobat_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/acrobat_restricted"], "id": "acrobat_free" }
           ]
         },
         "sets": { "background": "Acrobat" },
@@ -61,8 +61,13 @@
       "grants": {
         "abilities": {
           "choose": [
-            { "amount": 1, "count": 1, "from": ["wis", "cha"], "id": "restricted" },
-            { "amount": 1, "count": 1, "excludeChoices": ["background/restricted"], "id": "free" }
+            { "amount": 1, "count": 1, "from": ["wis", "cha"], "id": "animal_whisperer_restricted" },
+            {
+              "amount": 1,
+              "count": 1,
+              "excludeChoices": ["background/animal_whisperer_restricted"],
+              "id": "animal_whisperer_free"
+            }
           ]
         },
         "sets": { "background": "Animal Whisperer" },
@@ -88,8 +93,8 @@
       "grants": {
         "abilities": {
           "choose": [
-            { "amount": 1, "count": 1, "from": ["str", "int"], "id": "restricted" },
-            { "amount": 1, "count": 1, "excludeChoices": ["background/restricted"], "id": "free" }
+            { "amount": 1, "count": 1, "from": ["str", "int"], "id": "artisan_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/artisan_restricted"], "id": "artisan_free" }
           ]
         },
         "sets": { "background": "Artisan" },
@@ -115,8 +120,8 @@
       "grants": {
         "abilities": {
           "choose": [
-            { "amount": 1, "count": 1, "from": ["dex", "cha"], "id": "restricted" },
-            { "amount": 1, "count": 1, "excludeChoices": ["background/restricted"], "id": "free" }
+            { "amount": 1, "count": 1, "from": ["dex", "cha"], "id": "artist_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/artist_restricted"], "id": "artist_free" }
           ]
         },
         "sets": { "background": "Artist" },
@@ -142,8 +147,8 @@
       "grants": {
         "abilities": {
           "choose": [
-            { "amount": 1, "count": 1, "from": ["dex", "cha"], "id": "restricted" },
-            { "amount": 1, "count": 1, "excludeChoices": ["background/restricted"], "id": "free" }
+            { "amount": 1, "count": 1, "from": ["dex", "cha"], "id": "bandit_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/bandit_restricted"], "id": "bandit_free" }
           ]
         },
         "sets": { "background": "Bandit" },
@@ -169,8 +174,8 @@
       "grants": {
         "abilities": {
           "choose": [
-            { "amount": 1, "count": 1, "from": ["con", "cha"], "id": "restricted" },
-            { "amount": 1, "count": 1, "excludeChoices": ["background/restricted"], "id": "free" }
+            { "amount": 1, "count": 1, "from": ["con", "cha"], "id": "barkeep_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/barkeep_restricted"], "id": "barkeep_free" }
           ]
         },
         "sets": { "background": "Barkeep" },
@@ -196,8 +201,8 @@
       "grants": {
         "abilities": {
           "choose": [
-            { "amount": 1, "count": 1, "from": ["int", "cha"], "id": "restricted" },
-            { "amount": 1, "count": 1, "excludeChoices": ["background/restricted"], "id": "free" }
+            { "amount": 1, "count": 1, "from": ["int", "cha"], "id": "barrister_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/barrister_restricted"], "id": "barrister_free" }
           ]
         },
         "sets": { "background": "Barrister" },
@@ -223,8 +228,13 @@
       "grants": {
         "abilities": {
           "choose": [
-            { "amount": 1, "count": 1, "from": ["str", "wis"], "id": "restricted" },
-            { "amount": 1, "count": 1, "excludeChoices": ["background/restricted"], "id": "free" }
+            { "amount": 1, "count": 1, "from": ["str", "wis"], "id": "bounty_hunter_restricted" },
+            {
+              "amount": 1,
+              "count": 1,
+              "excludeChoices": ["background/bounty_hunter_restricted"],
+              "id": "bounty_hunter_free"
+            }
           ]
         },
         "sets": { "background": "Bounty Hunter" },
@@ -250,8 +260,8 @@
       "grants": {
         "abilities": {
           "choose": [
-            { "amount": 1, "count": 1, "from": ["int", "cha"], "id": "restricted" },
-            { "amount": 1, "count": 1, "excludeChoices": ["background/restricted"], "id": "free" }
+            { "amount": 1, "count": 1, "from": ["int", "cha"], "id": "charlatan_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/charlatan_restricted"], "id": "charlatan_free" }
           ]
         },
         "sets": { "background": "Charlatan" },
@@ -277,8 +287,8 @@
       "grants": {
         "abilities": {
           "choose": [
-            { "amount": 1, "count": 1, "from": ["con", "int"], "id": "restricted" },
-            { "amount": 1, "count": 1, "excludeChoices": ["background/restricted"], "id": "free" }
+            { "amount": 1, "count": 1, "from": ["con", "int"], "id": "cook_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/cook_restricted"], "id": "cook_free" }
           ]
         },
         "sets": { "background": "Cook" },
@@ -304,8 +314,8 @@
       "grants": {
         "abilities": {
           "choose": [
-            { "amount": 1, "count": 1, "from": ["dex", "int"], "id": "restricted" },
-            { "amount": 1, "count": 1, "excludeChoices": ["background/restricted"], "id": "free" }
+            { "amount": 1, "count": 1, "from": ["dex", "int"], "id": "criminal_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/criminal_restricted"], "id": "criminal_free" }
           ]
         },
         "sets": { "background": "Criminal" },
@@ -331,8 +341,8 @@
       "grants": {
         "abilities": {
           "choose": [
-            { "amount": 1, "count": 1, "from": ["int", "cha"], "id": "restricted" },
-            { "amount": 1, "count": 1, "excludeChoices": ["background/restricted"], "id": "free" }
+            { "amount": 1, "count": 1, "from": ["int", "cha"], "id": "cultist_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/cultist_restricted"], "id": "cultist_free" }
           ]
         },
         "sets": { "background": "Cultist" },
@@ -358,8 +368,8 @@
       "grants": {
         "abilities": {
           "choose": [
-            { "amount": 1, "count": 1, "from": ["int", "wis"], "id": "restricted" },
-            { "amount": 1, "count": 1, "excludeChoices": ["background/restricted"], "id": "free" }
+            { "amount": 1, "count": 1, "from": ["int", "wis"], "id": "detective_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/detective_restricted"], "id": "detective_free" }
           ]
         },
         "sets": { "background": "Detective" },
@@ -385,8 +395,8 @@
       "grants": {
         "abilities": {
           "choose": [
-            { "amount": 1, "count": 1, "from": ["int", "cha"], "id": "restricted" },
-            { "amount": 1, "count": 1, "excludeChoices": ["background/restricted"], "id": "free" }
+            { "amount": 1, "count": 1, "from": ["int", "cha"], "id": "emissary_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/emissary_restricted"], "id": "emissary_free" }
           ]
         },
         "sets": { "background": "Emissary" },
@@ -408,8 +418,13 @@
       "grants": {
         "abilities": {
           "choose": [
-            { "amount": 1, "count": 1, "from": ["dex", "cha"], "id": "restricted" },
-            { "amount": 1, "count": 1, "excludeChoices": ["background/restricted"], "id": "free" }
+            { "amount": 1, "count": 1, "from": ["dex", "cha"], "id": "entertainer_restricted" },
+            {
+              "amount": 1,
+              "count": 1,
+              "excludeChoices": ["background/entertainer_restricted"],
+              "id": "entertainer_free"
+            }
           ]
         },
         "sets": { "background": "Entertainer" },
@@ -435,8 +450,8 @@
       "grants": {
         "abilities": {
           "choose": [
-            { "amount": 1, "count": 1, "from": ["con", "wis"], "id": "restricted" },
-            { "amount": 1, "count": 1, "excludeChoices": ["background/restricted"], "id": "free" }
+            { "amount": 1, "count": 1, "from": ["con", "wis"], "id": "farmhand_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/farmhand_restricted"], "id": "farmhand_free" }
           ]
         },
         "sets": { "background": "Farmhand" },
@@ -462,8 +477,13 @@
       "grants": {
         "abilities": {
           "choose": [
-            { "amount": 1, "count": 1, "from": ["con", "wis"], "id": "restricted" },
-            { "amount": 1, "count": 1, "excludeChoices": ["background/restricted"], "id": "free" }
+            { "amount": 1, "count": 1, "from": ["con", "wis"], "id": "field_medic_restricted" },
+            {
+              "amount": 1,
+              "count": 1,
+              "excludeChoices": ["background/field_medic_restricted"],
+              "id": "field_medic_free"
+            }
           ]
         },
         "sets": { "background": "Field Medic" },
@@ -489,8 +509,13 @@
       "grants": {
         "abilities": {
           "choose": [
-            { "amount": 1, "count": 1, "from": ["int", "cha"], "id": "restricted" },
-            { "amount": 1, "count": 1, "excludeChoices": ["background/restricted"], "id": "free" }
+            { "amount": 1, "count": 1, "from": ["int", "cha"], "id": "fortune_teller_restricted" },
+            {
+              "amount": 1,
+              "count": 1,
+              "excludeChoices": ["background/fortune_teller_restricted"],
+              "id": "fortune_teller_free"
+            }
           ]
         },
         "sets": { "background": "Fortune Teller" },
@@ -516,8 +541,8 @@
       "grants": {
         "abilities": {
           "choose": [
-            { "amount": 1, "count": 1, "from": ["dex", "cha"], "id": "restricted" },
-            { "amount": 1, "count": 1, "excludeChoices": ["background/restricted"], "id": "free" }
+            { "amount": 1, "count": 1, "from": ["dex", "cha"], "id": "gambler_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/gambler_restricted"], "id": "gambler_free" }
           ]
         },
         "sets": { "background": "Gambler" },
@@ -543,8 +568,8 @@
       "grants": {
         "abilities": {
           "choose": [
-            { "amount": 1, "count": 1, "from": ["str", "cha"], "id": "restricted" },
-            { "amount": 1, "count": 1, "excludeChoices": ["background/restricted"], "id": "free" }
+            { "amount": 1, "count": 1, "from": ["str", "cha"], "id": "gladiator_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/gladiator_restricted"], "id": "gladiator_free" }
           ]
         },
         "sets": { "background": "Gladiator" },
@@ -570,8 +595,8 @@
       "grants": {
         "abilities": {
           "choose": [
-            { "amount": 1, "count": 1, "from": ["str", "cha"], "id": "restricted" },
-            { "amount": 1, "count": 1, "excludeChoices": ["background/restricted"], "id": "free" }
+            { "amount": 1, "count": 1, "from": ["str", "cha"], "id": "guard_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/guard_restricted"], "id": "guard_free" }
           ]
         },
         "sets": { "background": "Guard" },
@@ -597,8 +622,8 @@
       "grants": {
         "abilities": {
           "choose": [
-            { "amount": 1, "count": 1, "from": ["con", "wis"], "id": "restricted" },
-            { "amount": 1, "count": 1, "excludeChoices": ["background/restricted"], "id": "free" }
+            { "amount": 1, "count": 1, "from": ["con", "wis"], "id": "herbalist_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/herbalist_restricted"], "id": "herbalist_free" }
           ]
         },
         "sets": { "background": "Herbalist" },
@@ -624,13 +649,13 @@
       "grants": {
         "abilities": {
           "choose": [
-            { "amount": 1, "count": 1, "from": ["con", "int"], "id": "restricted" },
-            { "amount": 1, "count": 1, "excludeChoices": ["background/restricted"], "id": "free" }
+            { "amount": 1, "count": 1, "from": ["con", "int"], "id": "hermit_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/hermit_restricted"], "id": "hermit_free" }
           ]
         },
         "sets": { "background": "Hermit" },
         "trained": {
-          "choose": [{ "count": 1, "from": ["nature", "occultism"], "id": "background_skill", "what": "skills" }],
+          "choose": [{ "count": 1, "from": ["nature", "occultism"], "id": "hermit_skill", "what": "skills" }],
           "tier": "trained"
         }
       },
@@ -654,8 +679,8 @@
       "grants": {
         "abilities": {
           "choose": [
-            { "amount": 1, "count": 1, "from": ["dex", "wis"], "id": "restricted" },
-            { "amount": 1, "count": 1, "excludeChoices": ["background/restricted"], "id": "free" }
+            { "amount": 1, "count": 1, "from": ["dex", "wis"], "id": "hunter_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/hunter_restricted"], "id": "hunter_free" }
           ]
         },
         "sets": { "background": "Hunter" },
@@ -681,8 +706,8 @@
       "grants": {
         "abilities": {
           "choose": [
-            { "amount": 1, "count": 1, "from": ["str", "con"], "id": "restricted" },
-            { "amount": 1, "count": 1, "excludeChoices": ["background/restricted"], "id": "free" }
+            { "amount": 1, "count": 1, "from": ["str", "con"], "id": "laborer_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/laborer_restricted"], "id": "laborer_free" }
           ]
         },
         "sets": { "background": "Laborer" },
@@ -708,13 +733,20 @@
       "grants": {
         "abilities": {
           "choose": [
-            { "amount": 1, "count": 1, "from": ["str", "dex"], "id": "restricted" },
-            { "amount": 1, "count": 1, "excludeChoices": ["background/restricted"], "id": "free" }
+            { "amount": 1, "count": 1, "from": ["str", "dex"], "id": "martial_disciple_restricted" },
+            {
+              "amount": 1,
+              "count": 1,
+              "excludeChoices": ["background/martial_disciple_restricted"],
+              "id": "martial_disciple_free"
+            }
           ]
         },
         "sets": { "background": "Martial Disciple" },
         "trained": {
-          "choose": [{ "count": 1, "from": ["acrobatics", "athletics"], "id": "background_skill", "what": "skills" }],
+          "choose": [
+            { "count": 1, "from": ["acrobatics", "athletics"], "id": "martial_disciple_skill", "what": "skills" }
+          ],
           "tier": "trained"
         }
       },
@@ -738,8 +770,8 @@
       "grants": {
         "abilities": {
           "choose": [
-            { "amount": 1, "count": 1, "from": ["int", "cha"], "id": "restricted" },
-            { "amount": 1, "count": 1, "excludeChoices": ["background/restricted"], "id": "free" }
+            { "amount": 1, "count": 1, "from": ["int", "cha"], "id": "merchant_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/merchant_restricted"], "id": "merchant_free" }
           ]
         },
         "sets": { "background": "Merchant" },
@@ -765,8 +797,8 @@
       "grants": {
         "abilities": {
           "choose": [
-            { "amount": 1, "count": 1, "from": ["str", "wis"], "id": "restricted" },
-            { "amount": 1, "count": 1, "excludeChoices": ["background/restricted"], "id": "free" }
+            { "amount": 1, "count": 1, "from": ["str", "wis"], "id": "miner_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/miner_restricted"], "id": "miner_free" }
           ]
         },
         "sets": { "background": "Miner" },
@@ -792,8 +824,8 @@
       "grants": {
         "abilities": {
           "choose": [
-            { "amount": 1, "count": 1, "from": ["int", "cha"], "id": "restricted" },
-            { "amount": 1, "count": 1, "excludeChoices": ["background/restricted"], "id": "free" }
+            { "amount": 1, "count": 1, "from": ["int", "cha"], "id": "noble_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/noble_restricted"], "id": "noble_free" }
           ]
         },
         "sets": { "background": "Noble" },
@@ -819,8 +851,8 @@
       "grants": {
         "abilities": {
           "choose": [
-            { "amount": 1, "count": 1, "from": ["con", "wis"], "id": "restricted" },
-            { "amount": 1, "count": 1, "excludeChoices": ["background/restricted"], "id": "free" }
+            { "amount": 1, "count": 1, "from": ["con", "wis"], "id": "nomad_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/nomad_restricted"], "id": "nomad_free" }
           ]
         },
         "sets": { "background": "Nomad" },
@@ -846,8 +878,8 @@
       "grants": {
         "abilities": {
           "choose": [
-            { "amount": 1, "count": 1, "from": ["str", "con"], "id": "restricted" },
-            { "amount": 1, "count": 1, "excludeChoices": ["background/restricted"], "id": "free" }
+            { "amount": 1, "count": 1, "from": ["str", "con"], "id": "prisoner_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/prisoner_restricted"], "id": "prisoner_free" }
           ]
         },
         "sets": { "background": "Prisoner" },
@@ -871,9 +903,9 @@
     {
       "filters": { "skills": [] },
       "grants": {
-        "abilities": { "choose": [{ "amount": 1, "count": 2, "id": "free" }] },
+        "abilities": { "choose": [{ "amount": 1, "count": 2, "id": "raised_by_belief_free" }] },
         "sets": { "background": "Raised by Belief" },
-        "trained": { "choose": [{ "count": 1, "id": "background_skill", "what": "skills" }], "tier": "trained" }
+        "trained": { "choose": [{ "count": 1, "id": "raised_by_belief_skill", "what": "skills" }], "tier": "trained" }
       },
       "id": "raised-by-belief",
       "label": "Raised by Belief",
@@ -895,8 +927,8 @@
       "grants": {
         "abilities": {
           "choose": [
-            { "amount": 1, "count": 1, "from": ["str", "dex"], "id": "restricted" },
-            { "amount": 1, "count": 1, "excludeChoices": ["background/restricted"], "id": "free" }
+            { "amount": 1, "count": 1, "from": ["str", "dex"], "id": "sailor_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/sailor_restricted"], "id": "sailor_free" }
           ]
         },
         "sets": { "background": "Sailor" },
@@ -922,8 +954,8 @@
       "grants": {
         "abilities": {
           "choose": [
-            { "amount": 1, "count": 1, "from": ["int", "wis"], "id": "restricted" },
-            { "amount": 1, "count": 1, "excludeChoices": ["background/restricted"], "id": "free" }
+            { "amount": 1, "count": 1, "from": ["int", "wis"], "id": "scholar_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/scholar_restricted"], "id": "scholar_free" }
           ]
         },
         "sets": { "background": "Scholar" },
@@ -932,7 +964,7 @@
             {
               "count": 1,
               "from": ["arcana", "nature", "occultism", "religion"],
-              "id": "background_skill",
+              "id": "scholar_skill",
               "what": "skills"
             }
           ],
@@ -959,8 +991,8 @@
       "grants": {
         "abilities": {
           "choose": [
-            { "amount": 1, "count": 1, "from": ["dex", "wis"], "id": "restricted" },
-            { "amount": 1, "count": 1, "excludeChoices": ["background/restricted"], "id": "free" }
+            { "amount": 1, "count": 1, "from": ["dex", "wis"], "id": "scout_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/scout_restricted"], "id": "scout_free" }
           ]
         },
         "sets": { "background": "Scout" },
@@ -986,8 +1018,13 @@
       "grants": {
         "abilities": {
           "choose": [
-            { "amount": 1, "count": 1, "from": ["dex", "con"], "id": "restricted" },
-            { "amount": 1, "count": 1, "excludeChoices": ["background/restricted"], "id": "free" }
+            { "amount": 1, "count": 1, "from": ["dex", "con"], "id": "street_urchin_restricted" },
+            {
+              "amount": 1,
+              "count": 1,
+              "excludeChoices": ["background/street_urchin_restricted"],
+              "id": "street_urchin_free"
+            }
           ]
         },
         "sets": { "background": "Street Urchin" },
@@ -1013,13 +1050,13 @@
       "grants": {
         "abilities": {
           "choose": [
-            { "amount": 1, "count": 1, "from": ["int", "wis"], "id": "restricted" },
-            { "amount": 1, "count": 1, "excludeChoices": ["background/restricted"], "id": "free" }
+            { "amount": 1, "count": 1, "from": ["int", "wis"], "id": "teacher_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/teacher_restricted"], "id": "teacher_free" }
           ]
         },
         "sets": { "background": "Teacher" },
         "trained": {
-          "choose": [{ "count": 1, "from": ["performance", "society"], "id": "background_skill", "what": "skills" }],
+          "choose": [{ "count": 1, "from": ["performance", "society"], "id": "teacher_skill", "what": "skills" }],
           "tier": "trained"
         }
       },
@@ -1043,8 +1080,8 @@
       "grants": {
         "abilities": {
           "choose": [
-            { "amount": 1, "count": 1, "from": ["dex", "int"], "id": "restricted" },
-            { "amount": 1, "count": 1, "excludeChoices": ["background/restricted"], "id": "free" }
+            { "amount": 1, "count": 1, "from": ["dex", "int"], "id": "tinker_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/tinker_restricted"], "id": "tinker_free" }
           ]
         },
         "sets": { "background": "Tinker" },
@@ -1070,8 +1107,8 @@
       "grants": {
         "abilities": {
           "choose": [
-            { "amount": 1, "count": 1, "from": ["str", "con"], "id": "restricted" },
-            { "amount": 1, "count": 1, "excludeChoices": ["background/restricted"], "id": "free" }
+            { "amount": 1, "count": 1, "from": ["str", "con"], "id": "warrior_restricted" },
+            { "amount": 1, "count": 1, "excludeChoices": ["background/warrior_restricted"], "id": "warrior_free" }
           ]
         },
         "sets": { "background": "Warrior" },

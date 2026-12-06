@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "capabilityApi": {
     "major": 1,
-    "minor": 335
+    "minor": 788
   },
   "builtAgainst": {
     "engineVersion": "2.5.1",
@@ -11,9 +11,9 @@
   "id": "ruleset-2e-remaster-orc",
   "name": "2e Remaster (ORC)",
   "version": "0.1.0",
-  "description": "Play Game Mode by a first slice of the 2e Remaster rules: d20 checks with proficiency ranks against a DC, read as four degrees of success, a character sheet with saves, Perception, the sixteen skills, class and spell DCs, hit, hero and focus points, spell slots and the dying track, the 8-hour rest and Refocus, and the core book's ancestries, heritages, backgrounds and classes to pick from. A guided builder follows. Not affiliated with or endorsed by Paizo Inc. After installing, choose it under Rules in the Game Mode setup wizard when you create a new game.",
+  "description": "Play Game Mode by a first slice of the 2e Remaster rules: d20 checks with proficiency ranks against a DC, read as four degrees of success, a character sheet with saves, Perception, the sixteen skills, class and spell DCs, hit, hero and focus points, spell slots and the dying track, the 8-hour rest and Refocus, the core book's ancestries, heritages, backgrounds and classes, and a guided builder that makes a character at any level from 1 to 20. Battles borrow hit points, focus points and spell slots from the sheet. Not affiliated with or endorsed by Paizo Inc. After installing, choose it under Rules in the Game Mode setup wizard when you create a new game.",
   "engine": {
-    "min": "2.5.1",
+    "min": "2.5.2",
     "maxExclusive": "4.0.0"
   },
   "kind": [
@@ -24,6 +24,7 @@
     "assets": {
       "paths": [
         "ruleset.json",
+        "catalogs/advancement.json",
         "catalogs/ancestries.json",
         "catalogs/backgrounds.json",
         "catalogs/classes.json",
@@ -34,23 +35,28 @@
   "files": [
     {
       "path": "ruleset.json",
-      "sha256": "574c1cf6c35161bab3e38942c3f258a426b8dc0738306af9a3b9a3f43198130e",
-      "bytes": 39197
+      "sha256": "cfedfb44a28564f669c87d068ebc90b0d7a235a5a0ffe7219313bae176d1eed7",
+      "bytes": 45221
+    },
+    {
+      "path": "catalogs/advancement.json",
+      "sha256": "0ca539660f5f93de9f01e1565c2367a9de17d6e5be0593a7e5878fdabddc8b2d",
+      "bytes": 93825
     },
     {
       "path": "catalogs/ancestries.json",
-      "sha256": "7f1875f463d11f225337c4140ea85841403b5712e4df4d4d320ee279750321fc",
-      "bytes": 10914
+      "sha256": "145e41336baf1dca0ae55483cf2341f8356ece0d694e4655d01caaf0ddeec9d1",
+      "bytes": 10890
     },
     {
       "path": "catalogs/backgrounds.json",
-      "sha256": "e2665a8d3d60d79cc2dab08e1da42960623a5583863b35dcc5c57e0775751f67",
-      "bytes": 42942
+      "sha256": "c739dbd94841123bdbc4864cdebefe83e0d9c83c666245270784687805840339",
+      "bytes": 44520
     },
     {
       "path": "catalogs/classes.json",
-      "sha256": "3f9bb5a7f5e1f5bd05674093cb836d921215e8f77e97585b4066a8722e080f11",
-      "bytes": 17823
+      "sha256": "8782674b585f4e93e5882e7cb22e9149c8f0ef6e3f97ae651f629036bfecfd07",
+      "bytes": 17550
     },
     {
       "path": "catalogs/heritages.json",

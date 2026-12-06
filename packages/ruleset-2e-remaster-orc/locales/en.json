@@ -6,6 +6,6 @@
   },
   "package": {
     "name": "2e Remaster (ORC)",
-    "description": "Play Game Mode by a first slice of the 2e Remaster rules: d20 checks with proficiency ranks against a DC, read as four degrees of success, a character sheet with saves, Perception, the sixteen skills, class and spell DCs, hit, hero and focus points, spell slots and the dying track, the 8-hour rest and Refocus, and the core book's ancestries, heritages, backgrounds and classes to pick from. A guided builder follows. Not affiliated with or endorsed by Paizo Inc. After installing, choose it under Rules in the Game Mode setup wizard when you create a new game."
+    "description": "Play Game Mode by a first slice of the 2e Remaster rules: d20 checks with proficiency ranks against a DC, read as four degrees of success, a character sheet with saves, Perception, the sixteen skills, class and spell DCs, hit, hero and focus points, spell slots and the dying track, the 8-hour rest and Refocus, the core book's ancestries, heritages, backgrounds and classes, and a guided builder that makes a character at any level from 1 to 20. Battles borrow hit points, focus points and spell slots from the sheet. Not affiliated with or endorsed by Paizo Inc. After installing, choose it under Rules in the Game Mode setup wizard when you create a new game."
   }
 }

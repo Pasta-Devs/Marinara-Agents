@@ -7,7 +7,7 @@
       "grants": {
         "abilities": { "add": { "cha": 1 } },
         "sets": {
-          "class": "Bard",
+          "class": "bard",
           "class_dc_rank": "trained",
           "class_hp": 8,
           "focus_max": 1,
@@ -17,7 +17,7 @@
           "spellcasting_rank": "trained"
         },
         "trained": {
-          "choose": [{ "count": 4, "id": "class_skills", "what": "skills" }],
+          "choose": [{ "count": 4, "id": "bard_skills", "what": "skills" }],
           "saves": ["fortitude", "reflex"],
           "skills": ["occultism", "performance"],
           "tier": "trained"
@@ -55,7 +55,7 @@
       "grants": {
         "abilities": { "add": { "wis": 1 } },
         "sets": {
-          "class": "Cleric",
+          "class": "cleric",
           "class_dc_rank": "trained",
           "class_hp": 8,
           "focus_max": 0,
@@ -65,7 +65,7 @@
           "spellcasting_rank": "trained"
         },
         "trained": {
-          "choose": [{ "count": 2, "id": "class_skills", "what": "skills" }],
+          "choose": [{ "count": 2, "id": "cleric_skills", "what": "skills" }],
           "saves": ["fortitude", "reflex"],
           "skills": ["perception", "religion"],
           "tier": "trained"
@@ -111,7 +111,7 @@
       "grants": {
         "abilities": { "add": { "wis": 1 } },
         "sets": {
-          "class": "Druid",
+          "class": "druid",
           "class_dc_rank": "trained",
           "class_hp": 8,
           "focus_max": 1,
@@ -121,7 +121,7 @@
           "spellcasting_rank": "trained"
         },
         "trained": {
-          "choose": [{ "count": 2, "id": "class_skills", "what": "skills" }],
+          "choose": [{ "count": 2, "id": "druid_skills", "what": "skills" }],
           "saves": ["fortitude", "reflex"],
           "skills": ["perception", "nature"],
           "tier": "trained"
@@ -165,9 +165,8 @@
     {
       "filters": { "hp": 10, "key": ["Strength", "Dexterity"], "tradition": "none" },
       "grants": {
-        "abilities": { "choose": [{ "amount": 1, "count": 1, "from": ["str", "dex"], "id": "class_key" }] },
         "sets": {
-          "class": "Fighter",
+          "class": "fighter",
           "class_dc_rank": "trained",
           "class_hp": 10,
           "focus_max": 0,
@@ -177,8 +176,8 @@
         },
         "trained": {
           "choose": [
-            { "count": 1, "from": ["acrobatics", "athletics"], "id": "class_skill", "what": "skills" },
-            { "count": 3, "id": "class_skills", "what": "skills" }
+            { "count": 1, "from": ["acrobatics", "athletics"], "id": "fighter_skill", "what": "skills" },
+            { "count": 3, "id": "fighter_skills", "what": "skills" }
           ],
           "saves": ["will"],
           "tier": "trained"
@@ -218,9 +217,8 @@
     {
       "filters": { "hp": 10, "key": ["Strength", "Dexterity"], "tradition": "none" },
       "grants": {
-        "abilities": { "choose": [{ "amount": 1, "count": 1, "from": ["str", "dex"], "id": "class_key" }] },
         "sets": {
-          "class": "Ranger",
+          "class": "ranger",
           "class_dc_rank": "trained",
           "class_hp": 10,
           "focus_max": 0,
@@ -229,7 +227,7 @@
           "spellcasting_rank": "untrained"
         },
         "trained": {
-          "choose": [{ "count": 4, "id": "class_skills", "what": "skills" }],
+          "choose": [{ "count": 4, "id": "ranger_skills", "what": "skills" }],
           "saves": ["will"],
           "skills": ["nature", "survival"],
           "tier": "trained"
@@ -268,11 +266,8 @@
     {
       "filters": { "hp": 8, "key": ["Dexterity", "Strength", "Intelligence", "Charisma"], "tradition": "none" },
       "grants": {
-        "abilities": {
-          "choose": [{ "amount": 1, "count": 1, "from": ["dex", "str", "int", "cha"], "id": "class_key" }]
-        },
         "sets": {
-          "class": "Rogue",
+          "class": "rogue",
           "class_dc_rank": "trained",
           "class_hp": 8,
           "focus_max": 0,
@@ -281,7 +276,7 @@
           "spellcasting_rank": "untrained"
         },
         "trained": {
-          "choose": [{ "count": 7, "id": "class_skills", "what": "skills" }],
+          "choose": [{ "count": 7, "id": "rogue_skills", "what": "skills" }],
           "saves": ["fortitude"],
           "skills": ["stealth"],
           "tier": "trained"
@@ -327,7 +322,7 @@
       "grants": {
         "abilities": { "add": { "int": 1 } },
         "sets": {
-          "class": "Witch",
+          "class": "witch",
           "class_dc_rank": "trained",
           "class_hp": 6,
           "focus_max": 1,
@@ -337,7 +332,7 @@
           "spellcasting_rank": "trained"
         },
         "trained": {
-          "choose": [{ "count": 3, "id": "class_skills", "what": "skills" }],
+          "choose": [{ "count": 3, "id": "witch_skills", "what": "skills" }],
           "saves": ["fortitude", "reflex"],
           "skills": ["perception"],
           "tier": "trained"
@@ -372,7 +367,7 @@
       "grants": {
         "abilities": { "add": { "int": 1 } },
         "sets": {
-          "class": "Wizard",
+          "class": "wizard",
           "class_dc_rank": "trained",
           "class_hp": 6,
           "focus_max": 1,
@@ -382,7 +377,7 @@
           "spellcasting_rank": "trained"
         },
         "trained": {
-          "choose": [{ "count": 2, "id": "class_skills", "what": "skills" }],
+          "choose": [{ "count": 2, "id": "wizard_skills", "what": "skills" }],
           "saves": ["fortitude", "reflex"],
           "skills": ["perception", "arcana"],
           "tier": "trained"
@@ -398,7 +393,7 @@
           "values": {
             "name": "Arcane school",
             "source": "class",
-            "text": "Choose a school, which adds curriculum spells to your spellbook, an extra slot each day for them and a school focus spell with 1 Focus Point, or unified magical theory, which trades those for broader flexibility."
+            "text": "Choose a school, which adds curriculum spells to your spellbook, an extra slot each day for them and a school focus spell with 1 Focus Point, or unified magical theory, which gives up the curriculum and the extra slot for broader flexibility and has hand of the apprentice as its focus spell."
           }
         },
         {

@@ -7,7 +7,7 @@
       "grants": {
         "abilities": {
           "add": { "cha": -1, "con": 1, "wis": 1 },
-          "choose": [{ "amount": 1, "count": 1, "except": ["con", "wis"], "id": "ancestry_free" }]
+          "choose": [{ "amount": 1, "count": 1, "except": ["con", "wis"], "id": "dwarf_free" }]
         },
         "sets": { "ancestry": "Dwarf", "ancestry_hp": 10, "size": "medium", "speed": 20 }
       },
@@ -48,7 +48,7 @@
       "grants": {
         "abilities": {
           "add": { "con": -1, "dex": 1, "int": 1 },
-          "choose": [{ "amount": 1, "count": 1, "except": ["dex", "int"], "id": "ancestry_free" }]
+          "choose": [{ "amount": 1, "count": 1, "except": ["dex", "int"], "id": "elf_free" }]
         },
         "sets": { "ancestry": "Elf", "ancestry_hp": 6, "size": "medium", "speed": 30 }
       },
@@ -81,7 +81,7 @@
       "grants": {
         "abilities": {
           "add": { "cha": 1, "con": 1, "str": -1 },
-          "choose": [{ "amount": 1, "count": 1, "except": ["con", "cha"], "id": "ancestry_free" }]
+          "choose": [{ "amount": 1, "count": 1, "except": ["con", "cha"], "id": "gnome_free" }]
         },
         "sets": { "ancestry": "Gnome", "ancestry_hp": 8, "size": "small", "speed": 25 }
       },
@@ -115,7 +115,7 @@
       "grants": {
         "abilities": {
           "add": { "cha": 1, "dex": 1, "wis": -1 },
-          "choose": [{ "amount": 1, "count": 1, "except": ["dex", "cha"], "id": "ancestry_free" }]
+          "choose": [{ "amount": 1, "count": 1, "except": ["dex", "cha"], "id": "goblin_free" }]
         },
         "sets": { "ancestry": "Goblin", "ancestry_hp": 6, "size": "small", "speed": 25 }
       },
@@ -148,7 +148,7 @@
       "grants": {
         "abilities": {
           "add": { "dex": 1, "str": -1, "wis": 1 },
-          "choose": [{ "amount": 1, "count": 1, "except": ["dex", "wis"], "id": "ancestry_free" }]
+          "choose": [{ "amount": 1, "count": 1, "except": ["dex", "wis"], "id": "halfling_free" }]
         },
         "sets": { "ancestry": "Halfling", "ancestry_hp": 6, "size": "small", "speed": 25 }
       },
@@ -179,7 +179,7 @@
     {
       "filters": { "hp": 8, "size": "medium", "speed": 25 },
       "grants": {
-        "abilities": { "choose": [{ "amount": 1, "count": 2, "id": "ancestry_free" }] },
+        "abilities": { "choose": [{ "amount": 1, "count": 2, "id": "human_free" }] },
         "sets": { "ancestry": "Human", "ancestry_hp": 8, "size": "medium", "speed": 25 }
       },
       "id": "human",
@@ -202,7 +202,7 @@
       "grants": {
         "abilities": {
           "add": { "con": 1, "int": -1, "wis": 1 },
-          "choose": [{ "amount": 1, "count": 1, "except": ["con", "wis"], "id": "ancestry_free" }]
+          "choose": [{ "amount": 1, "count": 1, "except": ["con", "wis"], "id": "leshy_free" }]
         },
         "sets": { "ancestry": "Leshy", "ancestry_hp": 8, "size": "small", "speed": 25 }
       },
@@ -241,7 +241,7 @@
     {
       "filters": { "hp": 10, "size": "medium", "speed": 25 },
       "grants": {
-        "abilities": { "choose": [{ "amount": 1, "count": 2, "id": "ancestry_free" }] },
+        "abilities": { "choose": [{ "amount": 1, "count": 2, "id": "orc_free" }] },
         "sets": { "ancestry": "Orc", "ancestry_hp": 10, "size": "medium", "speed": 25 }
       },
       "id": "orc",

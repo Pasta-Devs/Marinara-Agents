@@ -114,7 +114,27 @@
       { "id": "ancestry", "label": "Ancestry", "type": "text", "maxLength": 40, "section": "about" },
       { "id": "heritage", "label": "Heritage", "type": "text", "maxLength": 60, "section": "about" },
       { "id": "background", "label": "Background", "type": "text", "maxLength": 40, "section": "about" },
-      { "id": "class", "label": "Class", "type": "text", "maxLength": 40, "section": "about" },
+      {
+        "$comment": "The class a guided-builder pick writes, by its id. Other is a class from outside this package.",
+        "id": "class",
+        "label": "Class",
+        "type": "enum",
+        "values": ["none", "bard", "cleric", "druid", "fighter", "ranger", "rogue", "witch", "wizard", "other"],
+        "valueLabels": {
+          "none": "Not chosen",
+          "bard": "Bard",
+          "cleric": "Cleric",
+          "druid": "Druid",
+          "fighter": "Fighter",
+          "ranger": "Ranger",
+          "rogue": "Rogue",
+          "witch": "Witch",
+          "wizard": "Wizard",
+          "other": "Other"
+        },
+        "default": "none",
+        "section": "about"
+      },
       {
         "id": "size",
         "label": "Size",
@@ -312,7 +332,7 @@
         "type": "text",
         "maxLength": 80,
         "section": "patron",
-        "hideWhen": { "field": "class", "notEquals": "Cleric" }
+        "hideWhen": { "field": "class", "notEquals": "cleric" }
       },
       {
         "id": "divine_font",
@@ -322,7 +342,7 @@
         "valueLabels": { "heal": "Heal", "harm": "Harm" },
         "default": "heal",
         "section": "patron",
-        "hideWhen": { "field": "class", "notEquals": "Cleric" }
+        "hideWhen": { "field": "class", "notEquals": "cleric" }
       },
       {
         "id": "sanctification",
@@ -332,7 +352,7 @@
         "valueLabels": { "none": "None", "holy": "Holy", "unholy": "Unholy" },
         "default": "none",
         "section": "patron",
-        "hideWhen": { "field": "class", "notEquals": "Cleric" }
+        "hideWhen": { "field": "class", "notEquals": "cleric" }
       },
       {
         "id": "favored_weapon",
@@ -340,7 +360,7 @@
         "type": "text",
         "maxLength": 60,
         "section": "patron",
-        "hideWhen": { "field": "class", "notEquals": "Cleric" }
+        "hideWhen": { "field": "class", "notEquals": "cleric" }
       },
       {
         "id": "domain_1",
@@ -428,7 +448,7 @@
         },
         "default": "none",
         "section": "patron",
-        "hideWhen": { "field": "class", "notEquals": "Cleric" }
+        "hideWhen": { "field": "class", "notEquals": "cleric" }
       },
       {
         "id": "domain_2",
@@ -516,7 +536,7 @@
         },
         "default": "none",
         "section": "patron",
-        "hideWhen": { "field": "class", "notEquals": "Cleric" }
+        "hideWhen": { "field": "class", "notEquals": "cleric" }
       },
       {
         "id": "divine_skill",
@@ -562,7 +582,7 @@
         },
         "default": "none",
         "section": "patron",
-        "hideWhen": { "field": "class", "notEquals": "Cleric" }
+        "hideWhen": { "field": "class", "notEquals": "cleric" }
       },
       {
         "id": "anathema",
@@ -570,7 +590,7 @@
         "type": "longtext",
         "maxLength": 600,
         "section": "patron",
-        "hideWhen": { "field": "class", "notEquals": "Cleric" }
+        "hideWhen": { "field": "class", "notEquals": "cleric" }
       },
       {
         "id": "witch_patron",
@@ -588,7 +608,7 @@
         },
         "default": "faith",
         "section": "witch",
-        "hideWhen": { "field": "class", "notEquals": "Witch" }
+        "hideWhen": { "field": "class", "notEquals": "witch" }
       }
     ],
     "derived": [
@@ -710,6 +730,16 @@
         "op": "multiply",
         "of": [{ "derived": "rest_con" }, { "field": "level" }],
         "section": "health"
+      },
+      {
+        "$comment": "1 for a cleric: it shows the guided builder's Cleric patron step. Hidden, like the other helpers.",
+        "id": "is_cleric",
+        "label": "Is a cleric",
+        "op": "enumTable",
+        "from": { "field": "class" },
+        "table": { "cleric": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       }
     ],
     "lists": [
@@ -761,7 +791,7 @@
         "id": "training",
         "label": "Weapon and armor training",
         "section": "about",
-        "maxItems": 16,
+        "maxItems": 30,
         "columns": [
           { "id": "name", "label": "Weapons or armor", "type": "text", "maxLength": 80, "required": true },
           {
@@ -863,6 +893,77 @@
         { "id": "wounded", "label": "Wounded", "min": 0, "max": 3 },
         { "id": "doomed", "label": "Doomed", "min": 0, "max": 3 }
       ]
+    },
+    "builder": {
+      "$comment": "The guided builder: ancestry, heritage, background and class, the character's level, a cleric's patron, then what the class gives up to that level (taken without asking, with the key attribute, rogue racket, witch patron, cleric doctrine and skill increases picked there), the cleric doctrine's own table, the attribute boosts and the skills. Every attribute starts at +0 and only boosts move it. A skill choice trains to the rank its pick names.",
+      "tier": "trained",
+      "steps": [
+        { "id": "ancestry", "label": "Ancestry", "kind": "catalog", "catalog": "ancestries" },
+        {
+          "id": "heritage",
+          "label": "Heritage",
+          "kind": "catalog",
+          "catalog": "heritages",
+          "within": { "step": "ancestry", "filter": "ancestry_ids" }
+        },
+        { "id": "background", "label": "Background", "kind": "catalog", "catalog": "backgrounds" },
+        { "id": "class", "label": "Class", "kind": "catalog", "catalog": "classes" },
+        { "id": "level", "label": "Level", "kind": "fields", "fields": ["level"] },
+        {
+          "id": "patron",
+          "label": "Cleric patron",
+          "kind": "fields",
+          "when": { "derived": "is_cleric" },
+          "fields": [
+            "patron_name",
+            "divine_font",
+            "sanctification",
+            "favored_weapon",
+            "domain_1",
+            "domain_2",
+            "divine_skill",
+            "anathema"
+          ],
+          "unansweredAtDefault": ["domain_1", "domain_2", "divine_skill"]
+        },
+        {
+          "$comment": "Everything the class gives up to the character's level, taken without asking. The picks it waits on are exclusive groups: a fighter's or ranger's key attribute, a rogue's racket, a witch's patron, a cleric's doctrine and each skill increase.",
+          "id": "advancement",
+          "label": "Class advancement",
+          "kind": "catalog",
+          "catalog": "advancement",
+          "takesAll": true,
+          "within": { "step": "class", "filter": "class_ids" },
+          "upTo": { "filter": "level", "value": { "field": "level" } }
+        },
+        {
+          "$comment": "The chosen cleric doctrine's table up to the character's level.",
+          "id": "doctrine",
+          "label": "Doctrine",
+          "kind": "catalog",
+          "catalog": "advancement",
+          "takesAll": true,
+          "within": { "step": "advancement", "filter": "doctrine_ids" },
+          "upTo": { "filter": "level", "value": { "field": "level" } }
+        },
+        {
+          "$comment": "Every attribute starts at +0: the base is held there, and the boosts the picks grant are chosen here.",
+          "id": "attributes",
+          "label": "Attribute boosts",
+          "kind": "abilities",
+          "default": "manual",
+          "methods": { "manual": { "min": 0, "max": 0 } }
+        },
+        {
+          "$comment": "The skills the picks train or let the player choose, and one more trained skill per point of Intelligence modifier as the character finally stands.",
+          "id": "skills",
+          "label": "Skills",
+          "kind": "trained",
+          "choose": [
+            { "id": "int_skills", "what": "skills", "count": 1, "countFrom": { "abilityMod": "int" }, "max": 7 }
+          ]
+        }
+      ]
     }
   },
   "rests": [
@@ -881,6 +982,22 @@
       "restore": [{ "pool": "focus_points", "by": { "const": 1 } }]
     }
   ],
+  "battle": {
+    "$comment": "What a battle borrows from the sheet when a game fights by Marinara's own combat: hit points, focus points as the energy bar, and the spell slots of ranks 1 to 9, the ranks a battle knows. No catalog entry has combat mechanics, so nothing is lent as a skill.",
+    "health": { "pool": "hp" },
+    "energy": { "pool": "focus_points" },
+    "slots": [
+      { "pool": "slots_1", "level": 1 },
+      { "pool": "slots_2", "level": 2 },
+      { "pool": "slots_3", "level": 3 },
+      { "pool": "slots_4", "level": 4 },
+      { "pool": "slots_5", "level": 5 },
+      { "pool": "slots_6", "level": 6 },
+      { "pool": "slots_7", "level": 7 },
+      { "pool": "slots_8", "level": 8 },
+      { "pool": "slots_9", "level": 9 }
+    ]
+  },
   "gm": {
     "checkGuidance": "This game uses the 2e Remaster rules. When the outcome of an action is uncertain and failing would matter, call for a check with a skill, Perception, or a save (Fortitude, Reflex or Will) from the sheet, against a DC. For a task tied to no level, name a step of the ladder by the proficiency the task demands: Untrained, Trained, Expert, Master or Legendary. For a task tied to a level, such as a creature, a hazard, a spell or an item, take the DC from that level's line in the rules reference. The Engine rolls the d20, works out the total from the sheet and reports one of four degrees: critical success, success, failure or critical failure. It also moves the degree one step on a natural 20 or a natural 1. Narrate the degree it reports, and never write a roll or a result yourself. Some actions need training in their skill; an untrained character cannot try them, so offer another approach instead of a check.",
     "sheetGuidance": "The character sheets below are authoritative. Hit points drop with damage and come back with healing. Hero points: a character holds at most 3 and starts each session with 1; give one for heroic, clever or selfless play. A player may spend 1 to have a check they just made rolled again and keep the second result, or spend every hero point they have when they would die, to stay alive and stable at 0 hit points without their wounded value rising. Focus points pay for focus spells, spell slots are counted by spell rank, and both come back with rest. Dying, wounded and doomed are tracks: the rules reference says what values to set them to.",
@@ -940,6 +1057,19 @@
         { "id": "tradition", "label": "Spell tradition", "type": "text" }
       ],
       "asset": "catalogs/classes.json"
+    },
+    {
+      "$comment": "What a character's class and level give, taken by the guided builder's Class advancement and Doctrine steps up to the character's level: ranks above trained at 1st level, the class table's rank increases, ability boosts, skill increases and spell slots. Generated by scripts/build-2e-remaster-orc-catalogs.mjs from scripts/ruleset-2e-remaster-orc-source/classes.json and advancement.json.",
+      "id": "advancement",
+      "label": "Class advancement",
+      "feeds": ["features", "training"],
+      "filters": [
+        { "id": "kind", "label": "Kind", "type": "text" },
+        { "id": "class_ids", "label": "Classes (guided builder)", "type": "tags" },
+        { "id": "doctrine_ids", "label": "Doctrine (guided builder)", "type": "tags" },
+        { "id": "level", "label": "Level", "type": "number" }
+      ],
+      "asset": "catalogs/advancement.json"
     }
   ]
 }

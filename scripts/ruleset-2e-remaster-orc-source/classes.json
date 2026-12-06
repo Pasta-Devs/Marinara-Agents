@@ -77,7 +77,7 @@
       "hp": 8,
       "perception": "trained",
       "saves": { "fortitude": "trained", "reflex": "trained", "will": "expert" },
-      "skills": { "trained": ["religion"], "note": "your patron's divine skill", "additional": 2 },
+      "skills": { "trained": ["religion"], "note": "your patron's divine skill", "noteChoice": true, "additional": 2 },
       "attacks": { "simple": "trained", "unarmed": "trained", "favored": "trained" },
       "defenses": { "unarmored": "trained" },
       "classDc": "trained",
@@ -90,6 +90,10 @@
         "slots": 2,
         "focus": 0,
         "divineFont": { "1": 4, "5": 5, "15": 6 }
+      },
+      "doctrineText": {
+        "cloistered": "A cleric of study and prayer. You gain the Domain Initiate feat for one of your patron's domains, and your spellcasting rises faster than a warpriest's.",
+        "warpriest": "A cleric who fights. You are trained in light and medium armor, expert in Fortitude, and gain the Shield Block feat; your weapons rise faster than a cloistered cleric's."
       },
       "patron": {
         "patron_name": "text",
@@ -228,7 +232,7 @@
       "hp": 8,
       "perception": "trained",
       "saves": { "fortitude": "trained", "reflex": "trained", "will": "expert" },
-      "skills": { "trained": ["nature"], "note": "your order's skill", "additional": 2 },
+      "skills": { "trained": ["nature"], "note": "your order's skill", "noteChoice": true, "additional": 2 },
       "attacks": { "simple": "trained", "unarmed": "trained" },
       "defenses": { "unarmored": "trained", "light": "trained", "medium": "trained" },
       "classDc": "trained",
@@ -456,6 +460,33 @@
       "keyAbility": ["dex", "str", "int", "cha"],
       "keyNote": "(by racket)",
       "keyByRacket": { "mastermind": "int", "ruffian": "str", "scoundrel": "cha", "thief": "dex" },
+      "rackets": [
+        {
+          "id": "mastermind",
+          "label": "Mastermind",
+          "skills": ["society"],
+          "skillChoice": ["arcana", "nature", "occultism", "religion"],
+          "text": "You win by knowing more than your mark. When Recall Knowledge identifies a creature, it is off-guard to your attacks until the start of your next turn, or for a minute on a critical success. Trained in Society and one of Arcana, Nature, Occultism or Religion."
+        },
+        {
+          "id": "ruffian",
+          "label": "Ruffian",
+          "skills": ["intimidation"],
+          "text": "You hurt people the plain way. You can sneak attack with any simple weapon, not only agile or finesse ones, and you are trained in medium armor. Trained in Intimidation."
+        },
+        {
+          "id": "scoundrel",
+          "label": "Scoundrel",
+          "skills": ["deception", "diplomacy"],
+          "text": "You talk your way past people. A target you Feint against successfully is off-guard to your melee attacks until the end of your next turn. Trained in Deception and Diplomacy."
+        },
+        {
+          "id": "thief",
+          "label": "Thief",
+          "skills": ["thievery"],
+          "text": "Quick hands, quick blade. Your melee attacks with finesse weapons deal damage with your Dexterity modifier in place of Strength. Trained in Thievery."
+        }
+      ],
       "hp": 8,
       "perception": "expert",
       "saves": { "fortitude": "trained", "reflex": "expert", "will": "expert" },
@@ -661,12 +692,12 @@
         "cantrips": 5,
         "slots": 2,
         "focus": 1,
-        "curriculum": "One more cantrip and one more 1st-rank slot for your school's curriculum spells, and a school focus spell; unified magical theory has neither."
+        "curriculum": "One more cantrip and one more 1st-rank slot for your school's curriculum spells, and a school focus spell; unified magical theory has no curriculum and no extra slot, and its focus spell is hand of the apprentice."
       },
       "features": [
         {
           "name": "Arcane school",
-          "text": "Choose a school, which adds curriculum spells to your spellbook, an extra slot each day for them and a school focus spell with 1 Focus Point, or unified magical theory, which trades those for broader flexibility."
+          "text": "Choose a school, which adds curriculum spells to your spellbook, an extra slot each day for them and a school focus spell with 1 Focus Point, or unified magical theory, which gives up the curriculum and the extra slot for broader flexibility and has hand of the apprentice as its focus spell."
         },
         {
           "name": "Arcane thesis and bond",

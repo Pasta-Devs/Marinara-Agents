@@ -20,7 +20,8 @@ const MAX_CATALOGS = 12;
 const MAX_RULESET_BYTES = 524288;
 
 // Source files that become catalogs, in the order the ruleset lists them.
-const CATALOG_SOURCES = ["ancestries", "heritages", "backgrounds", "classes"];
+// advancement.json holds only its catalog and the level rules: its entries come from classes.json.
+const CATALOG_SOURCES = ["ancestries", "heritages", "backgrounds", "classes", "advancement"];
 
 // Names that are Paizo Reserved Material (or the publisher's own setting words) and may not appear in
 // anything this package ships: the setting, its capital, and the core deities. Whole words, any case.
@@ -126,6 +127,8 @@ function skillLabel(skillLabels, id) {
   if (!skillLabels.has(id)) throw new Error(`Unknown skill "${id}"`);
   return skillLabels.get(id);
 }
+// A builder choice id must be unique across every entry of one step, so each carries its entry's id.
+const choiceId = (entryId, name) => `${entryId.replace(/-/gu, "_")}_${name}`;
 const feature = (source, { name, text }) => ({ list: "features", values: { name, source, text } });
 
 function finish(name, entry) {
@@ -171,7 +174,9 @@ function ancestryEntry(source) {
     grants: {
       abilities: {
         ...(Object.keys(add).length ? { add } : {}),
-        choose: [{ id: "ancestry_free", count: freeBoosts, amount: 1, ...(boosts.length ? { except: boosts } : {}) }],
+        choose: [
+          { id: choiceId(id, "free"), count: freeBoosts, amount: 1, ...(boosts.length ? { except: boosts } : {}) },
+        ],
       },
       sets: { ancestry: label, ancestry_hp: hp, size, speed },
     },
@@ -222,7 +227,7 @@ function backgroundEntry(source, skillLabels) {
     `Skill feat: ${feat.name}.`,
   ].join(" ");
   const choice = anySkill ? {} : { from: skillChoice };
-  const free = { id: "free", count: 1, amount: 1 };
+  const free = { id: choiceId(id, "free"), count: 1, amount: 1 };
   return finish("backgrounds", {
     id,
     label,
@@ -234,15 +239,15 @@ function backgroundEntry(source, skillLabels) {
       abilities: {
         choose: boosts
           ? [
-              { id: "restricted", count: 1, amount: 1, from: boosts },
-              { ...free, excludeChoices: ["background/restricted"] },
+              { id: choiceId(id, "restricted"), count: 1, amount: 1, from: boosts },
+              { ...free, excludeChoices: [`background/${choiceId(id, "restricted")}`] },
             ]
           : [{ ...free, count: 2 }],
       },
       trained: {
         tier: "trained",
         ...(skills.length ? { skills } : {}),
-        ...(skillChoice ? { choose: [{ id: "background_skill", what: "skills", count: 1, ...choice }] } : {}),
+        ...(skillChoice ? { choose: [{ id: choiceId(id, "skill"), what: "skills", count: 1, ...choice }] } : {}),
       },
       sets: { background: label },
     },
@@ -321,21 +326,20 @@ function classEntry(source, skillLabels) {
       tradition: spellcasting ? (spellcasting.tradition ?? "chosen") : "none",
     },
     grants: {
-      abilities:
-        keyAbility.length === 1
-          ? { add: { [keyAbility[0]]: 1 } }
-          : { choose: [{ id: "class_key", count: 1, amount: 1, from: keyAbility }] },
+      // A class with two or more key attributes gives its boost through the key attribute or racket pick
+      // in the advancement catalog, which also writes the key attribute field.
+      ...(keyAbility.length === 1 ? { abilities: { add: { [keyAbility[0]]: 1 } } } : {}),
       trained: {
         tier: "trained",
         ...(trainedSkills.length ? { skills: trainedSkills } : {}),
         ...(trainedSaves.length ? { saves: trainedSaves } : {}),
         choose: [
-          ...(skills.choose ? [{ id: "class_skill", what: "skills", count: 1, from: skills.choose }] : []),
-          { id: "class_skills", what: "skills", count: skills.additional },
+          ...(skills.choose ? [{ id: choiceId(id, "skill"), what: "skills", count: 1, from: skills.choose }] : []),
+          { id: choiceId(id, "skills"), what: "skills", count: skills.additional },
         ],
       },
       sets: {
-        class: label,
+        class: id,
         class_hp: hp,
         class_dc_rank: classDc,
         ...(keyAbility.length === 1 ? { key_ability: keyAbility[0] } : {}),
@@ -353,6 +357,302 @@ function classEntry(source, skillLabels) {
   });
 }
 
+// ── Class advancement: what a class and level give, from classes.json and advancement.json ──
+
+const SAVES = ["fortitude", "reflex", "will"];
+const ordinal = (n) =>
+  `${n}${n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th"}`;
+const pad = (n) => String(n).padStart(2, "0");
+const TARGET_NAMES = {
+  perception: "Perception",
+  class_dc: "class DC",
+  spell: "spell attacks and DCs",
+  fortitude: "Fortitude",
+  reflex: "Reflex",
+  will: "Will",
+};
+
+/**
+ * One advancement entry for a set of rank increases that take effect together: skills and saves are trained
+ * to the rank, class DC and spellcasting ranks are written to their fields, and weapon and armor ranks go on
+ * the training list. A target the class gets only in part (its `note`) is written as a feature row instead.
+ */
+function rankEntry({ id, label, level, rank, increases, filters, spellcaster }) {
+  const trained = { tier: rank };
+  const sets = {};
+  const rows = [];
+  const words = [];
+  for (const { targets, note, feature: name } of increases) {
+    const weaponsOrArmor = targets.filter((each) => ATTACKS[each] || DEFENSES[each]);
+    const others = targets.filter((each) => !ATTACKS[each] && !DEFENSES[each]);
+    for (const each of others)
+      if (!TARGET_NAMES[each]) throw new Error(`advancement ${id} has an unknown target "${each}"`);
+    const named = [
+      ...others.map((each) => TARGET_NAMES[each]),
+      ...weaponsOrArmor.map((each) => ATTACKS[each] ?? DEFENSES[each]),
+    ];
+    words.push(`${listWords(named)}${note ? ` (${note})` : ""}`);
+    if (note) {
+      rows.push(feature("class", { name, text: `${capitalise(rank)} in ${listWords(named)}, ${note}.` }));
+      continue;
+    }
+    for (const each of others) {
+      if (each === "perception") (trained.skills ??= []).push(each);
+      else if (SAVES.includes(each)) (trained.saves ??= []).push(each);
+      else if (each === "class_dc") sets.class_dc_rank = rank;
+      else if (each === "spell" && spellcaster) sets.spellcasting_rank = rank;
+    }
+    rows.push(
+      ...trainingRows(Object.fromEntries(weaponsOrArmor.map((each) => [each, rank])), { ...ATTACKS, ...DEFENSES }),
+    );
+  }
+  const grants = {
+    ...(trained.skills || trained.saves ? { trained } : {}),
+    ...(Object.keys(sets).length ? { sets } : {}),
+  };
+  return finish("advancement", {
+    id,
+    label,
+    summary: `From ${ordinal(level)} level: ${rank} in ${words.join("; ")}.`,
+    filters: { kind: "feature", level, ...filters },
+    ...(Object.keys(grants).length ? { grants } : {}),
+    ...(rows.length ? { rows } : {}),
+  });
+}
+
+/** Rank increases grouped by level and rank, in level order. */
+function byLevelAndRank(increases) {
+  const groups = new Map();
+  for (const step of increases) {
+    if (!RANKS.includes(step.rank)) throw new Error(`increase ${step.feature} has an unknown rank "${step.rank}"`);
+    const key = `${pad(step.level)}-${step.rank}`;
+    if (!groups.has(key)) groups.set(key, { level: step.level, rank: step.rank, increases: [] });
+    groups.get(key).increases.push(step);
+  }
+  return [...groups.values()];
+}
+
+function advancementEntries(rules, classes, skillLabels) {
+  const entries = [];
+  if (classes.length === 0) return entries;
+  const allIds = classes.map((each) => each.id);
+  for (const source of classes) {
+    const { id, label, perception, saves, keyAbility, spellcasting, progression } = source;
+    const filters = { class_ids: [id] };
+    // Ranks above trained at 1st level: a fighter's expert Perception, Fortitude and Reflex.
+    const firstLevel = RANKS.slice(2).flatMap((rank) => {
+      const targets = [...(perception === rank ? ["perception"] : []), ...SAVES.filter((save) => saves[save] === rank)];
+      return targets.length ? [{ level: 1, rank, feature: label, targets }] : [];
+    });
+    for (const group of byLevelAndRank([...firstLevel, ...progression.increases])) {
+      const names = [...new Set(group.increases.map((each) => each.feature))];
+      entries.push(
+        rankEntry({
+          id: `${id}-${pad(group.level)}-${group.rank}`,
+          label:
+            group.level === 1
+              ? `${label}: ${group.rank} at 1st level`
+              : `${listWords(names)} (${ordinal(group.level)} level)`,
+          ...group,
+          filters,
+          spellcaster: Boolean(spellcasting),
+        }),
+      );
+    }
+    // The skill a class trains by a choice its own text names: a cleric's divine skill, a druid's order skill.
+    if (source.skills.noteChoice) {
+      entries.push(
+        finish("advancement", {
+          id: `${id}-01-note-skill`,
+          label: capitalise(source.skills.note.replace(/^your /u, "")),
+          summary: `Trained in ${source.skills.note}, a skill of your choice.`,
+          filters: { kind: "feature", level: 1, ...filters },
+          grants: { trained: { tier: "trained", choose: [{ id: `${id}_note_skill`, what: "skills", count: 1 }] } },
+        }),
+      );
+    }
+    const keyPick = (entryId, attr, extra) => ({
+      id: entryId,
+      exclusive: `${id}_key`,
+      filters: { kind: "choice", level: 1, ...filters },
+      grants: { abilities: { add: { [attr]: 1 } }, sets: { key_ability: attr } },
+      ...extra,
+    });
+    if (source.rackets) {
+      // A rogue's racket decides its key attribute: Dexterity, or the one the racket allows.
+      for (const racket of source.rackets) {
+        for (const attr of [...new Set(["dex", source.keyByRacket[racket.id]])].sort()) {
+          const pick = keyPick(`${id}-01-racket-${racket.id}-${attr}`, attr, {
+            label: `${racket.label}, key ${attribute(attr)}`,
+            summary: `${racket.text} Key attribute: ${attribute(attr)}.`,
+            rows: [feature("class", { name: `Racket: ${racket.label}`, text: racket.text })],
+          });
+          pick.exclusive = `${id}_racket`;
+          pick.grants.trained = {
+            tier: "trained",
+            skills: racket.skills.map((each) => (skillLabel(skillLabels, each), each)),
+            ...(racket.skillChoice
+              ? { choose: [{ id: `${racket.id}_${attr}_skill`, what: "skills", count: 1, from: racket.skillChoice }] }
+              : {}),
+          };
+          entries.push(finish("advancement", pick));
+        }
+      }
+    } else if (keyAbility.length > 1) {
+      for (const attr of keyAbility) {
+        entries.push(
+          finish(
+            "advancement",
+            keyPick(`${id}-01-key-${attr}`, attr, {
+              label: `Key attribute: ${attribute(attr)}`,
+              summary: `Your class boost goes to ${attribute(attr)}, and your class DC uses it.`,
+            }),
+          ),
+        );
+      }
+    }
+    for (const patron of source.patrons ?? []) {
+      const text = `Hex cantrip: ${patron.hexCantrip}. ${patron.lesson.text} Familiar ability: ${patron.familiarAbility}.`;
+      entries.push(
+        finish("advancement", {
+          id: `${id}-01-patron-${patron.id}`,
+          label: `Patron: ${patron.label} (${patron.tradition})`,
+          exclusive: `${id}_patron`,
+          summary: `Your patron teaches ${patron.tradition} spells and trains you in ${skillLabel(skillLabels, patron.skill)}. ${text}`,
+          filters: { kind: "choice", level: 1, ...filters },
+          grants: { trained: { tier: "trained", skills: [patron.skill] }, sets: { witch_patron: patron.id } },
+          rows: [
+            feature("class", {
+              name: `Patron: ${patron.label}`,
+              text: `${capitalise(patron.tradition)} spells. ${text}`,
+            }),
+          ],
+        }),
+      );
+    }
+    for (const [doctrine, increases] of Object.entries(progression.doctrines ?? {})) {
+      const doctrineId = `${id}-01-doctrine-${doctrine}`;
+      const text = source.doctrineText[doctrine];
+      entries.push(
+        finish("advancement", {
+          id: doctrineId,
+          label: `Doctrine: ${capitalise(doctrine)}`,
+          exclusive: `${id}_doctrine`,
+          summary: text,
+          filters: { kind: "choice", level: 1, ...filters },
+          rows: [feature("class", { name: `Doctrine: ${capitalise(doctrine)}`, text })],
+        }),
+      );
+      for (const group of byLevelAndRank(increases)) {
+        const names = [...new Set(group.increases.map((each) => each.feature))];
+        entries.push(
+          rankEntry({
+            id: `${id}-${doctrine}-${pad(group.level)}-${group.rank}`,
+            label: `${listWords(names)} (${ordinal(group.level)} level)`,
+            ...group,
+            filters: { doctrine_ids: [doctrineId] },
+            spellcaster: true,
+          }),
+        );
+      }
+    }
+  }
+
+  // Attribute boosts at 1st level and at each later boost level.
+  const { boosts, skillIncreases, slots } = rules;
+  const levels = (key) => [...new Set(classes.flatMap((each) => each.progression[key] ?? []))].sort((a, b) => a - b);
+  const classesAt = (key, level) =>
+    allIds.filter((id) => classes.find((each) => each.id === id).progression[key]?.includes(level));
+  for (const level of levels("attributeBoosts")) {
+    const first = level === 1;
+    entries.push(
+      finish("advancement", {
+        id: `boosts-${pad(level)}`,
+        label: `Attribute boosts (${ordinal(level)} level)`,
+        summary: first
+          ? `${boosts.count} free boosts, each to a different attribute. No attribute goes past +${boosts.levelOneCap} at 1st level.`
+          : `${boosts.count} boosts, each to a different attribute. A boost to an attribute already at +${boosts.partialFrom} or more is partial: it takes two partial boosts to raise it by 1.`,
+        filters: { kind: "boosts", level, class_ids: classesAt("attributeBoosts", level) },
+        grants: {
+          abilities: {
+            choose: [
+              {
+                id: `boosts_${pad(level)}`,
+                count: boosts.count,
+                amount: 1,
+                ...(first ? { upTo: boosts.levelOneCap } : { partialFrom: boosts.partialFrom }),
+              },
+            ],
+          },
+        },
+      }),
+    );
+  }
+
+  // Skill increases: one exclusive group per level, picked as a new skill or a rank on a trained one.
+  const raises = [
+    { rank: "trained", from: 1, text: "Become trained in a skill you are untrained in." },
+    { rank: "expert", from: 1, held: "trained", text: "Raise a trained skill to expert." },
+    { rank: "master", from: skillIncreases.master, held: "expert", text: "Raise an expert skill to master." },
+    { rank: "legendary", from: skillIncreases.legendary, held: "master", text: "Raise a master skill to legendary." },
+  ];
+  for (const level of levels("skillIncreases")) {
+    for (const raise of raises.filter((each) => level >= each.from)) {
+      entries.push(
+        finish("advancement", {
+          id: `skill-increase-${pad(level)}-${raise.rank}`,
+          label: `Skill increase (${ordinal(level)} level): ${raise.rank}`,
+          exclusive: `skill_increase_${pad(level)}`,
+          summary: `One skill increase at ${ordinal(level)} level. ${raise.text}`,
+          filters: { kind: "skill", level, class_ids: classesAt("skillIncreases", level) },
+          grants: {
+            trained: {
+              tier: raise.rank,
+              choose: [
+                {
+                  id: `skill_increase_${pad(level)}_${raise.rank}`,
+                  what: "skills",
+                  count: 1,
+                  tier: raise.rank,
+                  ...(raise.held ? { held: raise.held } : {}),
+                },
+              ],
+            },
+          },
+        }),
+      );
+    }
+  }
+
+  // Spell slots by level, for the classes that cast from slots. 1st level's come with the class pick.
+  const casters = classes.filter((each) => each.spellcasting?.slots).map((each) => each.id);
+  const slotSets = new Map();
+  const slotAt = (level, rank, count) => {
+    if (!slotSets.has(level)) slotSets.set(level, {});
+    slotSets.get(level)[rank] = count;
+  };
+  for (let rank = 1; rank * 2 - 1 < slots.top.level; rank += 1) {
+    if (rank > 1) slotAt(rank * 2 - 1, rank, slots.first);
+    slotAt(rank * 2, rank, slots.then);
+  }
+  slotAt(slots.top.level, slots.top.rank, slots.top.count);
+  for (const [level, ranks] of [...slotSets].sort(([a], [b]) => a - b)) {
+    const words = Object.entries(ranks).map(([rank, count]) => `${count} of rank ${rank}`);
+    entries.push(
+      finish("advancement", {
+        id: `slots-${pad(level)}`,
+        label: `Spell slots (${ordinal(level)} level)`,
+        summary: `From ${ordinal(level)} level, spell slots each day: ${listWords(words)}.`,
+        filters: { kind: "slots", level, class_ids: casters },
+        grants: {
+          sets: Object.fromEntries(Object.entries(ranks).map(([rank, count]) => [`slots_${rank}_max`, count])),
+        },
+      }),
+    );
+  }
+  return entries;
+}
+
 /** The catalog entries one source file builds, with what each transform needs from the others. */
 function catalogEntries(name, entries, context) {
   switch (name) {
@@ -364,6 +664,8 @@ function catalogEntries(name, entries, context) {
       return entries.map((each) => backgroundEntry(each, context.skillLabels));
     case "classes":
       return entries.map((each) => classEntry(each, context.skillLabels));
+    case "advancement":
+      return advancementEntries(context.advancementRules, context.classSources, context.skillLabels);
     default:
       return entries;
   }
@@ -430,8 +732,14 @@ export async function buildPackage({ sourceDir = defaultSourceDir, packageRoot =
   };
 
   for (const name of CATALOG_SOURCES) {
-    const { catalog, entries: sourceEntries } = await readSource(sourceDir, name);
-    if (name === "ancestries") for (const each of sourceEntries ?? []) context.ancestryLabels.set(each.id, each.label);
+    const { catalog, entries: listed, ...rules } = await readSource(sourceDir, name);
+    if (name === "ancestries") for (const each of listed ?? []) context.ancestryLabels.set(each.id, each.label);
+    if (name === "classes") context.classSources = listed ?? [];
+    let sourceEntries = listed;
+    if (name === "advancement") {
+      context.advancementRules = rules;
+      sourceEntries = [];
+    }
     const entries = Array.isArray(sourceEntries) ? catalogEntries(name, sourceEntries, context) : sourceEntries;
     if (!catalog?.id || !Array.isArray(entries))
       throw new Error(`${name}.json needs a "catalog" with an id and an "entries" array`);
