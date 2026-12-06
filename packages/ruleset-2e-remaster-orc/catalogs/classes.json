@@ -1,0 +1,822 @@
+{
+  "schemaVersion": 1,
+  "catalog": "classes",
+  "entries": [
+    {
+      "filters": { "hp": 8, "key": ["Charisma"], "tradition": "occult" },
+      "grants": {
+        "abilities": { "add": { "cha": 1 } },
+        "sets": {
+          "class": "bard",
+          "class_dc_rank": "trained",
+          "class_hp": 8,
+          "focus_max": 1,
+          "key_ability": "cha",
+          "slots_1_max": 2,
+          "spellcasting_ability": "cha",
+          "spellcasting_rank": "trained"
+        },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["occultism"],
+              "id": "bard_occultism",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            },
+            {
+              "count": 1,
+              "from": ["performance"],
+              "id": "bard_performance",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            },
+            {
+              "count": 4,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "bard_skills",
+              "what": "skills"
+            }
+          ],
+          "saves": ["fortitude", "reflex"],
+          "tier": "trained"
+        }
+      },
+      "id": "bard",
+      "label": "Bard",
+      "rows": [
+        {
+          "list": "training",
+          "values": { "name": "Simple weapons, martial weapons and unarmed attacks", "rank": "trained" }
+        },
+        { "list": "training", "values": { "name": "Unarmored defense and light armor", "rank": "trained" } },
+        {
+          "list": "features",
+          "values": {
+            "name": "Muse",
+            "source": "class",
+            "text": "Choose enigma, maestro, polymath or warrior. Your muse grants a 1st-level bard feat and adds a spell to your repertoire."
+          }
+        },
+        {
+          "list": "features",
+          "values": {
+            "name": "Composition spells",
+            "source": "class",
+            "text": "Compositions are focus spells and cantrips that usually work through Performance. You start with the counter performance focus spell and the courageous anthem composition cantrip, and 1 Focus Point."
+          }
+        }
+      ],
+      "summary": "Key attribute: Charisma. 8 Hit Points a level, with Constitution. Perception expert; Fortitude trained, Reflex trained and Will expert. Trained in Occultism, Performance and 4 more skills, plus one per point of Intelligence modifier. Spontaneous occult spells, with Charisma."
+    },
+    {
+      "filters": { "hp": 8, "key": ["Wisdom"], "tradition": "divine" },
+      "grants": {
+        "abilities": { "add": { "wis": 1 } },
+        "sets": {
+          "class": "cleric",
+          "class_dc_rank": "trained",
+          "class_hp": 8,
+          "focus_max": 0,
+          "key_ability": "wis",
+          "slots_1_max": 2,
+          "spellcasting_ability": "wis",
+          "spellcasting_rank": "trained"
+        },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["religion"],
+              "id": "cleric_religion",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            },
+            {
+              "count": 2,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "cleric_skills",
+              "what": "skills"
+            }
+          ],
+          "saves": ["fortitude", "reflex"],
+          "skills": ["perception"],
+          "tier": "trained"
+        }
+      },
+      "id": "cleric",
+      "label": "Cleric",
+      "rows": [
+        {
+          "list": "training",
+          "values": { "name": "Simple weapons, unarmed attacks and the patron's favored weapon", "rank": "trained" }
+        },
+        { "list": "training", "values": { "name": "Unarmored defense", "rank": "trained" } },
+        {
+          "list": "features",
+          "values": {
+            "name": "Patron",
+            "source": "class",
+            "text": "Your power comes from a patron you describe in the Cleric patron fields: its name, divine font, sanctification, favored weapon, two domains, and the acts that are anathema to it. You are trained in its favored weapon and in its divine skill, which you choose in the builder."
+          }
+        },
+        {
+          "list": "features",
+          "values": {
+            "name": "Divine font",
+            "source": "class",
+            "text": "Extra spell slots of your highest rank that cast only heal or harm, whichever your patron grants: 4 at 1st level, 5 at 5th, 6 at 15th."
+          }
+        },
+        {
+          "list": "features",
+          "values": {
+            "name": "Doctrine",
+            "source": "class",
+            "text": "Choose cloistered cleric (the Domain Initiate feat and faster growth in spellcasting) or warpriest (light and medium armor, Shield Block, expert Fortitude and faster growth with weapons)."
+          }
+        }
+      ],
+      "summary": "Key attribute: Wisdom. 8 Hit Points a level, with Constitution. Perception trained; Fortitude trained, Reflex trained and Will expert. Trained in Religion, your patron's divine skill and 2 more skills, plus one per point of Intelligence modifier. Prepared divine spells, with Wisdom."
+    },
+    {
+      "filters": { "hp": 8, "key": ["Wisdom"], "tradition": "primal" },
+      "grants": {
+        "abilities": { "add": { "wis": 1 } },
+        "sets": {
+          "class": "druid",
+          "class_dc_rank": "trained",
+          "class_hp": 8,
+          "focus_max": 1,
+          "key_ability": "wis",
+          "slots_1_max": 2,
+          "spellcasting_ability": "wis",
+          "spellcasting_rank": "trained"
+        },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["nature"],
+              "id": "druid_nature",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            },
+            {
+              "count": 2,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "druid_skills",
+              "what": "skills"
+            }
+          ],
+          "saves": ["fortitude", "reflex"],
+          "skills": ["perception"],
+          "tier": "trained"
+        }
+      },
+      "id": "druid",
+      "label": "Druid",
+      "rows": [
+        { "list": "training", "values": { "name": "Simple weapons and unarmed attacks", "rank": "trained" } },
+        {
+          "list": "training",
+          "values": { "name": "Unarmored defense, light armor and medium armor", "rank": "trained" }
+        },
+        {
+          "list": "features",
+          "values": {
+            "name": "Druidic order",
+            "source": "class",
+            "text": "Your order grants a trained skill, a druid feat and an order focus spell: animal (Athletics, an animal companion), leaf (Diplomacy, a leshy familiar), storm (Acrobatics, Storm Born) or untamed (Intimidation, Untamed Form). You start with 1 Focus Point."
+          }
+        },
+        {
+          "list": "features",
+          "values": {
+            "name": "Voice of nature",
+            "source": "class",
+            "text": "You gain Shield Block and either Animal Empathy or Plant Empathy, and you speak the druids' secret language."
+          }
+        },
+        {
+          "list": "features",
+          "values": {
+            "name": "Anathema",
+            "source": "class",
+            "text": "Despoiling the natural world, or teaching the druids' secret language to anyone who is not a druid, costs you your primal magic until you atone."
+          }
+        }
+      ],
+      "summary": "Key attribute: Wisdom. 8 Hit Points a level, with Constitution. Perception trained; Fortitude trained, Reflex trained and Will expert. Trained in Nature, your order's skill and 2 more skills, plus one per point of Intelligence modifier. Prepared primal spells, with Wisdom."
+    },
+    {
+      "filters": { "hp": 10, "key": ["Strength", "Dexterity"], "tradition": "none" },
+      "grants": {
+        "sets": {
+          "class": "fighter",
+          "class_dc_rank": "trained",
+          "class_hp": 10,
+          "focus_max": 0,
+          "slots_1_max": 0,
+          "spellcasting_ability": "none",
+          "spellcasting_rank": "untrained"
+        },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["acrobatics", "athletics"],
+              "id": "fighter_skill",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            },
+            {
+              "count": 3,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "fighter_skills",
+              "what": "skills"
+            }
+          ],
+          "saves": ["will"],
+          "tier": "trained"
+        }
+      },
+      "id": "fighter",
+      "label": "Fighter",
+      "rows": [
+        {
+          "list": "training",
+          "values": { "name": "Simple weapons, martial weapons and unarmed attacks", "rank": "expert" }
+        },
+        { "list": "training", "values": { "name": "Advanced weapons", "rank": "trained" } },
+        {
+          "list": "training",
+          "values": { "name": "Unarmored defense, light armor, medium armor and heavy armor", "rank": "trained" }
+        },
+        {
+          "list": "features",
+          "values": {
+            "name": "Reactive Strike",
+            "source": "class",
+            "text": "Reaction: when a creature within your reach uses a manipulate or move action, makes a ranged attack, or leaves a square it was moving through, make a melee Strike against it. A critical hit against a manipulate action disrupts it."
+          }
+        },
+        {
+          "list": "features",
+          "values": {
+            "name": "Shield Block",
+            "source": "class",
+            "text": "Reaction: when your raised shield would take damage, it reduces the damage by its Hardness, and you and the shield each take what remains."
+          }
+        }
+      ],
+      "summary": "Key attribute: Strength or Dexterity. 10 Hit Points a level, with Constitution. Perception expert; Fortitude expert, Reflex expert and Will trained. Trained in Acrobatics or Athletics and 3 more skills, plus one per point of Intelligence modifier."
+    },
+    {
+      "filters": { "hp": 10, "key": ["Strength", "Dexterity"], "tradition": "none" },
+      "grants": {
+        "sets": {
+          "class": "ranger",
+          "class_dc_rank": "trained",
+          "class_hp": 10,
+          "focus_max": 0,
+          "slots_1_max": 0,
+          "spellcasting_ability": "none",
+          "spellcasting_rank": "untrained"
+        },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["nature"],
+              "id": "ranger_nature",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            },
+            {
+              "count": 1,
+              "from": ["survival"],
+              "id": "ranger_survival",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            },
+            {
+              "count": 4,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "ranger_skills",
+              "what": "skills"
+            }
+          ],
+          "saves": ["will"],
+          "tier": "trained"
+        }
+      },
+      "id": "ranger",
+      "label": "Ranger",
+      "rows": [
+        {
+          "list": "training",
+          "values": { "name": "Simple weapons, martial weapons and unarmed attacks", "rank": "trained" }
+        },
+        {
+          "list": "training",
+          "values": { "name": "Unarmored defense, light armor and medium armor", "rank": "trained" }
+        },
+        {
+          "list": "features",
+          "values": {
+            "name": "Hunt Prey",
+            "source": "class",
+            "text": "One action: name a creature you can see or hear as your prey. +2 circumstance bonus to Perception to Seek it and to Survival to Track it, and no penalty for your second range increment against it. One prey at a time."
+          }
+        },
+        {
+          "list": "features",
+          "values": {
+            "name": "Hunter's edge",
+            "source": "class",
+            "text": "Choose flurry (a smaller multiple attack penalty against your prey), precision (extra damage on your first hit each round against your prey) or outwit (bonuses to Deception, Intimidation, Stealth and Recall Knowledge against your prey, and to AC against its attacks)."
+          }
+        }
+      ],
+      "summary": "Key attribute: Strength or Dexterity. 10 Hit Points a level, with Constitution. Perception expert; Fortitude expert, Reflex expert and Will trained. Trained in Nature, Survival and 4 more skills, plus one per point of Intelligence modifier."
+    },
+    {
+      "filters": { "hp": 8, "key": ["Dexterity", "Strength", "Intelligence", "Charisma"], "tradition": "none" },
+      "grants": {
+        "sets": {
+          "class": "rogue",
+          "class_dc_rank": "trained",
+          "class_hp": 8,
+          "focus_max": 0,
+          "slots_1_max": 0,
+          "spellcasting_ability": "none",
+          "spellcasting_rank": "untrained"
+        },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["stealth"],
+              "id": "rogue_stealth",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            },
+            {
+              "count": 7,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "rogue_skills",
+              "what": "skills"
+            }
+          ],
+          "saves": ["fortitude"],
+          "tier": "trained"
+        }
+      },
+      "id": "rogue",
+      "label": "Rogue",
+      "rows": [
+        {
+          "list": "training",
+          "values": { "name": "Simple weapons, martial weapons and unarmed attacks", "rank": "trained" }
+        },
+        { "list": "training", "values": { "name": "Unarmored defense and light armor", "rank": "trained" } },
+        {
+          "list": "features",
+          "values": {
+            "name": "Rogue's racket",
+            "source": "class",
+            "text": "Choose mastermind (Society; Intelligence may be your key attribute), ruffian (Intimidation and medium armor; Strength may be your key attribute), scoundrel (Deception and Diplomacy; Charisma may be your key attribute) or thief (Thievery; Dexterity to damage with finesse melee weapons)."
+          }
+        },
+        {
+          "list": "features",
+          "values": {
+            "name": "Sneak attack",
+            "source": "class",
+            "text": "Your Strikes against an off-guard creature deal 1d6 extra precision damage, with an agile or finesse melee weapon or unarmed attack, or a ranged weapon or unarmed attack. It rises to 2d6 at 5th level, 3d6 at 11th and 4d6 at 17th."
+          }
+        },
+        {
+          "list": "features",
+          "values": {
+            "name": "Surprise attack",
+            "source": "class",
+            "text": "In the first round of combat, if you rolled Deception or Stealth for initiative, creatures that have not yet acted are off-guard to you."
+          }
+        }
+      ],
+      "summary": "Key attribute: Dexterity, Strength, Intelligence or Charisma (by racket). 8 Hit Points a level, with Constitution. Perception expert; Fortitude trained, Reflex expert and Will expert. Trained in Stealth, your racket's skills and 7 more skills, plus one per point of Intelligence modifier."
+    },
+    {
+      "filters": { "hp": 6, "key": ["Intelligence"], "tradition": "chosen" },
+      "grants": {
+        "abilities": { "add": { "int": 1 } },
+        "sets": {
+          "class": "witch",
+          "class_dc_rank": "trained",
+          "class_hp": 6,
+          "focus_max": 1,
+          "key_ability": "int",
+          "slots_1_max": 2,
+          "spellcasting_ability": "int",
+          "spellcasting_rank": "trained"
+        },
+        "trained": {
+          "choose": [
+            {
+              "count": 3,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "witch_skills",
+              "what": "skills"
+            }
+          ],
+          "saves": ["fortitude", "reflex"],
+          "skills": ["perception"],
+          "tier": "trained"
+        }
+      },
+      "id": "witch",
+      "label": "Witch",
+      "rows": [
+        { "list": "training", "values": { "name": "Simple weapons and unarmed attacks", "rank": "trained" } },
+        { "list": "training", "values": { "name": "Unarmored defense", "rank": "trained" } },
+        {
+          "list": "features",
+          "values": {
+            "name": "Patron",
+            "source": "class",
+            "text": "A mysterious patron teaches you. It sets your spell tradition and a trained skill to match (Arcana for arcane, Religion for divine, Occultism for occult, Nature for primal), your first lesson and an extra familiar ability."
+          }
+        },
+        {
+          "list": "features",
+          "values": {
+            "name": "Familiar and hexes",
+            "source": "class",
+            "text": "Your familiar keeps your spells and has two extra abilities. Hexes are focus spells, at most one a turn: you start with 1 Focus Point, patron's puppet or phase familiar, and your patron's hex cantrip."
+          }
+        }
+      ],
+      "summary": "Key attribute: Intelligence. 6 Hit Points a level, with Constitution. Perception trained; Fortitude trained, Reflex trained and Will expert. Trained in your patron's skill and 3 more skills, plus one per point of Intelligence modifier. Prepared spells of your patron's tradition, with Intelligence."
+    },
+    {
+      "filters": { "hp": 6, "key": ["Intelligence"], "tradition": "arcane" },
+      "grants": {
+        "abilities": { "add": { "int": 1 } },
+        "sets": {
+          "class": "wizard",
+          "class_dc_rank": "trained",
+          "class_hp": 6,
+          "focus_max": 1,
+          "key_ability": "int",
+          "slots_1_max": 2,
+          "spellcasting_ability": "int",
+          "spellcasting_rank": "trained"
+        },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["arcana"],
+              "id": "wizard_arcana",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            },
+            {
+              "count": 2,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "wizard_skills",
+              "what": "skills"
+            }
+          ],
+          "saves": ["fortitude", "reflex"],
+          "skills": ["perception"],
+          "tier": "trained"
+        }
+      },
+      "id": "wizard",
+      "label": "Wizard",
+      "rows": [
+        { "list": "training", "values": { "name": "Simple weapons and unarmed attacks", "rank": "trained" } },
+        { "list": "training", "values": { "name": "Unarmored defense", "rank": "trained" } },
+        {
+          "list": "features",
+          "values": {
+            "name": "Arcane school",
+            "source": "class",
+            "text": "Choose a school, which adds curriculum spells to your spellbook, an extra slot of each spell rank you can cast, each day, for them alone (the sheet's slot counts leave these out, so keep track of them yourself) and a school focus spell with 1 Focus Point, or unified magical theory, which gives up the curriculum and the extra slots for broader flexibility and has hand of the apprentice as its focus spell."
+          }
+        },
+        {
+          "list": "features",
+          "values": {
+            "name": "Arcane thesis and bond",
+            "source": "class",
+            "text": "Choose an arcane thesis, a research specialty with its own benefit. Once a day, Drain Bonded Item (free action) to cast a spell you prepared and already cast today without spending a slot."
+          }
+        }
+      ],
+      "summary": "Key attribute: Intelligence. 6 Hit Points a level, with Constitution. Perception trained; Fortitude trained, Reflex trained and Will expert. Trained in Arcana and 2 more skills, plus one per point of Intelligence modifier. Prepared arcane spells, with Intelligence."
+    }
+  ]
+}

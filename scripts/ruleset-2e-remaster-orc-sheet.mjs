@@ -1,0 +1,277 @@
+// The 2e Remaster (ORC) package's own sheet arithmetic, restated so the regression can check the numbers
+// a character really gets. It computes what the Engine computes for the ops this sheet uses, and refuses
+// anything else rather than guessing, the way scripts/ruleset-5e-sheet.mjs does for 5e.
+
+function fail(message) {
+  throw new Error(message);
+}
+
+/**
+ * The checks and derived values of one character. `build` is
+ * `{ level, abilities: { str..cha: modifier }, ranks: { skillOrSaveId: tierId }, fields }`.
+ * Returns `{ checks: Map<id, number>, derived: Map<id, number> }`, `checks` holding every skill and save.
+ */
+export function evaluateSheet(definition, build) {
+  const { sheet, resolution } = definition;
+  if (resolution.abilityModifier?.op !== "identity") {
+    fail(`the evaluator cannot compute the ability modifier "${resolution.abilityModifier?.op}"`);
+  }
+  const abilityMod = (id) => build.abilities?.[id] ?? sheet.abilities.find((each) => each.id === id)?.default ?? 0;
+  const fieldValue = (id) => {
+    if (id === "level" && build.level !== undefined) return build.level;
+    const field = sheet.fields.find((each) => each.id === id);
+    return build.fields?.[id] ?? field?.default;
+  };
+  const derived = new Map();
+
+  function value(ref) {
+    if (ref.const !== undefined) return ref.const;
+    if (ref.field !== undefined) {
+      const number = fieldValue(ref.field);
+      return typeof number === "number" ? number : 0;
+    }
+    if (ref.derived !== undefined) return derived.get(ref.derived) ?? 0;
+    if (ref.abilityMod !== undefined) return abilityMod(ref.abilityMod);
+    if (ref.abilityModFromField !== undefined) {
+      const chosen = fieldValue(ref.abilityModFromField);
+      return sheet.abilities.some((ability) => ability.id === chosen) ? abilityMod(chosen) : 0;
+    }
+    return fail(`the evaluator cannot compute the sheet value ${JSON.stringify(ref)}`);
+  }
+
+  const tiers = new Map(resolution.proficiencyTiers.map((tier) => [tier.id, tier]));
+  const check = (entry) => {
+    if (entry.cap !== undefined || entry.untrained !== undefined) {
+      fail(`the evaluator cannot compute the cap or untrained rule on "${entry.id}"`);
+    }
+    const tier = tiers.get(build.ranks?.[entry.id]) ?? resolution.proficiencyTiers[0];
+    const multiplier = tier.multiplier ?? 0;
+    if (!Number.isInteger(multiplier)) fail(`the evaluator cannot compute the proficiency tier "${tier.id}"`);
+    const bonus = multiplier === 0 ? 0 : multiplier * value(resolution.proficiency.bonus);
+    return (entry.ability ? abilityMod(entry.ability) : 0) + bonus + (tier.flat ?? 0);
+  };
+
+  for (const entry of sheet.derived) {
+    if (entry.op === "sum")
+      derived.set(
+        entry.id,
+        entry.of.reduce((total, ref) => total + value(ref), 0),
+      );
+    else if (entry.op === "multiply")
+      derived.set(
+        entry.id,
+        entry.of.reduce((product, ref) => product * value(ref), 1),
+      );
+    else if (entry.op === "max") derived.set(entry.id, Math.max(...entry.of.map(value)));
+    else if (entry.op === "min") derived.set(entry.id, Math.min(...entry.of.map(value)));
+    else if (entry.op === "enumTable" && entry.from.field !== undefined) {
+      derived.set(entry.id, entry.table[fieldValue(entry.from.field)] ?? entry.default ?? 0);
+    } else fail(`the evaluator cannot compute the derived value "${entry.op}"`);
+  }
+
+  const checks = new Map();
+  for (const entry of [...sheet.skills, ...(sheet.saves ?? [])]) checks.set(entry.id, check(entry));
+  return { checks, derived };
+}
+
+/**
+ * What the guided builder makes of a set of choices, restated for the parts of the Engine's builder this
+ * package uses (docs/extending/ruleset-character-builder.md): catalog steps with `within`, `upTo`, `when`
+ * and `takesAll` (one pick per `exclusive` group), grants' `add`, `sets`, outright training and rows, and
+ * choices of attributes (`from`, `except`, `excludeChoices`, `upTo`, `partialFrom`) and of skills (`tier`,
+ * `held`, `countFrom`, `onDuplicate: "replace"`), and `exclusiveDefault`. Choices are keyed `step/entry/choiceId` as the Engine keys them; a trained step's
+ * own choices `step//choiceId`. Anything else it refuses.
+ *
+ * `state` is `{ fields, picks: { stepId: [entryId] }, abilityChoices, trainedChoices }`. Returns
+ * `{ build: { level, abilities, ranks, fields, rows }, abilitySlots, trainedSlots, offers, visible }`.
+ */
+export function applyBuilder(definition, catalogs, state) {
+  const { sheet, resolution } = definition;
+  const steps = sheet.builder?.steps ?? fail("the sheet has no guided builder");
+  const known = new Set(["catalog", "fields", "abilities", "trained"]);
+  for (const step of steps) if (!known.has(step.kind)) fail(`the builder restatement cannot run a "${step.kind}" step`);
+  const rank = (tier) => resolution.proficiencyTiers.findIndex((each) => each.id === tier);
+  const skillIds = new Set([...sheet.skills, ...(sheet.saves ?? [])].map((each) => each.id));
+  const typed = { ...state.fields };
+
+  // The sheet each pass reads: the last pass's answer, worked out again until it settles.
+  let made = { level: typed.level ?? 1, abilities: {}, ranks: {}, fields: { ...typed }, rows: [] };
+  let result;
+  for (let pass = 0; pass < 6; pass += 1) {
+    result = onePass(made);
+    if (JSON.stringify(result.build) === JSON.stringify(made)) break;
+    made = result.build;
+  }
+  return result;
+
+  function onePass(current) {
+    const derived = evaluateSheet(definition, current).derived;
+    const read = (ref) => {
+      if (ref.const !== undefined) return ref.const;
+      if (ref.field !== undefined) {
+        const value = current.fields[ref.field] ?? sheet.fields.find((each) => each.id === ref.field)?.default;
+        return typeof value === "number" ? value : 0;
+      }
+      if (ref.derived !== undefined) return derived.get(ref.derived) ?? 0;
+      if (ref.abilityMod !== undefined) return current.abilities[ref.abilityMod] ?? 0;
+      return fail(`the builder restatement cannot read ${JSON.stringify(ref)}`);
+    };
+    const visible = steps.filter((step) => !step.when || read(step.when) > 0).map((step) => step.id);
+    const picks = new Map();
+    const offers = {};
+    for (const step of steps) {
+      if (step.kind !== "catalog") continue;
+      if (!visible.includes(step.id)) {
+        picks.set(step.id, []);
+        continue;
+      }
+      const limit = step.upTo ? read(step.upTo.value) : null;
+      const parents = step.within ? (picks.get(step.within.step) ?? []).map((entry) => entry.id) : null;
+      const offered = (catalogs[step.catalog] ?? []).filter((entry) => {
+        for (const [id, value] of Object.entries(step.filters ?? {})) {
+          if (![value].flat().some((one) => [entry.filters?.[id]].flat().includes(one))) return false;
+        }
+        const at = step.upTo ? entry.filters?.[step.upTo.filter] : undefined;
+        if (typeof at === "number" && at > limit) return false;
+        if (parents && ![entry.filters?.[step.within.filter]].flat().some((id) => parents.includes(id))) return false;
+        return true;
+      });
+      offers[step.id] = offered.map((entry) => entry.id);
+      const stored = state.picks?.[step.id] ?? [];
+      if (step.takesAll) {
+        const chosen = new Map();
+        for (const id of stored) {
+          const entry = offered.find((each) => each.id === id);
+          if (entry?.exclusive) chosen.set(entry.exclusive, id);
+        }
+        // A group not yet picked takes its default (exclusiveDefault).
+        for (const entry of offered)
+          if (entry.exclusiveDefault && !chosen.has(entry.exclusive)) chosen.set(entry.exclusive, entry.id);
+        picks.set(
+          step.id,
+          offered.filter((entry) => !entry.exclusive || chosen.get(entry.exclusive) === entry.id),
+        );
+      } else {
+        const taken = stored.map((id) => offered.find((each) => each.id === id)).filter(Boolean);
+        picks.set(step.id, taken.slice(0, step.max ?? 1));
+      }
+    }
+    const granting = steps.flatMap((step) => (picks.get(step.id) ?? []).map((entry) => ({ step, entry })));
+
+    const build = { level: 1, abilities: {}, ranks: {}, fields: {}, rows: [] };
+    const bump = (id, by) => (build.abilities[id] = (build.abilities[id] ?? 0) + by);
+    const train = (id, tier) => {
+      if (!skillIds.has(id)) fail(`the builder trains unknown "${id}"`);
+      if (rank(tier) >= rank(build.ranks[id] ?? resolution.proficiencyTiers[0].id)) build.ranks[id] = tier;
+    };
+    const tierOf = (grants) => grants?.trained?.tier ?? sheet.builder.tier;
+    for (const { entry } of granting) {
+      const grants = entry.grants ?? {};
+      for (const [id, by] of Object.entries(grants.abilities?.add ?? {})) bump(id, by);
+      for (const id of [...(grants.trained?.skills ?? []), ...(grants.trained?.saves ?? [])]) train(id, tierOf(grants));
+      Object.assign(build.fields, grants.sets ?? {});
+      build.rows.push(...(entry.rows ?? []));
+    }
+    const outright = { ...build.ranks };
+    Object.assign(build.fields, typed);
+    build.level = build.fields.level ?? 1;
+
+    // Attribute choices, in step order: whole increases at once, capped and partial ones after them.
+    const abilityIds = sheet.abilities.map((each) => each.id);
+    const earlier = new Map();
+    const abilitySlots = [];
+    const capped = [];
+    for (const { step, entry } of granting) {
+      for (const choice of entry.grants?.abilities?.choose ?? []) {
+        if (choice.repeat) fail("the builder restatement cannot repeat an attribute choice");
+        const key = `${step.id}/${entry.id}/${choice.id}`;
+        const excluded = (choice.excludeChoices ?? []).flatMap((id) => earlier.get(id) ?? []);
+        const from = abilityIds.filter(
+          (id) => (!choice.from || choice.from.includes(id)) && !choice.except?.includes(id) && !excluded.includes(id),
+        );
+        const chosen = [...new Set(state.abilityChoices?.[key] ?? [])]
+          .filter((id) => from.includes(id))
+          .slice(0, choice.count);
+        earlier.set(`${step.id}/${choice.id}`, chosen);
+        abilitySlots.push({ key, count: choice.count, chosen });
+        for (const id of chosen) {
+          if (choice.upTo !== undefined || choice.partialFrom !== undefined) capped.push({ ...choice, id });
+          else bump(id, choice.amount);
+        }
+      }
+    }
+    for (const id of abilityIds) {
+      let score = build.abilities[id] ?? 0;
+      let half = false;
+      for (const each of capped) {
+        if (each.id !== id) continue;
+        if (each.partialFrom !== undefined && score >= each.partialFrom) {
+          half = !half;
+          if (half) continue;
+        }
+        score += Math.max(0, Math.min(each.amount, (each.upTo ?? Infinity) - score));
+      }
+      if (score !== 0 || build.abilities[id] !== undefined) build.abilities[id] = score;
+    }
+
+    // Skill and save choices, in step order, the trained step's own after the grants before it.
+    const trainedSlots = [];
+    const choices = [];
+    for (const step of steps) {
+      if (!visible.includes(step.id)) continue;
+      for (const { entry } of granting.filter((each) => each.step === step)) {
+        for (const choice of entry.grants?.trained?.choose ?? [])
+          choices.push({
+            key: `${step.id}/${entry.id}/${choice.id}`,
+            choice,
+            tier: choice.tier ?? tierOf(entry.grants),
+          });
+      }
+      if (step.kind === "trained")
+        for (const choice of step.choose ?? [])
+          choices.push({ key: `${step.id}//${choice.id}`, choice, tier: choice.tier ?? sheet.builder.tier });
+    }
+    // The Engine counts a lower pick toward a choice's `held` rank wherever that pick sits on the sheet, so
+    // a choice that needs a rank held is weighed after every choice that could give it (a stable sort).
+    choices.sort((a, b) => rank(a.choice.held ?? "untrained") - rank(b.choice.held ?? "untrained"));
+    const atRank = { ...outright };
+    for (const { key, choice, tier } of choices) {
+      const count = choice.countFrom
+        ? Math.min(Math.max(Math.floor(read(choice.countFrom)), 0), choice.max)
+        : choice.count;
+      const pool = choice.what === "saves" ? sheet.saves : sheet.skills;
+      const replace = choice.onDuplicate === "replace";
+      const from = pool
+        .map((each) => each.id)
+        .filter(
+          (id) =>
+            (!choice.from || choice.from.includes(id)) &&
+            (replace || rank(atRank[id] ?? "untrained") < rank(tier)) &&
+            (choice.held === undefined || rank(atRank[id] ?? "untrained") >= rank(choice.held)),
+        );
+      const chosen = [...new Set(state.trainedChoices?.[key] ?? [])].filter((id) => from.includes(id)).slice(0, count);
+      // A skill already trained, picked where duplicates are replaced, opens a choice of an untrained one.
+      const duplicates = replace ? chosen.filter((id) => rank(atRank[id] ?? "untrained") > 0) : [];
+      for (const id of chosen) {
+        if (duplicates.includes(id)) continue;
+        atRank[id] = tier;
+        train(id, tier);
+      }
+      trainedSlots.push({ key, count, chosen });
+      if (duplicates.length) {
+        const options = (choice.replacementFrom ?? pool.map((each) => each.id)).filter(
+          (id) => rank(atRank[id] ?? "untrained") === 0,
+        );
+        const replacement = [...new Set(state.trainedChoices?.[`${key}/replacement`] ?? [])]
+          .filter((id) => options.includes(id))
+          .slice(0, duplicates.length);
+        for (const id of replacement) {
+          atRank[id] = tier;
+          train(id, tier);
+        }
+        trainedSlots.push({ key: `${key}/replacement`, count: duplicates.length, chosen: replacement });
+      }
+    }
+    return { build, abilitySlots, trainedSlots, offers, visible };
+  }
+}

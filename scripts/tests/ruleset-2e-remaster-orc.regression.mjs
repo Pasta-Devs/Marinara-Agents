@@ -1,0 +1,926 @@
+// Regression for the 2e Remaster (ORC) ruleset generator: it rebuilds byte-identically (and matches the
+// committed package), refuses reserved names, stays inside the Engine's catalog count and file size
+// limits, and emits the sheet, checks, rests and Game Master text the rules call for.
+import assert from "node:assert/strict";
+import { cp, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  assertNoReservedNames,
+  buildPackage,
+  ORC_ATTRIBUTION,
+  ORC_RESERVED_NOTICE,
+} from "../build-2e-remaster-orc-catalogs.mjs";
+import { applyBuilder, evaluateSheet } from "../ruleset-2e-remaster-orc-sheet.mjs";
+
+const scriptsDir = join(dirname(fileURLToPath(import.meta.url)), "..");
+const sourceDir = join(scriptsDir, "ruleset-2e-remaster-orc-source");
+const committedRoot = join(scriptsDir, "..", "packages", "ruleset-2e-remaster-orc");
+
+async function filesOf(root, prefix = "") {
+  const out = [];
+  for (const entry of await readdir(join(root, prefix), { withFileTypes: true })) {
+    const path = prefix ? `${prefix}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) out.push(...(await filesOf(root, path)));
+    else out.push(path);
+  }
+  return out.sort();
+}
+
+const temp = await mkdtemp(join(tmpdir(), "orc-2e-"));
+try {
+  const first = join(temp, "first");
+  const second = join(temp, "second");
+  const built = await buildPackage({ sourceDir, packageRoot: first });
+  await buildPackage({ sourceDir, packageRoot: second });
+
+  // deterministic rebuild
+  const names = await filesOf(first);
+  assert.deepEqual(names, await filesOf(second));
+  assert.ok(names.includes("ruleset.json"));
+  for (const name of names) {
+    assert.ok((await readFile(join(first, name))).equals(await readFile(join(second, name))), `${name} differs`);
+  }
+
+  // the committed package is what the sources build
+  for (const name of names) {
+    assert.ok(
+      (await readFile(join(first, name))).equals(await readFile(join(committedRoot, name))),
+      `${name} is not what the sources build; run node scripts/build-2e-remaster-orc-catalogs.mjs`,
+    );
+  }
+  const committedCatalogs = await readdir(join(committedRoot, "catalogs")).catch(() => []);
+  assert.deepEqual(
+    committedCatalogs.map((file) => `catalogs/${file}`).sort(),
+    names.filter((name) => name.startsWith("catalogs/")),
+    "the committed package holds a catalog the sources no longer build",
+  );
+
+  // reserved names stop the build
+  assert.throws(() => assertNoReservedNames("Blessing of Pathfinder", "x"), /x/);
+  assert.throws(() => assertNoReservedNames("a Cayden Cailean shrine", "y"), /y/);
+  assert.doesNotThrow(() => assertNoReservedNames("A plain shrine to nobody", "z"));
+  // only the exact ORC attribution may name the books' full titles
+  assert.match(ORC_ATTRIBUTION, /Pathfinder Player Core, © 2023 Paizo Inc\./u);
+  assert.match(ORC_ATTRIBUTION, /Pathfinder GM Core, © 2023 Paizo Inc\./u);
+  assert.match(ORC_ATTRIBUTION, /ORC License/u);
+  assert.match(ORC_ATTRIBUTION, /Not affiliated with or endorsed by Paizo Inc\.$/u);
+  assert.doesNotThrow(() => assertNoReservedNames(ORC_ATTRIBUTION, "attribution"));
+  assert.doesNotThrow(() => assertNoReservedNames(`Play it. ${ORC_ATTRIBUTION} Then choose it.`, "description"));
+  assert.throws(
+    () => assertNoReservedNames(`${ORC_ATTRIBUTION} A Pathfinder lodge.`, "after"),
+    /Reserved name "Pathfinder" in after/u,
+  );
+  assert.throws(() => assertNoReservedNames(`Pathfinder Player Core ${ORC_ATTRIBUTION}`, "before"), /before/u);
+  assert.throws(
+    () => assertNoReservedNames(ORC_ATTRIBUTION.replace("Mark Seifter;", "Mark Seifter,"), "altered"),
+    /altered/u,
+  );
+  assert.throws(() => assertNoReservedNames("Pathfinder Player Core, © 2023 Paizo Inc.", "title only"), /title only/u);
+  assert.equal(built.ruleset.license.attribution, `${ORC_ATTRIBUTION} ${ORC_RESERVED_NOTICE}`);
+  assert.doesNotThrow(() => assertNoReservedNames(built.ruleset.license.attribution, "license.attribution"));
+  {
+    // hand-written package files and the store entry: no reserved name outside the attribution, and the licence
+    // file's credit lines and Reserved Material sentence are the attribution's own clauses
+    const handWritten = ["README.md", "MODELING.md", "CHANGELOG.md", "manifest.json", join("locales", "en.json")];
+    for (const name of handWritten) {
+      assertNoReservedNames(await readFile(join(committedRoot, name), "utf8"), name);
+    }
+    const storeFile = join(committedRoot, "..", "..", "store", "store.json");
+    // only this package's own entry: other packages' taglines are not this package's to police
+    const storeEntry = JSON.parse(await readFile(storeFile, "utf8")).packages["ruleset-2e-remaster-orc"];
+    assert.ok(storeEntry, "store.json lists the package");
+    assert.doesNotThrow(() => assertNoReservedNames(JSON.stringify(storeEntry), "store/store.json"));
+    const licenseText = await readFile(join(committedRoot, "LICENSE-ORC.md"), "utf8");
+    const creditLines = licenseText.split(/\r?\n/u).filter((line) => line.includes("Pathfinder"));
+    assert.equal(creditLines.length, 2, "LICENSE-ORC names the two source books on one line each");
+    // one line per book: a repeated credit must not stand in for a missing one
+    assert.deepEqual(
+      creditLines
+        .map((line) => (/Player Core/u.test(line) ? "Player Core" : /GM Core/u.test(line) ? "GM Core" : line))
+        .sort(),
+      ["GM Core", "Player Core"],
+    );
+    for (const line of creditLines) {
+      const credit = line.replace(/^- /u, "").replace(/\.$/u, "");
+      assert.ok(
+        ORC_ATTRIBUTION.includes(credit),
+        `LICENSE-ORC credit line is not a clause of the attribution: ${credit}`,
+      );
+    }
+    assert.ok(
+      licenseText.includes(
+        "the names and logos of Marinara Engine and Marinara-Agents, this package's store icon, banner and catalog cover",
+      ),
+      "LICENSE-ORC names the cover as Reserved Material",
+    );
+    const noPathfinderLines = licenseText.split(/\r?\n/u).filter((line) => !creditLines.includes(line));
+    assertNoReservedNames(noPathfinderLines.join("\n"), "LICENSE-ORC.md outside its credit lines");
+  }
+  {
+    const shipped = JSON.parse(await readFile(join(committedRoot, "manifest.json"), "utf8"));
+    const locale = JSON.parse(await readFile(join(committedRoot, "locales", "en.json"), "utf8"));
+    assert.ok(
+      shipped.description.includes(ORC_ATTRIBUTION),
+      "the manifest description quotes the ORC attribution whole",
+    );
+    assert.doesNotThrow(() => assertNoReservedNames(shipped.description, "manifest.json description"));
+    assert.doesNotThrow(() => assertNoReservedNames(locale.package.description, "locales/en.json description"));
+  }
+  {
+    const badRules = await mkdtemp(join(temp, "bad-attribution-"));
+    await cp(sourceDir, badRules, { recursive: true });
+    const path = join(badRules, "rules.json");
+    const rulesText = await readFile(path, "utf8");
+    // a hand-written title in the source is a reserved name
+    await writeFile(path, rulesText.replace('"$orcAttribution"', '"Pathfinder Player Core"'));
+    await assert.rejects(
+      () => buildPackage({ sourceDir: badRules, packageRoot: join(temp, "bad-attribution-out") }),
+      /Reserved name "Pathfinder" in rules\.json\.license\.attribution/u,
+    );
+    // any other attribution text is refused too: only the constant ships
+    await writeFile(path, rulesText.replace('"$orcAttribution"', '"Some other credit"'));
+    await assert.rejects(
+      () => buildPackage({ sourceDir: badRules, packageRoot: join(temp, "bad-attribution-out") }),
+      /license\.attribution must be "\$orcAttribution"/u,
+    );
+  }
+  const badSource = await mkdtemp(join(temp, "bad-"));
+  await cp(sourceDir, badSource, { recursive: true });
+  const rulesPath = join(badSource, "rules.json");
+  await writeFile(rulesPath, (await readFile(rulesPath, "utf8")).replace("Lore", "Absalom"));
+  await assert.rejects(
+    () => buildPackage({ sourceDir: badSource, packageRoot: join(temp, "bad-out") }),
+    /Reserved name "Absalom" in rules\.json/u,
+  );
+
+  // catalog count
+  assert.ok(Object.keys(built.catalogs).length <= 12);
+  assert.ok((built.ruleset.catalogs ?? []).length <= 12);
+
+  // ruleset size
+  assert.ok((await readFile(join(first, "ruleset.json"))).byteLength < 524288);
+
+  const definition = built.ruleset;
+  const { resolution, sheet, rests, gm, gmReference } = definition;
+  const evaluate = (build) => evaluateSheet(definition, { level: 1, abilities: {}, ranks: {}, fields: {}, ...build });
+
+  // resolution: a d20 plus the ability modifier, plus level and a flat amount once trained
+  assert.equal(resolution.kind, "dice-sum");
+  assert.deepEqual(resolution.dice, { count: 1, sides: 20 });
+  assert.deepEqual(resolution.abilityModifier, { op: "identity" });
+  assert.deepEqual(resolution.proficiency, { bonus: { field: "level" } });
+  assert.deepEqual(
+    resolution.proficiencyTiers.map(({ id, multiplier, flat }) => [id, multiplier, flat ?? 0]),
+    [
+      ["untrained", 0, 0],
+      ["trained", 1, 2],
+      ["expert", 1, 4],
+      ["master", 1, 6],
+      ["legendary", 1, 8],
+    ],
+  );
+  assert.deepEqual(
+    resolution.difficultyLadder.map((step) => step.dc),
+    [10, 15, 20, 30, 40],
+  );
+
+  // level 5 expert athletics
+  assert.equal(
+    evaluate({ level: 5, abilities: { str: 4 }, ranks: { athletics: "expert" } }).checks.get("athletics"),
+    13,
+  );
+  // untrained adds no level
+  assert.equal(evaluate({ level: 9, abilities: { dex: 3 }, ranks: { stealth: "untrained" } }).checks.get("stealth"), 3);
+  // level 20 legendary
+  assert.equal(
+    evaluate({ level: 20, abilities: { wis: 5 }, ranks: { perception: "legendary" } }).checks.get("perception"),
+    33,
+  );
+  // saves roll like skills
+  assert.equal(
+    evaluate({ level: 3, abilities: { con: 2 }, ranks: { fortitude: "expert" } }).checks.get("fortitude"),
+    9,
+  );
+  // class dc: a level 1 fighter with Strength +4, trained
+  assert.equal(
+    evaluate({ level: 1, abilities: { str: 4 }, fields: { key_ability: "str", class_dc_rank: "trained" } }).derived.get(
+      "class_dc",
+    ),
+    17,
+  );
+  // spell attack and spell DC: level 1, Charisma +4, trained
+  const caster = evaluate({
+    level: 1,
+    abilities: { cha: 4 },
+    fields: { spellcasting_ability: "cha", spellcasting_rank: "trained" },
+  });
+  assert.equal(caster.derived.get("spell_attack"), 7);
+  assert.equal(caster.derived.get("spell_dc"), 17);
+  // hit points: ancestry 8, then (class 10 and Con 2) for each of 3 levels
+  assert.equal(
+    evaluate({ level: 3, abilities: { con: 2 }, fields: { ancestry_hp: 8, class_hp: 10 } }).derived.get("hp_max"),
+    44,
+  );
+  // a night's rest heals Con times level, at least the level
+  assert.equal(evaluate({ level: 4, abilities: { con: 3 } }).derived.get("rest_hp"), 12);
+  assert.equal(evaluate({ level: 4, abilities: { con: -1 } }).derived.get("rest_hp"), 4);
+  // the evaluator refuses what it cannot compute
+  assert.throws(
+    () =>
+      evaluateSheet(
+        {
+          ...definition,
+          sheet: { ...sheet, derived: [{ id: "x", label: "X", op: "wordsTable", from: { field: "level" } }] },
+        },
+        { level: 1, abilities: {}, ranks: {}, fields: {} },
+      ),
+    /wordsTable/u,
+  );
+  assert.throws(
+    () => evaluateSheet({ ...definition, resolution: { ...resolution, abilityModifier: { op: "stepTable" } } }, {}),
+    /stepTable/u,
+  );
+
+  // naturals never pass the ends: the declaration the Engine's clamp works from
+  const { outcomes } = resolution;
+  const tiers = outcomes.tiers;
+  assert.deepEqual(resolution.naturals, { check: "none", save: "none" });
+  assert.equal(outcomes.by, "margin");
+  assert.equal(outcomes.naturals, "shift");
+  assert.equal(tiers[0].critical, true);
+  assert.equal(tiers[0].success, true);
+  assert.equal(tiers.at(-1).critical, true);
+  assert.notEqual(tiers.at(-1).success, true);
+  assert.ok(
+    tiers.every((tier) => tier.on === undefined),
+    "a band a critical lands in would sit past the ends the shift stops at",
+  );
+  assert.equal(tiers.at(-1).atLeast, undefined);
+
+  // four bands, read off the emitted tiers
+  const band = (margin) => tiers.find((tier) => tier.atLeast === undefined || margin >= tier.atLeast).id;
+  assert.equal(tiers.length, 4);
+  assert.equal(band(10), "critical_success");
+  assert.equal(band(9), "success");
+  assert.equal(band(0), "success");
+  assert.equal(band(-1), "failure");
+  assert.equal(band(-9), "failure");
+  assert.equal(band(-10), "critical_failure");
+
+  // the sheet: six modifiers, three saves, Perception and the 16 skills, Lore as a list
+  assert.deepEqual(
+    sheet.abilities.map(({ id, min, max }) => [id, min, max]),
+    ["str", "dex", "con", "int", "wis", "cha"].map((id) => [id, -5, 7]),
+  );
+  assert.deepEqual(
+    sheet.saves.map(({ id, ability }) => [id, ability]),
+    [
+      ["fortitude", "con"],
+      ["reflex", "dex"],
+      ["will", "wis"],
+    ],
+  );
+  assert.equal(sheet.saveTiers, undefined);
+  assert.deepEqual(Object.fromEntries(sheet.skills.map(({ id, ability }) => [id, ability])), {
+    perception: "wis",
+    acrobatics: "dex",
+    arcana: "int",
+    athletics: "str",
+    crafting: "int",
+    deception: "cha",
+    diplomacy: "cha",
+    intimidation: "cha",
+    medicine: "wis",
+    nature: "wis",
+    occultism: "int",
+    performance: "cha",
+    religion: "wis",
+    society: "int",
+    stealth: "dex",
+    survival: "wis",
+    thievery: "dex",
+  });
+  assert.ok(sheet.lists.some((list) => list.id === "lore"));
+  const level = sheet.fields.find((field) => field.id === "level");
+  assert.deepEqual([level.min, level.max], [1, 20]);
+  // the rank tables behind class DC and spellcasting follow the proficiency tiers
+  for (const prefix of ["class_dc", "spell"]) {
+    const flat = sheet.derived.find((entry) => entry.id === `${prefix}_rank_flat`).table;
+    const trained = sheet.derived.find((entry) => entry.id === `${prefix}_rank_trained`).table;
+    for (const tier of resolution.proficiencyTiers) {
+      assert.equal(flat[tier.id] ?? 0, tier.flat ?? 0, `${prefix} ${tier.id} flat`);
+      assert.equal(trained[tier.id] ?? 0, tier.multiplier, `${prefix} ${tier.id} multiplier`);
+    }
+  }
+
+  // live pools and tracks
+  const pools = new Map(sheet.live.pools.map((pool) => [pool.id, pool]));
+  const tracks = new Map(sheet.live.tracks.map((track) => [track.id, track]));
+  const fieldOf = (ref) => sheet.fields.find((field) => field.id === ref.field);
+  assert.deepEqual(pools.get("hp").max, { derived: "hp_max" });
+  assert.deepEqual(pools.get("hero_points").max, { const: 3 });
+  assert.deepEqual(pools.get("hero_points").startFrom, { const: 1 });
+  assert.deepEqual(
+    [fieldOf(pools.get("focus_points").max).default, fieldOf(pools.get("focus_points").max).max],
+    [0, 3],
+  );
+  for (let rank = 1; rank <= 10; rank += 1) {
+    const pool = pools.get(`slots_${rank}`);
+    assert.ok(pool, `slots_${rank}`);
+    assert.equal(pool.group, "slots");
+    assert.equal(fieldOf(pool.max).default, 0);
+  }
+  assert.deepEqual(
+    ["dying", "wounded", "doomed"].map((id) => [tracks.get(id).min, tracks.get(id).max]),
+    [
+      [0, 5],
+      [0, 3],
+      [0, 3],
+    ],
+  );
+
+  // rests
+  const rest = (id) => rests.find((each) => each.id === id).restore.map(({ $comment: _comment, ...step }) => step);
+  assert.deepEqual(rest("night"), [
+    { poolGroup: "slots", to: "max" },
+    { pool: "focus_points", to: "max" },
+    { track: "doomed", by: { const: -1 } },
+  ]);
+  // wounded ends with Treat Wounds or full hit points and 10 minutes of rest, never with a rest step
+  assert.ok(rests.every((each) => each.restore.every((step) => step.track !== "wounded")));
+  assert.match(gmReference, /wounded ends only when someone restores the character's hit points with Treat Wounds/u);
+  assert.match(gmReference, /back at full hit points and rests for 10 minutes/u);
+  // damage while dying raises dying, more on a critical
+  assert.match(gmReference, /A dying character who takes damage gets worse: dying 1 becomes 2/u);
+  assert.match(
+    gmReference,
+    /critical hit or a critically failed save, dying 1 becomes 3 and dying 2 or more becomes 4; with Diehard, dying 3 or more becomes 5\./u,
+  );
+  // Diehard (a hold-scarred orc) dies at dying 5, so the track and every step reach 5
+  assert.match(gmReference, /dying 3 becomes 4, and with Diehard dying 4 becomes 5\./u);
+  assert.match(gmReference, /with Diehard, wounded 3 gives dying 5\./u);
+  assert.match(gmReference, /DC 19 at dying 4, DC 20 at dying 5\)/u);
+  assert.deepEqual(rest("refocus"), [{ pool: "focus_points", by: { const: 1 } }]);
+
+  // Game Master reference: the DC-by-level table, each level's adjusted DCs written out to pick from
+  const dcByLevel = [
+    14, 15, 16, 18, 19, 20, 22, 23, 24, 26, 27, 28, 30, 31, 32, 34, 35, 36, 38, 39, 40, 42, 44, 46, 48, 50,
+  ];
+  dcByLevel.forEach((dc, at) => {
+    const line = `Level ${at}: incredibly easy ${dc - 10}, very easy ${dc - 5}, easy ${dc - 2}, standard ${dc}, hard ${dc + 2}, very hard ${dc + 5}, incredibly hard ${dc + 10}.`;
+    assert.ok(gmReference.includes(line), `level ${at} DCs`);
+  });
+  assert.ok(gmReference.length <= 16000);
+  // never asks the model to do arithmetic
+  for (const text of [gm.checkGuidance, gm.sheetGuidance, gmReference]) {
+    assert.doesNotMatch(text, /\b(add|adds|adding|plus|subtract|minus|multiply|multiplied)\b/iu);
+  }
+
+  // ── catalogs: ancestries, heritages, backgrounds and classes ──
+  const source = async (name) => JSON.parse(await readFile(join(sourceDir, `${name}.json`), "utf8"));
+  const entriesOf = (id) => built.catalogs[id]?.entries ?? [];
+  const entryOf = (catalog, id) => entriesOf(catalog).find((each) => each.id === id);
+  // every skill a choice may train: Perception is a class's alone
+  const SIXTEEN = sheet.skills.map((skill) => skill.id).filter((id) => id !== "perception");
+  assert.equal(SIXTEEN.length, 16);
+
+  // eight ancestries, each with its numbers in the source
+  assert.deepEqual(
+    entriesOf("ancestries").map((each) => each.id),
+    ["dwarf", "elf", "gnome", "goblin", "halfling", "human", "leshy", "orc"],
+  );
+  for (const ancestry of (await source("ancestries")).entries) {
+    for (const key of ["hp", "size", "speed", "boosts", "freeBoosts", "languages", "extraLanguages"]) {
+      assert.ok(ancestry[key] !== undefined, `${ancestry.id} has ${key}`);
+    }
+    assert.ok("senses" in ancestry, `${ancestry.id} says its senses`);
+  }
+  const dwarf = entryOf("ancestries", "dwarf");
+  assert.equal(dwarf.grants.abilities, undefined, "the boosts are the Ancestry boosts step's");
+  assert.deepEqual(entryOf("advancement", "dwarf-boosts-standard").grants.abilities, {
+    add: { cha: -1, con: 1, wis: 1 },
+    choose: [{ amount: 1, count: 1, except: ["con", "wis"], id: "dwarf_free" }],
+  });
+  assert.deepEqual(dwarf.grants.sets, { ancestry: "Dwarf", ancestry_hp: 10, size: "medium", speed: 20 });
+  assert.deepEqual(entryOf("advancement", "human-boosts-standard").grants.abilities, {
+    choose: [{ amount: 1, count: 2, id: "human_free" }],
+  });
+
+  // heritages name their ancestry, and versatile heritages are offered to every ancestry they fit
+  const heritages = entriesOf("heritages");
+  for (const ancestry of entriesOf("ancestries")) {
+    assert.ok(
+      heritages.some((each) => each.filters.kind === "ancestry" && each.filters.ancestry_ids.includes(ancestry.id)),
+      `${ancestry.id} has heritages`,
+    );
+  }
+  assert.equal(entryOf("heritages", "changeling")?.filters.ancestry_ids.length, 8);
+  assert.equal(entryOf("heritages", "goblin-unbreakable")?.grants.sets.ancestry_hp, 10);
+  assert.equal(entryOf("heritages", "orc-hold-scarred")?.grants.sets.ancestry_hp, 12);
+
+  // all forty backgrounds of the book, each a restricted boost, a free boost, a skill, a Lore and a skill feat
+  assert.equal(entriesOf("backgrounds").length, 40);
+  const acrobat = entryOf("backgrounds", "acrobat");
+  assert.deepEqual(acrobat.grants.abilities.choose[0], {
+    amount: 1,
+    count: 1,
+    from: ["str", "dex"],
+    id: "acrobat_restricted",
+  });
+  assert.deepEqual(acrobat.grants.trained.choose[0], {
+    id: "acrobat_acrobatics",
+    what: "skills",
+    count: 1,
+    from: ["acrobatics"],
+    onDuplicate: "replace",
+    replacementFrom: SIXTEEN,
+  });
+  assert.deepEqual(acrobat.rows[0], { list: "lore", values: { rank: "trained", subject: "Circus" } });
+  // the patron's attribute is the player's to keep to: two free boosts, and the summary says what one is for
+  const belief = entryOf("backgrounds", "raised-by-belief");
+  assert.equal(belief.grants.abilities.choose[0].count, 2);
+  assert.match(belief.summary, /^Boosts: one to an attribute your patron favors .*, and one free\. /u);
+
+  // eight classes
+  assert.deepEqual(
+    entriesOf("classes").map((each) => each.id),
+    ["bard", "cleric", "druid", "fighter", "ranger", "rogue", "witch", "wizard"],
+  );
+  // fighter numbers: 10 Hit Points, key Strength or Dexterity, expert Perception
+  const classSource = (await source("classes")).entries;
+  const fighterSource = classSource.find((each) => each.id === "fighter");
+  assert.equal(fighterSource.hp, 10);
+  assert.deepEqual(fighterSource.keyAbility, ["str", "dex"]);
+  assert.equal(fighterSource.perception, "expert");
+  const fighter = entryOf("classes", "fighter");
+  assert.equal(fighter.grants.sets.class_hp, 10);
+  assert.deepEqual(fighter.filters.key, ["Strength", "Dexterity"]);
+  // a class with two key attributes gives its boost through the key attribute pick (Class advancement)
+  assert.equal(fighter.grants.abilities, undefined);
+  assert.equal(fighter.grants.sets.class, "fighter");
+  // every class keeps its level table as data for the guided builder
+  for (const each of classSource) {
+    const { progression } = each;
+    assert.ok(progression, `${each.id} has a progression`);
+    for (const key of [
+      "skillIncreases",
+      "skillFeats",
+      "generalFeats",
+      "ancestryFeats",
+      "classFeats",
+      "attributeBoosts",
+    ]) {
+      assert.ok(Array.isArray(progression[key]) && progression[key].length > 0, `${each.id} ${key}`);
+    }
+    for (const step of progression.increases) {
+      assert.ok(step.level >= 1 && step.level <= 20, `${each.id} increase level`);
+      assert.ok(["trained", "expert", "master", "legendary"].includes(step.rank), `${each.id} ${step.feature} rank`);
+      assert.ok(step.targets.length > 0, `${each.id} ${step.feature} targets`);
+    }
+  }
+  assert.ok(
+    fighterSource.progression.increases.some(
+      (step) => step.level === 7 && step.targets.includes("perception") && step.rank === "master",
+    ),
+  );
+
+  // cleric patron: chosen by parts with a name the player writes, never a deity
+  const clericSource = classSource.find((each) => each.id === "cleric");
+  assert.ok(clericSource.patron, "cleric has a patron section");
+  assert.deepEqual(Object.keys(clericSource.patron).sort(), [
+    "anathema",
+    "divineFont",
+    "divineSkill",
+    "domains",
+    "favoredWeapon",
+    "patron_name",
+    "sanctification",
+  ]);
+  assert.deepEqual(clericSource.patron.divineFont, ["heal", "harm"]);
+  assert.deepEqual(clericSource.patron.sanctification, ["holy", "unholy", "none"]);
+  const fieldIds = sheet.fields.map((field) => field.id);
+  for (const id of [
+    "patron_name",
+    "divine_font",
+    "sanctification",
+    "favored_weapon",
+    "domain_1",
+    "domain_2",
+    "anathema",
+  ]) {
+    assert.ok(fieldIds.includes(id), `sheet has ${id}`);
+  }
+  assert.ok(!fieldIds.some((id) => /deity/u.test(id)), "no deity field");
+  assert.doesNotMatch(JSON.stringify(clericSource), /"deity/iu);
+  const domainValues = sheet.fields.find((field) => field.id === "domain_1").values;
+  assert.deepEqual(domainValues.slice(1), clericSource.patron.domains);
+
+  // all 37 domains of the core book, Secrecy included
+  assert.equal(clericSource.patron.domains.length, 37);
+  assert.ok(clericSource.patron.domains.includes("secrecy"));
+
+  // a rogue pick never forces Dexterity: the racket decides the key attribute
+  const rogue = entryOf("classes", "rogue");
+  assert.equal(rogue.grants.abilities, undefined);
+  assert.equal(rogue.grants.sets.key_ability, undefined);
+  assert.deepEqual(classSource.find((each) => each.id === "rogue").keyByRacket, {
+    mastermind: "int",
+    ruffian: "str",
+    scoundrel: "cha",
+    thief: "dex",
+  });
+
+  // witch patrons: seven themes, each with its tradition, skill, hex cantrip and lesson, and a sheet field to hold the pick
+  const witchPatrons = classSource.find((each) => each.id === "witch").patrons;
+  assert.equal(witchPatrons.length, 7);
+  const patronSkill = { arcane: "arcana", divine: "religion", occult: "occultism", primal: "nature" };
+  for (const patron of witchPatrons) {
+    assert.equal(patron.skill, patronSkill[patron.tradition], `${patron.id} skill`);
+    assert.ok(patron.hexCantrip && patron.lesson.spell && patron.lesson.text && patron.familiarAbility, patron.id);
+  }
+  const witchField = sheet.fields.find((field) => field.id === "witch_patron");
+  assert.deepEqual(witchField.values, ["none", ...witchPatrons.map((each) => each.id)]);
+  assert.equal(witchField.default, "none");
+  assert.deepEqual(witchField.hideWhen, { field: "class", notEquals: "witch" });
+
+  // ── the guided builder ──
+  const catalogs = Object.fromEntries(Object.entries(built.catalogs).map(([id, document]) => [id, document.entries]));
+  const make = (state) => applyBuilder(definition, catalogs, state);
+  const checksOf = (made) => evaluateSheet(definition, made.build).checks;
+  const derivedOf = (made) => evaluateSheet(definition, made.build).derived;
+  const trainedSkills = (made) =>
+    Object.entries(made.build.ranks).filter(
+      ([id, rank]) => id !== "perception" && sheet.skills.some((skill) => skill.id === id) && rank !== "untrained",
+    ).length;
+  assert.deepEqual(
+    sheet.builder.steps.map((step) => step.id),
+    [
+      "ancestry",
+      "heritage",
+      "ancestry_boosts",
+      "background",
+      "class",
+      "level",
+      "patron",
+      "advancement",
+      "doctrine",
+      "attributes",
+      "skills",
+    ],
+  );
+  // every attribute starts at +0: the base is held there and only boosts move it
+  assert.deepEqual(sheet.builder.steps.find((step) => step.id === "attributes").methods, {
+    manual: { min: 0, max: 0 },
+  });
+
+  // a human fighter: Strength from the ancestry, the background, the key attribute and the free boosts
+  const fighterAt = (level) => ({
+    fields: { level },
+    picks: {
+      ancestry: ["human"],
+      heritage: ["human-skilled"],
+      background: ["acrobat"],
+      class: ["fighter"],
+      advancement: ["fighter-01-key-str", "skill-increase-03-expert", "skill-increase-07-master"],
+    },
+    abilityChoices: {
+      "ancestry_boosts/human-boosts-standard/human_free": ["str", "wis"],
+      "background/acrobat/acrobat_restricted": ["str"],
+      "background/acrobat/acrobat_free": ["dex"],
+      // a fifth boost to Strength at 1st level: the same set may not name it twice
+      "advancement/boosts-01/boosts_01": ["str", "str", "dex", "con", "wis"],
+      "advancement/boosts-05/boosts_05": ["str", "dex", "con", "wis"],
+      "advancement/boosts-10/boosts_10": ["str", "dex", "con", "wis"],
+    },
+    trainedChoices: {
+      "background/acrobat/acrobat_acrobatics": ["acrobatics"],
+      "class/fighter/fighter_skill": ["athletics"],
+      "class/fighter/fighter_skills": ["intimidation", "medicine", "survival"],
+      "advancement/skill-increase-03-expert/skill_increase_03_expert": ["athletics"],
+      "advancement/skill-increase-07-master/skill_increase_07_master": ["athletics"],
+    },
+  });
+
+  // level 1 boost cap: the Engine refuses a second boost to one attribute from one set, so Strength stops at +4;
+  // the free boosts also carry the +4 cap
+  const fighter1 = make(fighterAt(1));
+  assert.equal(fighter1.build.abilities.str, 4);
+  assert.deepEqual(fighter1.abilitySlots.find((slot) => slot.key === "advancement/boosts-01/boosts_01").chosen, [
+    "str",
+    "dex",
+    "con",
+    "wis",
+  ]);
+  assert.deepEqual(entryOf("advancement", "boosts-01").grants.abilities.choose, [
+    { amount: 1, count: 4, id: "boosts_01", upTo: 4 },
+  ]);
+
+  // level 5 boosts: a boost to +4 is partial, so Strength stays +4 until the second one at 10th level
+  const fighter5 = make(fighterAt(5));
+  assert.equal(fighter5.build.abilities.str, 4);
+  assert.equal(fighter5.build.abilities.dex, 3);
+  assert.equal(make(fighterAt(10)).build.abilities.str, 5);
+  for (const at of ["05", "10", "15", "20"]) {
+    assert.deepEqual(entryOf("advancement", `boosts-${at}`).grants.abilities.choose, [
+      { amount: 1, count: 4, id: `boosts_${at}`, partialFrom: 4 },
+    ]);
+  }
+
+  // a class pick gives its ranks above trained: a 1st-level fighter's Perception is expert, Wisdom + 5
+  assert.equal(fighter1.build.ranks.perception, "expert");
+  assert.equal(checksOf(fighter1).get("perception"), fighter1.build.abilities.wis + 5);
+  assert.deepEqual(
+    ["fortitude", "reflex", "will"].map((id) => fighter1.build.ranks[id]),
+    ["expert", "expert", "trained"],
+  );
+  assert.equal(fighter1.build.fields.key_ability, "str");
+  assert.equal(fighter1.build.fields.class, "fighter");
+  // and, built above 1st level, the class table up to that level
+  assert.equal(fighter5.build.ranks.perception, "expert");
+  const fighter7 = make(fighterAt(7));
+  assert.equal(fighter7.build.ranks.perception, "master");
+  assert.equal(checksOf(fighter7).get("perception"), 16);
+  assert.equal(fighter7.build.ranks.will, "expert");
+  assert.equal(make(fighterAt(10)).build.fields.class_dc_rank, "trained");
+  const fighter11 = make(fighterAt(11));
+  assert.equal(fighter11.build.fields.class_dc_rank, "expert");
+  assert.equal(derivedOf(fighter11).get("class_dc"), 30);
+  assert.equal(make(fighterAt(19)).build.fields.class_dc_rank, "master");
+  // weapon and armor increases go on the training list
+  assert.ok(
+    fighter11.build.rows.some(
+      (row) => row.list === "training" && row.values.rank === "expert" && /heavy armor/u.test(row.values.name),
+    ),
+  );
+
+  // skill increases: trained, expert at any level, master from 7th, legendary from 15th
+  assert.ok(make(fighterAt(3)).offers.advancement.includes("skill-increase-03-expert"));
+  assert.ok(!make(fighterAt(3)).offers.advancement.includes("skill-increase-03-master"));
+  assert.ok(fighter7.offers.advancement.includes("skill-increase-07-master"));
+  assert.ok(!fighter7.offers.advancement.includes("skill-increase-07-legendary"));
+  assert.ok(make(fighterAt(15)).offers.advancement.includes("skill-increase-15-legendary"));
+  assert.equal(make(fighterAt(3)).build.ranks.athletics, "expert");
+  assert.equal(fighter7.build.ranks.athletics, "master");
+  assert.equal(fighter5.build.ranks.athletics, "expert");
+  assert.equal(
+    entryOf("advancement", "skill-increase-07-master").grants.trained.choose[0].held,
+    "expert",
+    "a master increase raises a skill already expert",
+  );
+  // a rogue increases a skill every level from 2nd; a fighter from 3rd, every other level
+  assert.ok(entryOf("advancement", "skill-increase-02-trained").filters.class_ids.includes("rogue"));
+  assert.ok(!entryOf("advancement", "skill-increase-02-trained").filters.class_ids.includes("fighter"));
+
+  // trained skills: the class's count plus Intelligence as finally built, plus the background's skill
+  const fighterSkills = make(fighterAt(1));
+  assert.equal(fighterSkills.trainedSlots.find((slot) => slot.key === "skills//int_skills").count, 0);
+  assert.equal(trainedSkills(fighterSkills), 1 + 3 + 0 + 1);
+  const wizardAt = (level) => ({
+    fields: { level },
+    picks: { ancestry: ["human"], background: ["detective"], class: ["wizard"] },
+    abilityChoices: {
+      "ancestry_boosts/human-boosts-standard/human_free": ["int", "dex"],
+      "background/detective/detective_restricted": ["int"],
+      "background/detective/detective_free": ["con"],
+      "advancement/boosts-01/boosts_01": ["int", "dex", "con", "wis"],
+      "advancement/boosts-05/boosts_05": ["int", "dex", "con", "wis"],
+      "advancement/boosts-10/boosts_10": ["int", "dex", "con", "wis"],
+    },
+    trainedChoices: {
+      "class/wizard/wizard_arcana": ["arcana"],
+      "background/detective/detective_society": ["society"],
+      "class/wizard/wizard_skills": ["crafting", "medicine"],
+      "skills//int_skills": ["nature", "occultism", "religion", "diplomacy", "stealth"],
+    },
+  });
+  const wizard1 = make(wizardAt(1));
+  // a skill trained by Intelligence at 1st level can take the 3rd-level raise to expert, as the Engine allows
+  const wizard3 = wizardAt(3);
+  wizard3.picks.advancement = ["skill-increase-03-expert"];
+  wizard3.trainedChoices["advancement/skill-increase-03-expert/skill_increase_03_expert"] = ["nature"];
+  assert.equal(make(wizard3).build.ranks.nature, "expert");
+  assert.equal(wizard1.build.abilities.int, 4);
+  assert.equal(wizard1.trainedSlots.find((slot) => slot.key === "skills//int_skills").count, 4);
+  assert.equal(trainedSkills(wizard1), 1 + 2 + 4 + 1);
+  const wizard10 = make(wizardAt(10));
+  assert.equal(wizard10.build.abilities.int, 5);
+  assert.equal(trainedSkills(wizard10), 1 + 2 + 5 + 1);
+  // spell slots follow the table: two of a new rank, a third at the next level, one of rank 10 at 19th
+  const wizard5 = make(wizardAt(5));
+  assert.deepEqual(
+    [1, 2, 3, 4].map((rank) => wizard5.build.fields[`slots_${rank}_max`] ?? 0),
+    [3, 3, 2, 0],
+  );
+  const wizard19 = make(wizardAt(19));
+  assert.deepEqual([wizard19.build.fields.slots_9_max, wizard19.build.fields.slots_10_max], [3, 1]);
+  assert.equal(wizard5.build.fields.spellcasting_rank, "trained");
+  assert.equal(make(wizardAt(7)).build.fields.spellcasting_rank, "expert");
+  assert.equal(fighter5.build.fields.slots_1_max ?? 0, 0);
+  // the wizard's unified magical theory still has a focus spell
+  const wizardSource = classSource.find((each) => each.id === "wizard");
+  assert.match(
+    wizardSource.spellcasting.curriculum,
+    /unified magical theory has no curriculum and no extra slot, and its focus spell is hand of the apprentice/u,
+  );
+  assert.match(JSON.stringify(entryOf("classes", "wizard").rows), /hand of the apprentice/u);
+
+  // a heritage that replaces the ancestry's hit points or Speed wins over the ancestry
+  const heritageBuild = (ancestry, heritage) =>
+    make({ fields: { level: 1 }, picks: { ancestry: [ancestry], ...(heritage ? { heritage: [heritage] } : {}) } }).build
+      .fields;
+  assert.equal(heritageBuild("goblin").ancestry_hp, 6);
+  assert.equal(heritageBuild("goblin", "goblin-unbreakable").ancestry_hp, 10);
+  assert.equal(heritageBuild("leshy").speed, 25);
+  assert.equal(heritageBuild("leshy", "leshy-seaweed").speed, 20);
+  assert.equal(heritageBuild("leshy", "leshy-root").speed, 25);
+
+  // a rogue's racket gives the key attribute it allows, and its skills
+  const rogueWith = (pick) =>
+    make({
+      fields: { level: 1 },
+      picks: { ancestry: ["human"], class: ["rogue"], advancement: [pick] },
+      trainedChoices: { [`advancement/${pick}/${pick.replaceAll("-", "_")}_intimidation`]: ["intimidation"] },
+    });
+  const ruffian = rogueWith("rogue-01-racket-ruffian-str");
+  assert.equal(ruffian.build.fields.key_ability, "str");
+  assert.equal(ruffian.build.abilities.str, 1);
+  assert.equal(ruffian.build.ranks.intimidation, "trained");
+  assert.equal(rogueWith("rogue-01-racket-thief-dex").build.fields.key_ability, "dex");
+  assert.deepEqual(
+    rogueWith("rogue-01-racket-thief-dex").offers.advancement.filter((id) => id.includes("racket")),
+    [
+      "rogue-01-racket-mastermind-dex",
+      "rogue-01-racket-mastermind-int",
+      "rogue-01-racket-ruffian-dex",
+      "rogue-01-racket-ruffian-str",
+      "rogue-01-racket-scoundrel-cha",
+      "rogue-01-racket-scoundrel-dex",
+      "rogue-01-racket-thief-dex",
+    ],
+  );
+  assert.ok(!fighter1.offers.advancement.some((id) => id.includes("racket")));
+
+  // a witch's patron trains its skill and fills the sheet's patron field
+  const winter = make({
+    fields: { level: 1 },
+    picks: { ancestry: ["human"], class: ["witch"], advancement: ["witch-01-patron-winter"] },
+    trainedChoices: { "advancement/witch-01-patron-winter/witch_01_patron_winter_nature": ["nature"] },
+  });
+  assert.equal(winter.build.ranks.nature, "trained");
+  assert.equal(winter.build.fields.witch_patron, "winter");
+  assert.ok(!fighter1.offers.advancement.some((id) => id.includes("patron")));
+
+  // a cleric's patron fields and doctrine: only for clerics
+  const clericAt = (level, doctrine) =>
+    make({
+      fields: { level },
+      picks: { ancestry: ["human"], class: ["cleric"], advancement: [`cleric-01-doctrine-${doctrine}`] },
+      trainedChoices: { "advancement/cleric-01-note-skill/cleric_note_skill": ["diplomacy"] },
+    });
+  assert.ok(clericAt(1, "warpriest").visible.includes("patron"));
+  assert.ok(!fighter1.visible.includes("patron"));
+  assert.equal(clericAt(1, "warpriest").build.ranks.fortitude, "expert");
+  assert.equal(clericAt(1, "cloistered").build.ranks.fortitude, "trained");
+  assert.equal(clericAt(3, "cloistered").build.ranks.fortitude, "expert");
+  assert.equal(clericAt(7, "cloistered").build.fields.spellcasting_rank, "expert");
+  assert.equal(clericAt(7, "warpriest").build.fields.spellcasting_rank, "trained");
+  assert.equal(clericAt(11, "warpriest").build.fields.spellcasting_rank, "expert");
+  // a warpriest's Divine Defense raises light and medium armor to expert at 13th
+  const armorExpert = (made) =>
+    ["light armor", "medium armor"].map((name) =>
+      made.build.rows.some(
+        (row) =>
+          row.list === "training" && row.values.rank === "expert" && row.values.name.toLowerCase().includes(name),
+      ),
+    );
+  assert.deepEqual(armorExpert(clericAt(12, "warpriest")), [false, false]);
+  assert.deepEqual(armorExpert(clericAt(13, "warpriest")), [true, true]);
+  assert.deepEqual(armorExpert(clericAt(13, "cloistered")), [false, false]);
+  assert.equal(clericAt(1, "cloistered").build.ranks.diplomacy, "trained", "the patron's divine skill");
+  assert.equal(clericAt(1, "cloistered").build.ranks.will, "expert");
+
+  // no skill choice offers Perception; a free one offers the sixteen skills
+  const skillChoices = [];
+  for (const [catalog, entries] of Object.entries(catalogs)) {
+    for (const entry of entries) {
+      for (const choice of entry.grants?.trained?.choose ?? []) skillChoices.push([`${catalog}/${entry.id}`, choice]);
+    }
+  }
+  for (const step of sheet.builder.steps) {
+    for (const choice of step.choose ?? step.trained?.choose ?? []) skillChoices.push([step.id, choice]);
+  }
+  assert.ok(skillChoices.length > 100);
+  for (const [where, choice] of skillChoices) {
+    if (choice.what !== "skills") continue;
+    assert.ok(Array.isArray(choice.from), `${where} ${choice.id} names its skills`);
+    assert.ok(!choice.from.includes("perception"), `${where} ${choice.id} never offers Perception`);
+    if (choice.from.length > 4) assert.deepEqual(choice.from, SIXTEEN, `${where} ${choice.id}`);
+  }
+  // a skill increase refuses Perception
+  const perceptionPick = make({
+    ...wizardAt(3),
+    picks: { ...wizardAt(3).picks, advancement: ["skill-increase-03-expert"] },
+    trainedChoices: {
+      ...wizardAt(3).trainedChoices,
+      "advancement/skill-increase-03-expert/skill_increase_03_expert": ["perception"],
+    },
+  });
+  assert.equal(perceptionPick.build.ranks.perception, "trained");
+
+  // training a skill twice: the second source trains another skill of the player's choice
+  const acolyte = make({
+    fields: { level: 1 },
+    picks: {
+      ancestry: ["human"],
+      background: ["acolyte"],
+      class: ["cleric"],
+      advancement: ["cleric-01-doctrine-warpriest"],
+    },
+    abilityChoices: { "ancestry_boosts/human-boosts-standard/human_free": ["wis", "con"] },
+    trainedChoices: {
+      "background/acolyte/acolyte_religion": ["religion"],
+      "class/cleric/cleric_religion": ["religion"],
+      "class/cleric/cleric_religion/replacement": ["medicine"],
+      "class/cleric/cleric_skills": ["diplomacy", "nature"],
+      "advancement/cleric-01-note-skill/cleric_note_skill": ["stealth"],
+    },
+  });
+  assert.equal(acolyte.build.abilities.int ?? 0, 0);
+  assert.equal(acolyte.trainedSlots.find((slot) => slot.key === "class/cleric/cleric_religion/replacement").count, 1);
+  assert.deepEqual(
+    SIXTEEN.filter((id) => acolyte.build.ranks[id] === "trained"),
+    ["diplomacy", "medicine", "nature", "religion", "stealth"],
+  );
+
+  // alternative ancestry boosts: two free boosts and no flaw; the standard set until the player picks otherwise
+  const dwarfWith = (pick) =>
+    make({
+      fields: { level: 1 },
+      picks: { ancestry: ["dwarf"], class: ["fighter"], ...(pick ? { ancestry_boosts: [pick] } : {}) },
+      abilityChoices: {
+        "ancestry_boosts/dwarf-boosts-standard/dwarf_free": ["str"],
+        "ancestry_boosts/dwarf-boosts-alternative/dwarf_alternative": ["str", "dex"],
+      },
+    });
+  const standardDwarf = dwarfWith();
+  assert.deepEqual([standardDwarf.build.abilities.cha, standardDwarf.build.abilities.con], [-1, 1]);
+  assert.equal(standardDwarf.build.abilities.str, 1);
+  const alternativeDwarf = dwarfWith("dwarf-boosts-alternative");
+  assert.deepEqual(
+    ["str", "dex", "con", "wis", "cha"].map((id) => alternativeDwarf.build.abilities[id] ?? 0),
+    [1, 1, 0, 0, 0],
+  );
+
+  // a druid's order trains its skill
+  const storm = entryOf("advancement", "druid-01-order-storm");
+  assert.deepEqual(storm.grants.trained.choose[0].from, ["acrobatics"]);
+  const stormDruid = make({
+    fields: { level: 1 },
+    picks: { ancestry: ["human"], class: ["druid"], advancement: ["druid-01-order-storm"] },
+    trainedChoices: { "advancement/druid-01-order-storm/druid_01_order_storm_acrobatics": ["acrobatics"] },
+  });
+  assert.equal(stormDruid.build.ranks.acrobatics, "trained");
+  assert.ok(!entriesOf("advancement").some((each) => each.id === "druid-01-note-skill"));
+
+  // a cloistered cleric's domain spell comes with a 1-point focus pool
+  assert.equal(clericAt(1, "cloistered").build.fields.focus_max, 1);
+  assert.equal(clericAt(1, "warpriest").build.fields.focus_max ?? 0, 0);
+
+  // ── the battle block ──
+  const { battle } = definition;
+  assert.deepEqual(battle.health, { pool: "hp" });
+  assert.deepEqual(battle.energy, { pool: "focus_points" });
+  // battle slots stop at 9
+  assert.deepEqual(
+    battle.slots.map(({ pool, level: rank }) => [pool, rank]),
+    [1, 2, 3, 4, 5, 6, 7, 8, 9].map((rank) => [`slots_${rank}`, rank]),
+  );
+  // battle lends no skills, no entry carries combat mechanics, and there is no combat block
+  assert.ok(battle.skills === undefined || battle.skills.length === 0);
+  assert.equal(definition.combat, undefined);
+  for (const [id, entries] of Object.entries(catalogs)) {
+    for (const entry of entries) assert.equal(entry.mechanics, undefined, `${id}/${entry.id} has mechanics`);
+  }
+
+  // the package asks for the Capability API the builder needs: takesAll (1.766), unansweredAtDefault (1.788)
+  const manifest = JSON.parse(await readFile(join(committedRoot, "manifest.json"), "utf8"));
+  assert.deepEqual(manifest.capabilityApi, { major: 1, minor: 788 });
+  assert.equal(manifest.engine.min, "2.5.2");
+
+  // coined language names are reserved; the catalogs use plain names
+  for (const name of ["Jotun", "Kholo", "Petran"]) {
+    assert.throws(() => assertNoReservedNames(`speaks ${name}`, "w"), /w/);
+  }
+  assert.match(JSON.stringify(entriesOf("ancestries")), /Earth tongue/u);
+
+  // every catalog row fits its list: the repository's own validator, as CI runs it
+  const validate = spawnSync(process.execPath, [join(scriptsDir, "validate-catalog.mjs")], { encoding: "utf8" });
+  assert.equal(validate.status, 0, validate.stderr || validate.stdout);
+
+  console.log("ruleset-2e-remaster-orc regression passed");
+} finally {
+  await rm(temp, { recursive: true, force: true });
+}

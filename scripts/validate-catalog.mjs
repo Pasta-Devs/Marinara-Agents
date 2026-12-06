@@ -384,6 +384,7 @@ const expectedCategories = new Map([
   // A ruleset is neither a writer nor a tracker; it is data the Game Mode setup
   // wizard offers, so it belongs in misc.
   ["ruleset-5e-2014", "misc"],
+  ["ruleset-2e-remaster-orc", "misc"],
 ]);
 
 function assertLocalizedField(value, maximum, label) {

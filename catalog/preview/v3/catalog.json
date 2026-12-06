@@ -7,6 +7,85 @@
         "schemaVersion": 2,
         "capabilityApi": {
           "major": 1,
+          "minor": 788
+        },
+        "builtAgainst": {
+          "engineVersion": "2.5.2",
+          "engineCommit": "fc0333c3fe978cda5e0b919bd6faec985901704e"
+        },
+        "id": "ruleset-2e-remaster-orc",
+        "name": "2e Remaster (ORC)",
+        "version": "0.1.0",
+        "description": "Play Game Mode by a first slice of the 2e Remaster rules: d20 checks with proficiency ranks against a DC, read as four degrees of success; a character sheet with saves, Perception, the sixteen skills, class and spell DCs, hit, hero and focus points, spell slots and the dying track; the 8-hour rest and Refocus; the core book's ancestries, heritages, backgrounds and classes; and a guided builder that makes a character at any level from 1 to 20. Fights use the Engine's generic battle rules for now: they borrow hit points, focus points and spell slots from the sheet, but the 2e combat rules are not enforced yet. This product is licensed under the ORC License located at the Library of Congress at TX 9-307-067 and available online at various locations. All warranties are disclaimed as set forth therein. This product is based on the following Licensed Material: Pathfinder Player Core, © 2023 Paizo Inc., Designed by Logan Bonner, Jason Bulmahn, Stephen Radney-MacFarland, and Mark Seifter; Pathfinder GM Core, © 2023 Paizo Inc., Designed by Logan Bonner and Mark Seifter. Not affiliated with or endorsed by Paizo Inc. After installing, choose it under Rules in the Game Mode setup wizard when you create a new game.",
+        "engine": {
+          "min": "2.5.2",
+          "maxExclusive": "4.0.0"
+        },
+        "kind": [
+          "ruleset"
+        ],
+        "entrypoints": {},
+        "contributions": {
+          "assets": {
+            "paths": [
+              "ruleset.json",
+              "catalogs/advancement.json",
+              "catalogs/ancestries.json",
+              "catalogs/backgrounds.json",
+              "catalogs/classes.json",
+              "catalogs/heritages.json"
+            ]
+          }
+        },
+        "files": [
+          {
+            "path": "ruleset.json",
+            "sha256": "2345ce039a4847c4f5fe2c0a6394f8c8906d95b8ca7e3689dee8596c29755b61",
+            "bytes": 46939
+          },
+          {
+            "path": "catalogs/advancement.json",
+            "sha256": "13472cf5deef5cf0fcb99a241cc50cd7a20e03acf821a00b79c73ff9e33b05ea",
+            "bytes": 153360
+          },
+          {
+            "path": "catalogs/ancestries.json",
+            "sha256": "9fab481b87e20e55976019ff371f436b8f6023d385b3e203b1af1ec6f0779e05",
+            "bytes": 9706
+          },
+          {
+            "path": "catalogs/backgrounds.json",
+            "sha256": "307364798e4fe651ad9332d172533d95b379cbdf7a3efd288c382f0429b2cfe6",
+            "bytes": 74034
+          },
+          {
+            "path": "catalogs/classes.json",
+            "sha256": "d5cb19dc719234d055d4583c2bc45c6f6f1655e0467d81e8b735b2c6e44a1c7d",
+            "bytes": 28346
+          },
+          {
+            "path": "catalogs/heritages.json",
+            "sha256": "e6f86b78fbc8861039a81eb66173bef8a6e06d9d4d7727a6d5d098979f0f0fa9",
+            "bytes": 33668
+          }
+        ],
+        "permissions": [],
+        "restartRequired": false
+      },
+      "category": "misc",
+      "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/ruleset-2e-remaster-orc.png",
+      "artifact": {
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/ruleset-2e-remaster-orc-0.1.0.ruleset.json",
+        "sha256": "a22d715ee396966daf9dee45ba04ed60c620a913ddbec2ea85032455d5f42423",
+        "bytes": 464589
+      },
+      "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/game/getting-started.md#choosing-rules"
+    },
+    {
+      "manifest": {
+        "schemaVersion": 2,
+        "capabilityApi": {
+          "major": 1,
           "minor": 813
         },
         "builtAgainst": {

@@ -1,0 +1,896 @@
+{
+  "schemaVersion": 1,
+  "catalog": "heritages",
+  "entries": [
+    {
+      "filters": {
+        "ancestries": ["Dwarf", "Elf", "Gnome", "Goblin", "Halfling", "Human", "Leshy", "Orc"],
+        "ancestry_ids": ["dwarf", "elf", "gnome", "goblin", "halfling", "human", "leshy", "orc"],
+        "kind": "versatile"
+      },
+      "grants": { "sets": { "heritage": "Changeling" } },
+      "id": "changeling",
+      "label": "Changeling",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Changeling",
+            "source": "heritage",
+            "text": "You gain the changeling trait and low-light vision, or darkvision if your ancestry already gives low-light vision. Your ancestry feats can come from changeling feats or from your ancestry's own."
+          }
+        }
+      ],
+      "summary": "Versatile heritage. One of your parents was a hag, and their strangeness shows in you."
+    },
+    {
+      "filters": { "ancestries": ["Dwarf"], "ancestry_ids": ["dwarf"], "kind": "ancestry" },
+      "grants": { "sets": { "heritage": "Ancient-Blooded Dwarf" } },
+      "id": "dwarf-ancient-blooded",
+      "label": "Ancient-Blooded Dwarf",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Call on Ancient Blood",
+            "source": "heritage",
+            "text": "Reaction, when you are about to roll a save against a magical effect: you gain a +1 circumstance bonus to saves until the end of this turn, the triggering save included."
+          }
+        }
+      ],
+      "summary": "Old magic in your blood lets you brace against spells."
+    },
+    {
+      "filters": { "ancestries": ["Dwarf"], "ancestry_ids": ["dwarf"], "kind": "ancestry" },
+      "grants": { "sets": { "heritage": "Death Warden Dwarf" } },
+      "id": "dwarf-death-warden",
+      "label": "Death Warden Dwarf",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Death warden",
+            "source": "heritage",
+            "text": "A success on a save against a void effect, or against an effect an undead creature made, is a critical success instead."
+          }
+        }
+      ],
+      "summary": "You shrug off the powers of the dead."
+    },
+    {
+      "filters": { "ancestries": ["Dwarf"], "ancestry_ids": ["dwarf"], "kind": "ancestry" },
+      "grants": { "sets": { "heritage": "Forge Dwarf" } },
+      "id": "dwarf-forge",
+      "label": "Forge Dwarf",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Forge-blooded",
+            "source": "heritage",
+            "text": "Fire resistance of half your level, at least 1. Environmental heat is treated as one step less severe for you."
+          }
+        }
+      ],
+      "summary": "You are at home beside furnaces and fire."
+    },
+    {
+      "filters": { "ancestries": ["Dwarf"], "ancestry_ids": ["dwarf"], "kind": "ancestry" },
+      "grants": { "sets": { "heritage": "Rock Dwarf" } },
+      "id": "dwarf-rock",
+      "label": "Rock Dwarf",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Rooted stance",
+            "source": "heritage",
+            "text": "+2 circumstance bonus to your Fortitude or Reflex DC against Reposition, Shove and Trip, and to saves against being moved or knocked prone. Forced movement of 10 feet or more moves you only half as far."
+          }
+        }
+      ],
+      "summary": "You stand as firm as the stone your clan is cut from."
+    },
+    {
+      "filters": { "ancestries": ["Dwarf"], "ancestry_ids": ["dwarf"], "kind": "ancestry" },
+      "grants": { "sets": { "heritage": "Strong-Blooded Dwarf" } },
+      "id": "dwarf-strong-blooded",
+      "label": "Strong-Blooded Dwarf",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Strong blood",
+            "source": "heritage",
+            "text": "Poison resistance of half your level, at least 1. A successful save against a poison affliction lowers its stage by 2 (1 for a virulent one), and a critical success by 3 (2 for a virulent one)."
+          }
+        }
+      ],
+      "summary": "Poison has a hard time taking hold of you."
+    },
+    {
+      "filters": { "ancestries": ["Elf"], "ancestry_ids": ["elf"], "kind": "ancestry" },
+      "grants": { "sets": { "heritage": "Ancient Elf" } },
+      "id": "elf-ancient",
+      "label": "Ancient Elf",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Ancient training",
+            "source": "heritage",
+            "text": "Take the multiclass dedication feat of a class other than your own, ignoring its level prerequisite but meeting its others. Such elves are usually at least a century old."
+          }
+        }
+      ],
+      "summary": "A long life has taught you a second calling."
+    },
+    {
+      "filters": { "ancestries": ["Elf"], "ancestry_ids": ["elf"], "kind": "ancestry" },
+      "grants": { "sets": { "heritage": "Arctic Elf" } },
+      "id": "elf-arctic",
+      "label": "Arctic Elf",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Arctic blood",
+            "source": "heritage",
+            "text": "Cold resistance of half your level, at least 1. Environmental cold is treated as one step less severe for you."
+          }
+        }
+      ],
+      "summary": "You come from the frozen far places and the cold barely touches you."
+    },
+    {
+      "filters": {
+        "ancestries": ["Dwarf", "Gnome", "Goblin", "Halfling", "Human", "Leshy", "Orc"],
+        "ancestry_ids": ["dwarf", "gnome", "goblin", "halfling", "human", "leshy", "orc"],
+        "kind": "versatile"
+      },
+      "grants": { "sets": { "heritage": "Elf-Blooded" } },
+      "id": "elf-blooded",
+      "label": "Elf-Blooded",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Elf-blooded",
+            "source": "heritage",
+            "text": "You gain the elf trait and low-light vision. Your ancestry feats can come from elf feats, elf-blooded feats or your ancestry's own."
+          }
+        }
+      ],
+      "summary": "Versatile heritage. One of your parents was an elf."
+    },
+    {
+      "filters": { "ancestries": ["Elf"], "ancestry_ids": ["elf"], "kind": "ancestry" },
+      "grants": { "sets": { "heritage": "Cavern Elf" } },
+      "id": "elf-cavern",
+      "label": "Cavern Elf",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Darkvision",
+            "source": "heritage",
+            "text": "Sees normally in dim light and in darkness, though without color in darkness."
+          }
+        }
+      ],
+      "summary": "Your people live underground, and your eyes grew used to the dark."
+    },
+    {
+      "filters": { "ancestries": ["Elf"], "ancestry_ids": ["elf"], "kind": "ancestry" },
+      "grants": { "sets": { "heritage": "Seer Elf" } },
+      "id": "elf-seer",
+      "label": "Seer Elf",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Seer's sight",
+            "source": "heritage",
+            "text": "Cast detect magic as an arcane innate cantrip at will, heightened to half your level rounded up. +1 circumstance bonus to Identify Magic, and to Decipher Writing when the writing is magical."
+          }
+        }
+      ],
+      "summary": "You feel the shape of magic around you."
+    },
+    {
+      "filters": { "ancestries": ["Elf"], "ancestry_ids": ["elf"], "kind": "ancestry" },
+      "grants": { "sets": { "heritage": "Whisper Elf" } },
+      "id": "elf-whisper",
+      "label": "Whisper Elf",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Keen hearing",
+            "source": "heritage",
+            "text": "+2 circumstance bonus to Seek creatures that are hidden or undetected within 30 feet. The flat check to target a concealed creature is DC 3, and a hidden one DC 9. None of this works when you cannot hear or the target makes no sound."
+          }
+        }
+      ],
+      "summary": "Your ears pick out the faintest sounds."
+    },
+    {
+      "filters": { "ancestries": ["Elf"], "ancestry_ids": ["elf"], "kind": "ancestry" },
+      "grants": { "sets": { "heritage": "Woodland Elf" } },
+      "id": "elf-woodland",
+      "label": "Woodland Elf",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Tree climber",
+            "source": "heritage",
+            "text": "Climbing trees, vines and foliage, you move half your Speed on a success and your full Speed on a critical success (full Speed on any success with Quick Climb); none of this applies if you have a climb Speed. In a forest you can always Take Cover, even with nothing next to you."
+          }
+        }
+      ],
+      "summary": "You grew up among the trees and move through them easily."
+    },
+    {
+      "filters": { "ancestries": ["Gnome"], "ancestry_ids": ["gnome"], "kind": "ancestry" },
+      "grants": { "sets": { "heritage": "Chameleon Gnome" } },
+      "id": "gnome-chameleon",
+      "label": "Chameleon Gnome",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Shifting colors",
+            "source": "heritage",
+            "text": "Change your coloring: one action for a small local change, up to an hour for your whole body; it also drifts while you sleep. When your coloring roughly matches where you are, one action gives you a +2 circumstance bonus to Stealth until the surroundings change."
+          }
+        }
+      ],
+      "summary": "Your hair and skin shift color to match your surroundings."
+    },
+    {
+      "filters": { "ancestries": ["Gnome"], "ancestry_ids": ["gnome"], "kind": "ancestry" },
+      "grants": { "sets": { "heritage": "Fey-Touched Gnome" } },
+      "id": "gnome-fey-touched",
+      "label": "Fey-Touched Gnome",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Fey magic",
+            "source": "heritage",
+            "text": "You have the fey trait. Pick one primal cantrip and cast it at will as a primal innate spell, heightened to half your level rounded up. Once a day you may swap it for another primal cantrip by meditating for 10 minutes."
+          }
+        }
+      ],
+      "summary": "Fey magic runs strongly in you."
+    },
+    {
+      "filters": { "ancestries": ["Gnome"], "ancestry_ids": ["gnome"], "kind": "ancestry" },
+      "grants": { "sets": { "heritage": "Sensate Gnome" } },
+      "id": "gnome-sensate",
+      "label": "Sensate Gnome",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Scent",
+            "source": "heritage",
+            "text": "Imprecise scent to 30 feet, twice as far downwind and half as far upwind. +2 circumstance bonus to Perception checks to locate an undetected creature within that range."
+          }
+        }
+      ],
+      "summary": "You smell the world as keenly as you see it."
+    },
+    {
+      "filters": { "ancestries": ["Gnome"], "ancestry_ids": ["gnome"], "kind": "ancestry" },
+      "grants": { "sets": { "heritage": "Umbral Gnome" } },
+      "id": "gnome-umbral",
+      "label": "Umbral Gnome",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Darkvision",
+            "source": "heritage",
+            "text": "Sees normally in dim light and in darkness, though without color in darkness."
+          }
+        }
+      ],
+      "summary": "Your kin come from deep places, and you see in the dark."
+    },
+    {
+      "filters": { "ancestries": ["Gnome"], "ancestry_ids": ["gnome"], "kind": "ancestry" },
+      "grants": { "sets": { "heritage": "Wellspring Gnome" } },
+      "id": "gnome-wellspring",
+      "label": "Wellspring Gnome",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Wellspring magic",
+            "source": "heritage",
+            "text": "Choose arcane, divine or occult. Pick one cantrip of that tradition and cast it at will as an innate spell of it, heightened to half your level rounded up. Gnome ancestry feats that grant primal innate spells grant them in your chosen tradition instead."
+          }
+        }
+      ],
+      "summary": "Your magic flows from a tradition other than primal."
+    },
+    {
+      "filters": { "ancestries": ["Goblin"], "ancestry_ids": ["goblin"], "kind": "ancestry" },
+      "grants": { "sets": { "heritage": "Charhide Goblin" } },
+      "id": "goblin-charhide",
+      "label": "Charhide Goblin",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Charred hide",
+            "source": "heritage",
+            "text": "Fire resistance of half your level, at least 1. The flat check to end persistent fire damage is DC 10 for you, or DC 5 when someone helps in a fitting way."
+          }
+        }
+      ],
+      "summary": "Your skin has toughened against flame."
+    },
+    {
+      "filters": { "ancestries": ["Goblin"], "ancestry_ids": ["goblin"], "kind": "ancestry" },
+      "grants": { "sets": { "heritage": "Irongut Goblin" } },
+      "id": "goblin-irongut",
+      "label": "Irongut Goblin",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Iron stomach",
+            "source": "heritage",
+            "text": "Against afflictions and sickness from what you eat or drink: +2 circumstance bonus to the save and to recover from sickened, and a successful Fortitude save with that bonus is a critical success. You can live off refuse in a settlement, and eat or drink while sickened."
+          }
+        }
+      ],
+      "summary": "You can eat almost anything and keep it down."
+    },
+    {
+      "filters": { "ancestries": ["Goblin"], "ancestry_ids": ["goblin"], "kind": "ancestry" },
+      "grants": { "sets": { "heritage": "Razortooth Goblin" } },
+      "id": "goblin-razortooth",
+      "label": "Razortooth Goblin",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Jaws",
+            "source": "heritage",
+            "text": "Jaws unarmed attack: 1d6 piercing, brawling group, finesse and unarmed traits."
+          }
+        }
+      ],
+      "summary": "Your teeth are a weapon."
+    },
+    {
+      "filters": { "ancestries": ["Goblin"], "ancestry_ids": ["goblin"], "kind": "ancestry" },
+      "grants": { "sets": { "heritage": "Snow Goblin" } },
+      "id": "goblin-snow",
+      "label": "Snow Goblin",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Cold-hardy",
+            "source": "heritage",
+            "text": "Cold resistance of half your level, at least 1. Environmental cold is treated as one step less severe for you."
+          }
+        }
+      ],
+      "summary": "You come from cold lands and the chill does not bother you."
+    },
+    {
+      "filters": { "ancestries": ["Goblin"], "ancestry_ids": ["goblin"], "kind": "ancestry" },
+      "grants": { "sets": { "ancestry_hp": 10, "heritage": "Unbreakable Goblin" } },
+      "id": "goblin-unbreakable",
+      "label": "Unbreakable Goblin",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Unbreakable",
+            "source": "heritage",
+            "text": "Your ancestry gives 10 Hit Points instead of 6. Falls hurt you as if you had fallen half as far."
+          }
+        }
+      ],
+      "summary": "You are much harder to break than you look."
+    },
+    {
+      "filters": { "ancestries": ["Halfling"], "ancestry_ids": ["halfling"], "kind": "ancestry" },
+      "grants": { "sets": { "heritage": "Gutsy Halfling" } },
+      "id": "halfling-gutsy",
+      "label": "Gutsy Halfling",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Gutsy",
+            "source": "heritage",
+            "text": "A success on a save against an emotion effect is a critical success instead."
+          }
+        }
+      ],
+      "summary": "Fear and despair slide off you."
+    },
+    {
+      "filters": { "ancestries": ["Halfling"], "ancestry_ids": ["halfling"], "kind": "ancestry" },
+      "grants": { "sets": { "heritage": "Hillock Halfling" } },
+      "id": "halfling-hillock",
+      "label": "Hillock Halfling",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Hearty recovery",
+            "source": "heritage",
+            "text": "You regain extra Hit Points equal to your level from a night's rest. When someone Treats your Wounds, you may eat a snack to regain that many more again."
+          }
+        }
+      ],
+      "summary": "Comfort and good food set you right."
+    },
+    {
+      "filters": { "ancestries": ["Halfling"], "ancestry_ids": ["halfling"], "kind": "ancestry" },
+      "grants": { "sets": { "heritage": "Jinxed Halfling" } },
+      "id": "halfling-jinxed",
+      "label": "Jinxed Halfling",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Jinx",
+            "source": "heritage",
+            "text": "You cannot take Halfling Luck. Two actions, once a day, a creature you can see within 30 feet: it rolls a Will save against your class DC or spell DC, whichever is higher. Success: no effect, and it is immune for 24 hours. Failure: clumsy 1 for 1 minute. Critical failure: clumsy 2 for 1 minute."
+          }
+        }
+      ],
+      "summary": "Uncommon. Bad luck follows you, and you can push it onto others."
+    },
+    {
+      "filters": { "ancestries": ["Halfling"], "ancestry_ids": ["halfling"], "kind": "ancestry" },
+      "grants": { "sets": { "heritage": "Nomadic Halfling" } },
+      "id": "halfling-nomadic",
+      "label": "Nomadic Halfling",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Many languages",
+            "source": "heritage",
+            "text": "Learn two more languages from the common and uncommon languages you have access to. Each time you take Multilingual, learn one more."
+          }
+        }
+      ],
+      "summary": "A life on the road has given you many tongues."
+    },
+    {
+      "filters": { "ancestries": ["Halfling"], "ancestry_ids": ["halfling"], "kind": "ancestry" },
+      "grants": { "sets": { "heritage": "Twilight Halfling" } },
+      "id": "halfling-twilight",
+      "label": "Twilight Halfling",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Low-light vision",
+            "source": "heritage",
+            "text": "Dim light is as good as bright light to this character, so dim light never conceals a target from them."
+          }
+        }
+      ],
+      "summary": "Your eyes make the most of little light."
+    },
+    {
+      "filters": { "ancestries": ["Halfling"], "ancestry_ids": ["halfling"], "kind": "ancestry" },
+      "grants": { "sets": { "heritage": "Wildwood Halfling" } },
+      "id": "halfling-wildwood",
+      "label": "Wildwood Halfling",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Woodland stride",
+            "source": "heritage",
+            "text": "Plants and fungi, such as undergrowth, brambles and vines, never make difficult terrain for you."
+          }
+        }
+      ],
+      "summary": "You slip through tangled growth with ease."
+    },
+    {
+      "filters": { "ancestries": ["Human"], "ancestry_ids": ["human"], "kind": "ancestry" },
+      "grants": {
+        "sets": { "heritage": "Skilled Human" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "heritage_skill",
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "human-skilled",
+      "label": "Skilled Human",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Skilled",
+            "source": "heritage",
+            "text": "Trained in one skill of your choice. At 5th level, that skill becomes expert. The builder does not raise it for you: at 5th level, set the skill to expert on the sheet yourself, without spending a skill increase."
+          }
+        }
+      ],
+      "summary": "Trained in one skill of your choice, which becomes expert at 5th level (raise it on the sheet yourself)."
+    },
+    {
+      "filters": { "ancestries": ["Human"], "ancestry_ids": ["human"], "kind": "ancestry" },
+      "grants": { "sets": { "heritage": "Versatile Human" } },
+      "id": "human-versatile",
+      "label": "Versatile Human",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Versatile",
+            "source": "heritage",
+            "text": "Take one general feat whose prerequisites you meet, chosen during character creation as your ancestry feat is."
+          }
+        }
+      ],
+      "summary": "One general feat of your choice."
+    },
+    {
+      "filters": { "ancestries": ["Leshy"], "ancestry_ids": ["leshy"], "kind": "ancestry" },
+      "grants": { "sets": { "heritage": "Cactus Leshy" } },
+      "id": "leshy-cactus",
+      "label": "Cactus Leshy",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Spines",
+            "source": "heritage",
+            "text": "Spine unarmed attack: 1d6 piercing, brawling group, finesse and unarmed traits."
+          }
+        }
+      ],
+      "summary": "Spines cover your body."
+    },
+    {
+      "filters": { "ancestries": ["Leshy"], "ancestry_ids": ["leshy"], "kind": "ancestry" },
+      "grants": { "sets": { "heritage": "Fruit Leshy" } },
+      "id": "leshy-fruit",
+      "label": "Fruit Leshy",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Healing fruit",
+            "source": "heritage",
+            "text": "Each dawn a fruit ripens on you; you or an ally can pick it with an Interact action. Eaten within an hour, it restores 1d8 Hit Points, and 1d8 more for every 2 levels you have beyond 1st (healing, vitality)."
+          }
+        }
+      ],
+      "summary": "You grow a healing fruit each day."
+    },
+    {
+      "filters": { "ancestries": ["Leshy"], "ancestry_ids": ["leshy"], "kind": "ancestry" },
+      "grants": { "sets": { "heritage": "Fungus Leshy" } },
+      "id": "leshy-fungus",
+      "label": "Fungus Leshy",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Fungus body",
+            "source": "heritage",
+            "text": "You have the fungus trait in place of the plant trait, and darkvision: you see normally in dim light and in darkness, though without color in darkness."
+          }
+        }
+      ],
+      "summary": "You are a fungus, not a plant, and you see in the dark."
+    },
+    {
+      "filters": { "ancestries": ["Leshy"], "ancestry_ids": ["leshy"], "kind": "ancestry" },
+      "grants": { "sets": { "heritage": "Gourd Leshy" } },
+      "id": "leshy-gourd",
+      "label": "Gourd Leshy",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Hollow head",
+            "source": "heritage",
+            "text": "Store up to 1 Bulk in your head; the DC to Steal from it is 4 higher. With exactly one item stored, you can draw it as part of another action, which gains the manipulate trait."
+          }
+        }
+      ],
+      "summary": "Your hollow head holds your belongings."
+    },
+    {
+      "filters": { "ancestries": ["Leshy"], "ancestry_ids": ["leshy"], "kind": "ancestry" },
+      "grants": { "sets": { "heritage": "Leaf Leshy" } },
+      "id": "leshy-leaf",
+      "label": "Leaf Leshy",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Gentle fall",
+            "source": "heritage",
+            "text": "You take no damage from falling, however far."
+          }
+        }
+      ],
+      "summary": "You drift down like a leaf."
+    },
+    {
+      "filters": { "ancestries": ["Leshy"], "ancestry_ids": ["leshy"], "kind": "ancestry" },
+      "grants": { "sets": { "heritage": "Lotus Leshy" } },
+      "id": "leshy-lotus",
+      "label": "Lotus Leshy",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Water walker",
+            "source": "heritage",
+            "text": "Walk on still water and other harmless liquids at half Speed. On moving water, Balance against the Swim DC at no more than half Speed; on a failure you fall in."
+          }
+        }
+      ],
+      "summary": "You float on water like a lotus."
+    },
+    {
+      "filters": { "ancestries": ["Leshy"], "ancestry_ids": ["leshy"], "kind": "ancestry" },
+      "grants": { "sets": { "ancestry_hp": 10, "heritage": "Root Leshy" } },
+      "id": "leshy-root",
+      "label": "Root Leshy",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Deep roots",
+            "source": "heritage",
+            "text": "Your ancestry gives 10 Hit Points instead of 8, and you can go two weeks without sunlight before you starve. +2 circumstance bonus to your Fortitude or Reflex DC against Reposition, Shove and Trip, and to saves against being moved or knocked prone."
+          }
+        }
+      ],
+      "summary": "Deep roots make you tough and steady."
+    },
+    {
+      "filters": { "ancestries": ["Leshy"], "ancestry_ids": ["leshy"], "kind": "ancestry" },
+      "grants": { "sets": { "heritage": "Seaweed Leshy", "speed": 20 } },
+      "id": "leshy-seaweed",
+      "label": "Seaweed Leshy",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Sea-born",
+            "source": "heritage",
+            "text": "Swim Speed 20 feet, and you can always breathe underwater. Your land Speed is 5 feet lower than usual."
+          }
+        }
+      ],
+      "summary": "You are at home under the water."
+    },
+    {
+      "filters": { "ancestries": ["Leshy"], "ancestry_ids": ["leshy"], "kind": "ancestry" },
+      "grants": { "sets": { "heritage": "Vine Leshy" } },
+      "id": "leshy-vine",
+      "label": "Vine Leshy",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Clinging vines",
+            "source": "heritage",
+            "text": "You need no free hand to Climb, and a success on an Athletics check to Climb is a critical success."
+          }
+        }
+      ],
+      "summary": "Your vines grip anything you climb."
+    },
+    {
+      "filters": {
+        "ancestries": ["Dwarf", "Elf", "Gnome", "Goblin", "Halfling", "Human", "Leshy", "Orc"],
+        "ancestry_ids": ["dwarf", "elf", "gnome", "goblin", "halfling", "human", "leshy", "orc"],
+        "kind": "versatile"
+      },
+      "grants": { "sets": { "heritage": "Nephilim" } },
+      "id": "nephilim",
+      "label": "Nephilim",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Nephilim",
+            "source": "heritage",
+            "text": "You gain the nephilim trait and low-light vision, or darkvision if your ancestry already gives low-light vision. Your ancestry feats can come from nephilim feats or from your ancestry's own."
+          }
+        }
+      ],
+      "summary": "Versatile heritage. A celestial or fiendish being is among your forebears."
+    },
+    {
+      "filters": { "ancestries": ["Orc"], "ancestry_ids": ["orc"], "kind": "ancestry" },
+      "grants": { "sets": { "heritage": "Badlands Orc" } },
+      "id": "orc-badlands",
+      "label": "Badlands Orc",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Badlands endurance",
+            "source": "heritage",
+            "text": "You can Hustle twice as long while exploring before you have to stop. Environmental heat is treated as one step less severe for you."
+          }
+        }
+      ],
+      "summary": "You were raised in hot, harsh country."
+    },
+    {
+      "filters": { "ancestries": ["Orc"], "ancestry_ids": ["orc"], "kind": "ancestry" },
+      "grants": {
+        "sets": { "heritage": "Battle-Ready Orc" },
+        "trained": { "skills": ["intimidation"], "tier": "trained" }
+      },
+      "id": "orc-battle-ready",
+      "label": "Battle-Ready Orc",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Intimidating Glare",
+            "source": "heritage",
+            "text": "Skill feat. You can Demoralize with a look alone, so it loses the auditory trait and works on creatures that do not share your language."
+          }
+        }
+      ],
+      "summary": "Trained in Intimidation, with the Intimidating Glare skill feat."
+    },
+    {
+      "filters": {
+        "ancestries": ["Dwarf", "Elf", "Gnome", "Goblin", "Halfling", "Human", "Leshy"],
+        "ancestry_ids": ["dwarf", "elf", "gnome", "goblin", "halfling", "human", "leshy"],
+        "kind": "versatile"
+      },
+      "grants": { "sets": { "heritage": "Orc-Blooded" } },
+      "id": "orc-blooded",
+      "label": "Orc-Blooded",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Orc-blooded",
+            "source": "heritage",
+            "text": "You gain the orc trait and low-light vision. Your ancestry feats can come from orc feats, orc-blooded feats or your ancestry's own."
+          }
+        }
+      ],
+      "summary": "Versatile heritage. One of your parents was an orc."
+    },
+    {
+      "filters": { "ancestries": ["Orc"], "ancestry_ids": ["orc"], "kind": "ancestry" },
+      "grants": { "sets": { "heritage": "Deep Orc" } },
+      "id": "orc-deep",
+      "label": "Deep Orc",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Terrain Expertise (underground)",
+            "source": "heritage",
+            "text": "Skill feat. +1 circumstance bonus to Survival checks in underground terrain."
+          }
+        },
+        {
+          "list": "features",
+          "values": {
+            "name": "Combat Climber",
+            "source": "heritage",
+            "text": "Skill feat. You are not off-guard while you Climb, and you can Climb with a hand that is holding something."
+          }
+        }
+      ],
+      "summary": "Underground life gave you the Terrain Expertise and Combat Climber skill feats."
+    },
+    {
+      "filters": { "ancestries": ["Orc"], "ancestry_ids": ["orc"], "kind": "ancestry" },
+      "grants": { "sets": { "heritage": "Grave Orc" } },
+      "id": "orc-grave",
+      "label": "Grave Orc",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Grave-touched",
+            "source": "heritage",
+            "text": "Void resistance of half your level, at least 1. +1 circumstance bonus to saves against death and void effects."
+          }
+        }
+      ],
+      "summary": "Death has brushed you and let you go."
+    },
+    {
+      "filters": { "ancestries": ["Orc"], "ancestry_ids": ["orc"], "kind": "ancestry" },
+      "grants": { "sets": { "ancestry_hp": 12, "heritage": "Hold-Scarred Orc" } },
+      "id": "orc-hold-scarred",
+      "label": "Hold-Scarred Orc",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Scarred",
+            "source": "heritage",
+            "text": "Your ancestry gives 12 Hit Points instead of 10. You gain the Diehard feat: you die at dying 5 instead of dying 4."
+          }
+        }
+      ],
+      "summary": "Old scars mark how much you can survive. 12 ancestry Hit Points and the Diehard feat."
+    },
+    {
+      "filters": { "ancestries": ["Orc"], "ancestry_ids": ["orc"], "kind": "ancestry" },
+      "grants": { "sets": { "heritage": "Rainfall Orc" } },
+      "id": "orc-rainfall",
+      "label": "Rainfall Orc",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Rain-born",
+            "source": "heritage",
+            "text": "+2 circumstance bonus to Athletics checks to Climb or Swim, and +1 circumstance bonus to saves against disease."
+          }
+        }
+      ],
+      "summary": "You grew up in wet, green country."
+    },
+    {
+      "filters": { "ancestries": ["Orc"], "ancestry_ids": ["orc"], "kind": "ancestry" },
+      "grants": { "sets": { "heritage": "Winter Orc" }, "trained": { "skills": ["survival"], "tier": "trained" } },
+      "id": "orc-winter",
+      "label": "Winter Orc",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Winter-born",
+            "source": "heritage",
+            "text": "Trained in Survival. Environmental cold is treated as one step less severe for you."
+          }
+        }
+      ],
+      "summary": "Trained in Survival, and the cold does not bother you."
+    }
+  ]
+}

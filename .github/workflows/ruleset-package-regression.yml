@@ -15,9 +15,12 @@ on:
       - "scripts/ruleset-*.mjs"
       - "scripts/catalog-path-safety.mjs"
       - "scripts/build-5e-srd-catalogs.mjs"
+      - "scripts/build-2e-remaster-orc-catalogs.mjs"
+      - "scripts/ruleset-2e-remaster-orc-source/**"
       - "scripts/build-ruleset-packages.mjs"
       - "scripts/build-agent-catalog.mjs"
       - "scripts/tests/ruleset-package.regression.mjs"
+      - "scripts/tests/ruleset-2e-remaster-orc.regression.mjs"
       - ".github/workflows/ruleset-package-regression.yml"
   push:
     branches: [staging]
@@ -50,6 +53,12 @@ jobs:
         with:
           node-version: 24
 
-      # No `npm ci`: the test and the scripts it imports use only Node built-ins.
+      # The 2e generator formats its output with the pinned prettier, so this job installs the dependencies.
+      - name: Install dependencies
+        run: npm ci
+
       - name: Test the ruleset packages
         run: node scripts/tests/ruleset-package.regression.mjs
+
+      - name: Test the 2e Remaster (ORC) generator
+        run: node scripts/tests/ruleset-2e-remaster-orc.regression.mjs

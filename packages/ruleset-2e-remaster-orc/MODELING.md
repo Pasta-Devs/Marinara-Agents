@@ -1,0 +1,122 @@
+# 2e Remaster (ORC): how each rule is modelled
+
+This file sorts the package's rules into three groups:
+
+- **Enforced**: the Engine rolls, counts or applies the rule from the sheet.
+- **Game Master text for now**: the rule is written in the Game Master's guidance or on a catalog
+  entry, and the Game Master applies it in the story.
+- **Waiting on an Engine feature**: the Engine has no way to hold the rule yet. Nothing in this
+  package pretends to play it.
+
+See the [README](README.md) for what the package holds and how to install it.
+
+## Enforced
+
+### Checks and saves
+
+- A check is a d20 plus an attribute modifier plus a proficiency bonus. Untrained adds 0. Trained,
+  expert, master and legendary add the level plus 2, 4, 6 or 8.
+- Outside a fight, every skill, Perception and the three saves use this. The class DC and spell DC are 10 plus the
+  same bonus, and the spell attack is the bonus itself.
+- The result is one of four degrees. 10 or more over the DC is a critical success, meeting it is a
+  success, missing it is a failure, and 10 or more under is a critical failure.
+- A natural 20 moves the result one degree better and a natural 1 one degree worse, never past the
+  ends.
+- A task tied to no level takes its DC from the proficiency ladder: untrained 10, trained 15,
+  expert 20, master 30, legendary 40.
+
+### The sheet
+
+- Hit points maximum: ancestry hit points plus the class's hit points and Constitution modifier for
+  each level.
+- Hit points, hero points (at most 3, starting at 1), focus points and spell slots of ranks 1 to 10
+  are pools the Engine counts.
+- Dying, wounded and doomed are tracks the Engine counts.
+
+### Rests
+
+- **Rest for 8 hours** restores every spell slot and every focus point, and lowers doomed by 1.
+- **Refocus for 10 minutes** restores 1 focus point.
+
+### The guided builder
+
+- Ancestry boosts and flaw, or the alternative of two free boosts and no flaw.
+- A background's boost from its two attributes, its free boost to a different attribute, and its
+  trained skill.
+- The class's key attribute boost. A fighter or ranger picks the key attribute, and a rogue's
+  racket sets it.
+- The four free boosts at 1st level, and four boosts at 5th, 10th, 15th and 20th level. One set
+  never raises an attribute twice, and a boost to an attribute at +4 or more is a partial boost.
+- Ranks above trained at 1st level, and every class table increase up to the level, for Perception,
+  saves, class DC and spellcasting.
+- A cleric's doctrine table: cloistered cleric or warpriest. A cloistered cleric's focus pool is 1.
+- Skill increases at the levels the class lists. Master is offered from 7th level and legendary
+  from 15th.
+- Trained skills: the class's count, plus the Intelligence modifier as built, plus the background's
+  skill. A skill trained twice opens a choice of another skill, and Perception is never offered.
+- A heritage's hit points or Speed in place of the ancestry's.
+- A witch's patron skill, a druid's order skill and a cleric's divine skill.
+- Spell slots by level for every caster.
+
+## Game Master text for now
+
+The Engine's sheet, rest and check formats cannot hold these rules yet. Each is written as Game
+Master guidance in `ruleset.json` or as text on a catalog entry.
+
+- **Hit points from a night's rest.** A rest step restores a fixed amount or a share of the
+  maximum, never a value from the sheet. The sheet works out the amount as **Night's rest
+  healing**, and the Game Master restores that number.
+- **Recovery checks and other flat checks.** The Engine has no plain d20 roll without a sheet
+  number. A dying character stays dying until an ally heals or stabilises them, or a hero point
+  saves them.
+- **Gaining dying and wounded when knocked out.** A table in the Game Master text gives the dying
+  value by wounded value, and the value for a critical hit.
+- **Doomed lowering the dying value that kills.** The dying track's maximum cannot read another
+  track, so it stays 4. The Game Master text gives the value that kills at each doomed value.
+- **Wounded ending.** Wounded ends with Treat Wounds, or at full hit points after 10 minutes of
+  rest. No rest step clears it, and the Game Master text says when to set it to 0.
+- **Damage while dying.** Raising dying when a dying character is hit is a table in the Game Master
+  text.
+- **Hero points.** Rerolling a check and avoiding death are Game Master text. The pool only counts
+  the points.
+- **Lore checks.** A Lore row is not rolled as a check. The Game Master calls the closest skill at
+  an easier DC instead.
+- **Trained-only skill actions.** The Game Master text says an untrained character cannot try them.
+  The sheet does not mark which actions they are.
+- **Focus pool size and extra slots.** The focus pool stays at its 1st-level size. A wizard's
+  curriculum slot and a cleric's divine font are text on the class.
+- **Ranks a class gets in part.** An increase for one weapon group only, or for warden spells only,
+  is a feature row, and the rank on the sheet stays as it was.
+- **Weapon and armor ranks.** Each increase adds a row to the **Weapon and armor training** list.
+  The earlier row stays, and the highest rank listed applies.
+- **Class features, feats and spells.** Features are text rows on the **Features** list. There are
+  no feat or spell catalogs yet.
+
+## Waiting on an Engine feature
+
+### Combat
+
+Fights use the Engine's generic battle rules. A battle borrows hit points, focus points as the
+energy bar and spell slots of ranks 1 to 9 from the sheet. It does not play by the 2e combat rules,
+and the package has no `combat` block and no creatures until the Engine can hold these:
+
+1. **The multiple attack penalty.** The second attack in a turn takes −5 and the third and later
+   −10, or −4 and −8 with an agile weapon.
+2. **Criticals by margin on attacks and saves.** A hit 10 or more over the target's AC is a
+   critical hit, and a save 10 or more over or under the DC is a critical result, not only on a
+   natural 20 or 1.
+3. **Basic saves with four results.** A critical success takes no damage, a success half, a failure
+   full and a critical failure double.
+4. **Valued conditions.** Conditions such as frightened 2 or clumsy 1 change numbers by their value,
+   and some count down at the end of a turn.
+5. **Multi-action costs.** Activities that cost one, two or three actions in a turn of three.
+
+Each will be an Engine issue with worked rolls, and then its own Engine change, before the `combat`
+block ships.
+
+### Known gaps in the guided builder
+
+- **A negative Intelligence modifier.** It should cost the character a trained skill. The builder's
+  count of extra skills has a floor of 0.
+- **Raising a skill at a later level from an earlier pick.** A skilled human's skill should become
+  expert at 5th level. The heritage text says so, but the builder does not raise the skill.

@@ -1,0 +1,230 @@
+{
+  "schemaVersion": 1,
+  "catalog": "ancestries",
+  "entries": [
+    {
+      "filters": { "hp": 10, "size": "medium", "speed": 20 },
+      "grants": { "sets": { "ancestry": "Dwarf", "ancestry_hp": 10, "size": "medium", "speed": 20 } },
+      "id": "dwarf",
+      "label": "Dwarf",
+      "rows": [
+        { "list": "languages", "values": { "name": "Common" } },
+        { "list": "languages", "values": { "name": "Dwarven" } },
+        {
+          "list": "features",
+          "values": {
+            "name": "Darkvision",
+            "source": "ancestry",
+            "text": "Sees normally in dim light and in darkness, though without color in darkness."
+          }
+        },
+        {
+          "list": "features",
+          "values": {
+            "name": "Clan dagger",
+            "source": "ancestry",
+            "text": "Starts play owning a clan dagger at no cost. Dwarves think poorly of anyone who sells theirs."
+          }
+        },
+        {
+          "list": "features",
+          "values": {
+            "name": "More languages",
+            "source": "ancestry",
+            "text": "One more language for each point of Intelligence modifier above 0, from Gnomish, Goblin, Giant, Orcish, Earth tongue, or another language the Game Master allows."
+          }
+        }
+      ],
+      "summary": "10 Hit Points, Medium, Speed 20 feet. Boosts: Constitution, Wisdom and one free; flaw: Charisma, or two free boosts and no flaw. Darkvision. Languages: Common and Dwarven."
+    },
+    {
+      "filters": { "hp": 6, "size": "medium", "speed": 30 },
+      "grants": { "sets": { "ancestry": "Elf", "ancestry_hp": 6, "size": "medium", "speed": 30 } },
+      "id": "elf",
+      "label": "Elf",
+      "rows": [
+        { "list": "languages", "values": { "name": "Common" } },
+        { "list": "languages", "values": { "name": "Elven" } },
+        {
+          "list": "features",
+          "values": {
+            "name": "Low-light vision",
+            "source": "ancestry",
+            "text": "Dim light is as good as bright light to this character, so dim light never conceals a target from them."
+          }
+        },
+        {
+          "list": "features",
+          "values": {
+            "name": "More languages",
+            "source": "ancestry",
+            "text": "One more language for each point of Intelligence modifier above 0, from Draconic, Empyrean, Fey, Gnomish, Goblin, Hyena-folk, Orcish, or another language the Game Master allows."
+          }
+        }
+      ],
+      "summary": "6 Hit Points, Medium, Speed 30 feet. Boosts: Dexterity, Intelligence and one free; flaw: Constitution, or two free boosts and no flaw. Low-light vision. Languages: Common and Elven."
+    },
+    {
+      "filters": { "hp": 8, "size": "small", "speed": 25 },
+      "grants": { "sets": { "ancestry": "Gnome", "ancestry_hp": 8, "size": "small", "speed": 25 } },
+      "id": "gnome",
+      "label": "Gnome",
+      "rows": [
+        { "list": "languages", "values": { "name": "Common" } },
+        { "list": "languages", "values": { "name": "Fey" } },
+        { "list": "languages", "values": { "name": "Gnomish" } },
+        {
+          "list": "features",
+          "values": {
+            "name": "Low-light vision",
+            "source": "ancestry",
+            "text": "Dim light is as good as bright light to this character, so dim light never conceals a target from them."
+          }
+        },
+        {
+          "list": "features",
+          "values": {
+            "name": "More languages",
+            "source": "ancestry",
+            "text": "One more language for each point of Intelligence modifier above 0, from Draconic, Dwarven, Elven, Goblin, Giant, Orcish, or another language the Game Master allows."
+          }
+        }
+      ],
+      "summary": "8 Hit Points, Small, Speed 25 feet. Boosts: Constitution, Charisma and one free; flaw: Strength, or two free boosts and no flaw. Low-light vision. Languages: Common, Fey and Gnomish."
+    },
+    {
+      "filters": { "hp": 6, "size": "small", "speed": 25 },
+      "grants": { "sets": { "ancestry": "Goblin", "ancestry_hp": 6, "size": "small", "speed": 25 } },
+      "id": "goblin",
+      "label": "Goblin",
+      "rows": [
+        { "list": "languages", "values": { "name": "Common" } },
+        { "list": "languages", "values": { "name": "Goblin" } },
+        {
+          "list": "features",
+          "values": {
+            "name": "Darkvision",
+            "source": "ancestry",
+            "text": "Sees normally in dim light and in darkness, though without color in darkness."
+          }
+        },
+        {
+          "list": "features",
+          "values": {
+            "name": "More languages",
+            "source": "ancestry",
+            "text": "One more language for each point of Intelligence modifier above 0, from Draconic, Dwarven, Gnomish, Halfling, Hyena-folk, Orcish, or another language the Game Master allows."
+          }
+        }
+      ],
+      "summary": "6 Hit Points, Small, Speed 25 feet. Boosts: Dexterity, Charisma and one free; flaw: Wisdom, or two free boosts and no flaw. Darkvision. Languages: Common and Goblin."
+    },
+    {
+      "filters": { "hp": 6, "size": "small", "speed": 25 },
+      "grants": { "sets": { "ancestry": "Halfling", "ancestry_hp": 6, "size": "small", "speed": 25 } },
+      "id": "halfling",
+      "label": "Halfling",
+      "rows": [
+        { "list": "languages", "values": { "name": "Common" } },
+        { "list": "languages", "values": { "name": "Halfling" } },
+        {
+          "list": "features",
+          "values": {
+            "name": "Keen eyes",
+            "source": "ancestry",
+            "text": "+2 circumstance bonus to Seek creatures that are hidden or undetected within 30 feet. The flat check to target a concealed creature is DC 3, and a hidden one DC 9."
+          }
+        },
+        {
+          "list": "features",
+          "values": {
+            "name": "More languages",
+            "source": "ancestry",
+            "text": "One more language for each point of Intelligence modifier above 0, from Dwarven, Elven, Gnomish, Goblin, or another language the Game Master allows."
+          }
+        }
+      ],
+      "summary": "6 Hit Points, Small, Speed 25 feet. Boosts: Dexterity, Wisdom and one free; flaw: Strength, or two free boosts and no flaw. Languages: Common and Halfling."
+    },
+    {
+      "filters": { "hp": 8, "size": "medium", "speed": 25 },
+      "grants": { "sets": { "ancestry": "Human", "ancestry_hp": 8, "size": "medium", "speed": 25 } },
+      "id": "human",
+      "label": "Human",
+      "rows": [
+        { "list": "languages", "values": { "name": "Common" } },
+        {
+          "list": "features",
+          "values": {
+            "name": "More languages",
+            "source": "ancestry",
+            "text": "One more language, and another for each point of Intelligence modifier above 0, from the common languages or another language the Game Master allows."
+          }
+        }
+      ],
+      "summary": "8 Hit Points, Medium, Speed 25 feet. Boosts: 2 free; no flaw. Languages: Common."
+    },
+    {
+      "filters": { "hp": 8, "size": "small", "speed": 25 },
+      "grants": { "sets": { "ancestry": "Leshy", "ancestry_hp": 8, "size": "small", "speed": 25 } },
+      "id": "leshy",
+      "label": "Leshy",
+      "rows": [
+        { "list": "languages", "values": { "name": "Common" } },
+        { "list": "languages", "values": { "name": "Fey" } },
+        {
+          "list": "features",
+          "values": {
+            "name": "Low-light vision",
+            "source": "ancestry",
+            "text": "Dim light is as good as bright light to this character, so dim light never conceals a target from them."
+          }
+        },
+        {
+          "list": "features",
+          "values": {
+            "name": "Plant nourishment",
+            "source": "ancestry",
+            "text": "Feeds the way the plant or fungus it resembles does, so it rarely needs to buy food. A leshy that lives on sunlight starves after a week without any."
+          }
+        },
+        {
+          "list": "features",
+          "values": {
+            "name": "More languages",
+            "source": "ancestry",
+            "text": "One more language for each point of Intelligence modifier above 0, from Draconic, Elven, Gnomish, Goblin, Halfling, or another language the Game Master allows."
+          }
+        }
+      ],
+      "summary": "8 Hit Points, Small, Speed 25 feet. Boosts: Constitution, Wisdom and one free; flaw: Intelligence, or two free boosts and no flaw. Low-light vision. Languages: Common and Fey."
+    },
+    {
+      "filters": { "hp": 10, "size": "medium", "speed": 25 },
+      "grants": { "sets": { "ancestry": "Orc", "ancestry_hp": 10, "size": "medium", "speed": 25 } },
+      "id": "orc",
+      "label": "Orc",
+      "rows": [
+        { "list": "languages", "values": { "name": "Common" } },
+        { "list": "languages", "values": { "name": "Orcish" } },
+        {
+          "list": "features",
+          "values": {
+            "name": "Darkvision",
+            "source": "ancestry",
+            "text": "Sees normally in dim light and in darkness, though without color in darkness."
+          }
+        },
+        {
+          "list": "features",
+          "values": {
+            "name": "More languages",
+            "source": "ancestry",
+            "text": "One more language for each point of Intelligence modifier above 0, from Goblin, Giant, Earth tongue, or another language the Game Master allows."
+          }
+        }
+      ],
+      "summary": "10 Hit Points, Medium, Speed 25 feet. Boosts: 2 free; no flaw. Darkvision. Languages: Common and Orcish."
+    }
+  ]
+}

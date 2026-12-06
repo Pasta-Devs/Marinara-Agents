@@ -1,0 +1,1064 @@
+{
+  "schemaVersion": 1,
+  "id": "2e-remaster-orc",
+  "version": 1,
+  "name": "2e Remaster (ORC)",
+  "edition": "Second edition, Remaster rules, written from the open ORC-licensed reference",
+  "license": {
+    "spdx": "LicenseRef-ORC-1.0",
+    "attribution": "This product is licensed under the ORC License located at the Library of Congress at TX 9-307-067 and available online at various locations. All warranties are disclaimed as set forth therein. This product is based on the following Licensed Material: Pathfinder Player Core, © 2023 Paizo Inc., Designed by Logan Bonner, Jason Bulmahn, Stephen Radney-MacFarland, and Mark Seifter; Pathfinder GM Core, © 2023 Paizo Inc., Designed by Logan Bonner and Mark Seifter. Not affiliated with or endorsed by Paizo Inc. Reserved Material in this product includes the names and logos of Marinara Engine and Marinara-Agents, this package's store icon, banner and catalog cover, and all elements designated as Reserved Material under the ORC License. This product designates no Reserved Material as Licensed Material."
+  },
+  "coverage": {
+    "checks": true,
+    "saves": true,
+    "sheet": true,
+    "resources": true,
+    "rests": true,
+    "combat": false,
+    "summary": "A d20 with attribute modifier and proficiency rank against a DC, read as four degrees of success. Saves, Perception and the sixteen skills, class and spell DCs, hit points, hero points, focus points, spell slots, the dying track and the two rests."
+  },
+  "resolution": {
+    "kind": "dice-sum",
+    "dice": { "count": 1, "sides": 20 },
+    "abilityModifier": { "op": "identity" },
+    "proficiency": { "bonus": { "field": "level" } },
+    "proficiencyTiers": [
+      { "id": "untrained", "label": "Untrained", "multiplier": 0 },
+      { "id": "trained", "label": "Trained", "multiplier": 1, "flat": 2 },
+      { "id": "expert", "label": "Expert", "multiplier": 1, "flat": 4 },
+      { "id": "master", "label": "Master", "multiplier": 1, "flat": 6 },
+      { "id": "legendary", "label": "Legendary", "multiplier": 1, "flat": 8 }
+    ],
+    "advantage": false,
+    "naturals": { "check": "none", "save": "none" },
+    "outcomes": {
+      "$comment": "Four degrees of success: beat the DC by 10 or more, meet it, miss it, miss it by 10 or more. A natural 20 moves the result one degree better and a natural 1 one degree worse, never past the ends.",
+      "by": "margin",
+      "naturals": "shift",
+      "tiers": [
+        {
+          "id": "critical_success",
+          "label": "Critical success",
+          "atLeast": 10,
+          "success": true,
+          "critical": true,
+          "text": "It goes as well as it can: give the extra benefit the action offers on a critical success."
+        },
+        {
+          "id": "success",
+          "label": "Success",
+          "atLeast": 0,
+          "success": true,
+          "text": "The character does what they set out to do."
+        },
+        { "id": "failure", "label": "Failure", "atLeast": -9, "text": "The character does not manage it." },
+        {
+          "id": "critical_failure",
+          "label": "Critical failure",
+          "critical": true,
+          "text": "It goes badly wrong: apply the worse result the action names for a critical failure."
+        }
+      ]
+    },
+    "difficultyLadder": [
+      { "label": "Untrained", "dc": 10 },
+      { "label": "Trained", "dc": 15 },
+      { "label": "Expert", "dc": 20 },
+      { "label": "Master", "dc": 30 },
+      { "label": "Legendary", "dc": 40 }
+    ]
+  },
+  "sheet": {
+    "version": 1,
+    "sections": [
+      { "id": "about", "label": "Character" },
+      { "id": "patron", "label": "Cleric patron" },
+      { "id": "witch", "label": "Witch patron" },
+      { "id": "health", "label": "Hit points" },
+      { "id": "magic", "label": "Spellcasting and focus" }
+    ],
+    "abilities": [
+      { "id": "str", "label": "Strength", "short": "STR", "min": -5, "max": 7, "default": 0 },
+      { "id": "dex", "label": "Dexterity", "short": "DEX", "min": -5, "max": 7, "default": 0 },
+      { "id": "con", "label": "Constitution", "short": "CON", "min": -5, "max": 7, "default": 0 },
+      { "id": "int", "label": "Intelligence", "short": "INT", "min": -5, "max": 7, "default": 0 },
+      { "id": "wis", "label": "Wisdom", "short": "WIS", "min": -5, "max": 7, "default": 0 },
+      { "id": "cha", "label": "Charisma", "short": "CHA", "min": -5, "max": 7, "default": 0 }
+    ],
+    "saves": [
+      { "id": "fortitude", "label": "Fortitude", "ability": "con" },
+      { "id": "reflex", "label": "Reflex", "ability": "dex" },
+      { "id": "will", "label": "Will", "ability": "wis" }
+    ],
+    "skills": [
+      { "id": "perception", "label": "Perception", "ability": "wis" },
+      { "id": "acrobatics", "label": "Acrobatics", "ability": "dex" },
+      { "id": "arcana", "label": "Arcana", "ability": "int" },
+      { "id": "athletics", "label": "Athletics", "ability": "str" },
+      { "id": "crafting", "label": "Crafting", "ability": "int" },
+      { "id": "deception", "label": "Deception", "ability": "cha" },
+      { "id": "diplomacy", "label": "Diplomacy", "ability": "cha" },
+      { "id": "intimidation", "label": "Intimidation", "ability": "cha" },
+      { "id": "medicine", "label": "Medicine", "ability": "wis" },
+      { "id": "nature", "label": "Nature", "ability": "wis" },
+      { "id": "occultism", "label": "Occultism", "ability": "int" },
+      { "id": "performance", "label": "Performance", "ability": "cha" },
+      { "id": "religion", "label": "Religion", "ability": "wis" },
+      { "id": "society", "label": "Society", "ability": "int" },
+      { "id": "stealth", "label": "Stealth", "ability": "dex" },
+      { "id": "survival", "label": "Survival", "ability": "wis" },
+      { "id": "thievery", "label": "Thievery", "ability": "dex" }
+    ],
+    "fields": [
+      { "id": "level", "label": "Level", "type": "number", "min": 1, "max": 20, "default": 1, "section": "about" },
+      { "id": "ancestry", "label": "Ancestry", "type": "text", "maxLength": 40, "section": "about" },
+      { "id": "heritage", "label": "Heritage", "type": "text", "maxLength": 60, "section": "about" },
+      { "id": "background", "label": "Background", "type": "text", "maxLength": 40, "section": "about" },
+      {
+        "$comment": "The class a guided-builder pick writes, by its id. Other is a class from outside this package.",
+        "id": "class",
+        "label": "Class",
+        "type": "enum",
+        "values": ["none", "bard", "cleric", "druid", "fighter", "ranger", "rogue", "witch", "wizard", "other"],
+        "valueLabels": {
+          "none": "Not chosen",
+          "bard": "Bard",
+          "cleric": "Cleric",
+          "druid": "Druid",
+          "fighter": "Fighter",
+          "ranger": "Ranger",
+          "rogue": "Rogue",
+          "witch": "Witch",
+          "wizard": "Wizard",
+          "other": "Other"
+        },
+        "default": "none",
+        "section": "about"
+      },
+      {
+        "id": "size",
+        "label": "Size",
+        "type": "enum",
+        "values": ["tiny", "small", "medium", "large"],
+        "valueLabels": { "tiny": "Tiny", "small": "Small", "medium": "Medium", "large": "Large" },
+        "default": "medium",
+        "section": "about"
+      },
+      {
+        "id": "speed",
+        "label": "Speed (feet)",
+        "type": "number",
+        "min": 0,
+        "max": 120,
+        "default": 25,
+        "section": "about"
+      },
+      {
+        "id": "key_ability",
+        "label": "Key attribute",
+        "type": "enum",
+        "values": ["str", "dex", "con", "int", "wis", "cha"],
+        "valueLabels": {
+          "str": "Strength",
+          "dex": "Dexterity",
+          "con": "Constitution",
+          "int": "Intelligence",
+          "wis": "Wisdom",
+          "cha": "Charisma"
+        },
+        "default": "str",
+        "section": "about"
+      },
+      {
+        "id": "class_dc_rank",
+        "label": "Class DC rank",
+        "type": "enum",
+        "values": ["untrained", "trained", "expert", "master", "legendary"],
+        "valueLabels": {
+          "untrained": "Untrained",
+          "trained": "Trained",
+          "expert": "Expert",
+          "master": "Master",
+          "legendary": "Legendary"
+        },
+        "default": "trained",
+        "section": "about"
+      },
+      {
+        "id": "ancestry_hp",
+        "label": "Ancestry hit points",
+        "type": "number",
+        "min": 0,
+        "max": 12,
+        "default": 8,
+        "section": "health"
+      },
+      {
+        "id": "class_hp",
+        "label": "Class hit points per level",
+        "type": "number",
+        "min": 0,
+        "max": 12,
+        "default": 8,
+        "section": "health"
+      },
+      {
+        "id": "spellcasting_ability",
+        "label": "Spellcasting attribute",
+        "type": "enum",
+        "values": ["none", "int", "wis", "cha"],
+        "valueLabels": { "none": "None", "int": "Intelligence", "wis": "Wisdom", "cha": "Charisma" },
+        "default": "none",
+        "section": "magic"
+      },
+      {
+        "id": "spellcasting_rank",
+        "label": "Spellcasting rank",
+        "type": "enum",
+        "values": ["untrained", "trained", "expert", "master", "legendary"],
+        "valueLabels": {
+          "untrained": "Untrained",
+          "trained": "Trained",
+          "expert": "Expert",
+          "master": "Master",
+          "legendary": "Legendary"
+        },
+        "default": "untrained",
+        "section": "magic"
+      },
+      {
+        "id": "focus_max",
+        "label": "Focus pool size",
+        "type": "number",
+        "min": 0,
+        "max": 3,
+        "default": 0,
+        "section": "magic"
+      },
+      {
+        "id": "slots_1_max",
+        "label": "Rank 1 slots",
+        "type": "number",
+        "min": 0,
+        "max": 6,
+        "default": 0,
+        "section": "magic"
+      },
+      {
+        "id": "slots_2_max",
+        "label": "Rank 2 slots",
+        "type": "number",
+        "min": 0,
+        "max": 6,
+        "default": 0,
+        "section": "magic"
+      },
+      {
+        "id": "slots_3_max",
+        "label": "Rank 3 slots",
+        "type": "number",
+        "min": 0,
+        "max": 6,
+        "default": 0,
+        "section": "magic"
+      },
+      {
+        "id": "slots_4_max",
+        "label": "Rank 4 slots",
+        "type": "number",
+        "min": 0,
+        "max": 6,
+        "default": 0,
+        "section": "magic"
+      },
+      {
+        "id": "slots_5_max",
+        "label": "Rank 5 slots",
+        "type": "number",
+        "min": 0,
+        "max": 6,
+        "default": 0,
+        "section": "magic"
+      },
+      {
+        "id": "slots_6_max",
+        "label": "Rank 6 slots",
+        "type": "number",
+        "min": 0,
+        "max": 6,
+        "default": 0,
+        "section": "magic"
+      },
+      {
+        "id": "slots_7_max",
+        "label": "Rank 7 slots",
+        "type": "number",
+        "min": 0,
+        "max": 6,
+        "default": 0,
+        "section": "magic"
+      },
+      {
+        "id": "slots_8_max",
+        "label": "Rank 8 slots",
+        "type": "number",
+        "min": 0,
+        "max": 6,
+        "default": 0,
+        "section": "magic"
+      },
+      {
+        "id": "slots_9_max",
+        "label": "Rank 9 slots",
+        "type": "number",
+        "min": 0,
+        "max": 6,
+        "default": 0,
+        "section": "magic"
+      },
+      {
+        "id": "slots_10_max",
+        "label": "Rank 10 slots",
+        "type": "number",
+        "min": 0,
+        "max": 6,
+        "default": 0,
+        "section": "magic"
+      },
+      {
+        "$comment": "A cleric's patron, chosen by its parts. It is never a named god of a setting: the player names it here.",
+        "id": "patron_name",
+        "label": "Patron's name",
+        "type": "text",
+        "maxLength": 80,
+        "section": "patron",
+        "hideWhen": { "field": "class", "notEquals": "cleric" }
+      },
+      {
+        "id": "divine_font",
+        "label": "Divine font",
+        "type": "enum",
+        "values": ["heal", "harm"],
+        "valueLabels": { "heal": "Heal", "harm": "Harm" },
+        "default": "heal",
+        "section": "patron",
+        "hideWhen": { "field": "class", "notEquals": "cleric" }
+      },
+      {
+        "id": "sanctification",
+        "label": "Sanctification",
+        "type": "enum",
+        "values": ["none", "holy", "unholy"],
+        "valueLabels": { "none": "None", "holy": "Holy", "unholy": "Unholy" },
+        "default": "none",
+        "section": "patron",
+        "hideWhen": { "field": "class", "notEquals": "cleric" }
+      },
+      {
+        "id": "favored_weapon",
+        "label": "Favored weapon",
+        "type": "text",
+        "maxLength": 60,
+        "section": "patron",
+        "hideWhen": { "field": "class", "notEquals": "cleric" }
+      },
+      {
+        "id": "domain_1",
+        "label": "First domain",
+        "type": "enum",
+        "values": [
+          "none",
+          "air",
+          "ambition",
+          "cities",
+          "confidence",
+          "creation",
+          "darkness",
+          "death",
+          "destruction",
+          "dreams",
+          "earth",
+          "family",
+          "fate",
+          "fire",
+          "freedom",
+          "healing",
+          "indulgence",
+          "knowledge",
+          "luck",
+          "magic",
+          "might",
+          "moon",
+          "nature",
+          "nightmares",
+          "pain",
+          "passion",
+          "perfection",
+          "protection",
+          "secrecy",
+          "sun",
+          "travel",
+          "trickery",
+          "truth",
+          "tyranny",
+          "undeath",
+          "water",
+          "wealth",
+          "zeal"
+        ],
+        "valueLabels": {
+          "none": "Not chosen",
+          "air": "Air",
+          "ambition": "Ambition",
+          "cities": "Cities",
+          "confidence": "Confidence",
+          "creation": "Creation",
+          "darkness": "Darkness",
+          "death": "Death",
+          "destruction": "Destruction",
+          "dreams": "Dreams",
+          "earth": "Earth",
+          "family": "Family",
+          "fate": "Fate",
+          "fire": "Fire",
+          "freedom": "Freedom",
+          "healing": "Healing",
+          "indulgence": "Indulgence",
+          "knowledge": "Knowledge",
+          "luck": "Luck",
+          "magic": "Magic",
+          "might": "Might",
+          "moon": "Moon",
+          "nature": "Nature",
+          "nightmares": "Nightmares",
+          "pain": "Pain",
+          "passion": "Passion",
+          "perfection": "Perfection",
+          "protection": "Protection",
+          "secrecy": "Secrecy",
+          "sun": "Sun",
+          "travel": "Travel",
+          "trickery": "Trickery",
+          "truth": "Truth",
+          "tyranny": "Tyranny",
+          "undeath": "Undeath",
+          "water": "Water",
+          "wealth": "Wealth",
+          "zeal": "Zeal"
+        },
+        "default": "none",
+        "section": "patron",
+        "hideWhen": { "field": "class", "notEquals": "cleric" }
+      },
+      {
+        "id": "domain_2",
+        "label": "Second domain",
+        "type": "enum",
+        "values": [
+          "none",
+          "air",
+          "ambition",
+          "cities",
+          "confidence",
+          "creation",
+          "darkness",
+          "death",
+          "destruction",
+          "dreams",
+          "earth",
+          "family",
+          "fate",
+          "fire",
+          "freedom",
+          "healing",
+          "indulgence",
+          "knowledge",
+          "luck",
+          "magic",
+          "might",
+          "moon",
+          "nature",
+          "nightmares",
+          "pain",
+          "passion",
+          "perfection",
+          "protection",
+          "secrecy",
+          "sun",
+          "travel",
+          "trickery",
+          "truth",
+          "tyranny",
+          "undeath",
+          "water",
+          "wealth",
+          "zeal"
+        ],
+        "valueLabels": {
+          "none": "Not chosen",
+          "air": "Air",
+          "ambition": "Ambition",
+          "cities": "Cities",
+          "confidence": "Confidence",
+          "creation": "Creation",
+          "darkness": "Darkness",
+          "death": "Death",
+          "destruction": "Destruction",
+          "dreams": "Dreams",
+          "earth": "Earth",
+          "family": "Family",
+          "fate": "Fate",
+          "fire": "Fire",
+          "freedom": "Freedom",
+          "healing": "Healing",
+          "indulgence": "Indulgence",
+          "knowledge": "Knowledge",
+          "luck": "Luck",
+          "magic": "Magic",
+          "might": "Might",
+          "moon": "Moon",
+          "nature": "Nature",
+          "nightmares": "Nightmares",
+          "pain": "Pain",
+          "passion": "Passion",
+          "perfection": "Perfection",
+          "protection": "Protection",
+          "secrecy": "Secrecy",
+          "sun": "Sun",
+          "travel": "Travel",
+          "trickery": "Trickery",
+          "truth": "Truth",
+          "tyranny": "Tyranny",
+          "undeath": "Undeath",
+          "water": "Water",
+          "wealth": "Wealth",
+          "zeal": "Zeal"
+        },
+        "default": "none",
+        "section": "patron",
+        "hideWhen": { "field": "class", "notEquals": "cleric" }
+      },
+      {
+        "id": "anathema",
+        "label": "Anathema",
+        "type": "longtext",
+        "maxLength": 600,
+        "section": "patron",
+        "hideWhen": { "field": "class", "notEquals": "cleric" }
+      },
+      {
+        "id": "witch_patron",
+        "label": "Witch patron",
+        "type": "enum",
+        "values": ["none", "faith", "script", "spite", "winter", "fate", "night", "wilds"],
+        "valueLabels": {
+          "none": "Not chosen",
+          "faith": "Faith (divine)",
+          "script": "Written word (arcane)",
+          "spite": "Spite (occult)",
+          "winter": "Winter (primal)",
+          "fate": "Fate (occult)",
+          "night": "Night (occult)",
+          "wilds": "Wilds (primal)"
+        },
+        "default": "none",
+        "section": "witch",
+        "hideWhen": { "field": "class", "notEquals": "witch" }
+      }
+    ],
+    "derived": [
+      {
+        "$comment": "Helpers, worked out and never shown: a rank's flat amount and whether it brings the level, for class DC and spellcasting. They follow resolution.proficiencyTiers; the regression checks that.",
+        "id": "class_dc_rank_flat",
+        "label": "Class DC rank amount",
+        "op": "enumTable",
+        "from": { "field": "class_dc_rank" },
+        "table": { "trained": 2, "expert": 4, "master": 6, "legendary": 8 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "class_dc_rank_trained",
+        "label": "Class DC trained",
+        "op": "enumTable",
+        "from": { "field": "class_dc_rank" },
+        "table": { "trained": 1, "expert": 1, "master": 1, "legendary": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "class_dc_rank_level",
+        "label": "Class DC level",
+        "op": "multiply",
+        "of": [{ "derived": "class_dc_rank_trained" }, { "field": "level" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "class_dc",
+        "label": "Class DC",
+        "op": "sum",
+        "of": [
+          { "const": 10 },
+          { "abilityModFromField": "key_ability" },
+          { "derived": "class_dc_rank_flat" },
+          { "derived": "class_dc_rank_level" }
+        ],
+        "section": "about"
+      },
+      {
+        "id": "spell_rank_flat",
+        "label": "Spellcasting rank amount",
+        "op": "enumTable",
+        "from": { "field": "spellcasting_rank" },
+        "table": { "trained": 2, "expert": 4, "master": 6, "legendary": 8 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "spell_rank_trained",
+        "label": "Spellcasting trained",
+        "op": "enumTable",
+        "from": { "field": "spellcasting_rank" },
+        "table": { "trained": 1, "expert": 1, "master": 1, "legendary": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "spell_rank_level",
+        "label": "Spellcasting level",
+        "op": "multiply",
+        "of": [{ "derived": "spell_rank_trained" }, { "field": "level" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "spell_attack",
+        "label": "Spell attack",
+        "op": "sum",
+        "of": [
+          { "abilityModFromField": "spellcasting_ability" },
+          { "derived": "spell_rank_flat" },
+          { "derived": "spell_rank_level" }
+        ],
+        "section": "magic",
+        "hideWhen": { "field": "spellcasting_ability", "equals": "none" }
+      },
+      {
+        "id": "spell_dc",
+        "label": "Spell DC",
+        "op": "sum",
+        "of": [{ "const": 10 }, { "derived": "spell_attack" }],
+        "section": "magic",
+        "hideWhen": { "field": "spellcasting_ability", "equals": "none" }
+      },
+      {
+        "id": "hp_per_level",
+        "label": "Hit points per level",
+        "op": "sum",
+        "of": [{ "field": "class_hp" }, { "abilityMod": "con" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "hp_from_levels",
+        "label": "Hit points from levels",
+        "op": "multiply",
+        "of": [{ "derived": "hp_per_level" }, { "field": "level" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "hp_max",
+        "label": "Hit points maximum",
+        "op": "sum",
+        "of": [{ "field": "ancestry_hp" }, { "derived": "hp_from_levels" }],
+        "section": "health"
+      },
+      {
+        "id": "rest_con",
+        "label": "Rest Constitution",
+        "op": "max",
+        "of": [{ "abilityMod": "con" }, { "const": 1 }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "$comment": "A night's rest heals the Constitution modifier (at least 1) times the level. The Engine's rest steps restore a fixed amount or a share of the maximum, so the Game Master restores this number by hand.",
+        "id": "rest_hp",
+        "label": "Night's rest healing",
+        "op": "multiply",
+        "of": [{ "derived": "rest_con" }, { "field": "level" }],
+        "section": "health"
+      },
+      {
+        "$comment": "1 for a cleric: it shows the guided builder's Cleric patron step. Hidden, like the other helpers.",
+        "id": "is_cleric",
+        "label": "Is a cleric",
+        "op": "enumTable",
+        "from": { "field": "class" },
+        "table": { "cleric": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      }
+    ],
+    "lists": [
+      {
+        "$comment": "Lore skills are narrow subjects rolled with Intelligence. The Engine does not roll a list row as a check here yet; the Game Master text says what to do.",
+        "id": "lore",
+        "label": "Lore",
+        "section": "about",
+        "maxItems": 12,
+        "columns": [
+          { "id": "subject", "label": "Subject", "type": "text", "maxLength": 60, "required": true },
+          {
+            "id": "rank",
+            "label": "Rank",
+            "type": "enum",
+            "values": ["trained", "expert", "master", "legendary"],
+            "valueLabels": { "trained": "Trained", "expert": "Expert", "master": "Master", "legendary": "Legendary" },
+            "default": "trained"
+          }
+        ]
+      },
+      {
+        "$comment": "What the character's ancestry, heritage, background and class give that the sheet has no number for: senses, special abilities, granted feats.",
+        "id": "features",
+        "label": "Features",
+        "section": "about",
+        "maxItems": 60,
+        "columns": [
+          { "id": "name", "label": "Name", "type": "text", "maxLength": 80, "required": true },
+          {
+            "id": "source",
+            "label": "From",
+            "type": "enum",
+            "values": ["ancestry", "heritage", "background", "class", "feat", "other"],
+            "valueLabels": {
+              "ancestry": "Ancestry",
+              "heritage": "Heritage",
+              "background": "Background",
+              "class": "Class",
+              "feat": "Feat",
+              "other": "Other"
+            },
+            "default": "other"
+          },
+          { "id": "text", "label": "What it does", "type": "longtext", "maxLength": 1000 }
+        ]
+      },
+      {
+        "$comment": "Weapon and armor training. The sheet keeps no attack or Armor Class numbers yet, so the ranks are a record for the player and the Game Master.",
+        "id": "training",
+        "label": "Weapon and armor training",
+        "section": "about",
+        "maxItems": 30,
+        "columns": [
+          { "id": "name", "label": "Weapons or armor", "type": "text", "maxLength": 80, "required": true },
+          {
+            "id": "rank",
+            "label": "Rank",
+            "type": "enum",
+            "values": ["trained", "expert", "master", "legendary"],
+            "valueLabels": { "trained": "Trained", "expert": "Expert", "master": "Master", "legendary": "Legendary" },
+            "default": "trained"
+          }
+        ]
+      },
+      {
+        "id": "languages",
+        "label": "Languages",
+        "section": "about",
+        "maxItems": 20,
+        "columns": [{ "id": "name", "label": "Language", "type": "text", "maxLength": 40, "required": true }]
+      }
+    ],
+    "live": {
+      "pools": [
+        { "id": "hp", "label": "Hit points", "max": { "derived": "hp_max" } },
+        { "id": "hero_points", "label": "Hero points", "max": { "const": 3 }, "startFrom": { "const": 1 } },
+        { "id": "focus_points", "label": "Focus points", "max": { "field": "focus_max" } },
+        {
+          "id": "slots_1",
+          "label": "Rank 1 slots",
+          "max": { "field": "slots_1_max" },
+          "group": "slots",
+          "hideWhen": { "field": "spellcasting_ability", "equals": "none" }
+        },
+        {
+          "id": "slots_2",
+          "label": "Rank 2 slots",
+          "max": { "field": "slots_2_max" },
+          "group": "slots",
+          "hideWhen": { "field": "spellcasting_ability", "equals": "none" }
+        },
+        {
+          "id": "slots_3",
+          "label": "Rank 3 slots",
+          "max": { "field": "slots_3_max" },
+          "group": "slots",
+          "hideWhen": { "field": "spellcasting_ability", "equals": "none" }
+        },
+        {
+          "id": "slots_4",
+          "label": "Rank 4 slots",
+          "max": { "field": "slots_4_max" },
+          "group": "slots",
+          "hideWhen": { "field": "spellcasting_ability", "equals": "none" }
+        },
+        {
+          "id": "slots_5",
+          "label": "Rank 5 slots",
+          "max": { "field": "slots_5_max" },
+          "group": "slots",
+          "hideWhen": { "field": "spellcasting_ability", "equals": "none" }
+        },
+        {
+          "id": "slots_6",
+          "label": "Rank 6 slots",
+          "max": { "field": "slots_6_max" },
+          "group": "slots",
+          "hideWhen": { "field": "spellcasting_ability", "equals": "none" }
+        },
+        {
+          "id": "slots_7",
+          "label": "Rank 7 slots",
+          "max": { "field": "slots_7_max" },
+          "group": "slots",
+          "hideWhen": { "field": "spellcasting_ability", "equals": "none" }
+        },
+        {
+          "id": "slots_8",
+          "label": "Rank 8 slots",
+          "max": { "field": "slots_8_max" },
+          "group": "slots",
+          "hideWhen": { "field": "spellcasting_ability", "equals": "none" }
+        },
+        {
+          "id": "slots_9",
+          "label": "Rank 9 slots",
+          "max": { "field": "slots_9_max" },
+          "group": "slots",
+          "hideWhen": { "field": "spellcasting_ability", "equals": "none" }
+        },
+        {
+          "id": "slots_10",
+          "label": "Rank 10 slots",
+          "max": { "field": "slots_10_max" },
+          "group": "slots",
+          "hideWhen": { "field": "spellcasting_ability", "equals": "none" }
+        }
+      ],
+      "tracks": [
+        { "id": "dying", "label": "Dying", "min": 0, "max": 5 },
+        { "id": "wounded", "label": "Wounded", "min": 0, "max": 3 },
+        { "id": "doomed", "label": "Doomed", "min": 0, "max": 3 }
+      ]
+    },
+    "builder": {
+      "$comment": "The guided builder: ancestry, heritage, background and class, the character's level, a cleric's patron, then what the class gives up to that level (taken without asking, with the key attribute, rogue racket, witch patron, druid order, cleric doctrine and skill increases picked there), the cleric doctrine's own table, the attribute boosts and the skills. Every attribute starts at +0 and only boosts move it. A skill choice trains to the rank its pick names.",
+      "tier": "trained",
+      "steps": [
+        { "id": "ancestry", "label": "Ancestry", "kind": "catalog", "catalog": "ancestries" },
+        {
+          "id": "heritage",
+          "label": "Heritage",
+          "kind": "catalog",
+          "catalog": "heritages",
+          "within": { "step": "ancestry", "filter": "ancestry_ids" }
+        },
+        {
+          "$comment": "The ancestry's standard boosts and flaw, taken until the player picks the alternative: two free boosts and no flaw.",
+          "id": "ancestry_boosts",
+          "label": "Ancestry boosts",
+          "kind": "catalog",
+          "catalog": "advancement",
+          "takesAll": true,
+          "within": { "step": "ancestry", "filter": "ancestry_ids" }
+        },
+        { "id": "background", "label": "Background", "kind": "catalog", "catalog": "backgrounds" },
+        { "id": "class", "label": "Class", "kind": "catalog", "catalog": "classes" },
+        { "id": "level", "label": "Level", "kind": "fields", "fields": ["level"] },
+        {
+          "id": "patron",
+          "label": "Cleric patron",
+          "kind": "fields",
+          "when": { "derived": "is_cleric" },
+          "fields": [
+            "patron_name",
+            "divine_font",
+            "sanctification",
+            "favored_weapon",
+            "domain_1",
+            "domain_2",
+            "anathema"
+          ],
+          "unansweredAtDefault": ["domain_1", "domain_2"]
+        },
+        {
+          "$comment": "Everything the class gives up to the character's level, taken without asking. The picks it waits on are exclusive groups: a fighter's or ranger's key attribute, a rogue's racket, a witch's patron, a cleric's doctrine and each skill increase.",
+          "id": "advancement",
+          "label": "Class advancement",
+          "kind": "catalog",
+          "catalog": "advancement",
+          "takesAll": true,
+          "within": { "step": "class", "filter": "class_ids" },
+          "upTo": { "filter": "level", "value": { "field": "level" } }
+        },
+        {
+          "$comment": "The chosen cleric doctrine's table up to the character's level.",
+          "id": "doctrine",
+          "label": "Doctrine",
+          "kind": "catalog",
+          "catalog": "advancement",
+          "takesAll": true,
+          "within": { "step": "advancement", "filter": "doctrine_ids" },
+          "upTo": { "filter": "level", "value": { "field": "level" } }
+        },
+        {
+          "$comment": "Every attribute starts at +0: the base is held there, and the boosts the picks grant are chosen here.",
+          "id": "attributes",
+          "label": "Attribute boosts",
+          "kind": "abilities",
+          "default": "manual",
+          "methods": { "manual": { "min": 0, "max": 0 } }
+        },
+        {
+          "$comment": "The skills the picks train or let the player choose, and one more trained skill per point of Intelligence modifier as the character finally stands. A skill a class, background, racket, patron or order names is a one-skill choice: picking one the character already has opens a choice of another, as the rules give.",
+          "id": "skills",
+          "label": "Skills",
+          "kind": "trained",
+          "choose": [
+            {
+              "id": "int_skills",
+              "what": "skills",
+              "count": 1,
+              "countFrom": { "abilityMod": "int" },
+              "max": 7,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "rests": [
+    {
+      "id": "night",
+      "label": "Rest for 8 hours",
+      "restore": [
+        { "poolGroup": "slots", "to": "max" },
+        { "pool": "focus_points", "to": "max" },
+        { "track": "doomed", "by": { "const": -1 } }
+      ]
+    },
+    {
+      "id": "refocus",
+      "label": "Refocus for 10 minutes",
+      "restore": [{ "pool": "focus_points", "by": { "const": 1 } }]
+    }
+  ],
+  "battle": {
+    "$comment": "What a battle borrows from the sheet when a game fights by Marinara's own combat: hit points, focus points as the energy bar, and the spell slots of ranks 1 to 9, the ranks a battle knows. No catalog entry has combat mechanics, so nothing is lent as a skill.",
+    "health": { "pool": "hp" },
+    "energy": { "pool": "focus_points" },
+    "slots": [
+      { "pool": "slots_1", "level": 1 },
+      { "pool": "slots_2", "level": 2 },
+      { "pool": "slots_3", "level": 3 },
+      { "pool": "slots_4", "level": 4 },
+      { "pool": "slots_5", "level": 5 },
+      { "pool": "slots_6", "level": 6 },
+      { "pool": "slots_7", "level": 7 },
+      { "pool": "slots_8", "level": 8 },
+      { "pool": "slots_9", "level": 9 }
+    ]
+  },
+  "gm": {
+    "checkGuidance": "This game uses the 2e Remaster rules. When the outcome of an action is uncertain and failing would matter, call for a check with a skill, Perception, or a save (Fortitude, Reflex or Will) from the sheet, against a DC. For a task tied to no level, name a step of the ladder by the proficiency the task demands: Untrained, Trained, Expert, Master or Legendary. For a task tied to a level, such as a creature, a hazard, a spell or an item, take the DC from that level's line in the rules reference. The Engine rolls the d20, works out the total from the sheet and reports one of four degrees: critical success, success, failure or critical failure. It also moves the degree one step on a natural 20 or a natural 1. Narrate the degree it reports, and never write a roll or a result yourself. Some actions need training in their skill; an untrained character cannot try them, so offer another approach instead of a check.",
+    "sheetGuidance": "The character sheets below are authoritative. Hit points drop with damage and come back with healing. Hero points: a character holds at most 3 and starts each session with 1; give one for heroic, clever or selfless play. A player may spend 1 to have a check they just made rolled again and keep the second result, or spend every hero point they have when they would die, to stay alive and stable at 0 hit points without their wounded value rising. Focus points pay for focus spells, spell slots are counted by spell rank, and both come back with rest. Dying, wounded and doomed are tracks: the rules reference says what values to set them to.",
+    "sheetSummary": {
+      "fields": ["level", "ancestry", "heritage", "background", "class", "key_ability", "spellcasting_ability"],
+      "derived": ["class_dc", "spell_attack", "spell_dc", "hp_max", "rest_hp"],
+      "lists": [
+        { "list": "lore", "nameColumn": "subject", "columns": ["rank"] },
+        { "list": "features", "nameColumn": "name" },
+        { "list": "training", "nameColumn": "name", "columns": ["rank"] },
+        { "list": "languages", "nameColumn": "name" }
+      ]
+    }
+  },
+  "gmReference": "Degrees of success. A check that beats its DC by 10 or more is a critical success; one that meets the DC is a success; one that misses is a failure; one that misses by 10 or more is a critical failure. The Engine reports the degree, already moved one step better on a natural 20 or one step worse on a natural 1. Choosing a DC for a task tied to a level. Use that level's line below. Standard is the usual DC. Take an easier entry on the same line when the task is unusually easy, or when the character's ancestry, background or tools suit it; take a harder entry when it is unusually hard, or uncommon, rare or unique. Level 0: incredibly easy 4, very easy 9, easy 12, standard 14, hard 16, very hard 19, incredibly hard 24. Level 1: incredibly easy 5, very easy 10, easy 13, standard 15, hard 17, very hard 20, incredibly hard 25. Level 2: incredibly easy 6, very easy 11, easy 14, standard 16, hard 18, very hard 21, incredibly hard 26. Level 3: incredibly easy 8, very easy 13, easy 16, standard 18, hard 20, very hard 23, incredibly hard 28. Level 4: incredibly easy 9, very easy 14, easy 17, standard 19, hard 21, very hard 24, incredibly hard 29. Level 5: incredibly easy 10, very easy 15, easy 18, standard 20, hard 22, very hard 25, incredibly hard 30. Level 6: incredibly easy 12, very easy 17, easy 20, standard 22, hard 24, very hard 27, incredibly hard 32. Level 7: incredibly easy 13, very easy 18, easy 21, standard 23, hard 25, very hard 28, incredibly hard 33. Level 8: incredibly easy 14, very easy 19, easy 22, standard 24, hard 26, very hard 29, incredibly hard 34. Level 9: incredibly easy 16, very easy 21, easy 24, standard 26, hard 28, very hard 31, incredibly hard 36. Level 10: incredibly easy 17, very easy 22, easy 25, standard 27, hard 29, very hard 32, incredibly hard 37. Level 11: incredibly easy 18, very easy 23, easy 26, standard 28, hard 30, very hard 33, incredibly hard 38. Level 12: incredibly easy 20, very easy 25, easy 28, standard 30, hard 32, very hard 35, incredibly hard 40. Level 13: incredibly easy 21, very easy 26, easy 29, standard 31, hard 33, very hard 36, incredibly hard 41. Level 14: incredibly easy 22, very easy 27, easy 30, standard 32, hard 34, very hard 37, incredibly hard 42. Level 15: incredibly easy 24, very easy 29, easy 32, standard 34, hard 36, very hard 39, incredibly hard 44. Level 16: incredibly easy 25, very easy 30, easy 33, standard 35, hard 37, very hard 40, incredibly hard 45. Level 17: incredibly easy 26, very easy 31, easy 34, standard 36, hard 38, very hard 41, incredibly hard 46. Level 18: incredibly easy 28, very easy 33, easy 36, standard 38, hard 40, very hard 43, incredibly hard 48. Level 19: incredibly easy 29, very easy 34, easy 37, standard 39, hard 41, very hard 44, incredibly hard 49. Level 20: incredibly easy 30, very easy 35, easy 38, standard 40, hard 42, very hard 45, incredibly hard 50. Level 21: incredibly easy 32, very easy 37, easy 40, standard 42, hard 44, very hard 47, incredibly hard 52. Level 22: incredibly easy 34, very easy 39, easy 42, standard 44, hard 46, very hard 49, incredibly hard 54. Level 23: incredibly easy 36, very easy 41, easy 44, standard 46, hard 48, very hard 51, incredibly hard 56. Level 24: incredibly easy 38, very easy 43, easy 46, standard 48, hard 50, very hard 53, incredibly hard 58. Level 25: incredibly easy 40, very easy 45, easy 48, standard 50, hard 52, very hard 55, incredibly hard 60. For a task tied to no level, use the simple DC for the proficiency it needs, the steps of the ladder: Untrained 10, Trained 15, Expert 20, Master 30, Legendary 40. Lore. A Lore row on the sheet is a narrow subject the character knows. The Engine does not roll Lore rows yet: for a question a character's Lore covers, call for the closest of Arcana, Crafting, Nature, Occultism, Religion or Society and take the easy or very easy entry of the level line. Knocked out and dying. A character reduced to 0 hit points falls unconscious and takes the dying value by wounded: wounded 0 gives dying 1, wounded 1 gives dying 2, wounded 2 gives dying 3, wounded 3 gives dying 4. If a critical hit or a critical failure on their save brought them down, wounded 0 gives dying 2, wounded 1 gives dying 3, and wounded 2 or more gives dying 4; with Diehard, wounded 3 gives dying 5. Doomed lowers the dying value that kills: a character dies at dying 4, or dying 3 with doomed 1, dying 2 with doomed 2, dying 1 with doomed 3; a character with Diehard (a hold-scarred orc) dies one step later: dying 5, or dying 4 with doomed 1, dying 3 with doomed 2, dying 2 with doomed 3. A dying character who takes damage gets worse: dying 1 becomes 2, dying 2 becomes 3, dying 3 becomes 4, and with Diehard dying 4 becomes 5. If the damage came from a critical hit or a critically failed save, dying 1 becomes 3 and dying 2 or more becomes 4; with Diehard, dying 3 or more becomes 5. When a dying character gets hit points back, or is stabilised, set dying to 0 and raise wounded one step: 0 becomes 1, 1 becomes 2, 2 becomes 3. The Engine has no plain d20 roll for recovery checks yet, so a dying character stays dying until an ally restores hit points or succeeds at a Medicine check to stabilise them (DC 16 at dying 1, DC 17 at dying 2, DC 18 at dying 3, DC 19 at dying 4, DC 20 at dying 5), or a hero point saves them. Rest. A night's rest is 8 hours of sleep: use the Rest for 8 hours command. It refills spell slots and focus points and lowers doomed one step. It does not clear wounded: wounded ends only when someone restores the character's hit points with Treat Wounds, or when the character is back at full hit points and rests for 10 minutes; then set wounded to 0. It does not restore hit points: restore the number the sheet shows as Night's rest healing. Refocus is 10 minutes spent on the source of a character's focus spells, and it restores 1 focus point.",
+  "catalogs": [
+    {
+      "$comment": "The eight ancestries of the core player book. A guided-builder pick gives the ancestry's fixed boosts and flaw, its free boosts to choose, its hit points, size and Speed; a pick from any picker writes its languages and senses. Generated by scripts/build-2e-remaster-orc-catalogs.mjs from scripts/ruleset-2e-remaster-orc-source/ancestries.json.",
+      "id": "ancestries",
+      "label": "Ancestries",
+      "feeds": ["features", "languages"],
+      "filters": [
+        { "id": "size", "label": "Size", "type": "text" },
+        { "id": "hp", "label": "Hit points", "type": "number" },
+        { "id": "speed", "label": "Speed", "type": "number" }
+      ],
+      "asset": "catalogs/ancestries.json"
+    },
+    {
+      "$comment": "Each ancestry's heritages from the core player book, and the versatile heritages any ancestry may take in place of its own. The guided builder offers the heritages whose ancestry ids name the ancestry picked. A pick writes the heritage's abilities on the Features list; a few also train a skill, or change the ancestry's hit points or Speed. Generated by scripts/build-2e-remaster-orc-catalogs.mjs from scripts/ruleset-2e-remaster-orc-source/heritages.json.",
+      "id": "heritages",
+      "label": "Heritages",
+      "feeds": ["features"],
+      "filters": [
+        { "id": "ancestries", "label": "Ancestry", "type": "tags", "startFrom": { "field": "ancestry" } },
+        { "id": "ancestry_ids", "label": "Ancestry (guided builder)", "type": "tags" },
+        { "id": "kind", "label": "Ancestry or versatile heritage", "type": "text" }
+      ],
+      "asset": "catalogs/heritages.json"
+    },
+    {
+      "$comment": "The forty backgrounds of the core player book. A guided-builder pick gives one boost from the background's two attributes and one free boost to a different attribute, and trains its skill; any pick writes its Lore and its skill feat. Generated by scripts/build-2e-remaster-orc-catalogs.mjs from scripts/ruleset-2e-remaster-orc-source/backgrounds.json.",
+      "id": "backgrounds",
+      "label": "Backgrounds",
+      "feeds": ["features", "lore"],
+      "filters": [{ "id": "skills", "label": "Skill", "type": "tags" }],
+      "asset": "catalogs/backgrounds.json"
+    },
+    {
+      "$comment": "The eight classes of the core player book. A guided-builder pick gives the boost to the class's key attribute, its hit points per level, class DC and spellcasting ranks, starting spell slots and focus points, and trains the skills and saves it trains to trained; any pick writes its weapon and armor training and its main 1st-level features. Ranks above trained at 1st level and the class's level table are kept in the source for the guided builder. Generated by scripts/build-2e-remaster-orc-catalogs.mjs from scripts/ruleset-2e-remaster-orc-source/classes.json.",
+      "id": "classes",
+      "label": "Classes",
+      "feeds": ["features", "training"],
+      "filters": [
+        { "id": "key", "label": "Key attribute", "type": "tags" },
+        { "id": "hp", "label": "Hit points per level", "type": "number" },
+        { "id": "tradition", "label": "Spell tradition", "type": "text" }
+      ],
+      "asset": "catalogs/classes.json"
+    },
+    {
+      "$comment": "An ancestry's boosts (the standard set or the alternative of two free boosts and no flaw, taken by the Ancestry boosts step) and what a character's class and level give, taken by the guided builder's Class advancement and Doctrine steps up to the character's level: ranks above trained at 1st level, the class table's rank increases, ability boosts, skill increases and spell slots. Generated by scripts/build-2e-remaster-orc-catalogs.mjs from scripts/ruleset-2e-remaster-orc-source/classes.json and advancement.json.",
+      "id": "advancement",
+      "label": "Class advancement",
+      "feeds": ["features", "training"],
+      "filters": [
+        { "id": "kind", "label": "Kind", "type": "text" },
+        { "id": "class_ids", "label": "Classes (guided builder)", "type": "tags" },
+        { "id": "doctrine_ids", "label": "Doctrine (guided builder)", "type": "tags" },
+        { "id": "ancestry_ids", "label": "Ancestry (guided builder)", "type": "tags" },
+        { "id": "level", "label": "Level", "type": "number" }
+      ],
+      "asset": "catalogs/advancement.json"
+    }
+  ]
+}

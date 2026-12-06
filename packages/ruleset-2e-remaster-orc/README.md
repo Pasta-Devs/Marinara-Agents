@@ -1,0 +1,154 @@
+# 2e Remaster (ORC)
+
+A downloadable Game Mode **ruleset** (capability package, `ruleset` kind). It plays the 2e Remaster
+rules, written in this package's own words from material released under the ORC License. "The core
+book" below means the Remaster's Player Core. This first slice (version 0.1.0) covers checks, the character sheet, rests, the core book's ancestries,
+heritages, backgrounds and classes, and a guided builder. Combat by the 2e rules comes later: for now
+a fight uses the Engine's generic battle rules.
+
+It is pure data: no server entrypoint, no client entrypoint and no Agent, so nothing here runs code
+and no restart is needed after install.
+
+**Requires** Marinara Engine 2.5.2 or newer with Capability API 1.788. Older Engines refuse the
+manifest and cannot install it. The package is listed for Engine `staging` users only while it is
+being tested.
+
+Not affiliated with or endorsed by Paizo Inc.
+
+This README is the guide to what the package holds and how it plays. [MODELING.md](MODELING.md)
+lists each rule as enforced by the Engine, written as Game Master text for now, or waiting on an
+Engine feature. [CHANGELOG.md](CHANGELOG.md) is the release history.
+
+## Installing
+
+Install it from **Agents** and **Download Agents** in Marinara Engine. After installing, choose it
+under **Rules** in the Game Mode setup wizard when you create a new game. The ruleset ships in
+English only.
+
+To try it, open the character sheet in the new game, make a character on the **Guided** view, and
+ask the Game Master for something risky, such as climbing a wet wall. The Engine rolls the check,
+and the dice card shows the total, the DC and one of four results: critical success, success,
+failure or critical failure.
+
+## What the ruleset declares
+
+`ruleset.json` declares:
+
+- A d20 check: the die plus an attribute modifier and a proficiency bonus, against a DC. Untrained
+  adds nothing; trained, expert, master and legendary add the character's level plus 2, 4, 6 or 8.
+- Four degrees of success. Beating the DC by 10 or more is a critical success, and missing it by
+  10 or more is a critical failure. A natural 20 makes the result one degree better, and a natural
+  1 one degree worse.
+- A difficulty ladder by proficiency, from untrained (DC 10) to legendary (DC 40), for tasks tied
+  to no level.
+- A character sheet: six attributes, Fortitude, Reflex and Will, Perception and the sixteen skills,
+  Lore, class DC, spell attack and spell DC, hit points from ancestry, class and level, Speed and
+  size, a cleric's patron and a witch's patron.
+- Live play state: hit points, hero points, focus points, spell slots for ranks 1 to 10, and the
+  dying, wounded and doomed tracks.
+- Two rests. **Rest for 8 hours** restores spell slots and focus points and lowers doomed by 1.
+  **Refocus for 10 minutes** restores 1 focus point.
+- Game Master guidance on when to call for a check and how to pick a DC, with a DC-by-level table
+  for creatures, hazards, spells and items.
+- A `battle` block: what a fight borrows from the sheet (hit points, focus points as the energy
+  bar, and spell slots of ranks 1 to 9).
+
+There is no `combat` block yet, so a fight is not played by the 2e rules. See
+[Enforced rules and gaps](#enforced-rules-and-gaps).
+
+## Catalogs
+
+A catalog is a collection of ready-made entries the sheet editor offers in a picker, so you do not
+type a class's features row by row. This package ships five:
+
+| Catalog           | Entries | Fills                               | Ships as                    |
+| ----------------- | ------- | ----------------------------------- | --------------------------- |
+| Ancestries        | 8       | Features, Languages                 | `catalogs/ancestries.json`  |
+| Heritages         | 49      | Features                            | `catalogs/heritages.json`   |
+| Backgrounds       | 40      | Features, Lore                      | `catalogs/backgrounds.json` |
+| Classes           | 8       | Features, Weapon and armor training | `catalogs/classes.json`     |
+| Class advancement | 211     | Features, Weapon and armor training | `catalogs/advancement.json` |
+
+- **Ancestries**: the core book's eight, with their boosts and flaw, hit points, size, Speed,
+  languages and senses.
+- **Heritages**: each ancestry's heritages, plus the versatile heritages any ancestry can take. Two
+  versatile heritages have plain names here: **Elf-Blooded** and **Orc-Blooded**.
+- **Backgrounds**: the core book's forty, with their two attribute choices, trained skill, Lore and
+  skill feat.
+- **Classes**: the core book's eight (bard, cleric, druid, fighter, ranger, rogue, witch and
+  wizard), with key attribute, hit points per level, starting ranks, trained skills, weapon and
+  armor training and main 1st-level features.
+- **Class advancement**: what a class and level give, for the guided builder to take: ranks above
+  trained at 1st level, every rank increase on the class table, attribute boosts, skill increases,
+  spell slots, and the picks a class makes at 1st level (a fighter's or ranger's key attribute, a
+  rogue's racket, a witch's patron, a druid's order, a cleric's doctrine).
+
+There are no feats, spells, equipment or creatures yet.
+
+## The guided builder
+
+The sheet editor opens on a **Guided** view (beside **All fields**) that makes a character at any
+level from 1 to 20. Its steps are **Ancestry**, **Heritage**, **Ancestry boosts**, **Background**,
+**Class**, **Level**, **Cleric patron** (clerics only), **Class advancement**, **Doctrine**,
+**Attribute boosts** and **Skills**. Each step says how many choices it still waits on, and none of
+them blocks the next.
+
+- **Ancestry boosts** offers the standard boosts and flaw, or two free boosts and no flaw.
+- **Class advancement** and **Doctrine** take every entry for the class up to the level you set:
+  Perception, save, class DC and spellcasting ranks, weapon and armor ranks, and spell slots.
+- **Attribute boosts** is where every boost is chosen: ancestry, background, class, the four free
+  boosts at 1st level, and four more at 5th, 10th, 15th and 20th level. One set never raises the
+  same attribute twice, and a boost to an attribute already at +4 or more is a partial boost.
+- **Skills** trains one skill for each point of Intelligence modifier, on top of the class's own
+  count and the background's skill. When a background or class trains a skill you already have,
+  the builder asks you to pick another.
+- Skill increases appear at the levels the class gets them. Master is offered from 7th level and
+  legendary from 15th. Perception is never offered as a skill.
+
+## Enforced rules and gaps
+
+Outside a fight, the Engine rolls and grades every skill check, Perception check and save that comes from the sheet. It works out the
+totals, DCs, hit points and slots from the sheet and the builder's picks.
+
+Some rules are written as Game Master text for now, because the Engine's sheet and rest format
+cannot hold them yet. The main ones:
+
+- Hit points from a night's rest. The sheet shows the amount as **Night's rest healing**, and the
+  Game Master restores it.
+- Recovery checks and other flat checks.
+- Gaining dying when knocked out, damage while dying, and when doomed or wounded ends.
+- Hero point rerolls, and spending hero points to avoid death.
+- Lore checks, which the Game Master calls as the closest skill.
+- Focus pools that grow past the 1st-level size.
+- A negative Intelligence modifier costing a trained skill.
+
+**Fights use the Engine's generic battle rules.** A battle borrows hit points, focus points and
+spell slots from the sheet, but it does not play by the 2e combat rules. These are missing:
+
+- The multiple attack penalty on a second or third attack in a turn.
+- Critical hits and critical saves by a margin of 10 over or under the DC. The generic rules score
+  a critical hit on a natural 20 only.
+- Basic saves with four results (no damage, half, full or double).
+- Conditions with a value, such as frightened 2, that change numbers and count down.
+- Actions that cost one, two or three actions.
+
+Each needs an Engine feature first. MODELING.md has the full list.
+
+## When something goes wrong
+
+- **The builder's sheet will not save.** A game needs a player persona, or another game character
+  card, for the sheet to attach to. Without one the Engine says "There is no game card for <name>
+  yet, so the sheet was not saved." Create the persona or card, then build the character again.
+- **A step shows a count badge.** The badge is the number of picks that step still waits on, such as
+  a skill or a boost. Open the step and make them.
+- **The key attribute shows Strength.** A class with a choice of key attribute (fighter, ranger,
+  rogue) shows Strength, and a Strength class DC, until the pick is made. Pick the key attribute and
+  it changes.
+
+## License
+
+The rules text is this package's own, written from material released under the ORC License. See
+[LICENSE-ORC.md](LICENSE-ORC.md) for the required ORC notice and attribution.
+
+`ruleset.json` and `catalogs/` are generated by `scripts/build-2e-remaster-orc-catalogs.mjs` from
+`scripts/ruleset-2e-remaster-orc-source/`. Do not edit them by hand.

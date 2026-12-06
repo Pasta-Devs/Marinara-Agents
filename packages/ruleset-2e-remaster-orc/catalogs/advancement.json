@@ -1,0 +1,4584 @@
+{
+  "schemaVersion": 1,
+  "catalog": "advancement",
+  "entries": [
+    {
+      "filters": { "class_ids": ["bard"], "kind": "feature", "level": 1 },
+      "grants": { "trained": { "saves": ["will"], "skills": ["perception"], "tier": "expert" } },
+      "id": "bard-01-expert",
+      "label": "Bard: expert at 1st level",
+      "summary": "From 1st level: expert in Perception and Will."
+    },
+    {
+      "filters": { "class_ids": ["bard"], "kind": "feature", "level": 3 },
+      "grants": { "trained": { "saves": ["reflex"], "tier": "expert" } },
+      "id": "bard-03-expert",
+      "label": "Reflex expertise (3rd level)",
+      "summary": "From 3rd level: expert in Reflex."
+    },
+    {
+      "filters": { "class_ids": ["bard"], "kind": "feature", "level": 7 },
+      "grants": { "sets": { "spellcasting_rank": "expert" } },
+      "id": "bard-07-expert",
+      "label": "Expert spellcaster (7th level)",
+      "summary": "From 7th level: expert in spell attacks and DCs."
+    },
+    {
+      "filters": { "class_ids": ["bard"], "kind": "feature", "level": 9 },
+      "grants": { "trained": { "saves": ["fortitude"], "tier": "expert" } },
+      "id": "bard-09-expert",
+      "label": "Fortitude expertise (9th level)",
+      "summary": "From 9th level: expert in Fortitude."
+    },
+    {
+      "filters": { "class_ids": ["bard"], "kind": "feature", "level": 9 },
+      "grants": { "trained": { "saves": ["will"], "tier": "master" } },
+      "id": "bard-09-master",
+      "label": "Performer's heart (9th level)",
+      "summary": "From 9th level: master in Will."
+    },
+    {
+      "filters": { "class_ids": ["bard"], "kind": "feature", "level": 11 },
+      "id": "bard-11-expert",
+      "label": "Bard weapon expertise (11th level)",
+      "rows": [
+        {
+          "list": "training",
+          "values": { "name": "Simple weapons, martial weapons and unarmed attacks", "rank": "expert" }
+        }
+      ],
+      "summary": "From 11th level: expert in simple weapons, martial weapons and unarmed attacks."
+    },
+    {
+      "filters": { "class_ids": ["bard"], "kind": "feature", "level": 11 },
+      "grants": { "trained": { "skills": ["perception"], "tier": "master" } },
+      "id": "bard-11-master",
+      "label": "Perception mastery (11th level)",
+      "summary": "From 11th level: master in Perception."
+    },
+    {
+      "filters": { "class_ids": ["bard"], "kind": "feature", "level": 13 },
+      "id": "bard-13-expert",
+      "label": "Light armor expertise (13th level)",
+      "rows": [{ "list": "training", "values": { "name": "Unarmored defense and light armor", "rank": "expert" } }],
+      "summary": "From 13th level: expert in light armor and unarmored defense."
+    },
+    {
+      "filters": { "class_ids": ["bard"], "kind": "feature", "level": 15 },
+      "grants": { "sets": { "spellcasting_rank": "master" } },
+      "id": "bard-15-master",
+      "label": "Master spellcaster (15th level)",
+      "summary": "From 15th level: master in spell attacks and DCs."
+    },
+    {
+      "filters": { "class_ids": ["bard"], "kind": "feature", "level": 17 },
+      "grants": { "trained": { "saves": ["will"], "tier": "legendary" } },
+      "id": "bard-17-legendary",
+      "label": "Greater performer's heart (17th level)",
+      "summary": "From 17th level: legendary in Will."
+    },
+    {
+      "filters": { "class_ids": ["bard"], "kind": "feature", "level": 19 },
+      "grants": { "sets": { "spellcasting_rank": "legendary" } },
+      "id": "bard-19-legendary",
+      "label": "Legendary spellcaster (19th level)",
+      "summary": "From 19th level: legendary in spell attacks and DCs."
+    },
+    {
+      "filters": {
+        "class_ids": ["bard", "cleric", "druid", "fighter", "ranger", "rogue", "witch", "wizard"],
+        "kind": "boosts",
+        "level": 1
+      },
+      "grants": { "abilities": { "choose": [{ "amount": 1, "count": 4, "id": "boosts_01", "upTo": 4 }] } },
+      "id": "boosts-01",
+      "label": "Attribute boosts (1st level)",
+      "summary": "4 free boosts, each to a different attribute. No attribute goes past +4 at 1st level."
+    },
+    {
+      "filters": {
+        "class_ids": ["bard", "cleric", "druid", "fighter", "ranger", "rogue", "witch", "wizard"],
+        "kind": "boosts",
+        "level": 5
+      },
+      "grants": { "abilities": { "choose": [{ "amount": 1, "count": 4, "id": "boosts_05", "partialFrom": 4 }] } },
+      "id": "boosts-05",
+      "label": "Attribute boosts (5th level)",
+      "summary": "4 boosts, each to a different attribute. A boost to an attribute already at +4 or more is partial: it takes two partial boosts to raise it by 1."
+    },
+    {
+      "filters": {
+        "class_ids": ["bard", "cleric", "druid", "fighter", "ranger", "rogue", "witch", "wizard"],
+        "kind": "boosts",
+        "level": 10
+      },
+      "grants": { "abilities": { "choose": [{ "amount": 1, "count": 4, "id": "boosts_10", "partialFrom": 4 }] } },
+      "id": "boosts-10",
+      "label": "Attribute boosts (10th level)",
+      "summary": "4 boosts, each to a different attribute. A boost to an attribute already at +4 or more is partial: it takes two partial boosts to raise it by 1."
+    },
+    {
+      "filters": {
+        "class_ids": ["bard", "cleric", "druid", "fighter", "ranger", "rogue", "witch", "wizard"],
+        "kind": "boosts",
+        "level": 15
+      },
+      "grants": { "abilities": { "choose": [{ "amount": 1, "count": 4, "id": "boosts_15", "partialFrom": 4 }] } },
+      "id": "boosts-15",
+      "label": "Attribute boosts (15th level)",
+      "summary": "4 boosts, each to a different attribute. A boost to an attribute already at +4 or more is partial: it takes two partial boosts to raise it by 1."
+    },
+    {
+      "filters": {
+        "class_ids": ["bard", "cleric", "druid", "fighter", "ranger", "rogue", "witch", "wizard"],
+        "kind": "boosts",
+        "level": 20
+      },
+      "grants": { "abilities": { "choose": [{ "amount": 1, "count": 4, "id": "boosts_20", "partialFrom": 4 }] } },
+      "id": "boosts-20",
+      "label": "Attribute boosts (20th level)",
+      "summary": "4 boosts, each to a different attribute. A boost to an attribute already at +4 or more is partial: it takes two partial boosts to raise it by 1."
+    },
+    {
+      "exclusive": "cleric_doctrine",
+      "filters": { "class_ids": ["cleric"], "kind": "choice", "level": 1 },
+      "grants": { "sets": { "focus_max": 1 } },
+      "id": "cleric-01-doctrine-cloistered",
+      "label": "Doctrine: Cloistered",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Doctrine: Cloistered",
+            "source": "class",
+            "text": "A cleric of study and prayer. You gain the Domain Initiate feat for one of your patron's domains, and your spellcasting rises faster than a warpriest's."
+          }
+        }
+      ],
+      "summary": "A cleric of study and prayer. You gain the Domain Initiate feat for one of your patron's domains, and your spellcasting rises faster than a warpriest's."
+    },
+    {
+      "exclusive": "cleric_doctrine",
+      "filters": { "class_ids": ["cleric"], "kind": "choice", "level": 1 },
+      "id": "cleric-01-doctrine-warpriest",
+      "label": "Doctrine: Warpriest",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Doctrine: Warpriest",
+            "source": "class",
+            "text": "A cleric who fights. You are trained in light and medium armor, expert in Fortitude, and gain the Shield Block feat; your weapons rise faster than a cloistered cleric's."
+          }
+        }
+      ],
+      "summary": "A cleric who fights. You are trained in light and medium armor, expert in Fortitude, and gain the Shield Block feat; your weapons rise faster than a cloistered cleric's."
+    },
+    {
+      "filters": { "class_ids": ["cleric"], "kind": "feature", "level": 1 },
+      "grants": { "trained": { "saves": ["will"], "tier": "expert" } },
+      "id": "cleric-01-expert",
+      "label": "Cleric: expert at 1st level",
+      "summary": "From 1st level: expert in Will."
+    },
+    {
+      "filters": { "class_ids": ["cleric"], "kind": "feature", "level": 1 },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "cleric_note_skill",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "cleric-01-note-skill",
+      "label": "Patron's divine skill",
+      "summary": "Trained in your patron's divine skill, a skill of your choice."
+    },
+    {
+      "filters": { "class_ids": ["cleric"], "kind": "feature", "level": 5 },
+      "grants": { "trained": { "skills": ["perception"], "tier": "expert" } },
+      "id": "cleric-05-expert",
+      "label": "Perception expertise (5th level)",
+      "summary": "From 5th level: expert in Perception."
+    },
+    {
+      "filters": { "class_ids": ["cleric"], "kind": "feature", "level": 9 },
+      "grants": { "trained": { "saves": ["will"], "tier": "master" } },
+      "id": "cleric-09-master",
+      "label": "Resolute faith (9th level)",
+      "summary": "From 9th level: master in Will."
+    },
+    {
+      "filters": { "class_ids": ["cleric"], "kind": "feature", "level": 11 },
+      "grants": { "trained": { "saves": ["reflex"], "tier": "expert" } },
+      "id": "cleric-11-expert",
+      "label": "Reflex expertise (11th level)",
+      "summary": "From 11th level: expert in Reflex."
+    },
+    {
+      "filters": { "class_ids": ["cleric"], "kind": "feature", "level": 13 },
+      "id": "cleric-13-expert",
+      "label": "Divine defense (13th level)",
+      "rows": [{ "list": "training", "values": { "name": "Unarmored defense", "rank": "expert" } }],
+      "summary": "From 13th level: expert in unarmored defense."
+    },
+    {
+      "filters": { "doctrine_ids": ["cleric-01-doctrine-cloistered"], "kind": "feature", "level": 3 },
+      "grants": { "trained": { "saves": ["fortitude"], "tier": "expert" } },
+      "id": "cleric-cloistered-03-expert",
+      "label": "Second doctrine (3rd level)",
+      "summary": "From 3rd level: expert in Fortitude."
+    },
+    {
+      "filters": { "doctrine_ids": ["cleric-01-doctrine-cloistered"], "kind": "feature", "level": 7 },
+      "grants": { "sets": { "spellcasting_rank": "expert" } },
+      "id": "cleric-cloistered-07-expert",
+      "label": "Third doctrine (7th level)",
+      "summary": "From 7th level: expert in spell attacks and DCs."
+    },
+    {
+      "filters": { "doctrine_ids": ["cleric-01-doctrine-cloistered"], "kind": "feature", "level": 11 },
+      "id": "cleric-cloistered-11-expert",
+      "label": "Fourth doctrine (11th level)",
+      "rows": [
+        {
+          "list": "training",
+          "values": { "name": "Simple weapons, unarmed attacks and the patron's favored weapon", "rank": "expert" }
+        }
+      ],
+      "summary": "From 11th level: expert in the patron's favored weapon, simple weapons and unarmed attacks."
+    },
+    {
+      "filters": { "doctrine_ids": ["cleric-01-doctrine-cloistered"], "kind": "feature", "level": 15 },
+      "grants": { "sets": { "spellcasting_rank": "master" } },
+      "id": "cleric-cloistered-15-master",
+      "label": "Fifth doctrine (15th level)",
+      "summary": "From 15th level: master in spell attacks and DCs."
+    },
+    {
+      "filters": { "doctrine_ids": ["cleric-01-doctrine-cloistered"], "kind": "feature", "level": 19 },
+      "grants": { "sets": { "spellcasting_rank": "legendary" } },
+      "id": "cleric-cloistered-19-legendary",
+      "label": "Final doctrine (19th level)",
+      "summary": "From 19th level: legendary in spell attacks and DCs."
+    },
+    {
+      "filters": { "doctrine_ids": ["cleric-01-doctrine-warpriest"], "kind": "feature", "level": 1 },
+      "grants": { "trained": { "saves": ["fortitude"], "tier": "expert" } },
+      "id": "cleric-warpriest-01-expert",
+      "label": "First doctrine (1st level)",
+      "summary": "From 1st level: expert in Fortitude."
+    },
+    {
+      "filters": { "doctrine_ids": ["cleric-01-doctrine-warpriest"], "kind": "feature", "level": 1 },
+      "id": "cleric-warpriest-01-trained",
+      "label": "First doctrine (1st level)",
+      "rows": [{ "list": "training", "values": { "name": "Light armor and medium armor", "rank": "trained" } }],
+      "summary": "From 1st level: trained in light armor and medium armor."
+    },
+    {
+      "filters": { "doctrine_ids": ["cleric-01-doctrine-warpriest"], "kind": "feature", "level": 3 },
+      "id": "cleric-warpriest-03-trained",
+      "label": "Second doctrine (3rd level)",
+      "rows": [{ "list": "training", "values": { "name": "Martial weapons", "rank": "trained" } }],
+      "summary": "From 3rd level: trained in martial weapons."
+    },
+    {
+      "filters": { "doctrine_ids": ["cleric-01-doctrine-warpriest"], "kind": "feature", "level": 7 },
+      "id": "cleric-warpriest-07-expert",
+      "label": "Third doctrine (7th level)",
+      "rows": [
+        {
+          "list": "training",
+          "values": {
+            "name": "Simple weapons, martial weapons, unarmed attacks and the patron's favored weapon",
+            "rank": "expert"
+          }
+        }
+      ],
+      "summary": "From 7th level: expert in the patron's favored weapon, martial weapons, simple weapons and unarmed attacks."
+    },
+    {
+      "filters": { "doctrine_ids": ["cleric-01-doctrine-warpriest"], "kind": "feature", "level": 11 },
+      "grants": { "sets": { "spellcasting_rank": "expert" } },
+      "id": "cleric-warpriest-11-expert",
+      "label": "Fourth doctrine (11th level)",
+      "summary": "From 11th level: expert in spell attacks and DCs."
+    },
+    {
+      "filters": { "doctrine_ids": ["cleric-01-doctrine-warpriest"], "kind": "feature", "level": 13 },
+      "id": "cleric-warpriest-13-expert",
+      "label": "Divine defense (13th level)",
+      "rows": [{ "list": "training", "values": { "name": "Light armor and medium armor", "rank": "expert" } }],
+      "summary": "From 13th level: expert in light armor and medium armor."
+    },
+    {
+      "filters": { "doctrine_ids": ["cleric-01-doctrine-warpriest"], "kind": "feature", "level": 15 },
+      "grants": { "trained": { "saves": ["fortitude"], "tier": "master" } },
+      "id": "cleric-warpriest-15-master",
+      "label": "Fifth doctrine (15th level)",
+      "summary": "From 15th level: master in Fortitude."
+    },
+    {
+      "filters": { "doctrine_ids": ["cleric-01-doctrine-warpriest"], "kind": "feature", "level": 19 },
+      "grants": { "sets": { "spellcasting_rank": "master" } },
+      "id": "cleric-warpriest-19-master",
+      "label": "Final doctrine (19th level)",
+      "rows": [{ "list": "training", "values": { "name": "The patron's favored weapon", "rank": "master" } }],
+      "summary": "From 19th level: master in spell attacks and DCs and the patron's favored weapon."
+    },
+    {
+      "filters": { "class_ids": ["druid"], "kind": "feature", "level": 1 },
+      "grants": { "trained": { "saves": ["will"], "tier": "expert" } },
+      "id": "druid-01-expert",
+      "label": "Druid: expert at 1st level",
+      "summary": "From 1st level: expert in Will."
+    },
+    {
+      "exclusive": "druid_order",
+      "filters": { "class_ids": ["druid"], "kind": "choice", "level": 1 },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["athletics"],
+              "id": "druid_01_order_animal_athletics",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "druid-01-order-animal",
+      "label": "Order: Animal (Athletics)",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Order: Animal",
+            "source": "class",
+            "text": "An animal companion fights beside you, and your order spell heals it."
+          }
+        }
+      ],
+      "summary": "Your order trains you in Athletics. An animal companion fights beside you, and your order spell heals it."
+    },
+    {
+      "exclusive": "druid_order",
+      "filters": { "class_ids": ["druid"], "kind": "choice", "level": 1 },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["diplomacy"],
+              "id": "druid_01_order_leaf_diplomacy",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "druid-01-order-leaf",
+      "label": "Order: Leaf (Diplomacy)",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Order: Leaf",
+            "source": "class",
+            "text": "A leshy familiar keeps you company, and your order spell grows healing fruit."
+          }
+        }
+      ],
+      "summary": "Your order trains you in Diplomacy. A leshy familiar keeps you company, and your order spell grows healing fruit."
+    },
+    {
+      "exclusive": "druid_order",
+      "filters": { "class_ids": ["druid"], "kind": "choice", "level": 1 },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["acrobatics"],
+              "id": "druid_01_order_storm_acrobatics",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "druid-01-order-storm",
+      "label": "Order: Storm (Acrobatics)",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Order: Storm",
+            "source": "class",
+            "text": "Wind and rain do not hinder you (Storm Born), and your order spell calls lightning."
+          }
+        }
+      ],
+      "summary": "Your order trains you in Acrobatics. Wind and rain do not hinder you (Storm Born), and your order spell calls lightning."
+    },
+    {
+      "exclusive": "druid_order",
+      "filters": { "class_ids": ["druid"], "kind": "choice", "level": 1 },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["intimidation"],
+              "id": "druid_01_order_untamed_intimidation",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "druid-01-order-untamed",
+      "label": "Order: Untamed (Intimidation)",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Order: Untamed",
+            "source": "class",
+            "text": "You can take the shape of a beast (Untamed Form), and your order spell is that shapeshifting."
+          }
+        }
+      ],
+      "summary": "Your order trains you in Intimidation. You can take the shape of a beast (Untamed Form), and your order spell is that shapeshifting."
+    },
+    {
+      "filters": { "class_ids": ["druid"], "kind": "feature", "level": 3 },
+      "grants": { "trained": { "saves": ["fortitude"], "skills": ["perception"], "tier": "expert" } },
+      "id": "druid-03-expert",
+      "label": "Fortitude expertise and Perception expertise (3rd level)",
+      "summary": "From 3rd level: expert in Fortitude; Perception."
+    },
+    {
+      "filters": { "class_ids": ["druid"], "kind": "feature", "level": 5 },
+      "grants": { "trained": { "saves": ["reflex"], "tier": "expert" } },
+      "id": "druid-05-expert",
+      "label": "Reflex expertise (5th level)",
+      "summary": "From 5th level: expert in Reflex."
+    },
+    {
+      "filters": { "class_ids": ["druid"], "kind": "feature", "level": 7 },
+      "grants": { "sets": { "spellcasting_rank": "expert" } },
+      "id": "druid-07-expert",
+      "label": "Expert spellcaster (7th level)",
+      "summary": "From 7th level: expert in spell attacks and DCs."
+    },
+    {
+      "filters": { "class_ids": ["druid"], "kind": "feature", "level": 11 },
+      "id": "druid-11-expert",
+      "label": "Weapon expertise (11th level)",
+      "rows": [{ "list": "training", "values": { "name": "Simple weapons and unarmed attacks", "rank": "expert" } }],
+      "summary": "From 11th level: expert in simple weapons and unarmed attacks."
+    },
+    {
+      "filters": { "class_ids": ["druid"], "kind": "feature", "level": 11 },
+      "grants": { "trained": { "saves": ["will"], "tier": "master" } },
+      "id": "druid-11-master",
+      "label": "Wild willpower (11th level)",
+      "summary": "From 11th level: master in Will."
+    },
+    {
+      "filters": { "class_ids": ["druid"], "kind": "feature", "level": 13 },
+      "id": "druid-13-expert",
+      "label": "Medium armor expertise (13th level)",
+      "rows": [
+        {
+          "list": "training",
+          "values": { "name": "Unarmored defense, light armor and medium armor", "rank": "expert" }
+        }
+      ],
+      "summary": "From 13th level: expert in light armor, medium armor and unarmored defense."
+    },
+    {
+      "filters": { "class_ids": ["druid"], "kind": "feature", "level": 15 },
+      "grants": { "sets": { "spellcasting_rank": "master" } },
+      "id": "druid-15-master",
+      "label": "Master spellcaster (15th level)",
+      "summary": "From 15th level: master in spell attacks and DCs."
+    },
+    {
+      "filters": { "class_ids": ["druid"], "kind": "feature", "level": 19 },
+      "grants": { "sets": { "spellcasting_rank": "legendary" } },
+      "id": "druid-19-legendary",
+      "label": "Legendary spellcaster (19th level)",
+      "summary": "From 19th level: legendary in spell attacks and DCs."
+    },
+    {
+      "exclusive": "dwarf_boosts",
+      "filters": { "ancestry_ids": ["dwarf"], "kind": "ancestry" },
+      "grants": { "abilities": { "choose": [{ "amount": 1, "count": 2, "id": "dwarf_alternative" }] } },
+      "id": "dwarf-boosts-alternative",
+      "label": "Two free boosts, no flaw",
+      "summary": "In place of the ancestry's boosts and flaw: two free boosts, each to a different attribute, and no flaw."
+    },
+    {
+      "exclusive": "dwarf_boosts",
+      "exclusiveDefault": true,
+      "filters": { "ancestry_ids": ["dwarf"], "kind": "ancestry" },
+      "grants": {
+        "abilities": {
+          "add": { "cha": -1, "con": 1, "wis": 1 },
+          "choose": [{ "amount": 1, "count": 1, "except": ["con", "wis"], "id": "dwarf_free" }]
+        }
+      },
+      "id": "dwarf-boosts-standard",
+      "label": "Standard ancestry boosts",
+      "summary": "Boosts: Constitution, Wisdom and 1 free; flaw: Charisma."
+    },
+    {
+      "exclusive": "elf_boosts",
+      "filters": { "ancestry_ids": ["elf"], "kind": "ancestry" },
+      "grants": { "abilities": { "choose": [{ "amount": 1, "count": 2, "id": "elf_alternative" }] } },
+      "id": "elf-boosts-alternative",
+      "label": "Two free boosts, no flaw",
+      "summary": "In place of the ancestry's boosts and flaw: two free boosts, each to a different attribute, and no flaw."
+    },
+    {
+      "exclusive": "elf_boosts",
+      "exclusiveDefault": true,
+      "filters": { "ancestry_ids": ["elf"], "kind": "ancestry" },
+      "grants": {
+        "abilities": {
+          "add": { "con": -1, "dex": 1, "int": 1 },
+          "choose": [{ "amount": 1, "count": 1, "except": ["dex", "int"], "id": "elf_free" }]
+        }
+      },
+      "id": "elf-boosts-standard",
+      "label": "Standard ancestry boosts",
+      "summary": "Boosts: Dexterity, Intelligence and 1 free; flaw: Constitution."
+    },
+    {
+      "filters": { "class_ids": ["fighter"], "kind": "feature", "level": 1 },
+      "grants": { "trained": { "saves": ["fortitude", "reflex"], "skills": ["perception"], "tier": "expert" } },
+      "id": "fighter-01-expert",
+      "label": "Fighter: expert at 1st level",
+      "summary": "From 1st level: expert in Perception, Fortitude and Reflex."
+    },
+    {
+      "exclusive": "fighter_key",
+      "filters": { "class_ids": ["fighter"], "kind": "choice", "level": 1 },
+      "grants": { "abilities": { "add": { "dex": 1 } }, "sets": { "key_ability": "dex" } },
+      "id": "fighter-01-key-dex",
+      "label": "Key attribute: Dexterity",
+      "summary": "Your class boost goes to Dexterity, and your class DC uses it."
+    },
+    {
+      "exclusive": "fighter_key",
+      "filters": { "class_ids": ["fighter"], "kind": "choice", "level": 1 },
+      "grants": { "abilities": { "add": { "str": 1 } }, "sets": { "key_ability": "str" } },
+      "id": "fighter-01-key-str",
+      "label": "Key attribute: Strength",
+      "summary": "Your class boost goes to Strength, and your class DC uses it."
+    },
+    {
+      "filters": { "class_ids": ["fighter"], "kind": "feature", "level": 3 },
+      "grants": { "trained": { "saves": ["will"], "tier": "expert" } },
+      "id": "fighter-03-expert",
+      "label": "Bravery (3rd level)",
+      "summary": "From 3rd level: expert in Will."
+    },
+    {
+      "filters": { "class_ids": ["fighter"], "kind": "feature", "level": 5 },
+      "id": "fighter-05-expert",
+      "label": "Fighter weapon mastery (5th level)",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Fighter weapon mastery",
+            "source": "class",
+            "text": "Expert in advanced weapons, in one weapon group you choose."
+          }
+        }
+      ],
+      "summary": "From 5th level: expert in advanced weapons (in one weapon group you choose)."
+    },
+    {
+      "filters": { "class_ids": ["fighter"], "kind": "feature", "level": 5 },
+      "id": "fighter-05-master",
+      "label": "Fighter weapon mastery (5th level)",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Fighter weapon mastery",
+            "source": "class",
+            "text": "Master in simple weapons, martial weapons and unarmed attacks, in one weapon group you choose."
+          }
+        }
+      ],
+      "summary": "From 5th level: master in simple weapons, martial weapons and unarmed attacks (in one weapon group you choose)."
+    },
+    {
+      "filters": { "class_ids": ["fighter"], "kind": "feature", "level": 7 },
+      "grants": { "trained": { "skills": ["perception"], "tier": "master" } },
+      "id": "fighter-07-master",
+      "label": "Battlefield surveyor (7th level)",
+      "summary": "From 7th level: master in Perception."
+    },
+    {
+      "filters": { "class_ids": ["fighter"], "kind": "feature", "level": 9 },
+      "grants": { "trained": { "saves": ["fortitude"], "tier": "master" } },
+      "id": "fighter-09-master",
+      "label": "Battle hardened (9th level)",
+      "summary": "From 9th level: master in Fortitude."
+    },
+    {
+      "filters": { "class_ids": ["fighter"], "kind": "feature", "level": 11 },
+      "grants": { "sets": { "class_dc_rank": "expert" } },
+      "id": "fighter-11-expert",
+      "label": "Armor expertise and Fighter expertise (11th level)",
+      "rows": [
+        {
+          "list": "training",
+          "values": { "name": "Unarmored defense, light armor, medium armor and heavy armor", "rank": "expert" }
+        }
+      ],
+      "summary": "From 11th level: expert in unarmored defense, light armor, medium armor and heavy armor; class DC."
+    },
+    {
+      "filters": { "class_ids": ["fighter"], "kind": "feature", "level": 13 },
+      "id": "fighter-13-expert",
+      "label": "Weapon legend (13th level)",
+      "rows": [{ "list": "training", "values": { "name": "Advanced weapons", "rank": "expert" } }],
+      "summary": "From 13th level: expert in advanced weapons."
+    },
+    {
+      "filters": { "class_ids": ["fighter"], "kind": "feature", "level": 13 },
+      "id": "fighter-13-legendary",
+      "label": "Weapon legend (13th level)",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Weapon legend",
+            "source": "class",
+            "text": "Legendary in simple weapons, martial weapons and unarmed attacks, in one weapon group you choose."
+          }
+        }
+      ],
+      "summary": "From 13th level: legendary in simple weapons, martial weapons and unarmed attacks (in one weapon group you choose)."
+    },
+    {
+      "filters": { "class_ids": ["fighter"], "kind": "feature", "level": 13 },
+      "id": "fighter-13-master",
+      "label": "Weapon legend (13th level)",
+      "rows": [
+        {
+          "list": "training",
+          "values": { "name": "Simple weapons, martial weapons and unarmed attacks", "rank": "master" }
+        },
+        {
+          "list": "features",
+          "values": {
+            "name": "Weapon legend",
+            "source": "class",
+            "text": "Master in advanced weapons, in one weapon group you choose."
+          }
+        }
+      ],
+      "summary": "From 13th level: master in simple weapons, martial weapons and unarmed attacks; advanced weapons (in one weapon group you choose)."
+    },
+    {
+      "filters": { "class_ids": ["fighter"], "kind": "feature", "level": 15 },
+      "grants": { "trained": { "saves": ["reflex"], "tier": "master" } },
+      "id": "fighter-15-master",
+      "label": "Tempered reflexes (15th level)",
+      "summary": "From 15th level: master in Reflex."
+    },
+    {
+      "filters": { "class_ids": ["fighter"], "kind": "feature", "level": 17 },
+      "id": "fighter-17-master",
+      "label": "Armor mastery (17th level)",
+      "rows": [
+        {
+          "list": "training",
+          "values": { "name": "Unarmored defense, light armor, medium armor and heavy armor", "rank": "master" }
+        }
+      ],
+      "summary": "From 17th level: master in unarmored defense, light armor, medium armor and heavy armor."
+    },
+    {
+      "filters": { "class_ids": ["fighter"], "kind": "feature", "level": 19 },
+      "id": "fighter-19-legendary",
+      "label": "Versatile legend (19th level)",
+      "rows": [
+        {
+          "list": "training",
+          "values": { "name": "Simple weapons, martial weapons and unarmed attacks", "rank": "legendary" }
+        }
+      ],
+      "summary": "From 19th level: legendary in simple weapons, martial weapons and unarmed attacks."
+    },
+    {
+      "filters": { "class_ids": ["fighter"], "kind": "feature", "level": 19 },
+      "grants": { "sets": { "class_dc_rank": "master" } },
+      "id": "fighter-19-master",
+      "label": "Versatile legend (19th level)",
+      "rows": [{ "list": "training", "values": { "name": "Advanced weapons", "rank": "master" } }],
+      "summary": "From 19th level: master in class DC and advanced weapons."
+    },
+    {
+      "exclusive": "gnome_boosts",
+      "filters": { "ancestry_ids": ["gnome"], "kind": "ancestry" },
+      "grants": { "abilities": { "choose": [{ "amount": 1, "count": 2, "id": "gnome_alternative" }] } },
+      "id": "gnome-boosts-alternative",
+      "label": "Two free boosts, no flaw",
+      "summary": "In place of the ancestry's boosts and flaw: two free boosts, each to a different attribute, and no flaw."
+    },
+    {
+      "exclusive": "gnome_boosts",
+      "exclusiveDefault": true,
+      "filters": { "ancestry_ids": ["gnome"], "kind": "ancestry" },
+      "grants": {
+        "abilities": {
+          "add": { "cha": 1, "con": 1, "str": -1 },
+          "choose": [{ "amount": 1, "count": 1, "except": ["con", "cha"], "id": "gnome_free" }]
+        }
+      },
+      "id": "gnome-boosts-standard",
+      "label": "Standard ancestry boosts",
+      "summary": "Boosts: Constitution, Charisma and 1 free; flaw: Strength."
+    },
+    {
+      "exclusive": "goblin_boosts",
+      "filters": { "ancestry_ids": ["goblin"], "kind": "ancestry" },
+      "grants": { "abilities": { "choose": [{ "amount": 1, "count": 2, "id": "goblin_alternative" }] } },
+      "id": "goblin-boosts-alternative",
+      "label": "Two free boosts, no flaw",
+      "summary": "In place of the ancestry's boosts and flaw: two free boosts, each to a different attribute, and no flaw."
+    },
+    {
+      "exclusive": "goblin_boosts",
+      "exclusiveDefault": true,
+      "filters": { "ancestry_ids": ["goblin"], "kind": "ancestry" },
+      "grants": {
+        "abilities": {
+          "add": { "cha": 1, "dex": 1, "wis": -1 },
+          "choose": [{ "amount": 1, "count": 1, "except": ["dex", "cha"], "id": "goblin_free" }]
+        }
+      },
+      "id": "goblin-boosts-standard",
+      "label": "Standard ancestry boosts",
+      "summary": "Boosts: Dexterity, Charisma and 1 free; flaw: Wisdom."
+    },
+    {
+      "exclusive": "halfling_boosts",
+      "filters": { "ancestry_ids": ["halfling"], "kind": "ancestry" },
+      "grants": { "abilities": { "choose": [{ "amount": 1, "count": 2, "id": "halfling_alternative" }] } },
+      "id": "halfling-boosts-alternative",
+      "label": "Two free boosts, no flaw",
+      "summary": "In place of the ancestry's boosts and flaw: two free boosts, each to a different attribute, and no flaw."
+    },
+    {
+      "exclusive": "halfling_boosts",
+      "exclusiveDefault": true,
+      "filters": { "ancestry_ids": ["halfling"], "kind": "ancestry" },
+      "grants": {
+        "abilities": {
+          "add": { "dex": 1, "str": -1, "wis": 1 },
+          "choose": [{ "amount": 1, "count": 1, "except": ["dex", "wis"], "id": "halfling_free" }]
+        }
+      },
+      "id": "halfling-boosts-standard",
+      "label": "Standard ancestry boosts",
+      "summary": "Boosts: Dexterity, Wisdom and 1 free; flaw: Strength."
+    },
+    {
+      "filters": { "ancestry_ids": ["human"], "kind": "ancestry" },
+      "grants": { "abilities": { "choose": [{ "amount": 1, "count": 2, "id": "human_free" }] } },
+      "id": "human-boosts-standard",
+      "label": "Standard ancestry boosts",
+      "summary": "Boosts: 2 free."
+    },
+    {
+      "exclusive": "leshy_boosts",
+      "filters": { "ancestry_ids": ["leshy"], "kind": "ancestry" },
+      "grants": { "abilities": { "choose": [{ "amount": 1, "count": 2, "id": "leshy_alternative" }] } },
+      "id": "leshy-boosts-alternative",
+      "label": "Two free boosts, no flaw",
+      "summary": "In place of the ancestry's boosts and flaw: two free boosts, each to a different attribute, and no flaw."
+    },
+    {
+      "exclusive": "leshy_boosts",
+      "exclusiveDefault": true,
+      "filters": { "ancestry_ids": ["leshy"], "kind": "ancestry" },
+      "grants": {
+        "abilities": {
+          "add": { "con": 1, "int": -1, "wis": 1 },
+          "choose": [{ "amount": 1, "count": 1, "except": ["con", "wis"], "id": "leshy_free" }]
+        }
+      },
+      "id": "leshy-boosts-standard",
+      "label": "Standard ancestry boosts",
+      "summary": "Boosts: Constitution, Wisdom and 1 free; flaw: Intelligence."
+    },
+    {
+      "filters": { "ancestry_ids": ["orc"], "kind": "ancestry" },
+      "grants": { "abilities": { "choose": [{ "amount": 1, "count": 2, "id": "orc_free" }] } },
+      "id": "orc-boosts-standard",
+      "label": "Standard ancestry boosts",
+      "summary": "Boosts: 2 free."
+    },
+    {
+      "filters": { "class_ids": ["ranger"], "kind": "feature", "level": 1 },
+      "grants": { "trained": { "saves": ["fortitude", "reflex"], "skills": ["perception"], "tier": "expert" } },
+      "id": "ranger-01-expert",
+      "label": "Ranger: expert at 1st level",
+      "summary": "From 1st level: expert in Perception, Fortitude and Reflex."
+    },
+    {
+      "exclusive": "ranger_key",
+      "filters": { "class_ids": ["ranger"], "kind": "choice", "level": 1 },
+      "grants": { "abilities": { "add": { "dex": 1 } }, "sets": { "key_ability": "dex" } },
+      "id": "ranger-01-key-dex",
+      "label": "Key attribute: Dexterity",
+      "summary": "Your class boost goes to Dexterity, and your class DC uses it."
+    },
+    {
+      "exclusive": "ranger_key",
+      "filters": { "class_ids": ["ranger"], "kind": "choice", "level": 1 },
+      "grants": { "abilities": { "add": { "str": 1 } }, "sets": { "key_ability": "str" } },
+      "id": "ranger-01-key-str",
+      "label": "Key attribute: Strength",
+      "summary": "Your class boost goes to Strength, and your class DC uses it."
+    },
+    {
+      "filters": { "class_ids": ["ranger"], "kind": "feature", "level": 3 },
+      "grants": { "trained": { "saves": ["will"], "tier": "expert" } },
+      "id": "ranger-03-expert",
+      "label": "Will expertise (3rd level)",
+      "summary": "From 3rd level: expert in Will."
+    },
+    {
+      "filters": { "class_ids": ["ranger"], "kind": "feature", "level": 5 },
+      "id": "ranger-05-expert",
+      "label": "Ranger weapon expertise (5th level)",
+      "rows": [
+        {
+          "list": "training",
+          "values": { "name": "Simple weapons, martial weapons and unarmed attacks", "rank": "expert" }
+        }
+      ],
+      "summary": "From 5th level: expert in simple weapons, martial weapons and unarmed attacks."
+    },
+    {
+      "filters": { "class_ids": ["ranger"], "kind": "feature", "level": 7 },
+      "grants": { "trained": { "saves": ["reflex"], "skills": ["perception"], "tier": "master" } },
+      "id": "ranger-07-master",
+      "label": "Natural reflexes and Perception mastery (7th level)",
+      "summary": "From 7th level: master in Reflex; Perception."
+    },
+    {
+      "filters": { "class_ids": ["ranger"], "kind": "feature", "level": 9 },
+      "grants": { "sets": { "class_dc_rank": "expert" } },
+      "id": "ranger-09-expert",
+      "label": "Ranger expertise (9th level)",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Ranger expertise",
+            "source": "class",
+            "text": "Expert in spell attacks and DCs, if you have warden spells."
+          }
+        }
+      ],
+      "summary": "From 9th level: expert in class DC; spell attacks and DCs (if you have warden spells)."
+    },
+    {
+      "filters": { "class_ids": ["ranger"], "kind": "feature", "level": 11 },
+      "id": "ranger-11-expert",
+      "label": "Medium armor expertise (11th level)",
+      "rows": [
+        {
+          "list": "training",
+          "values": { "name": "Unarmored defense, light armor and medium armor", "rank": "expert" }
+        }
+      ],
+      "summary": "From 11th level: expert in light armor, medium armor and unarmored defense."
+    },
+    {
+      "filters": { "class_ids": ["ranger"], "kind": "feature", "level": 11 },
+      "grants": { "trained": { "saves": ["fortitude"], "tier": "master" } },
+      "id": "ranger-11-master",
+      "label": "Warden's endurance (11th level)",
+      "summary": "From 11th level: master in Fortitude."
+    },
+    {
+      "filters": { "class_ids": ["ranger"], "kind": "feature", "level": 13 },
+      "id": "ranger-13-master",
+      "label": "Martial weapon mastery (13th level)",
+      "rows": [
+        {
+          "list": "training",
+          "values": { "name": "Simple weapons, martial weapons and unarmed attacks", "rank": "master" }
+        }
+      ],
+      "summary": "From 13th level: master in simple weapons, martial weapons and unarmed attacks."
+    },
+    {
+      "filters": { "class_ids": ["ranger"], "kind": "feature", "level": 15 },
+      "grants": { "trained": { "saves": ["reflex"], "skills": ["perception"], "tier": "legendary" } },
+      "id": "ranger-15-legendary",
+      "label": "Greater natural reflexes and Perception legend (15th level)",
+      "summary": "From 15th level: legendary in Reflex; Perception."
+    },
+    {
+      "filters": { "class_ids": ["ranger"], "kind": "feature", "level": 17 },
+      "grants": { "sets": { "class_dc_rank": "master" } },
+      "id": "ranger-17-master",
+      "label": "Masterful hunter (17th level)",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Masterful hunter",
+            "source": "class",
+            "text": "Master in spell attacks and DCs, if you have warden spells."
+          }
+        }
+      ],
+      "summary": "From 17th level: master in class DC; spell attacks and DCs (if you have warden spells)."
+    },
+    {
+      "filters": { "class_ids": ["ranger"], "kind": "feature", "level": 19 },
+      "id": "ranger-19-master",
+      "label": "Medium armor mastery (19th level)",
+      "rows": [
+        {
+          "list": "training",
+          "values": { "name": "Unarmored defense, light armor and medium armor", "rank": "master" }
+        }
+      ],
+      "summary": "From 19th level: master in light armor, medium armor and unarmored defense."
+    },
+    {
+      "filters": { "class_ids": ["rogue"], "kind": "feature", "level": 1 },
+      "grants": { "trained": { "saves": ["reflex", "will"], "skills": ["perception"], "tier": "expert" } },
+      "id": "rogue-01-expert",
+      "label": "Rogue: expert at 1st level",
+      "summary": "From 1st level: expert in Perception, Reflex and Will."
+    },
+    {
+      "exclusive": "rogue_racket",
+      "filters": { "class_ids": ["rogue"], "kind": "choice", "level": 1 },
+      "grants": {
+        "abilities": { "add": { "dex": 1 } },
+        "sets": { "key_ability": "dex" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["society"],
+              "id": "rogue_01_racket_mastermind_dex_society",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            },
+            {
+              "count": 1,
+              "from": ["arcana", "nature", "occultism", "religion"],
+              "id": "mastermind_dex_skill",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "rogue-01-racket-mastermind-dex",
+      "label": "Mastermind, key Dexterity",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Racket: Mastermind",
+            "source": "class",
+            "text": "You win by knowing more than your mark. When Recall Knowledge identifies a creature, it is off-guard to your attacks until the start of your next turn, or for a minute on a critical success. Trained in Society and one of Arcana, Nature, Occultism or Religion."
+          }
+        }
+      ],
+      "summary": "You win by knowing more than your mark. When Recall Knowledge identifies a creature, it is off-guard to your attacks until the start of your next turn, or for a minute on a critical success. Trained in Society and one of Arcana, Nature, Occultism or Religion. Key attribute: Dexterity."
+    },
+    {
+      "exclusive": "rogue_racket",
+      "filters": { "class_ids": ["rogue"], "kind": "choice", "level": 1 },
+      "grants": {
+        "abilities": { "add": { "int": 1 } },
+        "sets": { "key_ability": "int" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["society"],
+              "id": "rogue_01_racket_mastermind_int_society",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            },
+            {
+              "count": 1,
+              "from": ["arcana", "nature", "occultism", "religion"],
+              "id": "mastermind_int_skill",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "rogue-01-racket-mastermind-int",
+      "label": "Mastermind, key Intelligence",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Racket: Mastermind",
+            "source": "class",
+            "text": "You win by knowing more than your mark. When Recall Knowledge identifies a creature, it is off-guard to your attacks until the start of your next turn, or for a minute on a critical success. Trained in Society and one of Arcana, Nature, Occultism or Religion."
+          }
+        }
+      ],
+      "summary": "You win by knowing more than your mark. When Recall Knowledge identifies a creature, it is off-guard to your attacks until the start of your next turn, or for a minute on a critical success. Trained in Society and one of Arcana, Nature, Occultism or Religion. Key attribute: Intelligence."
+    },
+    {
+      "exclusive": "rogue_racket",
+      "filters": { "class_ids": ["rogue"], "kind": "choice", "level": 1 },
+      "grants": {
+        "abilities": { "add": { "dex": 1 } },
+        "sets": { "key_ability": "dex" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["intimidation"],
+              "id": "rogue_01_racket_ruffian_dex_intimidation",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "rogue-01-racket-ruffian-dex",
+      "label": "Ruffian, key Dexterity",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Racket: Ruffian",
+            "source": "class",
+            "text": "You hurt people the plain way. You can sneak attack with any simple weapon, not only agile or finesse ones, and you are trained in medium armor. Trained in Intimidation."
+          }
+        }
+      ],
+      "summary": "You hurt people the plain way. You can sneak attack with any simple weapon, not only agile or finesse ones, and you are trained in medium armor. Trained in Intimidation. Key attribute: Dexterity."
+    },
+    {
+      "exclusive": "rogue_racket",
+      "filters": { "class_ids": ["rogue"], "kind": "choice", "level": 1 },
+      "grants": {
+        "abilities": { "add": { "str": 1 } },
+        "sets": { "key_ability": "str" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["intimidation"],
+              "id": "rogue_01_racket_ruffian_str_intimidation",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "rogue-01-racket-ruffian-str",
+      "label": "Ruffian, key Strength",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Racket: Ruffian",
+            "source": "class",
+            "text": "You hurt people the plain way. You can sneak attack with any simple weapon, not only agile or finesse ones, and you are trained in medium armor. Trained in Intimidation."
+          }
+        }
+      ],
+      "summary": "You hurt people the plain way. You can sneak attack with any simple weapon, not only agile or finesse ones, and you are trained in medium armor. Trained in Intimidation. Key attribute: Strength."
+    },
+    {
+      "exclusive": "rogue_racket",
+      "filters": { "class_ids": ["rogue"], "kind": "choice", "level": 1 },
+      "grants": {
+        "abilities": { "add": { "cha": 1 } },
+        "sets": { "key_ability": "cha" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["deception"],
+              "id": "rogue_01_racket_scoundrel_cha_deception",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            },
+            {
+              "count": 1,
+              "from": ["diplomacy"],
+              "id": "rogue_01_racket_scoundrel_cha_diplomacy",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "rogue-01-racket-scoundrel-cha",
+      "label": "Scoundrel, key Charisma",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Racket: Scoundrel",
+            "source": "class",
+            "text": "You talk your way past people. A target you Feint against successfully is off-guard to your melee attacks until the end of your next turn. Trained in Deception and Diplomacy."
+          }
+        }
+      ],
+      "summary": "You talk your way past people. A target you Feint against successfully is off-guard to your melee attacks until the end of your next turn. Trained in Deception and Diplomacy. Key attribute: Charisma."
+    },
+    {
+      "exclusive": "rogue_racket",
+      "filters": { "class_ids": ["rogue"], "kind": "choice", "level": 1 },
+      "grants": {
+        "abilities": { "add": { "dex": 1 } },
+        "sets": { "key_ability": "dex" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["deception"],
+              "id": "rogue_01_racket_scoundrel_dex_deception",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            },
+            {
+              "count": 1,
+              "from": ["diplomacy"],
+              "id": "rogue_01_racket_scoundrel_dex_diplomacy",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "rogue-01-racket-scoundrel-dex",
+      "label": "Scoundrel, key Dexterity",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Racket: Scoundrel",
+            "source": "class",
+            "text": "You talk your way past people. A target you Feint against successfully is off-guard to your melee attacks until the end of your next turn. Trained in Deception and Diplomacy."
+          }
+        }
+      ],
+      "summary": "You talk your way past people. A target you Feint against successfully is off-guard to your melee attacks until the end of your next turn. Trained in Deception and Diplomacy. Key attribute: Dexterity."
+    },
+    {
+      "exclusive": "rogue_racket",
+      "filters": { "class_ids": ["rogue"], "kind": "choice", "level": 1 },
+      "grants": {
+        "abilities": { "add": { "dex": 1 } },
+        "sets": { "key_ability": "dex" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["thievery"],
+              "id": "rogue_01_racket_thief_dex_thievery",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "rogue-01-racket-thief-dex",
+      "label": "Thief, key Dexterity",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Racket: Thief",
+            "source": "class",
+            "text": "Quick hands, quick blade. Your melee attacks with finesse weapons deal damage with your Dexterity modifier in place of Strength. Trained in Thievery."
+          }
+        }
+      ],
+      "summary": "Quick hands, quick blade. Your melee attacks with finesse weapons deal damage with your Dexterity modifier in place of Strength. Trained in Thievery. Key attribute: Dexterity."
+    },
+    {
+      "filters": { "class_ids": ["rogue"], "kind": "feature", "level": 5 },
+      "id": "rogue-05-expert",
+      "label": "Weapon tricks (5th level)",
+      "rows": [
+        {
+          "list": "training",
+          "values": { "name": "Simple weapons, martial weapons and unarmed attacks", "rank": "expert" }
+        }
+      ],
+      "summary": "From 5th level: expert in simple weapons, martial weapons and unarmed attacks."
+    },
+    {
+      "filters": { "class_ids": ["rogue"], "kind": "feature", "level": 7 },
+      "grants": { "trained": { "saves": ["reflex"], "skills": ["perception"], "tier": "master" } },
+      "id": "rogue-07-master",
+      "label": "Evasive reflexes and Perception mastery (7th level)",
+      "summary": "From 7th level: master in Reflex; Perception."
+    },
+    {
+      "filters": { "class_ids": ["rogue"], "kind": "feature", "level": 9 },
+      "grants": { "trained": { "saves": ["fortitude"], "tier": "expert" } },
+      "id": "rogue-09-expert",
+      "label": "Rogue resilience (9th level)",
+      "summary": "From 9th level: expert in Fortitude."
+    },
+    {
+      "filters": { "class_ids": ["rogue"], "kind": "feature", "level": 11 },
+      "grants": { "sets": { "class_dc_rank": "expert" } },
+      "id": "rogue-11-expert",
+      "label": "Rogue expertise (11th level)",
+      "summary": "From 11th level: expert in class DC."
+    },
+    {
+      "filters": { "class_ids": ["rogue"], "kind": "feature", "level": 13 },
+      "id": "rogue-13-expert",
+      "label": "Light armor expertise (13th level)",
+      "rows": [{ "list": "training", "values": { "name": "Unarmored defense and light armor", "rank": "expert" } }],
+      "summary": "From 13th level: expert in light armor and unarmored defense."
+    },
+    {
+      "filters": { "class_ids": ["rogue"], "kind": "feature", "level": 13 },
+      "grants": { "trained": { "saves": ["reflex"], "skills": ["perception"], "tier": "legendary" } },
+      "id": "rogue-13-legendary",
+      "label": "Greater rogue reflexes and Perception legend (13th level)",
+      "summary": "From 13th level: legendary in Reflex; Perception."
+    },
+    {
+      "filters": { "class_ids": ["rogue"], "kind": "feature", "level": 13 },
+      "id": "rogue-13-master",
+      "label": "Master tricks (13th level)",
+      "rows": [
+        {
+          "list": "training",
+          "values": { "name": "Simple weapons, martial weapons and unarmed attacks", "rank": "master" }
+        }
+      ],
+      "summary": "From 13th level: master in simple weapons, martial weapons and unarmed attacks."
+    },
+    {
+      "filters": { "class_ids": ["rogue"], "kind": "feature", "level": 17 },
+      "grants": { "trained": { "saves": ["will"], "tier": "master" } },
+      "id": "rogue-17-master",
+      "label": "Agile mind (17th level)",
+      "summary": "From 17th level: master in Will."
+    },
+    {
+      "filters": { "class_ids": ["rogue"], "kind": "feature", "level": 19 },
+      "grants": { "sets": { "class_dc_rank": "master" } },
+      "id": "rogue-19-master",
+      "label": "Light armor mastery and Master strike (19th level)",
+      "rows": [{ "list": "training", "values": { "name": "Unarmored defense and light armor", "rank": "master" } }],
+      "summary": "From 19th level: master in light armor and unarmored defense; class DC."
+    },
+    {
+      "exclusive": "skill_increase_02",
+      "filters": { "class_ids": ["rogue"], "kind": "skill", "level": 2 },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "trained",
+              "id": "skill_increase_02_expert",
+              "tier": "expert",
+              "what": "skills"
+            }
+          ],
+          "tier": "expert"
+        }
+      },
+      "id": "skill-increase-02-expert",
+      "label": "Skill increase (2nd level): expert",
+      "summary": "One skill increase at 2nd level. Raise a trained skill to expert."
+    },
+    {
+      "exclusive": "skill_increase_02",
+      "filters": { "class_ids": ["rogue"], "kind": "skill", "level": 2 },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_increase_02_trained",
+              "tier": "trained",
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "skill-increase-02-trained",
+      "label": "Skill increase (2nd level): trained",
+      "summary": "One skill increase at 2nd level. Become trained in a skill you are untrained in."
+    },
+    {
+      "exclusive": "skill_increase_03",
+      "filters": {
+        "class_ids": ["bard", "cleric", "druid", "fighter", "ranger", "rogue", "witch", "wizard"],
+        "kind": "skill",
+        "level": 3
+      },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "trained",
+              "id": "skill_increase_03_expert",
+              "tier": "expert",
+              "what": "skills"
+            }
+          ],
+          "tier": "expert"
+        }
+      },
+      "id": "skill-increase-03-expert",
+      "label": "Skill increase (3rd level): expert",
+      "summary": "One skill increase at 3rd level. Raise a trained skill to expert."
+    },
+    {
+      "exclusive": "skill_increase_03",
+      "filters": {
+        "class_ids": ["bard", "cleric", "druid", "fighter", "ranger", "rogue", "witch", "wizard"],
+        "kind": "skill",
+        "level": 3
+      },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_increase_03_trained",
+              "tier": "trained",
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "skill-increase-03-trained",
+      "label": "Skill increase (3rd level): trained",
+      "summary": "One skill increase at 3rd level. Become trained in a skill you are untrained in."
+    },
+    {
+      "exclusive": "skill_increase_04",
+      "filters": { "class_ids": ["rogue"], "kind": "skill", "level": 4 },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "trained",
+              "id": "skill_increase_04_expert",
+              "tier": "expert",
+              "what": "skills"
+            }
+          ],
+          "tier": "expert"
+        }
+      },
+      "id": "skill-increase-04-expert",
+      "label": "Skill increase (4th level): expert",
+      "summary": "One skill increase at 4th level. Raise a trained skill to expert."
+    },
+    {
+      "exclusive": "skill_increase_04",
+      "filters": { "class_ids": ["rogue"], "kind": "skill", "level": 4 },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_increase_04_trained",
+              "tier": "trained",
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "skill-increase-04-trained",
+      "label": "Skill increase (4th level): trained",
+      "summary": "One skill increase at 4th level. Become trained in a skill you are untrained in."
+    },
+    {
+      "exclusive": "skill_increase_05",
+      "filters": {
+        "class_ids": ["bard", "cleric", "druid", "fighter", "ranger", "rogue", "witch", "wizard"],
+        "kind": "skill",
+        "level": 5
+      },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "trained",
+              "id": "skill_increase_05_expert",
+              "tier": "expert",
+              "what": "skills"
+            }
+          ],
+          "tier": "expert"
+        }
+      },
+      "id": "skill-increase-05-expert",
+      "label": "Skill increase (5th level): expert",
+      "summary": "One skill increase at 5th level. Raise a trained skill to expert."
+    },
+    {
+      "exclusive": "skill_increase_05",
+      "filters": {
+        "class_ids": ["bard", "cleric", "druid", "fighter", "ranger", "rogue", "witch", "wizard"],
+        "kind": "skill",
+        "level": 5
+      },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_increase_05_trained",
+              "tier": "trained",
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "skill-increase-05-trained",
+      "label": "Skill increase (5th level): trained",
+      "summary": "One skill increase at 5th level. Become trained in a skill you are untrained in."
+    },
+    {
+      "exclusive": "skill_increase_06",
+      "filters": { "class_ids": ["rogue"], "kind": "skill", "level": 6 },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "trained",
+              "id": "skill_increase_06_expert",
+              "tier": "expert",
+              "what": "skills"
+            }
+          ],
+          "tier": "expert"
+        }
+      },
+      "id": "skill-increase-06-expert",
+      "label": "Skill increase (6th level): expert",
+      "summary": "One skill increase at 6th level. Raise a trained skill to expert."
+    },
+    {
+      "exclusive": "skill_increase_06",
+      "filters": { "class_ids": ["rogue"], "kind": "skill", "level": 6 },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_increase_06_trained",
+              "tier": "trained",
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "skill-increase-06-trained",
+      "label": "Skill increase (6th level): trained",
+      "summary": "One skill increase at 6th level. Become trained in a skill you are untrained in."
+    },
+    {
+      "exclusive": "skill_increase_07",
+      "filters": {
+        "class_ids": ["bard", "cleric", "druid", "fighter", "ranger", "rogue", "witch", "wizard"],
+        "kind": "skill",
+        "level": 7
+      },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "trained",
+              "id": "skill_increase_07_expert",
+              "tier": "expert",
+              "what": "skills"
+            }
+          ],
+          "tier": "expert"
+        }
+      },
+      "id": "skill-increase-07-expert",
+      "label": "Skill increase (7th level): expert",
+      "summary": "One skill increase at 7th level. Raise a trained skill to expert."
+    },
+    {
+      "exclusive": "skill_increase_07",
+      "filters": {
+        "class_ids": ["bard", "cleric", "druid", "fighter", "ranger", "rogue", "witch", "wizard"],
+        "kind": "skill",
+        "level": 7
+      },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "expert",
+              "id": "skill_increase_07_master",
+              "tier": "master",
+              "what": "skills"
+            }
+          ],
+          "tier": "master"
+        }
+      },
+      "id": "skill-increase-07-master",
+      "label": "Skill increase (7th level): master",
+      "summary": "One skill increase at 7th level. Raise an expert skill to master."
+    },
+    {
+      "exclusive": "skill_increase_07",
+      "filters": {
+        "class_ids": ["bard", "cleric", "druid", "fighter", "ranger", "rogue", "witch", "wizard"],
+        "kind": "skill",
+        "level": 7
+      },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_increase_07_trained",
+              "tier": "trained",
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "skill-increase-07-trained",
+      "label": "Skill increase (7th level): trained",
+      "summary": "One skill increase at 7th level. Become trained in a skill you are untrained in."
+    },
+    {
+      "exclusive": "skill_increase_08",
+      "filters": { "class_ids": ["rogue"], "kind": "skill", "level": 8 },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "trained",
+              "id": "skill_increase_08_expert",
+              "tier": "expert",
+              "what": "skills"
+            }
+          ],
+          "tier": "expert"
+        }
+      },
+      "id": "skill-increase-08-expert",
+      "label": "Skill increase (8th level): expert",
+      "summary": "One skill increase at 8th level. Raise a trained skill to expert."
+    },
+    {
+      "exclusive": "skill_increase_08",
+      "filters": { "class_ids": ["rogue"], "kind": "skill", "level": 8 },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "expert",
+              "id": "skill_increase_08_master",
+              "tier": "master",
+              "what": "skills"
+            }
+          ],
+          "tier": "master"
+        }
+      },
+      "id": "skill-increase-08-master",
+      "label": "Skill increase (8th level): master",
+      "summary": "One skill increase at 8th level. Raise an expert skill to master."
+    },
+    {
+      "exclusive": "skill_increase_08",
+      "filters": { "class_ids": ["rogue"], "kind": "skill", "level": 8 },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_increase_08_trained",
+              "tier": "trained",
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "skill-increase-08-trained",
+      "label": "Skill increase (8th level): trained",
+      "summary": "One skill increase at 8th level. Become trained in a skill you are untrained in."
+    },
+    {
+      "exclusive": "skill_increase_09",
+      "filters": {
+        "class_ids": ["bard", "cleric", "druid", "fighter", "ranger", "rogue", "witch", "wizard"],
+        "kind": "skill",
+        "level": 9
+      },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "trained",
+              "id": "skill_increase_09_expert",
+              "tier": "expert",
+              "what": "skills"
+            }
+          ],
+          "tier": "expert"
+        }
+      },
+      "id": "skill-increase-09-expert",
+      "label": "Skill increase (9th level): expert",
+      "summary": "One skill increase at 9th level. Raise a trained skill to expert."
+    },
+    {
+      "exclusive": "skill_increase_09",
+      "filters": {
+        "class_ids": ["bard", "cleric", "druid", "fighter", "ranger", "rogue", "witch", "wizard"],
+        "kind": "skill",
+        "level": 9
+      },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "expert",
+              "id": "skill_increase_09_master",
+              "tier": "master",
+              "what": "skills"
+            }
+          ],
+          "tier": "master"
+        }
+      },
+      "id": "skill-increase-09-master",
+      "label": "Skill increase (9th level): master",
+      "summary": "One skill increase at 9th level. Raise an expert skill to master."
+    },
+    {
+      "exclusive": "skill_increase_09",
+      "filters": {
+        "class_ids": ["bard", "cleric", "druid", "fighter", "ranger", "rogue", "witch", "wizard"],
+        "kind": "skill",
+        "level": 9
+      },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_increase_09_trained",
+              "tier": "trained",
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "skill-increase-09-trained",
+      "label": "Skill increase (9th level): trained",
+      "summary": "One skill increase at 9th level. Become trained in a skill you are untrained in."
+    },
+    {
+      "exclusive": "skill_increase_10",
+      "filters": { "class_ids": ["rogue"], "kind": "skill", "level": 10 },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "trained",
+              "id": "skill_increase_10_expert",
+              "tier": "expert",
+              "what": "skills"
+            }
+          ],
+          "tier": "expert"
+        }
+      },
+      "id": "skill-increase-10-expert",
+      "label": "Skill increase (10th level): expert",
+      "summary": "One skill increase at 10th level. Raise a trained skill to expert."
+    },
+    {
+      "exclusive": "skill_increase_10",
+      "filters": { "class_ids": ["rogue"], "kind": "skill", "level": 10 },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "expert",
+              "id": "skill_increase_10_master",
+              "tier": "master",
+              "what": "skills"
+            }
+          ],
+          "tier": "master"
+        }
+      },
+      "id": "skill-increase-10-master",
+      "label": "Skill increase (10th level): master",
+      "summary": "One skill increase at 10th level. Raise an expert skill to master."
+    },
+    {
+      "exclusive": "skill_increase_10",
+      "filters": { "class_ids": ["rogue"], "kind": "skill", "level": 10 },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_increase_10_trained",
+              "tier": "trained",
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "skill-increase-10-trained",
+      "label": "Skill increase (10th level): trained",
+      "summary": "One skill increase at 10th level. Become trained in a skill you are untrained in."
+    },
+    {
+      "exclusive": "skill_increase_11",
+      "filters": {
+        "class_ids": ["bard", "cleric", "druid", "fighter", "ranger", "rogue", "witch", "wizard"],
+        "kind": "skill",
+        "level": 11
+      },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "trained",
+              "id": "skill_increase_11_expert",
+              "tier": "expert",
+              "what": "skills"
+            }
+          ],
+          "tier": "expert"
+        }
+      },
+      "id": "skill-increase-11-expert",
+      "label": "Skill increase (11th level): expert",
+      "summary": "One skill increase at 11th level. Raise a trained skill to expert."
+    },
+    {
+      "exclusive": "skill_increase_11",
+      "filters": {
+        "class_ids": ["bard", "cleric", "druid", "fighter", "ranger", "rogue", "witch", "wizard"],
+        "kind": "skill",
+        "level": 11
+      },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "expert",
+              "id": "skill_increase_11_master",
+              "tier": "master",
+              "what": "skills"
+            }
+          ],
+          "tier": "master"
+        }
+      },
+      "id": "skill-increase-11-master",
+      "label": "Skill increase (11th level): master",
+      "summary": "One skill increase at 11th level. Raise an expert skill to master."
+    },
+    {
+      "exclusive": "skill_increase_11",
+      "filters": {
+        "class_ids": ["bard", "cleric", "druid", "fighter", "ranger", "rogue", "witch", "wizard"],
+        "kind": "skill",
+        "level": 11
+      },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_increase_11_trained",
+              "tier": "trained",
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "skill-increase-11-trained",
+      "label": "Skill increase (11th level): trained",
+      "summary": "One skill increase at 11th level. Become trained in a skill you are untrained in."
+    },
+    {
+      "exclusive": "skill_increase_12",
+      "filters": { "class_ids": ["rogue"], "kind": "skill", "level": 12 },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "trained",
+              "id": "skill_increase_12_expert",
+              "tier": "expert",
+              "what": "skills"
+            }
+          ],
+          "tier": "expert"
+        }
+      },
+      "id": "skill-increase-12-expert",
+      "label": "Skill increase (12th level): expert",
+      "summary": "One skill increase at 12th level. Raise a trained skill to expert."
+    },
+    {
+      "exclusive": "skill_increase_12",
+      "filters": { "class_ids": ["rogue"], "kind": "skill", "level": 12 },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "expert",
+              "id": "skill_increase_12_master",
+              "tier": "master",
+              "what": "skills"
+            }
+          ],
+          "tier": "master"
+        }
+      },
+      "id": "skill-increase-12-master",
+      "label": "Skill increase (12th level): master",
+      "summary": "One skill increase at 12th level. Raise an expert skill to master."
+    },
+    {
+      "exclusive": "skill_increase_12",
+      "filters": { "class_ids": ["rogue"], "kind": "skill", "level": 12 },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_increase_12_trained",
+              "tier": "trained",
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "skill-increase-12-trained",
+      "label": "Skill increase (12th level): trained",
+      "summary": "One skill increase at 12th level. Become trained in a skill you are untrained in."
+    },
+    {
+      "exclusive": "skill_increase_13",
+      "filters": {
+        "class_ids": ["bard", "cleric", "druid", "fighter", "ranger", "rogue", "witch", "wizard"],
+        "kind": "skill",
+        "level": 13
+      },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "trained",
+              "id": "skill_increase_13_expert",
+              "tier": "expert",
+              "what": "skills"
+            }
+          ],
+          "tier": "expert"
+        }
+      },
+      "id": "skill-increase-13-expert",
+      "label": "Skill increase (13th level): expert",
+      "summary": "One skill increase at 13th level. Raise a trained skill to expert."
+    },
+    {
+      "exclusive": "skill_increase_13",
+      "filters": {
+        "class_ids": ["bard", "cleric", "druid", "fighter", "ranger", "rogue", "witch", "wizard"],
+        "kind": "skill",
+        "level": 13
+      },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "expert",
+              "id": "skill_increase_13_master",
+              "tier": "master",
+              "what": "skills"
+            }
+          ],
+          "tier": "master"
+        }
+      },
+      "id": "skill-increase-13-master",
+      "label": "Skill increase (13th level): master",
+      "summary": "One skill increase at 13th level. Raise an expert skill to master."
+    },
+    {
+      "exclusive": "skill_increase_13",
+      "filters": {
+        "class_ids": ["bard", "cleric", "druid", "fighter", "ranger", "rogue", "witch", "wizard"],
+        "kind": "skill",
+        "level": 13
+      },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_increase_13_trained",
+              "tier": "trained",
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "skill-increase-13-trained",
+      "label": "Skill increase (13th level): trained",
+      "summary": "One skill increase at 13th level. Become trained in a skill you are untrained in."
+    },
+    {
+      "exclusive": "skill_increase_14",
+      "filters": { "class_ids": ["rogue"], "kind": "skill", "level": 14 },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "trained",
+              "id": "skill_increase_14_expert",
+              "tier": "expert",
+              "what": "skills"
+            }
+          ],
+          "tier": "expert"
+        }
+      },
+      "id": "skill-increase-14-expert",
+      "label": "Skill increase (14th level): expert",
+      "summary": "One skill increase at 14th level. Raise a trained skill to expert."
+    },
+    {
+      "exclusive": "skill_increase_14",
+      "filters": { "class_ids": ["rogue"], "kind": "skill", "level": 14 },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "expert",
+              "id": "skill_increase_14_master",
+              "tier": "master",
+              "what": "skills"
+            }
+          ],
+          "tier": "master"
+        }
+      },
+      "id": "skill-increase-14-master",
+      "label": "Skill increase (14th level): master",
+      "summary": "One skill increase at 14th level. Raise an expert skill to master."
+    },
+    {
+      "exclusive": "skill_increase_14",
+      "filters": { "class_ids": ["rogue"], "kind": "skill", "level": 14 },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_increase_14_trained",
+              "tier": "trained",
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "skill-increase-14-trained",
+      "label": "Skill increase (14th level): trained",
+      "summary": "One skill increase at 14th level. Become trained in a skill you are untrained in."
+    },
+    {
+      "exclusive": "skill_increase_15",
+      "filters": {
+        "class_ids": ["bard", "cleric", "druid", "fighter", "ranger", "rogue", "witch", "wizard"],
+        "kind": "skill",
+        "level": 15
+      },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "trained",
+              "id": "skill_increase_15_expert",
+              "tier": "expert",
+              "what": "skills"
+            }
+          ],
+          "tier": "expert"
+        }
+      },
+      "id": "skill-increase-15-expert",
+      "label": "Skill increase (15th level): expert",
+      "summary": "One skill increase at 15th level. Raise a trained skill to expert."
+    },
+    {
+      "exclusive": "skill_increase_15",
+      "filters": {
+        "class_ids": ["bard", "cleric", "druid", "fighter", "ranger", "rogue", "witch", "wizard"],
+        "kind": "skill",
+        "level": 15
+      },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "master",
+              "id": "skill_increase_15_legendary",
+              "tier": "legendary",
+              "what": "skills"
+            }
+          ],
+          "tier": "legendary"
+        }
+      },
+      "id": "skill-increase-15-legendary",
+      "label": "Skill increase (15th level): legendary",
+      "summary": "One skill increase at 15th level. Raise a master skill to legendary."
+    },
+    {
+      "exclusive": "skill_increase_15",
+      "filters": {
+        "class_ids": ["bard", "cleric", "druid", "fighter", "ranger", "rogue", "witch", "wizard"],
+        "kind": "skill",
+        "level": 15
+      },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "expert",
+              "id": "skill_increase_15_master",
+              "tier": "master",
+              "what": "skills"
+            }
+          ],
+          "tier": "master"
+        }
+      },
+      "id": "skill-increase-15-master",
+      "label": "Skill increase (15th level): master",
+      "summary": "One skill increase at 15th level. Raise an expert skill to master."
+    },
+    {
+      "exclusive": "skill_increase_15",
+      "filters": {
+        "class_ids": ["bard", "cleric", "druid", "fighter", "ranger", "rogue", "witch", "wizard"],
+        "kind": "skill",
+        "level": 15
+      },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_increase_15_trained",
+              "tier": "trained",
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "skill-increase-15-trained",
+      "label": "Skill increase (15th level): trained",
+      "summary": "One skill increase at 15th level. Become trained in a skill you are untrained in."
+    },
+    {
+      "exclusive": "skill_increase_16",
+      "filters": { "class_ids": ["rogue"], "kind": "skill", "level": 16 },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "trained",
+              "id": "skill_increase_16_expert",
+              "tier": "expert",
+              "what": "skills"
+            }
+          ],
+          "tier": "expert"
+        }
+      },
+      "id": "skill-increase-16-expert",
+      "label": "Skill increase (16th level): expert",
+      "summary": "One skill increase at 16th level. Raise a trained skill to expert."
+    },
+    {
+      "exclusive": "skill_increase_16",
+      "filters": { "class_ids": ["rogue"], "kind": "skill", "level": 16 },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "master",
+              "id": "skill_increase_16_legendary",
+              "tier": "legendary",
+              "what": "skills"
+            }
+          ],
+          "tier": "legendary"
+        }
+      },
+      "id": "skill-increase-16-legendary",
+      "label": "Skill increase (16th level): legendary",
+      "summary": "One skill increase at 16th level. Raise a master skill to legendary."
+    },
+    {
+      "exclusive": "skill_increase_16",
+      "filters": { "class_ids": ["rogue"], "kind": "skill", "level": 16 },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "expert",
+              "id": "skill_increase_16_master",
+              "tier": "master",
+              "what": "skills"
+            }
+          ],
+          "tier": "master"
+        }
+      },
+      "id": "skill-increase-16-master",
+      "label": "Skill increase (16th level): master",
+      "summary": "One skill increase at 16th level. Raise an expert skill to master."
+    },
+    {
+      "exclusive": "skill_increase_16",
+      "filters": { "class_ids": ["rogue"], "kind": "skill", "level": 16 },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_increase_16_trained",
+              "tier": "trained",
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "skill-increase-16-trained",
+      "label": "Skill increase (16th level): trained",
+      "summary": "One skill increase at 16th level. Become trained in a skill you are untrained in."
+    },
+    {
+      "exclusive": "skill_increase_17",
+      "filters": {
+        "class_ids": ["bard", "cleric", "druid", "fighter", "ranger", "rogue", "witch", "wizard"],
+        "kind": "skill",
+        "level": 17
+      },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "trained",
+              "id": "skill_increase_17_expert",
+              "tier": "expert",
+              "what": "skills"
+            }
+          ],
+          "tier": "expert"
+        }
+      },
+      "id": "skill-increase-17-expert",
+      "label": "Skill increase (17th level): expert",
+      "summary": "One skill increase at 17th level. Raise a trained skill to expert."
+    },
+    {
+      "exclusive": "skill_increase_17",
+      "filters": {
+        "class_ids": ["bard", "cleric", "druid", "fighter", "ranger", "rogue", "witch", "wizard"],
+        "kind": "skill",
+        "level": 17
+      },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "master",
+              "id": "skill_increase_17_legendary",
+              "tier": "legendary",
+              "what": "skills"
+            }
+          ],
+          "tier": "legendary"
+        }
+      },
+      "id": "skill-increase-17-legendary",
+      "label": "Skill increase (17th level): legendary",
+      "summary": "One skill increase at 17th level. Raise a master skill to legendary."
+    },
+    {
+      "exclusive": "skill_increase_17",
+      "filters": {
+        "class_ids": ["bard", "cleric", "druid", "fighter", "ranger", "rogue", "witch", "wizard"],
+        "kind": "skill",
+        "level": 17
+      },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "expert",
+              "id": "skill_increase_17_master",
+              "tier": "master",
+              "what": "skills"
+            }
+          ],
+          "tier": "master"
+        }
+      },
+      "id": "skill-increase-17-master",
+      "label": "Skill increase (17th level): master",
+      "summary": "One skill increase at 17th level. Raise an expert skill to master."
+    },
+    {
+      "exclusive": "skill_increase_17",
+      "filters": {
+        "class_ids": ["bard", "cleric", "druid", "fighter", "ranger", "rogue", "witch", "wizard"],
+        "kind": "skill",
+        "level": 17
+      },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_increase_17_trained",
+              "tier": "trained",
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "skill-increase-17-trained",
+      "label": "Skill increase (17th level): trained",
+      "summary": "One skill increase at 17th level. Become trained in a skill you are untrained in."
+    },
+    {
+      "exclusive": "skill_increase_18",
+      "filters": { "class_ids": ["rogue"], "kind": "skill", "level": 18 },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "trained",
+              "id": "skill_increase_18_expert",
+              "tier": "expert",
+              "what": "skills"
+            }
+          ],
+          "tier": "expert"
+        }
+      },
+      "id": "skill-increase-18-expert",
+      "label": "Skill increase (18th level): expert",
+      "summary": "One skill increase at 18th level. Raise a trained skill to expert."
+    },
+    {
+      "exclusive": "skill_increase_18",
+      "filters": { "class_ids": ["rogue"], "kind": "skill", "level": 18 },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "master",
+              "id": "skill_increase_18_legendary",
+              "tier": "legendary",
+              "what": "skills"
+            }
+          ],
+          "tier": "legendary"
+        }
+      },
+      "id": "skill-increase-18-legendary",
+      "label": "Skill increase (18th level): legendary",
+      "summary": "One skill increase at 18th level. Raise a master skill to legendary."
+    },
+    {
+      "exclusive": "skill_increase_18",
+      "filters": { "class_ids": ["rogue"], "kind": "skill", "level": 18 },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "expert",
+              "id": "skill_increase_18_master",
+              "tier": "master",
+              "what": "skills"
+            }
+          ],
+          "tier": "master"
+        }
+      },
+      "id": "skill-increase-18-master",
+      "label": "Skill increase (18th level): master",
+      "summary": "One skill increase at 18th level. Raise an expert skill to master."
+    },
+    {
+      "exclusive": "skill_increase_18",
+      "filters": { "class_ids": ["rogue"], "kind": "skill", "level": 18 },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_increase_18_trained",
+              "tier": "trained",
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "skill-increase-18-trained",
+      "label": "Skill increase (18th level): trained",
+      "summary": "One skill increase at 18th level. Become trained in a skill you are untrained in."
+    },
+    {
+      "exclusive": "skill_increase_19",
+      "filters": {
+        "class_ids": ["bard", "cleric", "druid", "fighter", "ranger", "rogue", "witch", "wizard"],
+        "kind": "skill",
+        "level": 19
+      },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "trained",
+              "id": "skill_increase_19_expert",
+              "tier": "expert",
+              "what": "skills"
+            }
+          ],
+          "tier": "expert"
+        }
+      },
+      "id": "skill-increase-19-expert",
+      "label": "Skill increase (19th level): expert",
+      "summary": "One skill increase at 19th level. Raise a trained skill to expert."
+    },
+    {
+      "exclusive": "skill_increase_19",
+      "filters": {
+        "class_ids": ["bard", "cleric", "druid", "fighter", "ranger", "rogue", "witch", "wizard"],
+        "kind": "skill",
+        "level": 19
+      },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "master",
+              "id": "skill_increase_19_legendary",
+              "tier": "legendary",
+              "what": "skills"
+            }
+          ],
+          "tier": "legendary"
+        }
+      },
+      "id": "skill-increase-19-legendary",
+      "label": "Skill increase (19th level): legendary",
+      "summary": "One skill increase at 19th level. Raise a master skill to legendary."
+    },
+    {
+      "exclusive": "skill_increase_19",
+      "filters": {
+        "class_ids": ["bard", "cleric", "druid", "fighter", "ranger", "rogue", "witch", "wizard"],
+        "kind": "skill",
+        "level": 19
+      },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "expert",
+              "id": "skill_increase_19_master",
+              "tier": "master",
+              "what": "skills"
+            }
+          ],
+          "tier": "master"
+        }
+      },
+      "id": "skill-increase-19-master",
+      "label": "Skill increase (19th level): master",
+      "summary": "One skill increase at 19th level. Raise an expert skill to master."
+    },
+    {
+      "exclusive": "skill_increase_19",
+      "filters": {
+        "class_ids": ["bard", "cleric", "druid", "fighter", "ranger", "rogue", "witch", "wizard"],
+        "kind": "skill",
+        "level": 19
+      },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_increase_19_trained",
+              "tier": "trained",
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "skill-increase-19-trained",
+      "label": "Skill increase (19th level): trained",
+      "summary": "One skill increase at 19th level. Become trained in a skill you are untrained in."
+    },
+    {
+      "exclusive": "skill_increase_20",
+      "filters": { "class_ids": ["rogue"], "kind": "skill", "level": 20 },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "trained",
+              "id": "skill_increase_20_expert",
+              "tier": "expert",
+              "what": "skills"
+            }
+          ],
+          "tier": "expert"
+        }
+      },
+      "id": "skill-increase-20-expert",
+      "label": "Skill increase (20th level): expert",
+      "summary": "One skill increase at 20th level. Raise a trained skill to expert."
+    },
+    {
+      "exclusive": "skill_increase_20",
+      "filters": { "class_ids": ["rogue"], "kind": "skill", "level": 20 },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "master",
+              "id": "skill_increase_20_legendary",
+              "tier": "legendary",
+              "what": "skills"
+            }
+          ],
+          "tier": "legendary"
+        }
+      },
+      "id": "skill-increase-20-legendary",
+      "label": "Skill increase (20th level): legendary",
+      "summary": "One skill increase at 20th level. Raise a master skill to legendary."
+    },
+    {
+      "exclusive": "skill_increase_20",
+      "filters": { "class_ids": ["rogue"], "kind": "skill", "level": 20 },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "held": "expert",
+              "id": "skill_increase_20_master",
+              "tier": "master",
+              "what": "skills"
+            }
+          ],
+          "tier": "master"
+        }
+      },
+      "id": "skill-increase-20-master",
+      "label": "Skill increase (20th level): master",
+      "summary": "One skill increase at 20th level. Raise an expert skill to master."
+    },
+    {
+      "exclusive": "skill_increase_20",
+      "filters": { "class_ids": ["rogue"], "kind": "skill", "level": 20 },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_increase_20_trained",
+              "tier": "trained",
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "skill-increase-20-trained",
+      "label": "Skill increase (20th level): trained",
+      "summary": "One skill increase at 20th level. Become trained in a skill you are untrained in."
+    },
+    {
+      "filters": { "class_ids": ["bard", "cleric", "druid", "witch", "wizard"], "kind": "slots", "level": 2 },
+      "grants": { "sets": { "slots_1_max": 3 } },
+      "id": "slots-02",
+      "label": "Spell slots (2nd level)",
+      "summary": "From 2nd level, spell slots each day: 3 of rank 1."
+    },
+    {
+      "filters": { "class_ids": ["bard", "cleric", "druid", "witch", "wizard"], "kind": "slots", "level": 3 },
+      "grants": { "sets": { "slots_2_max": 2 } },
+      "id": "slots-03",
+      "label": "Spell slots (3rd level)",
+      "summary": "From 3rd level, spell slots each day: 2 of rank 2."
+    },
+    {
+      "filters": { "class_ids": ["bard", "cleric", "druid", "witch", "wizard"], "kind": "slots", "level": 4 },
+      "grants": { "sets": { "slots_2_max": 3 } },
+      "id": "slots-04",
+      "label": "Spell slots (4th level)",
+      "summary": "From 4th level, spell slots each day: 3 of rank 2."
+    },
+    {
+      "filters": { "class_ids": ["bard", "cleric", "druid", "witch", "wizard"], "kind": "slots", "level": 5 },
+      "grants": { "sets": { "slots_3_max": 2 } },
+      "id": "slots-05",
+      "label": "Spell slots (5th level)",
+      "summary": "From 5th level, spell slots each day: 2 of rank 3."
+    },
+    {
+      "filters": { "class_ids": ["bard", "cleric", "druid", "witch", "wizard"], "kind": "slots", "level": 6 },
+      "grants": { "sets": { "slots_3_max": 3 } },
+      "id": "slots-06",
+      "label": "Spell slots (6th level)",
+      "summary": "From 6th level, spell slots each day: 3 of rank 3."
+    },
+    {
+      "filters": { "class_ids": ["bard", "cleric", "druid", "witch", "wizard"], "kind": "slots", "level": 7 },
+      "grants": { "sets": { "slots_4_max": 2 } },
+      "id": "slots-07",
+      "label": "Spell slots (7th level)",
+      "summary": "From 7th level, spell slots each day: 2 of rank 4."
+    },
+    {
+      "filters": { "class_ids": ["bard", "cleric", "druid", "witch", "wizard"], "kind": "slots", "level": 8 },
+      "grants": { "sets": { "slots_4_max": 3 } },
+      "id": "slots-08",
+      "label": "Spell slots (8th level)",
+      "summary": "From 8th level, spell slots each day: 3 of rank 4."
+    },
+    {
+      "filters": { "class_ids": ["bard", "cleric", "druid", "witch", "wizard"], "kind": "slots", "level": 9 },
+      "grants": { "sets": { "slots_5_max": 2 } },
+      "id": "slots-09",
+      "label": "Spell slots (9th level)",
+      "summary": "From 9th level, spell slots each day: 2 of rank 5."
+    },
+    {
+      "filters": { "class_ids": ["bard", "cleric", "druid", "witch", "wizard"], "kind": "slots", "level": 10 },
+      "grants": { "sets": { "slots_5_max": 3 } },
+      "id": "slots-10",
+      "label": "Spell slots (10th level)",
+      "summary": "From 10th level, spell slots each day: 3 of rank 5."
+    },
+    {
+      "filters": { "class_ids": ["bard", "cleric", "druid", "witch", "wizard"], "kind": "slots", "level": 11 },
+      "grants": { "sets": { "slots_6_max": 2 } },
+      "id": "slots-11",
+      "label": "Spell slots (11th level)",
+      "summary": "From 11th level, spell slots each day: 2 of rank 6."
+    },
+    {
+      "filters": { "class_ids": ["bard", "cleric", "druid", "witch", "wizard"], "kind": "slots", "level": 12 },
+      "grants": { "sets": { "slots_6_max": 3 } },
+      "id": "slots-12",
+      "label": "Spell slots (12th level)",
+      "summary": "From 12th level, spell slots each day: 3 of rank 6."
+    },
+    {
+      "filters": { "class_ids": ["bard", "cleric", "druid", "witch", "wizard"], "kind": "slots", "level": 13 },
+      "grants": { "sets": { "slots_7_max": 2 } },
+      "id": "slots-13",
+      "label": "Spell slots (13th level)",
+      "summary": "From 13th level, spell slots each day: 2 of rank 7."
+    },
+    {
+      "filters": { "class_ids": ["bard", "cleric", "druid", "witch", "wizard"], "kind": "slots", "level": 14 },
+      "grants": { "sets": { "slots_7_max": 3 } },
+      "id": "slots-14",
+      "label": "Spell slots (14th level)",
+      "summary": "From 14th level, spell slots each day: 3 of rank 7."
+    },
+    {
+      "filters": { "class_ids": ["bard", "cleric", "druid", "witch", "wizard"], "kind": "slots", "level": 15 },
+      "grants": { "sets": { "slots_8_max": 2 } },
+      "id": "slots-15",
+      "label": "Spell slots (15th level)",
+      "summary": "From 15th level, spell slots each day: 2 of rank 8."
+    },
+    {
+      "filters": { "class_ids": ["bard", "cleric", "druid", "witch", "wizard"], "kind": "slots", "level": 16 },
+      "grants": { "sets": { "slots_8_max": 3 } },
+      "id": "slots-16",
+      "label": "Spell slots (16th level)",
+      "summary": "From 16th level, spell slots each day: 3 of rank 8."
+    },
+    {
+      "filters": { "class_ids": ["bard", "cleric", "druid", "witch", "wizard"], "kind": "slots", "level": 17 },
+      "grants": { "sets": { "slots_9_max": 2 } },
+      "id": "slots-17",
+      "label": "Spell slots (17th level)",
+      "summary": "From 17th level, spell slots each day: 2 of rank 9."
+    },
+    {
+      "filters": { "class_ids": ["bard", "cleric", "druid", "witch", "wizard"], "kind": "slots", "level": 18 },
+      "grants": { "sets": { "slots_9_max": 3 } },
+      "id": "slots-18",
+      "label": "Spell slots (18th level)",
+      "summary": "From 18th level, spell slots each day: 3 of rank 9."
+    },
+    {
+      "filters": { "class_ids": ["bard", "cleric", "druid", "witch", "wizard"], "kind": "slots", "level": 19 },
+      "grants": { "sets": { "slots_10_max": 1 } },
+      "id": "slots-19",
+      "label": "Spell slots (19th level)",
+      "summary": "From 19th level, spell slots each day: 1 of rank 10."
+    },
+    {
+      "filters": { "class_ids": ["witch"], "kind": "feature", "level": 1 },
+      "grants": { "trained": { "saves": ["will"], "tier": "expert" } },
+      "id": "witch-01-expert",
+      "label": "Witch: expert at 1st level",
+      "summary": "From 1st level: expert in Will."
+    },
+    {
+      "exclusive": "witch_patron",
+      "filters": { "class_ids": ["witch"], "kind": "choice", "level": 1 },
+      "grants": {
+        "sets": { "witch_patron": "faith" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["religion"],
+              "id": "witch_01_patron_faith_religion",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "witch-01-patron-faith",
+      "label": "Patron: Faith (divine)",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Patron: Faith",
+            "source": "class",
+            "text": "Divine spells. Hex cantrip: Stoke the Heart. Your patron's first lesson teaches your familiar command, a spell you can prepare. Familiar ability: Restored spirit."
+          }
+        }
+      ],
+      "summary": "Your patron teaches divine spells and trains you in Religion. Hex cantrip: Stoke the Heart. Your patron's first lesson teaches your familiar command, a spell you can prepare. Familiar ability: Restored spirit."
+    },
+    {
+      "exclusive": "witch_patron",
+      "filters": { "class_ids": ["witch"], "kind": "choice", "level": 1 },
+      "grants": {
+        "sets": { "witch_patron": "fate" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["occultism"],
+              "id": "witch_01_patron_fate_occultism",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "witch-01-patron-fate",
+      "label": "Patron: Fate (occult)",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Patron: Fate",
+            "source": "class",
+            "text": "Occult spells. Hex cantrip: Nudge Fate. Your patron's first lesson teaches your familiar sure strike, a spell you can prepare. Familiar ability: Balanced luck."
+          }
+        }
+      ],
+      "summary": "Your patron teaches occult spells and trains you in Occultism. Hex cantrip: Nudge Fate. Your patron's first lesson teaches your familiar sure strike, a spell you can prepare. Familiar ability: Balanced luck."
+    },
+    {
+      "exclusive": "witch_patron",
+      "filters": { "class_ids": ["witch"], "kind": "choice", "level": 1 },
+      "grants": {
+        "sets": { "witch_patron": "night" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["occultism"],
+              "id": "witch_01_patron_night_occultism",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "witch-01-patron-night",
+      "label": "Patron: Night (occult)",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Patron: Night",
+            "source": "class",
+            "text": "Occult spells. Hex cantrip: Shroud of Night. Your patron's first lesson teaches your familiar fear, a spell you can prepare. Familiar ability: Stalking night."
+          }
+        }
+      ],
+      "summary": "Your patron teaches occult spells and trains you in Occultism. Hex cantrip: Shroud of Night. Your patron's first lesson teaches your familiar fear, a spell you can prepare. Familiar ability: Stalking night."
+    },
+    {
+      "exclusive": "witch_patron",
+      "filters": { "class_ids": ["witch"], "kind": "choice", "level": 1 },
+      "grants": {
+        "sets": { "witch_patron": "script" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["arcana"],
+              "id": "witch_01_patron_script_arcana",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "witch-01-patron-script",
+      "label": "Patron: Written word (arcane)",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Patron: Written word",
+            "source": "class",
+            "text": "Arcane spells. Hex cantrip: Discern Secrets. Your patron's first lesson teaches your familiar runic weapon, a spell you can prepare. Familiar ability: Flowing script."
+          }
+        }
+      ],
+      "summary": "Your patron teaches arcane spells and trains you in Arcana. Hex cantrip: Discern Secrets. Your patron's first lesson teaches your familiar runic weapon, a spell you can prepare. Familiar ability: Flowing script."
+    },
+    {
+      "exclusive": "witch_patron",
+      "filters": { "class_ids": ["witch"], "kind": "choice", "level": 1 },
+      "grants": {
+        "sets": { "witch_patron": "spite" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["occultism"],
+              "id": "witch_01_patron_spite_occultism",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "witch-01-patron-spite",
+      "label": "Patron: Spite (occult)",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Patron: Spite",
+            "source": "class",
+            "text": "Occult spells. Hex cantrip: Evil Eye. Your patron's first lesson teaches your familiar enfeeble, a spell you can prepare. Familiar ability: Ongoing misery."
+          }
+        }
+      ],
+      "summary": "Your patron teaches occult spells and trains you in Occultism. Hex cantrip: Evil Eye. Your patron's first lesson teaches your familiar enfeeble, a spell you can prepare. Familiar ability: Ongoing misery."
+    },
+    {
+      "exclusive": "witch_patron",
+      "filters": { "class_ids": ["witch"], "kind": "choice", "level": 1 },
+      "grants": {
+        "sets": { "witch_patron": "wilds" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["nature"],
+              "id": "witch_01_patron_wilds_nature",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "witch-01-patron-wilds",
+      "label": "Patron: Wilds (primal)",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Patron: Wilds",
+            "source": "class",
+            "text": "Primal spells. Hex cantrip: Wilding Word. Your patron's first lesson teaches your familiar summon animal, or summon plant or fungus, a spell you can prepare. Familiar ability: Keen senses."
+          }
+        }
+      ],
+      "summary": "Your patron teaches primal spells and trains you in Nature. Hex cantrip: Wilding Word. Your patron's first lesson teaches your familiar summon animal, or summon plant or fungus, a spell you can prepare. Familiar ability: Keen senses."
+    },
+    {
+      "exclusive": "witch_patron",
+      "filters": { "class_ids": ["witch"], "kind": "choice", "level": 1 },
+      "grants": {
+        "sets": { "witch_patron": "winter" },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["nature"],
+              "id": "witch_01_patron_winter_nature",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "witch-01-patron-winter",
+      "label": "Patron: Winter (primal)",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Patron: Winter",
+            "source": "class",
+            "text": "Primal spells. Hex cantrip: Clinging Ice. Your patron's first lesson teaches your familiar gust of wind, a spell you can prepare. Familiar ability: Freezing rime."
+          }
+        }
+      ],
+      "summary": "Your patron teaches primal spells and trains you in Nature. Hex cantrip: Clinging Ice. Your patron's first lesson teaches your familiar gust of wind, a spell you can prepare. Familiar ability: Freezing rime."
+    },
+    {
+      "filters": { "class_ids": ["witch"], "kind": "feature", "level": 5 },
+      "grants": { "trained": { "saves": ["fortitude"], "tier": "expert" } },
+      "id": "witch-05-expert",
+      "label": "Magical fortitude (5th level)",
+      "summary": "From 5th level: expert in Fortitude."
+    },
+    {
+      "filters": { "class_ids": ["witch"], "kind": "feature", "level": 7 },
+      "grants": { "sets": { "spellcasting_rank": "expert" } },
+      "id": "witch-07-expert",
+      "label": "Expert spellcaster (7th level)",
+      "summary": "From 7th level: expert in spell attacks and DCs."
+    },
+    {
+      "filters": { "class_ids": ["witch"], "kind": "feature", "level": 9 },
+      "grants": { "trained": { "saves": ["reflex"], "tier": "expert" } },
+      "id": "witch-09-expert",
+      "label": "Reflex expertise (9th level)",
+      "summary": "From 9th level: expert in Reflex."
+    },
+    {
+      "filters": { "class_ids": ["witch"], "kind": "feature", "level": 11 },
+      "grants": { "trained": { "skills": ["perception"], "tier": "expert" } },
+      "id": "witch-11-expert",
+      "label": "Perception expertise and Weapon expertise (11th level)",
+      "rows": [{ "list": "training", "values": { "name": "Simple weapons and unarmed attacks", "rank": "expert" } }],
+      "summary": "From 11th level: expert in Perception; simple weapons and unarmed attacks."
+    },
+    {
+      "filters": { "class_ids": ["witch"], "kind": "feature", "level": 13 },
+      "id": "witch-13-expert",
+      "label": "Defensive robes (13th level)",
+      "rows": [{ "list": "training", "values": { "name": "Unarmored defense", "rank": "expert" } }],
+      "summary": "From 13th level: expert in unarmored defense."
+    },
+    {
+      "filters": { "class_ids": ["witch"], "kind": "feature", "level": 15 },
+      "grants": { "sets": { "spellcasting_rank": "master" } },
+      "id": "witch-15-master",
+      "label": "Master spellcaster (15th level)",
+      "summary": "From 15th level: master in spell attacks and DCs."
+    },
+    {
+      "filters": { "class_ids": ["witch"], "kind": "feature", "level": 17 },
+      "grants": { "trained": { "saves": ["will"], "tier": "master" } },
+      "id": "witch-17-master",
+      "label": "Will of the pupil (17th level)",
+      "summary": "From 17th level: master in Will."
+    },
+    {
+      "filters": { "class_ids": ["witch"], "kind": "feature", "level": 19 },
+      "grants": { "sets": { "spellcasting_rank": "legendary" } },
+      "id": "witch-19-legendary",
+      "label": "Legendary spellcaster (19th level)",
+      "summary": "From 19th level: legendary in spell attacks and DCs."
+    },
+    {
+      "filters": { "class_ids": ["wizard"], "kind": "feature", "level": 1 },
+      "grants": { "trained": { "saves": ["will"], "tier": "expert" } },
+      "id": "wizard-01-expert",
+      "label": "Wizard: expert at 1st level",
+      "summary": "From 1st level: expert in Will."
+    },
+    {
+      "filters": { "class_ids": ["wizard"], "kind": "feature", "level": 5 },
+      "grants": { "trained": { "saves": ["reflex"], "tier": "expert" } },
+      "id": "wizard-05-expert",
+      "label": "Reflex expertise (5th level)",
+      "summary": "From 5th level: expert in Reflex."
+    },
+    {
+      "filters": { "class_ids": ["wizard"], "kind": "feature", "level": 7 },
+      "grants": { "sets": { "spellcasting_rank": "expert" } },
+      "id": "wizard-07-expert",
+      "label": "Expert spellcaster (7th level)",
+      "summary": "From 7th level: expert in spell attacks and DCs."
+    },
+    {
+      "filters": { "class_ids": ["wizard"], "kind": "feature", "level": 9 },
+      "grants": { "trained": { "saves": ["fortitude"], "tier": "expert" } },
+      "id": "wizard-09-expert",
+      "label": "Magical fortitude (9th level)",
+      "summary": "From 9th level: expert in Fortitude."
+    },
+    {
+      "filters": { "class_ids": ["wizard"], "kind": "feature", "level": 11 },
+      "grants": { "trained": { "skills": ["perception"], "tier": "expert" } },
+      "id": "wizard-11-expert",
+      "label": "Perception expertise and Wizard weapon expertise (11th level)",
+      "rows": [{ "list": "training", "values": { "name": "Simple weapons and unarmed attacks", "rank": "expert" } }],
+      "summary": "From 11th level: expert in Perception; simple weapons and unarmed attacks."
+    },
+    {
+      "filters": { "class_ids": ["wizard"], "kind": "feature", "level": 13 },
+      "id": "wizard-13-expert",
+      "label": "Defensive robes (13th level)",
+      "rows": [{ "list": "training", "values": { "name": "Unarmored defense", "rank": "expert" } }],
+      "summary": "From 13th level: expert in unarmored defense."
+    },
+    {
+      "filters": { "class_ids": ["wizard"], "kind": "feature", "level": 15 },
+      "grants": { "sets": { "spellcasting_rank": "master" } },
+      "id": "wizard-15-master",
+      "label": "Master spellcaster (15th level)",
+      "summary": "From 15th level: master in spell attacks and DCs."
+    },
+    {
+      "filters": { "class_ids": ["wizard"], "kind": "feature", "level": 17 },
+      "grants": { "trained": { "saves": ["will"], "tier": "master" } },
+      "id": "wizard-17-master",
+      "label": "Prodigious will (17th level)",
+      "summary": "From 17th level: master in Will."
+    },
+    {
+      "filters": { "class_ids": ["wizard"], "kind": "feature", "level": 19 },
+      "grants": { "sets": { "spellcasting_rank": "legendary" } },
+      "id": "wizard-19-legendary",
+      "label": "Legendary spellcaster (19th level)",
+      "summary": "From 19th level: legendary in spell attacks and DCs."
+    }
+  ]
+}
