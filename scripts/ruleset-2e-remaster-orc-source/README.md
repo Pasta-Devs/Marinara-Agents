@@ -26,6 +26,8 @@ Rules the Engine's sheet, rest and check format cannot hold yet. Each is written
 - **Recovery checks and other flat checks.** The Engine has no plain d20 roll without a sheet number. A dying character stays dying until an ally heals or stabilises them, or a hero point saves them.
 - **Gaining dying and wounded when knocked out.** Written as a table to pick from: the dying value by wounded, and the critical version.
 - **Doomed lowering the dying value that kills.** The dying track's maximum cannot read another track, so it stays 4 and the Game Master text gives the value that kills at each doomed value.
+- **Wounded ending.** Wounded ends with Treat Wounds, or at full hit points after 10 minutes of rest. No rest step clears it, and the Game Master text says when to set it to 0.
+- **Damage while dying.** Raising dying when a dying character is hit is a pick table in the Game Master text.
 - **Hero points.** Rerolling a check and avoiding death are Game Master text; the pool only counts the points.
 - **Lore checks.** A Lore row is not rolled as a check; the Game Master calls the closest skill at an easier DC.
 - **Spell slots and focus pool size by class.** Typed in as fields (0 by default) until the class tables arrive.

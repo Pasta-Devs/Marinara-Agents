@@ -259,9 +259,18 @@ try {
   assert.deepEqual(rest("night"), [
     { poolGroup: "slots", to: "max" },
     { pool: "focus_points", to: "max" },
-    { track: "wounded", to: "min" },
     { track: "doomed", by: { const: -1 } },
   ]);
+  // wounded ends with Treat Wounds or full hit points and 10 minutes of rest, never with a rest step
+  assert.ok(rests.every((each) => each.restore.every((step) => step.track !== "wounded")));
+  assert.match(gmReference, /wounded ends only when someone restores the character's hit points with Treat Wounds/u);
+  assert.match(gmReference, /back at full hit points and rests for 10 minutes/u);
+  // damage while dying raises dying, more on a critical
+  assert.match(gmReference, /A dying character who takes damage gets worse: dying 1 becomes 2/u);
+  assert.match(
+    gmReference,
+    /critical hit or a critically failed save, dying 1 becomes 3 and dying 2 or more becomes 4/u,
+  );
   assert.deepEqual(rest("refocus"), [{ pool: "focus_points", by: { const: 1 } }]);
 
   // Game Master reference: the DC-by-level table, each level's adjusted DCs written out to pick from
