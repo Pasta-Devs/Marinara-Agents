@@ -1,5 +1,10 @@
 # Otome Hearth release notes
 
+## 0.61.1 — 2026-12-06
+
+- Alternative form look prompts now enforce a single centered figure (`solo, single character`, anti-side-by-side negatives, and an explicit single-figure reference instruction) and omit the character's original base appearance tags when a likeness reference is attached, so image models paint only the alternative form instead of placing the original look next to it.
+- The protagonist's portrait in **Your cast**, **Your bible**, and Date Night's look picker now uses the ready transparent cut-out instead of the raw chroma-matte image, removing the bright neon green background behind the protagonist's avatar.
+
 ## 0.61.0 — 2026-12-06
 
 - Love interests can now have an **Alternative form** (a disguise, masked persona, or full transformation such as a werewolf). During bible creation, the model decides whether they have one, writes its name and visual description, and chooses whether painting it keeps their likeness or paints purely from the description. Once painted, it is always attached to scene wardrobes alongside Underwear so scenes can switch into and out of it. AI-created forms stay hidden behind a spoiler card in the Wardrobe (with an optional **Reveal spoiler** button) until they first appear in a scene. For existing stories, toggle **Alternative form** on in a love interest's bible and save to create and paint (or repaint) its sprite.

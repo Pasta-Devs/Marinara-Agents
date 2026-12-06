@@ -8,8 +8,10 @@
 // crop chosen for it in the Engine (`AvatarCrop`'s source rectangle, normalized 0–1), which then frames it as the
 // Engine's own avatars do.
 import type { CSSProperties } from "react";
-import { initialsOf } from "../lib/accent";
+import { initialsOf, playerPortraitUrl } from "../lib/accent";
 import { useFaceFrame } from "../lib/use-face-frame";
+
+export { playerPortraitUrl };
 
 /** The Engine's avatar crop (its current source-rectangle shape), as the character list carries it. */
 export interface AvatarCrop {

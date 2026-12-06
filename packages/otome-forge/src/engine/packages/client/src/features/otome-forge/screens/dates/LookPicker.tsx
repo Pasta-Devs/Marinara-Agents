@@ -9,6 +9,7 @@
 import { useId, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, Shirt } from "lucide-react";
+import { playerPortraitUrl } from "../../components/Avatar";
 import { LookImage } from "../../components/LookImage";
 import { accentOf, initialsOf } from "../../lib/accent";
 import { BASE_LOOK } from "../../shared/dates";
@@ -130,7 +131,7 @@ export function LookPicker({ partner, player, hisLooks, herLooks, hisLook, herLo
           group={`${id}-hers`}
           who={t("ui.otomeForge.dateNight.lookYours")}
           name={player.name}
-          url={player.portrait}
+          url={playerPortraitUrl(player)}
           looks={hers}
           accent="var(--of-champagne)"
           value={herLook}

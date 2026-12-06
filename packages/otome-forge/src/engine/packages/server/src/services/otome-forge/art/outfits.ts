@@ -35,6 +35,7 @@ import type {
   Unit,
   World,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
+import { parseAltFormItemId } from "../../../../../client/src/features/otome-forge/shared/alternate-form.js";
 import { isLookKind, itemIdOf, type Item } from "../../../../../client/src/features/otome-forge/shared/wish.js";
 import { OtomeForgeError } from "../http.js";
 import { bannerId, itemId, playerId, runDocTarget, stateId, unitId, worldId } from "../ids.js";
@@ -317,11 +318,18 @@ async function buildItemArt(
   const wearer = lookWearer(item);
   if (!wearer) throw notFound("love interest");
   const subject = await readSubject(deps, runId, run.world, wearer, debugMode);
-  // #2646: an alternate form with keepLikeness === false paints purely from its visualDescription without base likeness.
+  // #2646: an alternate form paints a single figure from its own visualDescription:
+  // - keepLikeness === false drops both the likeness reference and base identityLine;
+  // - keepLikeness === true with a reference portrait omits base identityLine so original/disguised traits do not clash
+  //   with the alternate form's description and cause image models to draw two figures side by side.
+  const isAltForm = parseAltFormItemId(item.id) !== null;
   const keepLikeness = item.look!.keepLikeness !== false;
+  const hasReference = keepLikeness && Boolean(subject.image.cardId || subject.image.portrait);
   const prompt = lookPrompt(
     {
       ...subject,
+      ...(isAltForm ? { alternateForm: true } : {}),
+      ...(isAltForm && hasReference ? { identityLine: "" } : {}),
       ...(keepLikeness ? {} : { identityLine: "", noLikenessReference: true }),
       outfitLine: item.look!.outfitLine,
       world: run.world,
