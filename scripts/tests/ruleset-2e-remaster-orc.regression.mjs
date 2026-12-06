@@ -1,13 +1,17 @@
-// Regression for the 2e Remaster (ORC) ruleset generator: it rebuilds byte-identically, refuses
-// reserved names, and stays inside the Engine's catalog count and file size limits.
+// Regression for the 2e Remaster (ORC) ruleset generator: it rebuilds byte-identically (and matches the
+// committed package), refuses reserved names, stays inside the Engine's catalog count and file size
+// limits, and emits the sheet, checks, rests and Game Master text the rules call for.
 import assert from "node:assert/strict";
 import { cp, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assertNoReservedNames, buildPackage } from "../build-2e-remaster-orc-catalogs.mjs";
+import { evaluateSheet } from "../ruleset-2e-remaster-orc-sheet.mjs";
 
-const sourceDir = join(dirname(fileURLToPath(import.meta.url)), "..", "ruleset-2e-remaster-orc-source");
+const scriptsDir = join(dirname(fileURLToPath(import.meta.url)), "..");
+const sourceDir = join(scriptsDir, "ruleset-2e-remaster-orc-source");
+const committedRoot = join(scriptsDir, "..", "packages", "ruleset-2e-remaster-orc");
 
 async function filesOf(root, prefix = "") {
   const out = [];
@@ -34,6 +38,20 @@ try {
     assert.ok((await readFile(join(first, name))).equals(await readFile(join(second, name))), `${name} differs`);
   }
 
+  // the committed package is what the sources build
+  for (const name of names) {
+    assert.ok(
+      (await readFile(join(first, name))).equals(await readFile(join(committedRoot, name))),
+      `${name} is not what the sources build; run node scripts/build-2e-remaster-orc-catalogs.mjs`,
+    );
+  }
+  const committedCatalogs = await readdir(join(committedRoot, "catalogs")).catch(() => []);
+  assert.deepEqual(
+    committedCatalogs.map((file) => `catalogs/${file}`).sort(),
+    names.filter((name) => name.startsWith("catalogs/")),
+    "the committed package holds a catalog the sources no longer build",
+  );
+
   // reserved names stop the build
   assert.throws(() => assertNoReservedNames("Blessing of Pathfinder", "x"), /x/);
   assert.throws(() => assertNoReservedNames("a Cayden Cailean shrine", "y"), /y/);
@@ -41,8 +59,11 @@ try {
   const badSource = await mkdtemp(join(temp, "bad-"));
   await cp(sourceDir, badSource, { recursive: true });
   const rulesPath = join(badSource, "rules.json");
-  await writeFile(rulesPath, (await readFile(rulesPath, "utf8")).replace("Standard", "Absalom"));
-  await assert.rejects(() => buildPackage({ sourceDir: badSource, packageRoot: join(temp, "bad-out") }), /rules\.json/);
+  await writeFile(rulesPath, (await readFile(rulesPath, "utf8")).replace("Lore", "Absalom"));
+  await assert.rejects(
+    () => buildPackage({ sourceDir: badSource, packageRoot: join(temp, "bad-out") }),
+    /Reserved name "Absalom" in rules\.json/u,
+  );
 
   // catalog count
   assert.ok(Object.keys(built.catalogs).length <= 12);
@@ -50,6 +71,210 @@ try {
 
   // ruleset size
   assert.ok((await readFile(join(first, "ruleset.json"))).byteLength < 524288);
+
+  const definition = built.ruleset;
+  const { resolution, sheet, rests, gm, gmReference } = definition;
+  const evaluate = (build) => evaluateSheet(definition, { level: 1, abilities: {}, ranks: {}, fields: {}, ...build });
+
+  // resolution: a d20 plus the ability modifier, plus level and a flat amount once trained
+  assert.equal(resolution.kind, "dice-sum");
+  assert.deepEqual(resolution.dice, { count: 1, sides: 20 });
+  assert.deepEqual(resolution.abilityModifier, { op: "identity" });
+  assert.deepEqual(resolution.proficiency, { bonus: { field: "level" } });
+  assert.deepEqual(
+    resolution.proficiencyTiers.map(({ id, multiplier, flat }) => [id, multiplier, flat ?? 0]),
+    [
+      ["untrained", 0, 0],
+      ["trained", 1, 2],
+      ["expert", 1, 4],
+      ["master", 1, 6],
+      ["legendary", 1, 8],
+    ],
+  );
+  assert.deepEqual(
+    resolution.difficultyLadder.map((step) => step.dc),
+    [10, 15, 20, 30, 40],
+  );
+
+  // level 5 expert athletics
+  assert.equal(
+    evaluate({ level: 5, abilities: { str: 4 }, ranks: { athletics: "expert" } }).checks.get("athletics"),
+    13,
+  );
+  // untrained adds no level
+  assert.equal(evaluate({ level: 9, abilities: { dex: 3 }, ranks: { stealth: "untrained" } }).checks.get("stealth"), 3);
+  // level 20 legendary
+  assert.equal(
+    evaluate({ level: 20, abilities: { wis: 5 }, ranks: { perception: "legendary" } }).checks.get("perception"),
+    33,
+  );
+  // saves roll like skills
+  assert.equal(
+    evaluate({ level: 3, abilities: { con: 2 }, ranks: { fortitude: "expert" } }).checks.get("fortitude"),
+    9,
+  );
+  // class dc: a level 1 fighter with Strength +4, trained
+  assert.equal(
+    evaluate({ level: 1, abilities: { str: 4 }, fields: { key_ability: "str", class_dc_rank: "trained" } }).derived.get(
+      "class_dc",
+    ),
+    17,
+  );
+  // spell attack and spell DC: level 1, Charisma +4, trained
+  const caster = evaluate({
+    level: 1,
+    abilities: { cha: 4 },
+    fields: { spellcasting_ability: "cha", spellcasting_rank: "trained" },
+  });
+  assert.equal(caster.derived.get("spell_attack"), 7);
+  assert.equal(caster.derived.get("spell_dc"), 17);
+  // hit points: ancestry 8, then (class 10 and Con 2) for each of 3 levels
+  assert.equal(
+    evaluate({ level: 3, abilities: { con: 2 }, fields: { ancestry_hp: 8, class_hp: 10 } }).derived.get("hp_max"),
+    44,
+  );
+  // a night's rest heals Con times level, at least the level
+  assert.equal(evaluate({ level: 4, abilities: { con: 3 } }).derived.get("rest_hp"), 12);
+  assert.equal(evaluate({ level: 4, abilities: { con: -1 } }).derived.get("rest_hp"), 4);
+  // the evaluator refuses what it cannot compute
+  assert.throws(
+    () =>
+      evaluateSheet(
+        {
+          ...definition,
+          sheet: { ...sheet, derived: [{ id: "x", label: "X", op: "wordsTable", from: { field: "level" } }] },
+        },
+        { level: 1, abilities: {}, ranks: {}, fields: {} },
+      ),
+    /wordsTable/u,
+  );
+  assert.throws(
+    () => evaluateSheet({ ...definition, resolution: { ...resolution, abilityModifier: { op: "stepTable" } } }, {}),
+    /stepTable/u,
+  );
+
+  // naturals never pass the ends: the declaration the Engine's clamp works from
+  const { outcomes } = resolution;
+  const tiers = outcomes.tiers;
+  assert.deepEqual(resolution.naturals, { check: "none", save: "none" });
+  assert.equal(outcomes.by, "margin");
+  assert.equal(outcomes.naturals, "shift");
+  assert.equal(tiers[0].critical, true);
+  assert.equal(tiers[0].success, true);
+  assert.equal(tiers.at(-1).critical, true);
+  assert.notEqual(tiers.at(-1).success, true);
+  assert.ok(
+    tiers.every((tier) => tier.on === undefined),
+    "a band a critical lands in would sit past the ends the shift stops at",
+  );
+  assert.equal(tiers.at(-1).atLeast, undefined);
+  const shifted = (index, by) => Math.min(tiers.length - 1, Math.max(0, index + by));
+  assert.equal(shifted(0, -1), 0);
+  assert.equal(shifted(tiers.length - 1, 1), tiers.length - 1);
+
+  // four bands, read off the emitted tiers
+  const band = (margin) => tiers.find((tier) => tier.atLeast === undefined || margin >= tier.atLeast).id;
+  assert.equal(tiers.length, 4);
+  assert.equal(band(10), "critical_success");
+  assert.equal(band(9), "success");
+  assert.equal(band(0), "success");
+  assert.equal(band(-1), "failure");
+  assert.equal(band(-9), "failure");
+  assert.equal(band(-10), "critical_failure");
+
+  // the sheet: six modifiers, three saves, Perception and the 16 skills, Lore as a list
+  assert.deepEqual(
+    sheet.abilities.map(({ id, min, max }) => [id, min, max]),
+    ["str", "dex", "con", "int", "wis", "cha"].map((id) => [id, -5, 7]),
+  );
+  assert.deepEqual(
+    sheet.saves.map(({ id, ability }) => [id, ability]),
+    [
+      ["fortitude", "con"],
+      ["reflex", "dex"],
+      ["will", "wis"],
+    ],
+  );
+  assert.equal(sheet.saveTiers, undefined);
+  assert.deepEqual(Object.fromEntries(sheet.skills.map(({ id, ability }) => [id, ability])), {
+    perception: "wis",
+    acrobatics: "dex",
+    arcana: "int",
+    athletics: "str",
+    crafting: "int",
+    deception: "cha",
+    diplomacy: "cha",
+    intimidation: "cha",
+    medicine: "wis",
+    nature: "wis",
+    occultism: "int",
+    performance: "cha",
+    religion: "wis",
+    society: "int",
+    stealth: "dex",
+    survival: "wis",
+    thievery: "dex",
+  });
+  assert.ok(sheet.lists.some((list) => list.id === "lore"));
+  const level = sheet.fields.find((field) => field.id === "level");
+  assert.deepEqual([level.min, level.max], [1, 20]);
+  // the rank tables behind class DC and spellcasting follow the proficiency tiers
+  for (const prefix of ["class_dc", "spell"]) {
+    const flat = sheet.derived.find((entry) => entry.id === `${prefix}_rank_flat`).table;
+    const trained = sheet.derived.find((entry) => entry.id === `${prefix}_rank_trained`).table;
+    for (const tier of resolution.proficiencyTiers) {
+      assert.equal(flat[tier.id] ?? 0, tier.flat ?? 0, `${prefix} ${tier.id} flat`);
+      assert.equal(trained[tier.id] ?? 0, tier.multiplier, `${prefix} ${tier.id} multiplier`);
+    }
+  }
+
+  // live pools and tracks
+  const pools = new Map(sheet.live.pools.map((pool) => [pool.id, pool]));
+  const tracks = new Map(sheet.live.tracks.map((track) => [track.id, track]));
+  const fieldOf = (ref) => sheet.fields.find((field) => field.id === ref.field);
+  assert.deepEqual(pools.get("hp").max, { derived: "hp_max" });
+  assert.deepEqual(pools.get("hero_points").max, { const: 3 });
+  assert.deepEqual(pools.get("hero_points").startFrom, { const: 1 });
+  assert.deepEqual(
+    [fieldOf(pools.get("focus_points").max).default, fieldOf(pools.get("focus_points").max).max],
+    [0, 3],
+  );
+  for (let rank = 1; rank <= 10; rank += 1) {
+    const pool = pools.get(`slots_${rank}`);
+    assert.ok(pool, `slots_${rank}`);
+    assert.equal(pool.group, "slots");
+    assert.equal(fieldOf(pool.max).default, 0);
+  }
+  assert.deepEqual(
+    ["dying", "wounded", "doomed"].map((id) => [tracks.get(id).min, tracks.get(id).max]),
+    [
+      [0, 4],
+      [0, 3],
+      [0, 3],
+    ],
+  );
+
+  // rests
+  const rest = (id) => rests.find((each) => each.id === id).restore.map(({ $comment: _comment, ...step }) => step);
+  assert.deepEqual(rest("night"), [
+    { poolGroup: "slots", to: "max" },
+    { pool: "focus_points", to: "max" },
+    { track: "wounded", to: "min" },
+    { track: "doomed", by: { const: -1 } },
+  ]);
+  assert.deepEqual(rest("refocus"), [{ pool: "focus_points", by: { const: 1 } }]);
+
+  // Game Master reference: the DC-by-level table, each level's adjusted DCs written out to pick from
+  const dcByLevel = [14, 15, 16, 18, 19, 20, 22, 23, 24, 26, 27, 28, 30, 31, 32, 34, 35, 36, 38, 39, 40];
+  dcByLevel.forEach((dc, at) => {
+    const line = `Level ${at}: incredibly easy ${dc - 10}, very easy ${dc - 5}, easy ${dc - 2}, standard ${dc}, hard ${dc + 2}, very hard ${dc + 5}, incredibly hard ${dc + 10}.`;
+    assert.ok(gmReference.includes(line), `level ${at} DCs`);
+  });
+  assert.ok(gmReference.length <= 16000);
+  // never asks the model to do arithmetic
+  for (const text of [gm.checkGuidance, gm.sheetGuidance, gmReference]) {
+    assert.doesNotMatch(text, /\b(add|adds|adding|plus|subtract|minus|multiply|multiplied)\b/iu);
+  }
 
   console.log("ruleset-2e-remaster-orc regression passed");
 } finally {

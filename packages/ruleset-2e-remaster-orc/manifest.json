@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "capabilityApi": {
     "major": 1,
-    "minor": 813
+    "minor": 335
   },
   "builtAgainst": {
     "engineVersion": "2.5.1",
@@ -11,7 +11,7 @@
   "id": "ruleset-2e-remaster-orc",
   "name": "2e Remaster (ORC)",
   "version": "0.1.0",
-  "description": "Play Game Mode by a first slice of the 2e Remaster rules: d20 checks with proficiency tiers against a difficulty ladder, a short character sheet and a night's rest. Placeholder text until the full package lands. Not affiliated with or endorsed by Paizo Inc. After installing, choose it under Rules in the Game Mode setup wizard when you create a new game.",
+  "description": "Play Game Mode by a first slice of the 2e Remaster rules: d20 checks with proficiency ranks against a DC, read as four degrees of success, a character sheet with saves, Perception, the sixteen skills, class and spell DCs, hit, hero and focus points, spell slots and the dying track, and the 8-hour rest and Refocus. Ancestries, classes and a guided builder follow. Not affiliated with or endorsed by Paizo Inc. After installing, choose it under Rules in the Game Mode setup wizard when you create a new game.",
   "engine": {
     "min": "2.5.1",
     "maxExclusive": "4.0.0"
@@ -30,8 +30,8 @@
   "files": [
     {
       "path": "ruleset.json",
-      "sha256": "0a93b6b43d5d5e081646cb8f46b8c1f9a3e0bb9b3fb7955bdf4c6f3557261c9c",
-      "bytes": 3383
+      "sha256": "fb24d556c113b48e74911e5056145fa4ae8df40819ad528024c641cf56c1f53d",
+      "bytes": 24536
     }
   ],
   "permissions": [],

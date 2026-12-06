@@ -99,6 +99,19 @@ async function readSource(sourceDir, name) {
   return document;
 }
 
+// The Game Master reference is one line of text: rules.json gives its parts, and "$dcTable" stands for
+// the DC-by-level table, every level's DCs written out step by step so the Game Master picks a number
+// and never works one out.
+function renderGmReference(parts, dcByLevel, steps) {
+  if (!Array.isArray(parts) || !Array.isArray(dcByLevel) || !Array.isArray(steps)) {
+    throw new Error("rules.json needs gmReference, $dcByLevel and $dcSteps arrays");
+  }
+  const table = dcByLevel
+    .map((dc, level) => `Level ${level}: ${steps.map(([label, by]) => `${label} ${dc + by}`).join(", ")}.`)
+    .join(" ");
+  return parts.map((part) => (part === "$dcTable" ? table : part)).join(" ");
+}
+
 async function writeOut(path, text) {
   await mkdir(dirname(path), { recursive: true });
   await writeFile(path, text);
@@ -109,8 +122,9 @@ async function writeOut(path, text) {
  * Returns what it wrote, as objects.
  */
 export async function buildPackage({ sourceDir = defaultSourceDir, packageRoot = defaultPackageRoot } = {}) {
-  const { $comment: _comment, ...body } = await readSource(sourceDir, "rules");
-  const ruleset = { schemaVersion: 1, ...body, catalogs: [] };
+  const { $comment: _comment, $dcByLevel, $dcSteps, gmReference, ...body } = await readSource(sourceDir, "rules");
+  const ruleset = { schemaVersion: 1, ...body, gmReference: renderGmReference(gmReference, $dcByLevel, $dcSteps) };
+  ruleset.catalogs = [];
   const catalogs = {};
   const files = [];
 

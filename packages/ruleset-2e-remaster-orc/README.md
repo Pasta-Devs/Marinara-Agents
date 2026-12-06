@@ -2,7 +2,7 @@
 
 A downloadable Game Mode **ruleset** (capability package, `ruleset` kind): the 2e Remaster rules, written in this package's own words from the openly licensed reference. It is pure data, with no server or client entrypoint and no Agent.
 
-This is a first slice (version 0.1.0): d20 checks with proficiency tiers, a short sheet and one rest. The full sheet, ancestry, heritage, background and class catalogs and the guided builder follow.
+This is a first slice (version 0.1.0): d20 checks with proficiency ranks and four degrees of success, the character sheet, and the 8-hour rest and Refocus. The ancestry, heritage, background and class catalogs and the guided builder follow.
 
 Not affiliated with or endorsed by Paizo Inc.
 
