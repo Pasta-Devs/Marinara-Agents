@@ -7,6 +7,85 @@
         "schemaVersion": 2,
         "capabilityApi": {
           "major": 1,
+          "minor": 788
+        },
+        "builtAgainst": {
+          "engineVersion": "2.5.2",
+          "engineCommit": "fc0333c3fe978cda5e0b919bd6faec985901704e"
+        },
+        "id": "ruleset-2e-remaster-orc",
+        "name": "2e Remaster (ORC)",
+        "version": "0.1.0",
+        "description": "Play Game Mode by a first slice of the 2e Remaster rules: d20 checks with proficiency ranks against a DC, read as four degrees of success; a character sheet with saves, Perception, the sixteen skills, class and spell DCs, hit, hero and focus points, spell slots and the dying track; the 8-hour rest and Refocus; the core book's ancestries, heritages, backgrounds and classes; and a guided builder that makes a character at any level from 1 to 20. Fights use the Engine's generic battle rules for now: they borrow hit points, focus points and spell slots from the sheet, but the 2e combat rules are not enforced yet. This product is licensed under the ORC License located at the Library of Congress at TX 9-307-067 and available online at various locations. All warranties are disclaimed as set forth therein. Based on Licensed Material from Player Core and GM Core, © 2023 Paizo Inc. Not affiliated with or endorsed by Paizo Inc. After installing, choose it under Rules in the Game Mode setup wizard when you create a new game.",
+        "engine": {
+          "min": "2.5.2",
+          "maxExclusive": "4.0.0"
+        },
+        "kind": [
+          "ruleset"
+        ],
+        "entrypoints": {},
+        "contributions": {
+          "assets": {
+            "paths": [
+              "ruleset.json",
+              "catalogs/advancement.json",
+              "catalogs/ancestries.json",
+              "catalogs/backgrounds.json",
+              "catalogs/classes.json",
+              "catalogs/heritages.json"
+            ]
+          }
+        },
+        "files": [
+          {
+            "path": "ruleset.json",
+            "sha256": "4734f5eee06e6fc411fe306d0ba8932234eeb7fa5fd75b5b1b0ad70279deb8d5",
+            "bytes": 45713
+          },
+          {
+            "path": "catalogs/advancement.json",
+            "sha256": "c06d558171d6499e3dffb4f85f816ddd5b3f4a2d78e0712bb1c1b5586bd39746",
+            "bytes": 153531
+          },
+          {
+            "path": "catalogs/ancestries.json",
+            "sha256": "9fab481b87e20e55976019ff371f436b8f6023d385b3e203b1af1ec6f0779e05",
+            "bytes": 9706
+          },
+          {
+            "path": "catalogs/backgrounds.json",
+            "sha256": "6e9f548fb6aa5babbc84b92b0eab931c34c1cc22e01b2bbe037f7023510e7177",
+            "bytes": 73917
+          },
+          {
+            "path": "catalogs/classes.json",
+            "sha256": "29f511b6949e347d9a041e66f4a3dc314a66be426cb988a8089aff11d49e95d3",
+            "bytes": 28231
+          },
+          {
+            "path": "catalogs/heritages.json",
+            "sha256": "758c3cdcd03da64dce9a57e78e249acc878e8db5e85123a6cb37fbf710d9d70c",
+            "bytes": 33500
+          }
+        ],
+        "permissions": [],
+        "restartRequired": false
+      },
+      "category": "misc",
+      "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/ruleset-2e-remaster-orc.png",
+      "artifact": {
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/ruleset-2e-remaster-orc-0.1.0.ruleset.json",
+        "sha256": "a85bf0259c7941577d1f11c505fd4b1ef8c7a95b7d83d55c56a3bcca51a99bd0",
+        "bytes": 462454
+      },
+      "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/game/getting-started.md#choosing-rules"
+    },
+    {
+      "manifest": {
+        "schemaVersion": 2,
+        "capabilityApi": {
+          "major": 1,
           "minor": 813
         },
         "builtAgainst": {
