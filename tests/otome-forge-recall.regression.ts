@@ -962,8 +962,6 @@ test("with no embeddings, or no index, the prompt is exactly what it was, and th
 /** Kaveh's rank 2 story (#2458), his own, which the head condensed: a lighthouse query scores it 1, as Night 1. */
 const KAVEH_TWO = friendRankKey(KAVEH, 2);
 const KAVEH_SUMMARY = "KAVEH-TWO-SUMMARY: the lighthouse bridge, sketched on the pier.";
-const KAVEH_TITLE =
-  'Kaveh\'s own story chapter "Bridge Plans" (private: only the people in its scenes know what happened in it)';
 const NIGHTS = ["Night 1", "Night 2", "Night 3", "Night 4"];
 
 /** A date scene's reply: one small choice whose options score 1, 0 and -1. */
@@ -1184,15 +1182,15 @@ test("#2615: every kind of chapter's plan recalls earlier chapters by meaning, o
       plan: (t) => planRepairChapter(t.deps, t.runId, KAI, { debugMode: true }),
       ...kaiStory,
     },
-    // Her own Character Story recalls her route chapter; Kai's never does.
+    // Her own Character Story continues her route chapter in full (#2643), so semantic recall fills remaining room with
+    // the shared nights; Kai's never sees her route chapter.
     {
       name: "her Character Story",
       plan: (t) =>
         ensureItemStory(t.deps, t.runId, memoryItem(MIR, "memory5", "The lighthouse from her archive."), {
           debugMode: true,
         }),
-      offered: [...NIGHTS, HER_FIRST],
-      recalled: ["main-1", "main-2", "main-3", "main-4", `route-${MIR}-2`],
+      ...kaiStory,
     },
     {
       name: "his Character Story",
@@ -1223,7 +1221,8 @@ test("#2615: every kind of chapter's plan recalls earlier chapters by meaning, o
       plan: (t) => ensurePrestigeStory(t.deps, t.runId, KAI, { debugMode: true }),
       ...kaiStory,
     },
-    // Kaveh's own earlier story, and nobody's private chapter but his.
+    // Kaveh's own earlier story goes in full as his previous chapter (#2643); semantic recall fills remaining room with
+    // the shared nights, and nobody else's private chapter.
     {
       name: "friend's story",
       plan: async (t) => {
@@ -1243,8 +1242,7 @@ test("#2615: every kind of chapter's plan recalls earlier chapters by meaning, o
           { debugMode: true },
         );
       },
-      offered: [...NIGHTS, KAVEH_TITLE],
-      recalled: ["main-1", "main-2", "main-3", "main-4", KAVEH_TWO],
+      ...kaiStory,
     },
   ];
   for (const [n, entry] of cases.entries()) {
@@ -1301,17 +1299,25 @@ test("#2615: the epilogue's plan recalls the shared earlier chapters by meaning,
 /** #2615 (d): Kai's own Character Story, Mireille's, and her newer one, the last Character Story, all condensed. */
 const KAI_STORY = "story-memories-0-k";
 const KAI_STORY_SUMMARY = "KAI-STORY-SUMMARY: the lighthouse lamp he trimmed with her.";
-const KAI_STORY_TITLE =
-  'Kai\'s own story chapter "Lamp Oil" (private: only the people in its scenes know what happened in it)';
 const MIR_OLDER_SUMMARY = "MIR-STORY-SUMMARY: the lighthouse in her archive.";
 
-test("#2615: a route or repair chapter's plan recalls his own Character Stories too, never another love interest's", async () => {
-  // The maintainer's (2026-12-03). Before: it chose among the main chapters he led and his route and repair chapters
-  // alone (#2304). His own Character Stories are his and the protagonist's, and the chapter's scenes, `cached` for him,
-  // may know them.
+test("#2615, #2643: a route or repair chapter gets his own last Character Story and prioritizes his earlier Character Stories without leaking another LI's", async () => {
+  // #2615 + #2643: Kai's own newest Character Story ("Lamp Oil") goes directly as his Last Character Story even when
+  // Mireille has a newer one ("Late Ink"), and his earlier Character Story ("Brass Lantern") is prioritized directly
+  // into recall even without semantic match. Mireille's stories never leak.
+  const KAI_OLDER_STORY = "story-memories-0-k0";
+  const KAI_OLDER_SUMMARY = "KAI-OLDER-SUMMARY: a quiet tea by the brazier.";
+  const KAI_OLDER_TITLE =
+    'Kai\'s own story chapter "Brass Lantern" (private: only the people in its scenes know what happened in it)';
   for (const kind of ["route", "repair"] as const) {
     const t = await plansHarbour(`r-${kind}cs-aaaaaa`);
     const at = (minute: number) => `2026-10-28T04:${minute}:00.000Z`;
+    await complete(
+      t,
+      { key: KAI_OLDER_STORY, kind: "story", li: KAI, lead: KAI, title: "Brass Lantern" },
+      "BRASS",
+      at(41),
+    );
     await complete(t, { key: KAI_STORY, kind: "story", li: KAI, lead: KAI, title: "Lamp Oil" }, "LAMP", at(42));
     await complete(
       t,
@@ -1334,13 +1340,14 @@ test("#2615: a route or repair chapter's plan recalls his own Character Stories 
       covered: ["main-1", "main-2", "main-3", "main-4", `route-${MIR}-2`, `side-${KAI}-1`]
         .map((id) => keyOf(id))
         .concat(
-          [KAVEH_TWO, "date-1", KAI_STORY, "story-memories-0-m", "story-memories-0-n"].map((id) =>
+          [KAVEH_TWO, "date-1", KAI_OLDER_STORY, KAI_STORY, "story-memories-0-m", "story-memories-0-n"].map((id) =>
             keyOf(id, "character-story"),
           ),
         ),
       summaries: {
         ...SUMMARIES,
         [keyOf(KAVEH_TWO, "character-story")]: KAVEH_SUMMARY,
+        [keyOf(KAI_OLDER_STORY, "character-story")]: KAI_OLDER_SUMMARY,
         [keyOf(KAI_STORY, "character-story")]: KAI_STORY_SUMMARY,
         [keyOf("story-memories-0-m", "character-story")]: MIR_OLDER_SUMMARY,
         [keyOf("story-memories-0-n", "character-story")]: "MIR-LAST-SUMMARY: ink on her sleeve.",
@@ -1370,14 +1377,121 @@ test("#2615: a route or repair chapter's plan recalls his own Character Stories 
       kind === "route"
         ? await planRouteChapter(t.deps, t.runId, KAI, { debugMode: true })
         : await planRepairChapter(t.deps, t.runId, KAI, { debugMode: true });
-    assert.deepEqual(t.offered, [[...NIGHTS, KAI_STORY_TITLE]], `${kind}: his, never hers`);
+    // Semantic recall only needs to score the remaining main chapters he led; his own Character Stories are already
+    // handled directly (newest as Last Character Story, older prioritized in recall).
+    assert.deepEqual(t.offered, [NIGHTS], `${kind}: remaining shared chapters only`);
     const chapter = (await t.store.readDoc(chapterId(t.runId, planned.key), normalizeChapter))!;
-    assert.deepEqual(chapter.recalled, ["main-1", "main-2", "main-3", "main-4", KAI_STORY], kind);
+    assert.deepEqual(chapter.recalled, ["main-1", "main-2", "main-3", "main-4", KAI_OLDER_STORY], kind);
     const plan = storyPart(t.calls.slice(from).find((call) => isPlan(call.messages))!.messages);
-    assert.ok(plan.includes(`in detail, between chapters 4 and 5: ${KAI_STORY_TITLE}\n${KAI_STORY_SUMMARY}`), plan);
-    assert.ok(!plan.includes(MIR_OLDER_SUMMARY), `${kind}: her older story never comes back\n${plan}`);
+    assert.ok(plan.includes(`in detail, between chapters 4 and 5: ${KAI_OLDER_TITLE}\n${KAI_OLDER_SUMMARY}`), plan);
+    assert.ok(
+      plan.includes(`# Last Character Story, by its summary: [Character Story 2, between chapters 4 and 5] "Lamp Oil"`),
+      plan,
+    );
+    assert.ok(plan.includes(KAI_STORY_SUMMARY), plan);
+    assert.ok(
+      !plan.includes(MIR_OLDER_SUMMARY) && !plan.includes("MIR-LAST-SUMMARY"),
+      `${kind}: Mireille's stories never leak\n${plan}`,
+    );
     assert.equal(storyPart(await firstScene(t, planned.key)), plan, `${kind}: its first scene sends the same`);
   }
+});
+
+test("#2643: Character Stories and Bond Stories remember his previous character chapters even with no embeddings or unrelated topic", async () => {
+  // No recall index at all: Kai's Character Story and Bond Story still get his previous character chapter in full and
+  // his earlier condensed route and Character Story summaries newest-first inside the 10% recall budget.
+  const t = await plansHarbour("r-csmemory-aaaaaa", { index: false });
+  const at = (minute: number) => `2026-10-28T04:${minute}:00.000Z`;
+  await complete(
+    t,
+    { key: `route-${KAI}-2`, kind: "route", li: KAI, lead: KAI, stage: 2, title: "His Watch" },
+    "KAI-ROUTE-2-FULL",
+    at(41),
+  );
+  await complete(
+    t,
+    { key: "story-memories-0-k1", kind: "story", li: KAI, lead: KAI, title: "Salt and Wax" },
+    "KAI-CS-1-FULL",
+    at(42),
+  );
+  await complete(
+    t,
+    { key: "story-memories-0-k2", kind: "story", li: KAI, lead: KAI, title: "Harbour Fog" },
+    "KAI-CS-2-FULL",
+    at(43),
+  );
+  await complete(
+    t,
+    { key: "story-memories-0-m1", kind: "story", li: MIR, lead: MIR, title: "Her Secret" },
+    "MIR-CS-FULL",
+    at(44),
+  );
+  await saveStoryMemory(t.store, t.runId, {
+    head: HEAD,
+    entries: [
+      { key: keyOf("main-5"), title: "Night 5", text: "ENTRY-FIVE: the dark." },
+      { key: keyOf("main-6"), title: "Night 6", text: "ENTRY-SIX: lit again." },
+    ],
+    covered: ["main-1", "main-2", "main-3", "main-4", `route-${MIR}-2`, `route-${KAI}-2`, `side-${KAI}-1`]
+      .map((id) => keyOf(id))
+      .concat(
+        ["date-1", "story-memories-0-k1", "story-memories-0-k2", "story-memories-0-m1"].map((id) =>
+          keyOf(id, "character-story"),
+        ),
+      ),
+    summaries: {
+      ...SUMMARIES,
+      [keyOf(`route-${KAI}-2`)]: "KAI-ROUTE-2-SUMMARY: he gave her his spare coat on the pier.",
+      [keyOf("story-memories-0-k1", "character-story")]: "KAI-CS-1-SUMMARY: he patched her umbrella with wax thread.",
+      [keyOf("story-memories-0-k2", "character-story")]: "KAI-CS-2-SUMMARY: they waited out the fog under the bell.",
+      [keyOf("story-memories-0-m1", "character-story")]: "MIR-CS-SUMMARY: Mireille's private ledger.",
+    },
+  });
+  const from = t.calls.length;
+  // Unrelated premise ("baking bread"), no recall index:
+  const story = (await ensureItemStory(
+    t.deps,
+    t.runId,
+    memoryItem(KAI, "memory5", "Baking sourdough on a rainy afternoon."),
+    { debugMode: true },
+  ))!;
+  const saved = (await t.store.readDoc(chapterId(t.runId, story.key), normalizeChapter))!;
+  // His newest character chapter (story-memories-0-k2) goes in full; his earlier route and Character Story go in recalled.
+  assert.deepEqual(saved.recalled, [`route-${KAI}-2`, "story-memories-0-k1"]);
+  const planCall = t.calls.slice(from).find((call) => isPlan(call.messages))!.messages;
+  const plan = storyPart(planCall);
+  const fullPlan = planCall.map((m) => m.content).join("\n");
+  assert.ok(fullPlan.includes("KAI-CS-2-FULL"), "newest Character Story goes in full as previous chapter");
+  assert.ok(plan.includes("KAI-ROUTE-2-SUMMARY"), "earlier route chapter summary prioritized in recall");
+  assert.ok(plan.includes("KAI-CS-1-SUMMARY"), "earlier Character Story summary prioritized in recall");
+  assert.ok(
+    !fullPlan.includes("MIR-CS-SUMMARY") && !fullPlan.includes("HER-FIRST-SUMMARY"),
+    "Mireille's private chapters never leak",
+  );
+  const sceneCall = await firstScene(t, story.key);
+  assert.equal(storyPart(sceneCall), plan, "first scene matches plan byte-for-byte");
+  assert.ok(
+    sceneCall
+      .map((m) => m.content)
+      .join("\n")
+      .includes("KAI-CS-2-FULL"),
+    "first scene carries newest Character Story in full",
+  );
+
+  // A Bond Story for Kai gets the same continuity, and matches byte-for-byte in its first scene.
+  await t.setLi(KAI, { stage: 6, points: levelFloor(11) });
+  const bondFrom = t.calls.length;
+  const bond = await ensureBondStory(t.deps, t.runId, KAI, { debugMode: true });
+  const bondCall = t.calls.slice(bondFrom).find((call) => isPlan(call.messages))!.messages;
+  const bondPlan = storyPart(bondCall);
+  assert.ok(
+    bondCall
+      .map((m) => m.content)
+      .join("\n")
+      .includes("KAI-CS-2-FULL"),
+  );
+  assert.ok(bondPlan.includes("KAI-CS-1-SUMMARY") && bondPlan.includes("KAI-ROUTE-2-SUMMARY"));
+  assert.equal(storyPart(await firstScene(t, bond.key)), bondPlan, "bond first scene matches plan byte-for-byte");
 });
 
 test("#2615: a Moment, with no plan, chooses its earlier chapters in its first scene and saves them", async () => {

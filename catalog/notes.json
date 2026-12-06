@@ -722,6 +722,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.60.1",
+          "date": "2026-12-06",
+          "notes": "- Love interests now remember their earlier character chapters during Character Stories and route chapters. A Character Story carries that love interest's own previous character chapter in full, and both Character Stories and route or repair chapters put his earlier character chapters' summaries first inside the recall budget, newest first, even without embeddings or an overlapping topic. Route and repair chapters carry that love interest's own newest Character Story instead of another love interest's. Friends' rank and make-up stories do the same. Applies to chapters started after the update.\n- Daily messages, group squabbles, weekly date invitations and friends' weekly messages now space remaining attempts across the time left before reset, capped at 2 hours daily and 24 hours weekly. Previously, a limit of 2 a day waited 12 hours, and 2 a week waited 3.5 days.",
+          "highlight": false
+        },
+        {
           "version": "0.60.0",
           "date": "2026-12-05",
           "notes": "- A story can now use your Engine lorebooks to say more about its world than the premise holds. Pick them under Lorebooks in setup or in Settings → Content. Always-on entries go into every prompt that describes the world, right after it. A keyword entry goes in when its keys match the story in that prompt, never Otome's own instructions, and its Whole Words, Case Sensitive, Regex and Selective settings work as in the Engine. In prompts with a cached story context, keyword entries come after the cached part. {{user}} becomes your protagonist's name; other macros stay as written. Each prompt carries up to about 8,000 tokens of entries, always-on first. Switched-off lorebooks and entries are skipped, and so are switched-off folders on an Engine that reports them. A story uses at most 100 lorebooks. Messages, the group chat and memory summaries carry none.",
@@ -834,12 +840,6 @@
           "date": "2026-12-02",
           "notes": "- Settings → Connections has a Memory size: how many tokens of each story prompt memory may use. It is 20,000 by default and goes from 10,000 to 30,000 in steps of 5,000. A smaller size costs less on every call; a larger one remembers more.\n- Three quarters of the size go to the story so far (the running summary and the chapter summaries) and one quarter to smaller memories (messages, dates, games). Earlier chapters that long-term recall brings back now count inside the three quarters.\n- Lowering the size condenses the story so far in the background right away, without waiting for the next chapter.\n- Every memory in a prompt says between which chapters it happened, for example \"between chapters 3 and 4\". Stories in progress get this on their next prompt.\n- At the default size, the story so far is condensed past 15,000 tokens (it was 14,000) and smaller memories fill 5,000 (it was 6,000).",
           "highlight": true
-        },
-        {
-          "version": "0.52.7",
-          "date": "2026-12-02",
-          "notes": "- Love interests now remember the letters they left at your Hearth and the dishes you cooked together, in the chapters they're in and in their messages. Until now neither reached the story. Their Home notes, Read Them and Read Me can recall a dish but not a letter.\n- Only the love interest it happened with remembers each one: a letter as written, with what they drew, while it stays under Kept letters, and a dish by what you cooked and how it came out, for their 40 newest.\n- Letters and dishes share space with their message threads, Snapshots, games and dates, so about thirty kept letters push the older ones of those out.\n- A Spend time scene you finished now reaches the next main, route or repair chapter you start, whoever leads it, before Memory has summarized it. It's marked private between you and that love interest, and the chapter doesn't pick up from it.\n- A chapter already started keeps its memories, so what happens at home reaches the story from the next chapter on.",
-          "highlight": false
         }
       ]
     },

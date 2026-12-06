@@ -473,13 +473,23 @@ const isFigurineOrBirthday = (key: string) =>
 
 /**
  * The last Character Story (#2126, see the header): the newest completed `story-<itemId>` chapter (a Memory's
- * Character Story, a Moment or a first-wear scene), chosen from every completed chapter and never from what a cast may
- * know, so a cached story context stays the same whatever the call's cast. completedChapters is in story order, where
- * a story sorts by when it completed; an extra story is not among them, a date is no story, and neither is a figurine
- * or birthday scene (isFigurineOrBirthday).
+ * Character Story, a Moment or a first-wear scene), chosen from every completed chapter (or, with `owner`, from that
+ * character's own Character Stories, #2643) so a cached story context stays the same whatever the call's cast.
+ * completedChapters is in story order, where a story sorts by when it completed; an extra story is not among them, a
+ * date is no story, and neither is a figurine or birthday scene (isFigurineOrBirthday).
  */
-const lastStoryOf = (chapters: readonly Completed[]) =>
-  chapters.filter(({ chapter }) => isCharacterStory(chapter)).at(-1);
+const lastStoryOf = (chapters: readonly Completed[], owner?: LiId) =>
+  chapters.filter(({ chapter, audience }) => isCharacterStory(chapter) && (!owner || audience?.[0] === owner)).at(-1);
+
+/**
+ * #2643: a character's own canon chapters (route, repair, and `story-*` chapters such as Character Stories, bond
+ * stories, moments, first-wear, home, birthday, figurine, clear-the-air and friend rank/make-up stories, excluding
+ * `hisSide`, which the protagonist never saw).
+ */
+const isOwnCharacterChapter = ({ chapter, audience }: Completed, owner: LiId) =>
+  !chapter.hisSide &&
+  audience?.[0] === owner &&
+  (chapter.kind === "route" || chapter.kind === "repair" || (chapter.kind === "story" && isItemStoryKey(chapter.key)));
 
 /** A love interest's Character Story: a Memory's, a Moment, a first-wear scene or a bond story (see lastStoryOf). */
 export const isCharacterStory = (chapter: Chapter) =>
@@ -689,8 +699,11 @@ export function mayKnow({ reader, cast }: Knowing, audience: readonly string[] |
 /** Who a prompt is written for, and the storyline it continues (see the header). */
 export type RecallTextOptions = Omit<ForgeRecallOptions, "runId"> & {
   debugMode?: boolean;
-  /** "main" for the main story's plans and scenes, a love interest's id for his route and repair plans and scenes. */
-  continues?: "main" | LiId;
+  /**
+   * "main" for the main story's plans and scenes, a love interest's id for his route and repair plans and scenes, or
+   * `{ story: id }` (#2643) for a character's own Character Stories, bond stories and friend rank/make-up stories.
+   */
+  continues?: "main" | LiId | { story: LiId };
   /**
    * For a prompt that caches its story context (see the header): only what every call of its chapter may know, with
    * `li` (his route, repair, date or story chapter) the chapter's own love interest's canon too; the rest, and the
@@ -816,6 +829,10 @@ function previousOf(known: readonly Completed[], continues: RecallTextOptions["c
   const chapters = known.filter(({ chapter }) => storyline(chapter));
   const main = () => chapters.filter(({ chapter }) => chapter.kind === "main").at(-1);
   if (continues === "main") return main();
+  if (continues && typeof continues === "object") {
+    const his = known.filter((entry) => isOwnCharacterChapter(entry, continues.story));
+    return his.at(-1) ?? main();
+  }
   if (continues) {
     const his = chapters.filter(({ chapter, audience }) => chapter.kind !== "main" && audience?.[0] === continues);
     return his.at(-1) ?? main();
@@ -934,6 +951,32 @@ interface Beside {
   summarized: boolean;
 }
 
+async function besideBlock(
+  store: Pick<OtomeStore, "readDoc">,
+  runId: string,
+  completed: Completed,
+  isLastStory: boolean,
+  saved: Pick<SavedStory, "covered" | "summaries"> | null,
+  tags: ReadonlyMap<string, StoryTag>,
+  protagonist: string,
+): Promise<Beside | null> {
+  const { chapter } = completed;
+  const key = sourceKey(completed);
+  const summary = saved?.summaries.get(key);
+  const content = summary ?? (await chapterCanon(store, runId, chapter, protagonist).catch(() => null))?.trim();
+  if (!content) return null;
+  // #2572: a home scene, for every cast, says whom it is private between, as the last Character Story does.
+  const title = tagged(tags.get(chapter.key), lastStoryTitle(completed, protagonist));
+  const heading = isLastStory
+    ? summary
+      ? "Last Character Story, by its summary"
+      : "Last Character Story in full"
+    : summary
+      ? "Recent canon summary"
+      : "Canon in full";
+  return { completed, key, text: block(heading, title, content), summarized: !!summary };
+}
+
 /**
  * #2126, #2572: what every storyline chapter's prompt sends beside the timeline, whoever it is for (see the header):
  * the last Character Story, even when the timeline covers it, and every home scene the timeline does not cover yet,
@@ -955,19 +998,8 @@ async function besideBlocks(
     const key = sourceKey(completed);
     const isLastStory = completed === lastStory;
     if (!isLastStory && (homeSceneOf(chapter.key) === null || saved?.covered.has(key))) continue;
-    const summary = saved?.summaries.get(key);
-    const content = summary ?? (await chapterCanon(store, runId, chapter, protagonist).catch(() => null))?.trim();
-    if (!content) continue;
-    // #2572: a home scene, for every cast, says whom it is private between, as the last Character Story does.
-    const title = tagged(tags.get(chapter.key), lastStoryTitle(completed, protagonist));
-    const heading = isLastStory
-      ? summary
-        ? "Last Character Story, by its summary"
-        : "Last Character Story in full"
-      : summary
-        ? "Recent canon summary"
-        : "Canon in full";
-    blocks.set(chapter, { completed, key, text: block(heading, title, content), summarized: !!summary });
+    const built = await besideBlock(store, runId, completed, isLastStory, saved, tags, protagonist);
+    if (built) blocks.set(chapter, built);
   }
   return blocks;
 }
@@ -1092,15 +1124,19 @@ export async function recallText(
   // #2614: a chapter's saved lists are fitted only in a settled context that is saved in place of its own (`fit`).
   const fitting = !!fit && settled;
   const heading = (completed: Completed) => tagged(tags.get(completed.chapter.key), titleOf(completed));
-  // The last Character Story goes in whoever the prompt is for (#2126, see the header), and so does every home scene
-  // the timeline does not cover yet (#2572).
-  const lastStory = withLastStory ? lastStoryOf(chapters) : undefined;
+  const continuesOwner =
+    typeof continues === "string" ? (continues === "main" ? undefined : continues) : continues?.story;
+  // The last Character Story goes in whoever the prompt is for on the main story (#2126), and for a character's own
+  // route, repair or Character Story, his own newest Character Story (#2643). Home scenes follow the same scope.
+  const lastStory = withLastStory ? lastStoryOf(chapters, continuesOwner) : undefined;
   const homeScenes = new Set(
     withLastStory
       ? chapters
           .filter(
-            ({ chapter }) =>
-              homeSceneOf(chapter.key) !== null && !saved?.covered.has(JSON.stringify([kindOf(chapter), chapter.key])),
+            ({ chapter, audience }) =>
+              homeSceneOf(chapter.key) !== null &&
+              (!continuesOwner || audience?.[0] === continuesOwner) &&
+              !saved?.covered.has(JSON.stringify([kindOf(chapter), chapter.key])),
           )
           .map(({ chapter }) => chapter)
       : [],
@@ -1251,9 +1287,12 @@ export async function recallText(
     if (chapter.key === previousKey || sideKeys.includes(chapter.key) || (!isLastStory && saved?.covered.has(key))) {
       continue;
     }
-    // The last Character Story and the home scenes not covered yet, as besideBlocks wrote them for every prompt.
+    // The last Character Story and the home scenes not covered yet, as besideBlocks wrote them for every prompt (or
+    // built here when a character's own lastStory is not the story's global newest one, #2643).
     if (isLastStory || homeScenes.has(chapter)) {
-      const written = besides.get(chapter);
+      const written =
+        besides.get(chapter) ??
+        (await besideBlock(deps.store, runId, completed, isLastStory, saved, tags, protagonist));
       if (!written) continue;
       const item: Block = { order, text: written.text };
       if (isLastStory) lastStoryKey = key;
@@ -1278,19 +1317,24 @@ export async function recallText(
   // (#2126: it goes in as its own block). A head that condensed it keeps it, so it goes in beside that.
   const timeline = parseTimeline(saved?.timeline);
   const without = [
-    previousKey ? JSON.stringify(["chapter", previousKey]) : undefined,
+    last && previousKey ? sourceKey(last) : undefined,
     lastStoryKey,
     ...sideKeys.map((key) => JSON.stringify(["chapter", key])),
   ];
   // Long-term recall (see the header): what the condensed head holds and nothing else in the prompt does. #2304: a main
   // chapter's plan chooses only among its Lead's chapters, and their own route and repair chapters may be recalled,
   // titled private (titleOf), in every call of it; #2615: so does a route or repair chapter's plan, among his, and
-  // (the maintainer's, 2026-12-03) his own Character Stories too, which its scenes, `cached` for him, may know: a plan
-  // that continues his own storyline (`continues`). Never another love interest's.
+  // (the maintainer's, 2026-12-03, #2643) his own `story-*` chapters too, which its scenes, `cached` for him, may know:
+  // a plan that continues his own storyline (`continues`). Never another love interest's.
   const ledOwn = ({ chapter }: Completed) =>
     !!recallLed && (chapter.kind === "route" || chapter.kind === "repair") && chapter.li === recallLed;
   const hisStory = ({ chapter, audience }: Completed) =>
-    !!recallLed && continues === recallLed && isCharacterStory(chapter) && audience?.[0] === recallLed;
+    !!recallLed &&
+    continuesOwner === recallLed &&
+    chapter.kind === "story" &&
+    !chapter.hisSide &&
+    isItemStoryKey(chapter.key) &&
+    audience?.[0] === recallLed;
   const led = (completed: Completed) =>
     !recallLed ||
     (completed.chapter.kind === "main" && completed.chapter.lead === recallLed) ||
@@ -1362,34 +1406,47 @@ export async function recallText(
     // fit rather than the closest. Ceiling: a tenth of the size, one refit per lowering. Upgrade path: save them
     // closest first, and send them in story order.
     if (fitting) earlier = fitted(earlier);
-  } else if (chooseBy && deps.recall && candidates.some(led)) {
-    // How the previous chapter ended, its last scene's last words, with what the chapter is about.
-    const ending = lastWords(scenes.at(-1) ?? "", ENDING_WORDS);
-    const offered = candidates.filter(led);
-    // #2615: under the wait for the query's vectors every choice by meaning has (queryDeadline), so a slow embedder
-    // never holds the plan up: past it, none is chosen.
-    const wait = deadline ?? queryDeadline(recall.signal);
-    const chosen = await wait.by(
-      deps.recall.choose(runId, {
-        query: [...chooseBy, ending]
-          .map((part) => part.trim())
-          .filter(Boolean)
-          .join("\n"),
-        candidates: offered.map((completed) => ({
-          completed,
-          key: sourceKey(completed),
-          title: titleOf(completed),
-          summary: saved!.summaries.get(sourceKey(completed))!,
-        })),
-        // #2615: every one close enough, with no count; the room decides how many go (fitted).
-        max: offered.length,
-        signal: wait.signal,
-        debugMode: debugMode === true,
-        label: "recall",
-      }),
-    );
-    // Chosen and fitted once, here (fitted); the chapter's scenes send exactly these (`recalled`).
-    earlier = fitted(chosen.map(({ completed }) => completed));
+  } else if (chooseBy) {
+    // #2643: during a character's own chapters (route, repair, Character Stories, bond stories, friend rank/make-up
+    // stories), always prioritize his earlier condensed character chapters newest first inside the 10% recall budget
+    // before semantic recall fills any remaining room, even without embeddings or an overlapping topic.
+    const ownPrioritized = continuesOwner
+      ? candidates.filter((completed) => isOwnCharacterChapter(completed, continuesOwner)).reverse()
+      : [];
+    const ownSet = new Set(ownPrioritized);
+    const offered = candidates.filter((completed) => led(completed) && !ownSet.has(completed));
+    let semantic: Completed[] = [];
+    if (deps.recall && offered.length) {
+      // How the previous chapter ended, its last scene's last words, with what the chapter is about.
+      const ending = lastWords(scenes.at(-1) ?? "", ENDING_WORDS);
+      // #2615: under the wait for the query's vectors every choice by meaning has (queryDeadline), so a slow embedder
+      // never holds the plan up: past it, none is chosen.
+      const wait = deadline ?? queryDeadline(recall.signal);
+      const chosen = await wait.by(
+        deps.recall.choose(runId, {
+          query: [...chooseBy, ending]
+            .map((part) => part.trim())
+            .filter(Boolean)
+            .join("\n"),
+          candidates: offered.map((completed) => ({
+            completed,
+            key: sourceKey(completed),
+            title: titleOf(completed),
+            summary: saved!.summaries.get(sourceKey(completed))!,
+          })),
+          // #2615: every one close enough, with no count; the room decides how many go (fitted).
+          max: offered.length,
+          signal: wait.signal,
+          debugMode: debugMode === true,
+          label: "recall",
+        }),
+      );
+      semantic = chosen.map(({ completed }) => completed);
+    }
+    if (ownPrioritized.length || semantic.length) {
+      // Chosen and fitted once, here (fitted); the chapter's scenes send exactly these (`recalled`).
+      earlier = fitted([...ownPrioritized, ...semantic]);
+    }
   }
   const overview = storySoFar(earlier);
   // #2615 (`apart`, see the header): P17 and the group chat choose earlier chapters by their newest messages, under the

@@ -158,9 +158,12 @@ export async function planFriendChapter(
   return readOrGenerate(runId, read, async () => {
     signal?.throwIfAborted();
     const reader = story.friendStory?.friends ?? [];
+    const ownFriend = story.friendStory && story.friendStory.kind !== "hangout" ? reader[0] : undefined;
     const memory = await recallText(deps, runId, {
       job: "narration",
       cast: [...reader, ...cast],
+      // #2643: a friend's rank or make-up story continues their own earlier friend stories.
+      ...(ownFriend ? { continues: { story: ownFriend } } : {}),
       query: { plan: "", speakers: run.units.map((unit) => unit.name) },
       // #2615, long-term recall (S/story/canon.ts): a friend's story's earlier chapters, among those every scene of it
       // may know (shared, or the friend's own), saved below for its scenes; the epilogue's, among the shared alone.
