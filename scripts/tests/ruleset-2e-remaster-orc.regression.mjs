@@ -404,6 +404,43 @@ try {
   const domainValues = sheet.fields.find((field) => field.id === "domain_1").values;
   assert.deepEqual(domainValues.slice(1), clericSource.patron.domains);
 
+  // all 37 domains of the core book, Secrecy included
+  assert.equal(clericSource.patron.domains.length, 37);
+  assert.ok(clericSource.patron.domains.includes("secrecy"));
+
+  // a rogue pick never forces Dexterity: the racket decides the key attribute
+  const rogue = entryOf("classes", "rogue");
+  assert.equal(rogue.grants.abilities.add, undefined);
+  assert.deepEqual(rogue.grants.abilities.choose[0].from, ["dex", "str", "int", "cha"]);
+  assert.equal(rogue.grants.sets.key_ability, undefined);
+  assert.deepEqual(classSource.find((each) => each.id === "rogue").keyByRacket, {
+    mastermind: "int",
+    ruffian: "str",
+    scoundrel: "cha",
+    thief: "dex",
+  });
+
+  // witch patrons: seven themes, each with its tradition, skill, hex cantrip and lesson, and a sheet field to hold the pick
+  const witchPatrons = classSource.find((each) => each.id === "witch").patrons;
+  assert.equal(witchPatrons.length, 7);
+  const patronSkill = { arcane: "arcana", divine: "religion", occult: "occultism", primal: "nature" };
+  for (const patron of witchPatrons) {
+    assert.equal(patron.skill, patronSkill[patron.tradition], `${patron.id} skill`);
+    assert.ok(patron.hexCantrip && patron.lesson.spell && patron.lesson.text && patron.familiarAbility, patron.id);
+  }
+  const witchField = sheet.fields.find((field) => field.id === "witch_patron");
+  assert.deepEqual(
+    witchField.values,
+    witchPatrons.map((each) => each.id),
+  );
+  assert.deepEqual(witchField.hideWhen, { field: "class", notEquals: "Witch" });
+
+  // coined language names are reserved; the catalogs use plain names
+  for (const name of ["Jotun", "Kholo", "Petran"]) {
+    assert.throws(() => assertNoReservedNames(`speaks ${name}`, "w"), /w/);
+  }
+  assert.match(JSON.stringify(entriesOf("ancestries")), /Earth tongue/u);
+
   // every catalog row fits its list: the repository's own validator, as CI runs it
   const validate = spawnSync(process.execPath, [join(scriptsDir, "validate-catalog.mjs")], { encoding: "utf8" });
   assert.equal(validate.status, 0, validate.stderr || validate.stdout);

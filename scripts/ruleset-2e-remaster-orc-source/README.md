@@ -16,7 +16,7 @@ Each catalog file is `{ "catalog": { "id", "label", ... }, "entries": [ ... ] }`
 
 A catalog source entry holds facts, not a catalog entry: the generator turns each one into the entry the Engine reads (summary, filters, builder `grants` and `rows`) in `ancestryEntry`, `heritageEntry`, `backgroundEntry` and `classEntry`. Facts the catalog format has no place for stay in the source for the guided builder to read:
 
-- `classes.json`: each class's starting ranks (`perception`, `saves`, `attacks`, `defenses`, `classDc`, `skills`), `spellcasting`, and `progression`: `increases` (level, feature, targets, rank, and a `note` when it applies only in part), the cleric's `doctrines`, `weaponSpecialization`, and the levels of skill increases, skill, general, ancestry and class feats, attribute boosts and new spell ranks. The cleric's `patron` lists the parts a patron is chosen by; the sheet's Cleric patron fields hold the choice.
+- `classes.json`: each class's starting ranks (`perception`, `saves`, `attacks`, `defenses`, `classDc`, `skills`), `spellcasting`, and `progression`: `increases` (level, feature, targets, rank, and a `note` when it applies only in part), the cleric's `doctrines`, `weaponSpecialization`, and the levels of skill increases, skill, general, ancestry and class feats, attribute boosts and new spell ranks. The cleric's `patron` lists the parts a patron is chosen by, and the witch's `patrons` the seven patron themes (tradition, skill, hex cantrip, lesson, familiar ability); the sheet's Cleric patron fields and Witch patron field hold the choice.
 - `ancestries.json`: `boosts`, `freeBoosts`, `flaws`, `traits`; the alternative of two free boosts and no flaw is not written as a grant.
 
 ## Own-words rule

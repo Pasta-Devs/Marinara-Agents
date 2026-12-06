@@ -63,6 +63,14 @@ export const RESERVED_NAMES = Object.freeze(
     "varisian",
     "vudrani",
     "hallit",
+    // Coined language names, replaced by plain ones (Giant, Hyena-folk, Earth tongue).
+    "jotun",
+    "kholo",
+    "petran",
+    "pyric",
+    "thalassic",
+    "muan",
+    "sussuran",
   ].map((name) => new RegExp(`\\b${name.replace(/[-\s]/gu, "[-\\s]")}\\b`, "iu")),
 );
 

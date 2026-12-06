@@ -124,6 +124,7 @@
           "passion",
           "perfection",
           "protection",
+          "secrecy",
           "sun",
           "travel",
           "trickery",
@@ -452,8 +453,8 @@
     {
       "id": "rogue",
       "label": "Rogue",
-      "keyAbility": ["dex"],
-      "keyNote": "or the one your racket allows",
+      "keyAbility": ["dex", "str", "int", "cha"],
+      "keyNote": "(by racket)",
       "keyByRacket": { "mastermind": "int", "ruffian": "str", "scoundrel": "cha", "thief": "dex" },
       "hp": 8,
       "perception": "expert",
@@ -505,6 +506,92 @@
     {
       "id": "witch",
       "label": "Witch",
+      "patrons": [
+        {
+          "id": "faith",
+          "label": "Faith",
+          "tradition": "divine",
+          "skill": "religion",
+          "hexCantrip": "Stoke the Heart",
+          "lesson": {
+            "spell": "command",
+            "text": "Your patron's first lesson teaches your familiar command, a spell you can prepare."
+          },
+          "familiarAbility": "Restored spirit"
+        },
+        {
+          "id": "script",
+          "label": "Written word",
+          "tradition": "arcane",
+          "skill": "arcana",
+          "hexCantrip": "Discern Secrets",
+          "lesson": {
+            "spell": "runic weapon",
+            "text": "Your patron's first lesson teaches your familiar runic weapon, a spell you can prepare."
+          },
+          "familiarAbility": "Flowing script"
+        },
+        {
+          "id": "spite",
+          "label": "Spite",
+          "tradition": "occult",
+          "skill": "occultism",
+          "hexCantrip": "Evil Eye",
+          "lesson": {
+            "spell": "enfeeble",
+            "text": "Your patron's first lesson teaches your familiar enfeeble, a spell you can prepare."
+          },
+          "familiarAbility": "Ongoing misery"
+        },
+        {
+          "id": "winter",
+          "label": "Winter",
+          "tradition": "primal",
+          "skill": "nature",
+          "hexCantrip": "Clinging Ice",
+          "lesson": {
+            "spell": "gust of wind",
+            "text": "Your patron's first lesson teaches your familiar gust of wind, a spell you can prepare."
+          },
+          "familiarAbility": "Freezing rime"
+        },
+        {
+          "id": "fate",
+          "label": "Fate",
+          "tradition": "occult",
+          "skill": "occultism",
+          "hexCantrip": "Nudge Fate",
+          "lesson": {
+            "spell": "sure strike",
+            "text": "Your patron's first lesson teaches your familiar sure strike, a spell you can prepare."
+          },
+          "familiarAbility": "Balanced luck"
+        },
+        {
+          "id": "night",
+          "label": "Night",
+          "tradition": "occult",
+          "skill": "occultism",
+          "hexCantrip": "Shroud of Night",
+          "lesson": {
+            "spell": "fear",
+            "text": "Your patron's first lesson teaches your familiar fear, a spell you can prepare."
+          },
+          "familiarAbility": "Stalking night"
+        },
+        {
+          "id": "wilds",
+          "label": "Wilds",
+          "tradition": "primal",
+          "skill": "nature",
+          "hexCantrip": "Wilding Word",
+          "lesson": {
+            "spell": "summon animal or summon plant or fungus",
+            "text": "Your patron's first lesson teaches your familiar summon animal, or summon plant or fungus, a spell you can prepare."
+          },
+          "familiarAbility": "Keen senses"
+        }
+      ],
       "keyAbility": ["int"],
       "hp": 6,
       "perception": "trained",

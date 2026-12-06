@@ -266,15 +266,16 @@
       "summary": "Key attribute: Strength or Dexterity. 10 Hit Points a level, with Constitution. Perception expert; Fortitude expert, Reflex expert and Will trained. Trained in Nature, Survival and 4 more skills, plus one per point of Intelligence modifier."
     },
     {
-      "filters": { "hp": 8, "key": ["Dexterity"], "tradition": "none" },
+      "filters": { "hp": 8, "key": ["Dexterity", "Strength", "Intelligence", "Charisma"], "tradition": "none" },
       "grants": {
-        "abilities": { "add": { "dex": 1 } },
+        "abilities": {
+          "choose": [{ "amount": 1, "count": 1, "from": ["dex", "str", "int", "cha"], "id": "class_key" }]
+        },
         "sets": {
           "class": "Rogue",
           "class_dc_rank": "trained",
           "class_hp": 8,
           "focus_max": 0,
-          "key_ability": "dex",
           "slots_1_max": 0,
           "spellcasting_ability": "none",
           "spellcasting_rank": "untrained"
@@ -319,7 +320,7 @@
           }
         }
       ],
-      "summary": "Key attribute: Dexterity or the one your racket allows. 8 Hit Points a level, with Constitution. Perception expert; Fortitude trained, Reflex expert and Will expert. Trained in Stealth, your racket's skills and 7 more skills, plus one per point of Intelligence modifier."
+      "summary": "Key attribute: Dexterity, Strength, Intelligence or Charisma (by racket). 8 Hit Points a level, with Constitution. Perception expert; Fortitude trained, Reflex expert and Will expert. Trained in Stealth, your racket's skills and 7 more skills, plus one per point of Intelligence modifier."
     },
     {
       "filters": { "hp": 6, "key": ["Intelligence"], "tradition": "chosen" },

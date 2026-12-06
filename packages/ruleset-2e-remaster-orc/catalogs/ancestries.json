@@ -37,7 +37,7 @@
           "values": {
             "name": "More languages",
             "source": "ancestry",
-            "text": "One more language for each point of Intelligence modifier above 0, from Gnomish, Goblin, Jotun, Orcish, Petran, or another language the Game Master allows."
+            "text": "One more language for each point of Intelligence modifier above 0, from Gnomish, Goblin, Giant, Orcish, Earth tongue, or another language the Game Master allows."
           }
         }
       ],
@@ -70,7 +70,7 @@
           "values": {
             "name": "More languages",
             "source": "ancestry",
-            "text": "One more language for each point of Intelligence modifier above 0, from Draconic, Empyrean, Fey, Gnomish, Goblin, Kholo, Orcish, or another language the Game Master allows."
+            "text": "One more language for each point of Intelligence modifier above 0, from Draconic, Empyrean, Fey, Gnomish, Goblin, Hyena-folk, Orcish, or another language the Game Master allows."
           }
         }
       ],
@@ -104,7 +104,7 @@
           "values": {
             "name": "More languages",
             "source": "ancestry",
-            "text": "One more language for each point of Intelligence modifier above 0, from Draconic, Dwarven, Elven, Goblin, Jotun, Orcish, or another language the Game Master allows."
+            "text": "One more language for each point of Intelligence modifier above 0, from Draconic, Dwarven, Elven, Goblin, Giant, Orcish, or another language the Game Master allows."
           }
         }
       ],
@@ -137,7 +137,7 @@
           "values": {
             "name": "More languages",
             "source": "ancestry",
-            "text": "One more language for each point of Intelligence modifier above 0, from Draconic, Dwarven, Gnomish, Halfling, Kholo, Orcish, or another language the Game Master allows."
+            "text": "One more language for each point of Intelligence modifier above 0, from Draconic, Dwarven, Gnomish, Halfling, Hyena-folk, Orcish, or another language the Game Master allows."
           }
         }
       ],
@@ -262,7 +262,7 @@
           "values": {
             "name": "More languages",
             "source": "ancestry",
-            "text": "One more language for each point of Intelligence modifier above 0, from Goblin, Jotun, Petran, or another language the Game Master allows."
+            "text": "One more language for each point of Intelligence modifier above 0, from Goblin, Giant, Earth tongue, or another language the Game Master allows."
           }
         }
       ],

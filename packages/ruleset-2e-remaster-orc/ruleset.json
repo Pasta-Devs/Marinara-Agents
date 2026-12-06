@@ -73,6 +73,7 @@
     "sections": [
       { "id": "about", "label": "Character" },
       { "id": "patron", "label": "Cleric patron" },
+      { "id": "witch", "label": "Witch patron" },
       { "id": "health", "label": "Hit points" },
       { "id": "magic", "label": "Spellcasting and focus" }
     ],
@@ -374,6 +375,7 @@
           "passion",
           "perfection",
           "protection",
+          "secrecy",
           "sun",
           "travel",
           "trickery",
@@ -413,6 +415,7 @@
           "passion": "Passion",
           "perfection": "Perfection",
           "protection": "Protection",
+          "secrecy": "Secrecy",
           "sun": "Sun",
           "travel": "Travel",
           "trickery": "Trickery",
@@ -460,6 +463,7 @@
           "passion",
           "perfection",
           "protection",
+          "secrecy",
           "sun",
           "travel",
           "trickery",
@@ -499,6 +503,7 @@
           "passion": "Passion",
           "perfection": "Perfection",
           "protection": "Protection",
+          "secrecy": "Secrecy",
           "sun": "Sun",
           "travel": "Travel",
           "trickery": "Trickery",
@@ -566,6 +571,24 @@
         "maxLength": 600,
         "section": "patron",
         "hideWhen": { "field": "class", "notEquals": "Cleric" }
+      },
+      {
+        "id": "witch_patron",
+        "label": "Witch patron",
+        "type": "enum",
+        "values": ["faith", "script", "spite", "winter", "fate", "night", "wilds"],
+        "valueLabels": {
+          "faith": "Faith (divine)",
+          "script": "Written word (arcane)",
+          "spite": "Spite (occult)",
+          "winter": "Winter (primal)",
+          "fate": "Fate (occult)",
+          "night": "Night (occult)",
+          "wilds": "Wilds (primal)"
+        },
+        "default": "faith",
+        "section": "witch",
+        "hideWhen": { "field": "class", "notEquals": "Witch" }
       }
     ],
     "derived": [

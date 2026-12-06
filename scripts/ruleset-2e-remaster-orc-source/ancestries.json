@@ -21,7 +21,7 @@
       "freeBoosts": 1,
       "flaws": ["cha"],
       "languages": ["Common", "Dwarven"],
-      "extraLanguages": "One more language for each point of Intelligence modifier above 0, from Gnomish, Goblin, Jotun, Orcish, Petran, or another language the Game Master allows.",
+      "extraLanguages": "One more language for each point of Intelligence modifier above 0, from Gnomish, Goblin, Giant, Orcish, Earth tongue, or another language the Game Master allows.",
       "senses": "darkvision",
       "traits": ["dwarf", "humanoid"],
       "features": [
@@ -41,7 +41,7 @@
       "freeBoosts": 1,
       "flaws": ["con"],
       "languages": ["Common", "Elven"],
-      "extraLanguages": "One more language for each point of Intelligence modifier above 0, from Draconic, Empyrean, Fey, Gnomish, Goblin, Kholo, Orcish, or another language the Game Master allows.",
+      "extraLanguages": "One more language for each point of Intelligence modifier above 0, from Draconic, Empyrean, Fey, Gnomish, Goblin, Hyena-folk, Orcish, or another language the Game Master allows.",
       "senses": "low-light",
       "traits": ["elf", "humanoid"]
     },
@@ -55,7 +55,7 @@
       "freeBoosts": 1,
       "flaws": ["str"],
       "languages": ["Common", "Fey", "Gnomish"],
-      "extraLanguages": "One more language for each point of Intelligence modifier above 0, from Draconic, Dwarven, Elven, Goblin, Jotun, Orcish, or another language the Game Master allows.",
+      "extraLanguages": "One more language for each point of Intelligence modifier above 0, from Draconic, Dwarven, Elven, Goblin, Giant, Orcish, or another language the Game Master allows.",
       "senses": "low-light",
       "traits": ["gnome", "humanoid"]
     },
@@ -69,7 +69,7 @@
       "freeBoosts": 1,
       "flaws": ["wis"],
       "languages": ["Common", "Goblin"],
-      "extraLanguages": "One more language for each point of Intelligence modifier above 0, from Draconic, Dwarven, Gnomish, Halfling, Kholo, Orcish, or another language the Game Master allows.",
+      "extraLanguages": "One more language for each point of Intelligence modifier above 0, from Draconic, Dwarven, Gnomish, Halfling, Hyena-folk, Orcish, or another language the Game Master allows.",
       "senses": "darkvision",
       "traits": ["goblin", "humanoid"]
     },
@@ -135,7 +135,7 @@
       "boosts": [],
       "freeBoosts": 2,
       "languages": ["Common", "Orcish"],
-      "extraLanguages": "One more language for each point of Intelligence modifier above 0, from Goblin, Jotun, Petran, or another language the Game Master allows.",
+      "extraLanguages": "One more language for each point of Intelligence modifier above 0, from Goblin, Giant, Earth tongue, or another language the Game Master allows.",
       "senses": "darkvision",
       "traits": ["humanoid", "orc"]
     }
