@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { FACES } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/faces.ts";
 import test from "node:test";
+import { inflateSync } from "node:zlib";
 import { queueScenePaints } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/cg.ts";
 import { createCutoutClient } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/cutout.ts";
 import { createOtomeArt } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/expressions.ts";
@@ -20,6 +21,7 @@ import {
   expressionPrompt,
   figurinePrompt,
   kittenPrompt,
+  lookMatteHex,
   lookPrompt,
   placePrompt,
   stickerPrompt,
@@ -1686,4 +1688,69 @@ test("Repaint expressions the kit ends before it starts (the look cannot be read
   await paintSettled(t.runId, `faces:${KAI}`);
   const landed = await t.viewOf();
   assert.deepEqual([landed.facesPaint, t.paid.length], [undefined, FACES.length]);
+});
+
+/**
+ * A 7×6 RGBA PNG whose rows use all five PNG filters, with see-through, half-see-through and opaque pixels: pixel (x, y)
+ * is ((40x + 7) % 256, (30y + 11) % 256, (13xy + 5) % 256) at the alpha SEE_THROUGH_ALPHA gives.
+ */
+const SEE_THROUGH_PNG =
+  "iVBORw0KGgoAAAANSUhEUgAAAAcAAAAGCAYAAAAPDoR2AAAAj0lEQVR4nGNg52b9rw/E4dysDPXcrA3LgfR5IP87N6sCI7smK4MGAy8IO0CxBxCbg8SYGOQY/jPI8QKx1AEGOXUGBjkTCwY5RyDtp8jM4sTcKMIvBcSKDiL86goi/HodIvwmMiL81gUsYJ1AIxgYpBgZGNQdGBiAOhlMgGImiiBjGYHGArGUA9TYE1Bj7wMA8Jsa+y/tqpIAAAAASUVORK5CYII=";
+const SEE_THROUGH_ALPHA = (x: number, y: number) =>
+  y % 2 ? [0, 0, 64, 128, 200, 255, 255][x]! : [255, 255, 0, 128, 0, 255, 32][x]!;
+
+/** The pixels of an 8-bit RGB PNG whose rows are unfiltered, as on-matte.ts writes them; null for any other PNG. */
+function rgbPixels(dataUrl: string) {
+  const png = Buffer.from(dataUrl.replace(/^data:image\/png;base64,/, ""), "base64");
+  if (png[24] !== 8 || png[25] !== 2) return null;
+  const width = png.readUInt32BE(16);
+  const height = png.readUInt32BE(20);
+  const idat = png.indexOf("IDAT");
+  const raw = inflateSync(png.subarray(idat + 4, idat + 4 + png.readUInt32BE(idat - 4)));
+  const at = (x: number, y: number) => [...raw.subarray(y * (width * 3 + 1) + 1 + x * 3).subarray(0, 3)];
+  return { width, height, at, filters: Array.from({ length: height }, (_, y) => raw[y * (width * 3 + 1)]) };
+}
+
+test("#2669: a see-through look's faces are painted from it laid on its matte, so their cut-outs clear a flat backdrop", async (context) => {
+  // GPT Image 2.5 returned a Wardrobe look already cut out, the dark backdrop it painted kept under its clear pixels.
+  // Sent as it was, the edit painted each face on that backdrop and the cut-out took black for the matte.
+  const t = await castWorld("r-seethru1-aaaaaa", 0);
+  context.after(() => (t.release(), t.art.dispose()));
+  t.images.cardAvatarImage = async () => ({ mime: "image/png", base64: SEE_THROUGH_PNG });
+  assert.equal((await t.setup("POST", "/runs/:run/art/expressions", { li: KAI })).status, 200);
+  await paintSettled(t.runId, `faces:${KAI}`);
+  assert.equal(t.paid.length, FACES.length, "five faces");
+  const kai = await t.kai();
+  const matte = [0, 2, 4].map((at) => parseInt(lookMatteHex(kai.outfitLine, kai.identityLine).slice(at, at + 2), 16));
+  for (const call of t.paid) {
+    const sent = rgbPixels(String((call.request as { referenceImages?: string[] }).referenceImages?.[0]));
+    assert.ok(sent, "an opaque RGB reference");
+    assert.deepEqual([sent.width, sent.height], [7, 6]);
+    for (let y = 0; y < 6; y++) {
+      for (let x = 0; x < 7; x++) {
+        const alpha = SEE_THROUGH_ALPHA(x, y) / 255;
+        const colour = [(40 * x + 7) % 256, (30 * y + 11) % 256, (13 * x * y + 5) % 256];
+        const expected = colour.map((value, c) => Math.round(value * alpha + matte[c]! * (1 - alpha)));
+        assert.deepEqual(sent.at(x, y), expected, `pixel ${x},${y}: the look over its matte`);
+      }
+    }
+  }
+
+  // NovelAI V5 drawing real alpha (#2654) asks for a see-through face, and keeps its reference see-through.
+  t.paid.length = 0;
+  Object.assign(t.images, { novelAi: async () => true, transparencyTags: async () => true });
+  await t.store.updateDoc(runDocTarget("unit", unitId(t.runId, KAI)), normalizeUnit, (unit) => ({
+    ...unit,
+    expressions: {},
+  }));
+  assert.equal((await t.setup("POST", "/runs/:run/art/expressions", { li: KAI })).status, 200);
+  await paintSettled(t.runId, `faces:${KAI}`);
+  assert.ok(t.paid.length > 0, "faces painted on NovelAI too");
+  for (const call of t.paid) {
+    assert.equal(
+      (call.request as { referenceImages?: string[] }).referenceImages?.[0],
+      `data:image/png;base64,${SEE_THROUGH_PNG}`,
+      "the see-through look as it is",
+    );
+  }
 });
