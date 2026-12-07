@@ -914,12 +914,12 @@ function ShowDialog({
   const stopPlayback = () => {
     playRun.current?.cancel();
     playRun.current = null;
-    audio?.prepare([]);
     audio?.stopVoice();
   };
 
   const dismiss = () => {
     stopPlayback();
+    audio?.prepare([]);
     onClose();
   };
 
@@ -950,10 +950,6 @@ function ShowDialog({
     }
     return () => {
       mounted.current = false;
-      playRun.current?.cancel();
-      playRun.current = null;
-      audio?.prepare([]);
-      audio?.stopVoice();
     };
     // Once, when the dialog opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps

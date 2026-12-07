@@ -502,15 +502,16 @@ export async function showLook(
   const targets = li ? cast.filter((candidate) => candidate.id === li) : cast;
   if (!targets.length) throw notFound("love interest");
   if (lookWearer(item) !== "player" || !item.look) throw badRequest("Only the protagonist's looks can be shown.");
+  const toShowReaction = (id: LiId, saved: { line: string; face?: Face }): ShowReaction => ({
+    li: id,
+    line: saved.line,
+    ...(saved.face ? { face: saved.face } : {}),
+  });
   const savedReactions = item.shownReactions ?? {};
   const missing = targets.filter((unit) => !savedReactions[unit.id]);
   let reactions: ShowReaction[];
   if (!missing.length) {
-    reactions = targets.map((unit) => ({
-      li: unit.id,
-      line: savedReactions[unit.id]!.line,
-      ...(savedReactions[unit.id]!.face ? { face: savedReactions[unit.id]!.face } : {}),
-    }));
+    reactions = targets.map((unit) => toShowReaction(unit.id, savedReactions[unit.id]!));
   } else {
     const key = `${runId}|${li ?? "*"}|${look}`;
     let reply = showing.get(key);
@@ -592,11 +593,7 @@ export async function showLook(
               ]),
             ]);
         }
-        return targets.map((unit) => ({
-          li: unit.id,
-          line: merged[unit.id]!.line,
-          ...(merged[unit.id]!.face ? { face: merged[unit.id]!.face } : {}),
-        }));
+        return targets.map((unit) => toShowReaction(unit.id, merged[unit.id]!));
       }).finally(() => showing.delete(key));
       showing.set(key, reply);
     }
