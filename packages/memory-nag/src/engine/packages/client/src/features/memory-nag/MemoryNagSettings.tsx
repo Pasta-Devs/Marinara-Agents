@@ -1,4 +1,4 @@
-import { BookOpen, Database, LoaderCircle, Maximize2, Play, RotateCcw, Square, X } from "lucide-react";
+import { BookOpen, ChevronDown, Database, LoaderCircle, Maximize2, Play, RotateCcw, Square, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -59,6 +59,7 @@ export function MemoryNagSettings({ props }: { props: CapabilityProps }) {
   const chatId = props.chatId ?? "";
   const [settings, setSettings] = useState<MemoryNagSettings>({ ...MEMORY_NAG_DEFAULTS });
   const [vaultOpen, setVaultOpen] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [scanOpen, setScanOpen] = useState(false);
@@ -275,28 +276,85 @@ export function MemoryNagSettings({ props }: { props: CapabilityProps }) {
     scanController.current?.abort();
   };
 
+  const pickConnection = props.ui?.pickConnection;
+  const selectedConnection = settings.scanConnectionId
+    ? ((props.connections ?? []).find((connection) => connection.id === settings.scanConnectionId) ?? null)
+    : null;
+  const connectionPrimaryLabel = selectedConnection
+    ? selectedConnection.name || selectedConnection.model || selectedConnection.id
+    : settings.scanConnectionId
+      ? settings.scanConnectionId
+      : t("memoryNag.settings.agentConnection");
+  const connectionModelHint =
+    selectedConnection?.name && selectedConnection?.model && selectedConnection.model !== selectedConnection.name
+      ? selectedConnection.model
+      : null;
+
+  const openConnectionPicker = async () => {
+    if (scanning || pickerOpen || typeof pickConnection !== "function") return;
+    setPickerOpen(true);
+    try {
+      const result = await pickConnection({
+        kind: "chat",
+        value: settingsRef.current.scanConnectionId ?? null,
+        title: t("memoryNag.settings.scanConnection"),
+        defaultLabel: t("memoryNag.settings.agentConnection"),
+        includeDefault: true,
+      });
+      if (result.status === "selected") {
+        updateSettings({ scanConnectionId: result.value || null });
+      }
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : String(error));
+    } finally {
+      setPickerOpen(false);
+    }
+  };
+
   if (!chatId || props.chatMode !== "roleplay") return <div className="mn-status">{t("memoryNag.error.noChat")}</div>;
 
   return (
     <section className="mn-shell mn-stack">
-      <label className="mn-label">
-        <span>{t("memoryNag.settings.scanConnection")}</span>
-        <select
-          className="mari-chrome-field mn-field"
-          disabled={scanning}
-          value={settings.scanConnectionId ?? ""}
-          onChange={(event) => updateSettings({ scanConnectionId: event.target.value || null })}
-        >
-          <option value="">{t("memoryNag.settings.agentConnection")}</option>
-          {(props.connections ?? []).map((connection) => (
-            <option value={connection.id} key={connection.id}>
-              {connection.name}
-              {connection.model ? ` · ${connection.model}` : ""}
-            </option>
-          ))}
-        </select>
+      <div className="mn-label">
+        <label className="mn-label-title" htmlFor="mn-memory-nag-scan-connection">
+          {t("memoryNag.settings.scanConnection")}
+        </label>
+        {typeof pickConnection === "function" ? (
+          <button
+            id="mn-memory-nag-scan-connection"
+            type="button"
+            className="mari-chrome-field mn-field mn-picker-trigger"
+            disabled={scanning}
+            aria-haspopup="dialog"
+            aria-expanded={pickerOpen}
+            data-connection-value={settings.scanConnectionId ?? ""}
+            onClick={() => void openConnectionPicker()}
+          >
+            <span className="mn-picker-value">
+              {connectionPrimaryLabel}
+              {connectionModelHint ? <span className="mn-picker-hint">{` · ${connectionModelHint}`}</span> : null}
+            </span>
+            <ChevronDown className="mn-picker-chevron" aria-hidden="true" />
+          </button>
+        ) : (
+          <select
+            id="mn-memory-nag-scan-connection"
+            className="mari-chrome-field mn-field"
+            disabled={scanning}
+            value={settings.scanConnectionId ?? ""}
+            onChange={(event) => updateSettings({ scanConnectionId: event.target.value || null })}
+          >
+            <option value="">{t("memoryNag.settings.agentConnection")}</option>
+            {(props.connections ?? []).map((connection) => (
+              <option value={connection.id} key={connection.id}>
+                {connection.name}
+                {connection.model ? ` · ${connection.model}` : ""}
+              </option>
+            ))}
+          </select>
+        )}
         <small>{t("memoryNag.settings.connectionHelp")}</small>
-      </label>
+      </div>
       <div className="mn-label">
         <label className="mn-label-title" htmlFor="mn-memory-nag-vault-prompt">
           {t("memoryNag.settings.vaultPrompt")}
