@@ -1,5 +1,9 @@
 # Otome Hearth release notes
 
+## 0.65.1 — 2026-12-07
+
+- Wardrobe Show off now saves each love interest's reaction on the look so an outfit shown to everyone always counts as shown (with the checkmark) even when a love interest has reached the daily affection cap. Clicking Show off again on an already-shown look opens and replays what the love interests already said without making a new model call, and only generates for any love interest who has not seen it yet.
+
 ## 0.65.0 — 2026-12-07
 
 - Added Pinball to Games: play a pinball table with a love interest, taking turns, three balls each. It makes no model calls. A game pays 20 Starlight, 10 more for every 5,000 points you score (up to 80 more), and 30 affection, within the day's caps. Your best score and each love interest's best are kept as High scores, and every love interest knows them in Messages and the group chat. With an image connection, Paint the table paints a backdrop in your story's look for 1 image.

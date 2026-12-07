@@ -6,6 +6,8 @@
 // #2542: a banner may hold the piece for her home its plan wrote (`home`, SH/hearth.ts); one that does not read whole
 // is dropped on its own, and the banner stays.
 import { z, type ZodType } from "zod";
+import type { LiId } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
+import { isFace, type Face } from "../../../../../client/src/features/otome-forge/shared/faces.js";
 import {
   HOME_PIECE_KINDS,
   HOME_SHAPES,
@@ -118,6 +120,24 @@ const defaultItem = (): Item => ({
   createdAt: "",
 });
 
+const ShownReactionSchema = z.object({
+  line: text(LINE_MAX),
+  face: z.unknown().optional(),
+});
+
+function normalizeShownReactions(value: unknown): Record<LiId, { line: string; face?: Face }> | undefined {
+  if (!isRecord(value)) return undefined;
+  const reactions: Record<LiId, { line: string; face?: Face }> = {};
+  for (const [li, entry] of Object.entries(value)) {
+    if (!li || li.length > 80) continue;
+    const parsed = ShownReactionSchema.safeParse(entry);
+    const line = parsed.success ? parsed.data.line.trim() : "";
+    if (line)
+      reactions[li] = { line, ...(parsed.success && isFace(parsed.data.face) ? { face: parsed.data.face } : {}) };
+  }
+  return Object.keys(reactions).length ? reactions : undefined;
+}
+
 export function normalizeItem(data: unknown): Item {
   return readFields<Item>(
     {
@@ -136,6 +156,7 @@ export function normalizeItem(data: unknown): Item {
       art: PaintSchema.nullable(),
       story: z.object({ key: z.string().max(120) }).nullable(),
       voicedLine: text(LINE_MAX).optional(),
+      shownReactions: normalizeShownReactions,
       spoilered: z.literal(true).optional(),
       createdAt: z.string(),
     },
