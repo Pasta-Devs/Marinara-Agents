@@ -3061,8 +3061,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "533583a9dd11c94d2f4b31702f3259951b89b3a7044f2f9949a42e576fad020e",
-            "bytes": 147910
+            "sha256": "4d86fd7b8dcc62ab2fe746e90460573f3d30ed5acdf112e0c29b7cdab9b397fc",
+            "bytes": 148564
           }
         ],
         "permissions": [
@@ -3079,8 +3079,8 @@
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/memory-nag.png",
       "artifact": {
         "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/memory-nag-1.2.2.zip",
-        "sha256": "9de1cf566aa8534081492a89e3607e6309ac1ca2580f652e4496dcabffd2045a",
-        "bytes": 175222
+        "sha256": "e9bf3bc5bcb0be39b7168eb0effa1fe1645416ee54ce39ce82418693dd5fbca4",
+        "bytes": 175876
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents#memory-nag"
     },

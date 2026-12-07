@@ -106,6 +106,7 @@ export const MEMORY_NAG_STYLES = `
 }
 
 .mn-picker-trigger {
+  appearance: none;
   display: flex;
   min-height: 2.25rem;
   min-width: 0;
