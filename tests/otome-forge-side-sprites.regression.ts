@@ -25,6 +25,7 @@ import {
   cutoutsSettled,
   type CutoutClient,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/cutout.ts";
+import { galleryRefIds } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/image-client.ts";
 import { paintSlot } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/paint.ts";
 import { createBackgroundQueue } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/background-queue.ts";
 import { runForeground } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/generation.ts";
@@ -369,6 +370,16 @@ test("someone qualifies in a second chapter: one look call, logged, with the con
 test("a unique Engine card match qualifies at once and sends the card; a namesake is never guessed", async () => {
   const t = await sideWorld("r-side03-cccccc", { images: {}, characters: CARDS });
   assert.equal(matchCard("arlecchino", [{ id: "a", name: "Arlecchino" }]), "a");
+  assert.equal(matchCard("madam faruzan", [{ id: "f", name: "Faruzan" }]), "f");
+  assert.equal(matchCard("faruzan", [{ id: "f", name: "Madam Faruzan" }]), "f");
+  assert.equal(
+    matchCard("the doctor", [
+      { id: "d", name: "Doctor" },
+      { id: "s", name: "Doctor Strange" },
+    ]),
+    "d",
+  );
+  assert.equal(matchCard("doctor", [{ id: "d", name: "The Doctor" }]), "d");
   assert.equal(
     matchCard(
       "columbina",
@@ -820,4 +831,158 @@ test("a child side character is painted safe for work at any rating, as themselv
   assert.match(sent.prompt, /^Klee \(Genshin Impact\), red hat, smiling, safe for work, fully clothed$/u);
   assert.match(sent.negativePrompt, /^blurry, nudity/u, "her negatives are put back");
   assert.equal(t.lookCalls().length, 2, "a look with `child` is not written again");
+});
+
+test("#2658: legacy titled and article-prefixed side-cast keys migrate and preserve chapters, sprites and gallery refs", async () => {
+  const faruzanArt = {
+    state: "ready" as const,
+    url: "/api/global-gallery/file/faruzan-legacy.png",
+    ref: "global-gallery:faruzan-legacy",
+    at: "2026-10-01T00:00:00.000Z",
+  };
+  const faruzanCutout = {
+    "/api/global-gallery/file/faruzan-legacy.png": {
+      state: "ready" as const,
+      url: "/api/global-gallery/file/faruzan-legacy-cut.png",
+      ref: "global-gallery:faruzan-cut",
+      at: "2026-10-01T00:01:00.000Z",
+    },
+  };
+  const doctorArt = {
+    state: "ready" as const,
+    url: "/api/global-gallery/file/doctor-legacy.png",
+    ref: "global-gallery:doctor-legacy",
+    at: "2026-10-01T00:00:00.000Z",
+  };
+
+  // Single legacy keys normalize to their canonical key while preserving chapters, look, art and cutouts.
+  const migrated = normalizeSideCast({
+    version: 1,
+    people: {
+      "madam faruzan": {
+        key: "madam faruzan",
+        name: "Madam Faruzan",
+        chapters: ["main-1", "main-2"],
+        voice: "female",
+        look: { identityLine: "teal twin tails", outfitLine: "white academiya dress", presentation: "woman", at },
+        art: faruzanArt,
+        cutouts: faruzanCutout,
+        at: "2026-10-01T00:00:00.000Z",
+      },
+      "the doctor": {
+        key: "the doctor",
+        name: "The Doctor",
+        chapters: ["main-1", "main-3"],
+        voice: "male",
+        art: doctorArt,
+        at: "2026-10-02T00:00:00.000Z",
+      },
+    },
+  });
+  assert.deepEqual(Object.keys(migrated.people).sort(), ["doctor", "faruzan"]);
+  assert.equal(migrated.people.faruzan?.key, "faruzan");
+  assert.deepEqual(migrated.people.faruzan?.chapters, ["main-1", "main-2"]);
+  assert.deepEqual(migrated.people.faruzan?.art, faruzanArt);
+  assert.deepEqual(migrated.people.faruzan?.cutouts, faruzanCutout);
+  assert.equal(migrated.people.doctor?.key, "doctor");
+  assert.deepEqual(migrated.people.doctor?.art, doctorArt);
+
+  // Colliding legacy + canonical records merge chapters, prefer paid art over unpainted art, and retain displaced refs.
+  const merged = normalizeSideCast({
+    version: 1,
+    people: {
+      "madam faruzan": {
+        key: "madam faruzan",
+        name: "Madam Faruzan",
+        chapters: ["main-1", "main-2"],
+        voice: "female",
+        art: faruzanArt,
+        cutouts: faruzanCutout,
+        at: "2026-10-01T00:00:00.000Z",
+      },
+      faruzan: {
+        key: "faruzan",
+        name: "Faruzan",
+        chapters: ["main-3"],
+        art: { state: "waiting-consent", at: "2026-10-03T00:00:00.000Z" },
+        at: "2026-10-03T00:00:00.000Z",
+      },
+      "the doctor": {
+        key: "the doctor",
+        name: "The Doctor",
+        chapters: ["main-1"],
+        art: doctorArt,
+        at: "2026-10-01T00:00:00.000Z",
+      },
+      doctor: {
+        key: "doctor",
+        name: "Doctor",
+        chapters: ["main-2"],
+        art: {
+          state: "ready",
+          url: "/api/global-gallery/file/doctor-new.png",
+          ref: "global-gallery:doctor-new",
+          at: "2026-10-04T00:00:00.000Z",
+        },
+        at: "2026-10-04T00:00:00.000Z",
+      },
+    },
+  });
+  assert.deepEqual(merged.people.faruzan?.chapters, ["main-1", "main-2", "main-3"]);
+  assert.deepEqual(merged.people.faruzan?.art, faruzanArt, "paid ready art wins over unpainted waiting-consent");
+  assert.deepEqual(merged.people.doctor?.chapters, ["main-1", "main-2"]);
+  assert.equal(merged.people.doctor?.art?.ref, "global-gallery:doctor-new");
+  assert.deepEqual(
+    galleryRefIds(merged.people.doctor).sort(),
+    ["doctor-legacy", "doctor-new"],
+    "displaced paid gallery ref stays tracked for run deletion",
+  );
+
+  // End-to-end: a 0.63.0 save with people["madam faruzan"] serves its sprite in GET /art/scene and never re-paints.
+  const t = await sideWorld("r-side14-nnnnnn", { images: {} });
+  await t.store.mutateDoc(
+    runDocTarget("sides", sideCastId(t.runId)),
+    (data) => data,
+    () => ({
+      version: 1,
+      people: {
+        "madam faruzan": {
+          key: "madam faruzan",
+          name: "Madam Faruzan",
+          chapters: ["main-1", "main-2"],
+          voice: "female",
+          look: {
+            identityLine: "teal twin tails",
+            outfitLine: "white academiya dress",
+            presentation: "woman",
+            canon: "Faruzan (Genshin Impact)",
+            child: false,
+            at,
+          },
+          art: faruzanArt,
+          cutouts: faruzanCutout,
+          at: "2026-10-01T00:00:00.000Z",
+        },
+      },
+    }),
+  );
+  const ch3 = await t.scene(3, [line("Madam Faruzan", "Mind your tone, junior.", { gender: "female" })]);
+  const sceneArt = await t.call("GET", "/runs/:run/art/scene", { key: ch3, i: "0" });
+  assert.equal(sceneArt.status, 200, JSON.stringify(sceneArt.body));
+  assert.equal(
+    sceneArt.body.sides?.["Madam Faruzan"]?.url,
+    "/api/global-gallery/file/faruzan-legacy-cut.png",
+    "legacy sprite is served under the canonical key",
+  );
+  const legacyPrompt = await t.call("POST", "/runs/:run/art/side/prompt", { key: "madam faruzan" });
+  assert.equal(legacyPrompt.status, 200, "a pre-upgrade tab sending the legacy key still resolves the record");
+  await t.read(ch3);
+  await t.tend();
+  await t.settle();
+  const people = await t.sides();
+  assert.deepEqual(Object.keys(people), ["faruzan"], "no duplicate record is created when she speaks again");
+  assert.deepEqual(people.faruzan?.chapters, ["main-1", "main-2", "main-3"], "prior chapters are preserved");
+  assert.deepEqual(people.faruzan?.art, faruzanArt, "paid sprite is preserved");
+  assert.equal(t.paid.length, 0, "existing paid sprite is not painted again");
+  assert.equal(t.lookCalls().length, 0, "existing look is not rewritten");
 });

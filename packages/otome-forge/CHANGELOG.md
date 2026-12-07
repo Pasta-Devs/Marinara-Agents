@@ -1,5 +1,9 @@
 # Otome Hearth release notes
 
+## 0.63.2 — 2026-12-07
+
+- Assigned character card voices, side-character card links, and cast speaker matching now match names that differ by a title or leading article (for example Madam Faruzan with a card named Faruzan, or The Doctor with a card named Doctor). Ambiguous cards that share a core name with different voices still fall back to the voice pool rather than guessing.
+
 ## 0.63.1 — 2026-12-07
 
 - On NovelAI V5 (Full or Curated) at NovelAI's own address, looks, faces, stickers, kittens and figurines now ask for a see-through background with NovelAI's transparency tags instead of a chroma background, so they come back with real transparency and the cut-out keeps them as they are. This follows the connection's Transparent backgrounds setting: choosing Not supported keeps the chroma background. Places, CGs and other connections are unchanged.

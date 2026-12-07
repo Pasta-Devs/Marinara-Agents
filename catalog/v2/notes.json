@@ -728,6 +728,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.63.2",
+          "date": "2026-12-07",
+          "notes": "- Assigned character card voices, side-character card links, and cast speaker matching now match names that differ by a title or leading article (for example Madam Faruzan with a card named Faruzan, or The Doctor with a card named Doctor). Ambiguous cards that share a core name with different voices still fall back to the voice pool rather than guessing.",
+          "highlight": false
+        },
+        {
           "version": "0.63.1",
           "date": "2026-12-07",
           "notes": "- On NovelAI V5 (Full or Curated) at NovelAI's own address, looks, faces, stickers, kittens and figurines now ask for a see-through background with NovelAI's transparency tags instead of a chroma background, so they come back with real transparency and the cut-out keeps them as they are. This follows the connection's Transparent backgrounds setting: choosing Not supported keeps the chroma background. Places, CGs and other connections are unchanged.",
@@ -839,12 +845,6 @@
           "version": "0.56.0",
           "date": "2026-12-02",
           "notes": "- Sound cues, a new switch in setup and Settings → Audio: scenes can mark a sound in the narration, like [rain against the window], and it plays as a sound effect when its line appears. Each new sound is 1 generation on your music connection or the Engine's default, kept for reuse. Settings → Audio → Levels has a Sound effects slider.\n- Goodnight on Home, from affection rank 5: the love interest on Home talks you to sleep, about six minutes in which only he speaks. One a night (1 call). It is voiced with voices on, plays its sounds with Sound cues and drives your toys with Haptics; otherwise it is a message to read.\n- Rough day? is now Rough day, and holds the Caring message on days the period tracker marks.\n- A love interest who joins mid-story gets a welcome banner in Wish (1 background call): two 5★s, two 4★s and four 3★s, all theirs, with a pity count of its own. It is live for 14 days, then moves to Echoes.",
-          "highlight": true
-        },
-        {
-          "version": "0.55.0",
-          "date": "2026-12-02",
-          "notes": "- The Shop has a Costumes shelf: a maid costume, a latex bunny suit, a swimsuit and, under NSFW Heat, a kink suit, 1,000 Starlight each.\n- Buy asks who it is for: you or one of your love interests, one each. One model call designs it for that person, and it joins their wardrobe as a 5★ look with a first-wear scene. With an image connection it is painted as any look is. For your own, you pick which love interest sees you in it first.\n- The kink suit is designed from the wearer's own tastes, so it can only be bought for someone whose tastes are written in their bible.\n- A costume is sold out once you and every love interest have it, and on sale again when a new love interest joins.\n- Everyone gets Underwear for free: yours from the start, a love interest's at affection level 5. It is a plain look with no scene, and its outfit is written the first time you open it (1 call). Stories in progress get it on their next visit.",
           "highlight": true
         }
       ]

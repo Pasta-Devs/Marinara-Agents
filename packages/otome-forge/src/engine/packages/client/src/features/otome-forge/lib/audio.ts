@@ -17,6 +17,7 @@ import type {
   WorldView,
 } from "../shared/api-types";
 import { sameName, type MusicMood } from "../shared/faces";
+import { nameKey as coreNameKey } from "../shared/names";
 import { voiceOf } from "./reader-state";
 
 /** The Engine's stock cues (lib/audio-service.ts AudioMusicCue) Otome falls back on. */
@@ -198,8 +199,16 @@ export function namedVoice(config: unknown, name: string): string | null {
   const same = exact ? rows.find((row) => ttsName(row.name) === exact) : undefined;
   if (same) return same.voice;
   const base = ttsBaseName(name);
-  const voices = new Set(base ? rows.filter((row) => ttsBaseName(row.name) === base).map((row) => row.voice) : []);
-  return voices.size === 1 ? [...voices][0]! : null;
+  const baseRows = base ? rows.filter((row) => ttsBaseName(row.name) === base) : [];
+  if (baseRows.length) {
+    const voices = new Set(baseRows.map((row) => row.voice));
+    return voices.size === 1 ? [...voices][0]! : null;
+  }
+  const core = base ? coreNameKey(base) : "";
+  const coreVoices = new Set(
+    core ? rows.filter((row) => coreNameKey(ttsBaseName(row.name)) === core).map((row) => row.voice) : [],
+  );
+  return coreVoices.size === 1 ? [...coreVoices][0]! : null;
 }
 
 /**

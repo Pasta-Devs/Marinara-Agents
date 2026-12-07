@@ -7,6 +7,8 @@
 // forgeStoryExpressionArt(names), and M2b paints each face as an edit of his look from the English description below
 // (prompt text, never localized; the client labels faces through its own literal map of ui.otomeForge.* keys).
 
+import { BARE_HONORIFICS, nameCore, nameKey as coreNameKey, nameWords } from "./names";
+
 export const FACES = ["tender", "flustered", "cold", "hurt", "angry"] as const;
 export type Face = (typeof FACES)[number];
 
@@ -35,10 +37,17 @@ const nameKey = (value: string) => value.normalize("NFKC").toLocaleLowerCase().r
 const firstName = (value: string) => nameKey(value).split(" ")[0] ?? "";
 
 /**
- * True when a line's `speaker` names `name`: the whole name, or just its first word ("Ilvar" for "Ilvar Thorne"). The
- * server checks a reply's thoughts with the same match the reader shows them with, so no line escapes the rules.
+ * True when a line's `speaker` names `name`: the whole name, its first word ("Ilvar" for "Ilvar Thorne"), or the same
+ * title/article-stripped core name ("Madam Faruzan" / "Faruzan", "The Doctor" / "Doctor"). The server checks a reply's
+ * thoughts with the same match the reader shows them with, so no line escapes the rules.
  */
 export function sameName(speaker: string, name: string): boolean {
   const key = nameKey(speaker);
-  return !!key && (key === nameKey(name) || key === firstName(name));
+  if (!key) return false;
+  const first = firstName(name);
+  const firstWord = nameWords(first)[0] ?? "";
+  if (key === nameKey(name) || (first && !BARE_HONORIFICS.has(firstWord) && key === first)) return true;
+  const speakerCore = coreNameKey(speaker);
+  const targetCore = nameCore(name);
+  return !!speakerCore && (speakerCore === targetCore.join(" ") || speakerCore === targetCore[0]);
 }

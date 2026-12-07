@@ -69,7 +69,7 @@ import { readBeat, readChapter } from "../story/canon.js";
 import { beatLooks, dressed, lookOf } from "../story/scene-looks.js";
 import { BASE_LOOK } from "../../../../../client/src/features/otome-forge/shared/wardrobe.js";
 import { namesPerson, refreshSideLook, sceneSides } from "../story/side-cast.js";
-import { SIDE_NAME_MAX } from "../schemas/side-cast.js";
+import { SIDE_NAME_MAX, canonicalSideKey } from "../schemas/side-cast.js";
 
 const PROMPT_MAX = 4000;
 const BEAT_MAX = 99;
@@ -348,9 +348,10 @@ export const registerArtRoutes: RegisterRoutes = (router, deps) => {
     "/runs/:run/art/side",
     handle(async (request) => {
       const body = parseBody(SideBody, request.body);
+      const key = canonicalSideKey(body.key);
       // 0.50.0: a look written before canon names is written again before this tap paints (S/story/side-cast.ts).
-      await refreshSideLook(deps, runParam(request).runId, body.key, debugModeOf(request));
-      const art = await paintSideNow(deps, runParam(request).runId, body.key, {
+      await refreshSideLook(deps, runParam(request).runId, key, debugModeOf(request));
+      const art = await paintSideNow(deps, runParam(request).runId, key, {
         debugMode: debugModeOf(request),
         edited: { prompt: body.prompt, negativePrompt: body.negativePrompt },
         repaint: body.repaint,
@@ -362,7 +363,7 @@ export const registerArtRoutes: RegisterRoutes = (router, deps) => {
   router.post(
     "/runs/:run/art/side/prompt",
     handle(async (request) => {
-      const { key } = parseBody(SideRefBody, request.body);
+      const key = canonicalSideKey(parseBody(SideRefBody, request.body).key);
       // The reviewed prompt is the one the paint will send, so an old look is written again first here too.
       await refreshSideLook(deps, runParam(request).runId, key, debugModeOf(request));
       const { prompt, negativePrompt } = await sidePromptFor(deps, runParam(request).runId, key);
