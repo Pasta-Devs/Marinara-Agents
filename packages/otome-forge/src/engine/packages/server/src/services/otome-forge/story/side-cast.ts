@@ -268,7 +268,9 @@ export function backfillSideCast(deps: SideCastDeps, runId: string): Promise<voi
 
 /** The one card whose name's core words are `key`, or null for none or namesakes (see the header). */
 export function matchCard(key: string, cards: ReadonlyArray<{ id: string; name: string }>): string | null {
-  const found = cards.filter((card) => nameKey(card.name) === key);
+  const target = nameKey(key);
+  if (!target) return null;
+  const found = cards.filter((card) => nameKey(card.name) === target);
   return found.length === 1 ? found[0]!.id : null;
 }
 

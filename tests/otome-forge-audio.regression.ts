@@ -517,6 +517,115 @@ test("#2458: friends are voiced as love interests are, whenever voices are on, k
   assert.equal(await voice("Tighnari", []), null, "the same name as a side character waits for Voice everyone else");
 });
 
+test("#2658: assigned card voices and cast speakers match across titles and leading articles", async () => {
+  const config = {
+    connectionId: "tts-1",
+    connectionProfiles: {
+      "tts-1": {
+        voiceAssignments: [
+          { characterId: "card-faruzan", characterName: "Faruzan", voice: "faruzan-voice" },
+          { characterId: "card-doctor", characterName: "Doctor", voice: "dottore-voice" },
+          { characterId: "card-strange", characterName: "Doctor Strange", voice: "strange-voice" },
+          { characterId: "card-arle", characterName: "Arlecchino (Father)", voice: "knave-voice" },
+          { characterId: "card-morgan-a", characterName: "Lady Morgan", voice: "morgan-f" },
+          { characterId: "card-morgan-b", characterName: "Sir Morgan", voice: "morgan-m" },
+        ],
+        npcDefaultMaleVoices: ["m1", "m2"],
+        npcDefaultFemaleVoices: ["f1", "f2"],
+      },
+    },
+  };
+  const player = { name: "Ines", personaId: "persona-ines" };
+  const settings = { tts: true, otherVoices: true, muted: false, dialogueVolume: 1 } as Parameters<
+    typeof wouldVoice
+  >[0];
+  const voice = async (
+    speaker: string,
+    lis: RunLiView[] = [],
+    friends: RunFriendView[] = [],
+    gender?: "male" | "female",
+  ) => {
+    const who = lineSpeaker({ speaker, text: "A line.", ...(gender ? { gender } : {}) }, lis, player, friends);
+    if (!wouldVoice(settings, who)) return null;
+    return lineVoice(config, who, who.cast || settings.otherVoices, async () => ["any-1"]);
+  };
+
+  // Side-character name matching: titles ("Madam") and leading articles before title-only names ("The Doctor").
+  assert.equal(await voice("Madam Faruzan", [], [], "female"), "faruzan-voice");
+  assert.equal(await voice("The Doctor", [], [], "male"), "dottore-voice");
+  assert.equal(await voice("Lady Arlecchino", [], [], "female"), "knave-voice");
+  assert.equal(await voice("Strange", [], [], "male"), "strange-voice");
+  assert.notEqual(
+    await voice("The Doctor", [], [], "male"),
+    "strange-voice",
+    "The Doctor matches Doctor, never Doctor Strange",
+  );
+  assert.ok(
+    ["f1", "f2"].includes((await voice("Morgan", [], [], "female"))!),
+    "conflicting core-name voices fall back to the pool rather than guessing",
+  );
+
+  // Reverse direction: card has the title/article, speaker drops it.
+  const titledCardConfig = {
+    connectionId: "tts-1",
+    connectionProfiles: {
+      "tts-1": {
+        voiceAssignments: [
+          { characterId: "card-faruzan", characterName: "Madam Faruzan", voice: "faruzan-voice" },
+          { characterId: "card-doctor", characterName: "The Doctor", voice: "dottore-voice" },
+        ],
+        npcDefaultMaleVoices: ["m1"],
+        npcDefaultFemaleVoices: ["f1"],
+      },
+    },
+  };
+  assert.equal(
+    await lineVoice(titledCardConfig, { name: "Faruzan", gender: "female", cast: false }, true, async () => ["any-1"]),
+    "faruzan-voice",
+  );
+  assert.equal(
+    await lineVoice(titledCardConfig, { name: "Doctor", gender: "male", cast: false }, true, async () => ["any-1"]),
+    "dottore-voice",
+  );
+
+  // Love interest and friend speaker matching across titles/articles.
+  const doctorLi: RunLiView = {
+    id: KAI,
+    name: "Doctor",
+    pronouns: HE,
+    source: "card",
+    cardId: "card-doctor",
+    voiceGender: "",
+    accent: "#E7A6B8",
+    level: 1,
+    stage: 1,
+  };
+  const faruzanFriend: RunFriendView = {
+    id: MIR,
+    name: "Madam Faruzan",
+    pronouns: SHE,
+    source: "archetype",
+    voiceGender: "",
+    accent: "#E7A6B8",
+    level: 1,
+    affectionProgress: { current: 0, required: 200 },
+    arc: 0,
+  };
+  settings.otherVoices = false;
+  assert.equal(await voice("The Doctor", [doctorLi], [faruzanFriend]), "dottore-voice");
+  assert.equal(await voice("Faruzan", [doctorLi], [faruzanFriend]), "faruzan-voice");
+  assert.equal(
+    await voice("Madam", [doctorLi], [faruzanFriend]),
+    null,
+    "a bare title never matches a cast member whose name starts with that title",
+  );
+  assert.equal(
+    await voice("The", [{ ...doctorLi, name: "The Doctor" }], [faruzanFriend]),
+    null,
+    "a bare article never matches a cast member whose name starts with that article",
+  );
+});
+
 test("a line made ahead is sent as it is played: same text, voice, speaker and cache key", () => {
   const segment = { speaker: "Kai", text: "Stay.", voiced: "[softly] Stay." };
   const kai = { name: "Kai", characterId: "card-kai", cast: true };

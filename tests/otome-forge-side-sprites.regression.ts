@@ -369,6 +369,16 @@ test("someone qualifies in a second chapter: one look call, logged, with the con
 test("a unique Engine card match qualifies at once and sends the card; a namesake is never guessed", async () => {
   const t = await sideWorld("r-side03-cccccc", { images: {}, characters: CARDS });
   assert.equal(matchCard("arlecchino", [{ id: "a", name: "Arlecchino" }]), "a");
+  assert.equal(matchCard("madam faruzan", [{ id: "f", name: "Faruzan" }]), "f");
+  assert.equal(matchCard("faruzan", [{ id: "f", name: "Madam Faruzan" }]), "f");
+  assert.equal(
+    matchCard("the doctor", [
+      { id: "d", name: "Doctor" },
+      { id: "s", name: "Doctor Strange" },
+    ]),
+    "d",
+  );
+  assert.equal(matchCard("doctor", [{ id: "d", name: "The Doctor" }]), "d");
   assert.equal(
     matchCard(
       "columbina",
