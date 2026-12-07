@@ -1291,6 +1291,12 @@ test("Otome Hearth Shop: a gift is bought once per tap, a figurine offers its sc
   expect(posts(calls, `/shop/figurines/${ILVAR}/art`)).toHaveLength(1);
   // Still in the Shop: the second press did not open the figurine's scene in the reader.
   await expect(root.getByRole("heading", { level: 1, name: "Wish", exact: true })).toBeVisible();
+  // Once painted, the Shop offers Repaint to reroll the figurine image.
+  const repaint = ilvar.getByRole("button", { name: "Paint Ilvar Thorne figurine again" });
+  await expect(repaint).toBeVisible();
+  await repaint.click();
+  await expect.poll(() => posts(calls, `/shop/figurines/${ILVAR}/art`).length).toBe(2);
+  expect(posts(calls, `/shop/figurines/${ILVAR}/art`)[1]?.body?.repaint).toBe(true);
 });
 
 test("Otome Hearth Shop: with prompt review on, a figurine's Buy says its paint waits for Paint it", async ({

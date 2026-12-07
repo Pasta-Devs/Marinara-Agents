@@ -214,9 +214,15 @@ export const itemPaintTarget = (runKey: string, item: ItemView): PaintTarget => 
 };
 
 /** S/routes/shop.ts (#2138): POST .../shop/figurines/:li/art and .../art/prompt; `subject` names it in the review. */
-export const figurinePaintTarget = (runKey: string, li: string, subject: string): PaintTarget => {
+export const figurinePaintTarget = (runKey: string, li: string, subject: string, repaint = false): PaintTarget => {
   const path = `${runPath(runKey)}/shop/figurines/${encodeURIComponent(li)}/art`;
-  return { id: `figurine:${li}`, subject, paintPath: path, promptPath: `${path}/prompt` };
+  return {
+    id: `figurine:${li}`,
+    subject,
+    paintPath: path,
+    promptPath: `${path}/prompt`,
+    ...(repaint ? { body: { repaint: true } } : {}),
+  };
 };
 
 /**

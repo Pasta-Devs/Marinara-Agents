@@ -2390,6 +2390,8 @@
   "ui.otomeForge.shop.paintHeldNote": "after you tap Paint it",
   "ui.otomeForge.shop.paintLabel": "Paint {{name}}",
   "ui.otomeForge.shop.paintRetryLabel": "Try painting {{name}} again",
+  "ui.otomeForge.shop.repaintFigurineLabel": "Paint {{name}} again",
+  "ui.otomeForge.shop.repaintFigurineShort": "Repaint",
   "ui.otomeForge.shop.playScene": "Play the scene",
   "ui.otomeForge.shop.playSceneLabel": "Play the scene with {{name}}",
   "ui.otomeForge.shop.sceneTitle": "{{name}} in Miniature",

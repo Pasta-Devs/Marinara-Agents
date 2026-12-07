@@ -20,8 +20,9 @@
 //                                                   figurineStoryChapter) and, with an image connection, its one
 //                                                   paid image (#2138, S/art/figurine.ts), claimed and then painted
 //                                                   in the background
-// POST /runs/:run/shop/figurines/:li/art {prompt?, negativePrompt?} → {art}; the tap: Ask's consent, a reviewed
-//                                                   prompt, or Retry. Waits for the paint; never pays twice
+// POST /runs/:run/shop/figurines/:li/art {prompt?, negativePrompt?, repaint?} → {art}; the tap: Ask's consent, a
+//                                                   reviewed prompt, Retry, or (with `repaint`) repainting a ready
+//                                                   figurine. Waits for the paint; never pays twice
 // POST /runs/:run/shop/figurines/:li/art/prompt   → {prompt, negativePrompt}; for the prompt review
 // POST /runs/:run/shop/costumes {costume, owner, seenBy?, requestId?, reviewImagePrompts?} → ShopBuyResult {starlight,
 //                                                   shop, item, story?, lookWaits?}: #2583, that costume for `owner`
@@ -115,6 +116,7 @@ const RequestId = z
   .optional();
 const GiftBody = z.object({ gift: z.string().min(1).max(40), requestId: RequestId });
 const FigurineBody = z.object({ requestId: RequestId });
+const FigurineArtBody = ArtBody.extend({ repaint: z.boolean().optional() });
 const HomeBody = z.object({ piece: z.string().min(1).max(80), requestId: RequestId });
 const CostumeBody = z.object({
   costume: z.string().min(1).max(40),
@@ -469,11 +471,12 @@ export const registerShopRoutes: RegisterRoutes = (router, deps) => {
   router.post(
     "/runs/:run/shop/figurines/:li/art",
     handle(async (request) => {
-      const { prompt, negativePrompt } = parseBody(ArtBody, request.body);
+      const { prompt, negativePrompt, repaint } = parseBody(FigurineArtBody, request.body);
       const { runId } = runParam(request);
       const art = await paintFigurineNow(deps, runId, liParam(request), {
         debugMode: debugModeOf(request),
         edited: { prompt, negativePrompt },
+        repaint: repaint === true,
       });
       return { art };
     }),

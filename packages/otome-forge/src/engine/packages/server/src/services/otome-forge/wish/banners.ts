@@ -83,7 +83,7 @@ import {
 import { cgReferences, cgSubjects, outfitCutouts, warnUnmatched } from "../art/cg.js";
 import { viewCutouts } from "../art/cutout.js";
 import { worldStyle, type ImageSubject, type PaintedImage } from "../art/image-client.js";
-import { addOutfit, bannerArtOwner, itemArtOwner, lookWearer } from "../art/outfits.js";
+import { addOutfit, bannerArtOwner, dressForMemoryBanner, itemArtOwner, lookWearer } from "../art/outfits.js";
 import {
   imagesOf,
   paintRecord,
@@ -448,6 +448,8 @@ interface CreateOptions {
   review: boolean;
   /** False once the package is torn down: nothing more is paid for. */
   active?: () => boolean;
+  /** Holds launching the background paint until the caller flushes it (used so Memories paints after the 5★ looks). */
+  deferPaint?: (start: () => void) => void;
 }
 
 /** A new item of banner `key` in `slot`, with nothing painted or written yet. */
@@ -627,15 +629,19 @@ async function writeBanner(
   }
   if (release) {
     if (saved.createdAt === at && imageConnection) {
-      void paintBanner(deps, runId, key, at, imageConnection, { ...options, consent: false })
-        .catch((error: unknown) =>
-          deps.runtime.logger.warn(
-            "[otome-forge] banner art %s stopped: %s",
-            key,
-            error instanceof Error ? error.message : String(error),
-          ),
-        )
-        .finally(release);
+      const launch = () => {
+        void paintBanner(deps, runId, key, at, imageConnection, { ...options, consent: false })
+          .catch((error: unknown) =>
+            deps.runtime.logger.warn(
+              "[otome-forge] banner art %s stopped: %s",
+              key,
+              error instanceof Error ? error.message : String(error),
+            ),
+          )
+          .finally(release);
+      };
+      if (options.deferPaint) options.deferPaint(launch);
+      else launch();
     } else {
       release();
     }
@@ -918,21 +924,41 @@ export async function openWish(
   // In the run's Cancel scope, as story writes are: a Cancel is a 409 and nothing after it is written.
   const write = () =>
     cancellable(deps, runId, async (signal) => {
-      for (const kind of missing) {
-        signal?.throwIfAborted();
-        const his = failed.find((entry) => entry.kind === "his-wardrobe");
-        if (kind === "my-wardrobe" && his) {
-          failed.push({ kind, code: his.code });
-          continue;
+      // Queue Memories' background paint after this rotation's wardrobe banners are created and queued to paint, so the
+      // 5★ Memory wears the rotation's freshly painted 5★ outfits rather than whatever LI/MC currently wear at home.
+      const deferMemories =
+        missing.includes("memories") && (missing.includes("his-wardrobe") || missing.includes("my-wardrobe"));
+      const deferred: Array<() => void> = [];
+      const flushDeferred = () => {
+        while (deferred.length) deferred.shift()!();
+      };
+      try {
+        for (const kind of missing) {
+          signal?.throwIfAborted();
+          const his = failed.find((entry) => entry.kind === "his-wardrobe");
+          if (kind === "my-wardrobe" && his) {
+            failed.push({ kind, code: his.code });
+            continue;
+          }
+          const key = bannerKey(kind, rotation);
+          await attempt(kind, () =>
+            readOrGenerate(
+              runId,
+              () => readBanner(deps.store, runId, key),
+              () =>
+                createBanner(deps, runId, kind, rotation, {
+                  ...options,
+                  signal,
+                  ...(deferMemories && kind === "memories" ? { deferPaint: (start) => deferred.push(start) } : {}),
+                }),
+            ),
+          );
+          if (kind === "my-wardrobe" || (kind === "his-wardrobe" && !missing.includes("my-wardrobe"))) {
+            flushDeferred();
+          }
         }
-        const key = bannerKey(kind, rotation);
-        await attempt(kind, () =>
-          readOrGenerate(
-            runId,
-            () => readBanner(deps.store, runId, key),
-            () => createBanner(deps, runId, kind, rotation, { ...options, signal }),
-          ),
-        );
+      } finally {
+        flushDeferred();
       }
       if (!owed) return;
       signal?.throwIfAborted();
@@ -978,8 +1004,10 @@ async function buildBannerArt(deps: WishDeps, runId: string, banner: Banner, edi
   }
   // A Memory's key image: a Memories banner's, and (#2584) a welcome banner's, whose featured item is one too.
   if (five.kind === "memory5") {
+    // Dress LI and protagonist in the banner's 5★ outfits rather than whatever they currently wear at home.
+    const dressed = await dressForMemoryBanner(deps.store, runId, five, run);
     // 0.36.5: each person's outfit goes cut out first (free, art/cg.ts), for the paint and its prompt review alike.
-    const subjects = await outfitCutouts(deps, runId, cgSubjects(five.cg?.cast ?? [], run.units, run.player));
+    const subjects = await outfitCutouts(deps, runId, cgSubjects(five.cg?.cast ?? [], dressed.units, dressed.player));
     // Banner art stays clothed (at most Suggestive), a Memory's cover too (#2467).
     const brief = memoryArtBrief(five.cg, five.title);
     const prompt = cgPrompt(
