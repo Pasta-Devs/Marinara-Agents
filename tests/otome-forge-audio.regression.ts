@@ -35,6 +35,7 @@ import {
 import {
   autoDelay,
   hapticAt,
+  voiceOf,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/lib/reader-state.ts";
 import { playsHomeCue } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/screens/screens.ts";
 import type {
@@ -529,6 +530,8 @@ test("#2658: assigned card voices and cast speakers match across titles and lead
           { characterId: "card-arle", characterName: "Arlecchino (Father)", voice: "knave-voice" },
           { characterId: "card-morgan-a", characterName: "Lady Morgan", voice: "morgan-f" },
           { characterId: "card-morgan-b", characterName: "Sir Morgan", voice: "morgan-m" },
+          { characterId: "card-don", characterName: "Don Johnson", voice: "don-voice" },
+          { characterId: "card-sage", characterName: "Sage Thorne", voice: "sage-voice" },
         ],
         npcDefaultMaleVoices: ["m1", "m2"],
         npcDefaultFemaleVoices: ["f1", "f2"],
@@ -623,6 +626,23 @@ test("#2658: assigned card voices and cast speakers match across titles and lead
     await voice("The", [{ ...doctorLi, name: "The Doctor" }], [faruzanFriend]),
     null,
     "a bare article never matches a cast member whose name starts with that article",
+  );
+  assert.equal(
+    await voice("Mr.", [{ ...doctorLi, name: "Mr. Darcy" }], [faruzanFriend]),
+    null,
+    "a punctuated bare honorific never matches a cast member whose name starts with it",
+  );
+
+  // Given names that double as titles elsewhere (Don, Sage) still match by first word in voices and reader state.
+  const donLi: RunLiView = { ...doctorLi, name: "Don Johnson", cardId: "card-don" };
+  const sageFriend: RunFriendView = { ...faruzanFriend, name: "Sage Thorne", cardId: "card-sage" };
+  assert.equal(await voice("Don", [donLi], [sageFriend]), "don-voice");
+  assert.equal(await voice("Sage", [donLi], [sageFriend]), "sage-voice");
+  assert.equal(voiceOf({ speaker: "Don", text: "Here." }, [donLi], "Ines").kind, "li");
+  assert.equal(voiceOf({ speaker: "Sage", text: "Here." }, [donLi], "Sage Thorne").kind, "protagonist");
+  assert.equal(
+    voiceOf({ speaker: "Madam", text: "Here." }, [{ ...donLi, name: "Madam Faruzan" }], "Ines").kind,
+    "other",
   );
 });
 

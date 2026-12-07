@@ -5,6 +5,7 @@
 // Re-exported from client/shared/names.ts so client voice/speaker matching and server card matching stay in lockstep.
 export {
   ARTICLE_WORDS,
+  BARE_HONORIFICS,
   TITLE_WORDS,
   coreOf,
   fold,

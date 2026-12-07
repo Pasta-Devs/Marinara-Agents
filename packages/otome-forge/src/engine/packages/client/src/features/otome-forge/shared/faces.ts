@@ -7,7 +7,7 @@
 // forgeStoryExpressionArt(names), and M2b paints each face as an edit of his look from the English description below
 // (prompt text, never localized; the client labels faces through its own literal map of ui.otomeForge.* keys).
 
-import { TITLE_WORDS, nameCore, nameKey as coreNameKey } from "./names";
+import { BARE_HONORIFICS, nameCore, nameKey as coreNameKey, nameWords } from "./names";
 
 export const FACES = ["tender", "flustered", "cold", "hurt", "angry"] as const;
 export type Face = (typeof FACES)[number];
@@ -45,7 +45,8 @@ export function sameName(speaker: string, name: string): boolean {
   const key = nameKey(speaker);
   if (!key) return false;
   const first = firstName(name);
-  if (key === nameKey(name) || (first && !TITLE_WORDS.has(first) && key === first)) return true;
+  const firstWord = nameWords(first)[0] ?? "";
+  if (key === nameKey(name) || (first && !BARE_HONORIFICS.has(firstWord) && key === first)) return true;
   const speakerCore = coreNameKey(speaker);
   const targetCore = nameCore(name);
   return !!speakerCore && (speakerCore === targetCore.join(" ") || speakerCore === targetCore[0]);

@@ -12,6 +12,7 @@
 import { z, type ZodType } from "zod";
 import type { Cutout, Paint, Presentation } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { isChapterKey } from "../ids.js";
+import { nameKey } from "../names.js";
 import { PaintSchema, isRecord, normalizeCutouts } from "./common.js";
 
 /** The most side characters neither holding nor painting an image a story keeps beside those who are (the newest). */
@@ -58,6 +59,8 @@ export interface SidePerson {
   art?: Paint;
   /** The sprite's free cut-out, keyed by the painted image's URL (S/art/cutout.ts). */
   cutouts?: Record<string, Cutout>;
+  /** Gallery refs kept from a merged legacy record so run deletion still cleans them up. */
+  previousRefs?: string[];
   /** When they last spoke in a scene read to its end. */
   at: string;
 }
@@ -81,6 +84,86 @@ const LookSchema: ZodType<SideLook> = z.object({
 
 const text = (value: unknown, max: number) => (typeof value === "string" ? value.trim().slice(0, max) : "");
 
+/** Canonicalizes a stored side-character key under current name normalization rules. */
+export const canonicalSideKey = (key: string) => {
+  const canonical = nameKey(key);
+  return canonical && canonical.length <= SIDE_NAME_MAX ? canonical : key;
+};
+
+const artRank = (art?: Paint) => {
+  if (!art) return 0;
+  if (art.state === "ready" && (art.url || art.ref)) return 4;
+  if (art.state === "pending") return 3;
+  if (art.url || art.ref) return 2;
+  return 1;
+};
+
+function mergeCutouts(
+  older?: Record<string, Cutout>,
+  newer?: Record<string, Cutout>,
+): Record<string, Cutout> | undefined {
+  const urls = new Set([...Object.keys(older ?? {}), ...Object.keys(newer ?? {})]);
+  if (!urls.size) return undefined;
+  const merged: Record<string, Cutout> = {};
+  for (const url of urls) {
+    const a = newer?.[url];
+    const b = older?.[url];
+    if (!a || !b) {
+      merged[url] = (a ?? b)!;
+      continue;
+    }
+    const [winner, loser] =
+      artRank(a) > artRank(b) || (artRank(a) === artRank(b) && a.at.localeCompare(b.at) >= 0) ? [a, b] : [b, a];
+    const previousRefs = [
+      ...new Set([
+        ...(winner.previousRefs ?? []),
+        ...(loser.previousRefs ?? []),
+        ...(loser.ref && loser.ref !== winner.ref ? [loser.ref] : []),
+      ]),
+    ].filter((ref) => ref !== winner.ref);
+    merged[url] = { ...winner, ...(previousRefs.length ? { previousRefs } : {}) };
+  }
+  return merged;
+}
+
+/** Merges two records that normalize to the same canonical key (`newer` has `newer.at >= older.at`). */
+function mergeSidePeople(newer: SidePerson, older: SidePerson): SidePerson {
+  const chapters = [...new Set([...older.chapters, ...newer.chapters])].slice(-SIDE_CHAPTERS_MAX);
+  const voice = newer.voice ?? older.voice;
+  const cardId = newer.cardId ?? older.cardId;
+  const look =
+    newer.look && older.look
+      ? newer.look.at.localeCompare(older.look.at) >= 0
+        ? newer.look
+        : older.look
+      : (newer.look ?? older.look);
+  const [art, losingArt] =
+    artRank(newer.art) > artRank(older.art) ||
+    (artRank(newer.art) === artRank(older.art) && (newer.art?.at ?? "").localeCompare(older.art?.at ?? "") >= 0)
+      ? [newer.art, older.art]
+      : [older.art, newer.art];
+  const cutouts = mergeCutouts(older.cutouts, newer.cutouts);
+  const previousRefs = [
+    ...new Set([
+      ...(older.previousRefs ?? []),
+      ...(newer.previousRefs ?? []),
+      ...(losingArt?.ref && losingArt.ref !== art?.ref ? [losingArt.ref] : []),
+    ]),
+  ].filter((ref) => ref !== art?.ref);
+  return {
+    key: newer.key,
+    name: newer.name,
+    chapters,
+    ...(voice ? { voice } : {}),
+    ...(cardId ? { cardId } : {}),
+    ...(look ? { look } : {}),
+    ...(art ? { art } : {}),
+    ...(cutouts ? { cutouts } : {}),
+    ...(previousRefs.length ? { previousRefs } : {}),
+    at: newer.at,
+  };
+}
+
 function normalizePerson(key: string, raw: unknown): SidePerson | null {
   if (!isRecord(raw) || !key || key.length > SIDE_NAME_MAX) return null;
   const name = text(raw.name, SIDE_NAME_MAX);
@@ -92,8 +175,15 @@ function normalizePerson(key: string, raw: unknown): SidePerson | null {
   const art = PaintSchema.safeParse(raw.art);
   const cutouts = normalizeCutouts(raw.cutouts);
   const cardId = text(raw.cardId, 200);
+  const previousRefs = [
+    ...new Set(
+      (Array.isArray(raw.previousRefs) ? raw.previousRefs : []).filter(
+        (ref): ref is string => typeof ref === "string" && !!ref.trim(),
+      ),
+    ),
+  ].filter((ref) => ref !== (art.success ? art.data.ref : undefined));
   return {
-    key,
+    key: canonicalSideKey(key),
     name,
     chapters,
     ...(raw.voice === "male" || raw.voice === "female" ? { voice: raw.voice } : {}),
@@ -101,6 +191,7 @@ function normalizePerson(key: string, raw: unknown): SidePerson | null {
     ...(look.success && look.data.identityLine.trim() ? { look: look.data } : {}),
     ...(art.success ? { art: art.data } : {}),
     ...(Object.keys(cutouts).length ? { cutouts } : {}),
+    ...(previousRefs.length ? { previousRefs } : {}),
     at: typeof raw.at === "string" ? raw.at : "",
   };
 }
@@ -108,15 +199,22 @@ function normalizePerson(key: string, raw: unknown): SidePerson | null {
 /** The document as stored; anything damaged is dropped, record by record. */
 export function normalizeSideCast(data: unknown): SideCast {
   const raw = isRecord(data) ? data : {};
-  const all = Object.entries(isRecord(raw.people) ? raw.people : {})
+  const parsed = Object.entries(isRecord(raw.people) ? raw.people : {})
     .flatMap(([key, person]) => normalizePerson(key, person) ?? [])
     .sort((a, b) => b.at.localeCompare(a.at));
+  const merged = new Map<string, SidePerson>();
+  for (const person of parsed) {
+    const existing = merged.get(person.key);
+    merged.set(person.key, existing ? mergeSidePeople(existing, person) : person);
+  }
+  const all = [...merged.values()];
   // ponytail: someone whose record holds or is painting an image is never dropped, so no paid image is orphaned or
   // thrown away; they grow only with images the player paid for. Upgrade path: an explicit prune that deletes their
   // images (as deletePhoto does).
   const owns = (person: SidePerson) =>
     !!person.art?.ref ||
     person.art?.state === "pending" ||
+    !!person.previousRefs?.length ||
     Object.values(person.cutouts ?? {}).some((cutout) => !!cutout.ref);
   const painted = all.filter(owns);
   const people = [

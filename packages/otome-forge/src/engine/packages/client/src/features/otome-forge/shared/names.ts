@@ -6,15 +6,24 @@
 /** Leading articles stripped even when every remaining word is a title ("The Doctor" -> ["doctor"]). */
 export const ARTICLE_WORDS: ReadonlySet<string> = new Set("the a an il la le el al".split(" "));
 
+/** Unambiguous honorific prefixes and leading articles that never match a multi-word name by bare first word. */
+export const BARE_HONORIFICS: ReadonlySet<string> = new Set(
+  (
+    "lord lady sir dame madam madame mister mr mrs ms miss dr doctor professor prof " +
+    "monsieur mme mlle herr frau senor senora signor signora signorina " +
+    "the a an il la le el al"
+  ).split(" "),
+);
+
 /** Titles, honorifics and articles before (or inside) a name: "Lord Kai", "Madam Faruzan", "Il Dottore". */
 export const TITLE_WORDS: ReadonlySet<string> = new Set(
   (
     "lord lady sir dame madam madame mister mr mrs ms miss dr doctor professor prof captain master mistress " +
-    "prince princess king queen duke duchess count countess baron baroness marquis marquess viscount earl " +
+    "prince princess king queen duke duchess count countess baron baroness marquis marquess viscount " +
     "emperor empress archduke archduchess general commander chief elder grandmaster headmaster director warden " +
-    "archon harbinger sage saint st sister brother father mother officer detective inspector sergeant lieutenant " +
-    "major colonel admiral mayor governor minister chancellor priest priestess bishop cardinal monsieur mme mlle " +
-    "herr frau don dona senor senora signor signora signorina shogun sensei " +
+    "archon harbinger saint sister brother father mother officer detective inspector sergeant lieutenant " +
+    "colonel admiral mayor governor minister chancellor priest priestess bishop cardinal monsieur mme mlle " +
+    "herr frau senor senora signor signora signorina shogun sensei " +
     "il la le the el al a an von van de di da"
   ).split(" "),
 );

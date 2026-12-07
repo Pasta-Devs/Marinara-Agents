@@ -33,7 +33,7 @@ import { OtomeForgeError } from "../http.js";
 import { newLiId, runDocTarget, sideCastId, stateId, unitId } from "../ids.js";
 import { friendBibleMessages, type FriendCard } from "../prompts.js";
 import { castOf, readCard } from "../setup/cast.js";
-import { normalizeSideCast, type SidePerson } from "../schemas/side-cast.js";
+import { canonicalSideKey, normalizeSideCast, type SidePerson } from "../schemas/side-cast.js";
 import { normalizeState, readRun } from "../schemas/state.js";
 import { FriendBibleSchema, normalizeUnit } from "../schemas/unit.js";
 import type { OtomeStore } from "../store.js";
@@ -146,7 +146,7 @@ export async function addFriend(
   let notes = "";
   let met: SidePerson | undefined;
   if (arrival.source === "met") {
-    met = (await deps.store.readDoc(sideCastId(runId), normalizeSideCast))?.people[arrival.key];
+    met = (await deps.store.readDoc(sideCastId(runId), normalizeSideCast))?.people[canonicalSideKey(arrival.key)];
     if (!met) throw refused("No one by that name has spoken in the story yet.");
     name = met.name;
     // The card the player chose, none (null), or else the one their name matches while it is no one else's.
