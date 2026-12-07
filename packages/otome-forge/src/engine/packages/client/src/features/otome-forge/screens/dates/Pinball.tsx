@@ -58,6 +58,7 @@ import {
   PINBALL_BALLS,
   PINBALL_SCORE_BONUS_MAX,
   PINBALL_SCORE_STEP,
+  pinballPlayed,
   pinballResult,
   type PinballBest,
   type PinballFinishInput,
@@ -84,6 +85,8 @@ const TABLE_ID = "pinball-table";
 const LEFT_KEYS = new Set(["ArrowLeft", "KeyZ", "KeyA", "ShiftLeft"]);
 const RIGHT_KEYS = new Set(["ArrowRight", "KeyM", "KeyL", "Slash", "ShiftRight"]);
 const LAUNCH_KEYS = new Set(["Space", "ArrowDown", "Enter", "NumpadEnter"]);
+const CONTROLS =
+  "button, a[href], input, select, textarea, summary, [role='button'], [contenteditable]:not([contenteditable='false'])";
 
 const formatScore = (score: number, locale: string) => score.toLocaleString(locale);
 
@@ -506,6 +509,9 @@ function PinballTable({ li, accent, seed, backdrop, onDone }: TableProps) {
   useEffect(() => {
     const handle = (event: KeyboardEvent, down: boolean) => {
       if (!herGame(game.current) || event.altKey || event.ctrlKey || event.metaKey) return;
+      // A focused control outside the game (Back, a menu, a text field) keeps its own keys.
+      const target = event.composedPath()[0];
+      if (target instanceof Element && target.closest(CONTROLS) && !target.closest(".of-pinball-game")) return;
       const side = LEFT_KEYS.has(event.code) ? "left" : RIGHT_KEYS.has(event.code) ? "right" : null;
       const launching = LAUNCH_KEYS.has(event.code);
       if (!side && !launching) return;
@@ -678,11 +684,11 @@ interface ScoreRow {
 function HighScores({ best, view, id }: { best: PinballBest | null; view: RunView; id: string }) {
   const { t, i18n } = useTranslation();
   const rows: ScoreRow[] = [
-    ...(best && best.me > 0
+    ...(best && pinballPlayed(best)
       ? [{ key: "player", name: view.player.name, portrait: view.player.portrait, score: best.me, you: true }]
       : []),
     ...view.lis
-      .filter((li) => (best?.lis[li.id] ?? 0) > 0)
+      .filter((li) => best?.lis[li.id] !== undefined)
       .map((li) => ({
         key: li.id,
         name: li.name,
@@ -731,7 +737,7 @@ export function Pinball({ runKey, view, li, onExit }: ActivityScreenProps) {
   const otome = useOtomeApi();
   const queryClient = useQueryClient();
   const actions = useItemActions(runKey);
-  const play = usePlay(runKey);
+  const play = usePlay(runKey, { table: true });
   const accent = accentOf(li);
   const [phase, setPhase] = useState<Phase>({ kind: "intro" });
   const [finish, setFinish] = useState<{ id: string; result?: PinballFinishResult; error?: unknown } | null>(null);
@@ -1033,7 +1039,7 @@ ${R} .of-pinball-ball { display: flex; flex-direction: column; align-items: cent
    the framed stage leaves --of-gap above and below it), not the browser's, which on a desktop includes the Engine. */
 ${R} .of-pinball-frame {
   --of-pinball-room: calc(100cqh - 2 * var(--of-gap, 0px));
-  position: relative; width: min(100%, 380px, calc((var(--of-pinball-room) - 240px) * 0.5625)); min-width: 220px; aspect-ratio: 360 / 640;
+  position: relative; width: min(100%, 380px, calc((var(--of-pinball-room) - 240px) * 0.5625)); min-width: 160px; aspect-ratio: 360 / 640;
   border-radius: 28px 28px 14px 14px; overflow: hidden;
   box-shadow: 0 0 0 3px ${PALETTE.champagne}, 0 0 0 7px rgb(231 166 184 / 0.35), 0 18px 40px rgb(10 8 24 / 0.55);
 }

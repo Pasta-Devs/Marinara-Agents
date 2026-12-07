@@ -585,7 +585,7 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
                     screen === "claw" ||
                     screen === "kitty" ||
                     screen === "pinball"
-                  ? `${screen}-${datesOf?.id ?? ""}`
+                  ? `${screen}-${activeRun ?? ""}-${datesOf?.id ?? ""}`
                   : screen === "date-night"
                     ? `date-${dateOpen ? JSON.stringify(dateOpen) : ""}`
                     : screen

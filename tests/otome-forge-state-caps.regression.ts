@@ -537,6 +537,14 @@ test("Pinball (0.65.0) pays more the higher she scores, once per game, and keeps
     "Everyone knows the best Pinball scores so far: Kai 31,000; Ines 23,400; Mireille 12,500.",
   );
   assert.equal(pinballStandings(fresh(), units, "Ines"), "", "no line before any game");
+  // A game where nobody scored still counts: both bests of 0 are named, once saved; Mireille never played.
+  const scoreless = saved(
+    finishPinballGame(fresh(), { name: "Kai" }, { li: KAI, round: "p-a3-cccccc", me: 0, partner: 0 }, at).state,
+  );
+  assert.equal(
+    pinballStandings(scoreless, units, "Ines"),
+    "Everyone knows the best Pinball scores so far: Ines 0; Kai 0.",
+  );
   // Each game is its partner's own memory.
   assert.deepEqual(
     pinballMemorySources(state, "Ines").map((source) => [source.audience, source.content]),

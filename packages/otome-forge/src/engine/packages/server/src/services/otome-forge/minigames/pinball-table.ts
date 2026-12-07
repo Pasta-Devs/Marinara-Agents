@@ -117,7 +117,8 @@ function paintTable(
     async save(art) {
       let replaced: Paint | undefined;
       const result = await updateIfChanged(deps.store, stateTarget(runId), normalizeState, (current) => {
-        if (!ours(current)) return undefined;
+        // Nothing changes in a story that has ended, even when its paint was asked for before the end.
+        if (!ours(current) || current.ended) return undefined;
         const pinball = pinballOf(current);
         replaced = pinball.table;
         return { ...current, pinball: { ...pinball, table: withKeptPicture(art, replaced) } };

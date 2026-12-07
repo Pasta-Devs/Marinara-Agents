@@ -29,6 +29,7 @@ import type {
 import { AFFECTION_EARNINGS } from "../../../../../client/src/features/otome-forge/shared/economy.js";
 import {
   emptyPinball,
+  pinballPlayed,
   pinballResult,
   pinballStarlight,
   type PinballFinishInput,
@@ -135,8 +136,8 @@ export function pinballMemorySources(state: RunState, protagonist: string): Forg
 }
 
 /**
- * The best scores as one line every love interest is given (S/prompts.ts), highest first: hers and each love
- * interest's the run still has; "" before any game.
+ * The best scores as one line every love interest is given (S/prompts.ts), highest first: hers and the best of each
+ * love interest the run still has who played, a best of 0 included; "" before any game.
  */
 export function pinballStandings(
   state: Pick<RunState, "pinball" | "lis">,
@@ -145,9 +146,9 @@ export function pinballStandings(
 ): string {
   const { best } = pinballOf(state);
   const scores = [
-    ...(best.me > 0 ? [{ name: protagonist || "the protagonist", score: best.me }] : []),
+    ...(pinballPlayed(best) ? [{ name: protagonist || "the protagonist", score: best.me }] : []),
     ...units
-      .filter((unit) => state.lis[unit.id] && (best.lis[unit.id] ?? 0) > 0)
+      .filter((unit) => state.lis[unit.id] && best.lis[unit.id] !== undefined)
       .map((unit) => ({ name: unit.name, score: best.lis[unit.id]! })),
   ].sort((a, b) => b.score - a.score);
   if (!scores.length) return "";

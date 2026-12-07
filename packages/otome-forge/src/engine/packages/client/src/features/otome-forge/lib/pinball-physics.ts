@@ -165,6 +165,8 @@ export interface TableState {
   angles: [number, number];
   /** The top lanes lit this ball. */
   lit: [boolean, boolean, boolean];
+  /** The top lane the ball is passing through now (-1 for none): a passage scores once, on the way in. */
+  inLane: number;
   /** The drop targets down. */
   down: [boolean, boolean, boolean];
   /** Seconds until the dropped bank rises again, once all three are down. */
@@ -186,6 +188,7 @@ export function newBall(): TableState {
     mode: "lane",
     angles: [FLIPPER_REST, FLIPPER_REST],
     lit: [false, false, false],
+    inLane: -1,
     down: [false, false, false],
     bankReset: 0,
     multiplier: 1,
@@ -343,21 +346,25 @@ export function stepTable(table: TableState, input: TableInput, next: () => numb
     hit("star");
   }
 
-  // The top lanes: lit as the ball rolls through.
-  LAYOUT.lanes.forEach((x, index) => {
-    if (table.lit[index] || Math.abs(ball.p.x - x) > 14 || Math.abs(ball.p.y - LAYOUT.laneY) > 6) return;
-    table.lit[index] = true;
-    hit(`lane${index}`);
-    score("lane");
-    if (table.lit.every(Boolean)) {
-      score("lanes");
-      table.lit = [false, false, false];
-      if (table.multiplier < MULTIPLIER_MAX) {
-        table.multiplier += 1;
-        events.push({ kind: "multiplier", multiplier: table.multiplier });
+  // The top lanes: lit as the ball rolls in. A passage scores once, however many steps it takes: the third lane's
+  // passage, which resets the set, does not light that lane again on its way out.
+  const lane = LAYOUT.lanes.findIndex((x) => Math.abs(ball.p.x - x) <= 14 && Math.abs(ball.p.y - LAYOUT.laneY) <= 6);
+  if (lane !== table.inLane) {
+    table.inLane = lane;
+    if (lane >= 0 && !table.lit[lane]) {
+      table.lit[lane] = true;
+      hit(`lane${lane}`);
+      score("lane");
+      if (table.lit.every(Boolean)) {
+        score("lanes");
+        table.lit = [false, false, false];
+        if (table.multiplier < MULTIPLIER_MAX) {
+          table.multiplier += 1;
+          events.push({ kind: "multiplier", multiplier: table.multiplier });
+        }
       }
     }
-  });
+  }
 
   LAYOUT.flippers.forEach((flipper, index) => {
     const tip = flipperTip(flipper, table.angles[index]!);

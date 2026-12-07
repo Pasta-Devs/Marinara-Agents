@@ -83,3 +83,6 @@ export interface PinballView {
 }
 
 export const emptyPinball = (): PinballState => ({ rounds: [], best: { me: 0, lis: {} } });
+
+/** Whether a game was played: her best counts from then on, even a best of 0 (a game records each partner's best). */
+export const pinballPlayed = (best: PinballBest): boolean => best.me > 0 || Object.keys(best.lis).length > 0;

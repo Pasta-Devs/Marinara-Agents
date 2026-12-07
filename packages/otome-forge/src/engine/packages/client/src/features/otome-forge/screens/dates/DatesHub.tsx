@@ -61,12 +61,16 @@ const KITTEN_POLL_MS = 3_000;
  * GET /runs/:run/play: today's capped earnings, the shelf, and how each love interest plays. `kittens` (Kitty Cards,
  * 0.35.0): read again every few seconds while a painted kitten may still land by itself (`kittensPending`).
  */
-export function usePlay(runKey: string, { kittens = false } = {}) {
+export function usePlay(runKey: string, { kittens = false, table = false } = {}) {
   const otome = useOtomeApi();
   return useQuery({
     queryKey: playQueryKey(runKey),
     queryFn: () => otome.get<PlayView>(`${runPath(runKey)}/play`),
-    refetchInterval: (query) => (kittens && query.state.data?.kittensPending ? KITTEN_POLL_MS : false),
+    // Kitty Cards' pictures, or Pinball's table while it paints (a paint started before this screen opened included).
+    refetchInterval: (query) =>
+      (kittens && query.state.data?.kittensPending) || (table && query.state.data?.pinball?.table?.state === "pending")
+        ? KITTEN_POLL_MS
+        : false,
   });
 }
 

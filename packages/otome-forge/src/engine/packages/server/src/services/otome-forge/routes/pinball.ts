@@ -20,7 +20,8 @@ import {
 } from "../../../../../client/src/features/otome-forge/shared/pinball.js";
 import { OtomeForgeError, debugModeOf, parseBody, runParam, type OtomeRouter, type RouteDeps } from "../http.js";
 import { isLiId, runDocTarget, stateId, unitId } from "../ids.js";
-import { assertFreeToDate } from "../minigames/date-night.js";
+import { assertNotEnded } from "../hearth/hearth.js";
+import { assertFreeToDate, assertNotHeld } from "../minigames/date-night.js";
 import { finishPinballGame } from "../minigames/pinball.js";
 import { paintTableNow, tablePromptFor } from "../minigames/pinball-table.js";
 import { normalizeState } from "../schemas/state.js";
@@ -60,6 +61,9 @@ export function registerPinballRoutes(
       let result = null as PinballFinishResult | null;
       const saved = await store.updateDoc(runDocTarget("state", stateId(runId)), normalizeState, (current) => {
         if (!current.lis[body.li]) throw liNotFound();
+        // Again on the state being written: the story may end, or his grievance begin, after the checks above.
+        assertNotEnded(current);
+        assertNotHeld(current, body.li);
         const finished = finishPinballGame(current, unit, body, { at, dayKey });
         result = finished.result;
         return finished.state;
