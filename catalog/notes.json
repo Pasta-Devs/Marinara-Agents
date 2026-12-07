@@ -734,6 +734,12 @@
           "highlight": true
         },
         {
+          "version": "0.65.1",
+          "date": "2026-12-07",
+          "notes": "- Wardrobe Show off now saves each love interest's reaction on the look so an outfit shown to everyone always counts as shown (with the checkmark) even when a love interest has reached the daily affection cap. Clicking Show off again on an already-shown look opens and replays what the love interests already said without making a new model call, and only generates for any love interest who has not seen it yet.",
+          "highlight": false
+        },
+        {
           "version": "0.65.0",
           "date": "2026-12-07",
           "notes": "- Added Pinball to Games: play a pinball table with a love interest, taking turns, three balls each. It makes no model calls. A game pays 20 Starlight, 10 more for every 5,000 points you score (up to 80 more), and 30 affection, within the day's caps. Your best score and each love interest's best are kept as High scores, and every love interest knows them in Messages and the group chat. With an image connection, Paint the table paints a backdrop in your story's look for 1 image.",
@@ -839,12 +845,6 @@
           "version": "0.57.3",
           "date": "2026-12-03",
           "notes": "- A line that the story ends with a cue such as [breaks off] or [trails off], instead of a dash or an ellipsis, now ends in \"—\" or \"…\". \"…on the clear understanding that [breaks off]\" used to show as \"…on the clear understanding that\", as if a word were missing. This applies to scenes and goodnights written from now on.",
-          "highlight": false
-        },
-        {
-          "version": "0.57.2",
-          "date": "2026-12-03",
-          "notes": "- A finished date always pays its full affection now. Before, it shared the daily 150 affection with the games, so after a few games with a love interest a date with them could pay nothing. A date's affection has no daily limit any more and doesn't count toward the games' 150. A date's Starlight still counts toward the day's Starlight limit, and a hangout's friendship keeps its daily limit.",
           "highlight": false
         }
       ]

@@ -919,6 +919,7 @@ function ShowDialog({
 
   const dismiss = () => {
     stopPlayback();
+    audio?.prepare([]);
     onClose();
   };
 
@@ -949,9 +950,6 @@ function ShowDialog({
     }
     return () => {
       mounted.current = false;
-      playRun.current?.cancel();
-      playRun.current = null;
-      audio?.stopVoice();
     };
     // Once, when the dialog opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -968,7 +966,12 @@ function ShowDialog({
       const who = entry ? view.lis.find((item) => item.id === entry.li) : undefined;
       return entry && who ? ({ speaker: who.name, text: entry.line, expression: entry.face ?? "" } as const) : null;
     };
-    // Each Show writes fresh lines, so clips are voiced without persisting cache keys.
+    // Saved reactions stay fixed per look and love interest, so clips cache and prepare ahead cleanly.
+    const prepared = list.flatMap((entry, i) => {
+      const segment = segmentAt(i);
+      return segment ? [{ segment, ref: `show:${look.id}:${entry.li}` }] : [];
+    });
+    audio.prepare(prepared);
     const run = playShowReactions(list.length, 0, {
       onIndex: (i) => {
         if (mounted.current) setIndex(i);
@@ -981,7 +984,7 @@ function ShowDialog({
         const entry = list[i];
         const segment = segmentAt(i);
         if (!entry || !segment) return "silent";
-        return audio.speak(segment, `show:${look.id}:${entry.li}`, { cache: false });
+        return audio.speak(segment, `show:${look.id}:${entry.li}`);
       },
       sleep: (ms) => new Promise((resolve) => window.setTimeout(resolve, ms)),
     });
@@ -989,6 +992,7 @@ function ShowDialog({
     return () => {
       run.cancel();
       if (playRun.current === run) playRun.current = null;
+      audio.prepare([]);
       audio.stopVoice();
     };
     // Once per Show result.
@@ -1004,7 +1008,7 @@ function ShowDialog({
     if (entry && who && audio) {
       const segment = { speaker: who.name, text: entry.line, expression: entry.face ?? "" } as const;
       if (audio.wouldSpeak(segment)) {
-        void audio.speak(segment, `show:${look.id}:${entry.li}`, { cache: false });
+        void audio.speak(segment, `show:${look.id}:${entry.li}`);
       }
     }
   };
@@ -1069,7 +1073,6 @@ function ShowDialog({
                     void audio.speak(
                       { speaker: person.name, text: current.line, expression: current.face ?? "" },
                       voiceRef,
-                      { cache: false },
                     );
                   }
                 }}
