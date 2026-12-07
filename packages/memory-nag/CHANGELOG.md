@@ -1,5 +1,9 @@
 # Memory-nag release notes
 
+## 1.2.2 — 2026-12-07
+
+Vault scan connection in Chat Settings now opens Marinara Engine's shared searchable model picker instead of a plain browser dropdown, matching the rest of the settings interface. Older Engine builds keep the previous dropdown fallback.
+
 ## 1.2.1 — 2026-10-20
 
 Memory Nag now uses Marinara Engine's own libraries and data cache for its screens instead of carrying copies of them, so the download is smaller. It needs a Marinara Engine release after 2.5.0. On 2.5.0 and older, the version you already have keeps working. (#1487)

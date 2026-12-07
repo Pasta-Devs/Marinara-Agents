@@ -17,6 +17,8 @@ import { configureMemoryNagRuntime } from "../packages/memory-nag/src/engine/pac
 import { memoryNagRoutes } from "../packages/memory-nag/src/engine/packages/server/src/services/memory-nag/routes.ts";
 import { selectMemoryNagRecall } from "../packages/memory-nag/src/engine/packages/server/src/services/memory-nag/selection.ts";
 import { reconcileMemoryNagRecall } from "../packages/memory-nag/src/engine/packages/server/src/services/memory-nag/vault.ts";
+import { runScanConnectionPicker } from "../packages/memory-nag/src/engine/packages/client/src/features/memory-nag/connection-picker.ts";
+import type { MemoryNagConnectionPickerResult } from "../packages/memory-nag/src/engine/packages/client/src/features/memory-nag/types.ts";
 
 const candidates = [
   { id: "promise", text: "Dottore promised Pierro to capture Columbina." },
@@ -496,10 +498,151 @@ assert.doesNotMatch(
 );
 assert.doesNotMatch(memoryNagStyles, /--mn-chroma:[^;]*--primary/u, "Memory Nag must not fall back to primary pink");
 
-void assertFailedRecallPreservesCompletedRecall().then(
-  () => console.info("Memory Nag regressions passed"),
-  (error: unknown) => {
-    console.error(error);
-    process.exitCode = 1;
-  },
-);
+async function assertConnectionPickerPanelGuard(): Promise<void> {
+  const deferred = () => {
+    let resolve!: (value: MemoryNagConnectionPickerResult) => void;
+    let reject!: (error: Error) => void;
+    const promise = new Promise<MemoryNagConnectionPickerResult>((res, rej) => {
+      resolve = res;
+      reject = rej;
+    });
+    return { promise, resolve, reject };
+  };
+
+  // 1. Same chat: chosen connection applies and picker closes cleanly.
+  {
+    const panelToken = 1;
+    let pickerOpenChatId: string | null = null;
+    const selected: Array<string | null> = [];
+    const errors: string[] = [];
+    const d = deferred();
+    const pending = runScanConnectionPicker({
+      ui: { pickConnection: () => d.promise },
+      chatId: "chat-a",
+      currentValue: null,
+      title: "Vault scan connection",
+      defaultLabel: "Use agent connection",
+      isCurrentPanel: () => panelToken === 1,
+      onOpen: (id) => {
+        pickerOpenChatId = id;
+      },
+      onClose: (id) => {
+        if (pickerOpenChatId === id) pickerOpenChatId = null;
+      },
+      onSelect: (value) => selected.push(value),
+      onError: (msg) => errors.push(msg),
+    });
+    assert.equal(pickerOpenChatId, "chat-a");
+    d.resolve({ status: "selected", value: "conn-2" });
+    await pending;
+    assert.deepEqual(selected, ["conn-2"]);
+    assert.deepEqual(errors, []);
+    assert.equal(pickerOpenChatId, null);
+  }
+
+  // 2. Chat switch before resolve: stale result must not update chat B or clear chat B's open picker.
+  {
+    let panelToken = 1;
+    let pickerOpenChatId: string | null = null;
+    const dirty: boolean[] = [];
+    const selected: Array<string | null> = [];
+    const dA = deferred();
+    const dB = deferred();
+    const pendingA = runScanConnectionPicker({
+      ui: { pickConnection: () => dA.promise },
+      chatId: "chat-a",
+      currentValue: null,
+      title: "Vault scan connection",
+      defaultLabel: "Use agent connection",
+      isCurrentPanel: () => panelToken === 1,
+      onOpen: (id) => {
+        pickerOpenChatId = id;
+      },
+      onClose: (id) => {
+        if (pickerOpenChatId === id) pickerOpenChatId = null;
+      },
+      onSelect: (value) => {
+        dirty.push(true);
+        selected.push(value);
+      },
+      onError: () => {
+        throw new Error("unexpected error");
+      },
+    });
+    // Switch to chat-b (panelToken bumps) and open chat-b's picker.
+    panelToken += 1;
+    const tokenB = panelToken;
+    const pendingB = runScanConnectionPicker({
+      ui: { pickConnection: () => dB.promise },
+      chatId: "chat-b",
+      currentValue: "conn-b",
+      title: "Vault scan connection",
+      defaultLabel: "Use agent connection",
+      isCurrentPanel: () => panelToken === tokenB,
+      onOpen: (id) => {
+        pickerOpenChatId = id;
+      },
+      onClose: (id) => {
+        if (pickerOpenChatId === id) pickerOpenChatId = null;
+      },
+      onSelect: (value) => selected.push(value),
+      onError: () => {
+        throw new Error("unexpected error");
+      },
+    });
+    assert.equal(pickerOpenChatId, "chat-b");
+    dA.resolve({ status: "selected", value: "conn-a" });
+    await pendingA;
+    assert.deepEqual(selected, [], "stale chat-a pick must not be applied after switching to chat-b");
+    assert.deepEqual(dirty, [], "stale chat-a pick must not mark chat-b dirty");
+    assert.equal(pickerOpenChatId, "chat-b", "closing chat-a's stale picker must not clear chat-b's picker state");
+    dB.resolve({ status: "cancelled" });
+    await pendingB;
+    assert.equal(pickerOpenChatId, null);
+  }
+
+  // 3. Unmount / chat switch before rejection: error must not write onto the new/unmounted panel, and trigger unlocks.
+  {
+    let panelToken = 1;
+    let pickerOpenChatId: string | null = null;
+    const dirty: boolean[] = [];
+    const errors: string[] = [];
+    const d = deferred();
+    const pending = runScanConnectionPicker({
+      ui: { pickConnection: () => d.promise },
+      chatId: "chat-a",
+      currentValue: null,
+      title: "Vault scan connection",
+      defaultLabel: "Use agent connection",
+      isCurrentPanel: () => panelToken === 1,
+      onOpen: (id) => {
+        pickerOpenChatId = id;
+      },
+      onClose: (id) => {
+        if (pickerOpenChatId === id) pickerOpenChatId = null;
+      },
+      onSelect: () => {
+        dirty.push(true);
+      },
+      onError: (msg) => errors.push(msg),
+    });
+    // Simulate unmount cleanup: token advances and host dirty state resets to false.
+    panelToken += 1;
+    dirty.push(false);
+    d.reject(new Error("picker failed"));
+    await pending;
+    assert.deepEqual(errors, [], "rejected picker after unmount/switch must not set message on wrong panel");
+    assert.equal(dirty.at(-1), false, "dirty state must remain false after unmount");
+    assert.equal(pickerOpenChatId, null, "finally must still release pickerOpen state");
+  }
+}
+
+void assertFailedRecallPreservesCompletedRecall()
+  .then(() => assertConnectionPickerPanelGuard())
+  .then(
+    () => console.info("Memory Nag regressions passed"),
+    (error: unknown) => {
+      console.error(error);
+      process.exitCode = 1;
+    },
+  );

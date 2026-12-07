@@ -9,13 +9,20 @@ import { createOtomeArt } from "../packages/otome-forge/src/engine/packages/serv
 import {
   NOVELAI_NEGATIVE,
   NOVELAI_QUALITY,
+  NOVELAI_SEE_THROUGH,
   createImageClient,
+  drawsAlphaFromTags,
   paintsWithNovelAi,
   worldStyle,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/image-client.ts";
 import {
   cgPrompt,
+  expressionPrompt,
+  figurinePrompt,
+  kittenPrompt,
+  lookPrompt,
   placePrompt,
+  stickerPrompt,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
 import {
   paintSettled,
@@ -1311,6 +1318,84 @@ test("a NovelAI connection paints in NovelAI's style, with one reference that th
   assert.equal(bodies[0]!.preferReferenceOutfit, false, "and the prompt dresses them");
   assert.deepEqual(bodies[1]!.referenceImages, refs);
   assert.equal("preferReferenceOutfit" in bodies[1]!, false);
+});
+
+test("#2654: NovelAI V5 with Transparent backgrounds paints cut-out pictures see-through instead of on a chroma matte", async () => {
+  // The Engine's rule for its own sprites: NovelAI V5 on NovelAI's host, unless the Model says Not supported.
+  const native = { imageService: "novelai", model: "nai-diffusion-5-full", baseUrl: "https://image.novelai.net" };
+  assert.equal(drawsAlphaFromTags(native), true, "Automatic");
+  assert.equal(drawsAlphaFromTags({ ...native, imageTransparency: "supported" }), true);
+  assert.equal(drawsAlphaFromTags({ ...native, model: "nai-diffusion-5-curated" }), true);
+  assert.equal(drawsAlphaFromTags({ ...native, imageTransparency: "unsupported" }), false, "the player said no");
+  assert.equal(drawsAlphaFromTags({ ...native, model: "nai-diffusion-4-5-full" }), false, "V4.5 has no alpha tags");
+  assert.equal(drawsAlphaFromTags({ ...native, baseUrl: "https://nai-proxy.example.com" }), false, "a proxy");
+  // GPT Image draws alpha only when asked through the API, which the avatar route never does.
+  const gpt = { model: "gpt-image-1", baseUrl: "https://api.openai.com/v1", imageTransparency: "supported" };
+  assert.equal(drawsAlphaFromTags(gpt), false);
+
+  const connections = [
+    { id: "conn-nai", provider: "image_generation", ...native },
+    { id: "conn-off", provider: "image_generation", ...native, imageTransparency: "unsupported" },
+    { id: "conn-gpt", provider: "image_generation", ...gpt },
+  ];
+  const fetch = (async (url: string | URL) => {
+    const path = String(url).replace("http://127.0.0.1:7860", "");
+    if (path === "/api/connections") return Response.json(connections);
+    if (path === "/api/app-settings/ui") return Response.json({ value: {} });
+    return new Response("{}", { status: 404 });
+  }) as typeof globalThis.fetch;
+  const images = createImageClient({ baseUrl: "http://127.0.0.1:7860", fetch });
+  const art = await worldStyle(images, { connectionId: "conn-nai" });
+  assert.equal(art.transparent, true);
+  // Places and scene art are never cut out, so they stay as they were.
+  assert.equal((await worldStyle(images, { connectionId: "conn-nai" }, "scene")).transparent, undefined);
+  assert.equal((await worldStyle(images, { connectionId: "conn-nai" }, "background")).transparent, undefined);
+  assert.equal((await worldStyle(images, { connectionId: "conn-off" })).transparent, undefined);
+  assert.equal((await worldStyle(images, { connectionId: "conn-gpt" })).transparent, undefined);
+
+  const world = normalizeWorld({ images: { connectionId: "conn-nai", rating: "sfw" } });
+  const kai = {
+    name: "Kai",
+    identityLine: "tall man, green eyes",
+    outfitLine: "navy coat",
+    presentation: "man" as const,
+  };
+  const unit = {
+    ...normalizeUnit({}),
+    ...kai,
+    bible: bible({ look: { identityLine: "tall man", outfitLine: "navy coat", presentation: "man" } }),
+  };
+  const opaque = { ...art, transparent: undefined };
+  const pictures = (style: typeof art) => ({
+    look: lookPrompt({ ...kai, world, style, matte: true }).prompt,
+    sticker: stickerPrompt({ ...kai, world, style, look: "smiling" }).prompt,
+    kitten: kittenPrompt({ ...kai, world, style }).prompt,
+    figurine: figurinePrompt({ ...kai, world, style }).prompt,
+    face: expressionPrompt({ unit, base: "/kai.png", face: "tender", world, style }).prompt,
+  });
+  for (const [what, prompt] of Object.entries(pictures(art))) {
+    assert.ok(prompt.includes(NOVELAI_SEE_THROUGH), `${what}: ${prompt}`);
+    assert.doesNotMatch(prompt, /chroma|same background/u, what);
+  }
+  // A connection that draws no alpha keeps the matte the cut-out keys out, and a face keeps its look's backdrop.
+  const { face, ...cutOut } = pictures(opaque);
+  for (const [what, prompt] of Object.entries(cutOut)) {
+    assert.match(prompt, /plain flat solid chroma magenta #FF00FF background/u, what);
+    assert.ok(!prompt.includes(NOVELAI_SEE_THROUGH), what);
+  }
+  assert.match(face, /same background/u);
+  // A reviewed face prompt kept for a retry loses its old backdrop too, and keeps the rest of its words.
+  const retried = expressionPrompt({
+    unit,
+    base: "/kai.png",
+    face: "tender",
+    world,
+    style: art,
+    edited: { prompt: "kai, gentle smile, same background, soft light" },
+  }).prompt;
+  assert.ok(retried.startsWith("kai, gentle smile, soft light, "), retried);
+  assert.ok(retried.includes(NOVELAI_SEE_THROUGH), retried);
+  assert.doesNotMatch(retried, /same background/u);
 });
 
 test("0.47.2: on NovelAI a key image of two people sends both their references, and a clothed one names nudity as tags", async () => {

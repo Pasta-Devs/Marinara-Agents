@@ -102,4 +102,27 @@ assert.doesNotMatch(
   "the Vault backdrop must not replace its explicit close control",
 );
 
+const picker = readFileSync(new URL("connection-picker.ts", sourceRoot), "utf8");
+
+assert.match(
+  picker,
+  /ui\.pickConnection\(\{[\s\S]*kind:\s*"chat"[\s\S]*includeDefault:\s*true/u,
+  "Memory Nag scan connection must use Marinara Engine's shared pickConnection dialog when available",
+);
+assert.match(
+  settings,
+  /panelTokenRef\.current \+= 1;[\s\S]*runScanConnectionPicker\([\s\S]*isCurrentPanel:\s*\(\) => panelTokenRef\.current === pickToken/u,
+  "Memory Nag scan connection picker must ignore results after chat switches or unmount",
+);
+assert.match(
+  settings,
+  /className="mari-chrome-field mn-field mn-picker-trigger"[\s\S]*aria-describedby="mn-memory-nag-scan-connection-help"[\s\S]*aria-haspopup="dialog"/u,
+  "Memory Nag scan connection trigger must match the Engine's field button styling and dialog semantics",
+);
+assert.match(
+  settings,
+  /<select[\s\S]*id="mn-memory-nag-scan-connection"[\s\S]*aria-describedby="mn-memory-nag-scan-connection-help"/u,
+  "Memory Nag scan connection must keep the select fallback with help-text association for older Engines",
+);
+
 process.stdout.write("Memory Nag settings UI contract passed\n");
