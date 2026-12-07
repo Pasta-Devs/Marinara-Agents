@@ -7,6 +7,7 @@
 // S/minigames/plush.ts), or until then their look (cut out once Home has made it) or their initials in a round frame.
 import type { ActivityGrant, ClawCheat, KittyLines, LiId, LinesView } from "./api-types";
 import type { KittenView } from "./kitty";
+import type { PinballView } from "./pinball";
 
 /** The outline every plush is drawn with, the series' and the love interests' own (S/minigames/plush.ts). */
 export const PLUSH_INK = "#3b2a40";
@@ -109,7 +110,7 @@ export interface ClawFinishResult {
   starlight: number;
 }
 
-/** GET /runs/:run/play: what the Dates hub, the Claw Machine and Kitty Cards show before a game. */
+/** GET /runs/:run/play: what the Dates hub, the Claw Machine, Kitty Cards and Pinball show before a game. */
 export interface PlayView {
   /** The request's local day, "YYYY-MM-DD". */
   dayKey: string;
@@ -147,4 +148,6 @@ export interface PlayView {
   kittens?: KittenView[];
   /** A kitten may still land without a tap (one is owed, painting or being cut out): the client reads again. */
   kittensPending?: true;
+  /** 0.65.0: Pinball's best scores (hers and each love interest's) and the story's painted table; always sent. */
+  pinball?: PinballView;
 }

@@ -76,7 +76,8 @@ const notFound = () => new OtomeForgeError(404, "No such Otome Hearth story.", "
  * (#2151, S/art/tarot-deck.ts) a card of the Tarot deck (`tarot:<deckKey>`), (0.20.0, S/art/side-sprites.ts) a
  * recurring side character's sprite (`side:<record key>`), (0.35.0, S/art/kittens.ts) a Kitty Cards kitten
  * (`kitten:<player or li id>`), (0.47.1, S/art/expressions.ts) the faces Repaint expressions paints (`faces:<li id>`),
- * or (#2542, S/hearth) her painted room (`hearth:room`) or a letter's drawing (`hearth:<letter id>`).
+ * (#2542, S/hearth) her painted room (`hearth:room`) or a letter's drawing (`hearth:<letter id>`), or (0.65.0,
+ * S/minigames/pinball-table.ts) Pinball's painted table (`pinball:table`).
  */
 export type PaintOwner =
   | LookOwner
@@ -90,7 +91,8 @@ export type PaintOwner =
   | `side:${string}`
   | `kitten:${string}`
   | `faces:${string}`
-  | `hearth:${string}`;
+  | `hearth:${string}`
+  | `pinball:${string}`;
 
 /** A live paint; `threw` once a tap's paint ended in a throw (a refusal), for the taps that waited on it. */
 const live = new Map<string, { settled: Promise<void>; settle: () => void; threw?: boolean }>();

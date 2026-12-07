@@ -6,6 +6,7 @@
 //                                                             rupture stands between them or holds their dates, and
 //                                                             their claw and cold lines; 0.35.0, with images on, Kitty
 //                                                             Cards' painted kittens (`kittens`, `kittensPending`)
+//                                                             and 0.65.0 Pinball's best scores and painted table
 // POST /runs/:run/claw/finish {li, round, first, caught, cheered} → ClawFinishResult {grants, newPlush, firstPlush,
 //                                                             line?, capped, replay, plush, starlight}
 // A finish never calls a model or paints an image (S/minigames/claw.ts). GET /play only queues, in the background, the
@@ -22,6 +23,8 @@ import {
   type ClawFinishResult,
 } from "../../../../../client/src/features/otome-forge/shared/claw.js";
 import { kittensView, queueKittenCutouts, queueKittens } from "../art/kittens.js";
+import { pinballOf } from "../minigames/pinball.js";
+import { tableView } from "../minigames/pinball-table.js";
 import { ensureKittyLines } from "../home/lines.js";
 import {
   OtomeForgeError,
@@ -92,6 +95,7 @@ export function registerClawRoutes(
       return {
         ...playView(run.state, run.units, run.world.content, forgeDayKey(Date.now())),
         ...kittensView(runId, shown, !!art),
+        pinball: { best: pinballOf(run.state).best, table: tableView(runId, run.state) },
       };
     }),
   );

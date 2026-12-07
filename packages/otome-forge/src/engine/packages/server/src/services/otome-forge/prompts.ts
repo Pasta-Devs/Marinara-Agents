@@ -4573,6 +4573,8 @@ export interface ChatReplyInput {
   remote?: number;
   /** 0.34.0: her connected toys as S/haptics.ts devicesText lists them, while he holds the remote. */
   toys?: string;
+  /** 0.65.0: the best Pinball scores everyone knows (S/minigames/pinball.ts pinballStandings), or "" before any game. */
+  pinball?: string;
   /**
    * #2458: the thread is one of her friends': their bible and level, the love interests (by id and name), and what
    * stands between you. The love interest's card, stage and invitations give way to theirs.
@@ -4631,6 +4633,7 @@ export function chatReplyMessages({
   remote = 0,
   toys = "",
   friend,
+  pinball = "",
 }: ChatReplyInput): OtomeMessage[] {
   const name = unit.name;
   const them = player.name || "the protagonist";
@@ -4746,6 +4749,8 @@ export function chatReplyMessages({
     ...(recalls.trim()
       ? [`OLDER MEMORIES THE THREAD BRINGS BACK (part of what you know of the story)\n${recalls.trim()}`, ""]
       : []),
+    // 0.65.0: after the cached part, as a game can change it between replies.
+    ...(pinball ? [pinball, ""] : []),
     "THE THREAD NOW (oldest first)",
     tail.length ? renderThread(tail, { li: name, player: them }, "his", stickers?.name) : "(no messages yet)",
     "",
@@ -4850,6 +4855,8 @@ export interface GroupChatInput {
   recalls?: string;
   /** A squabble: the two who start it, by name; absent, a reply to the protagonist. */
   squabble?: readonly string[];
+  /** 0.65.0: the best Pinball scores everyone knows (as ChatReplyInput's), or "". */
+  pinball?: string;
 }
 
 export function groupChatMessages({
@@ -4863,6 +4870,7 @@ export function groupChatMessages({
   story,
   recalls = "",
   squabble,
+  pinball = "",
 }: GroupChatInput): OtomeMessage[] {
   const them = player.name || "the protagonist";
   const names = members.map(({ unit }) => unit.name);
@@ -4950,6 +4958,7 @@ export function groupChatMessages({
     ...(recalls.trim()
       ? [`OLDER MEMORIES THE GROUP CHAT BRINGS BACK (part of what everyone knows of the story)\n${recalls.trim()}`, ""]
       : []),
+    ...(pinball ? [pinball, ""] : []),
     "THE GROUP CHAT NOW (oldest first)",
     tail.length
       ? renderThread(tail, { li: "Someone", player: them }, "his", stickerName, speaker)
@@ -8448,6 +8457,22 @@ export function hearthRoomPrompt(input: HearthRoomInput, edited: Partial<ImagePr
   // Tags that already end on the word are not given it twice.
   const paper = input.wallpaper.trim().replace(/[,\s]*\bwallpaper$/iu, "");
   const tags = ["interior of a home, living room", `${paper} wallpaper`, ...input.furniture]
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .join(", ");
+  return placePrompt({ name: "", tags, world: input.world, style: input.style }, edited);
+}
+
+/**
+ * 0.65.0: Pinball's painted table (S/minigames/pinball-table.ts): a place with nobody in it, painted as a scene's place
+ * is (placePrompt: its framing, rating tags and negatives), as pinball playfield art from the English tags of the
+ * places the story has been.
+ */
+export function pinballTablePrompt(
+  input: { places: readonly string[]; world: Pick<World, "content" | "images">; style: StyleProfile },
+  edited: Partial<ImagePrompt> = {},
+): ImagePrompt {
+  const tags = ["pinball playfield artwork, vertical composition", ...input.places]
     .map((part) => part.trim())
     .filter(Boolean)
     .join(", ");

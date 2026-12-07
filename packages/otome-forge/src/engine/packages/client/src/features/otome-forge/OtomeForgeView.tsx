@@ -40,6 +40,7 @@ import { DateNight, type DateOpen } from "./screens/dates/DateNight";
 import type { HangoutInvite } from "./screens/album/Hangouts";
 import { DatesHub, type DateActivity } from "./screens/dates/DatesHub";
 import { KittyCards } from "./screens/dates/KittyCards";
+import { Pinball } from "./screens/dates/Pinball";
 import { PhotoShoot } from "./screens/dates/PhotoShoot";
 import { ReadHim } from "./screens/dates/ReadHim";
 import { ReadMe } from "./screens/dates/ReadMe";
@@ -131,6 +132,7 @@ const ACTIVITIES: ReadonlySet<DateActivity> = new Set<DateActivity>([
   "photo-shoot",
   "claw",
   "kitty",
+  "pinball",
 ]);
 
 /**
@@ -369,6 +371,7 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
     "photo-shoot": "dates",
     claw: "dates",
     kitty: "dates",
+    pinball: "dates",
     home: activeRun ? undefined : "picker",
   };
   const backTo = back[screen];
@@ -532,6 +535,8 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
       <ClawMachine runKey={activeRun} view={view} li={datesOf} onExit={() => go("dates")} />
     ) : screen === "kitty" && activeRun && view && datesOf ? (
       <KittyCards runKey={activeRun} view={view} li={datesOf} onExit={() => go("dates")} />
+    ) : screen === "pinball" && activeRun && view && datesOf ? (
+      <Pinball runKey={activeRun} view={view} li={datesOf} onExit={() => go("dates")} />
     ) : activeRun && run.isPending ? (
       // A screen of the story whose view is still on its way (the active story changed beneath it).
       loading
@@ -578,8 +583,9 @@ function OtomeForgeScreens({ lookPreference, onLookPreference }: ScreensProps) {
                     screen === "tarot" ||
                     screen === "photo-shoot" ||
                     screen === "claw" ||
-                    screen === "kitty"
-                  ? `${screen}-${datesOf?.id ?? ""}`
+                    screen === "kitty" ||
+                    screen === "pinball"
+                  ? `${screen}-${activeRun ?? ""}-${datesOf?.id ?? ""}`
                   : screen === "date-night"
                     ? `date-${dateOpen ? JSON.stringify(dateOpen) : ""}`
                     : screen

@@ -93,6 +93,7 @@ import { applyFriendHurts } from "../state/friends.js";
 import { applyMessageHurts, type MessageHurt } from "../state/relationship.js";
 import { listArcs } from "../story/arc.js";
 import { recallText, tagAt, type StoryMemory } from "../story/canon.js";
+import { pinballStandings } from "../minigames/pinball.js";
 import { chatReplyMessages, ownView, type ChatFriend } from "../prompts.js";
 import { ChatReplySchema, HIS_NOTES_KEPT, normalizeChatReply, type ChatReply, type ReplyStickers } from "./replies.js";
 
@@ -578,6 +579,7 @@ async function writeReply(
       reason,
       ...(remote ? { remote, toys: deps.haptics?.devicesText() ?? "" } : {}),
       ...(friend ? { friend } : {}),
+      pinball: pinballStandings(run.state, run.units, run.player.name),
     }),
     memory: story,
     // A conversation's replies come minutes apart, so the five-minute cache, at a cheaper write, carries it (0.20.2).

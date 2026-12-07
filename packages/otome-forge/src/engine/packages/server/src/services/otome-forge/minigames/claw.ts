@@ -203,7 +203,7 @@ export function playView(
   >,
   content: ContentSettings,
   dayKey: string,
-): PlayView {
+): Omit<PlayView, "pinball"> {
   const today = state.daily.dayKey === dayKey;
   const lis: PlayView["lis"] = {};
   for (const id of Object.keys(state.lis)) {

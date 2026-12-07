@@ -5,7 +5,8 @@
 // beat and each chapter once; hostile first-play picks cost affection above the reached level's floor; a side-with
 // pick (#2046) gains uncapped and loses only above that floor, once; the daily caps follow the player's own
 // midnight in each zone; a date's affection (#2608) is never capped and never counts toward the day's; and Your
-// thoughts… (#2127) survive a save, while a damaged or too long one reads as none.
+// thoughts… (#2127) survive a save, while a damaged or too long one reads as none. Pinball (0.65.0) pays by her score,
+// once per game, and keeps the best scores every love interest knows.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { forgeTimeZoneRoutes } from "@forge-kit/time-zone-server.mjs";
@@ -32,6 +33,12 @@ import {
   applyTarot,
   type TarotReading,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/minigames/tarot.ts";
+import {
+  finishPinballGame,
+  pinballMemorySources,
+  pinballStandings,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/minigames/pinball.ts";
+import { pinballStarlight } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/pinball.ts";
 import {
   grant,
   readBeatToEnd,
@@ -91,6 +98,9 @@ test("the economy's numbers are pinned", () => {
         // #2542, the maintainer's: Cook together pays like Kitty Cards, and a delicious dish 20 more.
         cookRound: 20,
         cookDelicious: 20,
+        // 0.65.0 (proposal): Pinball pays like Kitty Cards, and 10 more for every 5,000 points, up to 80 more.
+        pinballGame: 20,
+        pinballScore: 10,
       },
       activityCap: 300,
       perLevel: 300,
@@ -107,6 +117,7 @@ test("the economy's numbers are pinned", () => {
         clawRound: 30,
         kittyGame: 30,
         cookRound: 30,
+        pinballGame: 30,
         closeAndRemember: 5,
         showHim: 5,
       },
@@ -128,6 +139,7 @@ test("the economy's numbers are pinned", () => {
         "tarot",
         "claw",
         "kitty",
+        "pinball",
         // #2542: Cook together, an activity as Kitty Cards is.
         "cook",
         "close-and-remember",
@@ -474,6 +486,73 @@ test("Tarot night (#2151) is an activity: its pay shares the day's caps with eve
   // Mireille still earns her affection; the day's Starlight is spent.
   const other = applyTarot(outcome.state, { ...reading, li: MIR }, { at: AT, dayKey: DAY });
   assert.deepEqual(other.grants, [{ source: "tarot", li: MIR, affection: economy.AFFECTION_EARNINGS.tarot }]);
+});
+
+test("Pinball (0.65.0) pays more the higher she scores, once per game, and keeps the best scores everyone knows", () => {
+  assert.deepEqual(
+    [0, 4_999, 5_000, 23_400, 40_000, 2_000_000].map(pinballStarlight),
+    [20, 20, 30, 60, 100, 100],
+    "20 a game, 10 more for every 5,000 points, up to 80 more",
+  );
+  const units = [
+    { id: KAI, name: "Kai" },
+    { id: MIR, name: "Mireille" },
+  ];
+  const at = { at: AT, dayKey: DAY };
+  const first = finishPinballGame(
+    fresh(),
+    { name: "Kai" },
+    { li: KAI, round: "p-a1-aaaaaa", me: 23_400, partner: 31_000 },
+    at,
+  );
+  assert.deepEqual(first.result.grants, [
+    { source: "pinball", starlight: 60 },
+    { source: "pinball", li: KAI, affection: economy.AFFECTION_EARNINGS.pinballGame },
+  ]);
+  // Sent again it is a replay: the same answer, nothing paid again; with someone else, a 409.
+  const again = finishPinballGame(
+    first.state,
+    { name: "Kai" },
+    { li: KAI, round: "p-a1-aaaaaa", me: 99_000, partner: 0 },
+    at,
+  );
+  assert.deepEqual([again.result.replay, again.result.grants, again.state], [true, first.result.grants, first.state]);
+  assert.throws(
+    () =>
+      finishPinballGame(first.state, { name: "Mireille" }, { li: MIR, round: "p-a1-aaaaaa", me: 1, partner: 1 }, at),
+    /someone else/u,
+  );
+  // A lower game keeps her best; Mireille gets her own. The line names everyone's best, highest first, and survives a
+  // save.
+  const second = finishPinballGame(
+    first.state,
+    { name: "Mireille" },
+    { li: MIR, round: "p-a2-bbbbbb", me: 9_000, partner: 12_500 },
+    at,
+  );
+  const state = saved(second.state);
+  assert.deepEqual(state.pinball?.best, { me: 23_400, lis: { [KAI]: 31_000, [MIR]: 12_500 } });
+  assert.equal(
+    pinballStandings(state, units, "Ines"),
+    "Everyone knows the best Pinball scores so far: Kai 31,000; Ines 23,400; Mireille 12,500.",
+  );
+  assert.equal(pinballStandings(fresh(), units, "Ines"), "", "no line before any game");
+  // A game where nobody scored still counts: both bests of 0 are named, once saved; Mireille never played.
+  const scoreless = saved(
+    finishPinballGame(fresh(), { name: "Kai" }, { li: KAI, round: "p-a3-cccccc", me: 0, partner: 0 }, at).state,
+  );
+  assert.equal(
+    pinballStandings(scoreless, units, "Ines"),
+    "Everyone knows the best Pinball scores so far: Ines 0; Kai 0.",
+  );
+  // Each game is its partner's own memory.
+  assert.deepEqual(
+    pinballMemorySources(state, "Ines").map((source) => [source.audience, source.content]),
+    [
+      [[KAI], "Ines and Kai played pinball together, taking turns. Kai won, 31,000 points to 23,400."],
+      [[MIR], "Ines and Mireille played pinball together, taking turns. Mireille won, 12,500 points to 9,000."],
+    ],
+  );
 });
 
 test("reward grants remain earning-only", () => {

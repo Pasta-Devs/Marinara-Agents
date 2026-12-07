@@ -26,6 +26,7 @@ import { playerId, stateId } from "../ids.js";
 import { clawMemorySources } from "../minigames/claw.js";
 import { cookMemorySources } from "../minigames/cook.js";
 import { kittyMemorySources } from "../minigames/kitty.js";
+import { pinballMemorySources } from "../minigames/pinball.js";
 import { readHimMemorySources } from "../minigames/read-him.js";
 import { tarotMemorySources } from "../minigames/tarot.js";
 import { normalizePlayer } from "../schemas/player.js";
@@ -63,6 +64,7 @@ export async function readMemorySources(
     ...tarot,
     ...clawMemorySources(state, protagonist),
     ...kittyMemorySources(state, protagonist),
+    ...pinballMemorySources(state, protagonist),
     ...letters,
     ...cook,
   ];

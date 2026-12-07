@@ -12,6 +12,7 @@ import type { FriendBible, FriendState, FriendStoryKind } from "./friends";
 import type { ClawRound } from "./claw";
 import type { HearthMood, HearthState } from "./hearth";
 import type { KittyRound } from "./kitty";
+import type { PinballState } from "./pinball";
 import type { McQuizAnswers, McSheet } from "./mc-quiz";
 import type { ReadHimPaid } from "./read-him";
 import type { NotebookEntry, ReadMePaid } from "./read-me";
@@ -1208,6 +1209,8 @@ export interface RunState {
   claw: { rounds: ClawRound[] };
   /** 0.35.0: each LI's newest finished Kitty Cards games, kept as the Claw's rounds are. */
   kitty: { rounds: KittyRound[] };
+  /** 0.65.0: Pinball's kept games, the best scores and the painted table; absent in a state saved before it. */
+  pinball?: PinballState;
   /** The newest paid Read Him sets (M5): the finish's once-only mark, in the same write as its pay. */
   readHim: { paid: ReadHimPaid[] };
   /** The newest paid Read Me sets (#1945): the once-only mark of the write that paid them and filled the notebook. */
@@ -1984,7 +1987,7 @@ export interface Grant {
  * the date's own, never capped (the gift was paid for in Starlight).
  */
 export interface ActivityGrant {
-  source: "read-him" | "read-me" | "tarot" | "date" | "claw" | "kitty" | "cook" | "gift";
+  source: "read-him" | "read-me" | "tarot" | "date" | "claw" | "kitty" | "pinball" | "cook" | "gift";
   starlight?: number;
   li?: LiId;
   affection?: number;
