@@ -1,5 +1,9 @@
 # Otome Hearth release notes
 
+## 0.63.1 — 2026-12-07
+
+- On NovelAI V5 (Full or Curated) at NovelAI's own address, looks, faces, stickers, kittens and figurines now ask for a see-through background with NovelAI's transparency tags instead of a chroma background, so they come back with real transparency and the cut-out keeps them as they are. This follows the connection's Transparent backgrounds setting: choosing Not supported keeps the chroma background. Places, CGs and other connections are unchanged.
+
 ## 0.63.0 — 2026-12-07
 
 - Added a Central mystery toggle on step 1 of story setup (on by default). Turning it off lets you run a character-driven romance or slice-of-life story without a mandatory overarching secret, mystery reveals, or required antagonists, and scales bible secrets to match the premise. When on, the world plan prompt now fits the mystery's scale and stakes to the premise, and love interest wounds scale to the premise's tone.

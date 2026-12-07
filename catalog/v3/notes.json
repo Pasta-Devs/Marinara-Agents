@@ -728,6 +728,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.63.1",
+          "date": "2026-12-07",
+          "notes": "- On NovelAI V5 (Full or Curated) at NovelAI's own address, looks, faces, stickers, kittens and figurines now ask for a see-through background with NovelAI's transparency tags instead of a chroma background, so they come back with real transparency and the cut-out keeps them as they are. This follows the connection's Transparent backgrounds setting: choosing Not supported keeps the chroma background. Places, CGs and other connections are unchanged.",
+          "highlight": false
+        },
+        {
           "version": "0.63.0",
           "date": "2026-12-07",
           "notes": "- Added a Central mystery toggle on step 1 of story setup (on by default). Turning it off lets you run a character-driven romance or slice-of-life story without a mandatory overarching secret, mystery reveals, or required antagonists, and scales bible secrets to match the premise. When on, the world plan prompt now fits the mystery's scale and stakes to the premise, and love interest wounds scale to the premise's tone.\n- Linked character cards' example dialogue (mes_example) is now passed into character bible generation so generated voice fields capture card speech patterns and dialects without adding extra tokens to ongoing scenes.\n- Added a Copy log button to the reader's Backlog dialog to copy the current chapter log as plain text.",
@@ -840,12 +846,6 @@
           "date": "2026-12-02",
           "notes": "- The Shop has a Costumes shelf: a maid costume, a latex bunny suit, a swimsuit and, under NSFW Heat, a kink suit, 1,000 Starlight each.\n- Buy asks who it is for: you or one of your love interests, one each. One model call designs it for that person, and it joins their wardrobe as a 5★ look with a first-wear scene. With an image connection it is painted as any look is. For your own, you pick which love interest sees you in it first.\n- The kink suit is designed from the wearer's own tastes, so it can only be bought for someone whose tastes are written in their bible.\n- A costume is sold out once you and every love interest have it, and on sale again when a new love interest joins.\n- Everyone gets Underwear for free: yours from the start, a love interest's at affection level 5. It is a plain look with no scene, and its outfit is written the first time you open it (1 call). Stories in progress get it on their next visit.",
           "highlight": true
-        },
-        {
-          "version": "0.54.4",
-          "date": "2026-12-02",
-          "notes": "- A Caring message is written for today with the Engine's Debug mode on. Debug mode used to hold the line about today back and answer with a comfort line written in advance; now only the tracker's Keep it off the model does that.\n- No debug setting holds that line back any more. While the server logs model requests in full (DEBUG_AGENTS on, or a debug log level), the Engine writes the one line about today into the server log; the Debug mode switch alone does not.",
-          "highlight": false
         }
       ]
     },
