@@ -33,9 +33,11 @@ export function PremiseStep({ draft, update, connectionId }: PremiseStepProps) {
   // The premise as it is now, or null once this step has closed (the player moved on, or Start over remounted it), so a
   // suggestion that arrives late never replaces what the player wrote meanwhile.
   const livePremise = useRef<string | null>(draft.premise);
+  const liveCentralMystery = useRef(draft.centralMystery);
   useEffect(() => {
     livePremise.current = draft.premise;
-  }, [draft.premise]);
+    liveCentralMystery.current = draft.centralMystery;
+  }, [draft.premise, draft.centralMystery]);
   useEffect(
     () => () => {
       livePremise.current = null;
@@ -50,6 +52,7 @@ export function PremiseStep({ draft, update, connectionId }: PremiseStepProps) {
       return;
     }
     const before = draft.premise;
+    const requestedMystery = draft.centralMystery;
     setBusy(true);
     setError(null);
     try {
@@ -58,9 +61,9 @@ export function PremiseStep({ draft, update, connectionId }: PremiseStepProps) {
         connectionId,
         // #2594: which Settings slot it is, so a provider failure names Story when Planning was left as Story's.
         job: connectionId === draft.connections.structured ? "structured" : "narration",
-        centralMystery: draft.centralMystery,
+        centralMystery: requestedMystery,
       });
-      if (livePremise.current !== before) return;
+      if (livePremise.current !== before || liveCentralMystery.current !== requestedMystery) return;
       setPrevious(before);
       update((current) => ({ ...current, premise: premise.slice(0, PREMISE_MAX) }));
     } catch (failure) {

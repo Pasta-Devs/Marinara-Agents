@@ -3757,10 +3757,10 @@ function friendStoryFraming(
 }
 
 /** #2459: what P6 adds to the story's finale (a main chapter) and to its epilogue. */
-function endingFraming(ending: NonNullable<Chapter["ending"]>, nodes: number): string[] {
+function endingFraming(ending: NonNullable<Chapter["ending"]>, nodes: number, centralMystery: boolean): string[] {
   return ending === "finale"
     ? [
-        "This chapter is the STORY'S FINALE: the player chose to end the story here. Settle what is still open (the central mystery, any grievance that stands, the arc in progress) and give the story its happy ending, earned by everything before it.",
+        `This chapter is the STORY'S FINALE: the player chose to end the story here. Settle what is still open (${centralMystery ? "the central mystery, " : ""}any grievance that stands, the arc in progress) and give the story its happy ending, earned by everything before it.`,
       ]
     : [
         `This is the EPILOGUE, some time after the finale: a ${nodes}-scene happily ever after with every love interest and her friends, each with a moment of their own. Nothing new threatens it, and it ends warm, never on a cliffhanger.`,
@@ -3801,7 +3801,8 @@ function arcFraming({
       `This is a REPAIR chapter: a rupture stands between ${name} and the protagonist${grievance ? ` (${grievance.text})` : ""}. The repair costs ${name} something; it does not erase what happened, and nobody apologizes on the spot.`,
     );
   }
-  if (chapter.ending) lines.push(...endingFraming(chapter.ending, chapter.nodes.length));
+  if (chapter.ending)
+    lines.push(...endingFraming(chapter.ending, chapter.nodes.length, world.centralMystery !== false));
   if (chapter.friendStory) {
     lines.push(...friendStoryFraming(chapter.friendStory, friends, state, chapter.nodes.length));
   } else if (chapter.kind === "story" && !chapter.ending) {

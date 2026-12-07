@@ -706,4 +706,29 @@ test("chapterPlanMessages omits central mystery wording when centralMystery is f
     }),
   );
   assert.match(mysteryFinale, /any grievance that stands, the central mystery\) and ends happily/u);
+  const finaleNode = { i: 0, kind: "beat" as const, guide: "Evening at the harbour.", cast: [KAI] };
+  const finaleChapter = {
+    kind: "main" as const,
+    number: 4,
+    title: "Finale",
+    lead: KAI,
+    foil: MIR,
+    ending: "finale" as const,
+    nodes: [finaleNode],
+  };
+  const cozyFinaleScene = text(
+    beatMessages({ ...input, world: cozyWorld, chapter: finaleChapter, node: finaleNode, storySoFar: [], memory: "" }),
+  );
+  assert.doesNotMatch(cozyFinaleScene, /central mystery/iu);
+  assert.match(
+    cozyFinaleScene,
+    /Settle what is still open \(any grievance that stands, the arc in progress\) and give the story its happy ending/u,
+  );
+  const mysteryFinaleScene = text(
+    beatMessages({ ...input, chapter: finaleChapter, node: finaleNode, storySoFar: [], memory: "" }),
+  );
+  assert.match(
+    mysteryFinaleScene,
+    /Settle what is still open \(the central mystery, any grievance that stands, the arc in progress\) and give the story its happy ending/u,
+  );
 });
