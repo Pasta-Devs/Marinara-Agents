@@ -1,4 +1,4 @@
-import { BookOpen, Database, LoaderCircle, Maximize2, Play, RotateCcw, Square, X } from "lucide-react";
+import { BookOpen, ChevronDown, Database, LoaderCircle, Maximize2, Play, RotateCcw, Square, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -10,6 +10,7 @@ import {
   type MemoryNagVault,
 } from "../../../../shared/src/features/agents/memory-nag/schema.js";
 import { memoryNagRequest } from "./api";
+import { runScanConnectionPicker } from "./connection-picker";
 import { useMemoryNagTranslation } from "./localization";
 import { MemoryNagVaultModal, useModalDialog } from "./MemoryNagVault";
 import type { CapabilityProps, MemoryNagScanProgress } from "./types";
@@ -59,6 +60,7 @@ export function MemoryNagSettings({ props }: { props: CapabilityProps }) {
   const chatId = props.chatId ?? "";
   const [settings, setSettings] = useState<MemoryNagSettings>({ ...MEMORY_NAG_DEFAULTS });
   const [vaultOpen, setVaultOpen] = useState(false);
+  const [pickerOpenChatId, setPickerOpenChatId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [scanOpen, setScanOpen] = useState(false);
@@ -72,6 +74,7 @@ export function MemoryNagSettings({ props }: { props: CapabilityProps }) {
   const [progress, setProgress] = useState<MemoryNagScanProgress | null>(null);
   const scanController = useRef<AbortController | null>(null);
   const hydratedChatId = useRef<string | null>(null);
+  const panelTokenRef = useRef(0);
   const settingsRef = useRef<MemoryNagSettings>({ ...MEMORY_NAG_DEFAULTS });
   const settingsVersionRef = useRef(0);
   const attemptedVersionRef = useRef(0);
@@ -114,11 +117,16 @@ export function MemoryNagSettings({ props }: { props: CapabilityProps }) {
   }, [chatId, onDirtyChange, vault.data]);
 
   useEffect(() => {
+    panelTokenRef.current += 1;
+  }, [chatId]);
+
+  useEffect(() => {
     onDirtyChangeRef.current = onDirtyChange;
   }, [onDirtyChange]);
 
   useEffect(() => {
     return () => {
+      panelTokenRef.current += 1;
       scanController.current?.abort();
       onDirtyChangeRef.current?.(false);
     };
@@ -275,28 +283,85 @@ export function MemoryNagSettings({ props }: { props: CapabilityProps }) {
     scanController.current?.abort();
   };
 
+  const hasHostPicker = typeof props.ui?.pickConnection === "function";
+  const pickerOpen = Boolean(chatId) && pickerOpenChatId === chatId;
+  const selectedConnection = settings.scanConnectionId
+    ? ((props.connections ?? []).find((connection) => connection.id === settings.scanConnectionId) ?? null)
+    : null;
+  const connectionPrimaryLabel = selectedConnection
+    ? selectedConnection.name || selectedConnection.model || selectedConnection.id
+    : settings.scanConnectionId
+      ? settings.scanConnectionId
+      : t("memoryNag.settings.agentConnection");
+  const connectionModelHint =
+    selectedConnection?.name && selectedConnection?.model && selectedConnection.model !== selectedConnection.name
+      ? selectedConnection.model
+      : null;
+
+  const openConnectionPicker = async () => {
+    if (scanning || pickerOpen || !hasHostPicker || !chatId) return;
+    const pickToken = panelTokenRef.current;
+    const pickChatId = chatId;
+    await runScanConnectionPicker({
+      ui: props.ui,
+      chatId: pickChatId,
+      currentValue: settingsRef.current.scanConnectionId ?? null,
+      title: t("memoryNag.settings.scanConnection"),
+      defaultLabel: t("memoryNag.settings.agentConnection"),
+      isCurrentPanel: () => panelTokenRef.current === pickToken,
+      onOpen: (openChatId) => setPickerOpenChatId(openChatId),
+      onClose: (closedChatId) => setPickerOpenChatId((current) => (current === closedChatId ? null : current)),
+      onSelect: (value) => updateSettings({ scanConnectionId: value }),
+      onError: (errorMessage) => setMessage(errorMessage),
+    });
+  };
+
   if (!chatId || props.chatMode !== "roleplay") return <div className="mn-status">{t("memoryNag.error.noChat")}</div>;
 
   return (
     <section className="mn-shell mn-stack">
-      <label className="mn-label">
-        <span>{t("memoryNag.settings.scanConnection")}</span>
-        <select
-          className="mari-chrome-field mn-field"
-          disabled={scanning}
-          value={settings.scanConnectionId ?? ""}
-          onChange={(event) => updateSettings({ scanConnectionId: event.target.value || null })}
-        >
-          <option value="">{t("memoryNag.settings.agentConnection")}</option>
-          {(props.connections ?? []).map((connection) => (
-            <option value={connection.id} key={connection.id}>
-              {connection.name}
-              {connection.model ? ` · ${connection.model}` : ""}
-            </option>
-          ))}
-        </select>
-        <small>{t("memoryNag.settings.connectionHelp")}</small>
-      </label>
+      <div className="mn-label">
+        <label className="mn-label-title" htmlFor="mn-memory-nag-scan-connection">
+          {t("memoryNag.settings.scanConnection")}
+        </label>
+        {hasHostPicker ? (
+          <button
+            id="mn-memory-nag-scan-connection"
+            type="button"
+            className="mari-chrome-field mn-field mn-picker-trigger"
+            disabled={scanning}
+            aria-describedby="mn-memory-nag-scan-connection-help"
+            aria-haspopup="dialog"
+            aria-expanded={pickerOpen}
+            data-connection-value={settings.scanConnectionId ?? ""}
+            onClick={() => void openConnectionPicker()}
+          >
+            <span className="mn-picker-value">
+              {connectionPrimaryLabel}
+              {connectionModelHint ? <span className="mn-picker-hint">{` · ${connectionModelHint}`}</span> : null}
+            </span>
+            <ChevronDown className="mn-picker-chevron" aria-hidden="true" />
+          </button>
+        ) : (
+          <select
+            id="mn-memory-nag-scan-connection"
+            className="mari-chrome-field mn-field"
+            disabled={scanning}
+            aria-describedby="mn-memory-nag-scan-connection-help"
+            value={settings.scanConnectionId ?? ""}
+            onChange={(event) => updateSettings({ scanConnectionId: event.target.value || null })}
+          >
+            <option value="">{t("memoryNag.settings.agentConnection")}</option>
+            {(props.connections ?? []).map((connection) => (
+              <option value={connection.id} key={connection.id}>
+                {connection.name}
+                {connection.model ? ` · ${connection.model}` : ""}
+              </option>
+            ))}
+          </select>
+        )}
+        <small id="mn-memory-nag-scan-connection-help">{t("memoryNag.settings.connectionHelp")}</small>
+      </div>
       <div className="mn-label">
         <label className="mn-label-title" htmlFor="mn-memory-nag-vault-prompt">
           {t("memoryNag.settings.vaultPrompt")}

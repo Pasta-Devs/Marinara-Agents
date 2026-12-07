@@ -105,6 +105,55 @@ export const MEMORY_NAG_STYLES = `
   font-size: 0.75rem;
 }
 
+.mn-picker-trigger {
+  appearance: none;
+  display: flex;
+  min-height: 2.25rem;
+  min-width: 0;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0 0.5rem;
+  text-align: left;
+  font-size: 0.6875rem;
+  cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  .mn-picker-trigger {
+    min-height: 2.75rem;
+  }
+}
+
+.mn-picker-trigger:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+.mn-picker-trigger:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.mn-picker-value {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mn-picker-hint {
+  color: var(--muted-foreground);
+  font-size: 0.625rem;
+}
+
+.mn-picker-chevron {
+  width: 0.75rem;
+  height: 0.75rem;
+  flex-shrink: 0;
+  opacity: 0.6;
+}
+
 .mn-number-input {
   height: 2.25rem;
   min-height: 2.25rem;
