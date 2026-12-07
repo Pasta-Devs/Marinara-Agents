@@ -1,9 +1,9 @@
 // ──────────────────────────────────────────────
 // Otome Forge: Games, the dock's screen with id "dates" (titled Dates before #2429, which left that name to the dates
-// won in Wish). Pick who to spend time with, then one of the six activities: Read {{name}}, Read Me (#1945),
-// Tarot night (#2151), the Photo Shoot (#2087: only with an image connection, and it pays nothing), (0.35.0) Kitty Cards
-// and the Claw Machine (last since 0.36.7, the maintainer's call), each with what it pays and what it costs; today's
-// capped rewards; and the plush shelf. Play is never limited, only the day's rewards are (plan M5, design: Mini-games).
+// won in Wish). Pick who to spend time with, then one of the seven activities: Read {{name}}, Read Me (#1945),
+// Tarot night (#2151), the Photo Shoot (#2087: only with an image connection, and it pays nothing), (0.35.0) Kitty Cards,
+// (0.65.0) Pinball and the Claw Machine (last since 0.36.7, the maintainer's call), each with what it pays and what it
+// costs; today's capped rewards; and the plush shelf. Play is never limited, only the day's rewards are (plan M5, design: Mini-games).
 // #2303: Date Night is gone; dates are won on Wish's Dates banner and planned from Album → Dates.
 // ──────────────────────────────────────────────
 // GET /runs/:run/play → PlayView (S/routes/claw.ts). Each activity is a screen of its own that OtomeForgeView opens
@@ -17,6 +17,7 @@ import {
   CalendarHeart,
   Camera,
   Cat,
+  CircleDot,
   Eye,
   Feather,
   Heart,
@@ -38,8 +39,9 @@ import { accentOf } from "../../lib/accent";
 import type { RunLiView, RunView } from "../../shared/api-types";
 import { PLUSH_SERIES, liPlushId, type PlayView } from "../../shared/claw";
 import { AFFECTION_EARNINGS, STARLIGHT_EARNINGS } from "../../shared/economy";
+import { PINBALL_SCORE_BONUS_MAX, PINBALL_SCORE_STEP } from "../../shared/pinball";
 
-export const DATE_ACTIVITIES = ["read-him", "read-me", "tarot", "photo-shoot", "kitty", "claw"] as const;
+export const DATE_ACTIVITIES = ["read-him", "read-me", "tarot", "photo-shoot", "kitty", "pinball", "claw"] as const;
 export type DateActivity = (typeof DATE_ACTIVITIES)[number];
 
 /** What OtomeForgeView gives each activity's screen: the run, the love interest it is played with, and the way back. */
@@ -122,6 +124,13 @@ const ACTIVITY_COPY: Record<DateActivity, ActivityCopy> = {
     cost: "ui.otomeForge.kitty.cost",
     CostIcon: Sparkles,
   },
+  pinball: {
+    Icon: CircleDot,
+    title: "ui.otomeForge.pinball.hubTitle",
+    text: "ui.otomeForge.pinball.hubText",
+    cost: "ui.otomeForge.pinball.cost",
+    CostIcon: Sparkles,
+  },
 };
 
 /** What each activity pays (SH/economy.ts), within the day's caps. */
@@ -160,6 +169,17 @@ const REWARDS: Record<DateActivity, { key: string; values: Record<string, number
       starlight: STARLIGHT_EARNINGS.kittyGame,
       win: STARLIGHT_EARNINGS.kittyWin,
       affection: AFFECTION_EARNINGS.kittyGame,
+    },
+  },
+  // 0.65.0: more Starlight the higher she scores.
+  pinball: {
+    key: "ui.otomeForge.pinball.reward",
+    values: {
+      starlight: STARLIGHT_EARNINGS.pinballGame,
+      step: STARLIGHT_EARNINGS.pinballScore,
+      points: PINBALL_SCORE_STEP,
+      max: PINBALL_SCORE_BONUS_MAX,
+      affection: AFFECTION_EARNINGS.pinballGame,
     },
   },
 };

@@ -37,10 +37,14 @@ export const STARLIGHT_EARNINGS = {
   cookRound: 20,
   /** More for a dish that came out delicious. */
   cookDelicious: 20,
+  /** A finished Pinball game, whatever its score (0.65.0, proposal: like Kitty Cards). */
+  pinballGame: 20,
+  /** More for each SH/pinball.ts PINBALL_SCORE_STEP points she scored, up to its PINBALL_SCORE_BONUS_MAX. */
+  pinballScore: 10,
 } as const;
 /**
- * Starlight from activities (dates, Read Him, Read Me, Tarot night, Claw, Kitty Cards, Cook together, Show him) per
- * local day (the maintainer's, 2026-11-17: 300, was 400).
+ * Starlight from activities (dates, Read Him, Read Me, Tarot night, Claw, Kitty Cards, Pinball, Cook together, Show
+ * him) per local day (the maintainer's, 2026-11-17: 300, was 400).
  */
 export const ACTIVITY_STARLIGHT_DAILY_CAP = 300;
 
@@ -97,6 +101,8 @@ export const AFFECTION_EARNINGS = {
   kittyGame: 30,
   /** #2542: a finished Cook together round at home (the maintainer's: like Kitty Cards). */
   cookRound: 30,
+  /** A finished Pinball game (0.65.0, proposal: like Kitty Cards). */
+  pinballGame: 30,
   /** A phone thread closed with "Close and remember", for an exchange with words from both of them (the maintainer's). */
   closeAndRemember: 5,
   /** The first Show him for a look (the maintainer's, 2026-11-03: 5, was 20). */
@@ -249,6 +255,7 @@ export const REWARD_SOURCES = [
   "tarot",
   "claw",
   "kitty",
+  "pinball",
   "cook",
   "close-and-remember",
   "show-him",

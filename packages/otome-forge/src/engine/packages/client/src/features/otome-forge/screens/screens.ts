@@ -18,6 +18,7 @@ export type ScreenId =
   | "photo-shoot"
   | "claw"
   | "kitty"
+  | "pinball"
   | "wish"
   | "wardrobe"
   | "album"
@@ -42,6 +43,7 @@ export const RUN_SCREENS: ReadonlySet<ScreenId> = new Set([
   "photo-shoot",
   "claw",
   "kitty",
+  "pinball",
   "wish",
   "wardrobe",
   "album",
@@ -78,6 +80,7 @@ export const SCREEN_NAME_KEYS: Record<ScreenId, string> = {
   "photo-shoot": "ui.otomeForge.common.screenPhotoShoot",
   claw: "ui.otomeForge.common.screenClaw",
   kitty: "ui.otomeForge.kitty.title",
+  pinball: "ui.otomeForge.pinball.title",
   wish: "ui.otomeForge.common.screenWish",
   wardrobe: "ui.otomeForge.common.screenWardrobe",
   album: "ui.otomeForge.common.screenAlbum",

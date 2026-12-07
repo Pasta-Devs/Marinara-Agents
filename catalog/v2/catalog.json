@@ -3310,7 +3310,7 @@
         },
         "id": "otome-forge",
         "name": "Otome Hearth",
-        "version": "0.63.2",
+        "version": "0.65.0",
         "description": "An otome game in its own Home tab, made from your own characters: love interests who remember what you chose, their messages to you, dates and mini-games, and wishes for outfits and memories paid for only with Starlight you earn. Install it, restart Marinara Engine when prompted, then open Home → Otome Hearth.",
         "engine": {
           "min": "2.5.1",
@@ -3368,13 +3368,13 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "49ab0be8a7982862a85330dcc27d92428acf68a8c8d24dd70532730c83aedef8",
-            "bytes": 974623
+            "sha256": "a71a5912c032fa3d14003d9ea6662db17a584982427192036eccb9f85a7178c2",
+            "bytes": 981015
           },
           {
             "path": "client.js",
-            "sha256": "21c01813295a90978c74fd5337551a537a675a9efc24ef1d17f2b77473e1baa9",
-            "bytes": 1733989
+            "sha256": "fb0f05f71a52543a6f0cd87c4a8b23b817680ac239e325131925c293d0700a53",
+            "bytes": 1765589
           },
           {
             "path": "otome-hearth-icon.png",
@@ -3503,9 +3503,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/otome-forge.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/otome-forge-0.63.2.zip",
-        "sha256": "6648aacdaf682655f4e982bf08db58bc038051eb37c9d1c0e2e50a72d8652937",
-        "bytes": 3780860
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/otome-forge-0.65.0.zip",
+        "sha256": "d8bba7d0ce8ee7e3bbb2aeb41710240eda4a31a760b9189739272d100b90ef42",
+        "bytes": 3818852
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/otome-forge/README.md"
     },

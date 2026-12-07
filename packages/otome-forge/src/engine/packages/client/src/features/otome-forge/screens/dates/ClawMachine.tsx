@@ -1483,7 +1483,7 @@ type Phase =
 const ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
 
 /** `<prefix>-<time base36>-<6 [a-z0-9]>`: a Claw round's "c" (SH/claw.ts CLAW_ROUND_ID), a Kitty Cards game's "k". */
-export function newRoundId(prefix: "c" | "k" = "c"): string {
+export function newRoundId(prefix: "c" | "k" | "p" = "c"): string {
   const bytes = new Uint8Array(6);
   try {
     crypto.getRandomValues(bytes);

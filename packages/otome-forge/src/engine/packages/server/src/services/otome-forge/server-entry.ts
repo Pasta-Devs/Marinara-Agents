@@ -25,6 +25,7 @@ import { registerHomeRoutes } from "./routes/home.js";
 import { registerIndexRoutes } from "./routes/index.js";
 import { registerItemRoutes } from "./routes/items.js";
 import { registerKittyRoutes } from "./routes/kitty.js";
+import { registerPinballRoutes } from "./routes/pinball.js";
 import { registerMemoryRoutes } from "./routes/memory.js";
 import { registerPhoneRoutes } from "./routes/phone.js";
 import { registerPlayerRoutes } from "./routes/player.js";
@@ -107,6 +108,7 @@ export async function activate({ api }: ActivationContext) {
       registerCareRoutes(router, deps);
       registerClawRoutes(router, deps);
       registerKittyRoutes(router, deps);
+      registerPinballRoutes(router, deps);
       registerReadHimRoutes(router, deps);
       registerReadMeRoutes(router, deps);
       registerTarotRoutes(router, deps);

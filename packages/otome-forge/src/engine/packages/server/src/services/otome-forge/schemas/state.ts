@@ -23,6 +23,8 @@
 // #2542: her own home (`hearth`, SH/hearth.ts, S/hearth/hearth.ts): its design, the pieces bought, the painted room,
 // the letters opened, the newest Cook together rounds and the home scenes started. Absent until something of it is
 // saved, so a state without it reads exactly as before; each part of a damaged one takes its default on its own.
+// 0.65.0: Pinball (`pinball`, SH/pinball.ts): each love interest's newest games (kept as the Claw's rounds are), the
+// best scores, kept beyond them, and the painted table. Absent until a game or a paint, as `hearth` is.
 import { forgeStoryExpressionCast, forgeStoryExpressionsOn } from "@forge-kit/story-expressions-server.mjs";
 import { z, type ZodType } from "zod";
 import type {
@@ -60,6 +62,12 @@ import {
   KITTY_ROUND_ID,
   type KittyRound,
 } from "../../../../../client/src/features/otome-forge/shared/kitty.js";
+import {
+  PINBALL_ROUND_ID,
+  PINBALL_SCORE_MAX,
+  type PinballRound,
+  type PinballState,
+} from "../../../../../client/src/features/otome-forge/shared/pinball.js";
 import {
   READ_HIM_PAID_KEPT,
   READ_HIM_SET_ID,
@@ -247,6 +255,17 @@ const KittyRoundSchema: ZodType<KittyRound> = z.object({
   me: KittyPointsSchema,
   partner: KittyPointsSchema,
   cheat: KittyCheatSchema.nullable(),
+  paid: z.object({ starlight: z.number().int().min(0), affection: z.number().int().min(0) }),
+  capped: z.boolean(),
+});
+const PinballScoreSchema = z.number().int().min(0).max(PINBALL_SCORE_MAX);
+const PinballRoundSchema: ZodType<PinballRound> = z.object({
+  id: z.string().regex(PINBALL_ROUND_ID),
+  li: z.string(),
+  name: short(200),
+  at: z.string(),
+  me: PinballScoreSchema,
+  partner: PinballScoreSchema,
   paid: z.object({ starlight: z.number().int().min(0), affection: z.number().int().min(0) }),
   capped: z.boolean(),
 });
@@ -530,6 +549,30 @@ function normalizeHearth(raw: unknown, lis: RunState["lis"]): HearthState | unde
   };
 }
 
+/** 0.65.0: Pinball, or undefined while nothing of it is saved; a best score of a love interest the run lost is dropped. */
+function normalizePinball(raw: unknown, lis: RunState["lis"]): PinballState | undefined {
+  if (!isRecord(raw)) return undefined;
+  const score = (value: unknown) => {
+    const parsed = PinballScoreSchema.safeParse(value);
+    return parsed.success ? parsed.data : 0;
+  };
+  const best = isRecord(raw.best) ? raw.best : {};
+  const bestLis = isRecord(best.lis) ? best.lis : {};
+  const table = PaintSchema.safeParse(raw.table);
+  return {
+    rounds: keepClawRounds(validItems(PinballRoundSchema, raw.rounds)),
+    best: {
+      me: score(best.me),
+      lis: Object.fromEntries(
+        Object.keys(bestLis)
+          .filter((li) => lis[li])
+          .map((li) => [li, score(bestLis[li])]),
+      ),
+    },
+    ...(table.success ? { table: table.data } : {}),
+  };
+}
+
 /** #2459: a moment's record ({at}), or null. */
 const stamp = (value: unknown): { at: string } | null =>
   isRecord(value) && typeof value.at === "string" ? { at: clipText(value.at, 40) } : null;
@@ -574,6 +617,7 @@ export function normalizeState(data: unknown): RunState {
   }
   const rawLedgers = field(data, "ledgers");
   const hearth = normalizeHearth(field(data, "hearth"), lis);
+  const pinball = normalizePinball(field(data, "pinball"), lis);
   const selector: RunState["selector"] = {};
   const rawSelector = field(data, "selector");
   if (isRecord(rawSelector)) {
@@ -627,6 +671,7 @@ export function normalizeState(data: unknown): RunState {
     // 0.51.0: absent from every story begun before it, which is never locked.
     ...(field(data, "gated") === true ? { gated: true as const } : {}),
     ...(hearth ? { hearth } : {}),
+    ...(pinball ? { pinball } : {}),
   };
 }
 

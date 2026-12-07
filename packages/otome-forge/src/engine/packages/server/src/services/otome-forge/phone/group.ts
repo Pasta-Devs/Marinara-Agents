@@ -65,6 +65,7 @@ import { groupSendable, sendableStickers, stickerBook, stickerLookup } from "../
 import { generateJson, resolveConnectionId } from "../generation.js";
 import { OtomeForgeError } from "../http.js";
 import { PROLOGUE_KEY, mainChapterKey, runDocTarget, worldId } from "../ids.js";
+import { pinballStandings } from "../minigames/pinball.js";
 import { groupChatMessages, nameList, renderThread, chatMemoryMessages, sharedState } from "../prompts.js";
 import { bondStoriesPlayed } from "../../../../../client/src/features/otome-forge/shared/bond.js";
 import { defaultLiState, readRun, type RunDocuments } from "../schemas/state.js";
@@ -260,6 +261,7 @@ async function writeGroup(
       story: story.text,
       recalls: story.recalls?.text ?? "",
       ...(squabble ? { squabble: squabble.map(name) } : {}),
+      pinball: pinballStandings(run.state, run.units, run.player.name),
     }),
     memory: story,
     // Everyone's answer comes minutes after the last, as a thread's replies do, so the cheaper five-minute write
