@@ -1036,10 +1036,11 @@ ${R} .of-pinball-player strong {
 ${R} .of-pinball-player[data-who="partner"] strong { color: color-mix(in srgb, var(--of-li-accent) 75%, var(--of-text)); }
 ${R} .of-pinball-ball { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 0; white-space: nowrap; }
 /* The table fits under the header, the scores and its buttons: sized from the Otome frame's height (cqh is of-frame's;
-   the framed stage leaves --of-gap above and below it), not the browser's, which on a desktop includes the Engine. */
+   the framed stage leaves --of-gap above and below it), not the browser's, which on a desktop includes the Engine. The
+   floor keeps the table, its scores and its buttons on one screen down to a frame about 420px tall. */
 ${R} .of-pinball-frame {
   --of-pinball-room: calc(100cqh - 2 * var(--of-gap, 0px));
-  position: relative; width: min(100%, 380px, calc((var(--of-pinball-room) - 240px) * 0.5625)); min-width: 160px; aspect-ratio: 360 / 640;
+  position: relative; width: min(100%, 380px, calc((var(--of-pinball-room) - 240px) * 0.5625)); min-width: 100px; aspect-ratio: 360 / 640;
   border-radius: 28px 28px 14px 14px; overflow: hidden;
   box-shadow: 0 0 0 3px ${PALETTE.champagne}, 0 0 0 7px rgb(231 166 184 / 0.35), 0 18px 40px rgb(10 8 24 / 0.55);
 }

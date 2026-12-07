@@ -3,8 +3,8 @@
 // Node (C/lib/pinball-physics.ts partnerInput): the test knows his total before the page shows it. Desktop and phone
 // (the two projects) each play a whole game from Games: her balls launched (held Space on the desktop, a held Launch
 // on the phone), his sped up, and the game saved once with both totals, which the result and High scores then show.
-// While her ball waits in the lane, Enter on the focused Back still goes back: the table's keys never take a key from
-// a control outside the game.
+// On a short phone (320×440) the table, its scores and Launch share one screen, and while her ball waits in the lane,
+// Enter on the focused Back still goes back: the table's keys never take a key from a control outside the game.
 // Run: node scripts/run-package-browser-tests.mjs otome-forge tests/package-otome-forge-pinball.e2e.ts
 import { expect, test, type Locator, type Page } from "./fixtures/package-browser.ts";
 import { readFileSync } from "node:fs";
@@ -250,13 +250,22 @@ test("Otome Hearth Pinball from Games: six balls, his sped up, the game saved on
   expect(pageErrors).toEqual([]);
 });
 
-test("Otome Hearth Pinball: Enter on the focused Back leaves during her ball", async ({ page }) => {
+test("Otome Hearth Pinball on a short phone: the table and Launch fit together, Enter on Back leaves", async ({
+  page,
+}) => {
   test.setTimeout(90_000);
+  await page.setViewportSize({ width: 320, height: 440 });
   const stub = createPinballStub();
   const root = await openOtome(page, stub);
   await startPinball(page, root);
   const launch = root.getByRole("button", { name: "Launch" });
   await expect(launch).toHaveAttribute("aria-disabled", "false", { timeout: 10_000 });
+  // Nothing to scroll between the table and its buttons: both inside the frame as it opens.
+  const frame = (await root.locator(".of-frame").boundingBox())!;
+  const table = (await root.getByRole("img", { name: "The pinball table" }).boundingBox())!;
+  const button = (await launch.boundingBox())!;
+  expect(table.y).toBeGreaterThanOrEqual(frame.y);
+  expect(button.y + button.height).toBeLessThanOrEqual(frame.y + frame.height);
   await root.getByRole("button", { name: "Back" }).first().focus();
   await page.keyboard.press("Enter");
   await expect(root.getByRole("button", { name: "Play: Pinball with Kai Ardent" })).toBeVisible();
