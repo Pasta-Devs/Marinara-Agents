@@ -7,8 +7,9 @@
 // focused Back still goes back: the table's keys never take a key from a control outside the game.
 // Sounds and lines (0.66.0): a game plays the Engine's sounds (the launch, his flips, the drain, the end) at the world's
 // sound-effect volume, and his start line shows over the table and is voiced under Pinball's own ref; while it shows,
-// Launch and the table stay where they are, on the desktop, the phone and the short phone. Enter on the focused Sound
-// toggle turns it off (the table's keys leave it alone), and then nothing plays.
+// Launch and the table stay where they are, on the desktop, the phone and the short phone. His lines are his own pack's
+// (GET /play `lines.pinball`) when he has them, the end screen's too, and the catalog's until then. Enter on the
+// focused Sound toggle turns it off (the table's keys leave it alone), and then nothing plays.
 // Run: node scripts/run-package-browser-tests.mjs otome-forge tests/package-otome-forge-pinball.e2e.ts
 import { expect, test, type Locator, type Page } from "./fixtures/package-browser.ts";
 import { readFileSync } from "node:fs";
@@ -50,7 +51,21 @@ function hisTotal(seed: number): number {
   return total;
 }
 
-function createPinballStub() {
+/** His own Pinball lines, as his fixed pack holds them (none of them the catalog's). */
+const HIS_LINES = {
+  start: ["My table, my rules. Mostly.", "Three balls each, and I go easy on none."],
+  turn: ["My turn. Watch closely.", "Step aside, the table missed me."],
+  cheer: ["Keep it up there.", "That bumper never stood a chance."],
+  good: ["Not bad at all.", "Fine, that was a good ball.", "You made that look easy."],
+  proud: ["Did you see that one.", "That is how it is done."],
+  oops: ["The table cheated.", "I meant to do that."],
+  win: ["You won this one, fair and square.", "Fine, the crown is yours tonight.", "Enjoy it while it lasts."],
+  lose: ["Mine, as promised.", "Better luck on the next table.", "I did warn you."],
+  draw: ["Even, for now.", "A tie suits us."],
+};
+
+/** `pinball`: his own Pinball lines in GET /play, as a pack holding them serves them; none, as an older pack's. */
+function createPinballStub({ pinball }: { pinball?: typeof HIS_LINES } = {}) {
   const calls: Call[] = [];
   const now = () => new Date().toISOString();
   const they = { subject: "they", object: "them", possessive: "their" };
@@ -124,7 +139,14 @@ function createPinballStub() {
           starlight: { earned: 0, cap: 400 },
           affection: { earned: {}, cap: 150 },
           plush: {},
-          lis: { [KAI]: { cheat: "nudge", style: "", rupture: false, lines: { claw: null, cold: [] } } },
+          lis: {
+            [KAI]: {
+              cheat: "nudge",
+              style: "",
+              rupture: false,
+              lines: { claw: null, cold: [], ...(pinball ? { pinball } : {}) },
+            },
+          },
           pinball: { best: structuredClone(best), table: null },
         },
       };
@@ -288,11 +310,11 @@ const voiced = (page: Page) => page.evaluate(() => ((window as any).__spoken ?? 
 
 const START_LINES = ["Three balls each. Try to keep up.", "The table’s ready. Show me those flippers."];
 
-/** His start line shows over the table; Launch and the table do not move while it shows, nor once it is gone. */
-async function lineMovesNothing(root: Locator) {
+/** One of his `starts` shows over the table; Launch and the table do not move while it shows, nor once it is gone. */
+async function lineMovesNothing(root: Locator, starts: readonly string[]) {
   const line = root.locator(".of-pinball-line");
   await expect(line).toBeVisible();
-  expect(START_LINES).toContain(await line.locator(".of-pinball-line-text").textContent());
+  expect(starts).toContain(await line.locator(".of-pinball-line-text").textContent());
   const boxes = async () => ({
     launch: await root.getByRole("button", { name: "Launch" }).boundingBox(),
     table: await root.getByRole("img", { name: "The pinball table" }).boundingBox(),
@@ -322,17 +344,18 @@ test("Otome Hearth Pinball from Games: six balls, his sped up, the game saved on
 }, testInfo) => {
   test.setTimeout(150_000);
   const mobile = testInfo.project.name.includes("mobile");
-  const stub = createPinballStub();
+  // His pack holds his own Pinball lines: those are the ones he says, not the catalog's.
+  const stub = createPinballStub({ pinball: HIS_LINES });
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
   const root = await openOtome(page, stub);
   await recordSpeech(page);
   await startPinball(page, root);
-  await lineMovesNothing(root);
-  // His start line in his card's voice, cached under Pinball's own ref for its words.
+  await lineMovesNothing(root, HIS_LINES.start);
+  // His own start line in his card's voice, cached under Pinball's own ref for its words.
   await expect.poll(async () => (await voiced(page)).length).toBe(1);
   const [start] = await voiced(page);
-  expect(START_LINES).toContain(start!.text);
+  expect(HIS_LINES.start).toContain(start!.text);
   expect(start).toMatchObject({ voice: "Kai Voice", characterId: "card-kai" });
   expect(start!.cacheKey).toMatch(new RegExp(`^otome-forge:${RUN}:pinball:${KAI}:[0-9a-z]+$`, "u"));
 
@@ -372,8 +395,12 @@ test("Otome Hearth Pinball from Games: six balls, his sped up, the game saved on
     root.getByText(`You ${sent.me.toLocaleString("en-US")} · Kai Ardent ${partner.toLocaleString("en-US")}`),
   ).toBeVisible();
   await expect(root.getByText("+20 Starlight")).toBeVisible();
-  // His word on the end screen, as a quote.
-  await expect(root.locator(".of-claw-quote")).toContainText("Kai Ardent:");
+  // His own word on the end screen, as a quote: one of his lines for how the game ended.
+  const quote = root.locator(".of-claw-quote");
+  await expect(quote).toContainText("Kai Ardent:");
+  const ending = sent.me > partner ? HIS_LINES.win : sent.me < partner ? HIS_LINES.lose : HIS_LINES.draw;
+  const words = (await quote.textContent()) ?? "";
+  expect(ending.filter((line) => words.includes(line))).toHaveLength(1);
   await page.waitForTimeout(500);
   expect(finishes(stub)).toHaveLength(1);
 
@@ -396,8 +423,12 @@ test("Otome Hearth Pinball on a short phone: the table and Launch fit together, 
   await page.setViewportSize({ width: 320, height: 440 });
   const stub = createPinballStub();
   const root = await openOtome(page, stub);
+  await recordSpeech(page);
   await startPinball(page, root);
-  await lineMovesNothing(root);
+  // His pack predates his Pinball lines: the catalog's start line shows, and is voiced, until it has them.
+  await lineMovesNothing(root, START_LINES);
+  await expect.poll(async () => (await voiced(page)).length).toBe(1);
+  expect(START_LINES).toContain((await voiced(page))[0]!.text);
   const launch = root.getByRole("button", { name: "Launch" });
   await expect(launch).toHaveAttribute("aria-disabled", "false", { timeout: 10_000 });
   // Nothing to scroll between the table and its buttons: both inside the frame as it opens.

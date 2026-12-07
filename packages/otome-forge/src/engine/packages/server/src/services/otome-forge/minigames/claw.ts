@@ -193,8 +193,8 @@ export function plushArtOf(unit: Pick<Unit, "portrait" | "cutouts" | "outfits" |
 /**
  * GET /runs/:run/play: today's capped earnings (zero on a new local day), the shelf, and how each LI plays (the
  * picture their plush wears, and their claw and cold lines, from a pack the world's `content` allows: #2152), and
- * #2156: whether his grievance with her holds every date with him. 0.35.0: his Kitty Cards lines by the same rule, none
- * during a rupture (the client says the cold line instead).
+ * #2156: whether his grievance with her holds every date with him. 0.35.0: his Kitty Cards lines by the same rule, and
+ * 0.66.0 his Pinball lines, none during a rupture (the client says the cold line instead).
  */
 export function playView(
   state: RunState,
@@ -213,7 +213,9 @@ export function playView(
     const plush = unit ? plushArtOf(unit) : undefined;
     const animal = plushSvgUrl(unit?.plushArt?.svg);
     const { claw, cold } = unit ? linesView(unit, state.lis[id]!, content) : { claw: null, cold: [] };
-    const kitty = unit && !rupture ? servableFixed(unit, content)?.kitty : undefined;
+    const fixed = unit && !rupture ? servableFixed(unit, content) : null;
+    const kitty = fixed?.kitty;
+    const pinball = fixed?.pinball;
     lis[id] = {
       cheat: cheatOf(unit),
       style: play?.style ?? "",
@@ -221,7 +223,7 @@ export function playView(
       held: heldAgainst(state.lis[id]),
       ...(plush ? { plush } : {}),
       ...(animal ? { animal } : {}),
-      lines: { claw, cold, ...(kitty ? { kitty } : {}) },
+      lines: { claw, cold, ...(kitty ? { kitty } : {}), ...(pinball ? { pinball } : {}) },
     };
   }
   return {

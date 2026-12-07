@@ -12,8 +12,9 @@
 //
 // Sound (0.66.0): every launch, flip, bounce, hit and drain plays one of the Engine's own sounds (SOUNDS, through
 // hooks/use-game-feedback.ts, as the Claw Machine's do), his balls' too, each at most once every SOUND_GAP_MS; the
-// game's end plays its own. His lines: LINES, in a bubble over the top of the table (out of the flow, so showing one
-// moves nothing) and in his voice, gated as the Claw Machine's are; his win, lose or draw line on the end screen. The
+// game's end plays its own. His lines: his own pack's Pinball lines, else the catalog's (LINES), in a bubble over the top
+// of the table (out of the flow, so showing one moves nothing) and in his voice, gated as the Claw Machine's are; his
+// win, lose or draw line on the end screen. The
 // Sound toggle silences both; Vibration buzzes her ball's hits.
 //
 // POST /runs/:run/pinball/finish {li, round, me, partner} pays the game once: the round id is made when the game
@@ -73,8 +74,9 @@ import {
   type Wall,
 } from "../../lib/pinball-physics";
 import { pickLine } from "../../lib/tap-mood";
-import type { LinesView, Paint, RunLiView, RunView } from "../../shared/api-types";
+import type { LinesView, Paint, PinballLines, RunLiView, RunView } from "../../shared/api-types";
 import { AFFECTION_EARNINGS, STARLIGHT_EARNINGS } from "../../shared/economy";
+import type { PinballLineKind } from "../../shared/home";
 import {
   PINBALL_BALLS,
   PINBALL_SCORE_BONUS_MAX,
@@ -88,7 +90,7 @@ import {
 import { PALETTE } from "../../theme/tokens";
 import { PaintReviewDialog } from "../wish/TenPullGrid";
 import { useLineVoice } from "../home/NoteCard";
-import { coldPool, finishOnce, newRoundId, newSeed } from "./ClawMachine";
+import { coldPool, finishOnce, newRoundId, newSeed, usable } from "./ClawMachine";
 import { playQueryKey, usePlay, type ActivityScreenProps } from "./DatesHub";
 
 type Who = "me" | "partner";
@@ -179,9 +181,11 @@ function soundsOf(event: TableEvent): Sound[] {
 // His lines: start as the game begins; after her ball, good (GOOD_BALL or more) or turn (his ball next); after his,
 // proud (GOOD_BALL or more) or oops (under POOR_BALL), and nothing between; cheer once a ball of hers, as her multiplier
 // goes up or her bank of targets goes down; win, lose or draw on the end screen. During a rupture, one of Home's cold
-// lines as the game begins and nothing else. They are the catalog's, written for anyone (no pronouns, no question that
-// waits for an answer): his own pack has no Pinball lines. Literal keys, so the locale validator sees them.
-const LINES = {
+// lines as the game begins and nothing else. His own pack's Pinball lines (GET /play `lines.pinball`, written ahead with
+// his fixed pack, or for an older pack in the background as Kitty Cards' are) when he has them; until then these, the
+// catalog's, written for anyone (no pronouns, no question that waits for an answer). Literal keys, so the locale
+// validator sees them.
+const LINES: Record<PinballLineKind, readonly string[]> = {
   start: ["ui.otomeForge.fallback.pinballStart1", "ui.otomeForge.fallback.pinballStart2"],
   turn: ["ui.otomeForge.fallback.pinballTurn1", "ui.otomeForge.fallback.pinballTurn2"],
   cheer: ["ui.otomeForge.fallback.pinballCheer1", "ui.otomeForge.fallback.pinballCheer2"],
@@ -203,8 +207,14 @@ const LINES = {
     "ui.otomeForge.fallback.pinballLose3",
   ],
   draw: ["ui.otomeForge.fallback.pinballDraw1", "ui.otomeForge.fallback.pinballDraw2"],
-} as const;
-type LineKind = keyof typeof LINES;
+};
+type LineKind = PinballLineKind;
+
+/** His pool for `kind`: his own pack's Pinball lines, else the catalog's. */
+function linePool(t: (key: string) => string, own: PinballLines | undefined, kind: LineKind): string[] {
+  const mine = usable(own?.[kind]);
+  return mine.length ? mine : LINES[kind].map((key) => t(key));
+}
 /** About his best three balls in ten, and his worst one in six (partnerInput's play over many seeds). */
 const GOOD_BALL = 6000;
 const POOR_BALL = 1000;
@@ -428,8 +438,8 @@ interface TableProps {
   seed: number;
   /** The painted backdrop's url, or null for the look's own. */
   backdrop: string | null;
-  /** His cold lines (GET /play's), said during a rupture. */
-  lines: Pick<LinesView, "cold"> | null;
+  /** His cold lines, said during a rupture, and his own Pinball lines when he has them (GET /play's). */
+  lines: (Pick<LinesView, "cold"> & { pinball?: PinballLines }) | null;
   rupture: boolean;
   sound: boolean;
   vibrate: boolean;
@@ -556,10 +566,7 @@ function PinballTable({
   /** His line of `kind` ("" with none, and during a rupture). */
   const say = (kind: LineKind) => {
     if (rupture) return "";
-    const line = pickLine(
-      LINES[kind].map((key) => t(key)),
-      lastLine.current,
-    );
+    const line = pickLine(linePool(t, lines?.pinball, kind), lastLine.current);
     return line ? show(line, tapLineRef(li.id, line, "pinball")) : "";
   };
   /** The game's first line: his start line, or during a rupture one of Home's cold lines, under Home's own clip. */
@@ -1074,10 +1081,7 @@ export function Pinball({ runKey, view, li, onExit }: ActivityScreenProps) {
   const resultRound = phase.kind === "result" ? phase.round : null;
   const endLine = useMemo(() => {
     if (phase.kind !== "result" || rupture) return null;
-    return pickLine(
-      LINES[pinballResult(phase.me, phase.partner)].map((key) => t(key)),
-      null,
-    );
+    return pickLine(linePool(t, info?.lines.pinball, pinballResult(phase.me, phase.partner)), null);
     // Once per game.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resultRound]);

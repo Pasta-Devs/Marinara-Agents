@@ -5,7 +5,7 @@
 // (S/minigames/claw.ts). Nothing here, and nothing in a round, calls a model or paints an image: the prizes are six
 // drawn plushes plus each love interest's own, the animal that fits them, drawn once in the background (#1954,
 // S/minigames/plush.ts), or until then their look (cut out once Home has made it) or their initials in a round frame.
-import type { ActivityGrant, ClawCheat, KittyLines, LiId, LinesView } from "./api-types";
+import type { ActivityGrant, ClawCheat, KittyLines, LiId, LinesView, PinballLines } from "./api-types";
 import type { KittenView } from "./kitty";
 import type { PinballView } from "./pinball";
 
@@ -125,8 +125,8 @@ export interface PlayView {
    * plush wears (their look, cut out once Home has made the cut-out), absent without a look. `animal`: their own plush, the animal that fits them drawn as SVG
    * (#1954), as a data URL; absent until it is drawn, and it replaces the framed look when present. `lines`: the Claw Machine's lines, their fixed claw lines and the
    * cold ones a rupture uses (as GET /lis/:li/lines gives them, read here so the machine never queues a pack's write),
-   * and (0.35.0) his Kitty Cards lines, by the claw lines' content rule, absent until his own exist and during a
-   * rupture.
+   * and (0.35.0) his Kitty Cards lines and (0.66.0) his Pinball lines, by the claw lines' content rule, each absent
+   * until his own exist and during a rupture.
    */
   lis: Record<
     LiId,
@@ -138,7 +138,7 @@ export interface PlayView {
       held?: boolean;
       plush?: string;
       animal?: string;
-      lines: Pick<LinesView, "claw" | "cold"> & { kitty?: KittyLines };
+      lines: Pick<LinesView, "claw" | "cold"> & { kitty?: KittyLines; pinball?: PinballLines };
     }
   >;
   /**

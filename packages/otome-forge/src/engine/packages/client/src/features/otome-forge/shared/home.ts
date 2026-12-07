@@ -36,10 +36,16 @@ export const LINE_COUNTS = {
    * caught (a cheat found out, either way), win (she wins), lose (he wins).
    */
   kitty: { start: 2, good: 3, cheat: 3, caught: 2, win: 3, lose: 3 },
+  /**
+   * Pinball (0.66.0): start (as a game begins), turn (his ball next), cheer (her ball scoring big), good (after her good
+   * ball), proud (after his own good ball), oops (his ball drained), win (she wins), lose (he wins), draw (a tie).
+   */
+  pinball: { start: 2, turn: 2, cheer: 2, good: 3, proud: 2, oops: 2, win: 3, lose: 3, draw: 2 },
 } as const;
 export type ClawLineKind = keyof (typeof LINE_COUNTS)["claw"];
 export const CLAW_LINE_KINDS = Object.keys(LINE_COUNTS.claw) as ClawLineKind[];
 export type KittyLineKind = keyof (typeof LINE_COUNTS)["kitty"];
+export type PinballLineKind = keyof (typeof LINE_COUNTS)["pinball"];
 
 /** A pre-written line is this many words or fewer. */
 export const LINE_WORDS_MAX = 14;

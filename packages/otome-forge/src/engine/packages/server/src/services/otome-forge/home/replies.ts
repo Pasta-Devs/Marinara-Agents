@@ -4,7 +4,7 @@
 // The prompts are in S/prompts.ts. Here: the reply shapes, and the check the repair turn names (S/home/lines.ts,
 // S/home/note.ts, and the care note's S/care/care-note.ts): a question mark in any script.
 import { z, type ZodType } from "zod";
-import type { KittyLines } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
+import type { KittyLines, PinballLines } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { NOTE_TEXT_MAX, type TimeOfDay } from "../../../../../client/src/features/otome-forge/shared/home.js";
 
 /** A question mark in any script P15 and P16 may write: neither the note nor a line asks one. */
@@ -17,6 +17,17 @@ const lines = z.array(line).max(16);
 const times = z.object({ morning: lines, day: lines, night: lines });
 const claw = z.object({ cheer: lines, cheat: lines, win: lines, miss: lines, plush: lines });
 const kitty = z.object({ start: lines, good: lines, cheat: lines, caught: lines, win: lines, lose: lines });
+const pinball = z.object({
+  start: lines,
+  turn: lines,
+  cheer: lines,
+  good: lines,
+  proud: lines,
+  oops: lines,
+  win: lines,
+  lose: lines,
+  draw: lines,
+});
 
 type Times = Record<TimeOfDay, string[]>;
 
@@ -34,6 +45,8 @@ export interface LinePackReply {
   claw?: { cheer: string[]; cheat: string[]; win: string[]; miss: string[]; plush: string[] } | null;
   /** 0.35.0: Kitty Cards' lines, written with the claw lines. */
   kitty?: KittyLines | null;
+  /** 0.66.0: Pinball's lines, written with the claw lines. */
+  pinball?: PinballLines | null;
 }
 
 export const LinePackReplySchema: ZodType<LinePackReply> = z.object({
@@ -44,14 +57,22 @@ export const LinePackReplySchema: ZodType<LinePackReply> = z.object({
   comfort: lines.nullable().optional(),
   claw: claw.nullable().optional(),
   kitty: kitty.nullable().optional(),
+  pinball: pinball.nullable().optional(),
 });
 
-/** 0.35.0: the Kitty Cards lines alone, for a fixed pack written before them (S/home/lines.ts writeKittyLines). */
-export interface KittyLinesReply {
-  kitty: KittyLines;
+/**
+ * One game's lines alone, for a fixed pack written before them (S/home/lines.ts writeGameLines): Kitty Cards' (0.35.0)
+ * or Pinball's (0.66.0). The job asks for one; the other is absent.
+ */
+export interface GameLinesReply {
+  kitty?: KittyLines;
+  pinball?: PinballLines;
 }
 
-export const KittyLinesReplySchema: ZodType<KittyLinesReply> = z.object({ kitty });
+export const GameLinesReplySchema: ZodType<GameLinesReply> = z.object({
+  kitty: kitty.optional(),
+  pinball: pinball.optional(),
+});
 
 // ── P16's reply: the message of the day (the prompt: S/prompts.ts noteMessages) ──
 
