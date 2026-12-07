@@ -653,6 +653,17 @@ function reply(messages: Messages): string {
           win: many("Yours", 3),
           lose: many("Mine", 3),
         },
+        pinball: {
+          start: many("Pin start", 2),
+          turn: many("Pin turn", 2),
+          cheer: many("Pin cheer", 2),
+          good: many("Pin good", 3),
+          proud: many("Pin proud", 2),
+          oops: many("Pin oops", 2),
+          win: many("Pin win", 3),
+          lose: many("Pin lose", 3),
+          draw: many("Pin draw", 2),
+        },
       });
     case "chat":
       return json({ messages: [{ text: "Awake. Barely." }], suggestions: ["Sleep.", "Me too."] });

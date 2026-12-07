@@ -163,6 +163,8 @@ export interface TableState {
   mode: "lane" | "play" | "drained";
   /** Each flipper's angle (radians), left then right. */
   angles: [number, number];
+  /** Whether each flipper was held last step, so a flip sounds as its stroke up starts. The physics never reads it. */
+  held: [boolean, boolean];
   /** The top lanes lit this ball. */
   lit: [boolean, boolean, boolean];
   /** The top lane the ball is passing through now (-1 for none): a passage scores once, on the way in. */
@@ -178,6 +180,8 @@ export interface TableState {
   still: number;
   /** How long ago each bumper, slingshot and target was hit (seconds), for the flash and the hit cool-down. */
   flash: Record<string, number>;
+  /** The pull of a launch not yet stepped (0 to 1), for its sound; null otherwise. Nothing in the physics reads it. */
+  shot: number | null;
 }
 
 export const restBall = (): Ball => ({ p: v(LANE_X, LANE_FLOOR - BALL_RADIUS - 3), v: v(0, 0) });
@@ -187,6 +191,7 @@ export function newBall(): TableState {
     ball: restBall(),
     mode: "lane",
     angles: [FLIPPER_REST, FLIPPER_REST],
+    held: [false, false],
     lit: [false, false, false],
     inLane: -1,
     down: [false, false, false],
@@ -195,6 +200,7 @@ export function newBall(): TableState {
     score: 0,
     still: 0,
     flash: {},
+    shot: null,
   };
 }
 
@@ -208,7 +214,13 @@ export interface TableInput {
 export type TableEvent =
   | { kind: "score"; points: number; what: keyof typeof POINTS }
   | { kind: "multiplier"; multiplier: number }
-  | { kind: "drained" };
+  | { kind: "drained" }
+  /** The plunger let go (hers or his), `pull` from 0 to 1. */
+  | { kind: "launch"; pull: number }
+  /** A flipper started up: from rest, or turning back up as it fell. A flipper held up makes no more. */
+  | { kind: "flip" }
+  /** The ball hit a wall, a post, a slingshot's side or a flipper at least BOUNCE_HEARD hard. */
+  | { kind: "bounce" };
 
 // ── Geometry ──
 
@@ -260,6 +272,8 @@ const collideWall = (ball: Ball, w: Wall, bounce = WALL_BOUNCE) =>
   collide(ball, closestOnSegment(ball.p, w.a, w.b).q, w.r, bounce);
 
 const COOL_DOWN = 0.08;
+/** The slowest hit (units a second into the surface) that makes a bounce event: a rolling ball makes none. */
+const BOUNCE_HEARD = 260;
 
 /** One fixed step of the table. `next` draws the seeded stream (nudges). */
 export function stepTable(table: TableState, input: TableInput, next: () => number): TableEvent[] {
@@ -275,11 +289,22 @@ export function stepTable(table: TableState, input: TableInput, next: () => numb
   const hit = (key: string) => {
     table.flash[key] = 0;
   };
+  if (table.shot !== null) {
+    events.push({ kind: "launch", pull: table.shot });
+    table.shot = null;
+  }
+  // The hardest plain hit this step (bumpers, slingshots' kicks and targets make their own events).
+  let thud = 0;
+  const bump = (contact: { impact: number } | null) => {
+    if (contact) thud = Math.max(thud, contact.impact);
+  };
 
   // The flippers, and how fast each tip moves (for the hit it gives the ball).
   const tipsBefore = LAYOUT.flippers.map((flipper, index) => flipperTip(flipper, table.angles[index]!));
   [input.left, input.right].forEach((held, index) => {
     const angle = table.angles[index]!;
+    if (held && !table.held[index]) events.push({ kind: "flip" });
+    table.held[index] = held;
     table.angles[index] = held
       ? Math.max(FLIPPER_UP, angle - FLIP_SPEED * STEP)
       : Math.min(FLIPPER_REST, angle + DROP_SPEED * STEP);
@@ -304,9 +329,9 @@ export function stepTable(table: TableState, input: TableInput, next: () => numb
   // Out of the lane: the gate closes behind the ball.
   if (table.mode === "lane" && ball.p.x < 318 && ball.p.y < 220) table.mode = "play";
 
-  for (const w of LAYOUT.walls) collideWall(ball, w);
-  if (table.mode === "play") collideWall(ball, LAYOUT.gate);
-  for (const post of LAYOUT.lanePosts) collideWall(ball, post);
+  for (const w of LAYOUT.walls) bump(collideWall(ball, w));
+  if (table.mode === "play") bump(collideWall(ball, LAYOUT.gate));
+  for (const post of LAYOUT.lanePosts) bump(collideWall(ball, post));
 
   LAYOUT.bumpers.forEach((bumper, index) => {
     const contact = collide(ball, bumper.c, bumper.r, WALL_BOUNCE);
@@ -319,7 +344,7 @@ export function stepTable(table: TableState, input: TableInput, next: () => numb
   });
 
   LAYOUT.slings.forEach((sling, index) => {
-    for (const edge of sling.edges) collideWall(ball, edge);
+    for (const edge of sling.edges) bump(collideWall(ball, edge));
     const contact = collideWall(ball, sling.kick);
     if (!contact || contact.impact < 60) return;
     ball.v.x += contact.n.x * SLING_KICK;
@@ -372,8 +397,9 @@ export function stepTable(table: TableState, input: TableInput, next: () => numb
     const before = tipsBefore[index]!;
     // A point t along the flipper moves t times as fast as its tip.
     const surface = v(((tip.x - before.x) / STEP) * t, ((tip.y - before.y) / STEP) * t);
-    collide(ball, q, FLIPPER_RADIUS, FLIPPER_BOUNCE, surface);
+    bump(collide(ball, q, FLIPPER_RADIUS, FLIPPER_BOUNCE, surface));
   });
+  if (thud >= BOUNCE_HEARD) events.push({ kind: "bounce" });
 
   // A ball resting where nothing moves it (not in the lane, not on a raised flipper) is nudged loose.
   const held = (input.left || input.right) && ball.p.y > 500;
@@ -396,6 +422,7 @@ export function launch(table: TableState, pull: number): void {
   if (table.mode !== "lane" || table.ball.p.y < LANE_FLOOR - 40) return;
   const strength = Math.max(0, Math.min(1, pull));
   table.ball.v = v(0, -(LAUNCH.min + (LAUNCH.max - LAUNCH.min) * strength));
+  table.shot = strength;
 }
 
 // ── His play ──

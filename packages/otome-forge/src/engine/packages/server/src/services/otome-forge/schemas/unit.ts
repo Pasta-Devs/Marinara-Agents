@@ -325,6 +325,20 @@ export const FixedLinesSchema: ZodType<FixedLines> = z.object({
   kitty: z
     .object({ start: LineList, good: LineList, cheat: LineList, caught: LineList, win: LineList, lose: LineList })
     .optional(),
+  // 0.66.0: optional, so a pack written before Pinball's lines still reads.
+  pinball: z
+    .object({
+      start: LineList,
+      turn: LineList,
+      cheer: LineList,
+      good: LineList,
+      proud: LineList,
+      oops: LineList,
+      win: LineList,
+      lose: LineList,
+      draw: LineList,
+    })
+    .optional(),
   at: z.string(),
   contract: z.string().max(40).optional(),
 });

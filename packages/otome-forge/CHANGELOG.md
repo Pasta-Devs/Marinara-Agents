@@ -1,5 +1,10 @@
 # Otome Hearth release notes
 
+## 0.66.0 — 2026-12-07
+
+- Pinball has sound. The launch, the flippers, the ball hitting walls, hearts, slingshots, targets and lanes, the multiplier going up, a lost ball and the game's end each play one of Marinara Engine's sound effects, on your love interest's balls too. The game's Sound button turns them off, and Settings → Audio's sound-effect level and Mute everything apply. On a phone that can vibrate, Vibration buzzes your own ball's hits.
+- Your love interest talks during Pinball: as the game starts, after a ball, when your multiplier goes up and on the end screen. Each line shows over the top of the table, so nothing on the screen moves, and with voices on it is read aloud. The lines are each love interest's own, written with their other lines. In a story from before this version, opening Games writes them in the background, 1 call per love interest, and until then they say lines shared by everyone.
+
 ## 0.65.1 — 2026-12-07
 
 - Wardrobe Show off now saves each love interest's reaction on the look so an outfit shown to everyone always counts as shown (with the checkmark) even when a love interest has reached the daily affection cap. Clicking Show off again on an already-shown look opens and replays what the love interests already said without making a new model call, and only generates for any love interest who has not seen it yet.

@@ -7,7 +7,8 @@
 // plain words; the state keeps each love interest's newest games; the play view brings his kitty lines by the claw
 // lines' content rule, and none during a rupture. His lines: a new fixed pack (P15) holds the six kitty kinds by their
 // counts and rules; a pack written before them gains only kitty lines from a background job GET /play queues (once, under
-// the pack's own content stamp, with the line packs' cool-down), never touching comfort or claw; the catalog has a
+// the pack's own content stamp, with the line packs' cool-down), never touching comfort or claw. 0.66.0: Pinball's nine
+// kinds are written the same way, into the pack or by their own job with the approved field and sentence; the catalog has a
 // fallback line for every kind and every cheat style. The art: twenty transparent kitten cards in the package, each
 // with its breed; with images on, GET /play paints her kitten and each love interest's one at a time in the low lane,
 // shows each only once cut out, leaves them waiting for a tap under Ask or review (which paints once), rests after a
@@ -85,7 +86,7 @@ import { runForeground } from "../packages/otome-forge/src/engine/packages/serve
 import {
   LINE_RETRY_MS,
   contentStamp,
-  ensureKittyLines,
+  ensureGameLines,
   normalizeLinePack,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/home/lines.ts";
 import {
@@ -778,11 +779,17 @@ const systemOf = (messages: Messages) =>
     .map((message) => message.content)
     .join("\n\n");
 const isKittyOnly = (messages: Messages) => systemOf(messages).includes("pre-written Kitty Cards lines of");
-const nameOf = (messages: Messages) => /Kitty Cards lines of ([^,]+),/.exec(systemOf(messages))?.[1] ?? "Kai";
+const isPinballOnly = (messages: Messages) => systemOf(messages).includes("pre-written Pinball lines of");
+const nameOf = (messages: Messages) =>
+  /(?:Kitty Cards|Pinball) lines of ([^,]+),/.exec(systemOf(messages))?.[1] ?? "Kai";
 const some = (prefix: string, count: number) => Array.from({ length: count }, (_, index) => `${prefix} ${index + 1}.`);
 const kittyReply = (name: string) =>
   Object.fromEntries(
     Object.entries(LINE_COUNTS.kitty).map(([kind, count]) => [kind, some(`${name} kitty ${kind}`, count)]),
+  );
+const pinballReply = (name: string) =>
+  Object.fromEntries(
+    Object.entries(LINE_COUNTS.pinball).map(([kind, count]) => [kind, some(`${name} pinball ${kind}`, count)]),
   );
 const times = (prefix: string) => ({ morning: some(prefix, 3), day: some(prefix, 3), night: some(prefix, 3) });
 const packReply = () => ({
@@ -798,6 +805,7 @@ const packReply = () => ({
     plush: some("Plush", 3),
   },
   kitty: kittyReply("Kai"),
+  pinball: pinballReply("Kai"),
 });
 
 test("a new fixed pack holds his kitty lines: six kinds by their counts, the pick rules, and a repair when one is short", () => {
@@ -811,7 +819,7 @@ test("a new fixed pack holds his kitty lines: six kinds by their counts, the pic
   assert.ok(prompt(true).includes("pre-written Home lines"), "still the Home pack the fakes detect");
   assert.match(
     prompt(true),
-    /"plush": \["\.\.\."\]\}, "kitty": \{"start": \["\.\.\."\], "good": \["\.\.\."\], "cheat": \["\.\.\."\], "caught": \["\.\.\."\], "win": \["\.\.\."\], "lose": \["\.\.\."\]\}\}/,
+    /"plush": \["\.\.\."\]\}, "kitty": \{"start": \["\.\.\."\], "good": \["\.\.\."\], "cheat": \["\.\.\."\], "caught": \["\.\.\."\], "win": \["\.\.\."\], "lose": \["\.\.\."\]\}, "pinball": \{/,
   );
   assert.match(
     prompt(true),
@@ -852,14 +860,16 @@ test("a new fixed pack holds his kitty lines: six kinds by their counts, the pic
 });
 
 /**
- * A forged world with the Claw routes (GET /play) and a background lane; Kai and Mireille hold pre-0.35.0 packs. The
- * kitty-lines calls take `kitty`'s replies in turn (then a fresh pack for whoever it is for); GET /play's plush calls get
- * a reply that is never kept.
+ * A forged world with the Claw routes (GET /play) and a background lane; Kai and Mireille hold packs written before
+ * `missing`'s lines (they hold the other game's). That game's calls take `queued` replies in turn (then a fresh set for
+ * whoever it is for), the other game's get fresh ones; GET /play's plush calls get a reply that is never kept.
  */
-async function linesWorld(runKey: string, kitty: string[] = []) {
+async function linesWorld(runKey: string, queued: string[] = [], missing: "kitty" | "pinball" = "kitty") {
   const answer = (messages: Messages) => {
-    if (!isKittyOnly(messages)) return "{}";
-    return kitty.shift() ?? json({ kitty: kittyReply(nameOf(messages)) });
+    const game = isKittyOnly(messages) ? "kitty" : isPinballOnly(messages) ? "pinball" : null;
+    if (!game) return "{}";
+    const fresh = game === "kitty" ? kittyReply(nameOf(messages)) : pinballReply(nameOf(messages));
+    return (game === missing ? queued.shift() : undefined) ?? json({ [game]: fresh });
   };
   const t = await storyWorld({ runKey, replies: Array.from({ length: 80 }, () => answer) });
   const old = (name: string) => ({
@@ -867,6 +877,7 @@ async function linesWorld(runKey: string, kitty: string[] = []) {
     fixed: {
       comfort: some(`${name} comfort`, 8),
       claw: { cheer: some("c", 4), cheat: some("x", 3), win: some("w", 3), miss: some("m", 3), plush: some("p", 3) },
+      ...(missing === "kitty" ? { pinball: pinballReply(name) } : { kitty: kittyReply(name) }),
       at: "2026-10-28T09:00:00.000Z",
     },
   });
@@ -903,7 +914,8 @@ async function linesWorld(runKey: string, kitty: string[] = []) {
   };
   const unit = async (li: string) => (await t.store.readDoc(unitId(t.runId, li), normalizeUnit))!;
   const kittyCalls = () => t.calls.filter((entry) => isKittyOnly(entry.messages as Messages));
-  return { ...t, background, play, settle, unit, kittyCalls, old };
+  const pinballCalls = () => t.calls.filter((entry) => isPinballOnly(entry.messages as Messages));
+  return { ...t, background, play, settle, unit, kittyCalls, pinballCalls, old };
 }
 
 test("GET /play writes only the kitty lines of a love interest whose fixed pack predates them, once, in the background", async () => {
@@ -1016,7 +1028,7 @@ test("the kitty job keeps a pack's stamp true, waits out a failure, and never ov
   // A pack the world's settings no longer serve is the line-pack job's to replace: no kitty job for it.
   await reset(KAI, "nsfw:0123456789ab");
   const deps = { ...t.deps, background: t.background };
-  assert.deepEqual(await ensureKittyLines(deps, t.runId, [KAI, MIR], { debugMode: false }), [], "none queued");
+  assert.deepEqual(await ensureGameLines(deps, t.runId, [KAI, MIR], "kitty", { debugMode: false }), [], "none queued");
   await t.play();
   await t.settle();
   assert.equal(t.kittyCalls().length, 5, "nothing written for a pack that may not be served");
@@ -1038,6 +1050,82 @@ test("the kitty job keeps a pack's stamp true, waits out a failure, and never ov
   assert.equal(t.kittyCalls().length, 6);
   assert.equal(t.store.updateDoc, updateDoc, "the job's write came after ours");
   assert.deepEqual((await t.unit(KAI)).lines!.fixed!.kitty, ours);
+});
+
+test("Pinball's lines (0.66.0): a new fixed pack holds them, and GET /play writes them alone into an older one", async () => {
+  // P15 asks for them after the kitty lines, by the approved field; a pack without them gets the repair turn.
+  const world = { ...normalizeWorld({}), language: "English", setting: "A harbour city." };
+  const unit = { name: "Kai", pronouns: HE, bible: bible({ play: { style: "Careful.", cheat: "extra" } }) };
+  const field =
+    "- pinball: lines for pinball, which the two of them play in turns, three balls each: start (2, as a game begins), turn (2, as Kai takes the table), cheer (2, while the protagonist's ball scores), good (3, after the protagonist's good ball), proud (2, after Kai's own good ball), oops (2, when Kai's ball drains), win (3, when the protagonist wins), lose (3, when Kai wins), draw (2, when they tie).";
+  const shape =
+    '"pinball": {"start": ["..."], "turn": ["..."], "cheer": ["..."], "good": ["..."], "proud": ["..."], "oops": ["..."], "win": ["..."], "lose": ["..."], "draw": ["..."]}}';
+  const pack = (withFixed: boolean) =>
+    systemOf(
+      linePackMessages({ world, player: { name: "Ines", pronouns: HE }, unit, stage: 1, withFixed }) as Messages,
+    );
+  assert.ok(pack(true).includes(`\n${field}\n`), "the approved field, whole, in the first pack");
+  assert.ok(pack(true).includes(shape), "after the kitty lines in the reply's shape");
+  assert.ok(!pack(false).includes("pinball"), "a later stage's pack writes none");
+  assert.deepEqual(LINE_COUNTS.pinball, {
+    start: 2,
+    turn: 2,
+    cheer: 2,
+    good: 3,
+    proud: 2,
+    oops: 2,
+    win: 3,
+    lose: 3,
+    draw: 2,
+  });
+  const at = "2026-10-28T10:00:00.000Z";
+  const content = defaultContent();
+  const kept = normalizeLinePack(packReply(), { stage: 1, withFixed: true, at, content });
+  assert.ok(typeof kept !== "string", String(kept));
+  assert.deepEqual(kept.fixed!.pinball, pinballReply("Kai"));
+  assert.match(
+    String(normalizeLinePack({ ...packReply(), pinball: null }, { stage: 1, withFixed: true, at, content })),
+    /pinball\.start needs 2/,
+  );
+
+  // A pack written before them (with its kitty lines) gains only Pinball's, once, in the background.
+  const t = await linesWorld("r-pinbal-aaaaaa", [], "pinball");
+  const before = await t.unit(KAI);
+  const first = await t.play();
+  assert.equal("pinball" in first.lis[KAI]!.lines, false, "GET /play never waits for them");
+  await t.play();
+  await t.settle();
+  assert.equal(t.pinballCalls().length, 2, "one call each for Kai and Mireille, though GET /play was read twice");
+  assert.equal(t.kittyCalls().length, 0, "their kitty lines are kept");
+  const kai = await t.unit(KAI);
+  assert.deepEqual(kai.lines!.fixed!.pinball, pinballReply("Kai"));
+  for (const key of ["comfort", "claw", "kitty", "at"] as const) {
+    assert.deepEqual(kai.lines!.fixed![key], before.lines!.fixed![key], `${key} is untouched`);
+  }
+  assert.equal((await t.unit(MIR)).lines!.fixed!.pinball!.draw[0], "Mireille pinball draw 1.");
+  assert.deepEqual((await t.play()).lis[KAI]!.lines.pinball, pinballReply("Kai"), "served once kept");
+  await t.settle();
+  assert.equal(t.pinballCalls().length, 2, "lines already kept are never written again");
+
+  // The prompt: the approved sentence and field, the pack's rules, the SFW home contract, and nothing else.
+  const prompt = t.pinballCalls().find((entry) => nameOf(entry.messages as Messages) === "Kai")!.messages as Messages;
+  const sent = systemOf(prompt);
+  assert.ok(
+    sent.startsWith(
+      "You write the pre-written Pinball lines of Kai, a love interest in an otome visual novel. The protagonist and Kai play pinball together, and at each moment below Kai says one of these lines at once, so each line must stand on its own.\n",
+    ),
+  );
+  assert.ok(sent.includes(`{${shape}`), "only Pinball's lines in the reply's shape");
+  assert.ok(sent.includes(`FIELDS\n${field}\nRULES`), "the one approved field");
+  assert.match(sent, new RegExp(`Every line is ${LINE_WORDS_MAX} words or fewer`));
+  assert.match(sent, /no line has a question mark\./);
+  assert.match(sent, /CONTENT CONTRACT[\s\S]*Heat: SFW\./);
+  assert.ok(!/"tap"|- tap:|- comfort:|- claw:|- kitty:|"kitty"|touches/.test(sent), "nothing but Pinball's lines");
+  assert.match(prompt.at(-1)!.content, /Write Kai's Pinball lines for stage 1 now\./);
+  assert.ok(
+    t.logs.some((entry) => entry.level === "debugOverride" && entry.args[0] === "pinball-lines"),
+    "logged in debug mode",
+  );
 });
 
 test("the catalog has a fallback for every kitty line kind and every cheat style, each a line a pack could hold", () => {
