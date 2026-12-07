@@ -1384,6 +1384,18 @@ test("#2654: NovelAI V5 with Transparent backgrounds paints cut-out pictures see
     assert.ok(!prompt.includes(NOVELAI_SEE_THROUGH), what);
   }
   assert.match(face, /same background/u);
+  // A reviewed face prompt kept for a retry loses its old backdrop too, and keeps the rest of its words.
+  const retried = expressionPrompt({
+    unit,
+    base: "/kai.png",
+    face: "tender",
+    world,
+    style: art,
+    edited: { prompt: "kai, gentle smile, same background, soft light" },
+  }).prompt;
+  assert.ok(retried.startsWith("kai, gentle smile, soft light, "), retried);
+  assert.ok(retried.includes(NOVELAI_SEE_THROUGH), retried);
+  assert.doesNotMatch(retried, /same background/u);
 });
 
 test("0.47.2: on NovelAI a key image of two people sends both their references, and a clothed one names nudity as tags", async () => {

@@ -8211,26 +8211,26 @@ export function expressionPrompt(input: ExpressionInput): ImagePrompt {
       : unit.identityLine.trim()
         ? unit
         : { ...unit, identityLine: (unit.bible ?? unit.friend)?.look.identityLine ?? "" };
-  const kit = forgeStoryExpressionPrompt(expressionUnit, input.base, input.face, profile, {
-    tagged,
-    looks: FACE_LOOKS,
-  }).prompt;
-  // The kit keeps the reference's backdrop ("same background"), which a see-through face replaces (#2654).
+  const written =
+    input.edited?.prompt ??
+    forgeStoryExpressionPrompt(expressionUnit, input.base, input.face, profile, {
+      tagged,
+      looks: FACE_LOOKS,
+    }).prompt;
+  // The kit keeps the reference's backdrop ("same background"), and so does a reviewed prompt kept for a retry; a
+  // see-through face replaces it (#2654).
   const prompt = style.transparent
-    ? tagsOf(kit)
+    ? tagsOf(written)
         .filter((tag) => tag.toLowerCase() !== "same background")
         .join(", ")
-    : kit;
-  const prose = sentence(input.edited?.prompt ?? prompt);
+    : written;
+  const prose = sentence(prompt);
   const safetyTail = sentence(required);
   const hasSafetyTail =
     prose === safetyTail || (prose.endsWith(safetyTail) && /[.!?…]\s+$/u.test(prose.slice(0, -safetyTail.length)));
   return {
     // A tag profile gets the tags; an edit instruction gets them as its closing sentence.
-    prompt: adultsOnly(
-      world,
-      tagged ? withTags(input.edited?.prompt ?? prompt, required) : hasSafetyTail ? prose : `${prose} ${safetyTail}`,
-    ),
+    prompt: adultsOnly(world, tagged ? withTags(prompt, required) : hasSafetyTail ? prose : `${prose} ${safetyTail}`),
     negativePrompt: mergeTags(
       ADULT_NEGATIVE,
       "nudity, sexual content",
