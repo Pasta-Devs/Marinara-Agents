@@ -1425,6 +1425,22 @@ ${R} .of-show-text { font-family: var(--of-font-display); font-style: italic; fo
 ${R} .of-show-text:focus { outline: none; }
 /* The quote takes focus after the player's own press (Wardrobe, Who said what?): a keyboard player still sees where. */
 ${R} .of-show-text:focus-visible { outline: 2px solid var(--of-focus); outline-offset: 3px; border-radius: 6px; }
+${R} .of-show-controls { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 14px; }
+${R} .of-show-cast { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
+${R} .of-show-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 5px; border-radius: 999px;
+  border: 1px solid var(--of-border); background: var(--of-surface-soft); color: var(--of-text);
+  font-size: 0.85rem; cursor: pointer; transition: border-color 140ms ease, box-shadow 140ms ease, background 140ms ease;
+}
+${R} .of-show-pill .of-avatar { width: 22px; height: 22px; font-size: 0.68rem; }
+${R} .of-show-pill[aria-pressed="true"] {
+  border-color: var(--of-li-accent, var(--of-rose));
+  background: color-mix(in srgb, var(--of-li-accent, var(--of-rose)) 16%, var(--of-surface-soft));
+  box-shadow: 0 0 0 1px var(--of-li-accent, var(--of-rose));
+}
+${R} .of-show-nav { display: flex; align-items: center; gap: 10px; }
+${R} .of-show-count { font-size: 0.82rem; color: var(--of-text-soft); font-variant-numeric: tabular-nums; }
+${R} .of-show-retry { display: flex; justify-content: center; margin-top: 10px; }
 
 /* The Album. */
 ${R} .of-album-cgs {

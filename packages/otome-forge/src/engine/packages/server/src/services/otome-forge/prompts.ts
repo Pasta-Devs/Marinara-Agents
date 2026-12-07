@@ -7258,6 +7258,55 @@ export function showMessages(input: LookLineInput): OtomeMessage[] {
   ];
 }
 
+export interface ShowAllInput {
+  world: World;
+  player: Player;
+  units: readonly Unit[];
+  state: RunState;
+  look: ItemLook;
+}
+
+/** P24 (cast): each love interest's separate one-line reaction when the protagonist shows them a look in one call. */
+export function showAllMessages({ world, player, units, state, look }: ShowAllInput): OtomeMessage[] {
+  if (units.length === 1) return showMessages({ world, player, unit: units[0]!, state, look });
+  const system = [
+    "You write one separate line each love interest in an otome visual novel says when the protagonist holds up one of their looks to show them privately.",
+    `Reply with ONLY a JSON object: {"lines": [{"li": "<id>", "text": "...", "face": "${FACES.join("|")}"}]}`,
+    "RULES",
+    '- One entry per love interest below, in the same order, using their exact id in "li".',
+    `- Each line is at most ${SHOW_WORDS_MAX} words, in that love interest's own voice and register, in ${world.language}.`,
+    "- Each reaction is a separate moment: they do not see or react to each other, nothing happens in the story, and nobody else is there.",
+    "- What each notices is the look itself; care shows in their own register, and before stage 4 tenderness costs them something.",
+    "- Never a question that demands an answer. Never mention time apart, waiting, or the protagonist's real life. Nothing about the protagonist's body beyond what they wear.",
+    `- face: the face they make, one of ${FACES.join(", ")}; it may contradict the words. Omit it for a neutral line.`,
+    "",
+    otomeWritingRules({ story: true, style: world.writingStyle, banned: world.bannedPhrases }),
+    "",
+    otomeContentContract({ world, lis: units.map((unit) => ({ name: unit.name })), kind: "chat" }),
+  ].join("\n");
+  const cast = units
+    .map((unit) =>
+      sceneCardBlock(unit, (({ liState, bondPlayed }) => ({ ...liState, bondPlayed }))(ownView(state, unit.id))),
+    )
+    .join("\n\n");
+  const user = [
+    "LOVE INTERESTS",
+    cast,
+    "",
+    "PROTAGONIST",
+    protagonistBlock(player, { wearing: false }),
+    "",
+    lookBlock(look),
+    "",
+    `Write one separate reaction for each love interest (${units.map((unit) => `${unit.name}: ${unit.id}`).join(", ")}) now.`,
+    otomeContractReminder("chat"),
+  ].join("\n");
+  return [
+    { role: "system", content: system },
+    { role: "user", content: user },
+  ];
+}
+
 // ── #2583: a costume's look (structured, planner contract and the image tags) ──
 
 export interface CostumeInput {

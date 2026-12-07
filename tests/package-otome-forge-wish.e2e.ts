@@ -1340,8 +1340,15 @@ test("Otome Forge Wardrobe: the toggle moves between their looks and mine, wears
         return {
           status: 200,
           json: {
+            reactions: [
+              { li: ILVAR, line: "Blue suits you. Don't make me say it twice." },
+              { li: CASSIAN, line: "Starlight on silk — you meant to steal the room.", face: "tender" },
+            ],
             line: "Blue suits you. Don't make me say it twice.",
-            grants: [{ source: "show-him", li: ILVAR, affection: 5 }],
+            grants: [
+              { source: "show-him", li: ILVAR, affection: 5 },
+              { source: "show-him", li: CASSIAN, affection: 5 },
+            ],
           },
         };
       }
@@ -1381,14 +1388,17 @@ test("Otome Forge Wardrobe: the toggle moves between their looks and mine, wears
   await expect(status.getByText("Ilvar Thorne noticed")).toBeVisible();
 
   await root.getByRole("button", { name: "Show off: Starlit Gown" }).click();
-  const dialog = page.getByRole("dialog", { name: "Who should see Starlit Gown?" });
-  await dialog.getByRole("button", { name: "Show Ilvar Thorne" }).click();
   await expect(page.getByRole("dialog", { name: "Ilvar Thorne sees Starlit Gown" })).toBeVisible();
   await expect(page.getByText("“Blue suits you. Don't make me say it twice.”")).toBeFocused();
   await expect(page.getByText("+5 affection with Ilvar Thorne")).toBeVisible();
   expect(posts(calls, "/wardrobe/show").map((call) => call.body)).toEqual([
-    expect.objectContaining({ li: ILVAR, look: "my-wardrobe-0-f" }),
+    expect.objectContaining({ look: "my-wardrobe-0-f" }),
   ]);
+  expect(posts(calls, "/wardrobe/show")[0]?.body).not.toHaveProperty("li");
+  await page.getByRole("button", { name: "Next reaction" }).click();
+  await expect(page.getByRole("dialog", { name: "Cassian sees Starlit Gown" })).toBeVisible();
+  await expect(page.getByText("“Starlight on silk — you meant to steal the room.”")).toBeVisible();
+  await expect(page.getByText("+5 affection with Cassian")).toBeVisible();
   await page.getByRole("button", { name: "Close" }).click();
   await expect(root.getByRole("button", { name: "Show off: Starlit Gown" })).toBeFocused();
 });

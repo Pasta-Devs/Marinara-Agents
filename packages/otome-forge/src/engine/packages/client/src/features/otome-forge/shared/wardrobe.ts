@@ -152,8 +152,68 @@ export interface WardrobeGrant {
   affection: number;
 }
 
-/** POST /runs/:run/wardrobe/show {li, look}: his one line about her look (P24), and its face. */
+/** One love interest's reaction when the protagonist shows them a look (P24). */
+export interface ShowReaction {
+  li: LiId;
+  line: string;
+  face?: Face;
+}
+
+/** Pause between consecutive love-interest voice lines during a Wardrobe Show Off. */
+export const SHOW_GAP_MS = 350;
+
+export type ShowSpeakOutcome = "spoken" | "silent" | "stopped" | "failed";
+
+export interface ShowVoicePlayer {
+  wouldSpeak: (index: number) => boolean;
+  speak: (index: number) => Promise<ShowSpeakOutcome>;
+  sleep: (ms: number) => Promise<void>;
+  onIndex: (index: number) => void;
+}
+
+export interface ShowPlaybackRun {
+  done: Promise<number>;
+  cancel: () => void;
+}
+
+/**
+ * Plays voiced Show Off reactions sequentially from `from` through `count - 1`.
+ * Advances only after a line finishes speaking ("spoken"), so non-voiced reading stays on the current reaction and
+ * manual stops/jumps halt auto-advance cleanly.
+ */
+export function playShowReactions(count: number, from: number, player: ShowVoicePlayer): ShowPlaybackRun {
+  let cancelled = false;
+  let wake: (outcome: "stopped") => void = () => undefined;
+  const stop = new Promise<"stopped">((resolve) => {
+    wake = resolve;
+  });
+  const done = (async (): Promise<number> => {
+    for (let index = Math.max(0, from); index < count; index += 1) {
+      if (cancelled) return index;
+      player.onIndex(index);
+      if (!player.wouldSpeak(index)) return index;
+      const outcome = await Promise.race([player.speak(index), stop]);
+      if (cancelled || outcome !== "spoken") return index;
+      if (index + 1 < count) {
+        const waited = await Promise.race([player.sleep(SHOW_GAP_MS).then(() => "ok" as const), stop]);
+        if (cancelled || waited === "stopped") return index;
+      }
+    }
+    return count;
+  })();
+  return {
+    done,
+    cancel: () => {
+      cancelled = true;
+      wake("stopped");
+    },
+  };
+}
+
+/** POST /runs/:run/wardrobe/show {look, li?}: each shown love interest's line about her look (P24), and its face. */
 export interface ShowResult {
+  reactions: ShowReaction[];
+  /** First reaction's line and face, kept for single-LI callers. */
   line: string;
   face?: Face;
   grants: WardrobeGrant[];
