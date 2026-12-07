@@ -18,10 +18,11 @@
 //                                                               +5 affection the first time she shows each that look
 // POST /runs/:run/wardrobe/pair {hers, prompt?, negativePrompt?} → {art}; paints the set's pair portrait (1 image)
 // POST /runs/:run/wardrobe/pair/prompt {hers}                → {prompt, negativePrompt}
-// A look is worn once painted: only its image can stand on Home. Wearing is idempotent. A Show is a model call each time;
-// its affection lands once per look and love interest, in one revision-checked write of the state, within the day's
-// activity cap (one the cap took entirely stays owed to a later Show). Two Shows of the same look to the same love
-// interest at once share one call.
+// A look is worn once painted: only its image can stand on Home. Wearing is idempotent. Each love interest's Show
+// reaction is saved on the look item and replayed on later opens with no model call; only love interests without a
+// saved reaction yet are generated. Its affection lands once per look and love interest, in one revision-checked write
+// of the state, within the day's activity cap (one the cap took entirely stays owed to a later Show, while the saved
+// reaction still marks the look as shown). Two Shows of the same look at once share one call.
 // Home (S/routes/home.ts) shows what is worn: wornLookUrl(unit) on him, cut out there as M3 cuts out every worn look,
 // and wornLookUrl(player) on Me with `player.noticed` (P19, written here) under it; `noticingLooks` tells it the line
 // is on its way.
@@ -77,7 +78,7 @@ import { figurinePicture, queueFigurineCutouts, type FigurineDeps } from "../art
 import { paintView, updateIfChanged } from "../art/paint.js";
 import { generateJson, runForeground } from "../generation.js";
 import { OtomeForgeError, debugModeOf, parseBody, runParam, type RegisterRoutes, type RouteDeps } from "../http.js";
-import { isLiId, playerId, runDocTarget, stateId, unitId } from "../ids.js";
+import { isLiId, itemId, playerId, runDocTarget, stateId, unitId } from "../ids.js";
 import { revealAlternateForm } from "../items/alternate-form.js";
 import { STORY_KINDS } from "../items/character-story.js";
 import { couplesOf, ownedItems, readItem, readItems, readOwnedItem } from "../items/open.js";
@@ -93,6 +94,7 @@ import {
 import { normalizePlayer } from "../schemas/player.js";
 import { normalizeState, readRun, readyFaces, type RunDocuments } from "../schemas/state.js";
 import { normalizeUnit } from "../schemas/unit.js";
+import { normalizeItem } from "../schemas/wish.js";
 import { grant } from "../state/rewards.js";
 
 const PROMPT_MAX = 4000;
@@ -256,16 +258,19 @@ export async function wardrobeView(deps: FigurineDeps, runId: string): Promise<W
       return cutLook(unit, faces ? { ...view, faces, ...(painted ? { facesPainted: true as const } : {}) } : view);
     });
   }
-  const shownTo = (look: string) =>
-    Object.entries(run.state.lis)
-      .filter(([, liState]) => !!liState.firsts[showFirst(look)])
-      .map(([li]) => li);
+  const shownTo = (item: Item) => {
+    const ids = new Set<LiId>(Object.keys(item.shownReactions ?? {}));
+    for (const [li, liState] of Object.entries(run.state.lis)) {
+      if (liState.firsts[showFirst(item.id)]) ids.add(li);
+    }
+    return [...ids];
+  };
   const me = [
     baseLook(runId, "me", run.player, !run.player.wornOutfit),
     ...looks
       .filter((item) => lookWearer(item) === "player")
       .map((item) =>
-        marked({ ...itemLook(runId, item, "me", run.player.wornOutfit, run.world), shownTo: shownTo(item.id) }),
+        marked({ ...itemLook(runId, item, "me", run.player.wornOutfit, run.world), shownTo: shownTo(item) }),
       ),
   ].map((view) => cutLook(player, view));
   const couples: CoupleSet[] = couplesOf(allItems)
@@ -497,56 +502,106 @@ export async function showLook(
   const targets = li ? cast.filter((candidate) => candidate.id === li) : cast;
   if (!targets.length) throw notFound("love interest");
   if (lookWearer(item) !== "player" || !item.look) throw badRequest("Only the protagonist's looks can be shown.");
-  const key = `${runId}|${li ?? "*"}|${look}`;
-  let reply = showing.get(key);
-  if (!reply) {
-    const itemLook = item.look;
-    reply = runForeground(runId, async () => {
-      const now = (await readRun(deps.store, runId)) ?? run;
-      if (targets.length === 1) {
-        const unit = targets[0]!;
-        const { value } = await generateJson(deps, {
-          runId,
-          job: "chat",
-          label: `show/${unit.id}/${look}`,
-          messages: showMessages({ world: now.world, player: now.player, unit, state: now.state, look: itemLook }),
-          schema: ShowReplySchema,
-          normalize: (raw) => {
-            const line = checkLine(raw.text, SHOW_WORDS_MAX);
-            return typeof line === "string" ? line : { text: line.text, face: raw.face };
-          },
-          maxTokens: LINE_TOKENS,
-          debugMode,
-          lane: "foreground",
-        });
-        return [{ li: unit.id, line: value.text, ...(isFace(value.face) ? { face: value.face } : {}) }];
-      }
-      const { value } = await generateJson(deps, {
-        runId,
-        job: "chat",
-        label: `show/all/${look}`,
-        messages: showAllMessages({
-          world: now.world,
-          player: now.player,
-          units: targets,
-          state: now.state,
-          look: itemLook,
-        }),
-        schema: ShowAllReplySchema,
-        normalize: (raw) => normalizeShowAll(raw, targets),
-        maxTokens: Math.min(2000, Math.max(LINE_TOKENS, targets.length * 220)),
-        debugMode,
-        lane: "foreground",
-      });
-      return value.lines.map((entry) => ({
-        li: entry.li as LiId,
-        line: entry.text,
-        ...(isFace(entry.face) ? { face: entry.face } : {}),
-      }));
-    }).finally(() => showing.delete(key));
-    showing.set(key, reply);
+  const savedReactions = item.shownReactions ?? {};
+  const missing = targets.filter((unit) => !savedReactions[unit.id]);
+  let reactions: ShowReaction[];
+  if (!missing.length) {
+    reactions = targets.map((unit) => ({
+      li: unit.id,
+      line: savedReactions[unit.id]!.line,
+      ...(savedReactions[unit.id]!.face ? { face: savedReactions[unit.id]!.face } : {}),
+    }));
+  } else {
+    const key = `${runId}|${li ?? "*"}|${look}`;
+    let reply = showing.get(key);
+    if (!reply) {
+      const itemLook = item.look;
+      reply = runForeground(runId, async () => {
+        const freshItem = (await readItem(deps.store, runId, look)) ?? item;
+        const existing = freshItem.shownReactions ?? {};
+        const needed = targets.filter((unit) => !existing[unit.id]);
+        let merged: Record<LiId, { line: string; face?: Face }> = existing;
+        if (needed.length) {
+          const now = (await readRun(deps.store, runId)) ?? run;
+          let generated: ShowReaction[];
+          if (needed.length === 1) {
+            const unit = needed[0]!;
+            const { value } = await generateJson(deps, {
+              runId,
+              job: "chat",
+              label: `show/${unit.id}/${look}`,
+              messages: showMessages({ world: now.world, player: now.player, unit, state: now.state, look: itemLook }),
+              schema: ShowReplySchema,
+              normalize: (raw) => {
+                const line = checkLine(raw.text, SHOW_WORDS_MAX);
+                return typeof line === "string" ? line : { text: line.text, face: raw.face };
+              },
+              maxTokens: LINE_TOKENS,
+              debugMode,
+              lane: "foreground",
+            });
+            generated = [{ li: unit.id, line: value.text, ...(isFace(value.face) ? { face: value.face } : {}) }];
+          } else {
+            const { value } = await generateJson(deps, {
+              runId,
+              job: "chat",
+              label: `show/all/${look}`,
+              messages: showAllMessages({
+                world: now.world,
+                player: now.player,
+                units: needed,
+                state: now.state,
+                look: itemLook,
+              }),
+              schema: ShowAllReplySchema,
+              normalize: (raw) => normalizeShowAll(raw, needed),
+              maxTokens: Math.min(2000, Math.max(LINE_TOKENS, needed.length * 220)),
+              debugMode,
+              lane: "foreground",
+            });
+            generated = value.lines.map((entry) => ({
+              li: entry.li as LiId,
+              line: entry.text,
+              ...(isFace(entry.face) ? { face: entry.face } : {}),
+            }));
+          }
+          const savedItem = await updateIfChanged(
+            deps.store,
+            runDocTarget("item", itemId(runId, look)),
+            normalizeItem,
+            (current) => {
+              if (!current.id) return undefined;
+              const prev = current.shownReactions ?? {};
+              const next: Record<LiId, { line: string; face?: Face }> = { ...prev };
+              let changed = false;
+              for (const entry of generated) {
+                if (next[entry.li]) continue;
+                next[entry.li] = { line: entry.line, ...(entry.face ? { face: entry.face } : {}) };
+                changed = true;
+              }
+              return changed ? { ...current, shownReactions: next } : undefined;
+            },
+          );
+          merged =
+            savedItem?.value.shownReactions ??
+            Object.fromEntries([
+              ...Object.entries(existing),
+              ...generated.map((entry) => [
+                entry.li,
+                { line: entry.line, ...(entry.face ? { face: entry.face } : {}) },
+              ]),
+            ]);
+        }
+        return targets.map((unit) => ({
+          li: unit.id,
+          line: merged[unit.id]!.line,
+          ...(merged[unit.id]!.face ? { face: merged[unit.id]!.face } : {}),
+        }));
+      }).finally(() => showing.delete(key));
+      showing.set(key, reply);
+    }
+    reactions = await reply;
   }
-  const reactions = await reply;
   let grants: WardrobeGrant[] = [];
   const at = new Date().toISOString();
   const saved = await updateIfChanged(deps.store, runDocTarget("state", stateId(runId)), normalizeState, (current) => {

@@ -23,6 +23,7 @@ import { ALT_FORM_ITEM_PATTERN, parseAltFormItemId } from "./alternate-form";
 import type { LiId, Paint } from "./api-types";
 import { COSTUME_ITEM_PATTERN, parseCostumeItemId } from "./costumes";
 import { TEN_WISH_COST, WISH_COST } from "./economy";
+import type { Face } from "./faces";
 import type { HomePiece } from "./hearth";
 
 /**
@@ -418,6 +419,8 @@ export interface Item {
   /** The Character Story (memory5), Moment (moment4) or first-wear beat (his-look5, her-look5), once written. */
   story: { key: string } | null;
   voicedLine?: string;
+  /** Saved Wardrobe Show off reactions per love interest id (S/routes/wardrobe.ts showLook). */
+  shownReactions?: Record<LiId, { line: string; face?: Face }>;
   /** #2646: alternate form only: hidden behind a spoiler card in the Wardrobe until revealed in a scene or manually. */
   spoilered?: true;
   createdAt: string;
