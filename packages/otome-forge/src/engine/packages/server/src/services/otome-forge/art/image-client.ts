@@ -182,6 +182,11 @@ export interface StyleProfile {
   tagged?: boolean;
   /** #2465: NovelAI paints it, so the prompt leads with its people counts (S/prompts.ts novelAiCounts). */
   novelai?: boolean;
+  /**
+   * #2654: the connection draws real alpha from NovelAI's transparency tags (drawsAlphaFromTags), so a picture that is
+   * cut out asks for those tags instead of a chroma matte (S/prompts.ts cutoutBackground).
+   */
+  transparent?: boolean;
 }
 
 /** An Engine image style profile as Settings → Images lists it (GET /image-style-profiles). */
@@ -213,6 +218,8 @@ export interface ImageClient {
   styleProfile(profileId?: string): Promise<StyleProfile>;
   /** #2465: the connection paints with NovelAI (paintsWithNovelAi); false when it cannot be read. */
   novelAi?(connectionId: string): Promise<boolean>;
+  /** #2654: the connection draws real alpha from NovelAI's transparency tags (drawsAlphaFromTags); false when unread. */
+  transparencyTags?(connectionId: string): Promise<boolean>;
   /** 0.50.0: the Engine's guidance for a key image's prompt writer (PromptWriterGuide); never throws. */
   promptWriter?(connectionId: string): Promise<PromptWriterGuide>;
   /** The Engine's image style profiles and its default, for the picker (empty when they cannot be read). */
@@ -244,7 +251,7 @@ const IMAGE_TYPES: Record<string, string> = {
  * (Settings → Images) before the profile's style words when they have written one.
  */
 export async function worldStyle(
-  images: Pick<ImageClient, "styleProfile" | "novelAi">,
+  images: Pick<ImageClient, "styleProfile" | "novelAi" | "transparencyTags">,
   settings: { styleProfileId?: string; style?: string } & Partial<ImageConnections>,
   kind: ImageKind = "art",
 ): Promise<StyleProfile> {
@@ -257,10 +264,13 @@ export async function worldStyle(
   const connectionId = imageConnectionFor({ connectionId: null, ...settings }, kind);
   if (!connectionId || !(await images.novelAi?.(connectionId))) return styled;
   const tags = (...parts: string[]) => parts.map(str).filter(Boolean).join(", ");
+  // #2654: only "art" is ever cut out (looks, stickers, kittens, figurines); places and scenes are never transparent.
+  const transparent = kind === "art" && !!(await images.transparencyTags?.(connectionId));
   return {
     ...styled,
     tagged: true,
     novelai: true,
+    ...(transparent ? { transparent } : {}),
     positiveTags: tags(styled.positiveTags, NOVELAI_QUALITY),
     negativeTags: tags(styled.negativeTags, NOVELAI_NEGATIVE, kind === "background" ? "" : NOVELAI_PEOPLE_NEGATIVE),
   };
@@ -268,6 +278,11 @@ export async function worldStyle(
 
 /** #2465: NovelAI's quality tags (its app adds them; the API does not), which end the prompt. */
 export const NOVELAI_QUALITY = "very aesthetic, masterpiece, no text";
+/**
+ * #2654: what makes NovelAI V5 draw a see-through picture, as the Engine asks for its own sprites
+ * (sprite-background.service.ts: @marinara-engine/shared NOVELAI_TRANSPARENCY_TAGS, then "no background").
+ */
+export const NOVELAI_SEE_THROUGH = "transparent background, alpha transparency, no background";
 /** #2465: V5's Heavy negative preset, in words (the API takes only its number), and its human focus for people. */
 export const NOVELAI_NEGATIVE =
   "lowres, artistic error, film grain, scan artifacts, worst quality, bad quality, jpeg artifacts, very displeasing, chromatic aberration, dithering, halftone, screentone, multiple views, logo, too many watermarks, negative space, blank page";
@@ -433,6 +448,20 @@ export function createImageClient({
     return { list, defaultProfileId: str(profiles?.defaultProfileId) };
   };
 
+  /** The Engine's row for an image connection; undefined when it is gone or cannot be read. */
+  const connectionRow = async (connectionId: string) => {
+    try {
+      const rows: unknown = await request("/api/connections");
+      return (Array.isArray(rows) ? rows : []).find(
+        (entry): entry is Record<string, unknown> =>
+          !!entry && typeof entry === "object" && str((entry as Record<string, unknown>).id) === connectionId,
+      );
+    } catch (error) {
+      logger?.warn("[otome-forge] could not read the image connection %s: %s", connectionId, String(error));
+      return undefined;
+    }
+  };
+
   const client: ImageClient = {
     async generateImage({
       connectionId,
@@ -569,17 +598,13 @@ export function createImageClient({
     },
 
     async novelAi(connectionId) {
-      try {
-        const rows: unknown = await request("/api/connections");
-        const row = (Array.isArray(rows) ? rows : []).find(
-          (entry): entry is Record<string, unknown> =>
-            !!entry && typeof entry === "object" && str((entry as Record<string, unknown>).id) === connectionId,
-        );
-        return !!row && paintsWithNovelAi(row);
-      } catch (error) {
-        logger?.warn("[otome-forge] could not read the image connection %s: %s", connectionId, String(error));
-        return false;
-      }
+      const row = await connectionRow(connectionId);
+      return !!row && paintsWithNovelAi(row);
+    },
+
+    async transparencyTags(connectionId) {
+      const row = await connectionRow(connectionId);
+      return !!row && drawsAlphaFromTags(row);
     },
 
     async promptWriter(connectionId) {
@@ -806,6 +831,25 @@ export function paintsWithNovelAi(row: Record<string, unknown>): boolean {
     // No address: the model decides.
   }
   return model.includes("nai-diffusion") || host === "novelai.net" || host.endsWith(".novelai.net");
+}
+
+/**
+ * #2654: an Engine image connection that draws real alpha when its prompt carries NovelAI's transparency tags, as the
+ * Engine decides for its own sprites (@marinara-engine/shared imageConnectionMakesTransparentPicture and
+ * imageConnectionUsesTransparencyTags): NovelAI V5 (Full or Curated) on NovelAI's own host, unless the Model's
+ * Transparent backgrounds setting says Not supported. ponytail: a copy of that rule, as paintsWithNovelAi is. Other
+ * see-through models (GPT Image) keep the chroma matte, because POST /api/characters/avatar-generation asks them for
+ * an opaque picture. Upgrade path: that route taking a see-through request, and the Engine telling packages the answer.
+ */
+export function drawsAlphaFromTags(row: Record<string, unknown>): boolean {
+  if (str(row.imageTransparency) === "unsupported" || !paintsWithNovelAi(row)) return false;
+  if (!/^nai-diffusion-5(?:-(?:curated|full))?$/iu.test(str(row.model))) return false;
+  try {
+    const host = new URL(str(row.baseUrl)).hostname.toLowerCase().replace(/\.$/u, "");
+    return host === "novelai.net" || host.endsWith(".novelai.net");
+  } catch {
+    return false;
+  }
 }
 
 /** What a picture is, for the connection that paints it (Settings → Images). */

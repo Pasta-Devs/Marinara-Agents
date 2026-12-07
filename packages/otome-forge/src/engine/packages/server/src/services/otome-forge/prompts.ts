@@ -352,7 +352,7 @@ import {
   type RotationKind,
   type Season,
 } from "../../../../client/src/features/otome-forge/shared/wish.js";
-import { imageConnectionFor, type StyleProfile } from "./art/image-client.js";
+import { imageConnectionFor, NOVELAI_SEE_THROUGH, type StyleProfile } from "./art/image-client.js";
 import { PLUSH_ATTRIBUTES, PLUSH_ELEMENTS, PLUSH_SVG_MAX } from "./art/plush-svg.js";
 import type { StickerLookup } from "./art/stickers.js";
 import { CARE_NOTE_SENTENCES_MAX, CARE_NOTE_WORDS_MAX } from "./care/care-line.js";
@@ -7327,7 +7327,8 @@ export function costumeMessages({ costume, world, wearer, tastes }: CostumeInput
 // (l) Image prompts
 // ──────────────────────────────────────────────
 // A look is the identity line and the outfit line, full body on a flat backdrop that the cut-out keys out
-// (S/art/cutout.ts). Generated love-interest and protagonist looks use a chroma matte, as the Engine's sprites have.
+// (S/art/cutout.ts). Generated love-interest and protagonist looks use a chroma matte, as the Engine's sprites have,
+// or NovelAI's transparency tags on a connection that draws real alpha from them (#2654, cutoutBackground, below).
 // The prompt also carries the world's image rating and "adult <presentation>" from the content contract. The prompt goes
 // to the Engine as a prompt override, which replaces the Engine's own prompt and style, so the chosen style profile's
 // text and tags are added here. A prompt the player edited in the review dialog keeps every rating and adult tag:
@@ -7484,12 +7485,22 @@ export function lookMatte(outfit: string, identity = ""): string {
   return best.name;
 }
 
-/** A generated look on its selected chroma matte; callers can retain legacy mid-grey framing by omitting matte. */
-export function lookFraming(input: Pick<LookInput, "identityLine" | "outfitLine" | "matte" | "alternateForm">): string {
+/**
+ * The backdrop of a picture that is cut out (a look, a sticker, a kitten, a figurine): NovelAI's transparency tags on
+ * a connection that draws real alpha from them (#2654: StyleProfile.transparent), else the matte the look names least.
+ */
+function cutoutBackground(input: Pick<LookInput, "identityLine" | "outfitLine" | "style">): string {
+  if (input.style.transparent) return NOVELAI_SEE_THROUGH;
+  return `plain flat solid ${lookMatte(input.outfitLine, input.identityLine)} background`;
+}
+
+/** A generated look on its cut-out backdrop; callers can retain legacy mid-grey framing by omitting matte. */
+export function lookFraming(
+  input: Pick<LookInput, "identityLine" | "outfitLine" | "matte" | "alternateForm" | "style">,
+): string {
   const pose = input.alternateForm ? `solo, single character, ${LOOK_POSE}` : LOOK_POSE;
   if (!input.matte) return `${pose}, plain flat mid-grey background`;
-  const matte = lookMatte(input.outfitLine, input.identityLine);
-  return `${pose}, plain flat solid ${matte} background`;
+  return `${pose}, ${cutoutBackground(input)}`;
 }
 
 /** Headwear an outfit line can name. */
@@ -8182,8 +8193,10 @@ export function expressionPrompt(input: ExpressionInput): ImagePrompt {
   const { world, style, unit } = input;
   const presentation = (unit.bible ?? unit.friend)?.look.presentation ?? "person";
   const tagged = style.tagged === true;
+  // #2654: a face is cut out as its look is, so on a connection that draws real alpha it asks for no backdrop.
+  const background = style.transparent ? NOVELAI_SEE_THROUGH : "same background";
   const required = tagged
-    ? `safe for work, adult ${presentation}, facial expression edit, same body, same clothing coverage, same pose, same framing, same background, same lighting, same art style`
+    ? `safe for work, adult ${presentation}, facial expression edit, same body, same clothing coverage, same pose, same framing, ${background}, same lighting, same art style`
     : `A nonsexual facial-expression edit of an adult ${presentation}; preserve the reference image's body, clothing coverage, pose, framing, background, lighting and art style`;
   // The shared tagged helper reads positiveTags only. Otome's configured style is prose too, so keep it whole.
   const profile = tagged
@@ -8198,10 +8211,16 @@ export function expressionPrompt(input: ExpressionInput): ImagePrompt {
       : unit.identityLine.trim()
         ? unit
         : { ...unit, identityLine: (unit.bible ?? unit.friend)?.look.identityLine ?? "" };
-  const { prompt } = forgeStoryExpressionPrompt(expressionUnit, input.base, input.face, profile, {
+  const kit = forgeStoryExpressionPrompt(expressionUnit, input.base, input.face, profile, {
     tagged,
     looks: FACE_LOOKS,
-  });
+  }).prompt;
+  // The kit keeps the reference's backdrop ("same background"), which a see-through face replaces (#2654).
+  const prompt = style.transparent
+    ? tagsOf(kit)
+        .filter((tag) => tag.toLowerCase() !== "same background")
+        .join(", ")
+    : kit;
   const prose = sentence(input.edited?.prompt ?? prompt);
   const safetyTail = sentence(required);
   const hasSafetyTail =
@@ -8251,21 +8270,13 @@ export function stickerPrompt(input: StickerInput, edited: Partial<ImagePrompt> 
     tagged: style.tagged === true,
   });
   const negative = requiredNegative(world, "clothed", style.tagged === true);
-  const matte = lookMatte(input.outfitLine, input.identityLine);
   return finish(
     world,
     () => ({
       prompt: [
         style.styleText,
         input.identityLine.trim(),
-        mergeTags(
-          input.look,
-          input.outfitLine,
-          STICKER_FRAMING,
-          `plain flat solid ${matte} background`,
-          required,
-          style.positiveTags,
-        ),
+        mergeTags(input.look, input.outfitLine, STICKER_FRAMING, cutoutBackground(input), required, style.positiveTags),
       ]
         .filter(Boolean)
         .join(", "),
@@ -8298,7 +8309,6 @@ export function kittenPrompt(input: Omit<LookInput, "matte">, edited: Partial<Im
   const { world, style } = input;
   const required = otomeImageTags({ world, people: [], use: "clothed", tagged: style.tagged === true });
   const negative = requiredNegative(world, "clothed", style.tagged === true);
-  const matte = lookMatte(input.outfitLine, input.identityLine);
   const name = input.name.trim() || "this person";
   const look = [input.identityLine.trim(), input.outfitLine.trim()].filter(Boolean).join("; ");
   const note =
@@ -8315,7 +8325,7 @@ export function kittenPrompt(input: Omit<LookInput, "matte">, edited: Partial<Im
           style.styleText,
           `${name} as a kitten, a cat breed whose fur and eyes echo ${name}'s colouring, wearing small accessories from ${name}'s look`,
           look ? `${name}'s look: ${look}` : "",
-          mergeTags(KITTEN_FRAMING, `plain flat solid ${matte} background`, required, style.positiveTags),
+          mergeTags(KITTEN_FRAMING, cutoutBackground(input), required, style.positiveTags),
         ]
           .filter(Boolean)
           .join(", "),
@@ -8352,20 +8362,13 @@ export function figurinePrompt(input: Omit<LookInput, "matte">, edited: Partial<
     tagged: style.tagged === true,
   });
   const negative = requiredNegative(world, "clothed", style.tagged === true);
-  const matte = lookMatte(input.outfitLine, input.identityLine);
   return finish(
     world,
     () => ({
       prompt: [
         style.styleText,
         input.identityLine.trim(),
-        mergeTags(
-          input.outfitLine,
-          FIGURINE_FRAMING,
-          `plain flat solid ${matte} background`,
-          required,
-          style.positiveTags,
-        ),
+        mergeTags(input.outfitLine, FIGURINE_FRAMING, cutoutBackground(input), required, style.positiveTags),
       ]
         .filter(Boolean)
         .join(", "),
