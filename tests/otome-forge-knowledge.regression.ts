@@ -445,7 +445,8 @@ const STAGING_OTHERS: Record<string, string> = {
   confrontation: "5c0eb69a87cd55b0",
   closer: "68b7a85861460288",
   // #2646 (0.61.0): P3 gained hasAlternateForm / alternateForm for disguises and transformations.
-  bible: "b36699ace80507b4",
+  // #2651 (0.63.0): P3 softened wound stakes ("scaled to the premise's tone").
+  bible: "1894566cf9948949",
   // #2156: P17's one exception to "no meeting the story must keep", his invitation to clear the air.
   // 0.20.2: P17 is cached: the same words, its user part split before the thread now, so both digests moved.
   // 2026-11-14 (0.29.0): P17's HARD RULES gained the no-echo line and the plain-texting line, so both moved again.
@@ -651,4 +652,83 @@ test("only the arc and chapter planners read the premise, for its world alone; t
   assert.ok(en["ui.otomeForge.setup.premisePlaceholder"], "the placeholder is still there");
   assert.doesNotMatch(en["ui.otomeForge.setup.premisePlaceholder"]!, /clockwork/iu);
   assert.doesNotMatch(readFileSync(join(root, "packages/otome-forge/client.js"), "utf8"), /clockwork/iu);
+});
+
+test("chapterPlanMessages omits central mystery wording when centralMystery is false (#2651)", () => {
+  const input = inputs();
+  const cozyWorld = { ...input.world, centralMystery: false, mystery: { question: "", truth: "", pieces: {} } };
+  const sampleArc = {
+    number: 1,
+    kind: "story" as const,
+    label: "Autumn at the Bakery",
+    from: 1,
+    endsAt: 4,
+    goal: "Keep the bakery open through the storm.",
+    plan: [
+      { n: 1, purpose: "Chapter 1 opens." },
+      { n: 2, purpose: "Chapter 2 deepens." },
+      { n: 3, purpose: "Chapter 3 builds." },
+      { n: 4, purpose: "Chapter 4 resolves." },
+    ],
+    reveals: [],
+    endsWith: { n: 4, what: "The street fair opens." },
+    antagonist: null,
+  };
+  const withArc = text(
+    chapterPlanMessages({ ...input, world: cozyWorld, number: 2, lead: KAI, memory: "", arc: sampleArc }),
+  );
+  const withoutArc = text(
+    chapterPlanMessages({ ...input, world: cozyWorld, number: 2, lead: KAI, memory: "", arc: null }),
+  );
+  const finale = text(
+    chapterPlanMessages({
+      ...input,
+      world: cozyWorld,
+      number: 4,
+      lead: KAI,
+      memory: "",
+      arc: sampleArc,
+      finale: { truth: "" },
+    }),
+  );
+  for (const [label, prompt] of Object.entries({ withArc, withoutArc, finale })) {
+    assert.doesNotMatch(prompt, /central mystery|nothing of the mystery/iu, label);
+  }
+  assert.match(finale, /any grievance that stands\) and ends happily/u);
+  const mysteryFinale = text(
+    chapterPlanMessages({
+      ...input,
+      number: 4,
+      lead: KAI,
+      memory: "",
+      arc: sampleArc,
+      finale: { truth: "" },
+    }),
+  );
+  assert.match(mysteryFinale, /any grievance that stands, the central mystery\) and ends happily/u);
+  const finaleNode = { i: 0, kind: "beat" as const, guide: "Evening at the harbour.", cast: [KAI] };
+  const finaleChapter = {
+    kind: "main" as const,
+    number: 4,
+    title: "Finale",
+    lead: KAI,
+    foil: MIR,
+    ending: "finale" as const,
+    nodes: [finaleNode],
+  };
+  const cozyFinaleScene = text(
+    beatMessages({ ...input, world: cozyWorld, chapter: finaleChapter, node: finaleNode, storySoFar: [], memory: "" }),
+  );
+  assert.doesNotMatch(cozyFinaleScene, /central mystery/iu);
+  assert.match(
+    cozyFinaleScene,
+    /Settle what is still open \(any grievance that stands, the arc in progress\) and give the story its happy ending/u,
+  );
+  const mysteryFinaleScene = text(
+    beatMessages({ ...input, chapter: finaleChapter, node: finaleNode, storySoFar: [], memory: "" }),
+  );
+  assert.match(
+    mysteryFinaleScene,
+    /Settle what is still open \(the central mystery, any grievance that stands, the arc in progress\) and give the story its happy ending/u,
+  );
 });

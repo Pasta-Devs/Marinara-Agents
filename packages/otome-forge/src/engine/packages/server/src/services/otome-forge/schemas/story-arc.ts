@@ -231,6 +231,8 @@ export interface ArcPlanContext {
   revealed: ReadonlySet<string>;
   /** The truth was already told: a new arc schedules no truth. */
   truthTold: boolean;
+  /** True when the world has no central mystery: drop any stray reveals from a story arc without validating them. */
+  noReveals?: boolean;
   /** The newcomer this arc brings in (#1983 M3), when the player asked for one. */
   newcomer?: { id: LiId; how?: string } | null;
   /** How the player asked for this arc. */
@@ -294,26 +296,28 @@ export function normalizeArcPlan(reply: z.infer<typeof ArcPlanSchema>, context: 
   const seenChapters = new Set<number>();
   const scheduled = new Set<LiId>();
   let sawTruth = false;
-  for (const reveal of [...(reply.reveals ?? [])].sort((a, b) => a.chapter - b.chapter)) {
-    const n = from + reveal.chapter - 1;
-    if (reveal.chapter > count)
-      return `a reveal is scheduled past the arc's last chapter (in chapter ${reveal.chapter})`;
-    if (reveal.kind === "truth") {
-      if (context.truthTold || sawTruth) continue;
+  if (!context.noReveals) {
+    for (const reveal of [...(reply.reveals ?? [])].sort((a, b) => a.chapter - b.chapter)) {
+      const n = from + reveal.chapter - 1;
+      if (reveal.chapter > count)
+        return `a reveal is scheduled past the arc's last chapter (in chapter ${reveal.chapter})`;
+      if (reveal.kind === "truth") {
+        if (context.truthTold || sawTruth) continue;
+        if (seenChapters.has(n)) return `chapter ${n} is scheduled to reveal twice; one reveal per chapter`;
+        seenChapters.add(n);
+        sawTruth = true;
+        reveals.push({ n, kind: "truth", what: reveal.what.trim() });
+        continue;
+      }
+      const li = context.resolveLi(reveal.li);
+      if (!li) return `a piece reveal must name one of the cast (got ${JSON.stringify(reveal.li ?? null)})`;
+      // A love interest holds one piece: told before, or already scheduled earlier in this arc, it is said once.
+      if (context.revealed.has(li) || scheduled.has(li)) continue;
       if (seenChapters.has(n)) return `chapter ${n} is scheduled to reveal twice; one reveal per chapter`;
       seenChapters.add(n);
-      sawTruth = true;
-      reveals.push({ n, kind: "truth", what: reveal.what.trim() });
-      continue;
+      scheduled.add(li);
+      reveals.push({ n, kind: "piece", li, what: reveal.what.trim() });
     }
-    const li = context.resolveLi(reveal.li);
-    if (!li) return `a piece reveal must name one of the cast (got ${JSON.stringify(reveal.li ?? null)})`;
-    // A love interest holds one piece: told before, or already scheduled earlier in this arc, it is said once.
-    if (context.revealed.has(li) || scheduled.has(li)) continue;
-    if (seenChapters.has(n)) return `chapter ${n} is scheduled to reveal twice; one reveal per chapter`;
-    seenChapters.add(n);
-    scheduled.add(li);
-    reveals.push({ n, kind: "piece", li, what: reveal.what.trim() });
   }
   // The truth comes after every piece this arc schedules, and the arc ends with it when it reveals it at all.
   const truthAt = reveals.find((reveal) => reveal.kind === "truth")?.n;

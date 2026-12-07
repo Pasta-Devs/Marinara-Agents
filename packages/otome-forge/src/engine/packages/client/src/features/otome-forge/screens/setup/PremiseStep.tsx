@@ -9,7 +9,7 @@ import { Dices, Undo2 } from "lucide-react";
 import { useOtomeApi } from "../../api";
 import { OWN_BANNED_PHRASES_MAX } from "../../shared/banned-phrases";
 import { LANGUAGE_MAX, LANGUAGE_SUGGESTIONS, PREMISE_MAX, TITLE_MAX, type SetupDraft } from "./draft";
-import { LorebookPicker, TextField } from "./parts";
+import { LorebookPicker, Switch, TextField } from "./parts";
 
 /** What `error` holds when there is no connection to ask (any other failure is kept as it was thrown). */
 const NO_CONNECTION = Symbol("no connection");
@@ -33,9 +33,11 @@ export function PremiseStep({ draft, update, connectionId }: PremiseStepProps) {
   // The premise as it is now, or null once this step has closed (the player moved on, or Start over remounted it), so a
   // suggestion that arrives late never replaces what the player wrote meanwhile.
   const livePremise = useRef<string | null>(draft.premise);
+  const liveCentralMystery = useRef(draft.centralMystery);
   useEffect(() => {
     livePremise.current = draft.premise;
-  }, [draft.premise]);
+    liveCentralMystery.current = draft.centralMystery;
+  }, [draft.premise, draft.centralMystery]);
   useEffect(
     () => () => {
       livePremise.current = null;
@@ -50,6 +52,7 @@ export function PremiseStep({ draft, update, connectionId }: PremiseStepProps) {
       return;
     }
     const before = draft.premise;
+    const requestedMystery = draft.centralMystery;
     setBusy(true);
     setError(null);
     try {
@@ -58,8 +61,9 @@ export function PremiseStep({ draft, update, connectionId }: PremiseStepProps) {
         connectionId,
         // #2594: which Settings slot it is, so a provider failure names Story when Planning was left as Story's.
         job: connectionId === draft.connections.structured ? "structured" : "narration",
+        centralMystery: requestedMystery,
       });
-      if (livePremise.current !== before) return;
+      if (livePremise.current !== before || liveCentralMystery.current !== requestedMystery) return;
       setPrevious(before);
       update((current) => ({ ...current, premise: premise.slice(0, PREMISE_MAX) }));
     } catch (failure) {
@@ -116,6 +120,12 @@ export function PremiseStep({ draft, update, connectionId }: PremiseStepProps) {
           </p>
         ) : null}
       </div>
+      <Switch
+        label={t("ui.otomeForge.setup.centralMysteryLabel")}
+        hint={t("ui.otomeForge.setup.centralMysteryHint")}
+        checked={draft.centralMystery}
+        onChange={(centralMystery) => update((current) => ({ ...current, centralMystery }))}
+      />
       <LorebookPicker
         value={draft.lorebookIds}
         onChange={(lorebookIds) => update((current) => ({ ...current, lorebookIds }))}

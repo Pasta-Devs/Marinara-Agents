@@ -103,7 +103,10 @@ export function ReviewStep({ draft, onEdit }: ReviewStepProps) {
       <ReviewCard title={t("ui.otomeForge.setup.stepPremise")} step="premise" onEdit={onEdit}>
         {draft.title.trim() ? <p className="of-review-title">{draft.title.trim()}</p> : null}
         <p className="of-review-premise">{draft.premise.trim()}</p>
-        <p className="of-hint">{t("ui.otomeForge.setup.reviewLanguage", { language: draft.language.trim() })}</p>
+        <p className="of-hint">
+          {t("ui.otomeForge.setup.reviewLanguage", { language: draft.language.trim() })}
+          {draft.centralMystery ? "" : ` · ${t("ui.otomeForge.setup.reviewNoMystery")}`}
+        </p>
       </ReviewCard>
       <ReviewCard title={t("ui.otomeForge.setup.stepContent")} step="content" onEdit={onEdit}>
         <dl className="of-review-list">

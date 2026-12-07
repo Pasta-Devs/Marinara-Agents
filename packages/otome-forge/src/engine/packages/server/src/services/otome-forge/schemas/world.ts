@@ -224,6 +224,7 @@ export function normalizeWorld(data: unknown): World {
       version: () => 1,
       title: z.string(),
       premise: z.string(),
+      centralMystery: z.boolean().optional(),
       language: z.string().min(1),
       createdAt: z.string(),
       setting: z.string(),

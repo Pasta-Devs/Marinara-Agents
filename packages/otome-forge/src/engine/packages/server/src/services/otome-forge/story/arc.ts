@@ -119,6 +119,7 @@ export async function planArc(
   const existing = await deps.store.readDoc(target.id, normalizeArc);
   if (existing) return existing;
   const { pieces, truth } = revealedSoFar(input.previous, input.chapters, input.state, input.from);
+  const noMystery = input.world.centralMystery === false;
   const context: ArcPlanContext = {
     number: input.number,
     from: input.from,
@@ -132,6 +133,7 @@ export async function planArc(
     },
     revealed: pieces,
     truthTold: truth,
+    ...(noMystery ? { noReveals: true } : {}),
     choice: input.choice ?? "continue",
     ...(input.newcomer ? { newcomer: { id: input.newcomer.id } } : {}),
   };
