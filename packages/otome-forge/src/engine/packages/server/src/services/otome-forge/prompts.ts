@@ -2928,7 +2928,7 @@ export function chapterPlanMessages({
             ? `THIS CHAPTER REVEALS: ${reveal.what} Write the node's guide so it comes out there, on the page${
                 holder ? `, in ${holder.name}'s own way` : ""
               }, and set "revealNode" to that node's index.`
-            : finale
+            : finale || !centralMystery
               ? ""
               : "Nothing of the mystery is revealed in this chapter.",
         ]
@@ -2936,7 +2936,9 @@ export function chapterPlanMessages({
           .join("\n")
       : finale
         ? ""
-        : "(no arc yet: this chapter is planned on its own; nothing of the mystery is revealed here.)",
+        : centralMystery
+          ? "(no arc yet: this chapter is planned on its own; nothing of the mystery is revealed here.)"
+          : "(no arc yet: this chapter is planned on its own.)",
     number === 1 && world.openingSituation ? `Opening situation: ${world.openingSituation}` : "",
     "",
     leadUnit
@@ -2975,7 +2977,7 @@ export function chapterPlanMessages({
     ...(number > 1 && handOff ? [storyHandOff(handOff, "plan")] : []),
     ...(finale
       ? [
-          `THE FINALE\nThis is the story's finale, which the player chose: it settles what is still open (the arc in progress, any grievance that stands, the central mystery) and ends happily, earned by everything before it. Every love interest has a part in it, and her friends where they fit.${finale.truth ? ` Its last node tells the mystery's hidden truth: ${finale.truth}` : ""}`,
+          `THE FINALE\nThis is the story's finale, which the player chose: it settles what is still open (the arc in progress, any grievance that stands${centralMystery ? ", the central mystery" : ""}) and ends happily, earned by everything before it. Every love interest has a part in it, and her friends where they fit.${finale.truth ? ` Its last node tells the mystery's hidden truth: ${finale.truth}` : ""}`,
           "",
         ]
       : []),

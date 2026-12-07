@@ -1918,6 +1918,25 @@ test("centralMystery defaults to true, softens mystery scale, and turning it off
   }
   const missingMystery = normalizeWorldPlan(noMysteryReply, [{ unit: kai }], { centralMystery: true });
   assert.equal(typeof missingMystery, "string");
+  // web remains required in WorldPlanSchema and normalizeWorldPlan (even with centralMystery: false); web: [] is valid for a solo cast.
+  const withoutWeb = {
+    title: "Salt and Butter",
+    setting: "A sunlit coastal town with a corner bakery.",
+    openingSituation: "You unlock the bakery shutters at dawn.",
+  };
+  assert.equal(WorldPlanSchema.safeParse(withoutWeb).success, false);
+  assert.equal(
+    typeof normalizeWorldPlan(withoutWeb as unknown as Parameters<typeof normalizeWorldPlan>[0], [{ unit: kai }], {
+      centralMystery: false,
+    }),
+    "string",
+  );
+  assert.equal(
+    typeof normalizeWorldPlan(withoutWeb as unknown as Parameters<typeof normalizeWorldPlan>[0], [{ unit: kai }], {
+      centralMystery: true,
+    }),
+    "string",
+  );
 
   // Bible prompt softens wound stakes and drops mystery-piece requirement when centralMystery is false.
   const cozyBible = bibleMessages({ world: cozyWorld, player, member: { unit: kai }, others: [] })[0]!.content;

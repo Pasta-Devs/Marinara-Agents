@@ -1433,8 +1433,10 @@ test("an arc planned with centralMystery: false omits mystery instructions and d
       JSON.stringify(
         arcReply({
           reveals: [
+            { chapter: 1, kind: "piece", li: "not-a-cast-id", what: "Malformed stray piece" },
             { chapter: 2, kind: "piece", li: KAI, what: "Stray piece" },
             { chapter: 8, kind: "truth", what: "Stray truth" },
+            { chapter: 15, kind: "truth", what: "Past-end stray truth" },
           ],
         }),
       ),

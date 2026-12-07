@@ -65,7 +65,7 @@ function cardFields(stored: unknown): CardFields | null {
   const data = isRecord(raw) && isRecord(raw.data) ? raw.data : raw;
   if (!isRecord(data)) return null;
   const extensions = isRecord(data.extensions) ? data.extensions : {};
-  const exampleDialogue = str(data.mes_example).slice(0, EXAMPLE_DIALOGUE_MAX);
+  const exampleDialogue = Array.from(str(data.mes_example)).slice(0, EXAMPLE_DIALOGUE_MAX).join("");
   return {
     name: str(data.name),
     description: str(data.description),
@@ -227,7 +227,7 @@ export interface WorldPlanReply {
   setting: string;
   mystery?: { question: string; truth: string };
   pieces?: Array<{ li: string; piece: string; reasonToHide: string }>;
-  web?: Array<{ a: string; b: string; history: string; stance: WebStance; debt: string; secret?: string | null }>;
+  web: Array<{ a: string; b: string; history: string; stance: WebStance; debt: string; secret?: string | null }>;
   openingSituation: string;
 }
 
@@ -252,8 +252,7 @@ export const WorldPlanSchema: ZodType<WorldPlanReply> = z.object({
         secret: text().nullable().optional(),
       }),
     )
-    .max(30)
-    .optional(),
+    .max(30),
   openingSituation: z.string().min(1).max(4000),
 });
 
@@ -289,9 +288,10 @@ export function normalizeWorldPlan(
     if (missing.length) return `every love interest needs exactly one piece; missing: ${missing.join(", ")}`;
     mystery = { question, truth, pieces };
   }
+  if (!Array.isArray(reply.web)) return "web is required: one row per pair of the cast";
   const web: WebRow[] = [];
   const pairs = new Set<string>();
-  for (const row of reply.web ?? []) {
+  for (const row of reply.web) {
     const a = resolveLi(cast, row.a);
     const b = resolveLi(cast, row.b);
     const pair = [a, b].sort().join("|");

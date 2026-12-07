@@ -653,3 +653,57 @@ test("only the arc and chapter planners read the premise, for its world alone; t
   assert.doesNotMatch(en["ui.otomeForge.setup.premisePlaceholder"]!, /clockwork/iu);
   assert.doesNotMatch(readFileSync(join(root, "packages/otome-forge/client.js"), "utf8"), /clockwork/iu);
 });
+
+test("chapterPlanMessages omits central mystery wording when centralMystery is false (#2651)", () => {
+  const input = inputs();
+  const cozyWorld = { ...input.world, centralMystery: false, mystery: { question: "", truth: "", pieces: {} } };
+  const sampleArc = {
+    number: 1,
+    kind: "story" as const,
+    label: "Autumn at the Bakery",
+    from: 1,
+    endsAt: 4,
+    goal: "Keep the bakery open through the storm.",
+    plan: [
+      { n: 1, purpose: "Chapter 1 opens." },
+      { n: 2, purpose: "Chapter 2 deepens." },
+      { n: 3, purpose: "Chapter 3 builds." },
+      { n: 4, purpose: "Chapter 4 resolves." },
+    ],
+    reveals: [],
+    endsWith: { n: 4, what: "The street fair opens." },
+    antagonist: null,
+  };
+  const withArc = text(
+    chapterPlanMessages({ ...input, world: cozyWorld, number: 2, lead: KAI, memory: "", arc: sampleArc }),
+  );
+  const withoutArc = text(
+    chapterPlanMessages({ ...input, world: cozyWorld, number: 2, lead: KAI, memory: "", arc: null }),
+  );
+  const finale = text(
+    chapterPlanMessages({
+      ...input,
+      world: cozyWorld,
+      number: 4,
+      lead: KAI,
+      memory: "",
+      arc: sampleArc,
+      finale: { truth: "" },
+    }),
+  );
+  for (const [label, prompt] of Object.entries({ withArc, withoutArc, finale })) {
+    assert.doesNotMatch(prompt, /central mystery|nothing of the mystery/iu, label);
+  }
+  assert.match(finale, /any grievance that stands\) and ends happily/u);
+  const mysteryFinale = text(
+    chapterPlanMessages({
+      ...input,
+      number: 4,
+      lead: KAI,
+      memory: "",
+      arc: sampleArc,
+      finale: { truth: "" },
+    }),
+  );
+  assert.match(mysteryFinale, /any grievance that stands, the central mystery\) and ends happily/u);
+});

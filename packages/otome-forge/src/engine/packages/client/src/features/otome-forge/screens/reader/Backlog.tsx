@@ -60,6 +60,7 @@ export function Backlog({ entries, lis, protagonist, starred, onStar, voice: voi
       thinking: t("ui.otomeForge.reader.thinking"),
     });
     if (!text) return;
+    const copiedText = t("ui.otomeForge.reader.backlogCopied");
     setError(null);
     try {
       if (navigator.clipboard?.writeText) {
@@ -71,16 +72,24 @@ export function Backlog({ entries, lis, protagonist, starred, onStar, voice: voi
         area.style.position = "fixed";
         area.style.opacity = "0";
         document.body.appendChild(area);
-        area.select();
-        const ok = document.execCommand("copy");
-        document.body.removeChild(area);
-        if (!ok) throw new Error("copy failed");
+        try {
+          area.select();
+          const ok = document.execCommand("copy");
+          if (!ok) throw new Error("copy failed");
+        } finally {
+          document.body.removeChild(area);
+        }
       }
       setCopied(true);
-      setVoiceStatus(t("ui.otomeForge.reader.backlogCopied"));
+      setVoiceStatus(copiedText);
       if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-      copyTimerRef.current = window.setTimeout(() => setCopied(false), 2000);
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopied(false);
+        setVoiceStatus((current) => (current === copiedText ? null : current));
+      }, 2000);
     } catch {
+      setCopied(false);
+      setVoiceStatus((current) => (current === copiedText ? null : current));
       setError(t("ui.otomeForge.reader.backlogCopyFailed"));
     }
   };
