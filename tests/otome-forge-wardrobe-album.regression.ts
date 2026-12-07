@@ -1094,7 +1094,17 @@ test("#2661: Show off without li generates every love interest's reaction in one
   const t = await itemsWorld("r-m4bshow2-bbbbbb", {
     images: { connectionId: null },
     heat: "fade",
-    replies: [castReply("one"), castReply("two")],
+    // Second Show first omits Sol so normalizeShowAll's repair turn is exercised.
+    replies: [
+      castReply("one"),
+      json({
+        lines: [
+          { li: KAI, text: "Amber again two." },
+          { li: MIR, text: "Turn once more two." },
+        ],
+      }),
+      castReply("two"),
+    ],
   });
   await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
     ...world,
@@ -1150,7 +1160,7 @@ test("#2661: Show off without li generates every love interest's reaction in one
   }));
   const again = await t.call("POST", "/runs/:run/wardrobe/show", { look: ITEMS.herLook.id });
   assert.equal(again.status, 200);
-  assert.equal(t.calls.length, 2);
+  assert.equal(t.calls.length, 3, "repair turn ran once when a love interest was missing");
   assert.deepEqual(again.body.grants, [{ source: "show-him", li: SOL, affection: 5 }]);
   state = await t.state();
   assert.equal(state.lis[KAI]!.points, 5);

@@ -869,6 +869,12 @@ function CoupleCard({
   );
 }
 
+function reactionsOf(result: ShowResult | null, lis: readonly RunLiView[]): ShowReaction[] {
+  if (!result) return [];
+  if (result.reactions?.length) return result.reactions;
+  return lis[0] ? [{ li: lis[0].id, line: result.line, ...(result.face ? { face: result.face } : {}) }] : [];
+}
+
 /** Show off one of her looks to every love interest in one call, playing their reactions one after another. */
 function ShowDialog({
   runKey,
@@ -896,11 +902,7 @@ function ShowDialog({
   const lineRef = useRef<HTMLParagraphElement>(null);
   const name = lookName(t, look);
 
-  const reactions: ShowReaction[] = result?.reactions?.length
-    ? result.reactions
-    : result && view.lis[0]
-      ? [{ li: view.lis[0].id, line: result.line, ...(result.face ? { face: result.face } : {}) }]
-      : [];
+  const reactions = reactionsOf(result, view.lis);
   const current = reactions[index] ?? reactions[0] ?? null;
   const person = current
     ? (view.lis.find((item) => item.id === current.li) ?? null)
@@ -915,16 +917,21 @@ function ShowDialog({
     audio?.stopVoice();
   };
 
+  const dismiss = () => {
+    stopPlayback();
+    onClose();
+  };
+
   const show = async () => {
     if (busy) return;
     setBusy(true);
     setError(null);
     try {
       const shown = await otome.post<ShowResult>(`${runPath(runKey)}/wardrobe/show`, { look: look.id });
+      void invalidateCollection(queryClient, runKey);
       if (!mounted.current) return;
       setIndex(0);
       setResult(shown);
-      void invalidateCollection(queryClient, runKey);
     } catch (failure) {
       if (!mounted.current) return;
       setError(failure);
@@ -942,6 +949,9 @@ function ShowDialog({
     }
     return () => {
       mounted.current = false;
+      playRun.current?.cancel();
+      playRun.current = null;
+      audio?.stopVoice();
     };
     // Once, when the dialog opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -949,12 +959,7 @@ function ShowDialog({
 
   // Focus the first line and play voiced reactions one after another.
   useEffect(() => {
-    if (!result) return;
-    const list: ShowReaction[] = result.reactions?.length
-      ? result.reactions
-      : view.lis[0]
-        ? [{ li: view.lis[0].id, line: result.line, ...(result.face ? { face: result.face } : {}) }]
-        : [];
+    const list = reactionsOf(result, view.lis);
     if (!list.length) return;
     lineRef.current?.focus({ preventScroll: true });
     if (!audio) return;
@@ -1020,16 +1025,9 @@ function ShowDialog({
           ? t("ui.otomeForge.wardrobe.showTitle", { name: person.name, look: name })
           : t("ui.otomeForge.wardrobe.showAllTitle", { look: name })
       }
-      onClose={busy ? undefined : onClose}
+      onClose={dismiss}
       actions={
-        <button
-          type="button"
-          className="of-button of-button--quiet of-glass"
-          onClick={() => {
-            if (!busy) onClose();
-          }}
-          aria-disabled={busy}
-        >
+        <button type="button" className="of-button of-button--quiet of-glass" onClick={dismiss}>
           <X size={16} strokeWidth={2} aria-hidden="true" />
           {t("ui.otomeForge.wardrobe.close")}
         </button>
@@ -1047,7 +1045,11 @@ function ShowDialog({
       ) : null}
       {current && person ? (
         <>
-          <figure className="of-show-line" style={{ "--of-li-accent": accentOf(person) } as CSSProperties}>
+          <figure
+            className="of-show-line"
+            aria-live="polite"
+            style={{ "--of-li-accent": accentOf(person) } as CSSProperties}
+          >
             <span className="of-avatar of-avatar--hero" aria-hidden="true">
               {face ? <FaceImage src={face} /> : initialsOf(person.name)}
             </span>
