@@ -734,6 +734,12 @@
           "highlight": true
         },
         {
+          "version": "0.64.0",
+          "date": "2026-12-07",
+          "notes": "- Clicking Show off on a look in the Wardrobe now shows it to every love interest at once in a single model call instead of asking you to pick one love interest at a time. When voices are on, their reactions play one after another automatically, with controls to step between love interests or replay any line, and first-time affection (+5 per love interest within each daily cap) is granted together.",
+          "highlight": true
+        },
+        {
           "version": "0.63.2",
           "date": "2026-12-07",
           "notes": "- Assigned character card voices, side-character card links, and cast speaker matching now match names that differ by a title or leading article (for example Madam Faruzan with a card named Faruzan, or The Doctor with a card named Doctor). Ambiguous cards that share a core name with different voices still fall back to the voice pool rather than guessing.",
@@ -840,12 +846,6 @@
           "date": "2026-12-03",
           "notes": "- When a provider refuses something you asked for, for example because your credit balance is too low, the message now names the connection (Story, Planning, Messages, Memory, Image prompts, or Image for a look being painted) and gives the provider's own reason, instead of \"Something went wrong\". Work that runs on its own, such as the Caring message, still fails quietly.",
           "highlight": false
-        },
-        {
-          "version": "0.57.0",
-          "date": "2026-12-02",
-          "notes": "- Home has a guide. The question mark beside your Starlight walks you through every button on Home and in the menu, one at a time: tap anywhere outside its box, or press Next, to go on.\n- The Home button at the top is just a house now, with no name beside it: its colour shows which love interest is on Home.\n- When an arc ends, its choices for the next arc show on the Story screen even while a side story is still open, such as a Wardrobe look's first-wear scene or a Memory from the Album. So do End the Story and Read the epilogue. Only an unfinished main chapter holds them back.",
-          "highlight": true
         }
       ]
     },

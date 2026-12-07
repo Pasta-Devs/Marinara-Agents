@@ -93,3 +93,24 @@ export const ShowReplySchema: ZodType<ShowReply> = z.object({
   text: z.string().min(1).max(LINE_MAX),
   face: z.string().max(20).nullable().optional(),
 });
+
+export interface ShowAllEntry extends ShowReply {
+  li: string;
+}
+
+export interface ShowAllReply {
+  lines: ShowAllEntry[];
+}
+
+export const ShowAllReplySchema: ZodType<ShowAllReply> = z.object({
+  lines: z
+    .array(
+      z.object({
+        li: z.string().min(1).max(120),
+        text: z.string().min(1).max(LINE_MAX),
+        face: z.string().max(20).nullable().optional(),
+      }),
+    )
+    .min(1)
+    .max(20),
+});
