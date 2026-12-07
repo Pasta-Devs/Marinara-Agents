@@ -286,6 +286,8 @@ export interface World {
   version: 1;
   title: string;
   premise: string;
+  /** False when the player turned off the central mystery at setup; absent or true keeps it on. */
+  centralMystery?: boolean;
   language: string;
   createdAt: string;
   setting: string;
@@ -2199,6 +2201,8 @@ export type PlayerBibleRequest =
 export interface SetupInput {
   title?: string;
   premise: string;
+  /** False to plan a character-driven romance without an overarching central mystery; absent or true keeps it on. */
+  centralMystery?: boolean;
   language: string;
   writingStyle?: string;
   bannedPhrases?: string;

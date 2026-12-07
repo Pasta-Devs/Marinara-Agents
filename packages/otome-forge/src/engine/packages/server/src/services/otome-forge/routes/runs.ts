@@ -211,6 +211,7 @@ const SetupBody = z.object({
   setup: z.object({
     title: z.string().max(200).optional(),
     premise: z.string().max(2000),
+    centralMystery: z.boolean().optional(),
     language: z.string().min(1).max(LANGUAGE_MAX),
     // The player wrote it: no cap.
     writingStyle: z.string().optional(),
@@ -497,6 +498,7 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
         ...current,
         title: setup.title?.trim() ?? "",
         premise,
+        ...(setup.centralMystery === false ? { centralMystery: false } : {}),
         language: setup.language.trim() || DEFAULT_LANGUAGE,
         ...(setup.writingStyle?.trim() ? { writingStyle: setup.writingStyle.trim() } : {}),
         ...(setup.bannedPhrases?.trim() ? { bannedPhrases: setup.bannedPhrases.trim() } : {}),

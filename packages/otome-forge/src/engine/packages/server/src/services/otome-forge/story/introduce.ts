@@ -134,7 +134,7 @@ export async function introduceLoveInterest(
   if (!kept) await deps.store.mutateDoc(runDocTarget("unit", unitId(runId, li)), normalizeUnit, () => unit);
 
   const others = run.units.filter((candidate) => candidate.id !== li);
-  const [member] = await castOf(deps.runtime, [unit]);
+  const [member] = await castOf(deps.runtime, [unit], { includeExamples: true });
   const worldHost = run.world;
   const player: Player = run.player;
   if (!unit.bible) {

@@ -354,3 +354,29 @@ export function stageLooks(
   if (!scene) return undefined;
   return scene.id === sceneId || scene.id.startsWith(chapterPrefix) ? scene.art.looks : undefined;
 }
+
+/** Formats backlog lines as plain text for the reader's Copy log button. */
+export function formatBacklogText(
+  entries: ReadonlyArray<{ line: ReaderLine }>,
+  lis: readonly RunLiView[],
+  protagonist: string,
+  labels: { aftermath: string; yourThought: string; thinking: string },
+): string {
+  return entries
+    .map(({ line }) => {
+      if (line.kind === "aftermath") return labels.aftermath;
+      const text = line.segment.text;
+      const voice = voiceOf(line.segment, lis, protagonist);
+      const thought = voice.kind !== "narration" && voice.thought;
+      if (voice.kind === "li") {
+        return thought ? `${voice.li.name} (${labels.thinking}): ${text}` : `${voice.li.name}: ${text}`;
+      }
+      if (voice.kind === "protagonist") {
+        return `${thought ? labels.yourThought : protagonist}: ${text}`;
+      }
+      if (voice.kind === "other") return `${voice.name}: ${text}`;
+      return text;
+    })
+    .filter(Boolean)
+    .join("\n\n");
+}

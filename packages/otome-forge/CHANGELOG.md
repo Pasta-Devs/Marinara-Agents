@@ -1,5 +1,11 @@
 # Otome Hearth release notes
 
+## 0.63.0 — 2026-12-07
+
+- Added a **Central mystery** toggle on step 1 of story setup (on by default). Turning it off lets you run a character-driven romance or slice-of-life story without a mandatory overarching secret, mystery reveals, or required antagonists, and scales bible secrets to match the premise. When on, the world plan prompt now fits the mystery's scale and stakes to the premise, and love interest wounds scale to the premise's tone.
+- Linked character cards' example dialogue (`mes_example`) is now passed into character bible generation so generated `voice` fields capture card speech patterns and dialects without adding extra tokens to ongoing scenes.
+- Added a **Copy log** button to the reader's Backlog dialog to copy the current chapter log as plain text.
+
 ## 0.62.0 — 2026-12-07
 
 - 5★ Memory banner artwork (both on initial banner creation and when repainted or opened) now dresses the featured love interest and protagonist in the banner's 5★ outfits rather than whatever outfits are currently equipped at home. During banner creation, the rotation's His Wardrobe and My Wardrobe 5★ looks paint before the Memories banner so their painted 5★ cut-outs are used as references; welcome banners dress the newcomer in their welcome banner's 5★ look.

@@ -58,8 +58,16 @@ import {
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/paint.ts";
 import {
   bannedPhrasesRule,
+  bibleMessages,
   lookPrompt,
+  premiseMessages,
+  worldPlanMessages,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
+import {
+  castOf,
+  normalizeWorldPlan,
+  WorldPlanSchema,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/setup/cast.ts";
 import {
   createHandle,
   type OtomeReply,
@@ -1867,4 +1875,86 @@ test("a draft asks how often they write: three numbers, 0 by default, checked on
   const { messages: _messages, ...older } = typed;
   assert.deepEqual(readDraft(older).messages, { daily: "0", squabbles: "0", invites: "0" });
   assert.deepEqual(readDraft(JSON.parse(JSON.stringify(typed))).messages, typed.messages);
+});
+
+test("centralMystery defaults to true, softens mystery scale, and turning it off skips mystery in setup/world/bible prompts", async () => {
+  // Draft round-trip: defaults to true (omitted on wire), false is preserved and sent.
+  const blank = emptyDraft();
+  assert.equal(blank.centralMystery, true);
+  assert.equal("centralMystery" in toSetupInput(blank), false);
+  const cozy = { ...blank, centralMystery: false };
+  assert.equal(readDraft(JSON.parse(JSON.stringify(cozy))).centralMystery, false);
+  assert.equal(readDraft({ ...blank, centralMystery: undefined }).centralMystery, true);
+  assert.equal(toSetupInput(cozy).centralMystery, false);
+
+  // Premise suggestion adapts when centralMystery is false.
+  const mysteryPremise = premiseMessages("English", true)[0]!.content;
+  const cozyPremise = premiseMessages("English", false)[0]!.content;
+  assert.match(mysteryPremise, /romance mystery/i);
+  assert.doesNotMatch(cozyPremise, /romance mystery|central secret/i);
+  assert.match(cozyPremise, /character-driven romance/i);
+
+  // World plan prompt + normalizer: default softens mystery scale; centralMystery: false omits mystery and pieces.
+  const kai = normalizeUnit({ id: KAI, name: "Kai", pronouns: HE });
+  const player = normalizePlayer({ name: "Ines", pronouns: SHE });
+  const mysteryWorld = normalizeWorld({ premise: "A quiet bakery on a coastal street." });
+  const mysteryPlanPrompt = worldPlanMessages({ world: mysteryWorld, player, cast: [{ unit: kai }] })[0]!.content;
+  assert.match(mysteryPlanPrompt, /Fit the mystery's scale to the premise/u);
+
+  const cozyWorld = normalizeWorld({ premise: "A quiet bakery on a coastal street.", centralMystery: false });
+  const cozyPlanPrompt = worldPlanMessages({ world: cozyWorld, player, cast: [{ unit: kai }] })[0]!.content;
+  assert.doesNotMatch(cozyPlanPrompt, /"mystery":|"pieces":|central secret/u);
+  assert.match(cozyPlanPrompt, /character-driven romance/u);
+  const noMysteryReply = WorldPlanSchema.parse({
+    title: "Salt and Butter",
+    setting: "A sunlit coastal town with a corner bakery.",
+    web: [],
+    openingSituation: "You unlock the bakery shutters at dawn.",
+  });
+  const parsedNoMystery = normalizeWorldPlan(noMysteryReply, [{ unit: kai }], { centralMystery: false });
+  assert.equal(typeof parsedNoMystery, "object");
+  if (typeof parsedNoMystery === "object") {
+    assert.deepEqual(parsedNoMystery.mystery, { question: "", truth: "", pieces: {} });
+  }
+  const missingMystery = normalizeWorldPlan(noMysteryReply, [{ unit: kai }], { centralMystery: true });
+  assert.equal(typeof missingMystery, "string");
+
+  // Bible prompt softens wound stakes and drops mystery-piece requirement when centralMystery is false.
+  const cozyBible = bibleMessages({ world: cozyWorld, player, member: { unit: kai }, others: [] })[0]!.content;
+  assert.match(cozyBible, /wound: the old hurt \(scaled to the premise's tone\)/u);
+  assert.doesNotMatch(cozyBible, /piece of the mystery they hold/u);
+  assert.match(cozyBible, /fit their scale to the premise/u);
+});
+
+test("card example dialogue (mes_example) is included only during bible generation (P3) for voice guidance", async () => {
+  const cardData = JSON.stringify({
+    name: "Kai",
+    description: "Harbour keeper.",
+    personality: "Dry, laconic.",
+    mes_example: "<START>\n{{char}}: Keep your boots dry, or don't come crying to me.\n{{char}}: Tea's on the stove.",
+  });
+  const runtime = {
+    resources: {
+      listCharacters: async () => [{ id: "card-kai", data: cardData }],
+      listPersonas: async () => [],
+    },
+    logger: { warn: () => undefined, info: () => undefined, error: () => undefined, debug: () => undefined },
+  } as unknown as Parameters<typeof castOf>[0];
+  const kai = normalizeUnit({ id: KAI, name: "Kai", cardId: "card-kai", pronouns: HE });
+
+  // Default castOf (used by world plan / scenes) does not attach example dialogue.
+  const [plain] = await castOf(runtime, [kai]);
+  assert.equal(plain!.exampleDialogue, undefined);
+
+  // Bible generation passes includeExamples: true and includes mes_example in P3's user prompt.
+  const [forBible] = await castOf(runtime, [kai], { includeExamples: true });
+  assert.match(forBible!.exampleDialogue ?? "", /Keep your boots dry/);
+  const messages = bibleMessages({
+    world: normalizeWorld({ premise: "Harbour town." }),
+    player: normalizePlayer({ name: "Ines", pronouns: SHE }),
+    member: forBible!,
+    others: [],
+  });
+  assert.match(messages[1]!.content, /Example dialogue from the card .*voice only; not story events/u);
+  assert.match(messages[1]!.content, /Keep your boots dry/);
 });

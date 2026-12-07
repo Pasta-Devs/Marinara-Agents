@@ -351,6 +351,7 @@ async function readCast(deps: ForgeDeps, runId: string) {
 async function writeWorldPlan(deps: ForgeDeps, runId: string, debugMode: boolean): Promise<void> {
   const { world, player, units } = await readCast(deps, runId);
   const cast = await castOf(deps.runtime, units);
+  const centralMystery = world.centralMystery !== false;
   const { value } = await generateJson(deps, {
     runId,
     job: "structured",
@@ -358,14 +359,14 @@ async function writeWorldPlan(deps: ForgeDeps, runId: string, debugMode: boolean
     messages: worldPlanMessages({ world, player, cast }),
     schema: WorldPlanSchema,
     normalize: (reply) => {
-      const plan = normalizeWorldPlan(reply, cast);
+      const plan = normalizeWorldPlan(reply, cast, { centralMystery });
       return typeof plan === "string" ? plan : reply;
     },
     maxTokens: 3000,
     debugMode,
     lane: "foreground",
   });
-  const plan = normalizeWorldPlan(value, cast) as WorldPlan;
+  const plan = normalizeWorldPlan(value, cast, { centralMystery }) as WorldPlan;
   await updateWorld(deps, runId, (current) =>
     withStep(
       {
@@ -400,7 +401,7 @@ async function writeBible(deps: ForgeDeps, runId: string, li: LiId, debugMode: b
   const unit = units.find((candidate) => candidate.id === li);
   if (!unit) throw new OtomeForgeError(404, "No such love interest.", "not-found");
   const others = units.filter((candidate) => candidate.id !== li);
-  const [member] = await castOf(deps.runtime, [unit]);
+  const [member] = await castOf(deps.runtime, [unit], { includeExamples: true });
   const context = {
     pronouns: unit.pronouns,
     others: others.map(({ id, name }) => ({ id, name })),

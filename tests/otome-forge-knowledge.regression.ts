@@ -445,7 +445,8 @@ const STAGING_OTHERS: Record<string, string> = {
   confrontation: "5c0eb69a87cd55b0",
   closer: "68b7a85861460288",
   // #2646 (0.61.0): P3 gained hasAlternateForm / alternateForm for disguises and transformations.
-  bible: "b36699ace80507b4",
+  // #2651 (0.63.0): P3 softened wound stakes ("scaled to the premise's tone").
+  bible: "1894566cf9948949",
   // #2156: P17's one exception to "no meeting the story must keep", his invitation to clear the air.
   // 0.20.2: P17 is cached: the same words, its user part split before the thread now, so both digests moved.
   // 2026-11-14 (0.29.0): P17's HARD RULES gained the no-echo line and the plain-texting line, so both moved again.

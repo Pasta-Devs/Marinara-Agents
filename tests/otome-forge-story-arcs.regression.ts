@@ -56,11 +56,13 @@ import {
   chapterId,
   runDocTarget,
   stateId,
+  worldId,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/ids.ts";
 import { readRun } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/state.ts";
 import { introduceLoveInterest } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/introduce.ts";
 import { createBackgroundQueue } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/background-queue.ts";
 import {
+  listArcs,
   planArc,
   revealedSoFar,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/arc.ts";
@@ -1404,4 +1406,46 @@ test("POST /chapters/next stamps the arc's judgment on a listed chapter's last n
   assert.match(planPrompt, /This chapter's end may close on a judgment .* put any climax second-to-last/u);
   assert.doesNotMatch(planPrompt, /Who rang the bell/u, "the chapter planner learns only that it is listed");
   assert.doesNotMatch(JSON.stringify(planned.body), /Who rang the bell|judgment/u, "nothing of it reaches the client");
+});
+
+test("an arc planned with centralMystery: false omits mystery instructions and drops stray mystery reveals", async () => {
+  const cozyWorld = { ...world(), centralMystery: false, mystery: { question: "", truth: "", pieces: {} } };
+  const messages = arcPlanMessages({
+    world: cozyWorld,
+    player: ines,
+    units,
+    state: planContext(null, 1).state,
+    memory: "",
+    previous: [],
+    chapters: [],
+    number: 1,
+    from: 1,
+    choice: "continue",
+  });
+  assert.match(messages[0]!.content, /character-driven romance\./u);
+  assert.match(messages[0]!.content, /- reveals: leave it empty\. This story has no central mystery\./u);
+  assert.doesNotMatch(messages[1]!.content, /WHAT THE MYSTERY HOLDS/u);
+
+  const t = await storyWorld({
+    runKey: "r-nomyst-aaaaaa",
+    replies: [json(planReply())],
+    arcReply: () =>
+      JSON.stringify(
+        arcReply({
+          reveals: [
+            { chapter: 2, kind: "piece", li: KAI, what: "Stray piece" },
+            { chapter: 8, kind: "truth", what: "Stray truth" },
+          ],
+        }),
+      ),
+  });
+  await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (current) => ({
+    ...current,
+    centralMystery: false,
+    mystery: { question: "", truth: "", pieces: {} },
+  }));
+  const planned = await t.call("POST", "/runs/:run/chapters/next", { lead: KAI });
+  assert.equal(planned.status, 200, JSON.stringify(planned.body));
+  const arcs = await listArcs(t.store, t.runId);
+  assert.deepEqual(arcs[0]!.reveals, [], "stray reveals are dropped on a no-mystery story");
 });

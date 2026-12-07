@@ -34,6 +34,7 @@ const PremiseBody = z.object({
   language: z.string().min(1).max(80),
   connectionId: z.string().min(1).max(200),
   job: z.enum(["structured", "narration"]).optional(),
+  centralMystery: z.boolean().optional(),
 });
 const RetryBody = z.object({ step: STEP_ID });
 const ConsentBody = z.object({ steps: z.array(STEP_ID).min(1).max(12) });
@@ -106,13 +107,13 @@ export const registerSetupRoutes: RegisterRoutes = (router, deps) => {
   router.post(
     "/premise/suggest",
     handle(async (request) => {
-      const { language, connectionId, job } = parseBody(PremiseBody, request.body);
+      const { language, connectionId, job, centralMystery } = parseBody(PremiseBody, request.body);
       const { value } = await generateJson(deps, {
         runId: null,
         connectionId,
         job: job ?? "structured",
         label: "premise-suggest",
-        messages: premiseMessages(language.trim()),
+        messages: premiseMessages(language.trim(), centralMystery !== false),
         schema: PremiseSchema,
         normalize: normalizePremise,
         maxTokens: 600,

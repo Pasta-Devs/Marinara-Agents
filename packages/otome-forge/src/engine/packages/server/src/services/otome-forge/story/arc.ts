@@ -119,6 +119,7 @@ export async function planArc(
   const existing = await deps.store.readDoc(target.id, normalizeArc);
   if (existing) return existing;
   const { pieces, truth } = revealedSoFar(input.previous, input.chapters, input.state, input.from);
+  const noMystery = input.world.centralMystery === false;
   const context: ArcPlanContext = {
     number: input.number,
     from: input.from,
@@ -130,8 +131,9 @@ export async function planArc(
       const byName = input.units.filter((unit) => unit.name.trim().toLowerCase() === key.toLowerCase());
       return byName.length === 1 ? byName[0]!.id : null;
     },
-    revealed: pieces,
-    truthTold: truth,
+    // Without a central mystery, mark every piece and truth spent so any stray reveal is dropped cleanly.
+    revealed: noMystery ? new Set(input.units.map((unit) => unit.id)) : pieces,
+    truthTold: truth || noMystery,
     choice: input.choice ?? "continue",
     ...(input.newcomer ? { newcomer: { id: input.newcomer.id } } : {}),
   };
