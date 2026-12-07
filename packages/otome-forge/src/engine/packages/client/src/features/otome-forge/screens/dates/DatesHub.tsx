@@ -41,6 +41,7 @@ import { PLUSH_SERIES, liPlushId, type PlayView } from "../../shared/claw";
 import { AFFECTION_EARNINGS, STARLIGHT_EARNINGS } from "../../shared/economy";
 import { PINBALL_SCORE_BONUS_MAX, PINBALL_SCORE_STEP } from "../../shared/pinball";
 
+/** The Games list, top to bottom. The Claw Machine always stays last: a new game goes above it. */
 export const DATE_ACTIVITIES = ["read-him", "read-me", "tarot", "photo-shoot", "kitty", "pinball", "claw"] as const;
 export type DateActivity = (typeof DATE_ACTIVITIES)[number];
 
