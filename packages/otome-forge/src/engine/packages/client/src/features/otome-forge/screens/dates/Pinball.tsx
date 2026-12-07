@@ -743,19 +743,24 @@ function PinballTable({
 
   // The keys, while it is her ball.
   useEffect(() => {
+    /** The keys the game took on their way down: each one's key-up is the game's, wherever focus has gone since. */
+    const taken = new Set<string>();
     const handle = (event: KeyboardEvent, down: boolean) => {
-      if (!herGame(game.current) || event.altKey || event.ctrlKey || event.metaKey) return;
-      // A focused control outside the game (Back, a menu, a text field) keeps its own keys, and a focused Sound or
-      // Vibration toggle the keys that press it (the arrows and letters still flip).
-      const target = event.composedPath()[0];
-      const control = target instanceof Element ? target.closest(CONTROLS) : null;
-      if (control && !control.closest(".of-pinball-game")) return;
-      if (control?.closest(".of-pinball-toggles") && PRESS_KEYS.has(event.code)) return;
       const side = LEFT_KEYS.has(event.code) ? "left" : RIGHT_KEYS.has(event.code) ? "right" : null;
       const launching = LAUNCH_KEYS.has(event.code);
       if (!side && !launching) return;
+      if (down || !taken.delete(event.code)) {
+        if (!herGame(game.current) || event.altKey || event.ctrlKey || event.metaKey) return;
+        // A focused control outside the game (Back, a menu, a text field) keeps its own keys, and a focused Sound or
+        // Vibration toggle the keys that press it (the arrows and letters still flip).
+        const target = event.composedPath()[0];
+        const control = target instanceof Element ? target.closest(CONTROLS) : null;
+        if (control && !control.closest(".of-pinball-game")) return;
+        if (control?.closest(".of-pinball-toggles") && PRESS_KEYS.has(event.code)) return;
+      }
       event.preventDefault();
       if (event.repeat) return;
+      if (down) taken.add(event.code);
       if (side) press(side, down);
       else pull(down);
     };
@@ -1077,7 +1082,8 @@ export function Pinball({ runKey, view, li, onExit }: ActivityScreenProps) {
     [feedback, send],
   );
 
-  // His win, lose or draw line on the end screen (none during a rupture), voiced once as it shows while Sound is on.
+  // His win, lose or draw line on the end screen (none during a rupture, even one that opens while it shows), voiced
+  // once as it shows while Sound is on.
   const resultRound = phase.kind === "result" ? phase.round : null;
   const endLine = useMemo(() => {
     if (phase.kind !== "result" || rupture) return null;
@@ -1167,7 +1173,7 @@ export function Pinball({ runKey, view, li, onExit }: ActivityScreenProps) {
               name: li.name,
             })}
           </p>
-          {endLine ? (
+          {endLine && !rupture ? (
             <blockquote className="of-claw-quote">
               <Avatar name={li.name} url={li.portrait} accent={accent} size={34} />
               <p>

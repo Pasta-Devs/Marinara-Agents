@@ -1,7 +1,8 @@
 // Otome Hearth Pinball's table (0.65.0): the physics the client runs (C/lib/pinball-physics.ts). A top lane scores
 // once for each passage through it: the passage that lights the third lane resets the set while the ball is still in
 // that lane, and the next step must not light it again at the raised multiplier. The events its sounds play from
-// (0.66.0): a launch, a flipper going up and a hard hit each make one, and a ball at rest or rolling makes none.
+// (0.66.0): a launch, a flipper going up (from rest, or turning back up as it falls) and a hard hit each make one, and
+// a held flipper, a ball at rest or a rolling ball makes none.
 // Run: node_modules/.bin/tsx --tsconfig tests/tsconfig.regressions.json --test tests/otome-forge-pinball.regression.ts
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -71,6 +72,13 @@ test("Pinball: a launch, a flip and a hard hit each make one event; a ball at re
   assert.equal(flips(held, 60), 1);
   assert.equal(flips(still, 60), 0);
   assert.equal(flips(held, 10), 1);
+  // Let go for one step and pressed again while it falls: it turns back up, and that is a flip too.
+  assert.equal(flips(held, 60), 0, "Held up, still silent");
+  const up = table.angles[0];
+  assert.equal(flips(still, 1), 0);
+  assert.ok(table.angles[0] > up && table.angles[0] < newBall().angles[0], "Falling, not yet at rest");
+  assert.equal(flips(held, 1), 1, "Turning back up from the fall");
+  assert.equal(flips(held, 60), 0);
 
   // Into the left wall hard: one bounce. Along it slowly: none.
   const hit = newBall();

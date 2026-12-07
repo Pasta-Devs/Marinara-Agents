@@ -163,6 +163,8 @@ export interface TableState {
   mode: "lane" | "play" | "drained";
   /** Each flipper's angle (radians), left then right. */
   angles: [number, number];
+  /** Whether each flipper was held last step, so a flip sounds as its stroke up starts. The physics never reads it. */
+  held: [boolean, boolean];
   /** The top lanes lit this ball. */
   lit: [boolean, boolean, boolean];
   /** The top lane the ball is passing through now (-1 for none): a passage scores once, on the way in. */
@@ -189,6 +191,7 @@ export function newBall(): TableState {
     ball: restBall(),
     mode: "lane",
     angles: [FLIPPER_REST, FLIPPER_REST],
+    held: [false, false],
     lit: [false, false, false],
     inLane: -1,
     down: [false, false, false],
@@ -214,7 +217,7 @@ export type TableEvent =
   | { kind: "drained" }
   /** The plunger let go (hers or his), `pull` from 0 to 1. */
   | { kind: "launch"; pull: number }
-  /** A flipper went up from rest. */
+  /** A flipper started up: from rest, or turning back up as it fell. A flipper held up makes no more. */
   | { kind: "flip" }
   /** The ball hit a wall, a post, a slingshot's side or a flipper at least BOUNCE_HEARD hard. */
   | { kind: "bounce" };
@@ -300,7 +303,8 @@ export function stepTable(table: TableState, input: TableInput, next: () => numb
   const tipsBefore = LAYOUT.flippers.map((flipper, index) => flipperTip(flipper, table.angles[index]!));
   [input.left, input.right].forEach((held, index) => {
     const angle = table.angles[index]!;
-    if (held && angle === FLIPPER_REST) events.push({ kind: "flip" });
+    if (held && !table.held[index]) events.push({ kind: "flip" });
+    table.held[index] = held;
     table.angles[index] = held
       ? Math.max(FLIPPER_UP, angle - FLIP_SPEED * STEP)
       : Math.min(FLIPPER_REST, angle + DROP_SPEED * STEP);

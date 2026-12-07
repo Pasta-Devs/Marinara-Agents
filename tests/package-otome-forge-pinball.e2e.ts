@@ -9,7 +9,8 @@
 // sound-effect volume, and his start line shows over the table and is voiced under Pinball's own ref; while it shows,
 // Launch and the table stay where they are, on the desktop, the phone and the short phone. His lines are his own pack's
 // (GET /play `lines.pinball`) when he has them, the end screen's too, and the catalog's until then. Enter on the
-// focused Sound toggle turns it off (the table's keys leave it alone), and then nothing plays.
+// focused Sound toggle turns it off (the table's keys leave it alone), and then nothing plays; Space held on the table
+// still launches when it is let go with focus on that toggle.
 // Run: node scripts/run-package-browser-tests.mjs otome-forge tests/package-otome-forge-pinball.e2e.ts
 import { expect, test, type Locator, type Page } from "./fixtures/package-browser.ts";
 import { readFileSync } from "node:fs";
@@ -361,6 +362,7 @@ test("Otome Hearth Pinball from Games: six balls, his sped up, the game saved on
 
   const launch = root.getByRole("button", { name: "Launch" });
   const speedUp = root.getByRole("button", { name: "Speed up" });
+  const sound = root.getByRole("button", { name: "Sound" });
   for (let ball = 1; ball <= 3; ball += 1) {
     await expect(root.getByText(`Ball ${ball} of 3`)).toBeVisible({ timeout: 60_000 });
     // Her ball: held, then let go, once it waits in the lane.
@@ -371,6 +373,15 @@ test("Otome Hearth Pinball from Games: six balls, his sped up, the game saved on
       await page.mouse.down();
       await page.waitForTimeout(400);
       await page.mouse.up();
+    } else if (ball === 1) {
+      // Space held on the table and let go once focus has moved to the Sound toggle: the game took Space on its way
+      // down, so its key-up still launches, and the toggle stays as it was.
+      await page.keyboard.down("Space");
+      await page.waitForTimeout(400);
+      await sound.focus();
+      await page.keyboard.up("Space");
+      await expect(sound).toHaveAttribute("aria-pressed", "true");
+      await sound.blur();
     } else {
       await page.keyboard.down("Space");
       await page.waitForTimeout(400);
