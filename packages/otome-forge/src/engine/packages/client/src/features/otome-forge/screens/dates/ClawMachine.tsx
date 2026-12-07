@@ -40,7 +40,6 @@ import {
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import { host } from "marinara:host";
 import {
   ArrowDownToLine,
   ChevronLeft,
@@ -63,7 +62,7 @@ import {
 import { useOtomeApi } from "../../api";
 import { Avatar } from "../../components/Avatar";
 import { PlushArt, PlushShelf, usePlushName, withPlush, type PlushPictures } from "../../components/PlushShelf";
-import { useOtomeAudio } from "../../hooks/use-otome-audio";
+import { canVibrate, useGameFeedback } from "../../hooks/use-game-feedback";
 import { runPath, useReducedMotion } from "../../hooks/use-reader";
 import { patchRun, runQueryKey } from "../../hooks/use-run";
 import { accentOf } from "../../lib/accent";
@@ -124,98 +123,19 @@ const BUZZ: Record<Cue | "cheer", number | number[]> = {
   cheer: 8,
 };
 
-interface HostAudioPlayer {
-  playSfx(tag: string, assets?: unknown): void;
-  setVolumes?(volumes: { music: number; sfx: number }): void;
-  unlock(): void;
-  dispose(): void;
-}
-interface HostAudio {
-  createPlayer(): HostAudioPlayer;
-  getAssetManifest?: () => Promise<{ assets?: unknown }>;
-}
-
-/** The Engine's audio service, when this Engine has it (Capability API 1.381). */
-function hostAudio(): HostAudio | null {
-  const services = (host as { services?: { audio?: Partial<HostAudio> } }).services;
-  const audio = services?.audio;
-  return audio && typeof audio.createPlayer === "function" ? (audio as HostAudio) : null;
-}
-
 interface Feedback {
   cue: (cue: Cue) => void;
   buzz: (kind: Cue | "cheer") => void;
 }
 
-/**
- * This screen's own player (disposed with it), the asset manifest it plays from, and the optional buzz. A cue plays at
- * the world's sound-effect volume and never while Settings → Audio mutes everything (read as it plays, so a change
- * there applies at once); the Engine's new player would otherwise play at its own default.
- */
+/** The machine's cues by name, through the shared game feedback (hooks/use-game-feedback.ts). */
 function useFeedback(sound: boolean, vibrate: boolean): Feedback {
-  const audio = useOtomeAudio();
-  const audioRef = useRef(audio);
-  audioRef.current = audio;
-  const player = useRef<HostAudioPlayer | null>(null);
-  const assets = useRef<unknown>(null);
-  useEffect(() => {
-    const audio = hostAudio();
-    if (!audio) return;
-    let live = true;
-    try {
-      player.current = audio.createPlayer();
-    } catch {
-      player.current = null;
-    }
-    void audio
-      .getAssetManifest?.()
-      .then((manifest) => {
-        if (live) assets.current = manifest?.assets ?? null;
-      })
-      .catch(() => undefined);
-    return () => {
-      live = false;
-      player.current?.dispose();
-      player.current = null;
-    };
-  }, []);
-  const soundRef = useRef(sound);
-  const vibrateRef = useRef(vibrate);
-  soundRef.current = sound;
-  vibrateRef.current = vibrate;
+  const feedback = useGameFeedback(sound, vibrate);
   return useMemo(
-    () => ({
-      cue: (cue) => {
-        const settings = audioRef.current?.audioSettings;
-        if (!soundRef.current || settings?.muted || (settings && settings.sfxVolume <= 0)) return;
-        try {
-          if (settings) player.current?.setVolumes?.({ music: 0, sfx: settings.sfxVolume });
-          player.current?.unlock();
-          player.current?.playSfx(SFX[cue], assets.current);
-        } catch {
-          // Sound is optional.
-        }
-      },
-      buzz: (kind) => {
-        if (!vibrateRef.current) return;
-        try {
-          navigator.vibrate?.(BUZZ[kind]);
-        } catch {
-          // So is the buzz.
-        }
-      },
-    }),
-    [],
+    () => ({ cue: (cue) => feedback.play(SFX[cue]), buzz: (kind) => feedback.buzz(BUZZ[kind]) }),
+    [feedback],
   );
 }
-
-const canVibrate = () => {
-  try {
-    return typeof navigator !== "undefined" && typeof navigator.vibrate === "function";
-  } catch {
-    return false;
-  }
-};
 
 // ── His lines ──
 

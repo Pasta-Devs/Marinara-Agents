@@ -10,6 +10,12 @@
 // During his ball Speed up runs his turn at three times the pace. Reduced motion changes nothing here: the table only
 // moves as the ball does.
 //
+// Sound (0.66.0): every launch, flip, bounce, hit and drain plays one of the Engine's own sounds (SOUNDS, through
+// hooks/use-game-feedback.ts, as the Claw Machine's do), his balls' too, each at most once every SOUND_GAP_MS; the
+// game's end plays its own. His lines: LINES, in a bubble over the top of the table (out of the flow, so showing one
+// moves nothing) and in his voice, gated as the Claw Machine's are; his win, lose or draw line on the end screen. The
+// Sound toggle silences both; Vibration buzzes her ball's hits.
+//
 // POST /runs/:run/pinball/finish {li, round, me, partner} pays the game once: the round id is made when the game
 // starts, so Try again after a lost answer sends the same game and is never paid twice. Her score decides the
 // Starlight (SH/pinball.ts pinballStarlight); the best scores are everyone's (GET /play `pinball.best`), shown here as
@@ -27,13 +33,26 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
-import { FastForward, Paintbrush, RotateCcw, Sparkles, Star, Trophy } from "lucide-react";
+import {
+  FastForward,
+  Paintbrush,
+  RotateCcw,
+  Sparkles,
+  Star,
+  Trophy,
+  Vibrate,
+  VibrateOff,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
 import { useOtomeApi } from "../../api";
 import { Avatar } from "../../components/Avatar";
+import { canVibrate, useGameFeedback, type GameFeedback } from "../../hooks/use-game-feedback";
 import { imagesOn, useItemActions, type PaintTarget } from "../../hooks/use-items";
 import { runPath } from "../../hooks/use-reader";
 import { patchRun, runQueryKey } from "../../hooks/use-run";
 import { accentOf } from "../../lib/accent";
+import { tapLineRef } from "../../lib/audio";
 import {
   BALL_RADIUS,
   LAYOUT,
@@ -48,11 +67,13 @@ import {
   partnerInput,
   stepTable,
   type PartnerHands,
+  type TableEvent,
   type TableInput,
   type TableState,
   type Wall,
 } from "../../lib/pinball-physics";
-import type { Paint, RunLiView, RunView } from "../../shared/api-types";
+import { pickLine } from "../../lib/tap-mood";
+import type { LinesView, Paint, RunLiView, RunView } from "../../shared/api-types";
 import { AFFECTION_EARNINGS, STARLIGHT_EARNINGS } from "../../shared/economy";
 import {
   PINBALL_BALLS,
@@ -66,7 +87,8 @@ import {
 } from "../../shared/pinball";
 import { PALETTE } from "../../theme/tokens";
 import { PaintReviewDialog } from "../wish/TenPullGrid";
-import { finishOnce, newRoundId, newSeed } from "./ClawMachine";
+import { useLineVoice } from "../home/NoteCard";
+import { coldPool, finishOnce, newRoundId, newSeed } from "./ClawMachine";
 import { playQueryKey, usePlay, type ActivityScreenProps } from "./DatesHub";
 
 type Who = "me" | "partner";
@@ -85,10 +107,108 @@ const TABLE_ID = "pinball-table";
 const LEFT_KEYS = new Set(["ArrowLeft", "KeyZ", "KeyA", "ShiftLeft"]);
 const RIGHT_KEYS = new Set(["ArrowRight", "KeyM", "KeyL", "Slash", "ShiftRight"]);
 const LAUNCH_KEYS = new Set(["Space", "ArrowDown", "Enter", "NumpadEnter"]);
+/** The keys a focused Sound or Vibration toggle keeps, to press it with. */
+const PRESS_KEYS = new Set(["Space", "Enter", "NumpadEnter"]);
 const CONTROLS =
   "button, a[href], input, select, textarea, summary, [role='button'], [contenteditable]:not([contenteditable='false'])";
 
 const formatScore = (score: number, locale: string) => score.toLocaleString(locale);
+
+// ── Sound, buzz and his lines ──
+
+/** Each sound's Engine tag (`sfx:<folder>:<file>`): the Engine's library has no pinball set, so these are its nearest. */
+const SOUNDS = {
+  /** The plunger let go; a pull of SHOT_PULL or more adds `shot`, the rush of the ball. */
+  launch: "sfx:ui:latch",
+  shot: "sfx:combat:sword-swing-2",
+  flip: "sfx:exploration:footstep-3",
+  bounce: "sfx:ui:book-close",
+  bumper: "sfx:combat:metal-ring",
+  sling: "sfx:exploration:chop",
+  /** A drop target or the star. */
+  target: "sfx:ui:menu-select",
+  lane: "sfx:ui:menu-confirm",
+  /** All three lanes lit (the multiplier goes up) or the bank of drop targets down. */
+  award: "sfx:ui:notification",
+  drain: "sfx:ui:menu-cancel",
+  win: "sfx:ui:coin-pickup",
+  lose: "sfx:exploration:door-close",
+  draw: "sfx:ui:page-turn",
+} as const;
+type Sound = keyof typeof SOUNDS;
+const SHOT_PULL = 0.6;
+const SCORE_SOUNDS: Record<Extract<TableEvent, { kind: "score" }>["what"], Sound> = {
+  bumper: "bumper",
+  sling: "sling",
+  lane: "lane",
+  lanes: "award",
+  drop: "target",
+  bank: "award",
+  star: "target",
+};
+/** Her ball's buzz (his never buzzes); the frequent sounds, flips and bounces, have none. */
+const BUZZ: Partial<Record<Sound, number | number[]>> = {
+  launch: 14,
+  bumper: 12,
+  sling: 10,
+  award: [20, 40, 30],
+  drain: 40,
+  win: [30, 50, 60],
+};
+/** Each sound plays at most this often (ms): a ball rattling round the arch, or his ball sped up, never drones. */
+const SOUND_GAP_MS = 70;
+
+function soundsOf(event: TableEvent): Sound[] {
+  switch (event.kind) {
+    case "launch":
+      return event.pull >= SHOT_PULL ? ["launch", "shot"] : ["launch"];
+    case "flip":
+      return ["flip"];
+    case "bounce":
+      return ["bounce"];
+    case "drained":
+      return ["drain"];
+    case "score":
+      return [SCORE_SOUNDS[event.what]];
+    case "multiplier":
+      // Its lanes' award sounds for it.
+      return [];
+  }
+}
+
+// His lines: start as the game begins; after her ball, good (GOOD_BALL or more) or turn (his ball next); after his,
+// proud (GOOD_BALL or more) or oops (under POOR_BALL), and nothing between; cheer once a ball of hers, as her multiplier
+// goes up or her bank of targets goes down; win, lose or draw on the end screen. During a rupture, one of Home's cold
+// lines as the game begins and nothing else. They are the catalog's, written for anyone (no pronouns, no question that
+// waits for an answer): his own pack has no Pinball lines. Literal keys, so the locale validator sees them.
+const LINES = {
+  start: ["ui.otomeForge.fallback.pinballStart1", "ui.otomeForge.fallback.pinballStart2"],
+  turn: ["ui.otomeForge.fallback.pinballTurn1", "ui.otomeForge.fallback.pinballTurn2"],
+  cheer: ["ui.otomeForge.fallback.pinballCheer1", "ui.otomeForge.fallback.pinballCheer2"],
+  good: [
+    "ui.otomeForge.fallback.pinballGood1",
+    "ui.otomeForge.fallback.pinballGood2",
+    "ui.otomeForge.fallback.pinballGood3",
+  ],
+  proud: ["ui.otomeForge.fallback.pinballProud1", "ui.otomeForge.fallback.pinballProud2"],
+  oops: ["ui.otomeForge.fallback.pinballOops1", "ui.otomeForge.fallback.pinballOops2"],
+  win: [
+    "ui.otomeForge.fallback.pinballWin1",
+    "ui.otomeForge.fallback.pinballWin2",
+    "ui.otomeForge.fallback.pinballWin3",
+  ],
+  lose: [
+    "ui.otomeForge.fallback.pinballLose1",
+    "ui.otomeForge.fallback.pinballLose2",
+    "ui.otomeForge.fallback.pinballLose3",
+  ],
+  draw: ["ui.otomeForge.fallback.pinballDraw1", "ui.otomeForge.fallback.pinballDraw2"],
+} as const;
+type LineKind = keyof typeof LINES;
+/** About his best three balls in ten, and his worst one in six (partnerInput's play over many seeds). */
+const GOOD_BALL = 6000;
+const POOR_BALL = 1000;
+const BUBBLE_MS = 3000;
 
 // ── Drawing ──
 
@@ -308,6 +428,14 @@ interface TableProps {
   seed: number;
   /** The painted backdrop's url, or null for the look's own. */
   backdrop: string | null;
+  /** His cold lines (GET /play's), said during a rupture. */
+  lines: Pick<LinesView, "cold"> | null;
+  rupture: boolean;
+  sound: boolean;
+  vibrate: boolean;
+  onSound: (on: boolean) => void;
+  onVibrate: (on: boolean) => void;
+  feedback: GameFeedback;
   onDone: (me: number, partner: number) => void;
 }
 
@@ -326,6 +454,8 @@ interface Game {
   pullFrom: number | null;
   fast: boolean;
   over: boolean;
+  /** He has cheered this ball of hers. */
+  cheered: boolean;
 }
 
 /** What the page shows around the table, taken from the game once a frame and set only when it changed. */
@@ -352,6 +482,7 @@ function newGame(seed: number): Game {
     pullFrom: null,
     fast: false,
     over: false,
+    cheered: false,
   };
 }
 
@@ -379,15 +510,86 @@ const sameHud = (a: Hud, b: Hud) =>
   a.inLane === b.inLane &&
   a.paused === b.paused;
 
-function PinballTable({ li, accent, seed, backdrop, onDone }: TableProps) {
+function PinballTable({
+  li,
+  accent,
+  seed,
+  backdrop,
+  lines,
+  rupture,
+  sound,
+  vibrate,
+  onSound,
+  onVibrate,
+  feedback,
+  onDone,
+}: TableProps) {
   const { t, i18n } = useTranslation();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const game = useRef<Game>(newGame(seed));
   const [hud, setHud] = useState<Hud>(() => hudOf(game.current));
   const [fast, setFast] = useState(false);
   const [announce, setAnnounce] = useState("");
+  const [bubble, setBubble] = useState<{ id: number; text: string } | null>(null);
   const done = useRef(onDone);
   done.current = onDone;
+
+  // His lines in his voice while Sound is on and Settings → Audio voices him; the next line cuts one short.
+  const voice = useLineVoice();
+  const voiceRef = useRef({ voice, sound });
+  voiceRef.current = { voice, sound };
+  useEffect(() => {
+    if (!sound) voiceRef.current.voice.stop();
+  }, [sound]);
+  const lineId = useRef(0);
+  const lastLine = useRef<string | null>(null);
+  /** Shows `line` in his bubble and voices it under `ref`; returns it as the live region says it. */
+  const show = (line: string, ref: string) => {
+    lastLine.current = line;
+    lineId.current += 1;
+    setBubble({ id: lineId.current, text: line });
+    const spoken = { speaker: li.name, text: line };
+    const { voice: lineVoice, sound: audible } = voiceRef.current;
+    if (audible && lineVoice.can(spoken)) lineVoice.play(ref, spoken);
+    return t("ui.otomeForge.claw.said", { name: li.name, line });
+  };
+  /** His line of `kind` ("" with none, and during a rupture). */
+  const say = (kind: LineKind) => {
+    if (rupture) return "";
+    const line = pickLine(
+      LINES[kind].map((key) => t(key)),
+      lastLine.current,
+    );
+    return line ? show(line, tapLineRef(li.id, line, "pinball")) : "";
+  };
+  /** The game's first line: his start line, or during a rupture one of Home's cold lines, under Home's own clip. */
+  const opening = () => {
+    if (!rupture) return say("start");
+    const cold = pickLine(coldPool(t, lines), null);
+    return cold ? show(cold, tapLineRef(li.id, cold, "tap")) : "";
+  };
+  const heard = useRef(new Map<Sound, number>());
+  /** Plays `name`, at most once every SOUND_GAP_MS, with its buzz on her ball. */
+  const cue = (name: Sound, hers: boolean) => {
+    const now = performance.now();
+    if (now - (heard.current.get(name) ?? -Infinity) < SOUND_GAP_MS) return;
+    heard.current.set(name, now);
+    feedback.play(SOUNDS[name]);
+    const buzz = BUZZ[name];
+    if (hers && buzz) feedback.buzz(buzz);
+  };
+  // The frame loop is made once per game, so it reaches these through a ref.
+  const act = useRef({ say, opening, cue });
+  act.current = { say, opening, cue };
+  const opened = useRef(false);
+
+  // His line fades on its own.
+  useEffect(() => {
+    if (!bubble) return;
+    const id = bubble.id;
+    const timer = setTimeout(() => setBubble((shown) => (shown?.id === id ? null : shown)), BUBBLE_MS);
+    return () => clearTimeout(timer);
+  }, [bubble]);
   const image = useMemo(() => {
     if (!backdrop) return null;
     const picture = new Image();
@@ -411,7 +613,10 @@ function PinballTable({ li, accent, seed, backdrop, onDone }: TableProps) {
         : TURNS[turn]
           ? t("ui.otomeForge.pinball.theirTurn", { name: li.name })
           : "";
-    setAnnounce(turnText(0));
+    if (!opened.current) {
+      opened.current = true;
+      setAnnounce([act.current.opening(), turnText(0)].filter(Boolean).join(" "));
+    }
     const endBall = (g: Game) => {
       const who = TURNS[g.turn]!.who;
       const points = g.table.score;
@@ -420,8 +625,23 @@ function PinballTable({ li, accent, seed, backdrop, onDone }: TableProps) {
         who === "me"
           ? t("ui.otomeForge.pinball.announceYours", { points: formatScore(points, i18n.language) })
           : t("ui.otomeForge.pinball.announceTheirs", { name: li.name, points: formatScore(points, i18n.language) });
-      setAnnounce([scored, turnText(g.turn + 1)].filter(Boolean).join(" "));
+      // His word on the ball just played, unless it ended the game (the end screen has his last word).
+      const kind: LineKind | null =
+        g.turn + 1 >= TURNS.length
+          ? null
+          : who === "me"
+            ? points >= GOOD_BALL
+              ? "good"
+              : "turn"
+            : points >= GOOD_BALL
+              ? "proud"
+              : points < POOR_BALL
+                ? "oops"
+                : null;
+      const said = kind ? act.current.say(kind) : "";
+      setAnnounce([scored, said, turnText(g.turn + 1)].filter(Boolean).join(" "));
       g.turn += 1;
+      g.cheered = false;
       g.input = { left: false, right: false };
       g.pullFrom = null;
       if (g.turn >= TURNS.length) {
@@ -448,6 +668,15 @@ function PinballTable({ li, accent, seed, backdrop, onDone }: TableProps) {
             carry -= STEP;
             const input = his ? partnerInput(g.table, g.hands, g.next) : g.input;
             const events = stepTable(g.table, input, g.next);
+            for (const event of events) {
+              for (const name of soundsOf(event)) act.current.cue(name, !his);
+              const big = event.kind === "multiplier" || (event.kind === "score" && event.what === "bank");
+              if (big && !his && !g.cheered) {
+                g.cheered = true;
+                const said = act.current.say("cheer");
+                if (said) setAnnounce(said);
+              }
+            }
             if (events.some((event) => event.kind === "drained")) {
               carry = 0;
               endBall(g);
@@ -509,9 +738,12 @@ function PinballTable({ li, accent, seed, backdrop, onDone }: TableProps) {
   useEffect(() => {
     const handle = (event: KeyboardEvent, down: boolean) => {
       if (!herGame(game.current) || event.altKey || event.ctrlKey || event.metaKey) return;
-      // A focused control outside the game (Back, a menu, a text field) keeps its own keys.
+      // A focused control outside the game (Back, a menu, a text field) keeps its own keys, and a focused Sound or
+      // Vibration toggle the keys that press it (the arrows and letters still flip).
       const target = event.composedPath()[0];
-      if (target instanceof Element && target.closest(CONTROLS) && !target.closest(".of-pinball-game")) return;
+      const control = target instanceof Element ? target.closest(CONTROLS) : null;
+      if (control && !control.closest(".of-pinball-game")) return;
+      if (control?.closest(".of-pinball-toggles") && PRESS_KEYS.has(event.code)) return;
       const side = LEFT_KEYS.has(event.code) ? "left" : RIGHT_KEYS.has(event.code) ? "right" : null;
       const launching = LAUNCH_KEYS.has(event.code);
       if (!side && !launching) return;
@@ -568,37 +800,77 @@ function PinballTable({ li, accent, seed, backdrop, onDone }: TableProps) {
           <span>{t("ui.otomeForge.pinball.you")}</span>
           <strong>{formatScore(hud.me, locale)}</strong>
         </p>
-        <p className="of-pinball-ball">
-          {t("ui.otomeForge.pinball.ball", { ball: current.ball, balls: PINBALL_BALLS })}
-          {hud.multiplier > 1 ? (
-            <span className="of-badge of-badge--soft">
-              {t("ui.otomeForge.pinball.multiplier", { multiplier: hud.multiplier })}
-            </span>
-          ) : null}
-        </p>
+        <div className="of-pinball-ball">
+          <span>{t("ui.otomeForge.pinball.ball", { ball: current.ball, balls: PINBALL_BALLS })}</span>
+          <div className="of-pinball-toggles">
+            {hud.multiplier > 1 ? (
+              <span className="of-badge of-badge--soft">
+                {t("ui.otomeForge.pinball.multiplier", { multiplier: hud.multiplier })}
+              </span>
+            ) : null}
+            <button
+              type="button"
+              className="of-icon-button of-glass"
+              aria-pressed={sound}
+              aria-label={t("ui.otomeForge.claw.sound")}
+              title={t("ui.otomeForge.claw.sound")}
+              onClick={() => onSound(!sound)}
+            >
+              {sound ? (
+                <Volume2 size={14} strokeWidth={2} aria-hidden="true" />
+              ) : (
+                <VolumeX size={14} strokeWidth={2} aria-hidden="true" />
+              )}
+            </button>
+            {canVibrate() ? (
+              <button
+                type="button"
+                className="of-icon-button of-glass"
+                aria-pressed={vibrate}
+                aria-label={t("ui.otomeForge.claw.vibrate")}
+                title={t("ui.otomeForge.claw.vibrate")}
+                onClick={() => onVibrate(!vibrate)}
+              >
+                {vibrate ? (
+                  <Vibrate size={14} strokeWidth={2} aria-hidden="true" />
+                ) : (
+                  <VibrateOff size={14} strokeWidth={2} aria-hidden="true" />
+                )}
+              </button>
+            ) : null}
+          </div>
+        </div>
         <p className="of-pinball-player" data-who="partner" data-active={current.who === "partner" || undefined}>
           <Avatar name={li.name} url={li.portrait} accent={accent} size={28} />
           <span>{li.name}</span>
           <strong>{formatScore(hud.partner, locale)}</strong>
         </p>
       </div>
-      <div className="of-pinball-frame">
-        <canvas
-          ref={canvasRef}
-          id={TABLE_ID}
-          className="of-pinball-canvas"
-          role="img"
-          aria-label={t("ui.otomeForge.pinball.tableLabel")}
-          onPointerDown={onPointerDown}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerUp}
-          onContextMenu={(event) => event.preventDefault()}
-        />
-        {hud.paused ? (
-          <p className="of-pinball-banner" aria-hidden="true">
-            {current.who === "me"
-              ? t("ui.otomeForge.pinball.yourTurn")
-              : t("ui.otomeForge.pinball.theirTurn", { name: li.name })}
+      <div className="of-pinball-stage">
+        <div className="of-pinball-frame">
+          <canvas
+            ref={canvasRef}
+            id={TABLE_ID}
+            className="of-pinball-canvas"
+            role="img"
+            aria-label={t("ui.otomeForge.pinball.tableLabel")}
+            onPointerDown={onPointerDown}
+            onPointerUp={onPointerUp}
+            onPointerCancel={onPointerUp}
+            onContextMenu={(event) => event.preventDefault()}
+          />
+          {hud.paused ? (
+            <p className="of-pinball-banner" aria-hidden="true">
+              {current.who === "me"
+                ? t("ui.otomeForge.pinball.yourTurn")
+                : t("ui.otomeForge.pinball.theirTurn", { name: li.name })}
+            </p>
+          ) : null}
+        </div>
+        {bubble ? (
+          <p key={bubble.id} className="of-pinball-line of-glass of-glass--strong" aria-hidden="true">
+            <Avatar name={li.name} url={li.portrait} accent={accent} size={26} />
+            <span className="of-pinball-line-text">{bubble.text}</span>
           </p>
         ) : null}
       </div>
@@ -747,6 +1019,12 @@ export function Pinball({ runKey, view, li, onExit }: ActivityScreenProps) {
   const focusResult = useRef(false);
   const table = play.data?.pinball?.table ?? null;
   const backdrop = table?.url ?? null;
+  const info = play.data?.lis[li.id] ?? null;
+  const rupture = !!info?.rupture;
+  // Sound and Vibration hold from game to game while the screen is open.
+  const [sound, setSound] = useState(true);
+  const [vibrate, setVibrate] = useState(true);
+  const feedback = useGameFeedback(sound, vibrate);
 
   // The table's paint has answered: the play view says what it left.
   const painting = actions.busy.has(TABLE_ID);
@@ -783,11 +1061,33 @@ export function Pinball({ runKey, view, li, onExit }: ActivityScreenProps) {
       const current = phaseRef.current;
       if (current.kind !== "play") return;
       send(me, partner, current.round);
+      const result = pinballResult(me, partner);
+      feedback.play(SOUNDS[result]);
+      if (result === "win") feedback.buzz(BUZZ.win!);
       focusResult.current = true;
       setPhase({ kind: "result", me, partner, round: current.round });
     },
-    [send],
+    [feedback, send],
   );
+
+  // His win, lose or draw line on the end screen (none during a rupture), voiced once as it shows while Sound is on.
+  const resultRound = phase.kind === "result" ? phase.round : null;
+  const endLine = useMemo(() => {
+    if (phase.kind !== "result" || rupture) return null;
+    return pickLine(
+      LINES[pinballResult(phase.me, phase.partner)].map((key) => t(key)),
+      null,
+    );
+    // Once per game.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resultRound]);
+  const voice = useLineVoice();
+  useEffect(() => {
+    const spoken = endLine ? { speaker: li.name, text: endLine } : null;
+    if (spoken && sound && voice.can(spoken)) voice.play(tapLineRef(li.id, spoken.text, "pinball"), spoken);
+    // Once per line, as it shows.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [endLine]);
 
   useEffect(() => {
     if (phase.kind !== "result" || !focusResult.current) return;
@@ -820,7 +1120,21 @@ export function Pinball({ runKey, view, li, onExit }: ActivityScreenProps) {
 
   if (phase.kind === "play") {
     return page(
-      <PinballTable key={phase.round} li={li} accent={accent} seed={phase.seed} backdrop={backdrop} onDone={onDone} />,
+      <PinballTable
+        key={phase.round}
+        li={li}
+        accent={accent}
+        seed={phase.seed}
+        backdrop={backdrop}
+        lines={info?.lines ?? null}
+        rupture={rupture}
+        sound={sound}
+        vibrate={vibrate}
+        onSound={setSound}
+        onVibrate={setVibrate}
+        feedback={feedback}
+        onDone={onDone}
+      />,
     );
   }
 
@@ -849,6 +1163,15 @@ export function Pinball({ runKey, view, li, onExit }: ActivityScreenProps) {
               name: li.name,
             })}
           </p>
+          {endLine ? (
+            <blockquote className="of-claw-quote">
+              <Avatar name={li.name} url={li.portrait} accent={accent} size={34} />
+              <p>
+                <span className="of-visually-hidden">{t("ui.otomeForge.claw.saidPrefix", { name: li.name })}</span>
+                {endLine}
+              </p>
+            </blockquote>
+          ) : null}
           <div className="of-claw-pay" role="status">
             {paid ? (
               <>
@@ -1035,16 +1358,29 @@ ${R} .of-pinball-player strong {
 }
 ${R} .of-pinball-player[data-who="partner"] strong { color: color-mix(in srgb, var(--of-li-accent) 75%, var(--of-text)); }
 ${R} .of-pinball-ball { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 0; white-space: nowrap; }
+${R} .of-pinball-toggles { display: flex; align-items: center; gap: 4px; }
+${R} .of-pinball-toggles .of-icon-button { width: 28px; height: 28px; }
+${R} .of-pinball-toggles .of-icon-button[aria-pressed="false"] { color: var(--of-text-faint); }
 /* The table fits under the header, the scores and its buttons: sized from the Otome frame's height (cqh is of-frame's;
    the framed stage leaves --of-gap above and below it), not the browser's, which on a desktop includes the Engine. The
-   floor keeps the table, its scores and its buttons on one screen down to a frame about 420px tall. */
+   floor keeps the table, its scores and its buttons on one screen down to a frame about 430px tall. */
 ${R} .of-pinball-frame {
   --of-pinball-room: calc(100cqh - 2 * var(--of-gap, 0px));
-  position: relative; width: min(100%, 380px, calc((var(--of-pinball-room) - 240px) * 0.5625)); min-width: 100px; aspect-ratio: 360 / 640;
+  position: relative; width: min(100%, 380px, calc((var(--of-pinball-room) - 252px) * 0.5625)); min-width: 100px; aspect-ratio: 360 / 640;
   border-radius: 28px 28px 14px 14px; overflow: hidden;
   box-shadow: 0 0 0 3px ${PALETTE.champagne}, 0 0 0 7px rgb(231 166 184 / 0.35), 0 18px 40px rgb(10 8 24 / 0.55);
 }
 @container of-frame (max-width: 560px) { ${R} .of-pinball-frame { --of-pinball-room: 100cqh; } }
+/* The table and his line: the line sits over the top of the table, out of the flow, so showing it moves nothing. */
+${R} .of-pinball-stage { position: relative; display: grid; justify-items: center; width: 100%; }
+${R} .of-pinball-line {
+  position: absolute; top: 10px; left: 50%; z-index: 1; display: flex; align-items: center; gap: 8px;
+  width: max-content; max-width: min(calc(100% - 16px), 360px); margin: 0; padding: 6px 14px 6px 6px; border-radius: 18px;
+  border-color: color-mix(in srgb, var(--of-li-accent) 55%, transparent); transform: translateX(-50%);
+  font-family: var(--of-font-display); font-style: italic; font-weight: 600; font-size: 0.98rem; line-height: 1.22;
+  box-shadow: 0 6px 20px rgb(10 8 24 / 0.4); pointer-events: none; animation: of-fade-in 0.2s ease-out both;
+}
+${R} .of-pinball-line-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 ${R} .of-frame[data-fullscreen="true"] .of-pinball-frame { --of-pinball-room: 100cqh; }
 ${R} .of-pinball-canvas { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 ${R} .of-pinball-banner {

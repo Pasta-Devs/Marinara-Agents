@@ -3,8 +3,12 @@
 // Node (C/lib/pinball-physics.ts partnerInput): the test knows his total before the page shows it. Desktop and phone
 // (the two projects) each play a whole game from Games: her balls launched (held Space on the desktop, a held Launch
 // on the phone), his sped up, and the game saved once with both totals, which the result and High scores then show.
-// On a short phone (320×440) the table, its scores and Launch share one screen, and while her ball waits in the lane,
-// Enter on the focused Back still goes back: the table's keys never take a key from a control outside the game.
+// On a short phone (320×440) the table, its scores and Launch share one screen, and during her ball Enter on the
+// focused Back still goes back: the table's keys never take a key from a control outside the game.
+// Sounds and lines (0.66.0): a game plays the Engine's sounds (the launch, his flips, the drain, the end) at the world's
+// sound-effect volume, and his start line shows over the table and is voiced under Pinball's own ref; while it shows,
+// Launch and the table stay where they are, on the desktop, the phone and the short phone. Enter on the focused Sound
+// toggle turns it off (the table's keys leave it alone), and then nothing plays.
 // Run: node scripts/run-package-browser-tests.mjs otome-forge tests/package-otome-forge-pinball.e2e.ts
 import { expect, test, type Locator, type Page } from "./fixtures/package-browser.ts";
 import { readFileSync } from "node:fs";
@@ -67,6 +71,8 @@ function createPinballStub() {
       images: { connectionId: null, rating: "sfw", ask: false, expressions: false },
       connections: { narration: "conn-text" },
       forge: { phase: "ready", steps: [] },
+      // Voices on (Settings → Audio), so his lines are voiced through the Engine's voice service.
+      audio: { tts: true, sfxVolume: 0.3 },
     },
     player: {
       personaId: "persona-mira",
@@ -76,7 +82,19 @@ function createPinballStub() {
       goal: "",
       look: { identityLine: "", outfitLine: "" },
     },
-    lis: [{ id: KAI, name: "Kai Ardent", pronouns: they, source: "archetype", accent: "#9DB8F0", level: 2, stage: 1 }],
+    lis: [
+      {
+        id: KAI,
+        name: "Kai Ardent",
+        pronouns: they,
+        source: "card",
+        cardId: "card-kai",
+        voiceGender: "",
+        accent: "#9DB8F0",
+        level: 2,
+        stage: 1,
+      },
+    ],
     forge: { phase: "ready", steps: [] },
     starlight: 2000,
   };
@@ -157,6 +175,27 @@ async function openOtome(page: Page, stub: Stub): Promise<Locator> {
   await page.route("**/api/app-settings/ui", (route) =>
     route.fulfill({ json: route.request().method() === "GET" ? { value: null } : { success: true } }),
   );
+  // His card's voice and a silent clip for each line (the Engine's voice routes).
+  await page.route("**/api/tts/config", (route) =>
+    route.fulfill({
+      json: {
+        enabled: true,
+        connectionId: "conn-tts",
+        connectionProfiles: {
+          "conn-tts": {
+            voiceAssignments: [{ characterId: "card-kai", voice: "Kai Voice" }],
+            npcDefaultMaleVoices: ["Pool Male"],
+            npcDefaultFemaleVoices: ["Pool Female"],
+          },
+        },
+      },
+    }),
+  );
+  await page.route("**/api/tts/voices*", (route) => route.fulfill({ json: { voices: ["Kai Voice", "Pool Male"] } }));
+  await page.route("**/api/tts/speak", (route) =>
+    route.fulfill({ status: 200, contentType: "audio/wav", body: Buffer.alloc(44) }).catch(() => undefined),
+  );
+  await recordSounds(page);
   await page.addInitScript((version) => {
     localStorage.setItem("marinara:whats-new:seen-version", version);
     localStorage.setItem(
@@ -186,6 +225,86 @@ async function openOtome(page: Page, stub: Stub): Promise<Locator> {
   return root;
 }
 
+/**
+ * Records each sound the page plays through the Engine's audio player (as package-otome-forge-claw.e2e.ts does): the
+ * Engine defines its host namespace once, frozen, so the recorder wraps the audio service as it is defined.
+ */
+async function recordSounds(page: Page) {
+  await page.addInitScript(() => {
+    const sounds: string[] = [];
+    const volumes: unknown[] = [];
+    Object.defineProperty(window, "__otomeSounds", { value: sounds });
+    Object.defineProperty(window, "__otomeVolumes", { value: volumes });
+    const define = Object.defineProperty;
+    const wrap = (host: Json) => {
+      const audio = host?.services?.audio;
+      if (!audio || typeof audio.createPlayer !== "function") return host;
+      const createPlayer = (...args: unknown[]) => {
+        const player = audio.createPlayer(...args);
+        return Object.freeze({
+          ...player,
+          playSfx: (tag: string, ...rest: unknown[]) => {
+            sounds.push(tag);
+            return player.playSfx(tag, ...rest);
+          },
+          setVolumes: (value: unknown) => {
+            volumes.push(value);
+            return player.setVolumes(value);
+          },
+        });
+      };
+      return Object.freeze({
+        ...host,
+        services: Object.freeze({ ...host.services, audio: Object.freeze({ ...audio, createPlayer }) }),
+      });
+    };
+    Object.defineProperty = function (target: object, key: PropertyKey, descriptor: PropertyDescriptor) {
+      if (target === globalThis && key === "__MARINARA_HOST__" && descriptor && "value" in descriptor) {
+        Object.defineProperty = define;
+        return define(target, key, { ...descriptor, value: wrap(descriptor.value) });
+      }
+      return define(target, key, descriptor);
+    } as typeof Object.defineProperty;
+  });
+}
+const soundsPlayed = (page: Page) =>
+  page.evaluate(() => (window as unknown as { __otomeSounds?: string[] }).__otomeSounds ?? []);
+const volumesSet = (page: Page) =>
+  page.evaluate(() => (window as unknown as { __otomeVolumes?: unknown[] }).__otomeVolumes ?? []);
+
+/** Records every line the Engine's voice service is asked to speak, with its voice and cache key. */
+async function recordSpeech(page: Page) {
+  await page.evaluate(() => {
+    const service = (globalThis as any).__MARINARA_HOST__.services.tts.ttsService;
+    const speak = service.speakSequence.bind(service);
+    (window as any).__spoken = [];
+    service.speakSequence = (requests: any[], id: string, options: any) => {
+      (window as any).__spoken.push(...requests);
+      return speak(requests, id, options);
+    };
+  });
+}
+const voiced = (page: Page) => page.evaluate(() => ((window as any).__spoken ?? []) as Json[]);
+
+const START_LINES = ["Three balls each. Try to keep up.", "The table’s ready. Show me those flippers."];
+
+/** His start line shows over the table; Launch and the table do not move while it shows, nor once it is gone. */
+async function lineMovesNothing(root: Locator) {
+  const line = root.locator(".of-pinball-line");
+  await expect(line).toBeVisible();
+  expect(START_LINES).toContain(await line.locator(".of-pinball-line-text").textContent());
+  const boxes = async () => ({
+    launch: await root.getByRole("button", { name: "Launch" }).boundingBox(),
+    table: await root.getByRole("img", { name: "The pinball table" }).boundingBox(),
+  });
+  // Once her turn begins (the status line says how to launch), so only the line changes from here on.
+  await expect(root.getByText("Hold Launch, then let go.")).toBeVisible();
+  await expect(line).toBeVisible();
+  const shown = await boxes();
+  await expect(line).toBeHidden({ timeout: 6_000 });
+  expect(await boxes()).toEqual(shown);
+}
+
 async function startPinball(page: Page, root: Locator) {
   await root.getByRole("navigation", { name: "Game menu" }).getByRole("button", { name: "Games" }).click();
   await root.getByRole("button", { name: "Play: Pinball with Kai Ardent" }).click();
@@ -207,7 +326,15 @@ test("Otome Hearth Pinball from Games: six balls, his sped up, the game saved on
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
   const root = await openOtome(page, stub);
+  await recordSpeech(page);
   await startPinball(page, root);
+  await lineMovesNothing(root);
+  // His start line in his card's voice, cached under Pinball's own ref for its words.
+  await expect.poll(async () => (await voiced(page)).length).toBe(1);
+  const [start] = await voiced(page);
+  expect(START_LINES).toContain(start!.text);
+  expect(start).toMatchObject({ voice: "Kai Voice", characterId: "card-kai" });
+  expect(start!.cacheKey).toMatch(new RegExp(`^otome-forge:${RUN}:pinball:${KAI}:[0-9a-z]+$`, "u"));
 
   const launch = root.getByRole("button", { name: "Launch" });
   const speedUp = root.getByRole("button", { name: "Speed up" });
@@ -245,12 +372,24 @@ test("Otome Hearth Pinball from Games: six balls, his sped up, the game saved on
     root.getByText(`You ${sent.me.toLocaleString("en-US")} · Kai Ardent ${partner.toLocaleString("en-US")}`),
   ).toBeVisible();
   await expect(root.getByText("+20 Starlight")).toBeVisible();
+  // His word on the end screen, as a quote.
+  await expect(root.locator(".of-claw-quote")).toContainText("Kai Ardent:");
   await page.waitForTimeout(500);
   expect(finishes(stub)).toHaveLength(1);
+
+  // The game's sounds, his balls' included, at the world's sound-effect volume, and one for the end.
+  const sounds = await soundsPlayed(page);
+  expect(sounds).toContain("sfx:ui:latch");
+  expect(sounds).toContain("sfx:exploration:footstep-3");
+  expect(sounds).toContain("sfx:ui:menu-cancel");
+  expect(
+    sounds.filter((tag) => ["sfx:ui:coin-pickup", "sfx:exploration:door-close", "sfx:ui:page-turn"].includes(tag)),
+  ).toHaveLength(1);
+  expect(await volumesSet(page)).toContainEqual({ music: 0, sfx: 0.3 });
   expect(pageErrors).toEqual([]);
 });
 
-test("Otome Hearth Pinball on a short phone: the table and Launch fit together, Enter on Back leaves", async ({
+test("Otome Hearth Pinball on a short phone: the table and Launch fit together, his line moves neither, Sound off is silent, Enter on Back leaves", async ({
   page,
 }) => {
   test.setTimeout(90_000);
@@ -258,6 +397,7 @@ test("Otome Hearth Pinball on a short phone: the table and Launch fit together, 
   const stub = createPinballStub();
   const root = await openOtome(page, stub);
   await startPinball(page, root);
+  await lineMovesNothing(root);
   const launch = root.getByRole("button", { name: "Launch" });
   await expect(launch).toHaveAttribute("aria-disabled", "false", { timeout: 10_000 });
   // Nothing to scroll between the table and its buttons: both inside the frame as it opens.
@@ -266,6 +406,19 @@ test("Otome Hearth Pinball on a short phone: the table and Launch fit together, 
   const button = (await launch.boundingBox())!;
   expect(table.y).toBeGreaterThanOrEqual(frame.y);
   expect(button.y + button.height).toBeLessThanOrEqual(frame.y + frame.height);
+  // Enter on the focused Sound toggle turns it off, rather than launching; ↓ there still launches, and plays nothing.
+  const sound = root.getByRole("button", { name: "Sound" });
+  await sound.focus();
+  await page.keyboard.press("Enter");
+  await expect(sound).toHaveAttribute("aria-pressed", "false");
+  await expect(launch).toHaveAttribute("aria-disabled", "false");
+  const heard = (await soundsPlayed(page)).length;
+  await page.keyboard.down("ArrowDown");
+  await page.waitForTimeout(300);
+  await page.keyboard.up("ArrowDown");
+  await expect(launch).toHaveAttribute("aria-disabled", "true");
+  await page.waitForTimeout(800);
+  expect(await soundsPlayed(page)).toHaveLength(heard);
   await root.getByRole("button", { name: "Back" }).first().focus();
   await page.keyboard.press("Enter");
   await expect(root.getByRole("button", { name: "Play: Pinball with Kai Ardent" })).toBeVisible();
