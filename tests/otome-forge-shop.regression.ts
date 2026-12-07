@@ -1464,3 +1464,88 @@ test("the costume prompts carry the approved wording, the wearer and (the kink s
   })[1]!.content;
   assert.ok(drawn.includes("\nKAI'S TASTES: drawn to gloved hands; a low voice\n"), drawn);
 });
+
+test("a bought figurine can be repainted in the Shop: keeps the old picture while painting/failed, cuts out the new one, and deletes the replaced image", async () => {
+  let holdSecond: (() => void) | null = null;
+  let failCall = 0;
+  const t = await shopWorld("r-shop08-hhhhhh", {
+    images: {},
+    before: (_call, n) => {
+      if (n === 2) return new Promise<void>((resolve) => (holdSecond = resolve));
+      if (n === failCall) throw new Error("temporary provider outage");
+    },
+  });
+  await t.setStarlight(10000);
+
+  // Refused before buying.
+  const locked = await t.tap(KAI, { repaint: true });
+  assert.deepEqual([locked.status, locked.body.code], [409, "locked"]);
+
+  // Buy and let the initial paint + cutout finish.
+  await t.buy(KAI);
+  await t.painted(KAI);
+  await until(() => t.cuts.length === 1, "first cutout");
+  await cutoutsSettled();
+  const initial = await t.shown(KAI);
+  assert.equal(initial.art.state, "ready");
+  const initialUrl = initial.art.url as string;
+  const initialRef = initial.art.ref as string;
+  const initialCut = initial.url as string;
+  assert.equal(t.paid.length, 1);
+
+  // A tap without `repaint: true` never repaints a ready figurine.
+  const noop = await t.tap(KAI);
+  assert.equal(noop.body.art.url, initialUrl);
+  assert.equal(t.paid.length, 1);
+
+  // Explicit repaint (`repaint: true`): concurrent taps pay once, and the old picture stays visible while painting.
+  const firstRepaint = t.tap(KAI, { repaint: true, prompt: "kai figurine holding a lantern", negativePrompt: "" });
+  await until(() => !!holdSecond, "repaint in flight");
+  const duplicateRepaint = t.tap(KAI, { repaint: true });
+
+  const duringShop = await t.shown(KAI);
+  assert.equal(duringShop.art.state, "pending");
+  assert.equal(duringShop.art.url, initialUrl, "the old picture stays on the record while repainting");
+  assert.equal(duringShop.url, initialCut, "the Shop keeps showing the old cut-out while repainting");
+  const duringHome = (await t.call("GET", "/runs/:run/home")).body.figurines;
+  assert.deepEqual(
+    duringHome.map((entry: { li: string; url: string }) => [entry.li, entry.url]),
+    [[KAI, initialCut]],
+    "Home keeps showing the old figurine while repainting",
+  );
+
+  holdSecond!();
+  const [repainted, deduped] = await Promise.all([firstRepaint, duplicateRepaint]);
+  assert.equal(repainted.status, 200, JSON.stringify(repainted.body));
+  assert.equal(repainted.body.art.state, "ready");
+  assert.notEqual(repainted.body.art.url, initialUrl, "a fresh image replaced the old one");
+  assert.deepEqual(deduped.body.art, repainted.body.art, "concurrent repaint taps share one paint");
+  assert.equal(t.paid.length, 2, "only one paid call for both concurrent taps");
+  assert.match(t.outfitCalls[1]!.prompt, /^kai figurine holding a lantern, /, "edited prompt is respected on repaint");
+  assert.deepEqual(
+    t.deleted,
+    [initialRef.slice("global-gallery:".length)],
+    "replaced figurine image leaves the gallery",
+  );
+
+  await until(() => t.cuts.includes(repainted.body.art.url), "new figurine cutout");
+  await cutoutsSettled();
+  const after = await t.shown(KAI);
+  assert.equal(after.art.state, "ready");
+  assert.notEqual(after.url, initialCut, "the Shop displays the new figurine's cut-out");
+
+  // A failed repaint keeps the current picture on screen and allows Retry to paint a new one.
+  failCall = 3;
+  const failed = await t.tap(KAI, { repaint: true });
+  assert.equal(failed.body.art.state, "failed");
+  assert.equal(failed.body.art.url, after.art.url, "failed repaint preserves the existing picture");
+  assert.equal((await t.shown(KAI)).url, after.url, "the Shop still displays the kept cut-out after failure");
+  assert.equal(t.deleted.length, 1, "the kept image was not deleted");
+
+  const recovered = await t.tap(KAI);
+  assert.equal(recovered.body.art.state, "ready");
+  assert.notEqual(recovered.body.art.url, after.art.url, "Retry after a failed repaint replaces the picture");
+  assert.equal(t.paid.length, 4);
+  assert.equal(t.deleted.length, 2, "the previous image is released once recovery succeeds");
+  await cutoutsSettled();
+});

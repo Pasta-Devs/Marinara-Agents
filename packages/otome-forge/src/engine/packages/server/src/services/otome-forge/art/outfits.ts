@@ -36,11 +36,17 @@ import type {
   World,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { parseAltFormItemId } from "../../../../../client/src/features/otome-forge/shared/alternate-form.js";
-import { isLookKind, itemIdOf, type Item } from "../../../../../client/src/features/otome-forge/shared/wish.js";
+import {
+  bannerKey,
+  isLookKind,
+  itemIdOf,
+  parseBannerKey,
+  type Item,
+} from "../../../../../client/src/features/otome-forge/shared/wish.js";
 import { OtomeForgeError } from "../http.js";
 import { bannerId, itemId, playerId, runDocTarget, stateId, unitId, worldId } from "../ids.js";
 import { normalizePlayer } from "../schemas/player.js";
-import { STATE_LIMITS, keepNewest, normalizeState, readRun } from "../schemas/state.js";
+import { STATE_LIMITS, keepNewest, normalizeState, readRun, type RunDocuments } from "../schemas/state.js";
 import { normalizeUnit } from "../schemas/unit.js";
 import { normalizeBanner, normalizeItem } from "../schemas/wish.js";
 import { normalizeWorld } from "../schemas/world.js";
@@ -217,6 +223,63 @@ export async function addOutfit(
   return saved?.value ?? null;
 }
 
+/**
+ * Dresses the featured love interest and protagonist (in memory only, never written) in the 5★ outfits belonging to a
+ * Memory's banner so its key image wears the banner's 5★ looks instead of whatever they currently wear at home:
+ * - `memories-<n>`: `his-wardrobe-<n>-f` (for its love interest) and `my-wardrobe-<n>-f` (for the protagonist).
+ * - `welcome-<n>`: `welcome-<n>-f2` (the newcomer's 5★ look).
+ * Each look uses its painted picture when available (cut out for free by `outfitCutouts`); while unpainted it still
+ * supplies the 5★ `outfitLine` with an empty `url` so `cgSubjects` sends the likeness avatar rather than a worn look.
+ */
+export async function dressForMemoryBanner<T extends Pick<RunDocuments, "units" | "player">>(
+  store: Pick<ArtDeps["store"], "readDoc">,
+  runId: string,
+  item: Pick<Item, "kind" | "banner">,
+  run: T,
+): Promise<T> {
+  if (item.kind !== "memory5") return run;
+  const parsed = parseBannerKey(item.banner);
+  if (!parsed) return run;
+  const hisId =
+    parsed.kind === "memories"
+      ? itemIdOf(bannerKey("his-wardrobe", parsed.rotation), "f")
+      : parsed.kind === "welcome"
+        ? itemIdOf(item.banner, "f2")
+        : null;
+  const herId = parsed.kind === "memories" ? itemIdOf(bannerKey("my-wardrobe", parsed.rotation), "f") : null;
+  if (!hisId && !herId) return run;
+  const [hisLook, herLook] = await Promise.all([
+    hisId ? readItem({ store }, runId, hisId) : null,
+    herId ? readItem({ store }, runId, herId) : null,
+  ]);
+  const bannerOutfit = (lookItem: Item | null): Outfit | null => {
+    if (!lookItem || !isLookKind(lookItem.kind) || !lookItem.look) return null;
+    return (
+      outfitOf(lookItem) ?? {
+        id: lookItem.id,
+        name: lookItem.look.name,
+        outfitLine: lookItem.look.outfitLine,
+        url: "",
+        at: lookItem.createdAt,
+        ...(lookItem.look.keepLikeness === false ? { keepLikeness: false } : {}),
+      }
+    );
+  };
+  const wear = <P extends { outfits: Outfit[]; wornOutfit?: string }>(person: P, outfit: Outfit): P => ({
+    ...person,
+    outfits: [...person.outfits.filter((entry) => entry.id !== outfit.id), outfit],
+    wornOutfit: outfit.id,
+  });
+  const hisOutfit = hisLook?.kind === "his-look5" && hisLook.li ? bannerOutfit(hisLook) : null;
+  const herOutfit = herLook?.kind === "her-look5" ? bannerOutfit(herLook) : null;
+  if (!hisOutfit && !herOutfit) return run;
+  return {
+    ...run,
+    units: hisOutfit ? run.units.map((unit) => (unit.id === hisLook!.li ? wear(unit, hisOutfit) : unit)) : run.units,
+    player: herOutfit ? wear(run.player, herOutfit) : run.player,
+  };
+}
+
 // ── Prompts ──
 
 interface BuiltArt extends ImagePrompt {
@@ -281,8 +344,10 @@ async function buildItemArt(
           ],
         }
       : item.cg!;
+    // A 5★ Memory wears its rotation's (or welcome banner's) 5★ outfits rather than whatever LI/MC currently wear.
+    const dressed = privateScene ? run : await dressForMemoryBanner(deps.store, runId, item, run);
     // 0.36.5: each person's outfit goes cut out first (free, art/cg.ts), for the paint and its prompt review alike.
-    const subjects = await outfitCutouts(deps, runId, cgSubjects(cg.cast, li ? [li] : run.units, run.player));
+    const subjects = await outfitCutouts(deps, runId, cgSubjects(cg.cast, li ? [li] : dressed.units, dressed.player));
     // Collectible illustrations stay clothed (at most Suggestive), independently of a later Character Story, a
     // Memory's cover too (#2467).
     const brief = privateScene ? cg.brief : memoryArtBrief(item.cg, item.title);
@@ -382,7 +447,7 @@ export async function itemArtPrompt(
 
 // ── Painting ──
 
-const readItem = (deps: Pick<ArtDeps, "store">, runId: string, id: string) =>
+const readItem = (deps: { store: Pick<ArtDeps["store"], "readDoc"> }, runId: string, id: string) =>
   deps.store.readDoc(itemId(runId, id), normalizeItem).then((item) => (item?.id ? item : null));
 
 /** Paints the item's art, which the caller has marked pending at `at`, in the connection's lane. */

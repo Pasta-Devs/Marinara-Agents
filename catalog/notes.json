@@ -722,6 +722,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.62.0",
+          "date": "2026-12-07",
+          "notes": "- 5★ Memory banner artwork (both on initial banner creation and when repainted or opened) now dresses the featured love interest and protagonist in the banner's 5★ outfits rather than whatever outfits are currently equipped at home. During banner creation, the rotation's His Wardrobe and My Wardrobe 5★ looks paint before the Memories banner so their painted 5★ cut-outs are used as references; welcome banners dress the newcomer in their welcome banner's 5★ look.\n- Bought figurines in the Shop (and on the Wardrobe shelf) now have a **Repaint** button to reroll their image. While repainting or if a repaint fails, the current figurine stays on screen; once the new figurine lands, its transparent cut-out is generated and the replaced image is cleaned up.",
+          "highlight": true
+        },
+        {
           "version": "0.61.1",
           "date": "2026-12-06",
           "notes": "- Alternative form look prompts now enforce a single centered figure (`solo, single character`, anti-side-by-side negatives, and an explicit single-figure reference instruction) and omit the character's original base appearance tags when a likeness reference is attached, so image models paint only the alternative form instead of placing the original look next to it.\n- The protagonist's portrait in **Your cast**, **Your bible**, and Date Night's look picker now uses the ready transparent cut-out instead of the raw chroma-matte image, removing the bright neon green background behind the protagonist's avatar.",
@@ -833,12 +839,6 @@
           "version": "0.54.3",
           "date": "2026-12-02",
           "notes": "- Create your bible keeps your quiz answers. A tap outside the dialog, Escape or a reload used to start the quiz over; now the dialog opens again on the part you were on, with your answers and your name as you left them.\n- They are kept on this device for each story until your bible is written, or until you delete the story here.",
-          "highlight": false
-        },
-        {
-          "version": "0.54.2",
-          "date": "2026-12-02",
-          "notes": "- Character bibles no longer have sample lines: a love interest's guarded, tender and angry lines, a friend's warm, teasing and worried ones, and the lines in your own voice. The story kept repeating them and fell into patterns.\n- Everything else about how each character speaks stays in their bible. The bible editor no longer shows sample lines, and stories in progress stop using the ones they already have. You don't need to edit anything.",
           "highlight": false
         }
       ]

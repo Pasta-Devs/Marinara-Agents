@@ -785,19 +785,22 @@ test("banner art paints once, in the background, or waits for its tap under Ask 
   assert.deepEqual(
     t.paid.map((call) => [call.method, call.request.width, call.request.height]),
     [
+      // Wardrobe banners paint first so Memories can wear their 5★ looks.
+      ["generatePortrait", 832, 1216],
+      ["generatePortrait", 832, 1216],
       ["generateBannerArt", 768, 1344],
-      ["generatePortrait", 832, 1216],
-      ["generatePortrait", 832, 1216],
       // #2303: the Dates banner's art is its 5★ date's place, painted as a scene's place is, with nobody in it.
       ["generateImage", 768, 1344],
     ],
   );
-  const memoryArt = t.paid[0]!.request;
+  assert.match(t.paid[0]!.request.prompt, /navy greatcoat, brass buttons/);
+  assert.match(t.paid[1]!.request.prompt, /deep blue silk dress/);
+  const memoryArt = t.paid[2]!.request;
   assert.match(memoryArt.prompt, /rain on the glass/i);
+  assert.match(memoryArt.prompt, /navy greatcoat, brass buttons/);
+  assert.match(memoryArt.prompt, /deep blue silk dress/);
   assert.match(memoryArt.prompt, /safe for work/);
   assert.match(memoryArt.negativePrompt, /child, childlike/);
-  assert.match(t.paid[1]!.request.prompt, /navy greatcoat, brass buttons/);
-  assert.match(t.paid[2]!.request.prompt, /deep blue silk dress/);
   assert.match(t.paid[3]!.request.prompt, /the regatta pier, evening, lanterns, no people/);
   assert.equal(t.paid[3]!.request.units, undefined, "a place has no likeness to send");
   const view = (await t.call("GET", "/runs/:run/wish")).body as wish.WishView;
@@ -1100,6 +1103,7 @@ test("a tap on a painted banner repaints it, and its featured 5★ follows the p
 test("a banner tap made while its 5★ paints adopts the shared picture instead of painting it again", async () => {
   const u = await wishWorld({ runKey: "r-m4bann18-rrrrrr", replies: rotationReplies() });
   await u.call("POST", "/runs/:run/wish/open");
+  await paintsDone();
   await u.store.updateDoc(runDocTarget("state", stateId(u.runId)), normalizeState, (state) => ({
     ...state,
     owned: { items: [...state.owned.items, "memories-0-f"] },
@@ -1168,4 +1172,169 @@ test("a banner repaint whose wardrobe write fails still saves its picture and wa
     "the lost wardrobe write is warned about",
   );
   assert.deepEqual(t.deleted, [before!.slice("global-gallery:".length)], "the replaced image still leaves the gallery");
+});
+
+test("a 5★ Memory banner paints LI and protagonist in the banner's 5★ outfits instead of their currently worn looks", async () => {
+  const connectionId = "conn-banner-5star-outfits";
+  const t = await wishWorld({
+    runKey: "r-m4bann23-wwwwww",
+    images: { connectionId },
+    replies: rotationReplies(),
+  });
+  const wornHisUrl = "/api/global-gallery/file/kai-worn-pajamas.png";
+  const wornHerUrl = "/api/global-gallery/file/ines-worn-apron.png";
+  await t.store.updateDoc(runDocTarget("unit", unitId(t.runId, KAI)), normalizeUnit, (unit) => ({
+    ...unit,
+    outfits: [
+      ...unit.outfits,
+      {
+        id: "his-worn-custom",
+        name: "Striped Pajamas",
+        outfitLine: "striped flannel pajamas, wool slippers",
+        url: wornHisUrl,
+        at: "2026-10-01T00:00:00.000Z",
+      },
+    ],
+    wornOutfit: "his-worn-custom",
+    cutouts: {
+      ...unit.cutouts,
+      [wornHisUrl]: { state: "ready", at: "2026-10-01T00:00:00.000Z", url: `${wornHisUrl}.cut.png` },
+    },
+  }));
+  await t.store.updateDoc(runDocTarget("player", `${t.runId}:player`), normalizePlayer, (player) => ({
+    ...player,
+    outfits: [
+      ...player.outfits,
+      {
+        id: "her-worn-custom",
+        name: "Kitchen Apron",
+        outfitLine: "checkered kitchen apron, rolled sleeves",
+        url: wornHerUrl,
+        at: "2026-10-01T00:00:00.000Z",
+      },
+    ],
+    wornOutfit: "her-worn-custom",
+    cutouts: {
+      ...player.cutouts,
+      [wornHerUrl]: { state: "ready", at: "2026-10-01T00:00:00.000Z", url: `${wornHerUrl}.cut.png` },
+    },
+  }));
+
+  const opened = await t.call("POST", "/runs/:run/wish/open");
+  assert.equal(opened.status, 200, JSON.stringify(opened.body));
+  await paintSlot(connectionId, async () => undefined);
+
+  const hisLook = (await readItem(t.store, t.runId, "his-wardrobe-0-f"))!;
+  const herLook = (await readItem(t.store, t.runId, "my-wardrobe-0-f"))!;
+  assert.equal(hisLook.art?.state, "ready");
+  assert.equal(herLook.art?.state, "ready");
+
+  const memoryCall = t.paid.find((call) => call.method === "generateBannerArt")!;
+  assert.ok(memoryCall, "the 5★ Memory banner painted");
+  assert.match(memoryCall.request.prompt, /navy greatcoat, brass buttons, white gloves/);
+  assert.match(memoryCall.request.prompt, /deep blue silk dress, silver lantern earrings/);
+  assert.doesNotMatch(memoryCall.request.prompt, /striped flannel pajamas|checkered kitchen apron/);
+  const refPaths = (memoryCall.request.units as Array<{ avatarPath?: string }>).map((unit) => unit.avatarPath);
+  assert.deepEqual(
+    refPaths,
+    [`${hisLook.art!.url}.cut.png`, `${herLook.art!.url}.cut.png`],
+    "uses the rotation's painted 5★ outfit cut-outs as references, not the currently worn home outfits",
+  );
+  // Prompt preview and item art prompt agree with the painted banner art.
+  const reviewed = await t.call("POST", "/runs/:run/wish/art/prompt", { banner: "memories-0" });
+  assert.equal(reviewed.status, 200);
+  assert.match(reviewed.body.prompt, /navy greatcoat, brass buttons, white gloves/);
+  assert.match(reviewed.body.prompt, /deep blue silk dress, silver lantern earrings/);
+  assert.doesNotMatch(reviewed.body.prompt, /striped flannel pajamas|checkered kitchen apron/);
+  const itemReviewed = await itemArtPrompt(t.deps, t.runId, (await readItem(t.store, t.runId, "memories-0-f"))!);
+  assert.match(itemReviewed.prompt, /navy greatcoat, brass buttons, white gloves/);
+  assert.match(itemReviewed.prompt, /deep blue silk dress, silver lantern earrings/);
+  assert.doesNotMatch(itemReviewed.prompt, /striped flannel pajamas|checkered kitchen apron/);
+
+  // Even while the 5★ wardrobe looks are unpainted (Ask before painting), the Memory banner still describes the 5★
+  // outfits in text and sends likeness avatars instead of the worn home outfits.
+  const u = await wishWorld({
+    runKey: "r-m4bann24-xxxxxx",
+    images: { ask: true, connectionId: "conn-banner-5star-ask" },
+    replies: rotationReplies(),
+  });
+  await u.store.updateDoc(runDocTarget("unit", unitId(u.runId, KAI)), normalizeUnit, (unit) => ({
+    ...unit,
+    outfits: [
+      ...unit.outfits,
+      {
+        id: "his-worn-custom",
+        name: "Striped Pajamas",
+        outfitLine: "striped flannel pajamas, wool slippers",
+        url: wornHisUrl,
+        at: "2026-10-01T00:00:00.000Z",
+      },
+    ],
+    wornOutfit: "his-worn-custom",
+    cutouts: {
+      ...unit.cutouts,
+      [wornHisUrl]: { state: "ready", at: "2026-10-01T00:00:00.000Z", url: `${wornHisUrl}.cut.png` },
+    },
+  }));
+  await u.store.updateDoc(runDocTarget("player", `${u.runId}:player`), normalizePlayer, (player) => ({
+    ...player,
+    outfits: [
+      ...player.outfits,
+      {
+        id: "her-worn-custom",
+        name: "Kitchen Apron",
+        outfitLine: "checkered kitchen apron, rolled sleeves",
+        url: wornHerUrl,
+        at: "2026-10-01T00:00:00.000Z",
+      },
+    ],
+    wornOutfit: "her-worn-custom",
+    cutouts: {
+      ...player.cutouts,
+      [wornHerUrl]: { state: "ready", at: "2026-10-01T00:00:00.000Z", url: `${wornHerUrl}.cut.png` },
+    },
+  }));
+  assert.equal((await u.call("POST", "/runs/:run/wish/open")).status, 200);
+  const paintedUnpaired = await u.call("POST", "/runs/:run/wish/art", { banner: "memories-0" });
+  assert.equal(paintedUnpaired.body.art.state, "ready");
+  const askCall = u.paid.find((call) => call.method === "generateBannerArt")!;
+  assert.match(askCall.request.prompt, /navy greatcoat, brass buttons, white gloves/);
+  assert.match(askCall.request.prompt, /deep blue silk dress, silver lantern earrings/);
+  assert.doesNotMatch(askCall.request.prompt, /striped flannel pajamas|checkered kitchen apron/);
+  assert.ok(
+    (askCall.request.units as Array<{ avatarPath?: string; avatarOnly?: boolean }>).every(
+      (unit) => !unit.avatarPath && unit.avatarOnly === true,
+    ),
+    "unpainted 5★ looks fall back to likeness avatars rather than sending the worn home outfit cut-outs",
+  );
+
+  // Welcome banner: its 5★ Memory dresses the featured newcomer in the welcome banner's 5★ look (f2).
+  const item = async (id: string) => (await readItem(u.store, u.runId, id))!;
+  const writeWelcomeItem = (id: string, from: wish.Item) =>
+    u.store.mutateDoc(runDocTarget("item", itemId(u.runId, id)), normalizeItem, () => ({
+      ...from,
+      id,
+      banner: "welcome-2",
+      li: KAI,
+      art: null,
+    }));
+  await writeWelcomeItem("welcome-2-f", await item("memories-0-f"));
+  await writeWelcomeItem("welcome-2-f2", {
+    ...(await item("his-wardrobe-0-f")),
+    look: { name: "Ferry Coat", outfitLine: "long grey travelling coat, brass clasp, worn boots" },
+  });
+  const baseBanner = (await readBanner(u.store, u.runId, "memories-0"))!;
+  await u.store.mutateDoc(runDocTarget("banner", bannerId(u.runId, "welcome-2")), normalizeBanner, () => ({
+    ...baseBanner,
+    key: "welcome-2",
+    kind: "welcome" as const,
+    rotation: 2,
+    featuredLi: KAI,
+    art: { state: "waiting-consent", at: baseBanner.createdAt },
+    items: { five: ["welcome-2-f", "welcome-2-f2"], four: ["welcome-2-a1"], three: ["welcome-2-s1"] },
+  }));
+  const welcomePrompt = await u.call("POST", "/runs/:run/wish/art/prompt", { banner: "welcome-2" });
+  assert.equal(welcomePrompt.status, 200);
+  assert.match(welcomePrompt.body.prompt, /long grey travelling coat, brass clasp, worn boots/);
+  assert.doesNotMatch(welcomePrompt.body.prompt, /striped flannel pajamas/);
 });

@@ -1,5 +1,10 @@
 # Otome Hearth release notes
 
+## 0.62.0 — 2026-12-07
+
+- 5★ Memory banner artwork (both on initial banner creation and when repainted or opened) now dresses the featured love interest and protagonist in the banner's 5★ outfits rather than whatever outfits are currently equipped at home. During banner creation, the rotation's His Wardrobe and My Wardrobe 5★ looks paint before the Memories banner so their painted 5★ cut-outs are used as references; welcome banners dress the newcomer in their welcome banner's 5★ look.
+- Bought figurines in the Shop (and on the Wardrobe shelf) now have a **Repaint** button to reroll their image. While repainting or if a repaint fails, the current figurine stays on screen; once the new figurine lands, its transparent cut-out is generated and the replaced image is cleaned up.
+
 ## 0.61.1 — 2026-12-06
 
 - Alternative form look prompts now enforce a single centered figure (`solo, single character`, anti-side-by-side negatives, and an explicit single-figure reference instruction) and omit the character's original base appearance tags when a likeness reference is attached, so image models paint only the alternative form instead of placing the original look next to it.

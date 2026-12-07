@@ -90,20 +90,21 @@ interface FigurinePaintProps {
 
 /**
  * A bought figurine's paint, in the Shop and the Wardrobe: "Painting…" while it paints; Paint (or Try again) with its
- * cost while it waits for a tap, failed, was stopped, or was bought before the story had an image connection, held in
- * place (aria-disabled) while its tap runs, as an item card's; nothing once painted. When the button leaves, focus goes
- * to its slot's Play the scene.
+ * cost while it waits for a tap, failed, was stopped, or was bought before the story had an image connection, and
+ * Repaint once painted, held in place (aria-disabled) while its tap runs, as an item card's. When Paint or Try again
+ * leaves after succeeding, focus goes to its slot's Play the scene.
  */
 export function FigurinePaint({ runKey, view, li, name, picture, actions }: FigurinePaintProps) {
   const { t } = useTranslation();
   const rootRef = useRef<HTMLDivElement>(null);
-  const target = figurinePaintTarget(runKey, li, name);
-  const busy = actions.busy.has(target.id);
   const { art } = picture;
+  const repaint = art?.state === "ready";
+  const target = figurinePaintTarget(runKey, li, name, repaint);
+  const busy = actions.busy.has(target.id);
   const painting = busy || art?.state === "pending";
-  const offered = imagesOn(view) && (!art || paintWaits(art));
+  const offered = imagesOn(view) && (!art || paintWaits(art) || repaint);
   const retry = art?.state === "failed" || art?.state === "stopped";
-  const onFocus = useRefocus(`${offered}`, () =>
+  const onFocus = useRefocus(`${offered}:${repaint}`, () =>
     rootRef.current?.closest(".of-shop-slot")?.querySelector<HTMLElement>(".of-shop-buy"),
   );
   const error = actions.errors[target.id];
@@ -117,10 +118,15 @@ export function FigurinePaint({ runKey, view, li, name, picture, actions }: Figu
       {offered ? (
         <>
           <button
+            key={repaint ? "repaint" : "paint"}
             type="button"
             className="of-button of-button--quiet of-glass of-button--small"
             aria-label={
-              retry ? t("ui.otomeForge.shop.paintRetryLabel", { name }) : t("ui.otomeForge.shop.paintLabel", { name })
+              repaint
+                ? t("ui.otomeForge.shop.repaintFigurineLabel", { name })
+                : retry
+                  ? t("ui.otomeForge.shop.paintRetryLabel", { name })
+                  : t("ui.otomeForge.shop.paintLabel", { name })
             }
             aria-disabled={busy}
             onClick={() => {
@@ -132,7 +138,11 @@ export function FigurinePaint({ runKey, view, li, name, picture, actions }: Figu
             ) : (
               <Paintbrush size={14} strokeWidth={2} aria-hidden="true" />
             )}
-            {retry ? t("ui.otomeForge.wish.paintRetry") : t("ui.otomeForge.wish.paint")}
+            {repaint
+              ? t("ui.otomeForge.shop.repaintFigurineShort")
+              : retry
+                ? t("ui.otomeForge.wish.paintRetry")
+                : t("ui.otomeForge.wish.paint")}
           </button>
           <CostHint images={1} />
         </>
