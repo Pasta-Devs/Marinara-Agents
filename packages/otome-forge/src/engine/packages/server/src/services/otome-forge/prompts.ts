@@ -7545,6 +7545,9 @@ export function lookMatte(outfit: string, identity = ""): string {
   return best.name;
 }
 
+/** lookMatte's colour as "FF00FF": a see-through face reference is laid on it (#2669, S/art/on-matte.ts). */
+export const lookMatteHex = (outfit: string, identity = "") => lookMatte(outfit, identity).slice(-6);
+
 /**
  * The backdrop of a picture that is cut out (a look, a sticker, a kitten, a figurine): NovelAI's transparency tags on
  * a connection that draws real alpha from them (#2654: StyleProfile.transparent), else the matte the look names least.

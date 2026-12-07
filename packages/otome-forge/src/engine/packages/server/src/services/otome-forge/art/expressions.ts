@@ -41,7 +41,8 @@ import {
   type PaintLane,
 } from "./paint.js";
 import { paintBeatPlaces, type PaintOptions } from "./places.js";
-import { type ImagePrompt, LOOK_SIZE, expressionPrompt } from "../prompts.js";
+import { type ImagePrompt, LOOK_SIZE, expressionPrompt, lookMatteHex } from "../prompts.js";
+import { onMatte } from "./on-matte.js";
 import { queueStickers, type StickerQueueOptions } from "./stickers.js";
 
 export type ExpressionPrompts = Partial<Record<Face, ImagePrompt>>;
@@ -130,6 +131,10 @@ interface ExpressionRun {
 const baseOf = (unit: Pick<Unit, "portrait" | "outfits" | "wornOutfit"> | null | undefined) =>
   unit ? wornLookUrl(unit) : "";
 
+/** What he wears in the look at `base`: that outfit's line, else his own (his portrait). */
+const outfitLineOf = (unit: Pick<Unit, "outfits" | "outfitLine">, base: string) =>
+  unit.outfits.find((outfit) => outfit.url === base)?.outfitLine ?? unit.outfitLine;
+
 /**
  * 0.47.1: a Repaint expressions the kit ended before it wrote a replacement set (the base could not be read, the
  * connection or the setting was gone, the look changed), by `${runId}|${li}`, with the look it was asked for. Kept in
@@ -205,9 +210,10 @@ export function createOtomeArt(deps: ArtDeps): OtomeArt {
         if (!world) throw new Error("the story was deleted");
         const style = await worldStyle(images, world.images);
         const unit = normalizeUnit(request.unit);
+        const base = String(request.base ?? "");
         const { prompt, negativePrompt } = expressionPrompt({
           unit,
-          base: String(request.base ?? ""),
+          base,
           face: request.expression as Face,
           world,
           style,
@@ -221,7 +227,13 @@ export function createOtomeArt(deps: ArtDeps): OtomeArt {
           width: Number(request.width) || LOOK_SIZE.width,
           height: Number(request.height) || LOOK_SIZE.height,
           debugMode: request.debugMode === true,
-          referenceImages: [String(request.referenceImage)],
+          // #2669: a look the model returned see-through goes to the edit on its matte, so the face keeps a backdrop
+          // its cut-out clears; NovelAI V5's transparency tags (#2654) keep the reference see-through.
+          referenceImages: [
+            style.transparent
+              ? String(request.referenceImage)
+              : onMatte(String(request.referenceImage), lookMatteHex(outfitLineOf(unit, base), unit.identityLine)),
+          ],
         });
         return { ...image };
       },
