@@ -1,5 +1,9 @@
 # Otome Hearth release notes
 
+## 0.69.0 — 2026-12-08
+
+- A love interest from a character card whose portrait fails to paint now stands in that card's sprites, with the faces they have, instead of showing no picture, as he would in a story with no image connection. His portrait counts as done in Your cast, and Repaint still paints him. A card with only an avatar keeps the failure for you to try again.
+
 ## 0.66.1 — 2026-12-08
 
 - A love interest's faces no longer keep a dark, blurry halo, or show through his dark clothes, when the image model returned his look already cut out (GPT Image 2.5 can do this). Each face is now painted from his look laid on a plain backdrop, so its cut-out is as clean as the look's. Faces painted before this version keep the halo: use Repaint expressions in Your cast for that look.

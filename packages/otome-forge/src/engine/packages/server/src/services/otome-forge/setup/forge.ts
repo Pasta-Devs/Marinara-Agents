@@ -27,6 +27,9 @@
 // connection refused (S/art/paint.ts paintClaimed), whose paint record keeps them too.
 // Once every bible is done, the personality quiz's love-interest answers are queued as one background call (#2174,
 // S/minigames/quiz.ts); the story never waits for it, and the quiz asks again for whatever is still missing.
+// #2680 (the maintainer's, 2026-12-08): a card love interest whose look fails to paint stands in his card's sprites from
+// the next read (S/art/engine-art.ts), which makes his paint step done (withEngineSteps); paintWithStep forgets the
+// owner's Engine look on a failure so that read looks at his card again.
 import type {
   Bible,
   ForgeStatus,
@@ -48,6 +51,7 @@ import {
   type LookOwner,
   type PaintClaimedOptions,
 } from "../art/paint.js";
+import { forgetEngineLook } from "../art/engine-art.js";
 import type { OtomeArt } from "../art/expressions.js";
 import type { BackgroundQueue } from "../background-queue.js";
 import { ensureQuiz } from "../minigames/quiz.js";
@@ -532,6 +536,8 @@ export async function paintWithStep(
           ? { state: "failed", error: "provider", provider: paint.provider }
           : { state: "failed", error: FAILED },
     );
+    // #2680: the next read offers a card love interest his card's sprites, even when it read that card before.
+    if (paint.state === "failed") forgetEngineLook(runId, owner);
     // #2646: once a love interest's portrait is ready, paint their alternate form if they have one.
     if (paint.state === "ready" && owner.startsWith("li:")) {
       void queueAlternateFormArt(itemArtDeps(deps), runId, owner.slice(3), {
