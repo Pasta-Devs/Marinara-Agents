@@ -3301,6 +3301,14 @@
         "op": "multiply",
         "of": [{ "derived": "is_nephilim" }, { "field": "feat_divine_wings" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_orc_blooded",
+        "label": "Is Orc-Blooded",
+        "op": "wordsTable",
+        "from": { "field": "heritage" },
+        "table": { "Orc-Blooded": 1 },
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       }
     ],
     "lists": [

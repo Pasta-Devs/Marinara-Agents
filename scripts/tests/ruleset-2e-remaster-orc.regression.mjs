@@ -1829,7 +1829,7 @@ try {
       ["Hellspawn", "Infernal Spawn"],
       ["Blessed Blood (Nephilim)", "Blessed Blood"],
     ]);
-    const counts = { changeling: 12, nephilim: 25, "elf-blooded": 4 };
+    const counts = { changeling: 12, nephilim: 25, "elf-blooded": 4, "orc-blooded": 2 };
     for (const [heritage, count] of Object.entries(counts)) {
       const source = JSON.parse(await readFile(join(sourceDir, "feats", `versatile-${heritage}.json`), "utf8"));
       const listed = [
@@ -2020,14 +2020,19 @@ try {
 
     // elf-blooded and orc-blooded: the heritage's own feats beside the ancestry's, and its parent ancestry's
     assert.deepEqual(owners(offeredAt("human", "elf-blooded")), ["Elf", "Elf-Blooded", "Human"]);
+    assert.deepEqual(owners(offeredAt("human", "orc-blooded")), ["Human", "Orc", "Orc-Blooded"]);
     assert.deepEqual(owners(offeredAt("dwarf", "elf-blooded")), ["Dwarf", "Elf", "Elf-Blooded"]);
+    assert.deepEqual(owners(offeredAt("elf", "orc-blooded")), ["Elf", "Orc", "Orc-Blooded"]);
     // the other heritages and a plain ancestry are offered neither
     assert.deepEqual(owners(offeredAt("human", "changeling")), ["Changeling", "Human"]);
     assert.deepEqual(owners(offeredAt("human", "human-versatile")), ["Human"]);
     assert.deepEqual(owners(offeredAt("orc", undefined)), ["Orc"]);
     // an elf-blooded character is not offered the orc-blooded feats, nor the reverse
+    assert.ok(!offeredAt("human", "elf-blooded").includes("orc-sight"));
+    assert.ok(!offeredAt("human", "orc-blooded").includes("earned-glory"));
     for (const [heritage, ids] of [
       ["elf-blooded", ["earned-glory", "elf-atavism", "inspire-imitation", "supernatural-charm"]],
+      ["orc-blooded", ["monstrous-peacemaker", "orc-sight"]],
     ])
       assert.deepEqual(
         offeredAt("human", heritage)

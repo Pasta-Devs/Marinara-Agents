@@ -4679,6 +4679,23 @@
       "summary": "7th-level Survival skill feat (general, skill). Prerequisites: master in Survival. You can Craft using a monster's body, rolling Survival in place of Crafting. Valuable parts count toward the item's raw material cost; the GM decides if the monster's entry lists none."
     },
     {
+      "filters": { "ancestry": "Orc-Blooded", "level": 1, "type": "ancestry" },
+      "id": "monstrous-peacemaker",
+      "label": "Monstrous Peacemaker",
+      "offeredWhen": { "derived": "is_orc_blooded" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Monstrous Peacemaker",
+            "source": "ancestry_feat",
+            "text": "Your mixed blood gives you a bridge to the many intelligent creatures that humans call monsters. You get a +1 circumstance bonus to Diplomacy checks against intelligent creatures that aren't humanoids, and against humanoids that human society pushes to its margins (the Game Master decides, but usually giants, goblins, kobolds and orcs are among them). The same bonus applies to Perception checks to Sense the Motives of such creatures."
+          }
+        }
+      ],
+      "summary": "1st-level Orc-Blooded feat (orc-blooded). Your mixed blood gives you a bridge to the many intelligent creatures that humans call monsters."
+    },
+    {
       "filters": { "ancestry": "Dwarf", "level": 1, "type": "ancestry" },
       "id": "mountain-strategy",
       "label": "Mountain Strategy",
@@ -5373,6 +5390,23 @@
         }
       ],
       "summary": "1st-level Orc feat (orc). You become trained in Athletics and Survival, picking another skill in place of any you were already trained in. You also gain a Lore skill, Orc Lore, as the Additional Lore feat gives."
+    },
+    {
+      "filters": { "ancestry": "Orc-Blooded", "level": 1, "type": "ancestry" },
+      "id": "orc-sight",
+      "label": "Orc Sight",
+      "offeredWhen": { "derived": "is_orc_blooded" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Orc Sight",
+            "source": "ancestry_feat",
+            "text": "Prerequisites: low-light vision. Your orc blood gives you your forebears' sharp vision. You gain darkvision: you see in dim light and darkness as well as in bright light, though in darkness only in black and white. Take this feat only at 1st level; it cannot be retrained."
+          }
+        }
+      ],
+      "summary": "1st-level Orc-Blooded feat (orc-blooded). Prerequisites: low-light vision. Your orc blood gives you your forebears' sharp vision. You gain darkvision: you see in dim light and darkness as well as in bright light, though in darkness only in black and white."
     },
     {
       "filters": { "ancestry": "Orc", "level": 1, "type": "ancestry" },

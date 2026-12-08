@@ -250,3 +250,6 @@ ancestry's feats).
   the sheet does not write it: a heritage entry sets the `heritage` field, which the elf-blooded feats' offers
   read, so granting one would take the character's elf-blooded feats away. The player adds the heritage's row
   by hand. Supernatural Charm gives an innate spell, and Inspire Imitation is a reaction, both text.
+- **Orc-blooded.** The book calls the heritage Dromaar. An orc-blooded character is offered the orc feats and the
+  two orc-blooded feats. Monstrous Peacemaker's bonuses depend on who the Game Master counts as marginalized,
+  and Orc Sight's darkvision is a sense; both are text.
