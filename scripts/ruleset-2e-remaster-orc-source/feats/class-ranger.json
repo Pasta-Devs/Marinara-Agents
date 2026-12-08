@@ -116,7 +116,8 @@
     "type": "class",
     "class": "ranger",
     "prerequisites": {
-      "text": "an animal companion"
+      "text": "an animal companion",
+      "feat": "animal-companion-ranger"
     },
     "text": "You can drive your companion to give everything it has. When you Command an Animal for your animal companion, you may spend 2 actions on it rather than 1, and if you do the companion gets 1 extra action."
   },
@@ -410,7 +411,8 @@
     "type": "class",
     "class": "ranger",
     "prerequisites": {
-      "text": "an animal companion"
+      "text": "an animal companion",
+      "feat": "animal-companion-ranger"
     },
     "text": "You and your animal companion fight in tandem. When you are both adjacent to the same foe, each of you counts as flanking it with the other, wherever you actually stand."
   },
@@ -421,9 +423,10 @@
     "type": "class",
     "class": "ranger",
     "prerequisites": {
-      "text": "warden spells"
+      "text": "Initiate Warden",
+      "feat": "initiate-warden"
     },
-    "text": "Your bond with the surroundings deepens. Refocusing refills your entire focus pool instead of restoring just 1 point."
+    "text": "Your bond with the surroundings deepens. Refocusing refills your entire focus pool instead of restoring just 1 point. The sheet's Refocus rest gives back 1 point, so refill the pool by hand."
   },
   {
     "id": "sense-the-unseen",
@@ -503,7 +506,7 @@
       },
       "feat": "master-monster-hunter"
     },
-    "text": "Your lore on monsters is so deep it exposes glaring weaknesses in your prey. The bonus from Monster Hunter, and from Monster Warden if you have it, rises from +1 to +2 for you and every ally who gets it."
+    "text": "Your lore on monsters is so deep it exposes glaring weaknesses in your prey. The bonus from Monster Hunter rises from +1 to +2 for you and every ally who gets it. Monster Warden's bonus, if you have that feat, stays +2: it is +2 already."
   },
   {
     "id": "specialized-companion-ranger",

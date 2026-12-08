@@ -1918,7 +1918,7 @@
       "filters": { "level": 1, "skill": "Diplomacy", "type": "skill" },
       "id": "bargain-hunter",
       "label": "Bargain Hunter",
-      "offeredWhen": { "derived": "diplomacy_trained" },
+      "offeredWhen": { "derived": "diplomacy_trained_or_performance" },
       "rows": [
         {
           "list": "features",
@@ -1987,7 +1987,7 @@
       "filters": { "level": 7, "skill": "Intimidation", "type": "skill" },
       "id": "battle-cry",
       "label": "Battle Cry",
-      "offeredWhen": { "derived": "intimidation_master" },
+      "offeredWhen": { "derived": "intimidation_master_or_performance" },
       "rows": [
         {
           "list": "features",
@@ -2919,11 +2919,11 @@
           "values": {
             "name": "Cauldron",
             "source": "class_feat",
-            "text": "You can brew magical concoctions in a cauldron, using Craft to make oils and potions. You begin knowing four common 1st-rank oil or potion formulas, and at 4th level and every 2 levels after you learn one more formula for a common oil or potion of up to your level. Your familiar can keep these formulas instead of a formula book, learning them like spells and passing them to a replacement familiar. At daily preparations you can make one temporary oil or potion from a formula you know; with master spell DC proficiency you make a batch of two, and with legendary a batch of three. They have no value and turn into inert liquid at your next preparations, ending any effect still running."
+            "text": "You can brew magical concoctions in a cauldron, using Craft to make oils and potions. You begin knowing four common 1st-level oil or potion formulas, and at 4th level and every 2 levels after you learn one more formula for a common oil or potion of up to your level. Your familiar can keep these formulas instead of a formula book, learning them like spells and passing them to a replacement familiar. At daily preparations you can make one temporary oil or potion from a formula you know; with master spell DC proficiency you make a batch of two, and with legendary a batch of three. They have no value and turn into inert liquid at your next preparations, ending any effect still running."
           }
         }
       ],
-      "summary": "1st-level Witch feat. You can brew magical concoctions in a cauldron, using Craft to make oils and potions. You begin knowing four common 1st-rank oil or potion formulas, and at 4th level and every 2 levels after you learn one more formula for a common oil or potion of up to your level."
+      "summary": "1st-level Witch feat. You can brew magical concoctions in a cauldron, using Craft to make oils and potions. You begin knowing four common 1st-level oil or potion formulas, and at 4th level and every 2 levels after you learn one more formula for a common oil or potion of up to your level."
     },
     {
       "filters": { "ancestry": "Gnome", "level": 9, "type": "ancestry" },
@@ -3168,7 +3168,7 @@
       "filters": { "level": 1, "skill": "Deception", "type": "skill" },
       "id": "charming-liar",
       "label": "Charming Liar",
-      "offeredWhen": { "derived": "deception_trained" },
+      "offeredWhen": { "derived": "deception_trained_or_performance" },
       "rows": [
         {
           "list": "features",
@@ -3444,7 +3444,7 @@
       "filters": { "level": 4, "type": "class" },
       "id": "companions-cry",
       "label": "Companion's Cry",
-      "offeredWhen": { "derived": "is_class_ranger" },
+      "offeredWhen": { "derived": "offer_companions_cry" },
       "rows": [
         {
           "list": "features",
@@ -3495,7 +3495,7 @@
       "filters": { "level": 2, "skill": "Deception", "type": "skill" },
       "id": "confabulator",
       "label": "Confabulator",
-      "offeredWhen": { "derived": "deception_expert" },
+      "offeredWhen": { "derived": "deception_expert_or_performance" },
       "rows": [
         {
           "list": "features",
@@ -4531,11 +4531,11 @@
           "values": {
             "name": "Domain Focus",
             "source": "class_feat",
-            "text": "Whenever you Refocus, your focus pool refills completely."
+            "text": "Whenever you Refocus, your focus pool refills completely. The sheet's Refocus rest gives back 1 point, so refill the pool by hand."
           }
         }
       ],
-      "summary": "12th-level Cleric feat. Whenever you Refocus, your focus pool refills completely."
+      "summary": "12th-level Cleric feat. Whenever you Refocus, your focus pool refills completely. The sheet's Refocus rest gives back 1 point, so refill the pool by hand."
     },
     {
       "filters": { "level": 1, "type": "class" },
@@ -4557,6 +4557,7 @@
     },
     {
       "filters": { "level": 1, "type": "class" },
+      "grants": { "sets": { "feat_domain_initiate_2": 1 } },
       "id": "domain-initiate-2",
       "label": "Domain Initiate (2)",
       "offeredWhen": { "derived": "offer_domain_initiate_2" },
@@ -5506,7 +5507,7 @@
       "filters": { "level": 2, "type": "class" },
       "id": "enhanced-familiar-wizard",
       "label": "Enhanced Familiar",
-      "offeredWhen": { "derived": "is_class_wizard" },
+      "offeredWhen": { "derived": "offer_enhanced_familiar_wizard" },
       "rows": [
         {
           "list": "features",
@@ -5778,6 +5779,7 @@
     },
     {
       "filters": { "level": 1, "type": "class" },
+      "grants": { "sets": { "feat_familiar": 1 } },
       "id": "familiar",
       "label": "Familiar",
       "offeredWhen": { "derived": "is_class_wizard" },
@@ -6553,7 +6555,7 @@
       "filters": { "level": 2, "skill": "Diplomacy", "type": "skill" },
       "id": "glad-hand",
       "label": "Glad-Hand",
-      "offeredWhen": { "derived": "diplomacy_expert" },
+      "offeredWhen": { "derived": "diplomacy_expert_or_performance" },
       "rows": [
         {
           "list": "features",
@@ -6881,7 +6883,7 @@
       "filters": { "level": 1, "skill": "Intimidation", "type": "skill" },
       "id": "group-coercion",
       "label": "Group Coercion",
-      "offeredWhen": { "derived": "intimidation_trained" },
+      "offeredWhen": { "derived": "intimidation_trained_or_performance" },
       "rows": [
         {
           "list": "features",
@@ -6898,7 +6900,7 @@
       "filters": { "level": 1, "skill": "Diplomacy", "type": "skill" },
       "id": "group-impression",
       "label": "Group Impression",
-      "offeredWhen": { "derived": "diplomacy_trained" },
+      "offeredWhen": { "derived": "diplomacy_trained_or_performance" },
       "rows": [
         {
           "list": "features",
@@ -7414,11 +7416,11 @@
           "values": {
             "name": "Hex Focus",
             "source": "class_feat",
-            "text": "Your patron's teaching lets you settle deeper into focus. Whenever you Refocus, your whole focus pool refills."
+            "text": "Your patron's teaching lets you settle deeper into focus. Whenever you Refocus, your whole focus pool refills. The sheet's Refocus rest gives back 1 point, so refill the pool by hand."
           }
         }
       ],
-      "summary": "12th-level Witch feat. Your patron's teaching lets you settle deeper into focus. Whenever you Refocus, your whole focus pool refills."
+      "summary": "12th-level Witch feat. Your patron's teaching lets you settle deeper into focus. Whenever you Refocus, your whole focus pool refills. The sheet's Refocus rest gives back 1 point, so refill the pool by hand."
     },
     {
       "filters": { "level": 20, "type": "class" },
@@ -7476,7 +7478,7 @@
       "filters": { "level": 1, "skill": "Diplomacy", "type": "skill" },
       "id": "hobnobber",
       "label": "Hobnobber",
-      "offeredWhen": { "derived": "diplomacy_trained" },
+      "offeredWhen": { "derived": "diplomacy_trained_or_performance" },
       "rows": [
         {
           "list": "features",
@@ -8195,11 +8197,11 @@
           "values": {
             "name": "Infinite Possibilities",
             "source": "class_feat",
-            "text": "Once in daily preparations, you can leave a slot unprepared, holding all its possibilities open. From it you can cast any spell in your spellbook at least 2 ranks below the slot, and that spell acts as a spell of its own rank, 2 lower than the slot. No spell is prepared in the slot until you cast one."
+            "text": "Once in daily preparations, you can leave a slot unprepared, holding all its possibilities open. From it you can cast any spell in your spellbook that is at least 2 ranks below the slot, and the spell acts in every way as a spell 2 ranks below the slot. No spell is prepared in the slot until you cast one."
           }
         }
       ],
-      "summary": "18th-level Wizard feat. Once in daily preparations, you can leave a slot unprepared, holding all its possibilities open. From it you can cast any spell in your spellbook at least 2 ranks below the slot, and that spell acts as a spell of its own rank, 2 lower than the slot."
+      "summary": "18th-level Wizard feat. Once in daily preparations, you can leave a slot unprepared, holding all its possibilities open. From it you can cast any spell in your spellbook that is at least 2 ranks below the slot, and the spell acts in every way as a spell 2 ranks below the slot."
     },
     {
       "filters": { "level": 1, "type": "class" },
@@ -8377,7 +8379,7 @@
       "filters": { "level": 1, "skill": "Intimidation", "type": "skill" },
       "id": "intimidating-glare",
       "label": "Intimidating Glare",
-      "offeredWhen": { "derived": "intimidation_trained" },
+      "offeredWhen": { "derived": "intimidation_trained_or_performance" },
       "rows": [
         {
           "list": "features",
@@ -8649,7 +8651,7 @@
       "filters": { "level": 2, "skill": "Intimidation", "type": "skill" },
       "id": "lasting-coercion",
       "label": "Lasting Coercion",
-      "offeredWhen": { "derived": "intimidation_expert" },
+      "offeredWhen": { "derived": "intimidation_expert_or_performance" },
       "rows": [
         {
           "list": "features",
@@ -8760,17 +8762,17 @@
           "values": {
             "name": "Legendary Monster Hunter",
             "source": "class_feat",
-            "text": "Prerequisites: legendary in Nature; Master Monster Hunter. Your lore on monsters is so deep it exposes glaring weaknesses in your prey. The bonus from Monster Hunter, and from Monster Warden if you have it, rises from +1 to +2 for you and every ally who gets it."
+            "text": "Prerequisites: legendary in Nature; Master Monster Hunter. Your lore on monsters is so deep it exposes glaring weaknesses in your prey. The bonus from Monster Hunter rises from +1 to +2 for you and every ally who gets it. Monster Warden's bonus, if you have that feat, stays +2: it is +2 already."
           }
         }
       ],
-      "summary": "16th-level Ranger feat. Prerequisites: legendary in Nature; Master Monster Hunter. Your lore on monsters is so deep it exposes glaring weaknesses in your prey. The bonus from Monster Hunter, and from Monster Warden if you have it, rises from +1 to +2 for you and every ally who gets it."
+      "summary": "16th-level Ranger feat. Prerequisites: legendary in Nature; Master Monster Hunter. Your lore on monsters is so deep it exposes glaring weaknesses in your prey. The bonus from Monster Hunter rises from +1 to +2 for you and every ally who gets it."
     },
     {
       "filters": { "level": 15, "skill": "Diplomacy", "type": "skill" },
       "id": "legendary-negotiation",
       "label": "Legendary Negotiation",
-      "offeredWhen": { "derived": "diplomacy_legendary" },
+      "offeredWhen": { "derived": "diplomacy_legendary_or_performance" },
       "rows": [
         {
           "list": "features",
@@ -8888,7 +8890,7 @@
       "filters": { "level": 1, "skill": "Deception", "type": "skill" },
       "id": "lengthy-diversion",
       "label": "Lengthy Diversion",
-      "offeredWhen": { "derived": "deception_trained" },
+      "offeredWhen": { "derived": "deception_trained_or_performance" },
       "rows": [
         {
           "list": "features",
@@ -9080,7 +9082,7 @@
       "filters": { "level": 1, "skill": "Deception", "type": "skill" },
       "id": "lie-to-me",
       "label": "Lie to Me",
-      "offeredWhen": { "derived": "deception_trained" },
+      "offeredWhen": { "derived": "deception_trained_or_performance" },
       "rows": [
         {
           "list": "features",
@@ -9165,7 +9167,7 @@
       "filters": { "level": 4, "type": "class" },
       "id": "linked-focus",
       "label": "Linked Focus",
-      "offeredWhen": { "derived": "is_class_wizard" },
+      "offeredWhen": { "derived": "offer_linked_focus" },
       "rows": [
         {
           "list": "features",
@@ -9550,7 +9552,7 @@
       "filters": { "level": 18, "type": "class" },
       "id": "masterful-companion",
       "label": "Masterful Companion",
-      "offeredWhen": { "derived": "offer_mature_animal_companion_ranger" },
+      "offeredWhen": { "derived": "offer_companions_cry" },
       "rows": [
         {
           "list": "features",
@@ -9621,7 +9623,7 @@
       "grants": { "sets": { "feat_mature_animal_companion_ranger": 1 } },
       "id": "mature-animal-companion-ranger",
       "label": "Mature Animal Companion (Ranger)",
-      "offeredWhen": { "derived": "offer_mature_animal_companion_ranger" },
+      "offeredWhen": { "derived": "offer_companions_cry" },
       "rows": [
         {
           "list": "features",
@@ -10540,7 +10542,7 @@
       "filters": { "level": 1, "skill": "Diplomacy", "type": "skill" },
       "id": "no-cause-for-alarm",
       "label": "No Cause for Alarm",
-      "offeredWhen": { "derived": "diplomacy_trained" },
+      "offeredWhen": { "derived": "diplomacy_trained_or_performance" },
       "rows": [
         {
           "list": "features",
@@ -10818,7 +10820,7 @@
           "values": {
             "name": "Order Explorer",
             "source": "class_feat",
-            "text": "Choose a druidic order other than your own and learn its rites. You gain one 1st-level feat that requires that order, and for feat prerequisites you count as one of its members. You gain nothing else from the order. Breaking its anathema costs you every feat and ability that depends on it, but your other druid feats stay. You can take this feat again, each time for an order you have not yet joined. The sheet reads only your own order, so add the new order's feats by hand."
+            "text": "Choose a druidic order other than your own and learn its rites. You gain one 1st-level feat that requires that order, and for feat prerequisites you count as one of its members. You gain nothing else from the order. Breaking its anathema costs you every feat and ability that depends on it, but your other druid feats stay. You can take this feat again, each time for an order you have not yet joined. The sheet reads only your own order, so add the new order's feats by hand. A feat added that way applies none of its sheet effects and opens none of the feats that need it, so add those by hand as well."
           }
         }
       ],
@@ -10836,7 +10838,7 @@
           "values": {
             "name": "Order Explorer (2)",
             "source": "class_feat",
-            "text": "Choose a druidic order other than your own and learn its rites. You gain one 1st-level feat that requires that order, and for feat prerequisites you count as one of its members. You gain nothing else from the order. Breaking its anathema costs you every feat and ability that depends on it, but your other druid feats stay. You can take this feat again, each time for an order you have not yet joined. The sheet reads only your own order, so add the new order's feats by hand."
+            "text": "Choose a druidic order other than your own and learn its rites. You gain one 1st-level feat that requires that order, and for feat prerequisites you count as one of its members. You gain nothing else from the order. Breaking its anathema costs you every feat and ability that depends on it, but your other druid feats stay. You can take this feat again, each time for an order you have not yet joined. The sheet reads only your own order, so add the new order's feats by hand. A feat added that way applies none of its sheet effects and opens none of the feats that need it, so add those by hand as well."
           }
         }
       ],
@@ -10844,6 +10846,7 @@
     },
     {
       "filters": { "level": 2, "type": "class" },
+      "grants": { "sets": { "feat_order_explorer_3": 1 } },
       "id": "order-explorer-3",
       "label": "Order Explorer (3)",
       "offeredWhen": { "derived": "offer_order_explorer_3" },
@@ -10853,7 +10856,7 @@
           "values": {
             "name": "Order Explorer (3)",
             "source": "class_feat",
-            "text": "Choose a druidic order other than your own and learn its rites. You gain one 1st-level feat that requires that order, and for feat prerequisites you count as one of its members. You gain nothing else from the order. Breaking its anathema costs you every feat and ability that depends on it, but your other druid feats stay. You can take this feat again, each time for an order you have not yet joined. The sheet reads only your own order, so add the new order's feats by hand."
+            "text": "Choose a druidic order other than your own and learn its rites. You gain one 1st-level feat that requires that order, and for feat prerequisites you count as one of its members. You gain nothing else from the order. Breaking its anathema costs you every feat and ability that depends on it, but your other druid feats stay. You can take this feat again, each time for an order you have not yet joined. The sheet reads only your own order, so add the new order's feats by hand. A feat added that way applies none of its sheet effects and opens none of the feats that need it, so add those by hand as well."
           }
         }
       ],
@@ -12085,7 +12088,7 @@
       "filters": { "level": 1, "skill": "Intimidation", "type": "skill" },
       "id": "quick-coercion",
       "label": "Quick Coercion",
-      "offeredWhen": { "derived": "intimidation_trained" },
+      "offeredWhen": { "derived": "intimidation_trained_or_performance" },
       "rows": [
         {
           "list": "features",
@@ -12102,7 +12105,7 @@
       "filters": { "level": 2, "skill": "Deception", "type": "skill" },
       "id": "quick-disguise",
       "label": "Quick Disguise",
-      "offeredWhen": { "derived": "deception_expert" },
+      "offeredWhen": { "derived": "deception_expert_or_performance" },
       "rows": [
         {
           "list": "features",
@@ -13351,7 +13354,7 @@
       "filters": { "level": 15, "skill": "Intimidation", "type": "skill" },
       "id": "scare-to-death",
       "label": "Scare to Death",
-      "offeredWhen": { "derived": "intimidation_legendary" },
+      "offeredWhen": { "derived": "intimidation_legendary_or_performance" },
       "rows": [
         {
           "list": "features",
@@ -13691,7 +13694,7 @@
       "filters": { "level": 7, "skill": "Diplomacy", "type": "skill" },
       "id": "shameless-request",
       "label": "Shameless Request",
-      "offeredWhen": { "derived": "diplomacy_master" },
+      "offeredWhen": { "derived": "diplomacy_master_or_performance" },
       "rows": [
         {
           "list": "features",
@@ -13913,7 +13916,7 @@
       "filters": { "level": 12, "type": "class" },
       "id": "side-by-side-ranger",
       "label": "Side by Side (Ranger)",
-      "offeredWhen": { "derived": "is_class_ranger" },
+      "offeredWhen": { "derived": "offer_companions_cry" },
       "rows": [
         {
           "list": "features",
@@ -14871,7 +14874,7 @@
       "filters": { "level": 7, "skill": "Deception", "type": "skill" },
       "id": "slippery-secrets",
       "label": "Slippery Secrets",
-      "offeredWhen": { "derived": "deception_master" },
+      "offeredWhen": { "derived": "deception_master_or_performance" },
       "rows": [
         {
           "list": "features",
@@ -16663,7 +16666,7 @@
       "filters": { "level": 7, "skill": "Intimidation", "type": "skill" },
       "id": "terrified-retreat",
       "label": "Terrified Retreat",
-      "offeredWhen": { "derived": "intimidation_master" },
+      "offeredWhen": { "derived": "intimidation_master_or_performance" },
       "rows": [
         {
           "list": "features",
@@ -17681,6 +17684,7 @@
     },
     {
       "filters": { "level": 1, "type": "class" },
+      "grants": { "sets": { "feat_versatile_performance": 1 } },
       "id": "versatile-performance",
       "label": "Versatile Performance",
       "offeredWhen": { "derived": "offer_versatile_performance" },
@@ -18078,18 +18082,18 @@
       "filters": { "level": 12, "type": "class" },
       "id": "wardens-focus",
       "label": "Warden's Focus",
-      "offeredWhen": { "derived": "is_class_ranger" },
+      "offeredWhen": { "derived": "offer_initiate_warden_2" },
       "rows": [
         {
           "list": "features",
           "values": {
             "name": "Warden's Focus",
             "source": "class_feat",
-            "text": "Prerequisites: warden spells. Your bond with the surroundings deepens. Refocusing refills your entire focus pool instead of restoring just 1 point."
+            "text": "Prerequisites: Initiate Warden. Your bond with the surroundings deepens. Refocusing refills your entire focus pool instead of restoring just 1 point. The sheet's Refocus rest gives back 1 point, so refill the pool by hand."
           }
         }
       ],
-      "summary": "12th-level Ranger feat. Prerequisites: warden spells. Your bond with the surroundings deepens. Refocusing refills your entire focus pool instead of restoring just 1 point."
+      "summary": "12th-level Ranger feat. Prerequisites: Initiate Warden. Your bond with the surroundings deepens. Refocusing refills your entire focus pool instead of restoring just 1 point. The sheet's Refocus rest gives back 1 point, so refill the pool by hand."
     },
     {
       "filters": { "level": 14, "type": "class" },

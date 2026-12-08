@@ -91,7 +91,8 @@
     "type": "class",
     "class": "wizard",
     "prerequisites": {
-      "text": "a familiar"
+      "text": "a familiar",
+      "feat": "familiar"
     },
     "text": "You infuse your familiar with extra magic. Each day you choose four familiar or master abilities instead of two. A witch adds the bonus abilities witches get to this number. A wizard whose arcane thesis is improved familiar attunement counts four as the base, before that thesis adds its extras."
   },
@@ -131,7 +132,11 @@
     "type": "class",
     "class": "wizard",
     "prerequisites": {
-      "text": "arcane bond, arcane school"
+      "text": "arcane bond, arcane school",
+      "subclass": {
+        "field": "wizard_school",
+        "is": ["ars-grammatica", "battle-magic", "boundary", "civic-wizardry", "mentalism", "protean-form"]
+      }
     },
     "text": "Your bonded item is tied to the source of your school spells. Once a day, when Draining Bonded Item for one of your school's curriculum spells, you regain 1 Focus Point as well."
   },
@@ -368,7 +373,7 @@
     "level": 18,
     "type": "class",
     "class": "wizard",
-    "text": "Once in daily preparations, you can leave a slot unprepared, holding all its possibilities open. From it you can cast any spell in your spellbook at least 2 ranks below the slot, and that spell acts as a spell of its own rank, 2 lower than the slot. No spell is prepared in the slot until you cast one."
+    "text": "Once in daily preparations, you can leave a slot unprepared, holding all its possibilities open. From it you can cast any spell in your spellbook that is at least 2 ranks below the slot, and the spell acts in every way as a spell 2 ranks below the slot. No spell is prepared in the slot until you cast one."
   },
   {
     "id": "reprepare-spell",

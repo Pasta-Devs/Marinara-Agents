@@ -1354,6 +1354,15 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_domain_initiate_2",
+        "label": "Has domain-initiate-2",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_double_prey",
         "label": "Has Double Prey",
         "type": "number",
@@ -1455,6 +1464,15 @@
       {
         "id": "feat_expert_longevity",
         "label": "Has Expert Longevity",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_familiar",
+        "label": "Has Familiar",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1833,6 +1851,15 @@
       {
         "id": "feat_order_explorer_2",
         "label": "Has order-explorer-2",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_order_explorer_3",
+        "label": "Has order-explorer-3",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -2382,6 +2409,15 @@
       {
         "id": "feat_versatile_font",
         "label": "Has Versatile Font",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_versatile_performance",
+        "label": "Has Versatile Performance",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -3782,7 +3818,8 @@
         "of": [
           { "derived": "is_class_cleric" },
           { "field": "feat_domain_initiate" },
-          { "field": "feat_advanced_domain" }
+          { "field": "feat_advanced_domain" },
+          { "field": "feat_domain_initiate_2" }
         ],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
@@ -4007,14 +4044,24 @@
         "id": "offer_order_magic_2",
         "label": "Order Magic (2) offered",
         "op": "multiply",
-        "of": [{ "derived": "is_class_druid" }, { "field": "feat_order_explorer" }, { "field": "feat_order_magic" }],
+        "of": [
+          { "derived": "is_class_druid" },
+          { "field": "feat_order_explorer" },
+          { "field": "feat_order_magic" },
+          { "field": "feat_order_explorer_2" }
+        ],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
         "id": "offer_order_magic_3",
         "label": "Order Magic (3) offered",
         "op": "multiply",
-        "of": [{ "derived": "is_class_druid" }, { "field": "feat_order_explorer" }, { "field": "feat_order_magic_2" }],
+        "of": [
+          { "derived": "is_class_druid" },
+          { "field": "feat_order_explorer" },
+          { "field": "feat_order_magic_2" },
+          { "field": "feat_order_explorer_3" }
+        ],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
@@ -4058,7 +4105,7 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "id": "either_untamed_form_or_druid_order",
+        "id": "either_untamed_form_or_druid_order_leaf",
         "label": "Has Untamed Form or the subclass",
         "op": "max",
         "of": [{ "field": "feat_untamed_form" }, { "derived": "is_druid_order_leaf" }],
@@ -4068,7 +4115,7 @@
         "id": "offer_plant_shape",
         "label": "Plant Shape offered",
         "op": "multiply",
-        "of": [{ "derived": "is_class_druid" }, { "derived": "either_untamed_form_or_druid_order" }],
+        "of": [{ "derived": "is_class_druid" }, { "derived": "either_untamed_form_or_druid_order_leaf" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
@@ -4434,6 +4481,13 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "offer_companions_cry",
+        "label": "Companion's Cry offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_ranger" }, { "field": "feat_animal_companion_ranger" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "offer_masterful_warden_2",
         "label": "Masterful Warden (2) offered",
         "op": "multiply",
@@ -4442,13 +4496,6 @@
           { "field": "feat_initiate_warden" },
           { "field": "feat_masterful_warden" }
         ],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "offer_mature_animal_companion_ranger",
-        "label": "Mature Animal Companion (Ranger) offered",
-        "op": "multiply",
-        "of": [{ "derived": "is_class_ranger" }, { "field": "feat_animal_companion_ranger" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
@@ -5121,6 +5168,36 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "offer_enhanced_familiar_wizard",
+        "label": "Enhanced Familiar offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_wizard" }, { "field": "feat_familiar" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_wizard_school_0_1_2_3_4_5",
+        "label": "Arcane school is set, not unified-magical-theory",
+        "op": "enumTable",
+        "from": { "field": "wizard_school" },
+        "table": {
+          "ars-grammatica": 1,
+          "battle-magic": 1,
+          "boundary": 1,
+          "civic-wizardry": 1,
+          "mentalism": 1,
+          "protean-form": 1
+        },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_linked_focus",
+        "label": "Linked Focus offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_wizard" }, { "derived": "is_wizard_school_0_1_2_3_4_5" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "deception_expert",
         "label": "Deception expert or better",
         "op": "stepTable",
@@ -5367,6 +5444,67 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "stand_in_versatile_performance",
+        "label": "Performance rank amount with Versatile Performance",
+        "op": "multiply",
+        "of": [{ "derived": "rank_performance" }, { "field": "feat_versatile_performance" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "rank_diplomacy_or_performance",
+        "label": "Diplomacy or Performance rank amount",
+        "op": "max",
+        "of": [{ "derived": "rank_diplomacy" }, { "derived": "stand_in_versatile_performance" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "diplomacy_trained_or_performance",
+        "label": "Diplomacy or Performance trained or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_diplomacy_or_performance" },
+        "table": [
+          [1, 0],
+          [2, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "rank_deception_or_performance",
+        "label": "Deception or Performance rank amount",
+        "op": "max",
+        "of": [{ "derived": "rank_deception" }, { "derived": "stand_in_versatile_performance" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "deception_trained_or_performance",
+        "label": "Deception or Performance trained or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_deception_or_performance" },
+        "table": [
+          [1, 0],
+          [2, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "rank_intimidation_or_performance",
+        "label": "Intimidation or Performance rank amount",
+        "op": "max",
+        "of": [{ "derived": "rank_intimidation" }, { "derived": "stand_in_versatile_performance" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "intimidation_trained_or_performance",
+        "label": "Intimidation or Performance trained or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_intimidation_or_performance" },
+        "table": [
+          [1, 0],
+          [2, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "society_master",
         "label": "Society master or better",
         "op": "stepTable",
@@ -5537,17 +5675,31 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "any_assurance_arcana_or_1_more",
+        "label": "Has assurance-arcana or 1 more",
+        "op": "max",
+        "of": [{ "field": "feat_assurance_arcana" }, { "field": "feat_assured_knowledge" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "offer_automatic_knowledge_arcana",
         "label": "Automatic Knowledge (Arcana) offered",
         "op": "multiply",
-        "of": [{ "derived": "arcana_expert" }, { "field": "feat_assurance_arcana" }],
+        "of": [{ "derived": "arcana_expert" }, { "derived": "any_assurance_arcana_or_1_more" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "any_assurance_crafting_or_1_more",
+        "label": "Has assurance-crafting or 1 more",
+        "op": "max",
+        "of": [{ "field": "feat_assurance_crafting" }, { "field": "feat_assured_knowledge" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
         "id": "offer_automatic_knowledge_crafting",
         "label": "Automatic Knowledge (Crafting) offered",
         "op": "multiply",
-        "of": [{ "derived": "crafting_expert" }, { "field": "feat_assurance_crafting" }],
+        "of": [{ "derived": "crafting_expert" }, { "derived": "any_assurance_crafting_or_1_more" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
@@ -5562,10 +5714,17 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "any_assurance_medicine_or_1_more",
+        "label": "Has assurance-medicine or 1 more",
+        "op": "max",
+        "of": [{ "field": "feat_assurance_medicine" }, { "field": "feat_assured_knowledge" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "offer_automatic_knowledge_medicine",
         "label": "Automatic Knowledge (Medicine) offered",
         "op": "multiply",
-        "of": [{ "derived": "medicine_expert" }, { "field": "feat_assurance_medicine" }],
+        "of": [{ "derived": "medicine_expert" }, { "derived": "any_assurance_medicine_or_1_more" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
@@ -5580,17 +5739,31 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "any_assurance_nature_or_1_more",
+        "label": "Has assurance-nature or 1 more",
+        "op": "max",
+        "of": [{ "field": "feat_assurance_nature" }, { "field": "feat_assured_knowledge" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "offer_automatic_knowledge_nature",
         "label": "Automatic Knowledge (Nature) offered",
         "op": "multiply",
-        "of": [{ "derived": "nature_expert" }, { "field": "feat_assurance_nature" }],
+        "of": [{ "derived": "nature_expert" }, { "derived": "any_assurance_nature_or_1_more" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "any_assurance_occultism_or_1_more",
+        "label": "Has assurance-occultism or 1 more",
+        "op": "max",
+        "of": [{ "field": "feat_assurance_occultism" }, { "field": "feat_assured_knowledge" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
         "id": "offer_automatic_knowledge_occultism",
         "label": "Automatic Knowledge (Occultism) offered",
         "op": "multiply",
-        "of": [{ "derived": "occultism_expert" }, { "field": "feat_assurance_occultism" }],
+        "of": [{ "derived": "occultism_expert" }, { "derived": "any_assurance_occultism_or_1_more" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
@@ -5605,10 +5778,17 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "any_assurance_religion_or_1_more",
+        "label": "Has assurance-religion or 1 more",
+        "op": "max",
+        "of": [{ "field": "feat_assurance_religion" }, { "field": "feat_assured_knowledge" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "offer_automatic_knowledge_religion",
         "label": "Automatic Knowledge (Religion) offered",
         "op": "multiply",
-        "of": [{ "derived": "religion_expert" }, { "field": "feat_assurance_religion" }],
+        "of": [{ "derived": "religion_expert" }, { "derived": "any_assurance_religion_or_1_more" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
@@ -5623,17 +5803,24 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "id": "offer_automatic_knowledge_society",
-        "label": "Automatic Knowledge (Society) offered",
-        "op": "multiply",
-        "of": [{ "derived": "society_expert" }, { "field": "feat_assurance_society" }],
+        "id": "any_assurance_society_or_1_more",
+        "label": "Has assurance-society or 1 more",
+        "op": "max",
+        "of": [{ "field": "feat_assurance_society" }, { "field": "feat_assured_knowledge" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "id": "diplomacy_expert",
-        "label": "Diplomacy expert or better",
+        "id": "offer_automatic_knowledge_society",
+        "label": "Automatic Knowledge (Society) offered",
+        "op": "multiply",
+        "of": [{ "derived": "society_expert" }, { "derived": "any_assurance_society_or_1_more" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "deception_expert_or_performance",
+        "label": "Deception or Performance expert or better",
         "op": "stepTable",
-        "from": { "derived": "rank_diplomacy" },
+        "from": { "derived": "rank_deception_or_performance" },
         "table": [
           [3, 0],
           [4, 1]
@@ -5641,10 +5828,21 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "id": "intimidation_expert",
-        "label": "Intimidation expert or better",
+        "id": "diplomacy_expert_or_performance",
+        "label": "Diplomacy or Performance expert or better",
         "op": "stepTable",
-        "from": { "derived": "rank_intimidation" },
+        "from": { "derived": "rank_diplomacy_or_performance" },
+        "table": [
+          [3, 0],
+          [4, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "intimidation_expert_or_performance",
+        "label": "Intimidation or Performance expert or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_intimidation_or_performance" },
         "table": [
           [3, 0],
           [4, 1]
@@ -5666,7 +5864,7 @@
         "id": "offer_intimidating_prowess",
         "label": "Intimidating Prowess offered",
         "op": "multiply",
-        "of": [{ "derived": "intimidation_expert" }, { "derived": "str_at_least_3" }],
+        "of": [{ "derived": "intimidation_expert_or_performance" }, { "derived": "str_at_least_3" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
@@ -5714,10 +5912,10 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "id": "intimidation_master",
-        "label": "Intimidation master or better",
+        "id": "intimidation_master_or_performance",
+        "label": "Intimidation or Performance master or better",
         "op": "stepTable",
-        "from": { "derived": "rank_intimidation" },
+        "from": { "derived": "rank_intimidation_or_performance" },
         "table": [
           [5, 0],
           [6, 1]
@@ -5765,10 +5963,10 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "id": "diplomacy_master",
-        "label": "Diplomacy master or better",
+        "id": "diplomacy_master_or_performance",
+        "label": "Diplomacy or Performance master or better",
         "op": "stepTable",
-        "from": { "derived": "rank_diplomacy" },
+        "from": { "derived": "rank_diplomacy_or_performance" },
         "table": [
           [5, 0],
           [6, 1]
@@ -5776,10 +5974,10 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "id": "deception_master",
-        "label": "Deception master or better",
+        "id": "deception_master_or_performance",
+        "label": "Deception or Performance master or better",
         "op": "stepTable",
-        "from": { "derived": "rank_deception" },
+        "from": { "derived": "rank_deception_or_performance" },
         "table": [
           [5, 0],
           [6, 1]
@@ -5838,10 +6036,10 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "id": "diplomacy_legendary",
-        "label": "Diplomacy legendary or better",
+        "id": "diplomacy_legendary_or_performance",
+        "label": "Diplomacy or Performance legendary or better",
         "op": "stepTable",
-        "from": { "derived": "rank_diplomacy" },
+        "from": { "derived": "rank_diplomacy_or_performance" },
         "table": [
           [7, 0],
           [8, 1]
@@ -5892,10 +6090,10 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "id": "intimidation_legendary",
-        "label": "Intimidation legendary or better",
+        "id": "intimidation_legendary_or_performance",
+        "label": "Intimidation or Performance legendary or better",
         "op": "stepTable",
-        "from": { "derived": "rank_intimidation" },
+        "from": { "derived": "rank_intimidation_or_performance" },
         "table": [
           [7, 0],
           [8, 1]

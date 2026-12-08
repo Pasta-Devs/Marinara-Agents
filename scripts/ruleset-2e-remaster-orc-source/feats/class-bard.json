@@ -85,6 +85,7 @@
         "is": "polymath"
       }
     },
+    "rankStandIn": { "skill": "performance", "for": ["deception", "diplomacy", "intimidation"] },
     "text": "Performance can stand in for Diplomacy to Make an Impression and for Intimidation to Demoralize, and an acting performance can stand in for Deception to Impersonate. Your Performance rank also counts toward the rank a skill feat asks of Deception, Diplomacy or Intimidation."
   },
   {

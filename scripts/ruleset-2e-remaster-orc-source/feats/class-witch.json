@@ -14,7 +14,7 @@
     "level": 1,
     "type": "class",
     "class": "witch",
-    "text": "You can brew magical concoctions in a cauldron, using Craft to make oils and potions. You begin knowing four common 1st-rank oil or potion formulas, and at 4th level and every 2 levels after you learn one more formula for a common oil or potion of up to your level. Your familiar can keep these formulas instead of a formula book, learning them like spells and passing them to a replacement familiar. At daily preparations you can make one temporary oil or potion from a formula you know; with master spell DC proficiency you make a batch of two, and with legendary a batch of three. They have no value and turn into inert liquid at your next preparations, ending any effect still running."
+    "text": "You can brew magical concoctions in a cauldron, using Craft to make oils and potions. You begin knowing four common 1st-level oil or potion formulas, and at 4th level and every 2 levels after you learn one more formula for a common oil or potion of up to your level. Your familiar can keep these formulas instead of a formula book, learning them like spells and passing them to a replacement familiar. At daily preparations you can make one temporary oil or potion from a formula you know; with master spell DC proficiency you make a batch of two, and with legendary a batch of three. They have no value and turn into inert liquid at your next preparations, ending any effect still running."
   },
   {
     "id": "counterspell",
@@ -274,7 +274,7 @@
     "level": 12,
     "type": "class",
     "class": "witch",
-    "text": "Your patron's teaching lets you settle deeper into focus. Whenever you Refocus, your whole focus pool refills."
+    "text": "Your patron's teaching lets you settle deeper into focus. Whenever you Refocus, your whole focus pool refills. The sheet's Refocus rest gives back 1 point, so refill the pool by hand."
   },
   {
     "id": "witchs-broom",

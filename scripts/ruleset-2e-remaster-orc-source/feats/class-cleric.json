@@ -288,7 +288,8 @@
     "class": "cleric",
     "prerequisites": {
       "text": "Domain Initiate",
-      "feat": "domain-initiate"
+      "feat": "domain-initiate",
+      "sameCopy": true
     },
     "repeatable": 2,
     "focusPoints": 1,
@@ -447,7 +448,7 @@
     "level": 12,
     "type": "class",
     "class": "cleric",
-    "text": "Whenever you Refocus, your focus pool refills completely."
+    "text": "Whenever you Refocus, your focus pool refills completely. The sheet's Refocus rest gives back 1 point, so refill the pool by hand."
   },
   {
     "id": "emblazon-antimagic",

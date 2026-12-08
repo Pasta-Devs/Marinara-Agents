@@ -36,13 +36,13 @@
   "files": [
     {
       "path": "ruleset.json",
-      "sha256": "e7f8b740eb4ce0ee48fa769afb69a0350dea5983af273aa8ec3d2191928aa7d5",
-      "bytes": 252757
+      "sha256": "6c3bf122d6d6830c3fdd33569a1558987cc9e7cf9c96c1a5317e9e4c3b5c99dc",
+      "bytes": 260857
     },
     {
       "path": "catalogs/advancement.json",
-      "sha256": "04fc584c0edd327fe4857e3f573631b559692b736b2576b1888f90f91153b07b",
-      "bytes": 178084
+      "sha256": "51b8997abd682c4703de8ae46aa0021af7af8915858d65afa1eb2bfcdaa12d44",
+      "bytes": 178857
     },
     {
       "path": "catalogs/ancestries.json",
@@ -61,8 +61,8 @@
     },
     {
       "path": "catalogs/feats.json",
-      "sha256": "f60c1194f43f9aa9bb3f941550e571f7390546bd215c1a772a01b4faed441981",
-      "bytes": 970762
+      "sha256": "b1536877bfcc55f53d24efe08b62ddeff2ded7347a7690142091118d096600fb",
+      "bytes": 972133
     },
     {
       "path": "catalogs/heritages.json",

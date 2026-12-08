@@ -783,32 +783,32 @@
         {
           "id": "ars-grammatica",
           "label": "Ars Grammatica",
-          "text": "Words, runes and wards are the base of all magic: compel others, ward your friends and disrupt enemy spells. School focus spell: protective wards, with 1 Focus Point. Its curriculum spells go in your spellbook, and you get an extra slot of each spell rank from 1 to 9 that you can cast, each day, for them alone (the 10th-rank slot gets none; the sheet's slot counts leave these out, so keep track of them yourself)."
+          "text": "Words, runes and wards are the base of all magic: compel others, ward your friends and disrupt enemy spells. School focus spell: protective wards, with 1 Focus Point. Each day you prepare one more cantrip, from the curriculum. Its curriculum spells go in your spellbook, and you get an extra slot of each spell rank from 1 to 9 that you can cast, each day, for them alone (the 10th-rank slot gets none; the sheet's slot counts leave these out, so keep track of them yourself)."
         },
         {
           "id": "battle-magic",
           "label": "Battle Magic",
-          "text": "Destructive energy for armies and soldiers, with shields and countermeasures for battlefield problems. School focus spell: force bolt, with 1 Focus Point. Its curriculum spells go in your spellbook, and you get an extra slot of each spell rank from 1 to 9 that you can cast, each day, for them alone (the 10th-rank slot gets none; the sheet's slot counts leave these out, so keep track of them yourself)."
+          "text": "Destructive energy for armies and soldiers, with shields and countermeasures for battlefield problems. School focus spell: force bolt, with 1 Focus Point. Each day you prepare one more cantrip, from the curriculum. Its curriculum spells go in your spellbook, and you get an extra slot of each spell rank from 1 to 9 that you can cast, each day, for them alone (the 10th-rank slot gets none; the sheet's slot counts leave these out, so keep track of them yourself)."
         },
         {
           "id": "boundary",
           "label": "The Boundary",
-          "text": "Reach past the physical world to summon spirits and the dead and to work with dimensions. School focus spell: fortify summoning, with 1 Focus Point. Its curriculum spells go in your spellbook, and you get an extra slot of each spell rank from 1 to 9 that you can cast, each day, for them alone (the 10th-rank slot gets none; the sheet's slot counts leave these out, so keep track of them yourself)."
+          "text": "Reach past the physical world to summon spirits and the dead and to work with dimensions. School focus spell: fortify summoning, with 1 Focus Point. Each day you prepare one more cantrip, from the curriculum. Its curriculum spells go in your spellbook, and you get an extra slot of each spell rank from 1 to 9 that you can cast, each day, for them alone (the 10th-rank slot gets none; the sheet's slot counts leave these out, so keep track of them yourself)."
         },
         {
           "id": "civic-wizardry",
           "label": "Civic Wizardry",
-          "text": "Magic for ordinary citizens: building, finding lost people and things, and easier travel, or knocking it all down. School focus spell: earthworks, with 1 Focus Point. Its curriculum spells go in your spellbook, and you get an extra slot of each spell rank from 1 to 9 that you can cast, each day, for them alone (the 10th-rank slot gets none; the sheet's slot counts leave these out, so keep track of them yourself)."
+          "text": "Magic for ordinary citizens: building, finding lost people and things, and easier travel, or knocking it all down. School focus spell: earthworks, with 1 Focus Point. Each day you prepare one more cantrip, from the curriculum. Its curriculum spells go in your spellbook, and you get an extra slot of each spell rank from 1 to 9 that you can cast, each day, for them alone (the 10th-rank slot gets none; the sheet's slot counts leave these out, so keep track of them yourself)."
         },
         {
           "id": "mentalism",
           "label": "Mentalism",
-          "text": "Guard minds and confuse lesser ones with figments, illusions and false sensations and memories. School focus spell: charming push, with 1 Focus Point. Its curriculum spells go in your spellbook, and you get an extra slot of each spell rank from 1 to 9 that you can cast, each day, for them alone (the 10th-rank slot gets none; the sheet's slot counts leave these out, so keep track of them yourself)."
+          "text": "Guard minds and confuse lesser ones with figments, illusions and false sensations and memories. School focus spell: charming push, with 1 Focus Point. Each day you prepare one more cantrip, from the curriculum. Its curriculum spells go in your spellbook, and you get an extra slot of each spell rank from 1 to 9 that you can cast, each day, for them alone (the 10th-rank slot gets none; the sheet's slot counts leave these out, so keep track of them yourself)."
         },
         {
           "id": "protean-form",
           "label": "Protean Form",
-          "text": "Treat the body as clay that magic can reshape, from a seed into a vine to a person into a beast. School focus spell: scramble body, with 1 Focus Point. Its curriculum spells go in your spellbook, and you get an extra slot of each spell rank from 1 to 9 that you can cast, each day, for them alone (the 10th-rank slot gets none; the sheet's slot counts leave these out, so keep track of them yourself)."
+          "text": "Treat the body as clay that magic can reshape, from a seed into a vine to a person into a beast. School focus spell: scramble body, with 1 Focus Point. Each day you prepare one more cantrip, from the curriculum. Its curriculum spells go in your spellbook, and you get an extra slot of each spell rank from 1 to 9 that you can cast, each day, for them alone (the 10th-rank slot gets none; the sheet's slot counts leave these out, so keep track of them yourself)."
         },
         {
           "id": "unified-magical-theory",
