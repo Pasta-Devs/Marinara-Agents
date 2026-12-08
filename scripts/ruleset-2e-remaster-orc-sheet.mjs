@@ -36,19 +36,26 @@ export function evaluateSheet(definition, build) {
       const chosen = fieldValue(ref.abilityModFromField);
       return sheet.abilities.some((ability) => ability.id === chosen) ? abilityMod(chosen) : 0;
     }
+    if (ref.skillMod !== undefined) {
+      const skill = sheet.skills.find((each) => each.id === ref.skillMod);
+      return skill ? check(skill) : 0;
+    }
     return fail(`the evaluator cannot compute the sheet value ${JSON.stringify(ref)}`);
   }
 
   const tiers = new Map(resolution.proficiencyTiers.map((tier) => [tier.id, tier]));
   const check = (entry) => {
-    if (entry.cap !== undefined || entry.untrained !== undefined) {
+    if (entry.cap !== undefined || (entry.untrained !== undefined && entry.untrained.add === undefined)) {
       fail(`the evaluator cannot compute the cap or untrained rule on "${entry.id}"`);
     }
     const tier = tiers.get(build.ranks?.[entry.id]) ?? resolution.proficiencyTiers[0];
+    // Untrained, the rule may add a value off the sheet (Untrained Improvisation), floored as the Engine does.
+    const untrainedAdd =
+      entry.untrained && tier.id === resolution.proficiencyTiers[0].id ? Math.floor(value(entry.untrained.add)) : 0;
     const multiplier = tier.multiplier ?? 0;
     if (!Number.isInteger(multiplier)) fail(`the evaluator cannot compute the proficiency tier "${tier.id}"`);
     const bonus = multiplier === 0 ? 0 : multiplier * value(resolution.proficiency.bonus);
-    return (entry.ability ? abilityMod(entry.ability) : 0) + bonus + (tier.flat ?? 0);
+    return (entry.ability ? abilityMod(entry.ability) : 0) + bonus + (tier.flat ?? 0) + untrainedAdd;
   };
 
   for (const entry of sheet.derived) {
@@ -66,6 +73,27 @@ export function evaluateSheet(definition, build) {
     else if (entry.op === "min") derived.set(entry.id, Math.min(...entry.of.map(value)));
     else if (entry.op === "enumTable" && entry.from.field !== undefined) {
       derived.set(entry.id, entry.table[fieldValue(entry.from.field)] ?? entry.default ?? 0);
+    } else if (entry.op === "stepTable") {
+      // The value of the highest threshold at or below the input; below the first, the first value.
+      const at = value(entry.from);
+      let stepped = entry.table[0][1];
+      for (const [threshold, step] of entry.table) if (at >= threshold) stepped = step;
+      derived.set(entry.id, stepped);
+    } else if (entry.op === "scale" && (entry.round ?? "down") === "down") {
+      derived.set(entry.id, Math.floor(value(entry.of) * entry.multiplier));
+    } else if (entry.op === "wordsTable") {
+      // The first word or phrase of the table the field names, whole words ignoring case, as the Engine reads it.
+      const text = fieldValue(entry.from.field);
+      const names = (phrase) =>
+        new RegExp(
+          `(^|[^\\p{L}])${phrase
+            .trim()
+            .replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")
+            .replace(/\s+/gu, "\\s+")}($|[^\\p{L}])`,
+          "iu",
+        ).test(text);
+      const key = typeof text === "string" ? Object.keys(entry.table).find(names) : undefined;
+      derived.set(entry.id, key !== undefined ? entry.table[key] : (entry.default ?? 0));
     } else fail(`the evaluator cannot compute the derived value "${entry.op}"`);
   }
 
@@ -76,8 +104,9 @@ export function evaluateSheet(definition, build) {
 
 /**
  * What the guided builder makes of a set of choices, restated for the parts of the Engine's builder this
- * package uses (docs/extending/ruleset-character-builder.md): catalog steps with `within`, `upTo`, `when`
- * and `takesAll` (one pick per `exclusive` group), grants' `add`, `sets`, outright training and rows, and
+ * package uses (docs/extending/ruleset-character-builder.md): catalog steps with `within`, `upTo`, `when`,
+ * `countFrom`, entries' `offeredWhen`, `takesAll` and one pick per `exclusive` group, grants' `add`, `sets`,
+ * outright training and rows, entries of another catalog added outright (rows only), and
  * choices of attributes (`from`, `except`, `excludeChoices`, `upTo`, `partialFrom`) and of skills (`tier`,
  * `held`, `countFrom`, `onDuplicate: "replace"`), and `exclusiveDefault`. Choices are keyed `step/entry/choiceId` as the Engine keys them; a trained step's
  * own choices `step//choiceId`. Anything else it refuses.
@@ -94,17 +123,20 @@ export function applyBuilder(definition, catalogs, state) {
   const skillIds = new Set([...sheet.skills, ...(sheet.saves ?? [])].map((each) => each.id));
   const typed = { ...state.fields };
 
-  // The sheet each pass reads: the last pass's answer, worked out again until it settles.
+  // The sheet each pass reads: the last pass's answer, worked out again until it settles. A chain of
+  // prerequisites settles one link a pass (six Skill Training copies take seven), so the cap is generous,
+  // and a build that never settles is an error here, never a partial answer.
   let made = { level: typed.level ?? 1, abilities: {}, ranks: {}, fields: { ...typed }, rows: [] };
-  let result;
-  for (let pass = 0; pass < 6; pass += 1) {
-    result = onePass(made);
-    if (JSON.stringify(result.build) === JSON.stringify(made)) break;
+  let held = new Map();
+  for (let pass = 0; pass < 40; pass += 1) {
+    const result = onePass(made, held);
+    if (JSON.stringify(result.build) === JSON.stringify(made)) return result;
     made = result.build;
+    held = result.held;
   }
-  return result;
+  return fail(`the builder never settles on ${JSON.stringify(state.picks)}`);
 
-  function onePass(current) {
+  function onePass(current, held) {
     const derived = evaluateSheet(definition, current).derived;
     const read = (ref) => {
       if (ref.const !== undefined) return ref.const;
@@ -134,6 +166,8 @@ export function applyBuilder(definition, catalogs, state) {
         const at = step.upTo ? entry.filters?.[step.upTo.filter] : undefined;
         if (typeof at === "number" && at > limit) return false;
         if (parents && ![entry.filters?.[step.within.filter]].flat().some((id) => parents.includes(id))) return false;
+        // Offered only while the sheet as it stands reads above 0.
+        if (entry.offeredWhen && !(read(entry.offeredWhen) > 0)) return false;
         return true;
       });
       offers[step.id] = offered.map((entry) => entry.id);
@@ -152,11 +186,25 @@ export function applyBuilder(definition, catalogs, state) {
           offered.filter((entry) => !entry.exclusive || chosen.get(entry.exclusive) === entry.id),
         );
       } else {
-        const taken = stored.map((id) => offered.find((each) => each.id === id)).filter(Boolean);
-        picks.set(step.id, taken.slice(0, step.max ?? 1));
+        // One pick of an exclusive group counts: the latest, as the Engine keeps it.
+        const picked = stored.map((id) => offered.find((each) => each.id === id)).filter(Boolean);
+        const last = new Map(picked.filter((entry) => entry.exclusive).map((entry) => [entry.exclusive, entry]));
+        const kept = picked.filter((entry) => !entry.exclusive || last.get(entry.exclusive) === entry);
+        // A pick the sheet already holds keeps its slot before one offered only because of it: the Engine
+        // settles [Dwarf Follow, Dwarf One] in one slot on Dwarf One, not on a swap each pass.
+        const had = held.get(step.id) ?? new Set();
+        const taken = [...kept.filter((entry) => had.has(entry.id)), ...kept.filter((entry) => !had.has(entry.id))];
+        const count = step.countFrom
+          ? Math.min(Math.max(Math.floor(read(step.countFrom)), 0), step.max ?? 1)
+          : (step.max ?? 1);
+        picks.set(step.id, taken.slice(0, count));
       }
     }
-    const granting = steps.flatMap((step) => (picks.get(step.id) ?? []).map((entry) => ({ step, entry })));
+    // An entry picked at two steps of one catalog grants once, as the Engine's builder counts it.
+    const seen = new Set();
+    const granting = steps
+      .flatMap((step) => (picks.get(step.id) ?? []).map((entry) => ({ step, entry })))
+      .filter(({ step, entry }) => !seen.has(`${step.catalog}/${entry.id}`) && seen.add(`${step.catalog}/${entry.id}`));
 
     const build = { level: 1, abilities: {}, ranks: {}, fields: {}, rows: [] };
     const bump = (id, by) => (build.abilities[id] = (build.abilities[id] ?? 0) + by);
@@ -165,13 +213,24 @@ export function applyBuilder(definition, catalogs, state) {
       if (rank(tier) >= rank(build.ranks[id] ?? resolution.proficiencyTiers[0].id)) build.ranks[id] = tier;
     };
     const tierOf = (grants) => grants?.trained?.tier ?? sheet.builder.tier;
-    for (const { entry } of granting) {
+    for (const { step, entry } of granting) {
       const grants = entry.grants ?? {};
       for (const [id, by] of Object.entries(grants.abilities?.add ?? {})) bump(id, by);
       for (const id of [...(grants.trained?.skills ?? []), ...(grants.trained?.saves ?? [])]) train(id, tierOf(grants));
       Object.assign(build.fields, grants.sets ?? {});
-      build.rows.push(...(entry.rows ?? []));
+      build.rows.push(...(entry.rows ?? []).map((row) => ({ ...row, _catalog: `${step.catalog}/${entry.id}` })));
     }
+    // Entries of another catalog a pick grants outright (`entries.add`): their rows go on the sheet once, and
+    // nothing else of theirs does (no `sets`, `grants` or later steps), as the Engine writes them.
+    const written = new Set(granting.map(({ step, entry }) => `${step.catalog}/${entry.id}`));
+    for (const { entry } of granting)
+      for (const given of entry.grants?.entries?.add ?? [])
+        for (const id of given.ids) {
+          const added = (catalogs[given.catalog] ?? []).find((each) => each.id === id);
+          if (!added || written.has(`${given.catalog}/${id}`)) continue;
+          written.add(`${given.catalog}/${id}`);
+          build.rows.push(...(added.rows ?? []).map((row) => ({ ...row, _catalog: `${given.catalog}/${id}` })));
+        }
     const outright = { ...build.ranks };
     Object.assign(build.fields, typed);
     build.level = build.fields.level ?? 1;
@@ -272,6 +331,7 @@ export function applyBuilder(definition, catalogs, state) {
         trainedSlots.push({ key: `${key}/replacement`, count: duplicates.length, chosen: replacement });
       }
     }
-    return { build, abilitySlots, trainedSlots, offers, visible };
+    const heldNow = new Map([...picks].map(([id, entries]) => [id, new Set(entries.map((entry) => entry.id))]));
+    return { build, abilitySlots, trainedSlots, offers, visible, held: heldNow };
   }
 }

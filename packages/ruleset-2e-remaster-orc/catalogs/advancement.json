@@ -313,6 +313,7 @@
     },
     {
       "filters": { "doctrine_ids": ["cleric-01-doctrine-warpriest"], "kind": "feature", "level": 1 },
+      "grants": { "sets": { "armor_trained": 2 } },
       "id": "cleric-warpriest-01-trained",
       "label": "First doctrine (1st level)",
       "rows": [{ "list": "training", "values": { "name": "Light armor and medium armor", "rank": "trained" } }],
@@ -320,6 +321,7 @@
     },
     {
       "filters": { "doctrine_ids": ["cleric-01-doctrine-warpriest"], "kind": "feature", "level": 3 },
+      "grants": { "sets": { "martial_trained": 1 } },
       "id": "cleric-warpriest-03-trained",
       "label": "Second doctrine (3rd level)",
       "rows": [{ "list": "training", "values": { "name": "Martial weapons", "rank": "trained" } }],

@@ -2,8 +2,8 @@
 
 A downloadable Game Mode **ruleset** (capability package, `ruleset` kind). It plays the 2e Remaster
 rules, written in this package's own words from material released under the ORC License. "The core
-book" below means the Remaster's Player Core. This first slice (version 0.1.0) covers checks, the character sheet, rests, the core book's ancestries,
-heritages, backgrounds and classes, and a guided builder. Combat by the 2e rules comes later: for now
+book" below means the Remaster's Player Core. This version (0.2.0) covers checks, the character sheet, rests, the core book's ancestries,
+heritages, backgrounds and classes, its ancestry, general and skill feats, and a guided builder. Combat by the 2e rules comes later: for now
 a fight uses the Engine's generic battle rules.
 
 It is pure data: no server entrypoint, no client entrypoint and no Agent, so nothing here runs code
@@ -59,7 +59,7 @@ There is no `combat` block yet, so a fight is not played by the 2e rules. See
 ## Catalogs
 
 A catalog is a collection of ready-made entries the sheet editor offers in a picker, so you do not
-type a class's features row by row. This package ships five:
+type a class's features row by row. This package ships six:
 
 | Catalog           | Entries | Fills                               | Ships as                    |
 | ----------------- | ------- | ----------------------------------- | --------------------------- |
@@ -68,6 +68,7 @@ type a class's features row by row. This package ships five:
 | Backgrounds       | 40      | Features, Lore                      | `catalogs/backgrounds.json` |
 | Classes           | 8       | Features, Weapon and armor training | `catalogs/classes.json`     |
 | Class advancement | 211     | Features, Weapon and armor training | `catalogs/advancement.json` |
+| Feats             | 446     | Features, Languages, skills         | `catalogs/feats.json`       |
 
 - **Ancestries**: the core book's eight, with their boosts and flaw, hit points, size, Speed,
   languages and senses.
@@ -83,14 +84,18 @@ type a class's features row by row. This package ships five:
   spell slots, and the picks a class makes at 1st level (a fighter's or ranger's key attribute, a
   rogue's racket, a witch's patron, a druid's order, a cleric's doctrine).
 
-There are no feats, spells, equipment or creatures yet.
+- **Feats**: the core book's ancestry, general and skill feats, plus the entries the builder writes
+  for a feat's later steps and for background picks. Counting options and numbered copies as
+  entries, that is 206 ancestry, 188 skill and 35 general entries, and 17 entries for later steps. Class feats come in 0.3.0.
+
+There are no spells, equipment or creatures yet.
 
 ## The guided builder
 
 The sheet editor opens on a **Guided** view (beside **All fields**) that makes a character at any
 level from 1 to 20. Its steps are **Ancestry**, **Heritage**, **Ancestry boosts**, **Background**,
 **Class**, **Level**, **Cleric patron** (clerics only), **Class advancement**, **Doctrine**,
-**Attribute boosts** and **Skills**. Each step says how many choices it still waits on, and none of
+**Attribute boosts**, the feat steps and **Skills**. Each step says how many choices it still waits on, and none of
 them blocks the next.
 
 - **Ancestry boosts** offers the standard boosts and flaw, or two free boosts and no flaw.
@@ -104,6 +109,28 @@ them blocks the next.
   the builder asks you to pick another.
 - Skill increases appear at the levels the class gets them. Master is offered from 7th level and
   legendary from 15th. Perception is never offered as a skill.
+
+### Feat steps
+
+The feat steps are **Background feat**, **Ancestry feats**, **Skill feats** and **General feats**,
+with a **by level** step for each. You choose every feat, at any level, in the four feat steps. A
+**by level** step has nothing to pick: it applies the later benefits of your feats that the sheet
+can hold, such as Canny Acumen's master rank at 17th level. A later benefit it can't hold, such as
+Call of the Wild Spirits's stronger spell from 17th level, stays in the feat's text for you to track.
+The **Class feats** step stays hidden until 0.3.0.
+
+- **Slot level.** Fill each slot with a feat of that slot's level or lower; the builder doesn't
+  check this.
+- **Prerequisites.** The builder checks only the prerequisites the sheet can read: a skill rank, an
+  ancestry or heritage, an attribute, or another feat. A feat can be offered while a prerequisite the
+  sheet cannot read is unmet, such as Accursed Claws's claw attack, so check the text before you pick.
+- **Repeatable feats** appear as numbered copies, offered one after another.
+- **Background feat.** A background grants its skill feat. Where the book lets you pick, such as an
+  Artisan's craft, the **Background feat** step offers the choices. The guided builder adds the feat
+  for you. If you add a background from the catalog by hand instead, add its feat from the **Feats**
+  catalog too.
+- **Speed.** **Base Speed (feet)** is the field you set, from the ancestry or heritage. The Speed
+  shown in play is the derived total, which adds feats such as Fleet.
 
 ## Enforced rules and gaps
 

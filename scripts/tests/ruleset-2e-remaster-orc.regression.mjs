@@ -2,7 +2,7 @@
 // committed package), refuses reserved names, stays inside the Engine's catalog count and file size
 // limits, and emits the sheet, checks, rests and Game Master text the rules call for.
 import assert from "node:assert/strict";
-import { cp, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -233,11 +233,11 @@ try {
       evaluateSheet(
         {
           ...definition,
-          sheet: { ...sheet, derived: [{ id: "x", label: "X", op: "wordsTable", from: { field: "level" } }] },
+          sheet: { ...sheet, derived: [{ id: "x", label: "X", op: "sum", of: [{ livePool: "hp" }] }] },
         },
         { level: 1, abilities: {}, ranks: {}, fields: {} },
       ),
-    /wordsTable/u,
+    /livePool/u,
   );
   assert.throws(
     () => evaluateSheet({ ...definition, resolution: { ...resolution, abilityModifier: { op: "stepTable" } } }, {}),
@@ -568,6 +568,15 @@ try {
       "advancement",
       "doctrine",
       "attributes",
+      "background_feat",
+      "ancestry_feats",
+      "class_feats",
+      "skill_feats",
+      "general_feats",
+      "ancestry_feats_by_level",
+      "skill_feats_by_level",
+      "general_feats_by_level",
+      "background_by_level",
       "skills",
     ],
   );
@@ -726,6 +735,12 @@ try {
     /unified magical theory has no curriculum and no extra slot, and its focus spell is hand of the apprentice/u,
   );
   assert.match(JSON.stringify(entryOf("classes", "wizard").rows), /hand of the apprentice/u);
+  // the curriculum slots cover ranks 1 to 9; the 10th rank gets none
+  assert.match(wizardSource.spellcasting.curriculum, /spell rank from 1 to 9 that you can cast/u);
+  assert.match(wizardSource.spellcasting.curriculum, /The 10th-rank slot gets no curriculum slot/u);
+  const arcaneSchool = entryOf("classes", "wizard").rows.find((row) => row.values.name === "Arcane school");
+  assert.match(arcaneSchool.values.text, /spell rank from 1 to 9 that you can cast/u);
+  assert.match(arcaneSchool.values.text, /the 10th-rank slot gets none/u);
 
   // a heritage that replaces the ancestry's hit points or Speed wins over the ancestry
   const heritageBuild = (ancestry, heritage) =>
@@ -889,6 +904,1495 @@ try {
   assert.equal(clericAt(1, "cloistered").build.fields.focus_max, 1);
   assert.equal(clericAt(1, "warpriest").build.fields.focus_max ?? 0, 0);
 
+  // ── feats: slot counts, the four feat steps, offers and rows, on fixture feats ──
+  // The real feat files fill in later; these fixtures go into a copy of the source and build there.
+  const fixtureFeats = {
+    "ancestry-dwarf.json": [
+      { id: "fx-dwarf-one", label: "Dwarf One", level: 1, type: "ancestry", ancestry: "dwarf", text: "A dwarf feat." },
+      { id: "fx-dwarf-five", label: "Dwarf Five", level: 5, type: "ancestry", ancestry: "dwarf", text: "Later." },
+      {
+        id: "fx-dwarf-follow",
+        label: "Dwarf Follow",
+        level: 1,
+        type: "ancestry",
+        ancestry: "dwarf",
+        prerequisites: { text: "Dwarf One", feat: "fx-dwarf-one" },
+        text: "Needs Dwarf One.",
+      },
+    ],
+    "ancestry-elf.json": [
+      { id: "fx-elf-one", label: "Elf One", level: 1, type: "ancestry", ancestry: "elf", text: "An elf feat." },
+    ],
+    "ancestry-leshy.json": [
+      {
+        id: "fx-leaf-only",
+        label: "Leaf Only",
+        level: 1,
+        type: "ancestry",
+        ancestry: "leshy",
+        prerequisites: { text: "Leaf Leshy heritage", ancestry: "leshy-leaf" },
+        text: "Leaf leshies only.",
+      },
+    ],
+    "versatile-changeling.json": [
+      {
+        id: "fx-changeling-one",
+        label: "Changeling One",
+        level: 1,
+        type: "ancestry",
+        ancestry: "changeling",
+        text: "A changeling feat.",
+      },
+    ],
+    "general.json": [
+      { id: "fx-general-one", label: "General One", level: 1, type: "general", text: "A general feat." },
+      {
+        id: "fx-general-tough",
+        label: "General Tough",
+        level: 1,
+        type: "general",
+        prerequisites: { text: "Constitution +2", attribute: { id: "con", min: 2 } },
+        text: "Needs Constitution +2.",
+      },
+      {
+        id: "fx-general-follow",
+        label: "General Follow",
+        level: 1,
+        type: "general",
+        prerequisites: { text: "General One", feat: "fx-general-one" },
+        text: "Needs General One.",
+      },
+    ],
+    "skill.json": [
+      {
+        id: "fx-skill-trained",
+        label: "Skill Trained",
+        level: 1,
+        type: "skill",
+        skill: "athletics",
+        traits: ["general", "skill"],
+        prerequisites: { text: "trained in Athletics", skill: { id: "athletics", rank: "trained" } },
+        text: "Needs trained Athletics.",
+      },
+      {
+        id: "fx-skill-expert",
+        label: "Skill Expert",
+        level: 2,
+        type: "skill",
+        skill: "athletics",
+        prerequisites: { text: "expert in Athletics", skill: { id: "athletics", rank: "expert" } },
+        text: "Needs expert Athletics.",
+      },
+      { id: "fx-skill-again", label: "Skill Again", level: 1, type: "skill", repeatable: 3, text: "Take it again." },
+    ],
+  };
+  const fixtureSource = await mkdtemp(join(temp, "feats-src-"));
+  await cp(sourceDir, fixtureSource, { recursive: true });
+  // only the fixtures: the real feat files (filled in later) must not change what the fixtures are offered
+  await rm(join(fixtureSource, "feats"), { recursive: true, force: true });
+  await mkdir(join(fixtureSource, "feats"));
+  for (const [file, feats] of Object.entries(fixtureFeats)) {
+    await writeFile(join(fixtureSource, "feats", file), JSON.stringify(feats));
+  }
+  // the backgrounds name real feats, which the fixtures leave out: each names a fixture skill feat instead
+  const backgroundsFile = join(fixtureSource, "backgrounds.json");
+  const fixtureBackgrounds = JSON.parse(await readFile(backgroundsFile, "utf8"));
+  for (const background of fixtureBackgrounds.entries) background.feat = "fx-skill-again";
+  await writeFile(backgroundsFile, JSON.stringify(fixtureBackgrounds));
+  const fx = await buildPackage({ sourceDir: fixtureSource, packageRoot: join(temp, "feats-out") });
+  const entryOfIn = (pkg, catalog, id) => pkg.catalogs[catalog].entries.find((each) => each.id === id);
+  const fxCatalogs = Object.fromEntries(Object.entries(fx.catalogs).map(([id, document]) => [id, document.entries]));
+  const fxMake = (state) => applyBuilder(fx.ruleset, fxCatalogs, state);
+  const fxDerived = (fields, extra = {}) =>
+    evaluateSheet(fx.ruleset, { level: fields.level ?? 1, abilities: {}, ranks: {}, fields, ...extra }).derived;
+  const featHero = ({ level = 1, ancestry = "dwarf", heritage, cls = "fighter", picks = {}, trained, boosts }) =>
+    fxMake({
+      fields: { level },
+      picks: { ancestry: [ancestry], ...(heritage ? { heritage: [heritage] } : {}), class: [cls], ...picks },
+      abilityChoices: boosts ?? {},
+      trainedChoices: trained ?? {},
+    });
+
+  // the feats catalog is declared for the four steps
+  assert.ok(built.ruleset.catalogs.some((catalog) => catalog.id === "feats"));
+  // a feat file is checked like the others: reserved names, and a feat in the wrong file
+  {
+    const badFeats = await mkdtemp(join(temp, "bad-feats-"));
+    await cp(fixtureSource, badFeats, { recursive: true });
+    const general = join(badFeats, "feats", "general.json");
+    const out = join(temp, "bad-feats-out");
+    await writeFile(
+      general,
+      JSON.stringify([{ id: "x", label: "Pathfinder Pal", level: 1, type: "general", text: "x" }]),
+    );
+    await assert.rejects(
+      () => buildPackage({ sourceDir: badFeats, packageRoot: out }),
+      /Reserved name .* feats\/general/u,
+    );
+    await writeFile(general, JSON.stringify([{ id: "x", label: "X", level: 1, type: "skill", text: "x" }]));
+    await assert.rejects(() => buildPackage({ sourceDir: badFeats, packageRoot: out }), /not this file's/u);
+    await writeFile(general, "[]");
+    const heritagesPath = join(badFeats, "heritages.json");
+    const heritagesText = await readFile(heritagesPath, "utf8");
+    await writeFile(heritagesPath, heritagesText.replace('"featsOf": ["elf"]', '"featsOf": ["elves"]'));
+    await assert.rejects(
+      () => buildPackage({ sourceDir: badFeats, packageRoot: out }),
+      /elf-blooded opens feats of unknown ancestry "elves"/u,
+    );
+  }
+
+  // slot counts, from the class schedules
+  const slots = (level, cls) => {
+    const derived = fxDerived({ level, class: cls });
+    return ["ancestry", "class", "skill", "general"].map((type) => derived.get(`slots_${type}_feats`));
+  };
+  assert.deepEqual(slots(10, "fighter"), [3, 6, 5, 2]);
+  assert.equal(slots(10, "wizard")[1], 5);
+  // the "Other" class has no class schedules: ancestry and general slots only
+  assert.deepEqual(slots(10, "other"), [3, 0, 0, 2]);
+  assert.deepEqual(slots(10, "rogue").slice(1, 3), [6, 10]);
+  for (const cls of ["bard", "fighter", "rogue", "wizard"]) {
+    const at20 = slots(20, cls);
+    assert.deepEqual([at20[0], at20[3]], [5, 5], `${cls} at 20`);
+  }
+  // level 1 slots: the general and skill steps stay hidden at 0, the class step at every level
+  assert.deepEqual(slots(1, "fighter"), [1, 1, 0, 0]);
+  assert.equal(slots(1, "rogue")[2], 1);
+  const level1 = featHero({});
+  assert.ok(level1.visible.includes("ancestry_feats"));
+  for (const id of ["class_feats", "skill_feats", "general_feats"]) assert.ok(!level1.visible.includes(id), id);
+  assert.ok(!featHero({ level: 10 }).visible.includes("class_feats"));
+  const featSteps = new Map(fx.ruleset.sheet.builder.steps.map((step) => [step.id, step]));
+  assert.deepEqual(featSteps.get("class_feats").when, { const: 0 });
+  assert.deepEqual(
+    ["ancestry_feats", "class_feats", "skill_feats", "general_feats"].map((id) => featSteps.get(id).max),
+    [5, 11, 20, 5],
+  );
+
+  // upTo level: a 4th-level dwarf isn't offered a 5th-level feat, a 5th-level one is
+  assert.ok(!featHero({ level: 4 }).offers.ancestry_feats.includes("fx-dwarf-five"));
+  assert.ok(featHero({ level: 5 }).offers.ancestry_feats.includes("fx-dwarf-five"));
+
+  // ancestry feats: a dwarf is offered dwarf feats only
+  assert.deepEqual(featHero({ heritage: "dwarf-rock" }).offers.ancestry_feats, ["fx-dwarf-one"]);
+  // versatile heritage feats: a changeling dwarf gets both sets, an elf with its own heritage no changeling feats
+  assert.deepEqual(featHero({ heritage: "changeling" }).offers.ancestry_feats, ["fx-changeling-one", "fx-dwarf-one"]);
+  assert.deepEqual(featHero({ ancestry: "elf", heritage: "elf-woodland" }).offers.ancestry_feats, ["fx-elf-one"]);
+  // an elf-blooded human may take elf feats
+  assert.deepEqual(featHero({ ancestry: "human", heritage: "elf-blooded" }).offers.ancestry_feats, ["fx-elf-one"]);
+  // a heritage prerequisite: only a leaf leshy
+  assert.deepEqual(featHero({ ancestry: "leshy", heritage: "leshy-leaf" }).offers.ancestry_feats, ["fx-leaf-only"]);
+  assert.deepEqual(featHero({ ancestry: "leshy", heritage: "leshy-root" }).offers.ancestry_feats, []);
+
+  // the general step offers general and skill feats, the skill step only skill feats
+  const athlete = { "class/fighter/fighter_skill": ["athletics"] };
+  const fighter3 = featHero({ level: 3, trained: athlete });
+  // (a repeatable feat shows its first copy only until that one is held)
+  assert.deepEqual(fighter3.offers.general_feats, ["fx-general-one", "fx-skill-again", "fx-skill-trained"]);
+  assert.deepEqual(fighter3.offers.skill_feats, ["fx-skill-again", "fx-skill-trained"]);
+
+  // prerequisites gate the offer: a skill rank, an attribute, another feat
+  assert.ok(!featHero({ level: 2 }).offers.skill_feats.includes("fx-skill-trained"), "untrained Athletics");
+  assert.ok(featHero({ level: 2, trained: athlete }).offers.skill_feats.includes("fx-skill-trained"));
+  assert.ok(!fighter3.offers.skill_feats.includes("fx-skill-expert"), "trained is not expert");
+  const expertAthlete = featHero({
+    level: 3,
+    picks: { advancement: ["skill-increase-03-expert"] },
+    trained: { ...athlete, "advancement/skill-increase-03-expert/skill_increase_03_expert": ["athletics"] },
+  });
+  assert.equal(expertAthlete.build.ranks.athletics, "expert");
+  assert.ok(expertAthlete.offers.skill_feats.includes("fx-skill-expert"));
+  assert.ok(!fighter3.offers.general_feats.includes("fx-general-tough"), "Constitution +1");
+  const toughDwarf = featHero({ level: 3, boosts: { "advancement/boosts-01/boosts_01": ["con"] } });
+  assert.equal(toughDwarf.build.abilities.con, 2);
+  assert.ok(toughDwarf.offers.general_feats.includes("fx-general-tough"));
+  const generalFirst = featHero({ level: 3, picks: { general_feats: ["fx-general-one"] } });
+  assert.ok(generalFirst.offers.general_feats.includes("fx-general-follow"));
+  assert.ok(!featHero({ level: 3 }).offers.general_feats.includes("fx-general-follow"), "General One not taken");
+  // an ancestry feat with a feat prerequisite needs both
+  assert.ok(!featHero({}).offers.ancestry_feats.includes("fx-dwarf-follow"));
+  const dwarfFollow = featHero({ level: 5, picks: { ancestry_feats: ["fx-dwarf-one", "fx-dwarf-follow"] } });
+  assert.ok(dwarfFollow.offers.ancestry_feats.includes("fx-dwarf-follow"));
+  assert.ok(dwarfFollow.build.rows.some((row) => row.values.name === "Dwarf Follow"));
+  // a prerequisite feat unpicked, or dropped by a lower level, clears its field: the feat needing it goes too
+  // (the Engine's applyRulesetBuilder deletes a builder-written field once no pick grants it)
+  const unpicked = featHero({ level: 3, picks: { general_feats: ["fx-general-follow"] } });
+  assert.equal(unpicked.build.fields.feat_fx_general_one, undefined);
+  assert.ok(!unpicked.offers.general_feats.includes("fx-general-follow"));
+  assert.ok(!unpicked.build.rows.some((row) => row.values.name === "General Follow"));
+  const dwarfNames = (made) =>
+    made.build.rows.filter((row) => /^Dwarf/u.test(row.values.name)).map((row) => row.values.name);
+  for (const order of [
+    ["fx-dwarf-one", "fx-dwarf-follow"],
+    ["fx-dwarf-follow", "fx-dwarf-one"],
+  ]) {
+    // the Engine's answer (checked against its applyRulesetBuilder): in one slot the feat already held stays,
+    assert.deepEqual(dwarfNames(featHero({ level: 1, picks: { ancestry_feats: order } })), ["Dwarf One"], order.join());
+    // and with two slots both are held, whichever order they were stored in (row order aside)
+    assert.deepEqual(
+      dwarfNames(featHero({ level: 5, picks: { ancestry_feats: order } })).sort(),
+      ["Dwarf Follow", "Dwarf One"],
+      order.join(),
+    );
+  }
+  assert.equal(
+    featHero({ level: 1, picks: { ancestry_feats: ["fx-dwarf-follow"] } }).build.fields.feat_fx_dwarf_one,
+    undefined,
+  );
+  assert.deepEqual(dwarfNames(featHero({ level: 1, picks: { ancestry_feats: ["fx-dwarf-follow"] } })), []);
+  const followWhen = entryOfIn(fx, "feats", "fx-dwarf-follow").offeredWhen;
+  const offerFor = (fields) => fxDerived({ ancestry: "Elf", ...fields }).get(followWhen.derived);
+  assert.equal(offerFor({ feat_fx_dwarf_one: 1 }), 0, "an elf holding Dwarf One");
+  assert.equal(offerFor({ ancestry: "Dwarf" }), 0, "a dwarf without Dwarf One");
+  assert.equal(offerFor({ ancestry: "Dwarf", feat_fx_dwarf_one: 1 }), 1);
+
+  // repeatable feats: numbered copies the builder can pick together, their rows numbered too
+  const again = featHero({
+    level: 6,
+    picks: { skill_feats: ["fx-skill-again", "fx-skill-again-2", "fx-skill-again-3"] },
+  });
+  assert.deepEqual(
+    again.build.rows
+      .filter((row) => row.list === "features" && /^Skill Again/u.test(row.values.name))
+      .map((row) => row.values.name),
+    ["Skill Again", "Skill Again (2)", "Skill Again (3)"],
+  );
+
+  // each copy is offered once the one before is held
+  const againCopies = (made) => made.offers.skill_feats.filter((id) => id.startsWith("fx-skill-again"));
+  assert.deepEqual(againCopies(again), ["fx-skill-again", "fx-skill-again-2", "fx-skill-again-3"]);
+  assert.deepEqual(
+    againCopies(featHero({ level: 6, picks: { skill_feats: ["fx-skill-again", "fx-skill-again-2"] } })),
+    ["fx-skill-again", "fx-skill-again-2", "fx-skill-again-3"],
+  );
+  assert.deepEqual(againCopies(featHero({ level: 6, picks: { skill_feats: ["fx-skill-again"] } })), [
+    "fx-skill-again",
+    "fx-skill-again-2",
+  ]);
+  // a copy picked without the one before it writes no row
+  assert.deepEqual(
+    featHero({ level: 6, picks: { skill_feats: ["fx-skill-again-3"] } }).build.rows.filter((row) =>
+      /^Skill Again/u.test(row.values.name),
+    ),
+    [],
+  );
+
+  // feat rows: name, source and text
+  const featRow = (made, name) => made.build.rows.find((row) => row.list === "features" && row.values.name === name);
+  assert.deepEqual(featRow(featHero({ picks: { ancestry_feats: ["fx-dwarf-one"] } }), "Dwarf One").values, {
+    name: "Dwarf One",
+    source: "ancestry_feat",
+    text: "A dwarf feat.",
+  });
+  assert.equal(featRow(generalFirst, "General One").values.source, "general_feat");
+  assert.equal(featRow(again, "Skill Again").values.source, "skill_feat");
+  const sourceColumn = fx.ruleset.sheet.lists
+    .find((list) => list.id === "features")
+    .columns.find((column) => column.id === "source");
+  assert.deepEqual(
+    ["ancestry_feat", "skill_feat", "general_feat"].map((id) => sourceColumn.valueLabels[id]),
+    ["Ancestry feat", "Skill feat", "General feat"],
+  );
+  // the prerequisites are written in the text too, enforced or not
+  assert.match(
+    entryOfIn(fx, "feats", "fx-skill-expert").rows[0].values.text,
+    /^Prerequisites: expert in Athletics\. /u,
+  );
+  // Adopted Ancestry's field opens that ancestry's feats, as the ancestry itself does
+  assert.equal(fxDerived({ ancestry: "Human", adopted_ancestry: "Elf" }).get("is_elf"), 1);
+  assert.equal(fxDerived({ ancestry: "Human" }).get("is_elf"), 0);
+  assert.deepEqual(
+    fxMake({ fields: { level: 1, adopted_ancestry: "Elf" }, picks: { ancestry: ["human"], class: ["fighter"] } }).offers
+      .ancestry_feats,
+    ["fx-elf-one"],
+  );
+
+  // ── general feats and the feat mechanics ──
+  {
+    // the inventory's 20 general feats, by level and name
+    const generalSource = JSON.parse(await readFile(join(sourceDir, "feats", "general.json"), "utf8"));
+    const inventory = await readFile(join(sourceDir, "feats", "README.md"), "utf8");
+    const listed = [
+      ...inventory
+        .split("## general.json")[1]
+        .split("\n## ")[0]
+        .matchAll(/- Level (\d+) \(\d+\): (.*)/gu),
+    ]
+      .flatMap(([, level, names]) => names.split(", ").map((name) => `${level} ${name}`))
+      .sort();
+    assert.equal(listed.length, 20);
+    assert.deepEqual(generalSource.map((feat) => `${feat.level} ${feat.label}`).sort(), listed);
+
+    const hero = ({ level = 3, cls = "fighter", picks = {}, boosts = {}, trained = {} }) =>
+      make({
+        fields: { level },
+        picks: { ancestry: ["human"], class: [cls], ...picks },
+        abilityChoices: boosts,
+        trainedChoices: trained,
+      });
+    const general = (level, cls, ids, extra = {}) => hero({ level, cls, picks: { general_feats: ids, ...extra } });
+    const offered = (made, prefix) => made.offers.general_feats.filter((id) => id.startsWith(prefix));
+    // a row's scaled rank (the Engine rewrites the column when the level changes): the last step the level reaches
+    const rankAtLevel = (entryId, level) =>
+      entryOf("feats", entryId)
+        .rows.find((row) => row.scaled)
+        .scaled.rank.texts.filter(([from]) => from <= level)
+        .at(-1)[1];
+    const trainingRows = (made, name) =>
+      made.build.rows.filter((row) => row.list === "training" && row.values.name === name);
+    const hasRow = (made, name, rank) =>
+      made.build.rows.some((row) => row.list === "training" && row.values.name === name && row.values.rank === rank);
+
+    // Fleet: Speed 5 feet faster
+    assert.equal(derivedOf(hero({})).get("speed_total"), 25);
+    assert.equal(derivedOf(general(3, "fighter", ["fleet"])).get("speed_total"), 30);
+
+    // Toughness: maximum hit points up by the level
+    for (const level of [3, 10]) {
+      const gained = derivedOf(general(level, "fighter", ["toughness"])).get("hp_max");
+      assert.equal(gained - derivedOf(hero({ level })).get("hp_max"), level, `Toughness at ${level}`);
+    }
+
+    // Fast Recovery (Constitution +2): twice the night's rest healing
+    const hardy = {
+      "ancestry_boosts/human-boosts-standard/human_free": ["con", "str"],
+      "advancement/boosts-01/boosts_01": ["con", "str", "dex", "wis"],
+    };
+    assert.ok(!hero({}).offers.general_feats.includes("fast-recovery"), "Constitution +0");
+    const recovering = hero({ boosts: hardy, picks: { general_feats: ["fast-recovery"] } });
+    assert.equal(recovering.build.abilities.con, 2);
+    assert.equal(derivedOf(recovering).get("rest_hp"), 2 * derivedOf(hero({ boosts: hardy })).get("rest_hp"));
+
+    // Untrained Improvisation: an untrained skill adds the level less 2, less 1 from 5th, all of it from 7th
+    const plain = checksOf(hero({ level: 7 }));
+    assert.equal(plain.get("occultism"), 0);
+    const improvised = (level) => checksOf(general(level, "fighter", ["untrained-improvisation"]));
+    assert.deepEqual(
+      [3, 5, 7].map((level) => improvised(level).get("occultism")),
+      [1, 4, 7],
+    );
+    // a trained skill that would take the bonus untrained does not take it trained
+    const schooledIn = { "class/fighter/fighter_skills": ["occultism", "medicine", "survival"] };
+    const trainedOccultism = (ids) => checksOf(hero({ level: 7, picks: { general_feats: ids }, trained: schooledIn }));
+    assert.equal(trainedOccultism([]).get("occultism"), 9);
+    assert.equal(trainedOccultism(["untrained-improvisation"]).get("occultism"), 9, "a trained check is unchanged");
+
+    // Skill Training (Intelligence +1): trains the skill chosen
+    const clever = { "ancestry_boosts/human-boosts-standard/human_free": ["int", "str"] };
+    assert.ok(!hero({ level: 2 }).offers.skill_feats.includes("skill-training"), "Intelligence +0");
+    const schooled = hero({
+      level: 2,
+      boosts: clever,
+      picks: { skill_feats: ["skill-training"] },
+      trained: { "skill_feats/skill-training/skill_training": ["arcana"] },
+    });
+    assert.equal(schooled.build.ranks.arcana, "trained");
+    // each copy asks its own choice: the Engine refuses a choice id used twice
+    assert.equal(entryOf("feats", "skill-training-2").grants.trained.choose[0].id, "skill_training_2");
+    const twice = hero({
+      level: 4,
+      boosts: clever,
+      picks: { skill_feats: ["skill-training", "skill-training-2"] },
+      trained: {
+        "skill_feats/skill-training/skill_training": ["arcana"],
+        "skill_feats/skill-training-2/skill_training_2": ["arcana", "nature"],
+      },
+    });
+    assert.deepEqual([twice.build.ranks.arcana, twice.build.ranks.nature], ["trained", "trained"]);
+    // the picker shows one copy at a time: the first, then the next once that one is held
+    const copiesOf = (made) => made.offers.skill_feats.filter((id) => id.startsWith("skill-training"));
+    assert.deepEqual(copiesOf(hero({ level: 4, boosts: clever })), ["skill-training"]);
+    assert.deepEqual(copiesOf(schooled), ["skill-training", "skill-training-2"]);
+    assert.deepEqual(copiesOf(twice), ["skill-training", "skill-training-2", "skill-training-3"]);
+    // a chain of copies settles one link a pass: six copies at 12th level all hold, each with its own skill
+    const sixSkills = ["arcana", "nature", "occultism", "religion", "society", "stealth"];
+    const sixCopies = sixSkills.map((_, index) => (index === 0 ? "skill-training" : `skill-training-${index + 1}`));
+    const sixfold = hero({
+      level: 12,
+      boosts: clever,
+      picks: { skill_feats: sixCopies },
+      trained: Object.fromEntries(
+        sixCopies.map((id, index) => [
+          `skill_feats/${id}/${id.replaceAll("-", "_")}`,
+          index === 0 ? [sixSkills[0]] : sixSkills.slice(0, index + 1),
+        ]),
+      ),
+    });
+    assert.deepEqual(
+      sixSkills.map((id) => sixfold.build.ranks[id]),
+      sixSkills.map(() => "trained"),
+    );
+
+    // Armor Proficiency: the next armor type the character lacks, and expert in it from 13th level
+    assert.deepEqual(offered(general(3, "wizard", []), "armor-proficiency"), ["armor-proficiency-light"]);
+    const lightWizard = general(7, "wizard", ["armor-proficiency-light"]);
+    assert.ok(hasRow(lightWizard, "Light armor", "trained"));
+    assert.deepEqual(offered(lightWizard, "armor-proficiency"), [
+      "armor-proficiency-light",
+      "armor-proficiency-medium",
+    ]);
+    assert.ok(
+      offered(
+        general(11, "wizard", ["armor-proficiency-light", "armor-proficiency-medium"]),
+        "armor-proficiency",
+      ).includes("armor-proficiency-heavy"),
+    );
+    assert.deepEqual(offered(hero({ cls: "rogue" }), "armor-proficiency"), ["armor-proficiency-medium"]);
+    assert.deepEqual(offered(hero({}), "armor-proficiency"), [], "a fighter has all three");
+    assert.deepEqual(
+      offered(general(3, "cleric", [], { advancement: ["cleric-01-doctrine-warpriest"] }), "armor-proficiency"),
+      ["armor-proficiency-heavy"],
+    );
+    // one row, whose rank the sheet raises at 13th level
+    assert.equal(trainingRows(general(13, "wizard", ["armor-proficiency-light"]), "Light armor").length, 1);
+    assert.deepEqual(
+      [12, 13].map((level) => rankAtLevel("armor-proficiency-light", level)),
+      ["trained", "expert"],
+    );
+    assert.equal(entryOf("feats", "armor-proficiency-light-at-13"), undefined);
+
+    // Weapon Proficiency: martial weapons first, then an advanced weapon each time; expert from 11th level
+    assert.deepEqual(offered(general(3, "wizard", []), "weapon-proficiency"), ["weapon-proficiency-martial"]);
+    const martialWizard = general(7, "wizard", ["weapon-proficiency-martial"]);
+    assert.ok(hasRow(martialWizard, "Martial weapons", "trained"));
+    const advanced = ["weapon-proficiency-advanced", "weapon-proficiency-advanced-2", "weapon-proficiency-advanced-3"];
+    assert.deepEqual(offered(martialWizard, "weapon-proficiency"), [advanced[0], "weapon-proficiency-martial"]);
+    assert.deepEqual(offered(hero({ cls: "rogue" }), "weapon-proficiency"), [advanced[0]]);
+    // the next advanced weapon once the one before is held
+    assert.deepEqual(offered(general(7, "rogue", [advanced[0]]), "weapon-proficiency"), advanced.slice(0, 2));
+    assert.equal(trainingRows(general(11, "wizard", ["weapon-proficiency-martial"]), "Martial weapons").length, 1);
+    assert.deepEqual(
+      [10, 11].map((level) => rankAtLevel("weapon-proficiency-martial", level)),
+      ["trained", "expert"],
+    );
+    assert.deepEqual(
+      [10, 11].map((level) => rankAtLevel("weapon-proficiency-advanced-2", level)),
+      ["trained", "expert"],
+    );
+
+    // Canny Acumen: the chosen save or Perception is expert, and master from 17th level
+    const canny = (level) => general(level, "wizard", ["canny-acumen-perception"]).build.ranks.perception;
+    assert.equal(hero({ cls: "wizard" }).build.ranks.perception, "trained");
+    assert.deepEqual([3, 16, 17].map(canny), ["expert", "expert", "master"]);
+    assert.equal(general(3, "fighter", ["canny-acumen-will"]).build.ranks.will, "expert");
+    // one choice only: the later pick counts
+    const both = general(7, "wizard", ["canny-acumen-fortitude", "canny-acumen-perception"]);
+    assert.deepEqual([both.build.ranks.fortitude, both.build.ranks.perception], ["trained", "expert"]);
+
+    // Adopted Ancestry: one ancestry, written where the ancestry feats read it
+    assert.equal(general(3, "fighter", ["adopted-ancestry-elf"]).build.fields.adopted_ancestry, "Elf");
+    assert.equal(entryOf("feats", "adopted-ancestry-elf").exclusive, "adopted_ancestry");
+    // ... and the ancestry-feat step then offers that ancestry's feats (elf fixtures: the real file may be empty)
+    {
+      const adoptedSource = await mkdtemp(join(temp, "adopted-src-"));
+      await cp(sourceDir, adoptedSource, { recursive: true });
+      // the real ancestry feats would be offered too; only the fixture elf feat should be
+      for (const ancestry of ["dwarf", "elf", "gnome", "goblin", "halfling", "human", "leshy", "orc"])
+        await writeFile(join(adoptedSource, "feats", `ancestry-${ancestry}.json`), "[]");
+      await writeFile(
+        join(adoptedSource, "feats", "ancestry-elf.json"),
+        JSON.stringify([
+          { id: "fx-adopt-elf", label: "Adopt Elf", level: 1, type: "ancestry", ancestry: "elf", text: "An elf feat." },
+        ]),
+      );
+      const adopted = await buildPackage({ sourceDir: adoptedSource, packageRoot: join(temp, "adopted-out") });
+      const adoptedCatalogs = Object.fromEntries(
+        Object.entries(adopted.catalogs).map(([id, document]) => [id, document.entries]),
+      );
+      const adoptedHero = (general) =>
+        applyBuilder(adopted.ruleset, adoptedCatalogs, {
+          fields: { level: 3 },
+          picks: { ancestry: ["human"], class: ["fighter"], general_feats: general },
+          abilityChoices: {},
+          trainedChoices: {},
+        });
+      assert.deepEqual(adoptedHero([]).offers.ancestry_feats, []);
+      assert.deepEqual(adoptedHero(["adopted-ancestry-elf"]).offers.ancestry_feats, ["fx-adopt-elf"]);
+      assert.deepEqual(adoptedHero(["adopted-ancestry-dwarf"]).offers.ancestry_feats, []);
+    }
+
+    // text only: no grants
+    for (const id of ["ancestral-paragon", "diehard", "incredible-initiative", "shield-block", "pet"]) {
+      assert.equal(entryOf("feats", id).grants, undefined, id);
+    }
+  }
+
+  // ── level 1 skill feats ──
+  {
+    const skillSource = JSON.parse(await readFile(join(sourceDir, "feats", "skill.json"), "utf8"));
+    const inventory = await readFile(join(sourceDir, "feats", "README.md"), "utf8");
+    // every skill feat of the inventory is written, by name and level: 53 + 21 + 18 + 14 = 106
+    const listedByLevel = Object.fromEntries(
+      [
+        ...inventory
+          .split("## skill.json")[1]
+          .split("\n## ")[0]
+          .matchAll(/- Level (\d+) \((\d+)\): (.*)/gu),
+      ].map(([, level, count, names]) => [Number(level), { count: Number(count), names: names.split(", ").sort() }]),
+    );
+    assert.deepEqual(
+      Object.entries(listedByLevel).map(([level, { count }]) => [Number(level), count]),
+      [
+        [1, 53],
+        [2, 21],
+        [7, 18],
+        [15, 14],
+      ],
+    );
+    for (const [level, { names }] of Object.entries(listedByLevel)) {
+      assert.deepEqual(
+        skillSource
+          .filter((feat) => feat.level === Number(level))
+          .map((feat) => feat.label)
+          .sort(),
+        names,
+        `level ${level} skill feats`,
+      );
+    }
+    assert.equal(skillSource.length, 106);
+
+    const hero = ({ level = 3, picks = {}, trained = {} }) =>
+      make({
+        fields: { level },
+        picks: { ancestry: ["human"], class: ["fighter"], ...picks },
+        abilityChoices: {},
+        trainedChoices: trained,
+      });
+    const skilled = (level, ids, trained = {}, picks = {}) =>
+      hero({ level, picks: { skill_feats: ids, ...picks }, trained });
+    const rankAtLevel = (entryId, level) =>
+      entryOf("feats", entryId)
+        .rows.find((row) => row.scaled)
+        .scaled.rank.texts.filter(([from]) => from <= level)
+        .at(-1)[1];
+    const rowsOf = (made, list) => made.build.rows.filter((row) => row.list === list);
+    const ranksOf = (made) => rowsOf(made, "lore").map((row) => row.values.rank);
+    const offeredSkill = (made, prefix) => made.offers.skill_feats.filter((id) => id.startsWith(prefix));
+    const athlete = { "class/fighter/fighter_skill": ["athletics"] };
+    // prerequisites the sheet can read: a single trained skill gates the offer
+    assert.ok(!offeredSkill(hero({ level: 2 }), "titan-wrestler").length, "Athletics untrained");
+    assert.deepEqual(offeredSkill(hero({ level: 2, trained: athlete }), "titan-wrestler"), ["titan-wrestler"]);
+    assert.ok(!offeredSkill(hero({ level: 2, trained: athlete }), "cat-fall").length, "Acrobatics untrained");
+    // a prerequisite naming several skills is text only: offered to anyone
+    assert.deepEqual(offeredSkill(hero({ level: 2 }), "quick-identification"), ["quick-identification"]);
+    assert.match(
+      entryOf("feats", "quick-identification").rows[0].values.text,
+      /^Prerequisites: trained in Arcana, Nature/u,
+    );
+
+    // Additional Lore: one Lore row per copy, its rank raised by the sheet at 3rd, 7th and 15th level
+    assert.deepEqual(ranksOf(skilled(2, ["additional-lore"])), ["trained"]);
+    assert.deepEqual(ranksOf(skilled(15, ["additional-lore"])), ["trained"], "the builder writes one row");
+    assert.deepEqual(
+      [2, 3, 6, 7, 14, 15].map((level) => rankAtLevel("additional-lore", level)),
+      ["trained", "expert", "expert", "master", "master", "legendary"],
+    );
+    assert.equal(entryOf("feats", "additional-lore-at-3"), undefined, "no later entries");
+    // copies come one at a time, each with its own Lore
+    assert.deepEqual(offeredSkill(skilled(4, ["additional-lore"]), "additional-lore"), [
+      "additional-lore",
+      "additional-lore-2",
+    ]);
+    assert.equal(ranksOf(skilled(4, ["additional-lore", "additional-lore-2"])).length, 2);
+
+    // Multilingual: two languages, one more at master Society (from 7th) and another at legendary (15th)
+    const society = {
+      "class/fighter/fighter_skills": ["society", "intimidation", "survival"],
+      "advancement/skill-increase-03-expert/skill_increase_03_expert": ["society"],
+      "advancement/skill-increase-07-master/skill_increase_07_master": ["society"],
+    };
+    const known = (made) => rowsOf(made, "languages").length;
+    const base = known(hero({ level: 4, trained: society }));
+    assert.ok(!offeredSkill(hero({ level: 4 }), "multilingual").length, "Society untrained");
+    assert.equal(known(skilled(4, ["multilingual"], society, { advancement: ["skill-increase-03-expert"] })) - base, 2);
+    const master = skilled(7, ["multilingual"], society, {
+      advancement: ["skill-increase-03-expert", "skill-increase-07-master"],
+    });
+    assert.equal(master.build.ranks.society, "master");
+    assert.equal(
+      known(master) -
+        known(
+          hero({
+            level: 7,
+            trained: society,
+            picks: { advancement: ["skill-increase-03-expert", "skill-increase-07-master"] },
+          }),
+        ),
+      3,
+    );
+    // at 7th level but only expert in Society: no third language
+    const expert = skilled(7, ["multilingual"], society, { advancement: ["skill-increase-03-expert"] });
+    assert.equal(expert.build.ranks.society, "expert");
+    assert.equal(
+      known(expert) - known(hero({ level: 7, trained: society, picks: { advancement: ["skill-increase-03-expert"] } })),
+      2,
+    );
+
+    // Sign Language adds its row
+    assert.ok(
+      rowsOf(
+        skilled(2, ["sign-language"], { "class/fighter/fighter_skills": ["society", "athletics", "survival"] }),
+        "languages",
+      ).some((row) => /^Sign language/u.test(row.values.name)),
+    );
+
+    // a feat with a choice: one entry per option, the choice in the row's name, one option held at a time
+    const specialties = skillSource.find((feat) => feat.id === "specialty-crafting").options;
+    assert.equal(specialties.length, 12);
+    assert.equal(entryOf("feats", "specialty-crafting-pottery").exclusive, "specialty_crafting");
+    assert.equal(entryOf("feats", "specialty-crafting-pottery").rows[0].values.name, "Specialty Crafting (Pottery)");
+    // repeatable choices: each terrain once
+    assert.equal(skillSource.find((feat) => feat.id === "terrain-expertise").repeatable, 9);
+    assert.equal(entryOf("feats", "terrain-expertise-desert").exclusive, undefined);
+    assert.equal(skillSource.find((feat) => feat.id === "terrain-stalker").options.length, 3);
+    // Assurance: one option per skill, offered while the character is trained in it, the skill in the row's name;
+    // and a Lore option, always offered, whose Lore the player notes, in four numbered copies
+    assert.equal(skillSource.find((feat) => feat.id === "assurance").repeatable, 20);
+    assert.ok(entryOf("feats", "assurance-lore-4"));
+    assert.deepEqual(
+      offeredSkill(skilled(4, ["assurance-lore"], athlete), "assurance-lore"),
+      ["assurance-lore", "assurance-lore-2"],
+      "the next Lore copy once the first is held",
+    );
+    assert.deepEqual(offeredSkill(hero({ level: 2, trained: athlete }), "assurance").sort(), [
+      "assurance-athletics",
+      "assurance-lore",
+    ]);
+    const assured = skilled(2, ["assurance-athletics"], athlete);
+    assert.ok(assured.build.rows.some((row) => row.values.name === "Assurance (Athletics)"));
+    assert.deepEqual(
+      offeredSkill(
+        hero({ level: 2, trained: { "class/fighter/fighter_skills": ["society", "stealth", "survival"], ...athlete } }),
+        "assurance",
+      ).sort(),
+      ["assurance-athletics", "assurance-lore", "assurance-society", "assurance-stealth", "assurance-survival"],
+    );
+    assert.equal(entryOf("feats", "assurance-athletics").exclusive, undefined);
+
+    // level 2 and up: a single-skill rank prerequisite gates the offer at that rank
+    const raised = ["skill-increase-03-expert"];
+    const raisedTwice = ["skill-increase-03-expert", "skill-increase-07-master"];
+    const raiseAthletics = {
+      "advancement/skill-increase-03-expert/skill_increase_03_expert": ["athletics"],
+      "advancement/skill-increase-07-master/skill_increase_07_master": ["athletics"],
+    };
+    const athleteAt = (level, advancement) =>
+      hero({ level, trained: { ...athlete, ...raiseAthletics }, picks: { advancement } });
+    assert.ok(!offeredSkill(hero({ level: 3, trained: athlete }), "powerful-leap").length, "trained is not expert");
+    assert.deepEqual(offeredSkill(athleteAt(3, raised), "powerful-leap"), ["powerful-leap"]);
+    assert.ok(!offeredSkill(athleteAt(7, raised), "quick-climb").length, "expert is not master");
+    assert.deepEqual(offeredSkill(athleteAt(7, raisedTwice), "quick-climb"), ["quick-climb"]);
+    assert.ok(!offeredSkill(athleteAt(7, raisedTwice), "cloud-jump").length, "master is not legendary");
+    // a prerequisite naming several skills, or a Lore, is text only: offered to anyone
+    for (const id of ["magical-shorthand", "break-curse", "unmistakable-lore", "legendary-professional"]) {
+      assert.deepEqual(offeredSkill(hero({ level: 15 }), id), [id], id);
+    }
+    // a feat prerequisite is read from the feat's own record
+    assert.ok(entryOf("feats", "legendary-sneak").offeredWhen, "Legendary Sneak is gated");
+    assert.deepEqual(Object.keys(entryOf("feats", "swift-sneak").grants.sets), ["feat_swift_sneak"]);
+    // Automatic Knowledge: one option per skill with Recall Knowledge, expert and Assurance in that skill
+    const knowledge = skillSource.find((feat) => feat.id === "automatic-knowledge");
+    assert.equal(knowledge.repeatable, knowledge.options.length);
+    const expertSociety = {
+      ...society,
+      "advancement/skill-increase-03-expert/skill_increase_03_expert": ["society"],
+    };
+    const knowing = (skillFeats) =>
+      offeredSkill(
+        hero({ level: 3, trained: expertSociety, picks: { advancement: raised, skill_feats: skillFeats } }),
+        "automatic-knowledge",
+      );
+    assert.deepEqual(knowing([]), ["automatic-knowledge-lore"], "expert in Society but no Assurance");
+    assert.deepEqual(knowing(["assurance-society"]), ["automatic-knowledge-lore", "automatic-knowledge-society"]);
+    assert.ok(!knowing(["assurance-athletics"]).includes("automatic-knowledge-society"));
+    // Intimidating Prowess: expert Intimidation and a Strength modifier of +3 or more
+    const prowess = (str, rank) =>
+      evaluate({ level: 7, abilities: { str }, ranks: { intimidation: rank } }).derived.get(
+        "offer_intimidating_prowess",
+      );
+    assert.ok(prowess(3, "expert") > 0, "Str +3 and expert");
+    assert.ok(!(prowess(2, "expert") > 0), "Str +2 is too low");
+    assert.ok(!(prowess(4, "trained") > 0), "trained is too low");
+  }
+
+  // ── ancestry feats: dwarf, elf, gnome, goblin, halfling, human, leshy, orc ──
+  {
+    const inventory = await readFile(join(sourceDir, "feats", "README.md"), "utf8");
+    // feats that take neutral names: the plane some name is a setting place, and a bracket is dropped
+    const renamed = new Map([
+      ["First World Magic", "Fey-Realm Magic"],
+      ["First World Adept", "Fey-Realm Adept"],
+      ["Reckless Abandon (Goblin)", "Reckless Abandon"],
+      ["Call of the Green Man", "Call of the Wild Spirits"],
+    ]);
+    const counts = { dwarf: 18, elf: 17, gnome: 16, goblin: 17, halfling: 19, human: 19, leshy: 19, orc: 18 };
+    for (const [ancestry, count] of Object.entries(counts)) {
+      const source = JSON.parse(await readFile(join(sourceDir, "feats", `ancestry-${ancestry}.json`), "utf8"));
+      const listed = [
+        ...inventory
+          .split(`## ancestry-${ancestry}.json`)[1]
+          .split("\n## ")[0]
+          .matchAll(/- Level (\d+) \(\d+\): (.*)/gu),
+      ]
+        .flatMap(([, level, names]) =>
+          names
+            .replace("Very, Very", "Very~ Very")
+            .split(", ")
+            .map((name) => name.replace("~", ","))
+            .map((name) => `${level} ${renamed.get(name) ?? name}`),
+        )
+        .sort();
+      assert.equal(listed.length, count, `${ancestry} inventory`);
+      assert.deepEqual(source.map((feat) => `${feat.level} ${feat.label}`).sort(), listed, `${ancestry} feats`);
+    }
+
+    const heroOf = (ancestry, { level = 9, picks = {}, trained = {} } = {}) =>
+      make({
+        fields: { level },
+        picks: { ancestry: [ancestry], class: ["fighter"], ...picks },
+        abilityChoices: {},
+        trainedChoices: trained,
+      });
+    const rows = (made, list) => made.build.rows.filter((row) => row.list === list);
+    const trainingNames = (made) => rows(made, "training").map((row) => row.values.name);
+    const withFeat = (ancestry, level, ...ids) => heroOf(ancestry, { level, picks: { ancestry_feats: ids } });
+    const offeredAt = (ancestry, level) => heroOf(ancestry, { level }).offers.ancestry_feats;
+
+    // each ancestry is offered its own feats only
+    for (const [ancestry, count] of Object.entries(counts)) {
+      const offered = offeredAt(ancestry, 17);
+      // feats with an enforced feat or skill prerequisite are not offered to a new character
+      const source = JSON.parse(await readFile(join(sourceDir, "feats", `ancestry-${ancestry}.json`), "utf8"));
+      const gated = source.filter(
+        (feat) => feat.prerequisites?.feat || feat.prerequisites?.skill || feat.prerequisites?.anyOf,
+      ).length;
+      // a feat with options is offered once per option
+      const options = source.reduce((sum, feat) => sum + Math.max(0, (feat.options?.length ?? 1) - 1), 0);
+      assert.equal(offered.length, count - gated + options, `${ancestry} offers at 17th level`);
+      assert.ok(offered.every((id) => entryOf("feats", id).filters.ancestry.toLowerCase() === ancestry));
+    }
+
+    // a Lore feat writes a Lore row (its rank rises with the level) and trains two skills, or any other
+    // skill in place of one already trained
+    const loreFeat = (ancestry, id, subject, skills) => {
+      assert.ok(
+        rows(withFeat(ancestry, 1, id), "lore").some((row) => row.values.subject === subject),
+        id,
+      );
+      const choices = entryOf("feats", id).grants.trained.choose;
+      assert.deepEqual(
+        choices.map((choice) => choice.from[0]),
+        skills,
+      );
+      assert.ok(choices.every((choice) => choice.onDuplicate === "replace" && choice.replacementFrom.length === 16));
+    };
+    // a weapon familiarity feat writes a Features row naming its weapons, and no fixed training rank
+    const familiar = (ancestry, id, name) => {
+      const made = withFeat(ancestry, 1, id);
+      assert.ok(
+        rows(made, "features").some((row) => row.values.source === "ancestry_feat" && name.test(row.values.name)),
+        id,
+      );
+      assert.ok(!trainingNames(made).some((each) => name.test(each)), `${id} writes no training row`);
+    };
+
+    // dwarf
+    loreFeat("dwarf", "dwarven-lore", "Dwarf Lore", ["crafting", "religion"]);
+    familiar("dwarf", "dwarven-weapon-familiarity", /^Dwarf weapons count as simple/u);
+    // Mountain's Stoutness: the level more hit points
+    assert.equal(
+      derivedOf(withFeat("dwarf", 9, "mountains-stoutness")).get("hp_max") - derivedOf(heroOf("dwarf")).get("hp_max"),
+      9,
+    );
+    // feat and skill prerequisites gate the offer
+    assert.ok(!offeredAt("dwarf", 5).includes("boulder-roll"), "needs Rock Runner");
+    assert.ok(!offeredAt("dwarf", 17).includes("stonegate"), "needs Stonewalker");
+    assert.ok(!offeredAt("dwarf", 5).includes("dwarven-reinforcement"), "Crafting is untrained");
+    assert.ok(withFeat("dwarf", 5, "rock-runner").build.fields.feat_rock_runner === 1);
+    // already trained in Crafting (Tinker): Stonemason's Eye adds no extra skill, Dwarven Lore still replaces
+    const tinker = (feat) =>
+      make({
+        fields: { level: 1 },
+        picks: { ancestry: ["dwarf"], background: ["tinker"], class: ["fighter"], ancestry_feats: [feat] },
+        abilityChoices: {},
+        trainedChoices: {
+          "background/tinker/tinker_crafting": ["crafting"],
+          "ancestry_feats/stonemasons-eye/stonemasons_eye_crafting": ["crafting"],
+          "ancestry_feats/dwarven-lore/dwarven_lore_crafting": ["crafting"],
+        },
+      }).trainedSlots.map((slot) => slot.key);
+    assert.ok(!tinker("stonemasons-eye").some((key) => key.endsWith("/replacement")), "no extra skill");
+    assert.ok(tinker("dwarven-lore").includes("ancestry_feats/dwarven-lore/dwarven_lore_crafting/replacement"));
+    const eye = entryOf("feats", "stonemasons-eye").grants.trained.choose[0];
+    assert.ok(eye.onDuplicate === undefined && eye.replacementFrom === undefined, "no extra skill when trained");
+    assert.deepEqual(
+      entryOf("feats", "stonemasons-eye").grants.trained.choose.map((choice) => choice.from),
+      [["crafting"]],
+    );
+
+    // elf
+    loreFeat("elf", "elven-lore", "Elf Lore", ["arcana", "nature"]);
+    familiar("elf", "elven-weapon-familiarity", /^Elf weapons count as simple/u);
+    // Nimble Elf: Speed 5 feet faster
+    assert.equal(derivedOf(heroOf("elf", { level: 1 })).get("speed_total"), 30);
+    assert.equal(derivedOf(withFeat("elf", 1, "nimble-elf")).get("speed_total"), 35);
+    // Martial Experience: "All weapons" training arrives at 11th level, not before
+    assert.ok(!trainingNames(withFeat("elf", 10, "martial-experience")).includes("All weapons"));
+    assert.ok(trainingNames(withFeat("elf", 11, "martial-experience")).includes("All weapons"));
+    assert.ok(!offeredAt("elf", 9).includes("universal-longevity"), "needs Expert Longevity");
+    assert.ok(!offeredAt("elf", 9).includes("expert-longevity"), "needs Ancestral Longevity");
+
+    // gnome
+    familiar("gnome", "gnome-weapon-familiarity", /^Gnome weapons count as simple/u);
+    assert.ok(rows(withFeat("gnome", 1, "gnome-obsession"), "lore").length === 1, "Gnome Obsession writes its Lore");
+    // the plane's name is a setting place: neutral ids and names, and no mention in any text
+    for (const id of ["fey-realm-magic", "fey-realm-adept", "homeward-bound", "fey-fellowship"]) {
+      assert.doesNotMatch(JSON.stringify(entryOf("feats", id)), /First World/u, id);
+    }
+    assert.ok(!entriesOf("feats").some((entry) => /first-world/u.test(entry.id)));
+
+    // goblin
+    loreFeat("goblin", "goblin-lore", "Goblin Lore", ["nature", "stealth"]);
+    familiar("goblin", "goblin-weapon-familiarity", /^Goblin weapons count as simple/u);
+    assert.deepEqual(entryOf("feats", "rough-rider").grants.entries.add, [{ catalog: "feats", ids: ["ride"] }]);
+    // (the Engine writes the Ride row from that grant; the restatement does not model entries.add)
+    assert.ok(!offeredAt("goblin", 5).includes("loud-singer"), "needs Goblin Song");
+    assert.ok(!offeredAt("goblin", 9).includes("skittering-scuttle"), "needs Goblin Scuttle");
+    assert.equal(withFeat("goblin", 5, "very-sneaky").build.fields.feat_very_sneaky, 1);
+    assert.ok(entryOf("feats", "reckless-abandon-goblin"));
+
+    // halfling
+    loreFeat("halfling", "halfling-lore", "Halfling Lore", ["acrobatics", "stealth"]);
+    familiar("halfling", "halfling-weapon-familiarity", /^Halfling weapons count as simple/u);
+    assert.match(entryOf("feats", "halfling-luck").summary, /fortune, halfling/u);
+    // Prairie Rider: a skill of your choice if already trained in Nature
+    const rider = entryOf("feats", "prairie-rider").grants.trained.choose[0];
+    assert.deepEqual(rider.from, ["nature"]);
+    assert.ok(rider.onDuplicate === "replace" && rider.replacementFrom.length === 16);
+    // feat and skill prerequisites gate the offer
+    assert.ok(!offeredAt("halfling", 9).includes("dance-underfoot"), "needs Step Lively");
+    assert.ok(!offeredAt("halfling", 9).includes("guiding-luck"), "needs Halfling Luck");
+    assert.ok(!offeredAt("halfling", 13).includes("ceaseless-shadows"), "needs Distracting Shadows");
+    assert.ok(!offeredAt("halfling", 13).includes("toppling-dance"), "needs Dance Underfoot");
+    assert.ok(!offeredAt("halfling", 17).includes("shadow-self"), "Stealth is untrained");
+    assert.equal(withFeat("halfling", 5, "step-lively").build.fields.feat_step_lively, 1);
+    assert.equal(withFeat("halfling", 1, "halfling-luck").build.fields.feat_halfling_luck, 1);
+
+    // human
+    // Natural Skill: two skills of the player's choice
+    const natural = entryOf("feats", "natural-skill").grants.trained;
+    assert.deepEqual(
+      natural.choose.map((choice) => [choice.what, choice.count, choice.from.length]),
+      [["skills", 2, 16]],
+    );
+    // Clever Improviser grants the Untrained Improvisation row and sets its flag (the bonus reads it)
+    const clever = entryOf("feats", "clever-improviser").grants;
+    assert.deepEqual(clever.entries.add, [{ catalog: "feats", ids: ["untrained-improvisation"] }]);
+    assert.equal(withFeat("human", 5, "clever-improviser").build.fields.feat_untrained_improvisation, 1);
+    // the two general-feat feats are repeatable, one copy at a time
+    for (const [id, copies] of [
+      ["general-training", 5],
+      ["advanced-general-training", 2],
+    ]) {
+      assert.ok(entryOf("feats", id));
+      for (let copy = 2; copy <= copies; copy += 1) assert.ok(entryOf("feats", `${id}-${copy}`), `${id} copy ${copy}`);
+      assert.equal(entryOf("feats", `${id}-${copies + 1}`), undefined);
+      assert.ok(!offeredAt("human", 17).includes(`${id}-2`), "the second copy waits for the first");
+    }
+    assert.ok(!offeredAt("human", 5).includes("adaptive-adept"), "needs Adapted Cantrip");
+    assert.equal(withFeat("human", 1, "adapted-cantrip").build.fields.feat_adapted_cantrip, 1);
+    // the extra slots and the class feat are text
+    for (const id of ["natural-ambition", "general-training", "multitalented"]) {
+      assert.equal(entryOf("feats", id).grants?.entries, undefined, id);
+    }
+
+    // leshy
+    loreFeat("leshy", "leshy-lore", "Leshy Lore", ["nature", "stealth"]);
+    // two feats come with another feat's row
+    assert.deepEqual(entryOf("feats", "harmlessly-cute").grants.entries.add, [
+      { catalog: "feats", ids: ["shameless-request"] },
+    ]);
+    assert.deepEqual(entryOf("feats", "anchoring-roots").grants.entries.add, [
+      { catalog: "feats", ids: ["steady-balance"] },
+    ]);
+    assert.ok(entryOf("feats", "shameless-request") && entryOf("feats", "steady-balance"));
+    // the folkloric figure in the book's name stays out: a neutral id, name and text
+    assert.ok(entryOf("feats", "call-of-the-wild-spirits"));
+    assert.ok(!entriesOf("feats").some((entry) => /green-man/u.test(entry.id)));
+    assert.doesNotMatch(JSON.stringify(entryOf("feats", "call-of-the-wild-spirits")), /Green Man/u);
+    // Leshy Glide needs Cat Fall or the Leaf Leshy heritage: neither, either one
+    // (an acrobat background trains Acrobatics, which Cat Fall needs)
+    const glide = (picks) =>
+      heroOf("leshy", {
+        level: 5,
+        picks: { background: ["acrobat"], ...picks },
+        trained: { "background/acrobat/acrobat_acrobatics": ["acrobatics"] },
+      }).offers.ancestry_feats.includes("leshy-glide");
+    assert.ok(!glide({ heritage: ["leshy-fungus"] }), "a fungus leshy without Cat Fall");
+    assert.ok(glide({ heritage: ["leshy-leaf"] }), "a leaf leshy");
+    assert.ok(glide({ heritage: ["leshy-fungus"], skill_feats: ["cat-fall"] }), "Cat Fall");
+    assert.match(entryOf("feats", "leshy-glide").summary, /Cat Fall or Leaf Leshy/u);
+    assert.ok(!offeredAt("leshy", 9).includes("lucky-keepsake"), "needs Leshy Superstition");
+    assert.ok(!offeredAt("leshy", 9).includes("thorned-seedpod"), "needs Seedpod");
+    assert.equal(withFeat("leshy", 1, "seedpod").build.fields.feat_seedpod, 1);
+    assert.match(entryOf("feats", "ritual-reversion").summary, /polymorph, primal/u);
+
+    // orc
+    loreFeat("orc", "orc-lore", "Orc Lore", ["athletics", "survival"]);
+    familiar("orc", "orc-weapon-familiarity", /^Orc weapons count as simple/u);
+    // Beast Trainer: trained in Nature (no replacement), and Pet or Train Animal, one of them
+    const trainer = entryOf("feats", "beast-trainer-pet");
+    assert.deepEqual(
+      trainer.grants.trained.choose.map((choice) => [choice.from, choice.onDuplicate]),
+      [[["nature"], undefined]],
+    );
+    assert.deepEqual(trainer.grants.entries.add, [{ catalog: "feats", ids: ["pet"] }]);
+    assert.deepEqual(entryOf("feats", "beast-trainer-train-animal").grants.entries.add, [
+      { catalog: "feats", ids: ["train-animal"] },
+    ]);
+    assert.equal(trainer.exclusive, entryOf("feats", "beast-trainer-train-animal").exclusive);
+    // Hold Mark: one emblem, which trains its skill
+    const marks = entriesOf("feats").filter((entry) => entry.id.startsWith("hold-mark-"));
+    assert.deepEqual(marks.map((entry) => entry.grants.trained.choose[0].from[0]).sort(), [
+      "diplomacy",
+      "intimidation",
+      "religion",
+      "survival",
+    ]);
+    assert.equal(new Set(marks.map((entry) => entry.exclusive)).size, 1);
+    // Orc Ferocity and what follows it
+    for (const id of [
+      "defy-death",
+      "undying-ferocity",
+      "incredible-ferocity",
+      "ferocious-beasts",
+      "rampaging-ferocity",
+    ])
+      assert.ok(!offeredAt("orc", 17).includes(id), `${id} needs Orc Ferocity`);
+    assert.ok(!offeredAt("orc", 9).includes("pervasive-superstition"), "needs Orc Superstition");
+    assert.ok(!offeredAt("orc", 13).includes("spell-devourer"), "needs Pervasive Superstition");
+    assert.equal(withFeat("orc", 1, "orc-ferocity").build.fields.feat_orc_ferocity, 1);
+    assert.match(entryOf("feats", "orc-superstition").summary, /concentrate, orc/u);
+  }
+
+  // ── versatile heritage feats: changeling, nephilim, elf-blooded, orc-blooded ──
+  {
+    const inventory = await readFile(join(sourceDir, "feats", "README.md"), "utf8");
+    // a name that holds a plane's name (Hell) takes a neutral one, and a bracket is dropped
+    const renamed = new Map([
+      ["Hellspawn", "Infernal Spawn"],
+      ["Blessed Blood (Nephilim)", "Blessed Blood"],
+    ]);
+    const counts = { changeling: 12, nephilim: 25, "elf-blooded": 4, "orc-blooded": 2 };
+    for (const [heritage, count] of Object.entries(counts)) {
+      const source = JSON.parse(await readFile(join(sourceDir, "feats", `versatile-${heritage}.json`), "utf8"));
+      const listed = [
+        ...inventory
+          .split(`## versatile-${heritage}.json`)[1]
+          .split("\n## ")[0]
+          .matchAll(/- Level (\d+) \(\d+\): (.*)/gu),
+      ]
+        .flatMap(([, level, names]) => names.split(", ").map((name) => `${level} ${renamed.get(name) ?? name}`))
+        .sort();
+      assert.equal(listed.length, count, `${heritage} inventory`);
+      assert.deepEqual(source.map((feat) => `${feat.level} ${feat.label}`).sort(), listed, `${heritage} feats`);
+    }
+
+    const heroOf = (ancestry, heritage, { level = 9, picks = {}, trained = {}, boosts = {} } = {}) =>
+      make({
+        fields: { level },
+        picks: { ancestry: [ancestry], ...(heritage ? { heritage: [heritage] } : {}), class: ["fighter"], ...picks },
+        abilityChoices: boosts,
+        trainedChoices: trained,
+      });
+    const rows = (made, list) => made.build.rows.filter((row) => row.list === list);
+    const featNames = (made) => rows(made, "features").map((row) => row.values.name);
+    const offeredAt = (ancestry, heritage, level = 17) => heroOf(ancestry, heritage, { level }).offers.ancestry_feats;
+    const ownerOf = (id) => entryOf("feats", id).filters.ancestry;
+    const owners = (ids) => [...new Set(ids.map(ownerOf))].sort();
+    const sourceOf = async (heritage) =>
+      JSON.parse(await readFile(join(sourceDir, "feats", `versatile-${heritage}.json`), "utf8"));
+    const gated = (feat) => feat.prerequisites?.feat || feat.prerequisites?.skill || feat.prerequisites?.anyOf;
+
+    // a heritage is offered its own feats beside the ancestry's, never another heritage's
+    assert.deepEqual(owners(offeredAt("dwarf", "changeling")), ["Changeling", "Dwarf"]);
+    assert.deepEqual(owners(offeredAt("elf", "changeling")), ["Changeling", "Elf"]);
+    assert.deepEqual(owners(offeredAt("dwarf", "dwarf-rock")), ["Dwarf"], "a dwarf without a versatile heritage");
+    assert.deepEqual(owners(offeredAt("elf", "elf-woodland")), ["Elf"], "an elf without a versatile heritage");
+    assert.deepEqual(owners(offeredAt("elf", undefined)), ["Elf"], "an elf with no heritage picked");
+
+    // changeling: every feat whose prerequisites the sheet can't read is offered to a changeling
+    const changeling = await sourceOf("changeling");
+    assert.deepEqual(
+      offeredAt("human", "changeling").filter((id) => ownerOf(id) === "Changeling"),
+      changeling
+        .filter((feat) => !gated(feat))
+        .map((feat) => feat.id)
+        .sort(),
+    );
+    // Changeling Lore: Deception and Occultism, another skill in place of one already trained, and Hag Lore
+    assert.deepEqual(
+      entryOf("feats", "changeling-lore").grants.trained.choose.map((choice) => [
+        choice.from[0],
+        choice.onDuplicate,
+        choice.replacementFrom.length,
+      ]),
+      [
+        ["deception", "replace", 16],
+        ["occultism", "replace", 16],
+      ],
+    );
+    const withLore = heroOf("dwarf", "changeling", { level: 1, picks: { ancestry_feats: ["changeling-lore"] } });
+    assert.ok(rows(withLore, "lore").some((row) => row.values.subject === "Hag Lore"));
+    // Callow May grants the Charming Liar row
+    assert.deepEqual(entryOf("feats", "callow-may").grants.entries.add, [{ catalog: "feats", ids: ["charming-liar"] }]);
+    // (the Engine writes the Charming Liar row from that grant; this restatement does not model entries.add)
+    // Dream May: twice the night's rest healing, and Fast Recovery's doubling does not stack with it
+    const hardy = {
+      "ancestry_boosts/human-boosts-standard/human_free": ["con", "str"],
+      "advancement/boosts-01/boosts_01": ["con", "str", "dex", "wis"],
+    };
+    const rest = (picks) => derivedOf(heroOf("human", "changeling", { level: 3, boosts: hardy, picks })).get("rest_hp");
+    const plainRest = rest({});
+    assert.equal(rest({ ancestry_feats: ["dream-may"] }), 2 * plainRest);
+    assert.equal(rest({ general_feats: ["fast-recovery"] }), 2 * plainRest);
+    assert.equal(rest({ ancestry_feats: ["dream-may"], general_feats: ["fast-recovery"] }), 2 * plainRest);
+    const dreamer = heroOf("human", "changeling", { level: 3, picks: { ancestry_feats: ["dream-may"] } });
+    assert.equal(dreamer.build.fields.feat_dream_may, 1);
+    // Occult Resistance needs expert Occultism: Changeling Lore trains it, a 3rd-level increase makes it expert
+    const occultist = (picks) =>
+      heroOf("dwarf", "changeling", {
+        level: 9,
+        picks: { ancestry_feats: ["changeling-lore"], ...picks },
+        trained: {
+          "ancestry_feats/changeling-lore/changeling_lore_occultism": ["occultism"],
+          "advancement/skill-increase-03-expert/skill_increase_03_expert": ["occultism"],
+        },
+      });
+    assert.ok(!occultist({}).offers.ancestry_feats.includes("occult-resistance"), "Occultism is only trained");
+    assert.ok(
+      occultist({ advancement: ["skill-increase-03-expert"] }).offers.ancestry_feats.includes("occult-resistance"),
+    );
+
+    // nephilim: a heritage is offered its own feats, never the changeling's
+    assert.deepEqual(owners(offeredAt("dwarf", "nephilim")), ["Dwarf", "Nephilim"]);
+    assert.deepEqual(owners(offeredAt("elf", "nephilim")), ["Elf", "Nephilim"]);
+    assert.ok(!offeredAt("elf", "changeling").some((id) => ownerOf(id) === "Nephilim"));
+    assert.ok(!offeredAt("elf", "nephilim").some((id) => ownerOf(id) === "Changeling"));
+    // every nephilim entry is offered to a nephilim except those that need a feat or a kind of lineage first
+    const nephilimEntries = entriesOf("feats")
+      .filter((entry) => entry.filters.ancestry === "Nephilim")
+      .map((entry) => entry.id);
+    assert.deepEqual(
+      offeredAt("human", "nephilim")
+        .filter((id) => ownerOf(id) === "Nephilim")
+        .sort(),
+      nephilimEntries
+        .filter(
+          (id) =>
+            ![
+              "eternal-wings",
+              "celestial-magic",
+              "fiendish-magic",
+              "celestial-mercy",
+              "slip-sideways",
+              "summon-nephilim-kin",
+            ].includes(id),
+        )
+        .sort(),
+    );
+    const winged = heroOf("human", "nephilim", { level: 17, picks: { ancestry_feats: ["divine-wings"] } });
+    assert.ok(winged.offers.ancestry_feats.includes("eternal-wings"));
+    assert.equal(winged.build.fields.feat_divine_wings, 1);
+
+    // Nimble Hooves: 5 feet more Speed, which does not add to Nimble Elf's; Fleet still adds
+    const speed = (ancestry, picks) => derivedOf(heroOf(ancestry, "nephilim", { level: 3, picks })).get("speed_total");
+    assert.equal(speed("human", {}), 25);
+    assert.equal(speed("human", { ancestry_feats: ["nimble-hooves"] }), 30);
+    assert.equal(speed("elf", {}), 30);
+    assert.equal(speed("elf", { ancestry_feats: ["nimble-hooves"] }), 35);
+    assert.equal(speed("elf", { ancestry_feats: ["nimble-elf"] }), 35);
+    // two ancestry-feat slots (5th level), so both feats are held and only one bonus counts
+    const both = heroOf("elf", "nephilim", { level: 5, picks: { ancestry_feats: ["nimble-hooves", "nimble-elf"] } });
+    assert.deepEqual([both.build.fields.feat_nimble_hooves, both.build.fields.feat_nimble_elf], [1, 1]);
+    assert.equal(derivedOf(both).get("speed_total"), 35, "ancestry feats don't stack");
+    assert.equal(speed("human", { ancestry_feats: ["nimble-hooves"], general_feats: ["fleet"] }), 35);
+
+    // Angelkin: Society (another skill if already trained), Empyrean, and the Multilingual feat with its flag
+    const angelkin = entryOf("feats", "angelkin");
+    assert.deepEqual(angelkin.grants.entries.add, [{ catalog: "feats", ids: ["multilingual"] }]);
+    assert.equal(angelkin.grants.sets.feat_multilingual, 1);
+    assert.deepEqual(
+      angelkin.grants.trained.choose.map((choice) => [choice.from, choice.onDuplicate, choice.replacementFrom.length]),
+      [[["society"], "replace", 16]],
+    );
+    const angel = heroOf("human", "nephilim", { level: 1, picks: { ancestry_feats: ["angelkin"] } });
+    assert.ok(rows(angel, "languages").some((row) => row.values.name === "Empyrean"));
+    assert.equal(angel.build.fields.feat_multilingual, 1);
+    // Infernal Spawn (the book's Hellspawn): Deception, Legal Lore, Lie to Me; Grimspawn: Diehard
+    const infernal = entryOf("feats", "infernal-spawn");
+    assert.deepEqual(infernal.grants.entries.add, [{ catalog: "feats", ids: ["lie-to-me"] }]);
+    assert.deepEqual(
+      infernal.grants.trained.choose.map((choice) => [choice.from, choice.onDuplicate]),
+      [[["deception"], "replace"]],
+    );
+    assert.ok(
+      rows(heroOf("dwarf", "nephilim", { level: 1, picks: { ancestry_feats: ["infernal-spawn"] } }), "lore").some(
+        (row) => row.values.subject === "Legal Lore",
+      ),
+    );
+    assert.deepEqual(entryOf("feats", "grimspawn").grants.entries.add, [{ catalog: "feats", ids: ["diehard"] }]);
+    // Pitborn: Athletics, and one of the five 1st-level Athletics skill feats, each its own option
+    const pitborn = entriesOf("feats").filter((entry) => entry.id.startsWith("pitborn-"));
+    assert.deepEqual(pitborn.map((entry) => entry.grants.entries.add[0].ids[0]).sort(), [
+      "combat-climber",
+      "hefty-hauler",
+      "quick-jump",
+      "titan-wrestler",
+      "underwater-marauder",
+    ]);
+    assert.equal(new Set(pitborn.map((entry) => entry.exclusive)).size, 1);
+    assert.ok(
+      pitborn.every(
+        (entry) =>
+          entry.grants.trained.choose[0].from[0] === "athletics" &&
+          entry.grants.trained.choose[0].onDuplicate === "replace",
+      ),
+    );
+    // Nephilim Lore: Religion, and Diplomacy or Intimidation, each with a replacement; a plane's Lore row
+    assert.deepEqual(
+      entryOf("feats", "nephilim-lore").grants.trained.choose.map((choice) => [choice.from, choice.onDuplicate]),
+      [
+        [["diplomacy", "intimidation"], "replace"],
+        [["religion"], "replace"],
+      ],
+    );
+    // the choices a feat records by option: Nephilim Resistance's energy, Bestial Manifestation's attack
+    const optionIds = (prefix) =>
+      entriesOf("feats")
+        .filter((entry) => entry.id.startsWith(prefix))
+        .map((entry) => entry.id.slice(prefix.length))
+        .sort();
+    assert.deepEqual(optionIds("nephilim-resistance-"), ["acid", "cold", "electricity", "fire", "sonic"]);
+    assert.deepEqual(optionIds("bestial-manifestation-"), ["claw", "hoof", "jaws", "tail"]);
+    // no plane's name in a nephilim or changeling id, name or text
+    for (const entry of entriesOf("feats").filter((each) =>
+      ["Nephilim", "Changeling"].includes(each.filters.ancestry),
+    )) {
+      assert.doesNotMatch(
+        JSON.stringify(entry),
+        /\b(?:hell|nirvana|abaddon|elysium|maelstrom|outer rifts|heaven)\b/iu,
+        entry.id,
+      );
+    }
+    assert.ok(!entriesOf("feats").some((entry) => /hellspawn/u.test(entry.id)));
+
+    // the lineage feats share one exclusive group, so a character keeps one (Pitborn's options too)
+    const lineage = entriesOf("feats").filter((entry) => /^(?:Changeling|Nephilim)$/u.test(entry.filters.ancestry));
+    const lineageIds = [
+      "brine-may",
+      "callow-may",
+      "dream-may",
+      "slag-may",
+      "angelkin",
+      "grimspawn",
+      "infernal-spawn",
+      "lawbringer",
+      "musetouched",
+    ];
+    for (const entry of lineage)
+      assert.equal(
+        entry.exclusive === "lineage",
+        lineageIds.includes(entry.id) || entry.id.startsWith("pitborn-"),
+        entry.id,
+      );
+    const kept = (ancestry, heritage, ids) =>
+      featNames(heroOf(ancestry, heritage, { level: 5, picks: { ancestry_feats: ids } })).filter((name) =>
+        /^(Angelkin|Lawbringer|Pitborn|Brine May|Dream May)/u.test(name),
+      );
+    assert.equal(kept("human", "nephilim", ["angelkin", "lawbringer"]).length, 1);
+    assert.equal(kept("human", "nephilim", ["lawbringer", "pitborn-quick-jump"]).length, 1);
+    assert.equal(kept("human", "nephilim", ["pitborn-quick-jump", "pitborn-hefty-hauler"]).length, 1);
+    assert.equal(kept("human", "changeling", ["brine-may", "dream-may"]).length, 1);
+    assert.equal(kept("human", "nephilim", ["angelkin", "nephilim-eyes"]).length, 1, "a lineage and another feat");
+
+    // Infernal Spawn's Legal Lore is a plain trained row: the book grants no Additional Lore, so it doesn't rise
+    const legal = entryOf("feats", "infernal-spawn").rows.find((row) => row.values?.subject === "Legal Lore");
+    assert.equal(legal.scaled, undefined);
+    const infernal15 = heroOf("human", "nephilim", { level: 15, picks: { ancestry_feats: ["infernal-spawn"] } });
+    assert.equal(rows(infernal15, "lore").find((row) => row.values.subject === "Legal Lore").values.rank, "trained");
+
+    // Angelkin's Multilingual keeps its later languages: two with the granted feat, one more at master Society,
+    // one at legendary
+    const languagesAt = (level, advancement) =>
+      rows(
+        heroOf("human", "nephilim", {
+          level,
+          picks: { ancestry_feats: ["angelkin"], advancement },
+          trained: {
+            "ancestry_feats/angelkin/angelkin_society": ["society"],
+            "advancement/skill-increase-03-expert/skill_increase_03_expert": ["society"],
+            "advancement/skill-increase-07-master/skill_increase_07_master": ["society"],
+            "advancement/skill-increase-15-legendary/skill_increase_15_legendary": ["society"],
+          },
+        }),
+        "languages",
+      ).filter((row) => row.values.name === "A new language (name it)").length;
+    const increases = ["skill-increase-03-expert", "skill-increase-07-master", "skill-increase-15-legendary"];
+    assert.equal(languagesAt(3, increases.slice(0, 1)), 2, "expert Society");
+    assert.equal(languagesAt(7, increases.slice(0, 2)), 3, "master Society");
+    assert.equal(languagesAt(15, increases), 4, "legendary Society");
+
+    // the celestial and fiendish prerequisites read the six lineage feats
+    const offeredWith = (level, ids) =>
+      heroOf("human", "nephilim", { level, picks: { ancestry_feats: ids } }).offers.ancestry_feats;
+    for (const id of ["celestial-magic", "fiendish-magic"])
+      assert.ok(!offeredAt("human", "nephilim", 9).includes(id), id);
+    assert.ok(offeredWith(9, ["lawbringer"]).includes("celestial-magic"));
+    assert.ok(!offeredWith(9, ["lawbringer"]).includes("fiendish-magic"));
+    assert.ok(offeredWith(9, ["infernal-spawn"]).includes("fiendish-magic"));
+    assert.ok(!offeredWith(9, ["infernal-spawn"]).includes("celestial-magic"));
+    assert.ok(offeredWith(9, ["pitborn-quick-jump"]).includes("fiendish-magic"), "held through an option");
+    assert.ok(offeredWith(13, ["angelkin"]).includes("celestial-mercy"));
+    assert.ok(!offeredWith(13, ["angelkin"]).includes("slip-sideways"));
+    assert.ok(offeredWith(13, ["grimspawn"]).includes("slip-sideways"));
+    assert.ok(!offeredWith(13, ["grimspawn"]).includes("celestial-mercy"));
+    assert.ok(!offeredAt("human", "nephilim", 13).includes("summon-nephilim-kin"));
+    for (const id of ["musetouched", "pitborn-hefty-hauler"])
+      assert.ok(offeredWith(13, [id]).includes("summon-nephilim-kin"), id);
+
+    // elf-blooded and orc-blooded: the heritage's own feats beside the ancestry's, and its parent ancestry's
+    assert.deepEqual(owners(offeredAt("human", "elf-blooded")), ["Elf", "Elf-Blooded", "Human"]);
+    assert.deepEqual(owners(offeredAt("human", "orc-blooded")), ["Human", "Orc", "Orc-Blooded"]);
+    assert.deepEqual(owners(offeredAt("dwarf", "elf-blooded")), ["Dwarf", "Elf", "Elf-Blooded"]);
+    assert.deepEqual(owners(offeredAt("elf", "orc-blooded")), ["Elf", "Orc", "Orc-Blooded"]);
+    // the other heritages and a plain ancestry are offered neither
+    assert.deepEqual(owners(offeredAt("human", "changeling")), ["Changeling", "Human"]);
+    assert.deepEqual(owners(offeredAt("human", "human-versatile")), ["Human"]);
+    assert.deepEqual(owners(offeredAt("orc", undefined)), ["Orc"]);
+    // an elf-blooded character is not offered the orc-blooded feats, nor the reverse
+    assert.ok(!offeredAt("human", "elf-blooded").includes("orc-sight"));
+    assert.ok(!offeredAt("human", "orc-blooded").includes("earned-glory"));
+    for (const [heritage, ids] of [
+      ["elf-blooded", ["earned-glory", "elf-atavism", "inspire-imitation", "supernatural-charm"]],
+      ["orc-blooded", ["monstrous-peacemaker", "orc-sight"]],
+    ])
+      assert.deepEqual(
+        offeredAt("human", heritage)
+          .filter((id) => ownerOf(id) === (heritage === "elf-blooded" ? "Elf-Blooded" : "Orc-Blooded"))
+          .sort(),
+        ids,
+      );
+    // Earned Glory: Performance (another skill if already trained) and the Impressive Performance row
+    const glory = entryOf("feats", "earned-glory");
+    assert.deepEqual(glory.grants.entries.add, [{ catalog: "feats", ids: ["impressive-performance"] }]);
+    assert.deepEqual(
+      glory.grants.trained.choose.map((choice) => [choice.from, choice.onDuplicate]),
+      [[["performance"], "replace"]],
+    );
+    // the words "Aiuvarin" and "Dromaar" are the book's heritage names; the package says elf-blooded and orc-blooded
+    for (const entry of entriesOf("feats").filter((each) => /-Blooded$/u.test(each.filters.ancestry ?? "")))
+      assert.doesNotMatch(JSON.stringify(entry), /aiuvarin|dromaar/iu, entry.id);
+  }
+
+  // ── backgrounds grant their skill feat from the feats catalog ──
+  {
+    const backgrounds = (await source("backgrounds")).entries;
+    const featIds = new Set(entriesOf("feats").map((each) => each.id));
+    const flagFields = new Set(sheet.fields.map((field) => field.id));
+    const flagOf = (id) => `feat_${id.replace(/-/gu, "_")}`;
+    // every background names a feat entry of the catalog, or a list of them to pick one from
+    for (const background of backgrounds) {
+      const feat = background.feat;
+      const ids = typeof feat === "string" ? [feat] : (feat?.choose ?? []);
+      assert.ok(ids.length > 0, `${background.id} names its skill feat by id`);
+      for (const id of ids) assert.ok(featIds.has(id), `${background.id}: ${id} is a feats catalog entry`);
+      const entry = entryOf("backgrounds", background.id);
+      // the inline text row is gone: the feat's own row, written through the grant or the pick, is the only one
+      assert.ok(
+        !(entry.rows ?? []).some((row) => row.list === "features" && row.values.source === "feat"),
+        `${background.id} writes no inline feat row`,
+      );
+      if (typeof feat === "string") {
+        assert.deepEqual(entry.grants.entries.add, [{ catalog: "feats", ids: [feat] }], background.id);
+        // a feat something reads is flagged on the background, as a granted entry sets nothing itself
+        if (flagFields.has(flagOf(feat)))
+          assert.equal(entry.grants.sets[flagOf(feat)], 1, `${background.id} sets ${feat}`);
+      } else {
+        // a pick is made at the Background feat step, so the picked entry applies its own sets
+        assert.equal(entry.grants.entries, undefined, background.id);
+        for (const id of feat.choose)
+          assert.ok(entryOf("feats", id).filters.backgrounds.includes(background.id), `${background.id} offers ${id}`);
+      }
+      assert.match(entry.summary, /Skill feat: [A-Z]/u, background.id);
+    }
+    assert.match(entryOf("backgrounds", "scholar").summary, /Skill feat: Assurance in the skill you chose\./u);
+    // the Background feat step: shown to the backgrounds that pick, offering the entries that list them
+    const choosing = backgrounds.filter((each) => typeof each.feat !== "string").map((each) => each.label);
+    const featStep = definition.sheet.builder.steps.find((step) => step.id === "background_feat");
+    assert.deepEqual(featStep, {
+      id: "background_feat",
+      label: "Background feat",
+      kind: "catalog",
+      catalog: "feats",
+      when: { derived: "background_picks_feat" },
+      within: { step: "background", filter: "backgrounds" },
+    });
+    assert.deepEqual(
+      definition.sheet.derived.find((each) => each.id === "background_picks_feat").table,
+      Object.fromEntries(choosing.map((label) => [label, 1])),
+    );
+    assert.ok(definition.sheet.builder.steps.length <= 32);
+    assert.ok(!definition.sheet.builder.steps.some((step) => step.kind === "choices"));
+    assert.deepEqual(
+      entriesOf("feats")
+        .filter((each) => each.filters.backgrounds?.includes("scholar"))
+        .map((each) => each.id),
+      ["arcana", "nature", "occultism", "religion"].map((skill) => `assurance-${skill}`),
+    );
+    assert.equal(
+      entriesOf("feats").filter((each) => each.filters.backgrounds?.includes("raised-by-belief")).length,
+      16,
+    );
+    assert.deepEqual(
+      entriesOf("feats")
+        .filter((each) => each.filters.backgrounds?.includes("martial-disciple"))
+        .map((each) => each.id),
+      ["cat-fall", "quick-jump"],
+    );
+    for (const id of ["artisan", "artist", "tinker"])
+      assert.equal(entriesOf("feats").filter((each) => each.filters.backgrounds?.includes(id)).length, 12, id);
+
+    // The sheet holds an entry when every row it writes carries the entry's catalog mark, which is what the skill
+    // feat step reads to show it as already picked.
+    const held = (made, catalog, id) => {
+      const wanted = entryOf(catalog, id).rows;
+      return (
+        wanted.length > 0 &&
+        wanted.every((row) =>
+          made.build.rows.some((each) => each.list === row.list && each._catalog === `${catalog}/${id}`),
+        )
+      );
+    };
+    const hero = (background, { level = 1, picks = {}, trained = {}, ancestry = "human", heritage } = {}) =>
+      make({
+        fields: { level },
+        picks: {
+          ancestry: [ancestry],
+          ...(heritage ? { heritage: [heritage] } : {}),
+          background: [background],
+          class: ["fighter"],
+          ...picks,
+        },
+        abilityChoices: {},
+        trainedChoices: trained,
+      });
+    const featRows = (made, name) => made.build.rows.filter((row) => row.values.name === name).length;
+
+    // Acolyte: Student of the Canon, one row marked with the catalog entry, held at the skill feat step
+    const acolyteFeat = hero("acolyte", { trained: { "background/acolyte/acolyte_religion": ["religion"] } });
+    assert.equal(featRows(acolyteFeat, "Student of the Canon"), 1);
+    assert.ok(held(acolyteFeat, "feats", "student-of-the-canon"));
+    assert.equal(entryOf("backgrounds", "acolyte").rows.length, 1, "Acolyte's own rows are its Lore alone");
+    assert.ok(!acolyteFeat.visible.includes("background_feat"), "a background that picks nothing never sees the step");
+    // picking it again at the skill feat step is still one row
+    assert.equal(
+      featRows(
+        hero("acolyte", {
+          level: 3,
+          picks: { skill_feats: ["student-of-the-canon"] },
+          trained: { "background/acolyte/acolyte_religion": ["religion"] },
+        }),
+        "Student of the Canon",
+      ),
+      1,
+    );
+    // an option feat is granted as the option the book names
+    assert.deepEqual(entryOf("backgrounds", "farmhand").grants.entries.add, [
+      { catalog: "feats", ids: ["assurance-athletics"] },
+    ]);
+    assert.deepEqual(entryOf("backgrounds", "miner").grants.entries.add, [
+      { catalog: "feats", ids: ["terrain-expertise-underground"] },
+    ]);
+    // Emissary: Multilingual with its flag, and what Multilingual gives at 7th and 15th level, which a granted
+    // entry does not carry, taken by the background's own by-level step
+    const emissary = entryOf("backgrounds", "emissary");
+    assert.deepEqual(emissary.grants.entries.add, [{ catalog: "feats", ids: ["multilingual"] }]);
+    assert.equal(emissary.grants.sets.feat_multilingual, 1);
+    const byLevel = definition.sheet.builder.steps.find((step) => step.id === "background_by_level");
+    assert.deepEqual(byLevel.within, { step: "background", filter: "feat_ids" });
+    for (const level of [7, 15]) {
+      const later = entryOf("feats", `emissary-multilingual-at-${level}`);
+      assert.deepEqual(later.filters, { feat_ids: ["emissary"], level, type: "advancement" });
+      assert.deepEqual(later.rows, entryOf("feats", `multilingual-at-${level}`).rows);
+      assert.deepEqual(later.offeredWhen, entryOf("feats", `multilingual-at-${level}`).offeredWhen);
+    }
+    const society = { "background/emissary/emissary_society": ["society"] };
+    const languages = (made) => made.build.rows.filter((row) => row.list === "languages").length;
+    const emissaryAt = (level, raises) =>
+      hero("emissary", {
+        level,
+        picks: { advancement: raises },
+        trained: {
+          ...society,
+          ...Object.fromEntries(raises.map((id) => [`advancement/${id}/${id.replaceAll("-", "_")}`, ["society"]])),
+        },
+      });
+    const raises = ["skill-increase-03-expert", "skill-increase-07-master", "skill-increase-15-legendary"];
+    const emissary1 = emissaryAt(1, []);
+    assert.equal(emissary1.build.fields.feat_multilingual, 1);
+    assert.ok(held(emissary1, "feats", "multilingual"));
+    const base = languages(emissaryAt(3, raises.slice(0, 1)));
+    assert.equal(base, languages(hero("acrobat")) + 2);
+    assert.equal(languages(emissaryAt(7, raises.slice(0, 2))), base + 1, "master Society");
+    assert.equal(languages(emissaryAt(15, raises)), base + 2, "legendary Society");
+
+    // A pick at the Background feat step applies the entry's own sets: a Scholar's Assurance (Arcana) sets its
+    // flag, which Automatic Knowledge reads, and shows as held at the skill feat step
+    const scholarWith = (pick) =>
+      hero("scholar", {
+        level: 3,
+        picks: { advancement: ["skill-increase-03-expert"], ...(pick ? { background_feat: [pick] } : {}) },
+        trained: {
+          "background/scholar/scholar_skill": ["arcana"],
+          "advancement/skill-increase-03-expert/skill_increase_03_expert": ["arcana"],
+        },
+      });
+    const picked = scholarWith("assurance-arcana");
+    assert.ok(picked.visible.includes("background_feat"));
+    assert.equal(picked.build.fields.feat_assurance_arcana, 1);
+    assert.ok(held(picked, "feats", "assurance-arcana"));
+    assert.equal(featRows(picked, "Assurance (Arcana)"), 1);
+    assert.ok(picked.offers.skill_feats.includes("automatic-knowledge-arcana"));
+    assert.ok(
+      !scholarWith(undefined).offers.skill_feats.includes("automatic-knowledge-arcana"),
+      "no Assurance, no offer",
+    );
+    // the step offers only Assurance in the four skills a Scholar may train, and only the ones trained
+    assert.deepEqual(picked.offers.background_feat, ["assurance-arcana"]);
+    // a Martial Disciple's Cat Fall sets its flag too: a fungus leshy is offered Leshy Glide through it
+    const disciple = (pick) =>
+      hero("martial-disciple", {
+        level: 5,
+        ancestry: "leshy",
+        heritage: "leshy-fungus",
+        picks: pick ? { background_feat: [pick] } : {},
+        trained: { "background/martial-disciple/martial_disciple_skill": ["acrobatics"] },
+      });
+    assert.deepEqual(disciple().offers.background_feat, ["cat-fall"], "only the feat of the skill it trained");
+    assert.equal(disciple("cat-fall").build.fields.feat_cat_fall, 1);
+    assert.ok(disciple("cat-fall").offers.ancestry_feats.includes("leshy-glide"));
+    assert.ok(!disciple().offers.ancestry_feats.includes("leshy-glide"));
+    // Specialty Crafting's flag comes from the craft picked
+    assert.equal(
+      hero("artisan", {
+        picks: { background_feat: ["specialty-crafting-pottery"] },
+        trained: { "background/artisan/artisan_crafting": ["crafting"] },
+      }).build.fields.feat_specialty_crafting,
+      1,
+    );
+  }
+
   // ── the battle block ──
   const { battle } = definition;
   assert.deepEqual(battle.health, { pool: "hp" });
@@ -909,6 +2413,10 @@ try {
   const manifest = JSON.parse(await readFile(join(committedRoot, "manifest.json"), "utf8"));
   assert.deepEqual(manifest.capabilityApi, { major: 1, minor: 788 });
   assert.equal(manifest.engine.min, "2.5.2");
+  // the Engine refuses a changed ruleset under a version it already holds, so each release raises it
+  // (0.1.0 shipped version 1); the sheet layout only gained fields, so its version stays
+  assert.equal(definition.version, 2);
+  assert.equal(definition.sheet.version, 1);
 
   // coined language names are reserved; the catalogs use plain names
   for (const name of ["Jotun", "Kholo", "Petran"]) {

@@ -308,7 +308,7 @@
       "features": [
         {
           "name": "Many languages",
-          "text": "Learn two more languages from the common and uncommon languages you have access to. Each time you take Multilingual, learn one more."
+          "text": "Learn two more languages from the common and uncommon languages you have access to. Each time you take Multilingual, learn one more (add that language by hand)."
         }
       ]
     },
@@ -587,6 +587,7 @@
       "id": "elf-blooded",
       "label": "Elf-Blooded",
       "versatile": true,
+      "featsOf": ["elf"],
       "ancestries": ["dwarf", "gnome", "goblin", "halfling", "human", "leshy", "orc"],
       "summary": "Versatile heritage. One of your parents was an elf.",
       "features": [
@@ -600,6 +601,7 @@
       "id": "orc-blooded",
       "label": "Orc-Blooded",
       "versatile": true,
+      "featsOf": ["orc"],
       "ancestries": ["dwarf", "elf", "gnome", "goblin", "halfling", "human", "leshy"],
       "summary": "Versatile heritage. One of your parents was an orc.",
       "features": [

@@ -1,0 +1,496 @@
+[
+  {
+    "id": "adopted-ancestry",
+    "label": "Adopted Ancestry",
+    "level": 1,
+    "type": "general",
+    "traits": ["general"],
+    "text": "Choose a common ancestry. For picking ancestry feats you count as a member of it as well as your own, so its feats are open to you too. The GM can still rule out a feat that depends on a physical trait you lack.",
+    "options": [
+      {
+        "id": "dwarf",
+        "label": "Dwarf",
+        "grants": {
+          "sets": {
+            "adopted_ancestry": "Dwarf"
+          }
+        }
+      },
+      {
+        "id": "elf",
+        "label": "Elf",
+        "grants": {
+          "sets": {
+            "adopted_ancestry": "Elf"
+          }
+        }
+      },
+      {
+        "id": "gnome",
+        "label": "Gnome",
+        "grants": {
+          "sets": {
+            "adopted_ancestry": "Gnome"
+          }
+        }
+      },
+      {
+        "id": "goblin",
+        "label": "Goblin",
+        "grants": {
+          "sets": {
+            "adopted_ancestry": "Goblin"
+          }
+        }
+      },
+      {
+        "id": "halfling",
+        "label": "Halfling",
+        "grants": {
+          "sets": {
+            "adopted_ancestry": "Halfling"
+          }
+        }
+      },
+      {
+        "id": "human",
+        "label": "Human",
+        "grants": {
+          "sets": {
+            "adopted_ancestry": "Human"
+          }
+        }
+      },
+      {
+        "id": "leshy",
+        "label": "Leshy",
+        "grants": {
+          "sets": {
+            "adopted_ancestry": "Leshy"
+          }
+        }
+      },
+      {
+        "id": "orc",
+        "label": "Orc",
+        "grants": {
+          "sets": {
+            "adopted_ancestry": "Orc"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "ancestral-paragon",
+    "label": "Ancestral Paragon",
+    "level": 3,
+    "type": "general",
+    "traits": ["general"],
+    "text": "Your bond with your people runs deep. You take one more 1st-level ancestry feat."
+  },
+  {
+    "id": "armor-proficiency",
+    "label": "Armor Proficiency",
+    "level": 1,
+    "type": "general",
+    "traits": ["general"],
+    "repeatable": 3,
+    "text": "You gain training in the lightest armor type you lack: light armor first, then medium, then heavy. You can take this feat again for the next type. From 13th level you are an expert in each armor type this feat gave you.",
+    "options": [
+      {
+        "id": "light",
+        "label": "light armor",
+        "offeredWhen": {
+          "derived": "armor_light_open"
+        },
+        "rows": [
+          {
+            "list": "training",
+            "values": {
+              "name": "Light armor",
+              "rank": "trained"
+            },
+            "scaled": {
+              "rank": {
+                "from": {
+                  "field": "level"
+                },
+                "texts": [
+                  [1, "trained"],
+                  [13, "expert"]
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "medium",
+        "label": "medium armor",
+        "offeredWhen": {
+          "derived": "armor_medium_open"
+        },
+        "rows": [
+          {
+            "list": "training",
+            "values": {
+              "name": "Medium armor",
+              "rank": "trained"
+            },
+            "scaled": {
+              "rank": {
+                "from": {
+                  "field": "level"
+                },
+                "texts": [
+                  [1, "trained"],
+                  [13, "expert"]
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "heavy",
+        "label": "heavy armor",
+        "offeredWhen": {
+          "derived": "armor_heavy_open"
+        },
+        "rows": [
+          {
+            "list": "training",
+            "values": {
+              "name": "Heavy armor",
+              "rank": "trained"
+            },
+            "scaled": {
+              "rank": {
+                "from": {
+                  "field": "level"
+                },
+                "texts": [
+                  [1, "trained"],
+                  [13, "expert"]
+                ]
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "breath-control",
+    "label": "Breath Control",
+    "level": 1,
+    "type": "general",
+    "traits": ["general"],
+    "text": "Thin or foul air troubles you less. You can go 25 times as long as normal without breathing before you start to suffocate. Saves against inhaled threats, such as inhaled poisons, get a +1 circumstance bonus, and a success on one counts as a critical success."
+  },
+  {
+    "id": "canny-acumen",
+    "label": "Canny Acumen",
+    "level": 1,
+    "type": "general",
+    "traits": ["general"],
+    "text": "Pick Fortitude, Reflex, Will or Perception. Your rank in it becomes expert, and master at 17th level.",
+    "options": [
+      {
+        "id": "fortitude",
+        "label": "Fortitude",
+        "grants": {
+          "trained": {
+            "saves": ["fortitude"],
+            "tier": "expert"
+          }
+        },
+        "later": [
+          {
+            "level": 17,
+            "grants": {
+              "trained": {
+                "saves": ["fortitude"],
+                "tier": "master"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "reflex",
+        "label": "Reflex",
+        "grants": {
+          "trained": {
+            "saves": ["reflex"],
+            "tier": "expert"
+          }
+        },
+        "later": [
+          {
+            "level": 17,
+            "grants": {
+              "trained": {
+                "saves": ["reflex"],
+                "tier": "master"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "will",
+        "label": "Will",
+        "grants": {
+          "trained": {
+            "saves": ["will"],
+            "tier": "expert"
+          }
+        },
+        "later": [
+          {
+            "level": 17,
+            "grants": {
+              "trained": {
+                "saves": ["will"],
+                "tier": "master"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "perception",
+        "label": "Perception",
+        "grants": {
+          "trained": {
+            "skills": ["perception"],
+            "tier": "expert"
+          }
+        },
+        "later": [
+          {
+            "level": 17,
+            "grants": {
+              "trained": {
+                "skills": ["perception"],
+                "tier": "master"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "diehard",
+    "label": "Diehard",
+    "level": 1,
+    "type": "general",
+    "traits": ["general"],
+    "text": "You are hard to kill. The dying condition kills you at dying 5, not dying 4."
+  },
+  {
+    "id": "expeditious-search",
+    "label": "Expeditious Search",
+    "level": 7,
+    "type": "general",
+    "traits": ["general"],
+    "prerequisites": {
+      "text": "master in Perception",
+      "skill": {
+        "id": "perception",
+        "rank": "master"
+      }
+    },
+    "text": "Your searching has a method to it. Searching an area takes you half the usual time, so while exploring you can move at up to half your Speed and still Search everything before you reach it, twice as fast as others. At legendary Perception you Search four times as fast."
+  },
+  {
+    "id": "fast-recovery",
+    "label": "Fast Recovery",
+    "level": 1,
+    "type": "general",
+    "traits": ["general"],
+    "prerequisites": {
+      "text": "Constitution +2",
+      "attribute": {
+        "id": "con",
+        "min": 2
+      }
+    },
+    "text": "You shake off harm quickly. Rest restores twice the usual Hit Points. A successful Fortitude save against an ongoing disease or poison lowers its stage by 2 (1 if virulent), and a critical success by 3 (2 if virulent). A night's rest lowers drained by 2 rather than 1."
+  },
+  {
+    "id": "feather-step",
+    "label": "Feather Step",
+    "level": 1,
+    "type": "general",
+    "traits": ["general"],
+    "prerequisites": {
+      "text": "Dexterity +2",
+      "attribute": {
+        "id": "dex",
+        "min": 2
+      }
+    },
+    "text": "You are light on your feet: you can Step into difficult terrain."
+  },
+  {
+    "id": "fleet",
+    "label": "Fleet",
+    "level": 1,
+    "type": "general",
+    "traits": ["general"],
+    "text": "You are quick on foot. Your Speed is 5 feet higher."
+  },
+  {
+    "id": "incredible-initiative",
+    "label": "Incredible Initiative",
+    "level": 1,
+    "type": "general",
+    "traits": ["general"],
+    "text": "You are quick to react. Your initiative rolls get a +2 circumstance bonus."
+  },
+  {
+    "id": "incredible-investiture",
+    "label": "Incredible Investiture",
+    "level": 11,
+    "type": "general",
+    "traits": ["general"],
+    "prerequisites": {
+      "text": "Charisma +3",
+      "attribute": {
+        "id": "cha",
+        "min": 3
+      }
+    },
+    "text": "You can hold the magic of more items at once. Your limit on invested items is 12, not 10."
+  },
+  {
+    "id": "pet",
+    "label": "Pet",
+    "level": 1,
+    "type": "general",
+    "traits": ["general"],
+    "text": "A Tiny animal of a kind you pick (a cat, songbird or rat, say) travels with you. In play it is a minion that acts only on actions you spend: Command an Animal needs no Nature check and gives it 2 actions that turn, and its only attacks are Escape and Force Open. Its level is yours, and its saves and AC copy yours before circumstance and status modifiers. It has 5 Hit Points per level, low-light vision and a 25-foot Speed (an aquatic pet swims at 25 feet and has no land Speed), but no attribute modifiers or item bonuses. Perception, Acrobatics and Stealth are your level + 3 and its other skills your level. Choose two abilities, counting any it has by nature: amphibious, burrower 5 feet, climber 25 feet, darkvision, echolocation 20 feet, fast movement (one Speed to 40 feet), flier 25 feet, manual dexterity (two limbs act as hands), scent 30 feet, or tough (+2 Hit Points per level). A week of downtime gets you a replacement."
+  },
+  {
+    "id": "prescient-consumable",
+    "label": "Prescient Consumable",
+    "level": 7,
+    "type": "general",
+    "traits": ["general"],
+    "prerequisites": {
+      "text": "Prescient Planner",
+      "feat": "prescient-planner"
+    },
+    "text": "Your forethought covers consumables too. Prescient Planner can produce a consumable item in place of adventuring gear, under the same limits on rarity, level and Bulk."
+  },
+  {
+    "id": "prescient-planner",
+    "label": "Prescient Planner",
+    "level": 3,
+    "type": "general",
+    "traits": ["general"],
+    "text": "You always seem to have packed the right thing. Once between chances to shop, spend 1 minute unpacking to bring out a piece of adventuring gear you never said you bought, and pay its price now. It must be common, its level no more than half yours, and light enough that carrying it would not have left you encumbered. Weapons, armor, alchemical items, magic items and other treasure don't count."
+  },
+  {
+    "id": "ride",
+    "label": "Ride",
+    "level": 1,
+    "type": "general",
+    "traits": ["general"],
+    "text": "Commanding the animal you ride to take a move action, such as Stride, succeeds without a check. Your mount acts on your turn, as a minion; if you Mount it during an encounter, it skips its next turn and then acts on yours."
+  },
+  {
+    "id": "shield-block",
+    "label": "Shield Block",
+    "level": 1,
+    "type": "general",
+    "traits": ["general"],
+    "text": "Reaction. Trigger: your shield is raised and an attack would deal you physical damage (bludgeoning, piercing or slashing). The shield takes the blow: it stops damage up to its Hardness, and you and the shield each take what is left, which may break or destroy it."
+  },
+  {
+    "id": "toughness",
+    "label": "Toughness",
+    "level": 1,
+    "type": "general",
+    "traits": ["general"],
+    "text": "You can take more punishment than most. Your maximum Hit Points rise by your level, and your recovery check DCs are 1 lower."
+  },
+  {
+    "id": "untrained-improvisation",
+    "label": "Untrained Improvisation",
+    "level": 3,
+    "type": "general",
+    "traits": ["general"],
+    "text": "Untrained skill checks no longer add nothing. Add your level − 2 to them, your level − 1 from 5th level and your whole level from 7th. Actions that require training in the skill stay closed to you."
+  },
+  {
+    "id": "weapon-proficiency",
+    "label": "Weapon Proficiency",
+    "level": 1,
+    "type": "general",
+    "traits": ["general"],
+    "repeatable": 4,
+    "text": "You become trained in all martial weapons, or, if you already are, in one advanced weapon you choose. You can take this feat again for another advanced weapon. From 11th level you are an expert in the weapons this feat gave you.",
+    "options": [
+      {
+        "id": "martial",
+        "label": "martial weapons",
+        "offeredWhen": {
+          "derived": "weapon_martial_open"
+        },
+        "rows": [
+          {
+            "list": "training",
+            "values": {
+              "name": "Martial weapons",
+              "rank": "trained"
+            },
+            "scaled": {
+              "rank": {
+                "from": {
+                  "field": "level"
+                },
+                "texts": [
+                  [1, "trained"],
+                  [11, "expert"]
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "advanced",
+        "label": "an advanced weapon",
+        "offeredWhen": {
+          "derived": "weapon_advanced_open"
+        },
+        "repeatable": 3,
+        "rows": [
+          {
+            "list": "training",
+            "values": {
+              "name": "An advanced weapon (name it)",
+              "rank": "trained"
+            },
+            "scaled": {
+              "rank": {
+                "from": {
+                  "field": "level"
+                },
+                "texts": [
+                  [1, "trained"],
+                  [11, "expert"]
+                ]
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+]

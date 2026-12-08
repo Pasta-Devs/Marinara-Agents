@@ -13,10 +13,7 @@
       "boosts": ["int", "wis"],
       "skills": ["religion"],
       "lore": "Scribing",
-      "feat": {
-        "name": "Student of the Canon",
-        "text": "Skill feat. Religion checks to Recall Knowledge about faiths, or to Decipher religious writing, never critically fail. On your own faith's teachings, a failure counts as a success and a success as a critical success."
-      }
+      "feat": "student-of-the-canon"
     },
     {
       "id": "acrobat",
@@ -24,10 +21,7 @@
       "boosts": ["str", "dex"],
       "skills": ["acrobatics"],
       "lore": "Circus",
-      "feat": {
-        "name": "Steady Balance",
-        "text": "Skill feat. A success to Balance is a critical success, you are not off-guard while Balancing, and narrow surfaces and uneven ground are not difficult terrain for you."
-      }
+      "feat": "steady-balance"
     },
     {
       "id": "animal-whisperer",
@@ -35,10 +29,7 @@
       "boosts": ["wis", "cha"],
       "skills": ["nature"],
       "lore": "A terrain where your favorite animals live",
-      "feat": {
-        "name": "Train Animal",
-        "text": "Skill feat. Over a week of downtime and with a Nature check, teach an animal to do one basic action on command."
-      }
+      "feat": "train-animal"
     },
     {
       "id": "artisan",
@@ -47,8 +38,21 @@
       "skills": ["crafting"],
       "lore": "Guild",
       "feat": {
-        "name": "Specialty Crafting",
-        "text": "Skill feat. Pick a craft, such as smithing or tailoring: +1 circumstance bonus to Crafting items of that kind, +2 once you are a master in Crafting."
+        "choose": [
+          "specialty-crafting-alchemy",
+          "specialty-crafting-artistry",
+          "specialty-crafting-blacksmithing",
+          "specialty-crafting-bookmaking",
+          "specialty-crafting-glassmaking",
+          "specialty-crafting-leatherworking",
+          "specialty-crafting-pottery",
+          "specialty-crafting-shipbuilding",
+          "specialty-crafting-stonemasonry",
+          "specialty-crafting-tailoring",
+          "specialty-crafting-weaving",
+          "specialty-crafting-woodworking"
+        ],
+        "words": "Specialty Crafting in a craft you pick"
       }
     },
     {
@@ -58,8 +62,21 @@
       "skills": ["crafting"],
       "lore": "Art",
       "feat": {
-        "name": "Specialty Crafting",
-        "text": "Skill feat. Pick a craft, such as painting or sculpture: +1 circumstance bonus to Crafting items of that kind, +2 once you are a master in Crafting."
+        "choose": [
+          "specialty-crafting-alchemy",
+          "specialty-crafting-artistry",
+          "specialty-crafting-blacksmithing",
+          "specialty-crafting-bookmaking",
+          "specialty-crafting-glassmaking",
+          "specialty-crafting-leatherworking",
+          "specialty-crafting-pottery",
+          "specialty-crafting-shipbuilding",
+          "specialty-crafting-stonemasonry",
+          "specialty-crafting-tailoring",
+          "specialty-crafting-weaving",
+          "specialty-crafting-woodworking"
+        ],
+        "words": "Specialty Crafting in a craft you pick"
       }
     },
     {
@@ -68,10 +85,7 @@
       "boosts": ["dex", "cha"],
       "skills": ["intimidation"],
       "lore": "The terrain you robbed travelers in",
-      "feat": {
-        "name": "Group Coercion",
-        "text": "Skill feat. When you Coerce, one roll can sway several targets at once, more of them as your rank in Intimidation rises."
-      }
+      "feat": "group-coercion"
     },
     {
       "id": "barkeep",
@@ -79,10 +93,7 @@
       "boosts": ["con", "cha"],
       "skills": ["diplomacy"],
       "lore": "Alcohol",
-      "feat": {
-        "name": "Hobnobber",
-        "text": "Skill feat. You Gather Information in half the usual time."
-      }
+      "feat": "hobnobber"
     },
     {
       "id": "barrister",
@@ -90,10 +101,7 @@
       "boosts": ["int", "cha"],
       "skills": ["diplomacy"],
       "lore": "Legal",
-      "feat": {
-        "name": "Group Impression",
-        "text": "Skill feat. When you Make an Impression, one roll can win over several people at once, more of them as your rank in Diplomacy rises."
-      }
+      "feat": "group-impression"
     },
     {
       "id": "bounty-hunter",
@@ -101,10 +109,7 @@
       "boosts": ["str", "wis"],
       "skills": ["survival"],
       "lore": "Legal",
-      "feat": {
-        "name": "Experienced Tracker",
-        "text": "Skill feat. You can Track while moving at your full Speed, taking a –5 penalty until you are a master in Survival."
-      }
+      "feat": "experienced-tracker"
     },
     {
       "id": "charlatan",
@@ -112,10 +117,7 @@
       "boosts": ["int", "cha"],
       "skills": ["deception"],
       "lore": "Underworld",
-      "feat": {
-        "name": "Charming Liar",
-        "text": "Skill feat. When you critically succeed at a Lie, the target's attitude toward you improves one step, once per conversation."
-      }
+      "feat": "charming-liar"
     },
     {
       "id": "cook",
@@ -123,10 +125,7 @@
       "boosts": ["con", "int"],
       "skills": ["survival"],
       "lore": "Cooking",
-      "feat": {
-        "name": "Seasoned",
-        "text": "Skill feat. +1 circumstance bonus to checks to prepare food and drink, +2 once you are a master."
-      }
+      "feat": "seasoned"
     },
     {
       "id": "criminal",
@@ -134,10 +133,7 @@
       "boosts": ["dex", "int"],
       "skills": ["stealth"],
       "lore": "Underworld",
-      "feat": {
-        "name": "Experienced Smuggler",
-        "text": "Skill feat. You are good at keeping small items hidden on yourself or in a load, and at earning money smuggling during downtime."
-      }
+      "feat": "experienced-smuggler"
     },
     {
       "id": "cultist",
@@ -145,10 +141,7 @@
       "boosts": ["int", "cha"],
       "skills": ["occultism"],
       "lore": "Your patron or your cult",
-      "feat": {
-        "name": "Schooled in Secrets",
-        "text": "Skill feat. You can use Occultism to Gather Information about secret societies and cults, and to pass yourself off as a member of one you know."
-      }
+      "feat": "schooled-in-secrets"
     },
     {
       "id": "detective",
@@ -156,10 +149,7 @@
       "boosts": ["int", "wis"],
       "skills": ["society"],
       "lore": "Underworld",
-      "feat": {
-        "name": "Streetwise",
-        "text": "Skill feat. You can use Society in place of Diplomacy to Gather Information, and you know the settlements you frequent well enough to Recall Knowledge about them quickly."
-      }
+      "feat": "streetwise"
     },
     {
       "id": "emissary",
@@ -167,7 +157,7 @@
       "boosts": ["int", "cha"],
       "skills": ["society"],
       "lore": "A city you have often visited",
-      "feat": { "name": "Multilingual", "text": "Skill feat. You learn two more languages." }
+      "feat": "multilingual"
     },
     {
       "id": "entertainer",
@@ -175,10 +165,7 @@
       "boosts": ["dex", "cha"],
       "skills": ["performance"],
       "lore": "Theater",
-      "feat": {
-        "name": "Fascinating Performance",
-        "text": "Skill feat. When you Perform, compare your result to an onlooker's Will DC; on a success it is fascinated by you for 1 round."
-      }
+      "feat": "fascinating-performance"
     },
     {
       "id": "farmhand",
@@ -186,10 +173,7 @@
       "boosts": ["con", "wis"],
       "skills": ["athletics"],
       "lore": "Farming",
-      "feat": {
-        "name": "Assurance (Athletics)",
-        "text": "Skill feat. On an Athletics check you may skip the roll and take a fixed result of 10 with your proficiency bonus and no other bonuses."
-      }
+      "feat": "assurance-athletics"
     },
     {
       "id": "field-medic",
@@ -197,10 +181,7 @@
       "boosts": ["con", "wis"],
       "skills": ["medicine"],
       "lore": "Warfare",
-      "feat": {
-        "name": "Battle Medicine",
-        "text": "Skill feat. One action: patch up an adjacent creature with a Medicine check, healing it as Treat Wounds would. The same creature cannot benefit from your Battle Medicine again for a day."
-      }
+      "feat": "battle-medicine"
     },
     {
       "id": "fortune-teller",
@@ -208,10 +189,7 @@
       "boosts": ["int", "cha"],
       "skills": ["occultism"],
       "lore": "Fortune-Telling",
-      "feat": {
-        "name": "Oddity Identification",
-        "text": "Skill feat. +2 circumstance bonus to Occultism checks to Identify Magic that has the mental, possession, prediction or scrying trait."
-      }
+      "feat": "oddity-identification"
     },
     {
       "id": "gambler",
@@ -219,10 +197,7 @@
       "boosts": ["dex", "cha"],
       "skills": ["deception"],
       "lore": "Games",
-      "feat": {
-        "name": "Lie to Me",
-        "text": "Skill feat. In a conversation, you can use Deception in place of Perception to notice someone lying to you."
-      }
+      "feat": "lie-to-me"
     },
     {
       "id": "gladiator",
@@ -230,10 +205,7 @@
       "boosts": ["str", "cha"],
       "skills": ["performance"],
       "lore": "Gladiatorial",
-      "feat": {
-        "name": "Impressive Performance",
-        "text": "Skill feat. You can Make an Impression with Performance in place of Diplomacy."
-      }
+      "feat": "impressive-performance"
     },
     {
       "id": "guard",
@@ -241,10 +213,7 @@
       "boosts": ["str", "cha"],
       "skills": ["intimidation"],
       "lore": "Legal or Warfare (choose one)",
-      "feat": {
-        "name": "Quick Coercion",
-        "text": "Skill feat. You can Coerce someone after a single round of talk instead of a minute."
-      }
+      "feat": "quick-coercion"
     },
     {
       "id": "herbalist",
@@ -252,10 +221,7 @@
       "boosts": ["con", "wis"],
       "skills": ["nature"],
       "lore": "Herbalism",
-      "feat": {
-        "name": "Natural Medicine",
-        "text": "Skill feat. You can use Nature in place of Medicine to Treat Wounds."
-      }
+      "feat": "natural-medicine"
     },
     {
       "id": "hermit",
@@ -263,10 +229,7 @@
       "boosts": ["con", "int"],
       "skillChoice": ["nature", "occultism"],
       "lore": "The terrain you lived in alone",
-      "feat": {
-        "name": "Dubious Knowledge",
-        "text": "Skill feat. When you fail to Recall Knowledge, you still learn one true thing and one false thing, without knowing which is which."
-      }
+      "feat": "dubious-knowledge"
     },
     {
       "id": "hunter",
@@ -274,10 +237,7 @@
       "boosts": ["dex", "wis"],
       "skills": ["survival"],
       "lore": "Tanning",
-      "feat": {
-        "name": "Survey Wildlife",
-        "text": "Skill feat. After 10 minutes studying an area's tracks and signs, you can use Survival to Recall Knowledge about the creatures living there, at a –2 penalty."
-      }
+      "feat": "survey-wildlife"
     },
     {
       "id": "laborer",
@@ -285,10 +245,7 @@
       "boosts": ["str", "con"],
       "skills": ["athletics"],
       "lore": "Labor",
-      "feat": {
-        "name": "Hefty Hauler",
-        "text": "Skill feat. The Bulk you can carry before you are encumbered, and the most you can carry, are each 2 higher."
-      }
+      "feat": "hefty-hauler"
     },
     {
       "id": "martial-disciple",
@@ -297,8 +254,8 @@
       "skillChoice": ["acrobatics", "athletics"],
       "lore": "Warfare",
       "feat": {
-        "name": "Cat Fall or Quick Jump",
-        "text": "Skill feat, by the skill you chose. Cat Fall (Acrobatics): you take falling damage as if the fall were 10 feet shorter. Quick Jump (Athletics): High Jump and Long Jump take one action instead of two."
+        "choose": ["cat-fall", "quick-jump"],
+        "words": "Cat Fall or Quick Jump, by the skill you chose"
       }
     },
     {
@@ -307,10 +264,7 @@
       "boosts": ["int", "cha"],
       "skills": ["diplomacy"],
       "lore": "Mercantile",
-      "feat": {
-        "name": "Bargain Hunter",
-        "text": "Skill feat. You can Earn Income with Diplomacy by hunting for bargains, and you start play with 2 extra gold pieces."
-      }
+      "feat": "bargain-hunter"
     },
     {
       "id": "miner",
@@ -318,10 +272,7 @@
       "boosts": ["str", "wis"],
       "skills": ["survival"],
       "lore": "Mining",
-      "feat": {
-        "name": "Terrain Expertise (underground)",
-        "text": "Skill feat. +1 circumstance bonus to Survival checks in underground terrain."
-      }
+      "feat": "terrain-expertise-underground"
     },
     {
       "id": "noble",
@@ -329,10 +280,7 @@
       "boosts": ["int", "cha"],
       "skills": ["society"],
       "lore": "Genealogy or Heraldry (choose one)",
-      "feat": {
-        "name": "Courtly Graces",
-        "text": "Skill feat. You can use Society to Make an Impression on nobles, and to pass yourself off as a noble."
-      }
+      "feat": "courtly-graces"
     },
     {
       "id": "nomad",
@@ -340,10 +288,7 @@
       "boosts": ["con", "wis"],
       "skills": ["survival"],
       "lore": "A terrain you have traveled",
-      "feat": {
-        "name": "Assurance (Survival)",
-        "text": "Skill feat. On a Survival check you may skip the roll and take a fixed result of 10 with your proficiency bonus and no other bonuses."
-      }
+      "feat": "assurance-survival"
     },
     {
       "id": "prisoner",
@@ -351,10 +296,7 @@
       "boosts": ["str", "con"],
       "skills": ["stealth"],
       "lore": "Underworld",
-      "feat": {
-        "name": "Experienced Smuggler",
-        "text": "Skill feat. You are good at keeping small items hidden on yourself or in a load, and at earning money smuggling during downtime."
-      }
+      "feat": "experienced-smuggler"
     },
     {
       "id": "raised-by-belief",
@@ -364,8 +306,25 @@
       "skillText": "the skill your patron favors",
       "lore": "Your patron",
       "feat": {
-        "name": "Assurance (your patron's skill)",
-        "text": "Skill feat. On a check with your patron's skill you may skip the roll and take a fixed result of 10 with your proficiency bonus and no other bonuses."
+        "choose": [
+          "assurance-acrobatics",
+          "assurance-arcana",
+          "assurance-athletics",
+          "assurance-crafting",
+          "assurance-deception",
+          "assurance-diplomacy",
+          "assurance-intimidation",
+          "assurance-medicine",
+          "assurance-nature",
+          "assurance-occultism",
+          "assurance-performance",
+          "assurance-religion",
+          "assurance-society",
+          "assurance-stealth",
+          "assurance-survival",
+          "assurance-thievery"
+        ],
+        "words": "Assurance in your patron's skill"
       }
     },
     {
@@ -374,10 +333,7 @@
       "boosts": ["str", "dex"],
       "skills": ["athletics"],
       "lore": "Sailing",
-      "feat": {
-        "name": "Underwater Marauder",
-        "text": "Skill feat. You are not off-guard in water, and bludgeoning and slashing weapons take no penalty underwater for you."
-      }
+      "feat": "underwater-marauder"
     },
     {
       "id": "scholar",
@@ -386,8 +342,8 @@
       "skillChoice": ["arcana", "nature", "occultism", "religion"],
       "lore": "Academia",
       "feat": {
-        "name": "Assurance (the skill you chose)",
-        "text": "Skill feat. On a check with the skill you chose you may skip the roll and take a fixed result of 10 with your proficiency bonus and no other bonuses."
+        "choose": ["assurance-arcana", "assurance-nature", "assurance-occultism", "assurance-religion"],
+        "words": "Assurance in the skill you chose"
       }
     },
     {
@@ -396,10 +352,7 @@
       "boosts": ["dex", "wis"],
       "skills": ["survival"],
       "lore": "A terrain you scouted",
-      "feat": {
-        "name": "Forager",
-        "text": "Skill feat. While exploring you can Subsist with Survival without slowing down, and a success feeds you and some companions as well."
-      }
+      "feat": "forager"
     },
     {
       "id": "street-urchin",
@@ -407,10 +360,7 @@
       "boosts": ["dex", "con"],
       "skills": ["thievery"],
       "lore": "The city you grew up in",
-      "feat": {
-        "name": "Pickpocket",
-        "text": "Skill feat. You can Steal or Palm an Object from someone keeping a close eye on it without the usual –5 penalty."
-      }
+      "feat": "pickpocket"
     },
     {
       "id": "teacher",
@@ -418,10 +368,7 @@
       "boosts": ["int", "wis"],
       "skillChoice": ["performance", "society"],
       "lore": "Academia",
-      "feat": {
-        "name": "Experienced Professional",
-        "text": "Skill feat. When you Earn Income with a Lore skill, a critical failure counts as a failure, and a failure earns twice the usual amount."
-      }
+      "feat": "experienced-professional"
     },
     {
       "id": "tinker",
@@ -430,8 +377,21 @@
       "skills": ["crafting"],
       "lore": "Engineering",
       "feat": {
-        "name": "Specialty Crafting",
-        "text": "Skill feat. Pick a craft, such as clockwork or locks: +1 circumstance bonus to Crafting items of that kind, +2 once you are a master in Crafting."
+        "choose": [
+          "specialty-crafting-alchemy",
+          "specialty-crafting-artistry",
+          "specialty-crafting-blacksmithing",
+          "specialty-crafting-bookmaking",
+          "specialty-crafting-glassmaking",
+          "specialty-crafting-leatherworking",
+          "specialty-crafting-pottery",
+          "specialty-crafting-shipbuilding",
+          "specialty-crafting-stonemasonry",
+          "specialty-crafting-tailoring",
+          "specialty-crafting-weaving",
+          "specialty-crafting-woodworking"
+        ],
+        "words": "Specialty Crafting in a craft you pick"
       }
     },
     {
@@ -440,10 +400,7 @@
       "boosts": ["str", "con"],
       "skills": ["intimidation"],
       "lore": "Warfare",
-      "feat": {
-        "name": "Intimidating Glare",
-        "text": "Skill feat. You can Demoralize with a look alone, so it loses the auditory trait and works on creatures that do not share your language."
-      }
+      "feat": "intimidating-glare"
     }
   ]
 }

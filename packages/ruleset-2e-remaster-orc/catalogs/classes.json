@@ -7,11 +7,13 @@
       "grants": {
         "abilities": { "add": { "cha": 1 } },
         "sets": {
+          "armor_trained": 1,
           "class": "bard",
           "class_dc_rank": "trained",
           "class_hp": 8,
           "focus_max": 1,
           "key_ability": "cha",
+          "martial_trained": 1,
           "slots_1_max": 2,
           "spellcasting_ability": "cha",
           "spellcasting_rank": "trained"
@@ -233,6 +235,7 @@
       "grants": {
         "abilities": { "add": { "wis": 1 } },
         "sets": {
+          "armor_trained": 2,
           "class": "druid",
           "class_dc_rank": "trained",
           "class_hp": 8,
@@ -337,10 +340,12 @@
       "filters": { "hp": 10, "key": ["Strength", "Dexterity"], "tradition": "none" },
       "grants": {
         "sets": {
+          "armor_trained": 3,
           "class": "fighter",
           "class_dc_rank": "trained",
           "class_hp": 10,
           "focus_max": 0,
+          "martial_trained": 1,
           "slots_1_max": 0,
           "spellcasting_ability": "none",
           "spellcasting_rank": "untrained"
@@ -435,10 +440,12 @@
       "filters": { "hp": 10, "key": ["Strength", "Dexterity"], "tradition": "none" },
       "grants": {
         "sets": {
+          "armor_trained": 2,
           "class": "ranger",
           "class_dc_rank": "trained",
           "class_hp": 10,
           "focus_max": 0,
+          "martial_trained": 1,
           "slots_1_max": 0,
           "spellcasting_ability": "none",
           "spellcasting_rank": "untrained"
@@ -557,10 +564,12 @@
       "filters": { "hp": 8, "key": ["Dexterity", "Strength", "Intelligence", "Charisma"], "tradition": "none" },
       "grants": {
         "sets": {
+          "armor_trained": 1,
           "class": "rogue",
           "class_dc_rank": "trained",
           "class_hp": 8,
           "focus_max": 0,
+          "martial_trained": 1,
           "slots_1_max": 0,
           "spellcasting_ability": "none",
           "spellcasting_rank": "untrained"
@@ -804,7 +813,7 @@
           "values": {
             "name": "Arcane school",
             "source": "class",
-            "text": "Choose a school, which adds curriculum spells to your spellbook, an extra slot of each spell rank you can cast, each day, for them alone (the sheet's slot counts leave these out, so keep track of them yourself) and a school focus spell with 1 Focus Point, or unified magical theory, which gives up the curriculum and the extra slots for broader flexibility and has hand of the apprentice as its focus spell."
+            "text": "Choose a school, which adds curriculum spells to your spellbook, an extra slot of each spell rank from 1 to 9 that you can cast, each day, for them alone (the 10th-rank slot gets none; the sheet's slot counts leave these out, so keep track of them yourself) and a school focus spell with 1 Focus Point, or unified magical theory, which gives up the curriculum and the extra slots for broader flexibility and has hand of the apprentice as its focus spell."
           }
         },
         {

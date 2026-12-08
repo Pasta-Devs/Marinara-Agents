@@ -58,6 +58,21 @@ See the [README](README.md) for what the package holds and how to install it.
 - A witch's patron skill, a druid's order skill and a cleric's divine skill.
 - Spell slots by level for every caster.
 
+### Feats
+
+- **Feats with mechanics.** Some feats change the sheet: 108 entries set a flag a
+  derived value reads (Fleet's Speed, Toughness's hit points), 50 train a skill, save or Perception, and
+  16 add the entries a feat's later steps write (Multilingual's languages, Canny Acumen's master rank).
+  The rest are text on the feat's row, and the Game Master applies them. The lists under "Feats the
+  Engine can't apply yet" name the ones whose effect the sheet cannot hold.
+- **Enforced prerequisites.** A feat is offered only when the sheet meets what it can read: a skill
+  rank, an attribute modifier, another feat, an ancestry or heritage, or an either-or of feats. A
+  prerequisite naming several skills, a Lore, a sense, a spell or a class feature stays in the text.
+  Quick Recognition is half enforced: the Recognize Spell gate is enforced, but "master in one of four
+  skills" is text.
+- **Repeatable feats.** A feat that can be taken more than once is a set of numbered copies, offered one
+  at a time: copy 2 once copy 1 is held. A repeatable feat's options stack.
+
 ## Game Master text for now
 
 The Engine's sheet, rest and check formats cannot hold these rules yet. Each is written as Game
@@ -72,7 +87,7 @@ Master guidance in `ruleset.json` or as text on a catalog entry.
 - **Gaining dying and wounded when knocked out.** A table in the Game Master text gives the dying
   value by wounded value, and the value for a critical hit.
 - **Doomed lowering the dying value that kills.** The dying track's maximum cannot read another
-  track, so it stays 4. The Game Master text gives the value that kills at each doomed value.
+  track, so it is 5 for everyone (Diehard needs the fifth step). The Game Master text gives the value that kills at each doomed value, with and without Diehard.
 - **Wounded ending.** Wounded ends with Treat Wounds, or at full hit points after 10 minutes of
   rest. No rest step clears it, and the Game Master text says when to set it to 0.
 - **Damage while dying.** Raising dying when a dying character is hit is a table in the Game Master
@@ -116,7 +131,190 @@ block ships.
 
 ### Known gaps in the guided builder
 
+- **The slot's level.** A feat slot has a level, and the builder offers feats of any level up to the
+  character's. Fill each slot with a feat of that slot's level or lower; the builder doesn't check this.
+  The step's offer can set the lowest level of a feat but not the highest.
+
 - **A negative Intelligence modifier.** It should cost the character a trained skill. The builder's
   count of extra skills has a floor of 0.
 - **Raising a skill at a later level from an earlier pick.** A skilled human's skill should become
   expert at 5th level. The heritage text says so, but the builder does not raise the skill.
+- **A feat taken once, picked again in another step.** The builder keeps one pick of an `exclusive`
+  group per step, and across steps it compares entry ids. Specialty Crafting (Blacksmithing) at the
+  Background feat step and Specialty Crafting (Woodworking) at a Skill feats slot have different ids,
+  so both apply. The player takes one craft.
+- **One grant of a feat per sheet.** The builder writes a granted entry once, however many sources
+  grant it. The Emissary background and Angelkin both grant Multilingual, so the sheet gets two of its
+  languages instead of four. Angelkin's text tells the player to add the other two.
+- **A feat gained through another feat.** Scion of Many Planes gives a second nephilim lineage, which
+  the player adds to the Features list. It sets no flag, so feats that need that lineage are not
+  offered. Its text tells the player to add them by hand.
+- **Heritages that change a feat.** Nomadic Halfling learns one more language each time it takes
+  Multilingual. The heritage has no row for it, and its text tells the player to add the language.
+- **A background added from the catalog by hand.** The Engine's manual catalog picker writes an
+  entry's own rows and not the entries it grants, so a background added that way comes without its
+  skill feat. The guided builder adds both. The README tells the player to add the feat from the
+  Feats catalog.
+
+### Feats the Engine can't apply yet
+
+These general feats change something the sheet or the builder would need a new Engine feature to
+hold. Each is text on the feat's row, and the Game Master applies it.
+
+- **Ancestral Paragon's extra ancestry feat.** A builder step that offers it would be shown by a
+  field Ancestral Paragon sets. The Engine refuses that, because the step's own catalog holds the
+  feat that sets the field. A grant that chooses a feat writes the feat's row but not what the feat
+  grants. The player adds the extra 1st-level ancestry feat to the Features list by hand.
+- **Diehard.** The dying value that kills cannot read the sheet, so the dying track stays the same
+  for every character. The Game Master text gives the values with Diehard.
+- **Incredible Initiative.** The sheet has no initiative until the `combat` block ships.
+- **Dream May's rest.** A rest step lowers a track by a fixed amount for everyone, so **Rest for 8
+  hours** lowers doomed by 1, not 2. The feat's text tells the player to lower it one more step.
+- **Toughness's easier recovery checks and Fast Recovery's afflictions and drained.** The Engine has
+  no recovery checks, afflictions or drained condition yet. The hit point parts of both feats are
+  enforced.
+- **Incredible Investiture.** The sheet does not count invested items.
+
+Level 1 skill feats whose effect is text only, because the sheet holds nothing for it:
+
+- **Hefty Hauler.** The sheet has no Bulk or encumbrance, so the 2 extra Bulk are on the row.
+- **Alchemical Crafting.** The four starting formulas have no list to land in.
+- **Arcane Sense.** The sheet holds no innate spells to add detect magic to.
+- **Assurance, Specialty Crafting, Terrain Expertise, Terrain Stalker, Virtuosic Performer and the
+  other situational bonuses.** They change a check only in certain cases (a fixed result, a
+  circumstance bonus to a kind of action or terrain), and the sheet's checks are not split that way.
+  The choice is recorded in the row's name: Assurance has one option per skill, offered only while
+  the character is trained in that skill, and the other four list their choices as options too.
+- **Skill-rank scaling (Cat Fall, Group Coercion and the like).** Numbers that grow with a skill rank
+  are in the text. Only Multilingual's extra languages are enforced by rank.
+
+Skill feats of 2nd level and up are text on the feat's row. None changes a number or list the sheet
+holds, so none grants anything. The ones worth naming:
+
+- **Quick Climb and Quick Swim at legendary.** They give a climb or swim Speed equal to Speed, and the
+  sheet holds one Speed only.
+- **Magical Crafting and Inventor.** The formulas they give have no list to land in (the same gap as
+  Alchemical Crafting).
+- **Ward Medic, Nimble Crawl, Unusual Treatment, Confabulator and the other rank-scaled ones.** The
+  numbers that grow with Medicine, Acrobatics or Deception rank are in the text.
+- **Automatic Knowledge** is one option per skill that has Recall Knowledge and that the sheet can name,
+  offered only with expert rank and the Assurance option for that skill. A Lore option is offered to
+  anyone, and the player checks the rank.
+
+Ancestry feats are text on the feat's row, except where the sheet holds the effect:
+
+- **Weapon familiarity feats** write a Features row naming the weapons that count as simple (advanced
+  as martial). The rank on those weapons follows the class's own simple and martial rows, and a training
+  row cannot follow another row, so the player reads it from those rows (see engine-issues.md,
+  "A row's rank that follows another row"). The critical specialization effect from 5th level is text.
+- **Dwarf.** Mountain's Stoutness adds the level to maximum Hit Points (its easier recovery check is
+  text). Stonewalker and Stonegate give innate spells, and the sheet holds none, so they are text.
+  Stonemason's Eye trains Crafting; for a character already trained the sheet gives no
+  extra skill, and the player adds the Specialty Crafting feat for stonemasonry by hand.
+- **Elf.** Nimble Elf adds 5 feet to Speed. Martial Experience adds an "All weapons" training row at
+  11th level (a step after the ancestry feat step writes it); its level-as-proficiency part is text.
+  Tree Climber gives a climb Speed, and the sheet holds one Speed only, like Quick Climb. Otherworldly
+  Magic and Otherworldly Acumen give innate spells, and the sheet holds none.
+- **Gnome.** Animal Accomplice gives a familiar, which the sheet has no place for. Gnome Obsession writes
+  its Lore row (rank rising as Additional Lore does); the matching Assurance is the player's to note.
+  Fey-Realm Magic, Fey-Realm Adept, Cautious Curiosity and Homeward Bound give innate spells, and the
+  sheet holds none. Energized Font regains a Focus Point, so it is an action on the player's own count.
+- **Goblin.** Cave Climber gives a climb Speed, which the sheet cannot hold beside one Speed. Rough Rider
+  grants the Ride feat's row, but not the Ride feat's flag, and no other feat reads it. Junk Tinker,
+  City Scavenger and Vandal change downtime and checks only in certain cases, so they are text.
+- **Halfling.** Halfling Lore and Prairie Rider train their skills (another skill of the player's choice
+  where the character was already trained); Halfling Lore also writes its Lore row. Cultural Adaptability
+  gives Adopted Ancestry and an extra 1st-level ancestry feat. Neither is written: Adopted Ancestry would set
+  `adopted_ancestry`, which the ancestry flags read, and the Engine refuses an entry whose `sets` write a field
+  its own offer reads (and a halfling who already holds Adopted Ancestry would write it twice). The player
+  notes the adopted ancestry and adds the extra feat by hand (see engine-issues.md). Unhampered Passage gives an
+  innate spell, and the sheet holds none. The luck, cover and escape feats are situational text.
+- **Human.** Natural Skill trains two skills of the player's choice. Clever Improviser grants the Untrained
+  Improvisation row and turns on its bonus. General Training and Advanced General Training, Natural
+  Ambition and Multitalented each give a feat from another list (a general feat, a class feat, an
+  archetype feat), and the sheet cannot add the feat slot (the same gap as Ancestral Paragon), so the
+  player adds that feat by hand. The two general-feat feats are numbered copies (5 and 3), one offered
+  after the other. Adapted Cantrip, Adaptive Adept and Heroic Presence involve spells, which ship later.
+  Hardy Traveler's Bulk and overland Speed have no place on the sheet.
+- **Leshy.** Leshy Lore trains its two skills and writes its Lore row. Harmlessly Cute and Anchoring Roots
+  grant the Shameless Request and Steady Balance skill feat rows. Leshy Glide's "Cat Fall or Leaf Leshy"
+  is enforced as an either-or (`anyOf` in the source, a `max` of the Cat Fall flag and the Leaf Leshy
+  heritage). Seedpod is an unarmed attack, and the sheet holds no attack list. Bark and Tendril, Call of
+  the Wild Spirits, Flourish and Ruin and Regrowth give innate spells, and the sheet holds none. Solar
+  Rejuvenation's healing is rest time, which the sheet does not track.
+- **Orc.** Orc Lore trains its two skills and writes its Lore row. Beast Trainer trains Nature and grants
+  either the Pet or the Train Animal row (one option each). Hold Mark is one option per emblem, each
+  training its skill; the +1 status bonus to saves against that tradition's spells is text. Tusks and
+  Iron Fists change unarmed attacks, and the sheet holds no attack list. Orc Ferocity, Defy Death,
+  Undying Ferocity and the rest are reactions, recovery checks and temporary Hit Points the sheet does
+  not track, so they are text. Ferocious Beasts enforces Orc Ferocity only: "Bonded Animal, Pet or animal
+  companion" is text, because an animal companion is not on the sheet.
+
+Versatile heritage feats follow the same rules. A character whose heritage is a versatile one is offered that
+heritage's feats beside the ancestry's own (the `heritage` field is read, as the ancestry field is for an
+ancestry's feats).
+
+- **Changeling.** Changeling Lore trains Deception and Occultism (another skill of the player's choice where
+  already trained) and writes the Hag Lore row. Callow May grants the Charming Liar row. Dream May doubles the
+  night's rest healing the sheet works out. Fast Recovery doubles it too; that the two do not stack (two doublings
+  are not four times) is this package's ruling, not a line of the book. Occult
+  Resistance needs expert Occultism, which the sheet checks. Hag Magic gives an innate spell, and the sheet
+  holds none. Slag May, Hag Claws and Accursed Claws change unarmed attacks, and the sheet holds no attack list,
+  so Accursed Claws' "claw unarmed attack" prerequisite is text. The saves, off-guard and flat-check parts of
+  Brine May, Callow May, Dream May, Called and Mist Child are situational, so they are text. The lineage
+  feats (Brine May, Callow May, Dream May, Slag May) share one exclusive group with the nephilim ones, so a
+  character keeps one. That a lineage feat can be taken only at 1st level is not enforced: an offer can set the
+  lowest level of a feat but not the highest (see engine-issues.md, "Offer an entry only in a step's first slot").
+- **Nephilim.** Hellspawn is Infernal Spawn here, because the book's name holds a plane's name. Angelkin trains
+  Society, writes the Empyrean row and grants the Multilingual row, setting the Multilingual flag so Legendary
+  Linguist can read it; the Multilingual languages it gives at master and legendary Society are Angelkin's own
+  later steps, since the Multilingual skill feat step does not take them for a granted copy. Infernal Spawn trains Deception, writes a Legal Lore row that stays trained (the book grants no Additional Lore) and grants Lie to Me;
+  Grimspawn grants Diehard (itself text, see above). Pitborn trains Athletics and is one option for each of the
+  five 1st-level Athletics skill feats, each granting that feat's row. Nephilim Lore trains Religion and one of
+  Diplomacy or Intimidation (another skill where already trained) and writes a plane's Lore row for the player
+  to name. Nimble Hooves adds 5 feet to Speed, and the larger of it and Nimble Elf counts, as the feat says
+  its bonus does not add to another ancestry feat's. Eternal Wings needs Divine Wings, which the sheet checks.
+  Nephilim Resistance and Bestial Manifestation are one option per energy type or attack, which records the
+  pick in the row's name; the sheet holds no resistances and no attack list. Celestial Magic, Fiendish Magic,
+  Celestial Mercy, Slip Sideways and Summon Nephilim Kin need a lineage feat of the right kind. The sheet
+  checks it as an either-or of feats (`anyOf.feats` in the source): Angelkin, Lawbringer or Musetouched for the
+  celestial ones, Grimspawn, Infernal Spawn or Pitborn (held through any of its options) for the fiendish ones,
+  any of the six for Summon Nephilim Kin. The feats themselves give innate spells, as do Extraplanar
+  Supplication and Divine Declaration, and the sheet holds none, so their effects are text. Scion of Many Planes
+  gives an extra lineage feat the sheet has no slot for and whose grants would not apply (the gap listed
+  for Ancestral Paragon in engine-issues.md); the player adds it by hand. Halo, Divine Wings, Blessed Blood,
+  Skillful Tail and the save bonuses of Lawbringer, Musetouched and Divine Countermeasures are situational
+  or temporary, so they are text, and so is Nephilim Eyes' darkvision.
+- **Elf-blooded.** The book calls the heritage Aiuvarin. An elf-blooded character is offered the elf feats and the
+  four elf-blooded feats. Earned Glory trains Performance (another skill of the player's choice where already
+  trained) and grants the Impressive Performance row. Elf Atavism gives the benefit of an elf heritage, and
+  the sheet does not write it: a heritage entry sets the `heritage` field, which the elf-blooded feats' offers
+  read, so granting one would take the character's elf-blooded feats away. The player adds the heritage's row
+  by hand. Supernatural Charm gives an innate spell, and Inspire Imitation is a reaction, both text.
+- **Orc-blooded.** The book calls the heritage Dromaar. An orc-blooded character is offered the orc feats and the
+  two orc-blooded feats. Monstrous Peacemaker's bonuses depend on who the Game Master counts as marginalized,
+  and Orc Sight's darkvision is a sense; both are text.
+
+### Background feats
+
+A background grants its skill feat as the feat's own catalog entry, so the feat's row is the one the sheet gets and
+the skill feat step treats it as held. All forty of the book's backgrounds name a feat in the catalog, so none keeps an inline text row.
+
+- **A granted entry brings its row and nothing else.** It sets no `feat_<id>` flag and carries no later steps, so the
+  background sets the flag where the sheet reads one (Emissary's Multilingual, Street Urchin's Pickpocket) and Emissary has its own later steps: the Multilingual languages at master and
+  legendary Society, taken by the **Background feat by level** step, as Angelkin's are.
+- **Options the book names are granted outright.** Farmhand is Assurance (Athletics), Nomad is Assurance
+  (Survival) and Miner is Terrain Expertise (Underground).
+- **Options the player picks are chosen at the Background feat step.** It is a step of the feats catalog shown
+  only to the backgrounds that pick, offering only the entries that list that background. Artisan, Artist and
+  Tinker pick a craft of Specialty Crafting. Scholar picks Assurance in Arcana, Nature, Occultism or Religion, and
+  Raised by Belief in any skill (the skill the patron favors, which the sheet cannot read). Martial Disciple picks
+  Cat Fall or Quick Jump. A pick is offered only while the character is trained in its skill. A picked entry
+  applies its own flag, so a Scholar's Assurance (Arcana) unlocks Automatic Knowledge and a Martial Disciple's Cat
+  Fall counts for Leshy Glide.
+- **The pick is not tied to the skill chosen at the background.** The book gives a Scholar Assurance in the skill
+  they chose, and a Martial Disciple the feat that matches the skill they chose. The sheet only knows a skill
+  is trained from any source, so a Scholar trained in two of the four skills is offered Assurance in either, and a
+  Martial Disciple trained in both Acrobatics and Athletics is offered both feats. The same goes for Raised by Belief
+  and the patron's skill, and the player keeps to the book's skill. Listing the four skills for Scholar and offering only a skill the character trains
+  narrows it, but no further.
