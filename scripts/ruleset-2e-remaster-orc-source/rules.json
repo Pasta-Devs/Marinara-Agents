@@ -86,6 +86,7 @@
       { "id": "about", "label": "Character" },
       { "id": "patron", "label": "Cleric patron" },
       { "id": "witch", "label": "Witch patron" },
+      { "id": "subclass", "label": "Class choice" },
       { "id": "health", "label": "Hit points" },
       { "id": "magic", "label": "Spellcasting and focus" }
     ],
@@ -657,6 +658,126 @@
         "default": "none",
         "section": "witch",
         "hideWhen": { "field": "class", "notEquals": "witch" }
+      },
+      {
+        "id": "bard_muse",
+        "label": "Bard muse",
+        "type": "enum",
+        "values": ["none", "enigma", "maestro", "polymath", "warrior"],
+        "valueLabels": {
+          "none": "Not chosen",
+          "enigma": "Enigma",
+          "maestro": "Maestro",
+          "polymath": "Polymath",
+          "warrior": "Warrior"
+        },
+        "default": "none",
+        "section": "subclass",
+        "hideWhen": { "field": "class", "notEquals": "bard" }
+      },
+      {
+        "id": "druid_order",
+        "label": "Druid order",
+        "type": "enum",
+        "values": ["none", "animal", "leaf", "storm", "untamed"],
+        "valueLabels": {
+          "none": "Not chosen",
+          "animal": "Animal",
+          "leaf": "Leaf",
+          "storm": "Storm",
+          "untamed": "Untamed"
+        },
+        "default": "none",
+        "section": "subclass",
+        "hideWhen": { "field": "class", "notEquals": "druid" }
+      },
+      {
+        "id": "ranger_edge",
+        "label": "Hunter's edge",
+        "type": "enum",
+        "values": ["none", "flurry", "precision", "outwit"],
+        "valueLabels": { "none": "Not chosen", "flurry": "Flurry", "precision": "Precision", "outwit": "Outwit" },
+        "default": "none",
+        "section": "subclass",
+        "hideWhen": { "field": "class", "notEquals": "ranger" }
+      },
+      {
+        "id": "rogue_racket",
+        "label": "Rogue racket",
+        "type": "enum",
+        "values": ["none", "mastermind", "ruffian", "scoundrel", "thief"],
+        "valueLabels": {
+          "none": "Not chosen",
+          "mastermind": "Mastermind",
+          "ruffian": "Ruffian",
+          "scoundrel": "Scoundrel",
+          "thief": "Thief"
+        },
+        "default": "none",
+        "section": "subclass",
+        "hideWhen": { "field": "class", "notEquals": "rogue" }
+      },
+      {
+        "id": "wizard_school",
+        "label": "Arcane school",
+        "type": "enum",
+        "values": [
+          "none",
+          "ars-grammatica",
+          "battle-magic",
+          "boundary",
+          "civic-wizardry",
+          "mentalism",
+          "protean-form",
+          "unified-magical-theory"
+        ],
+        "valueLabels": {
+          "none": "Not chosen",
+          "ars-grammatica": "Ars Grammatica",
+          "battle-magic": "Battle Magic",
+          "boundary": "The Boundary",
+          "civic-wizardry": "Civic Wizardry",
+          "mentalism": "Mentalism",
+          "protean-form": "Protean Form",
+          "unified-magical-theory": "Unified Magical Theory"
+        },
+        "default": "none",
+        "section": "subclass",
+        "hideWhen": { "field": "class", "notEquals": "wizard" }
+      },
+      {
+        "id": "wizard_thesis",
+        "label": "Arcane thesis",
+        "type": "enum",
+        "values": [
+          "none",
+          "improved-familiar-attunement",
+          "experimental-spellshaping",
+          "spell-blending",
+          "spell-substitution",
+          "staff-nexus"
+        ],
+        "valueLabels": {
+          "none": "Not chosen",
+          "improved-familiar-attunement": "Improved familiar attunement",
+          "experimental-spellshaping": "Experimental spellshaping",
+          "spell-blending": "Spell blending",
+          "spell-substitution": "Spell substitution",
+          "staff-nexus": "Staff nexus"
+        },
+        "default": "none",
+        "section": "subclass",
+        "hideWhen": { "field": "class", "notEquals": "wizard" }
+      },
+      {
+        "id": "cleric_doctrine",
+        "label": "Cleric doctrine",
+        "type": "enum",
+        "values": ["none", "cloistered", "warpriest"],
+        "valueLabels": { "none": "Not chosen", "cloistered": "Cloistered cleric", "warpriest": "Warpriest" },
+        "default": "none",
+        "section": "subclass",
+        "hideWhen": { "field": "class", "notEquals": "cleric" }
       },
       {
         "$comment": "The ancestry an Adopted Ancestry pick writes, by its label. Its ancestry feats are offered as the character's own are.",

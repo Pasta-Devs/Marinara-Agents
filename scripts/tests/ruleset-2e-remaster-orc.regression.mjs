@@ -734,13 +734,23 @@ try {
     wizardSource.spellcasting.curriculum,
     /unified magical theory has no curriculum and no extra slot, and its focus spell is hand of the apprentice/u,
   );
-  assert.match(JSON.stringify(entryOf("classes", "wizard").rows), /hand of the apprentice/u);
+  assert.match(
+    JSON.stringify(entryOf("advancement", "wizard-01-school-unified-magical-theory").rows),
+    /hand of the apprentice/u,
+  );
   // the curriculum slots cover ranks 1 to 9; the 10th rank gets none
   assert.match(wizardSource.spellcasting.curriculum, /spell rank from 1 to 9 that you can cast/u);
   assert.match(wizardSource.spellcasting.curriculum, /The 10th-rank slot gets no curriculum slot/u);
-  const arcaneSchool = entryOf("classes", "wizard").rows.find((row) => row.values.name === "Arcane school");
+  // the school pick, not the class, writes the curriculum row (rank 9 wording as 0.2.0 fixed it)
+  const arcaneSchool = entryOf("advancement", "wizard-01-school-battle-magic").rows[0];
+  assert.equal(arcaneSchool.values.name, "Arcane school: Battle Magic");
   assert.match(arcaneSchool.values.text, /spell rank from 1 to 9 that you can cast/u);
   assert.match(arcaneSchool.values.text, /the 10th-rank slot gets none/u);
+  assert.doesNotMatch(
+    entryOf("advancement", "wizard-01-school-unified-magical-theory").rows[0].values.text,
+    /spell rank from 1 to 9/u,
+    "unified magical theory has no curriculum",
+  );
 
   // a heritage that replaces the ancestry's hit points or Speed wins over the ancestry
   const heritageBuild = (ancestry, heritage) =>
@@ -816,6 +826,129 @@ try {
   assert.deepEqual(armorExpert(clericAt(13, "cloistered")), [false, false]);
   assert.equal(clericAt(1, "cloistered").build.ranks.diplomacy, "trained", "the patron's divine skill");
   assert.equal(clericAt(1, "cloistered").build.ranks.will, "expert");
+
+  // subclass picks: a bard's muse, a ranger's edge, a wizard's school and thesis; each exclusive within its class,
+  // writing its features row and its family field
+  const subclassFamilies = [
+    ["bard", "muse", "bard_muse", ["enigma", "maestro", "polymath", "warrior"], "Muse"],
+    ["ranger", "edge", "ranger_edge", ["flurry", "precision", "outwit"], "Hunter's edge"],
+    [
+      "wizard",
+      "school",
+      "wizard_school",
+      [
+        "ars-grammatica",
+        "battle-magic",
+        "boundary",
+        "civic-wizardry",
+        "mentalism",
+        "protean-form",
+        "unified-magical-theory",
+      ],
+      "Arcane school",
+    ],
+    [
+      "wizard",
+      "thesis",
+      "wizard_thesis",
+      [
+        "improved-familiar-attunement",
+        "experimental-spellshaping",
+        "spell-blending",
+        "spell-substitution",
+        "staff-nexus",
+      ],
+      "Arcane thesis",
+    ],
+  ];
+  for (const [cls, group, field, ids, noun] of subclassFamilies) {
+    const picks = entriesOf("advancement").filter((each) => each.id.startsWith(`${cls}-01-${group}-`));
+    assert.deepEqual(picks.map((each) => each.id).sort(), ids.map((id) => `${cls}-01-${group}-${id}`).sort());
+    const fieldDefinition = sheet.fields.find((each) => each.id === field);
+    assert.deepEqual(fieldDefinition.values, ["none", ...ids]);
+    assert.equal(fieldDefinition.default, "none");
+    assert.equal(fieldDefinition.valueLabels.none, "Not chosen");
+    assert.deepEqual(fieldDefinition.hideWhen, { field: "class", notEquals: cls });
+    assert.equal(fieldDefinition.section, "subclass");
+    const offered = make({ fields: { level: 1 }, picks: { ancestry: ["human"], class: [cls] } }).offers.advancement;
+    for (const id of ids) assert.ok(offered.includes(`${cls}-01-${group}-${id}`), `${cls} is offered ${id}`);
+    for (const pick of picks) {
+      assert.equal(pick.exclusive, `${cls}_${group}`);
+      assert.equal(pick.grants.sets[field], pick.id.slice(`${cls}-01-${group}-`.length));
+      assert.equal(pick.rows[0].values.source, "class");
+      assert.match(pick.rows[0].values.name, new RegExp(`^${noun}: `, "u"));
+      const made = make({
+        fields: { level: 1 },
+        picks: { ancestry: ["human"], class: [cls], advancement: [pick.id] },
+      });
+      assert.equal(made.build.fields[field], pick.grants.sets[field], pick.id);
+      assert.ok(
+        made.build.rows.some((row) => row.list === "features" && row.values.name === pick.rows[0].values.name),
+        `${pick.id} writes its row`,
+      );
+      assert.ok(pick.summary.length <= 300);
+    }
+    // another class is never offered them
+    assert.ok(!fighter1.offers.advancement.some((id) => id.startsWith(`${cls}-01-${group}-`)));
+    // two picks of one family: the later one replaces the earlier
+    const twice = make({
+      fields: { level: 1 },
+      picks: { ancestry: ["human"], class: [cls], advancement: [picks[0].id, picks[1].id] },
+    });
+    assert.equal(twice.build.fields[field], picks[1].grants.sets[field], `${cls} ${group} is exclusive`);
+  }
+  // wizard: school and thesis are separate groups, so one of each is held together
+  const wizardBoth = make({
+    fields: { level: 1 },
+    picks: {
+      ancestry: ["human"],
+      class: ["wizard"],
+      advancement: ["wizard-01-school-mentalism", "wizard-01-thesis-staff-nexus"],
+    },
+  });
+  assert.deepEqual(
+    [wizardBoth.build.fields.wizard_school, wizardBoth.build.fields.wizard_thesis],
+    ["mentalism", "staff-nexus"],
+  );
+  // every other subclass family sets its field too
+  const familyOf = (pickId, cls, extra = {}) =>
+    make({
+      fields: { level: 1 },
+      picks: { ancestry: ["human"], class: [cls], advancement: [pickId] },
+      trainedChoices: extra,
+    }).build.fields;
+  assert.equal(familyOf("druid-01-order-leaf", "druid").druid_order, "leaf");
+  assert.equal(familyOf("rogue-01-racket-thief-dex", "rogue").rogue_racket, "thief");
+  assert.equal(familyOf("rogue-01-racket-thief-dex", "rogue").key_ability, "dex");
+  assert.equal(familyOf("cleric-01-doctrine-cloistered", "cleric").cleric_doctrine, "cloistered");
+  assert.equal(familyOf("cleric-01-doctrine-cloistered", "cleric").focus_max, 1, "Domain Initiate's focus point stays");
+  assert.equal(familyOf("cleric-01-doctrine-warpriest", "cleric").cleric_doctrine, "warpriest");
+  assert.equal(familyOf("witch-01-patron-winter", "witch").witch_patron, "winter");
+  for (const [field, cls, key] of [
+    ["druid_order", "druid", "orders"],
+    ["rogue_racket", "rogue", "rackets"],
+    ["witch_patron", "witch", "patrons"],
+  ]) {
+    const family = classSource.find((each) => each.id === cls)[key].map((each) => each.id);
+    assert.deepEqual(sheet.fields.find((each) => each.id === field).values, ["none", ...family], field);
+  }
+  assert.deepEqual(sheet.fields.find((each) => each.id === "cleric_doctrine").values, [
+    "none",
+    "cloistered",
+    "warpriest",
+  ]);
+  // the class rows no longer carry the subclass texts
+  for (const [cls, names] of [
+    ["bard", ["Muse"]],
+    ["ranger", ["Hunter's edge"]],
+    ["wizard", ["Arcane school", "Arcane thesis and bond"]],
+  ]) {
+    const rows = entryOf("classes", cls).rows.map((row) => row.values.name);
+    for (const name of names) assert.ok(!rows.includes(name), `${cls} class entry still has ${name}`);
+  }
+  assert.ok(entryOf("classes", "wizard").rows.some((row) => row.values.name === "Arcane bond"));
+  assert.ok(entryOf("classes", "bard").rows.some((row) => row.values.name === "Composition spells"));
+  assert.ok(entryOf("classes", "ranger").rows.some((row) => row.values.name === "Hunt Prey"));
 
   // no skill choice offers Perception; a free one offers the sixteen skills
   const skillChoices = [];
@@ -969,6 +1102,96 @@ try {
             ],
           },
         },
+      },
+    ],
+    "class-bard.json": [
+      {
+        id: "fx-bard-warrior",
+        label: "Bard Warrior",
+        level: 2,
+        type: "class",
+        class: "bard",
+        prerequisites: { text: "warrior muse", subclass: { field: "bard_muse", is: "warrior" } },
+        text: "For warrior muses.",
+      },
+      {
+        id: "fx-bard-pair",
+        label: "Bard Pair",
+        level: 2,
+        type: "class",
+        class: "bard",
+        prerequisites: {
+          text: "warrior or maestro muse",
+          subclass: { field: "bard_muse", is: ["warrior", "maestro"] },
+        },
+        text: "For two muses.",
+      },
+      {
+        id: "fx-bard-either",
+        label: "Bard Either",
+        level: 2,
+        type: "class",
+        class: "bard",
+        prerequisites: {
+          text: "Bard Warrior or enigma muse",
+          anyOf: { feat: "fx-bard-warrior", subclass: { field: "bard_muse", is: "enigma" } },
+        },
+        text: "A feat or a muse.",
+      },
+    ],
+    "class-cleric.json": [
+      {
+        id: "fx-cleric-harm",
+        label: "Cleric Harm",
+        level: 2,
+        type: "class",
+        class: "cleric",
+        prerequisites: { text: "harmful font", font: "harm" },
+        text: "Harmful font only.",
+      },
+      {
+        id: "fx-cleric-heal",
+        label: "Cleric Heal",
+        level: 2,
+        type: "class",
+        class: "cleric",
+        prerequisites: { text: "healing font", font: "heal" },
+        text: "Healing font only.",
+      },
+      {
+        id: "fx-cleric-unholy",
+        label: "Cleric Unholy",
+        level: 2,
+        type: "class",
+        class: "cleric",
+        prerequisites: { text: "unholy, harmful font", sanctification: "unholy", font: "harm" },
+        text: "Unholy and harmful.",
+      },
+    ],
+    "class-wizard.json": [
+      {
+        id: "fx-wizard-theory",
+        label: "Wizard Theory",
+        level: 2,
+        type: "class",
+        class: "wizard",
+        prerequisites: {
+          text: "unified magical theory",
+          subclass: { field: "wizard_school", is: "unified-magical-theory" },
+        },
+        text: "Unified only.",
+      },
+      {
+        id: "fx-wizard-thesis",
+        label: "Wizard Thesis",
+        level: 2,
+        type: "class",
+        class: "wizard",
+        prerequisites: {
+          text: "a long list of theses",
+          subclass: { field: "wizard_thesis", is: ["staff-nexus", "improved-familiar-attunement"] },
+        },
+        text: "Two theses.",
       },
     ],
     "class-rogue.json": [
@@ -1126,10 +1349,10 @@ try {
   ]);
   assert.deepEqual(featHero({ level: 4, cls: "rogue" }).offers.class_feats, ["fx-rogue-one"]);
   assert.ok(featHero({ level: 6 }).offers.class_feats.includes("fx-fighter-six"));
-  assert.deepEqual(featHero({ level: 4, cls: "wizard" }).offers.class_feats, []);
+  assert.deepEqual(featHero({ level: 4, cls: "witch" }).offers.class_feats, []);
   assert.equal(fxDerived({ level: 4, class: "fighter" }).get("is_class_fighter"), 1);
   assert.equal(fxDerived({ level: 4, class: "rogue" }).get("is_class_fighter"), 0);
-  assert.ok(!fx.ruleset.sheet.derived.some((each) => each.id === "is_class_wizard"), "only classes with feats");
+  assert.ok(!fx.ruleset.sheet.derived.some((each) => each.id === "is_class_witch"), "only classes with feats");
   // class feat rows: source "Class feat", and the row's text opens with the level and class
   const classPicked = featHero({ level: 2, picks: { class_feats: ["fx-fighter-two"] } });
   const classRow = classPicked.build.rows.find((row) => row.values.name === "Fighter Two");
@@ -1147,6 +1370,102 @@ try {
     skilledChoice.replacementFrom,
     fx.ruleset.sheet.skills.map((each) => each.id).filter((id) => id !== "perception"),
   );
+
+  // a subclass prerequisite gates the offer, both ways
+  const bardOffers = (muse) =>
+    featHero({
+      level: 2,
+      cls: "bard",
+      picks: { advancement: muse ? [`bard-01-muse-${muse}`] : [] },
+    }).offers.class_feats;
+  assert.deepEqual(bardOffers("warrior"), ["fx-bard-pair", "fx-bard-warrior"]);
+  assert.deepEqual(bardOffers("maestro"), ["fx-bard-pair"]);
+  assert.deepEqual(bardOffers("enigma"), ["fx-bard-either"], "enigma: not warrior, not the pair");
+  assert.deepEqual(bardOffers("polymath"), []);
+  assert.deepEqual(bardOffers(), [], "no muse chosen");
+  // a feat or a subclass: the muse alone, and the feat alone, both pass
+  const eitherEntry = entryOfIn(fx, "feats", "fx-bard-either");
+  assert.ok(eitherEntry.offeredWhen.derived);
+  assert.equal(fxDerived({ level: 2, class: "bard", bard_muse: "enigma" }).get(eitherEntry.offeredWhen.derived), 1);
+  assert.equal(fxDerived({ level: 2, class: "bard", bard_muse: "polymath" }).get(eitherEntry.offeredWhen.derived), 0);
+  assert.equal(
+    fxDerived({ level: 2, class: "bard", bard_muse: "polymath", feat_fx_bard_warrior: 1 }).get(
+      eitherEntry.offeredWhen.derived,
+    ),
+    1,
+  );
+  // the subclass flag is one value per field and value set, shared by the entries that ask for it
+  assert.equal(
+    fx.ruleset.sheet.derived.filter((each) => each.op === "enumTable" && each.from?.field === "bard_muse").length,
+    3,
+    "warrior, warrior or maestro, enigma",
+  );
+  // a font gates the offer, both ways
+  const clericOffers = (fields) =>
+    fxMake({ fields: { level: 2, ...fields }, picks: { ancestry: ["human"], class: ["cleric"] } }).offers.class_feats;
+  assert.deepEqual(clericOffers({ divine_font: "harm" }), ["fx-cleric-harm"]);
+  assert.deepEqual(clericOffers({ divine_font: "heal" }), ["fx-cleric-heal"]);
+  assert.deepEqual(clericOffers({ divine_font: "harm", sanctification: "unholy" }), [
+    "fx-cleric-harm",
+    "fx-cleric-unholy",
+  ]);
+  assert.deepEqual(clericOffers({ divine_font: "heal", sanctification: "unholy" }), ["fx-cleric-heal"]);
+  assert.deepEqual(clericOffers({ divine_font: "harm", sanctification: "holy" }), ["fx-cleric-harm"]);
+  // a value list too long for a derived id is named by its places in the field
+  const wizardOffers = (picks) =>
+    featHero({ level: 2, cls: "wizard", picks: { advancement: picks } }).offers.class_feats;
+  assert.deepEqual(wizardOffers(["wizard-01-school-unified-magical-theory"]), ["fx-wizard-theory"]);
+  assert.deepEqual(wizardOffers(["wizard-01-school-mentalism"]), []);
+  assert.deepEqual(wizardOffers(["wizard-01-thesis-staff-nexus"]), ["fx-wizard-thesis"]);
+  assert.deepEqual(wizardOffers(["wizard-01-thesis-improved-familiar-attunement"]), ["fx-wizard-thesis"]);
+  assert.deepEqual(wizardOffers(["wizard-01-thesis-spell-blending"]), []);
+  for (const each of fx.ruleset.sheet.derived) assert.ok(each.id.length <= 40, `${each.id} is over 40 characters`);
+  // bad subclass, font and sanctification prerequisites, and a subclass link to a feat that is not the class's
+  {
+    const badSubclass = await mkdtemp(join(temp, "bad-subclass-"));
+    await cp(fixtureSource, badSubclass, { recursive: true });
+    const out = join(temp, "bad-subclass-out");
+    const bardFile = join(badSubclass, "feats", "class-bard.json");
+    const bardFeats = JSON.parse(await readFile(bardFile, "utf8"));
+    const withNeeds = (needs) => JSON.stringify([{ ...bardFeats[0], prerequisites: { text: "x", ...needs } }]);
+    for (const needs of [
+      { subclass: { field: "bard_muse", is: "bagpiper" } },
+      { subclass: { field: "bard_muse", is: "none" } },
+      { subclass: { field: "class", is: "bard" } },
+      { subclass: { field: "bard_muse", is: [] } },
+      { font: "both" },
+      { sanctification: "none" },
+      { anyOf: { feat: "fx-bard-pair", subclass: { field: "bard_muse", is: "x" } } },
+    ]) {
+      await writeFile(bardFile, withNeeds(needs));
+      await assert.rejects(
+        () => buildPackage({ sourceDir: badSubclass, packageRoot: out }),
+        /subclass|font is|sanctification is/u,
+        JSON.stringify(needs),
+      );
+    }
+    await writeFile(bardFile, JSON.stringify(bardFeats));
+    // a pick's feat must be a class feat of its class: another class's feat, and an unknown one, throw
+    const classesFile = join(badSubclass, "classes.json");
+    const classesText = await readFile(classesFile, "utf8");
+    const withLink = (feat) =>
+      classesText.replace('"id": "warrior",', `"id": "warrior", "feat": ${JSON.stringify(feat)},`);
+    assert.notEqual(withLink("x"), classesText);
+    for (const feat of ["fx-fighter-one", "nope"]) {
+      await writeFile(classesFile, withLink(feat));
+      await assert.rejects(
+        () => buildPackage({ sourceDir: badSubclass, packageRoot: out }),
+        /bard muses "warrior" names ".*", which is not a class feat of bard/u,
+      );
+    }
+    // a real link grants that feat's entry
+    await writeFile(classesFile, withLink("fx-bard-warrior"));
+    const linked = await buildPackage({ sourceDir: badSubclass, packageRoot: out });
+    assert.deepEqual(entryOfIn(linked, "advancement", "bard-01-muse-warrior").grants.entries, {
+      add: [{ catalog: "feats", ids: ["fx-bard-warrior"] }],
+    });
+    assert.equal(entryOfIn(linked, "advancement", "bard-01-muse-maestro").grants.entries, undefined);
+  }
 
   // upTo level: a 4th-level dwarf isn't offered a 5th-level feat, a 5th-level one is
   assert.ok(!featHero({ level: 4 }).offers.ancestry_feats.includes("fx-dwarf-five"));
@@ -2487,6 +2806,11 @@ try {
   for (const [id, entries] of Object.entries(catalogs)) {
     for (const entry of entries) assert.equal(entry.mechanics, undefined, `${id}/${entry.id} has mechanics`);
   }
+
+  // field budget: the Engine allows 240; the real feat flags come with the class feats
+  const fieldCount = definition.sheet.fields.length;
+  console.log(`2e Remaster (ORC) fields: ${fieldCount} of 240`);
+  assert.ok(fieldCount <= 240, `${fieldCount} fields, over the limit of 240`);
 
   // the package asks for the Capability API the builder needs: takesAll (1.766), unansweredAtDefault (1.788)
   const manifest = JSON.parse(await readFile(join(committedRoot, "manifest.json"), "utf8"));

@@ -493,7 +493,39 @@ function byLevelAndRank(increases) {
   return [...groups.values()];
 }
 
-function advancementEntries(rules, classes, skillLabels, ancestries) {
+// A subclass pick (a bard's muse, a druid's order ...) writes its id to its family's enum field, which a feat's
+// subclass prerequisite reads. A pick may name a class feat of its class (feat: <id>), which it then grants.
+const SUBCLASS_FIELDS = {
+  muses: "bard_muse",
+  orders: "druid_order",
+  edges: "ranger_edge",
+  rackets: "rogue_racket",
+  patrons: "witch_patron",
+  schools: "wizard_school",
+  theses: "wizard_thesis",
+  doctrines: "cleric_doctrine",
+};
+/** The sentences of a text that fit a catalog summary, whole. */
+const wholeSentences = (text) => {
+  let summary = "";
+  for (const part of text.split(/(?<=\.)\s+/u)) {
+    if (summary.length + part.length + 1 > 300) break;
+    summary = summary ? `${summary} ${part}` : part;
+  }
+  return summary;
+};
+function subclassGrants(classId, family, option, classFeats) {
+  if (option.feat !== undefined && !classFeats.has(`${classId}:${option.feat}`))
+    throw new Error(
+      `${classId} ${family} "${option.id}" names "${option.feat}", which is not a class feat of ${classId}`,
+    );
+  return {
+    sets: { [SUBCLASS_FIELDS[family]]: option.id },
+    ...(option.feat !== undefined ? { entries: { add: [{ catalog: "feats", ids: [option.feat] }] } } : {}),
+  };
+}
+
+function advancementEntries(rules, classes, skillLabels, ancestries, classFeats = new Set()) {
   const entries = [];
   if (classes.length === 0) return entries;
   // Ancestry boosts: the standard set (taken until the player picks otherwise), or two free boosts and no flaw.
@@ -584,6 +616,9 @@ function advancementEntries(rules, classes, skillLabels, ancestries) {
             rows: [feature("class", { name: `Racket: ${racket.label}`, text: racket.text })],
           });
           pick.exclusive = `${id}_racket`;
+          const racketGrants = subclassGrants(id, "rackets", racket, classFeats);
+          pick.grants.sets = { ...pick.grants.sets, ...racketGrants.sets };
+          if (racketGrants.entries) pick.grants.entries = racketGrants.entries;
           pick.grants.trained = {
             tier: "trained",
             choose: [
@@ -618,7 +653,7 @@ function advancementEntries(rules, classes, skillLabels, ancestries) {
           filters: { kind: "choice", level: 1, ...filters },
           grants: {
             trained: { tier: "trained", choose: [fixedSkill(`${id}-01-patron-${patron.id}`, patron.skill)] },
-            sets: { witch_patron: patron.id },
+            ...subclassGrants(id, "patrons", patron, classFeats),
           },
           rows: [
             feature("class", {
@@ -638,11 +673,34 @@ function advancementEntries(rules, classes, skillLabels, ancestries) {
           exclusive: `${id}_order`,
           summary: `Your order trains you in ${skillLabel(skillLabels, order.skill)}. ${order.text}`,
           filters: { kind: "choice", level: 1, ...filters },
-          grants: { trained: { tier: "trained", choose: [fixedSkill(orderId, order.skill)] } },
+          grants: {
+            trained: { tier: "trained", choose: [fixedSkill(orderId, order.skill)] },
+            ...subclassGrants(id, "orders", order, classFeats),
+          },
           rows: [feature("class", { name: `Order: ${order.label}`, text: order.text })],
         }),
       );
     }
+    // A pick with no grants of its own besides its family field: a bard's muse, a ranger's hunter's edge, a
+    // wizard's school and thesis.
+    for (const [family, group, noun] of [
+      ["muses", "muse", "Muse"],
+      ["edges", "edge", "Hunter's edge"],
+      ["schools", "school", "Arcane school"],
+      ["theses", "thesis", "Arcane thesis"],
+    ])
+      for (const option of source[family] ?? [])
+        entries.push(
+          finish("advancement", {
+            id: `${id}-01-${group}-${option.id}`,
+            label: `${noun}: ${option.label}`,
+            exclusive: `${id}_${group}`,
+            summary: wholeSentences(option.text),
+            filters: { kind: "choice", level: 1, ...filters },
+            grants: subclassGrants(id, family, option, classFeats),
+            rows: [feature("class", { name: `${noun}: ${option.label}`, text: option.text })],
+          }),
+        );
     for (const [doctrine, increases] of Object.entries(progression.doctrines ?? {})) {
       const doctrineId = `${id}-01-doctrine-${doctrine}`;
       const text = source.doctrineText[doctrine];
@@ -654,7 +712,12 @@ function advancementEntries(rules, classes, skillLabels, ancestries) {
           summary: text,
           filters: { kind: "choice", level: 1, ...filters },
           // Domain Initiate gives a cloistered cleric a domain spell and a 1-point focus pool.
-          ...(doctrine === "cloistered" ? { grants: { sets: { focus_max: 1 } } } : {}),
+          grants: {
+            sets: {
+              ...(doctrine === "cloistered" ? { focus_max: 1 } : {}),
+              ...subclassGrants(id, "doctrines", { id: doctrine }, classFeats).sets,
+            },
+          },
           rows: [feature("class", { name: `Doctrine: ${capitalise(doctrine)}`, text })],
         }),
       );
@@ -774,12 +837,15 @@ function advancementEntries(rules, classes, skillLabels, ancestries) {
 // A source feat, in feats/<file>.json (each file an array):
 //   { id, label, level, type: "ancestry" | "class" | "general" | "skill", class?: <class id>, ancestry?: <ancestry or versatile heritage id>,
 //     skill?: <skill id>, traits?: [string], prerequisites?: { text, skill?: { id, rank }, attribute?: { id, min },
-//     feat?: <feat id>, ancestry?: <ancestry or heritage id>, anyOf?: { feat, ancestry } (either one) or { feats: [feat ids] } (any one of them) }, repeatable?: <copies>, text, grants?,
+//     feat?: <feat id>, ancestry?: <ancestry or heritage id>, anyOf?: { feat, ancestry } (either one) or { feat, subclass }
+//     (either one) or { feats: [feat ids] } (any one of them), subclass?: { field: <subclass field id>, is: <id> | [ids] },
+//     font?: "heal" | "harm", sanctification?: "holy" | "unholy" }, repeatable?: <copies>, text, grants?,
 //     rows?, later?: [{ level, grants?, rows?, skill?: { id, rank } }],
 //     options?: [{ id, label, skill?, grants?, rows?, offeredWhen?, repeatable?, later?: [{ level, grants?, rows?, skill? }] }] }
 // general.json holds general feats, skill.json skill feats, class-<id>.json the feats of that class (each with
 // type "class" and class: <id>, and no ancestry), ancestry-<id>.json and versatile-<id>.json the feats
-// of that ancestry or versatile heritage. prerequisites.text is always written on the row; the other keys are
+// of that ancestry or versatile heritage. A trained-skill grant with onDuplicate "replace" gets replacementFrom
+// (the skill list) from the generator unless it names one. prerequisites.text is always written on the row; the other keys are
 // the parts the sheet can check, and each one gates the offer. A prerequisite naming several skills ("trained
 // in Arcana, Nature, Occultism or Religion") or anything else stays in the text only.
 //
@@ -851,7 +917,22 @@ const OPTION_KEYS = new Set([
   "feat",
 ]);
 const LATER_KEYS = new Set(["level", "grants", "rows", "skill"]);
-const PREREQUISITE_KEYS = new Set(["text", "skill", "attribute", "feat", "ancestry", "anyOf"]);
+const PREREQUISITE_KEYS = new Set([
+  "text",
+  "skill",
+  "attribute",
+  "feat",
+  "ancestry",
+  "anyOf",
+  "subclass",
+  "font",
+  "sanctification",
+]);
+// The enum fields a font and a sanctification prerequisite read, and the values each may ask for.
+const ENUM_PREREQUISITES = {
+  font: ["divine_font", ["heal", "harm"]],
+  sanctification: ["sanctification", ["holy", "unholy"]],
+};
 const ROW_TEXT_MAX = 1000;
 // Never shown: key_ability always holds one of the six attributes. The 0.1.0 helpers hide the same way.
 const HIDDEN = { field: "key_ability", in: Object.keys(ATTRIBUTE_NAMES) };
@@ -982,7 +1063,18 @@ function checkFeat(file, feat, known) {
     throw new Error(`${where}: prerequisites need their text`);
   for (const key of Object.keys(prerequisites))
     if (!PREREQUISITE_KEYS.has(key)) throw new Error(`${where} has an unknown prerequisite "${key}"`);
-  const { skill, attribute: needs, feat: other, ancestry, anyOf } = prerequisites;
+  const { skill, attribute: needs, feat: other, ancestry, anyOf, subclass } = prerequisites;
+  // a subclass prerequisite: one of the subclass family fields and one id or several of its values
+  const checkSubclass = (given, at) => {
+    const values = known.subclassValues.get(given?.field);
+    const ids = [given?.is].flat();
+    if (!values || Object.keys(given).length !== 2 || !ids.length || ids.some((each) => !values.includes(each)))
+      throw new Error(`${at}: a subclass is { field: a subclass field, is: one of its values or a list of them }`);
+  };
+  if (subclass !== undefined) checkSubclass(subclass, `${where}: subclass`);
+  for (const [key, [, allowed]] of Object.entries(ENUM_PREREQUISITES))
+    if (prerequisites[key] !== undefined && !allowed.includes(prerequisites[key]))
+      throw new Error(`${where}: ${key} is one of ${allowed.join(", ")}`);
   // anyOf: an either-or of one feat and one ancestry or heritage ("Cat Fall or Leaf Leshy heritage")
   if (anyOf?.feats !== undefined) {
     if (
@@ -992,6 +1084,11 @@ function checkFeat(file, feat, known) {
       anyOf.feats.some((each) => !known.feats.has(each) || each === feat.id)
     )
       throw new Error(`${where}: anyOf.feats is a list of 2 or more known feats`);
+  } else if (anyOf?.subclass !== undefined) {
+    // a feat or a subclass ("Order Explorer, or the animal order")
+    if (Object.keys(anyOf).length !== 2 || !known.feats.has(anyOf.feat) || anyOf.feat === feat.id)
+      throw new Error(`${where}: anyOf with a subclass needs a known feat and nothing else`);
+    checkSubclass(anyOf.subclass, `${where}: anyOf.subclass`);
   } else if (anyOf !== undefined) {
     if (!known.feats.has(anyOf.feat) || anyOf.feat === feat.id) throw new Error(`${where}: anyOf needs a known feat`);
     if (!known.ancestries.has(anyOf.ancestry) && !known.heritages.has(anyOf.ancestry))
@@ -1018,7 +1115,13 @@ function featParts(sourceFeats, context, definition) {
   const heritages = new Map(context.heritageSources.map((each) => [each.id, each]));
   const skills = new Map(sheet.skills.map((each) => [each.id, each]));
   const classLabels = new Map(context.classSources.map((each) => [each.id, each.label]));
+  const subclassValues = new Map(
+    sheet.fields
+      .filter((each) => Object.values(SUBCLASS_FIELDS).includes(each.id))
+      .map((each) => [each.id, each.values.filter((value) => value !== "none")]),
+  );
   const known = {
+    subclassValues,
     ancestries,
     heritages,
     classes: new Set(context.classSources.map((each) => each.id)),
@@ -1222,6 +1325,24 @@ function featParts(sourceFeats, context, definition) {
         ],
       }),
     );
+  // A subclass, font or sanctification prerequisite: an enum table on the field, 1 for the values asked for.
+  // One value per distinct field and value set; an id over 40 characters names the values by their place.
+  const enumIs = (field, ids, label) =>
+    once(`enum:${field}:${ids.join(",")}`, () => {
+      const values = subclassValues.get(field) ?? ENUM_PREREQUISITES[field === "divine_font" ? "font" : field][1];
+      const short = field === "divine_font" ? "font" : field;
+      const named = `is_${short}_${ids.map(snake).join("_")}`;
+      return add({
+        id: named.length <= 40 ? named : `is_${short}_${ids.map((each) => values.indexOf(each)).join("_")}`,
+        label: `${label} is ${ids.join(" or ")}`,
+        op: "enumTable",
+        from: { field },
+        table: Object.fromEntries(ids.map((each) => [each, 1])),
+        default: 0,
+      });
+    });
+  const subclassIs = ({ field, is }) =>
+    enumIs(field, [is].flat().sort(), sheet.fields.find((each) => each.id === field).label);
   const featField = (id) => `feat_${snake(id)}`;
   // a list of feats is named by its first and how many more (ids are 40 characters at most); two lists that
   // would share a name are refused by the Engine's own check for a repeated id
@@ -1278,6 +1399,22 @@ function featParts(sourceFeats, context, definition) {
       ...(needs?.attribute ? [attributeAtLeast(needs.attribute)] : []),
       ...(needs?.feat ? [{ field: featField(needs.feat) }] : []),
       ...(needs?.ancestry ? [isAncestry(needs.ancestry)] : []),
+      ...(needs?.subclass ? [subclassIs(needs.subclass)] : []),
+      ...Object.entries(ENUM_PREREQUISITES).flatMap(([key, [field]]) =>
+        needs?.[key] ? [enumIs(field, [needs[key]], sheet.fields.find((each) => each.id === field).label)] : [],
+      ),
+      ...(needs?.anyOf?.subclass
+        ? [
+            once(`either:${needs.anyOf.feat}:${JSON.stringify(needs.anyOf.subclass)}`, () =>
+              add({
+                id: `either_${snake(needs.anyOf.feat)}_or_${snake(needs.anyOf.subclass.field)}`.slice(0, 40),
+                label: `Has ${labels.get(needs.anyOf.feat) ?? needs.anyOf.feat} or the subclass`,
+                op: "max",
+                of: [{ field: featField(needs.anyOf.feat) }, subclassIs(needs.anyOf.subclass)],
+              }),
+            ),
+          ]
+        : []),
       ...(needs?.anyOf?.feats
         ? [
             once(`any:${needs.anyOf.feats.join(",")}`, () =>
@@ -1290,7 +1427,7 @@ function featParts(sourceFeats, context, definition) {
             ),
           ]
         : []),
-      ...(needs?.anyOf?.feat
+      ...(needs?.anyOf?.feat && !needs.anyOf.subclass
         ? [
             once(`either:${needs.anyOf.feat}:${needs.anyOf.ancestry}`, () =>
               add({
@@ -1551,6 +1688,7 @@ function catalogEntries(name, entries, context) {
         context.classSources,
         context.skillLabels,
         context.ancestrySources,
+        context.classFeats,
       );
     default:
       return entries;
@@ -1649,7 +1787,11 @@ export async function buildPackage({ sourceDir = defaultSourceDir, packageRoot =
     if (name === "classes") context.classSources = listed ?? [];
     if (name === "backgrounds") context.backgroundSources = listed ?? [];
   }
-  context.featParts = featParts(await readFeats(sourceDir), context, ruleset);
+  const sourceFeats = await readFeats(sourceDir);
+  context.classFeats = new Set(
+    sourceFeats.filter(([, feat]) => feat?.type === "class").map(([, feat]) => `${feat.class}:${feat.id}`),
+  );
+  context.featParts = featParts(sourceFeats, context, ruleset);
   context.feats = context.featParts.backgroundFeats;
   for (const name of CATALOG_SOURCES) {
     const { catalog, entries: listed, ...rules } = await readSource(sourceDir, name);

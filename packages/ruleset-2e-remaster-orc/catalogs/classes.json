@@ -109,14 +109,6 @@
         {
           "list": "features",
           "values": {
-            "name": "Muse",
-            "source": "class",
-            "text": "Choose enigma, maestro, polymath or warrior. Your muse grants a 1st-level bard feat and adds a spell to your repertoire."
-          }
-        },
-        {
-          "list": "features",
-          "values": {
             "name": "Composition spells",
             "source": "class",
             "text": "Compositions are focus spells and cantrips that usually work through Performance. You start with the counter performance focus spell and the courageous anthem composition cantrip, and 1 Focus Point."
@@ -548,14 +540,6 @@
             "source": "class",
             "text": "One action: name a creature you can see or hear as your prey. +2 circumstance bonus to Perception to Seek it and to Survival to Track it, and no penalty for your second range increment against it. One prey at a time."
           }
-        },
-        {
-          "list": "features",
-          "values": {
-            "name": "Hunter's edge",
-            "source": "class",
-            "text": "Choose flurry (a smaller multiple attack penalty against your prey), precision (extra damage on your first hit each round against your prey) or outwit (bonuses to Deception, Intimidation, Stealth and Recall Knowledge against your prey, and to AC against its attacks)."
-          }
         }
       ],
       "summary": "Key attribute: Strength or Dexterity. 10 Hit Points a level, with Constitution. Perception expert; Fortitude expert, Reflex expert and Will trained. Trained in Nature, Survival and 4 more skills, plus one per point of Intelligence modifier."
@@ -811,17 +795,9 @@
         {
           "list": "features",
           "values": {
-            "name": "Arcane school",
+            "name": "Arcane bond",
             "source": "class",
-            "text": "Choose a school, which adds curriculum spells to your spellbook, an extra slot of each spell rank from 1 to 9 that you can cast, each day, for them alone (the 10th-rank slot gets none; the sheet's slot counts leave these out, so keep track of them yourself) and a school focus spell with 1 Focus Point, or unified magical theory, which gives up the curriculum and the extra slots for broader flexibility and has hand of the apprentice as its focus spell."
-          }
-        },
-        {
-          "list": "features",
-          "values": {
-            "name": "Arcane thesis and bond",
-            "source": "class",
-            "text": "Choose an arcane thesis, a research specialty with its own benefit. Once a day, Drain Bonded Item (free action) to cast a spell you prepared and already cast today without spending a slot."
+            "text": "Once a day, Drain Bonded Item (free action) to cast a spell you prepared and already cast today without spending a slot."
           }
         }
       ],

@@ -10,6 +10,78 @@
       "summary": "From 1st level: expert in Perception and Will."
     },
     {
+      "exclusive": "bard_muse",
+      "filters": { "class_ids": ["bard"], "kind": "choice", "level": 1 },
+      "grants": { "sets": { "bard_muse": "enigma" } },
+      "id": "bard-01-muse-enigma",
+      "label": "Muse: Enigma",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Muse: Enigma",
+            "source": "class",
+            "text": "A muse of hidden truths and unanswered questions. Your 1st-level bard feat is Bardic Lore, and sure strike joins your repertoire."
+          }
+        }
+      ],
+      "summary": "A muse of hidden truths and unanswered questions. Your 1st-level bard feat is Bardic Lore, and sure strike joins your repertoire."
+    },
+    {
+      "exclusive": "bard_muse",
+      "filters": { "class_ids": ["bard"], "kind": "choice", "level": 1 },
+      "grants": { "sets": { "bard_muse": "maestro" } },
+      "id": "bard-01-muse-maestro",
+      "label": "Muse: Maestro",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Muse: Maestro",
+            "source": "class",
+            "text": "A muse of craft, teachers and rivals, urging you to outdo the great composers. Your 1st-level bard feat is Lingering Composition, and soothe joins your repertoire."
+          }
+        }
+      ],
+      "summary": "A muse of craft, teachers and rivals, urging you to outdo the great composers. Your 1st-level bard feat is Lingering Composition, and soothe joins your repertoire."
+    },
+    {
+      "exclusive": "bard_muse",
+      "filters": { "class_ids": ["bard"], "kind": "choice", "level": 1 },
+      "grants": { "sets": { "bard_muse": "polymath" } },
+      "id": "bard-01-muse-polymath",
+      "label": "Muse: Polymath",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Muse: Polymath",
+            "source": "class",
+            "text": "A muse of many interests that keeps you moving between pursuits. Your 1st-level bard feat is Versatile Performance, and phantasmal minion joins your repertoire."
+          }
+        }
+      ],
+      "summary": "A muse of many interests that keeps you moving between pursuits. Your 1st-level bard feat is Versatile Performance, and phantasmal minion joins your repertoire."
+    },
+    {
+      "exclusive": "bard_muse",
+      "filters": { "class_ids": ["bard"], "kind": "choice", "level": 1 },
+      "grants": { "sets": { "bard_muse": "warrior" } },
+      "id": "bard-01-muse-warrior",
+      "label": "Muse: Warrior",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Muse: Warrior",
+            "source": "class",
+            "text": "A muse that has seen many battles and makes the battlefield your stage. Your 1st-level bard feat is Martial Performance, and fear joins your repertoire."
+          }
+        }
+      ],
+      "summary": "A muse that has seen many battles and makes the battlefield your stage. Your 1st-level bard feat is Martial Performance, and fear joins your repertoire."
+    },
+    {
       "filters": { "class_ids": ["bard"], "kind": "feature", "level": 3 },
       "grants": { "trained": { "saves": ["reflex"], "tier": "expert" } },
       "id": "bard-03-expert",
@@ -142,7 +214,7 @@
     {
       "exclusive": "cleric_doctrine",
       "filters": { "class_ids": ["cleric"], "kind": "choice", "level": 1 },
-      "grants": { "sets": { "focus_max": 1 } },
+      "grants": { "sets": { "cleric_doctrine": "cloistered", "focus_max": 1 } },
       "id": "cleric-01-doctrine-cloistered",
       "label": "Doctrine: Cloistered",
       "rows": [
@@ -160,6 +232,7 @@
     {
       "exclusive": "cleric_doctrine",
       "filters": { "class_ids": ["cleric"], "kind": "choice", "level": 1 },
+      "grants": { "sets": { "cleric_doctrine": "warpriest" } },
       "id": "cleric-01-doctrine-warpriest",
       "label": "Doctrine: Warpriest",
       "rows": [
@@ -382,6 +455,7 @@
       "exclusive": "druid_order",
       "filters": { "class_ids": ["druid"], "kind": "choice", "level": 1 },
       "grants": {
+        "sets": { "druid_order": "animal" },
         "trained": {
           "choose": [
             {
@@ -431,6 +505,7 @@
       "exclusive": "druid_order",
       "filters": { "class_ids": ["druid"], "kind": "choice", "level": 1 },
       "grants": {
+        "sets": { "druid_order": "leaf" },
         "trained": {
           "choose": [
             {
@@ -480,6 +555,7 @@
       "exclusive": "druid_order",
       "filters": { "class_ids": ["druid"], "kind": "choice", "level": 1 },
       "grants": {
+        "sets": { "druid_order": "storm" },
         "trained": {
           "choose": [
             {
@@ -529,6 +605,7 @@
       "exclusive": "druid_order",
       "filters": { "class_ids": ["druid"], "kind": "choice", "level": 1 },
       "grants": {
+        "sets": { "druid_order": "untamed" },
         "trained": {
           "choose": [
             {
@@ -953,6 +1030,60 @@
       "summary": "Boosts: 2 free."
     },
     {
+      "exclusive": "ranger_edge",
+      "filters": { "class_ids": ["ranger"], "kind": "choice", "level": 1 },
+      "grants": { "sets": { "ranger_edge": "flurry" } },
+      "id": "ranger-01-edge-flurry",
+      "label": "Hunter's edge: Flurry",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Hunter's edge: Flurry",
+            "source": "class",
+            "text": "Your multiple attack penalty against your prey is smaller: -3 on the second attack each turn and -6 on later ones, or -2 and -4 with an agile weapon."
+          }
+        }
+      ],
+      "summary": "Your multiple attack penalty against your prey is smaller: -3 on the second attack each turn and -6 on later ones, or -2 and -4 with an agile weapon."
+    },
+    {
+      "exclusive": "ranger_edge",
+      "filters": { "class_ids": ["ranger"], "kind": "choice", "level": 1 },
+      "grants": { "sets": { "ranger_edge": "outwit" } },
+      "id": "ranger-01-edge-outwit",
+      "label": "Hunter's edge: Outwit",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Hunter's edge: Outwit",
+            "source": "class",
+            "text": "Against your prey you get a +2 circumstance bonus to Deception, Intimidation and Stealth checks and to Recall Knowledge about it, and a +1 circumstance bonus to AC against its attacks."
+          }
+        }
+      ],
+      "summary": "Against your prey you get a +2 circumstance bonus to Deception, Intimidation and Stealth checks and to Recall Knowledge about it, and a +1 circumstance bonus to AC against its attacks."
+    },
+    {
+      "exclusive": "ranger_edge",
+      "filters": { "class_ids": ["ranger"], "kind": "choice", "level": 1 },
+      "grants": { "sets": { "ranger_edge": "precision" } },
+      "id": "ranger-01-edge-precision",
+      "label": "Hunter's edge: Precision",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Hunter's edge: Precision",
+            "source": "class",
+            "text": "The first time each round that you hit your prey, you deal extra precision damage: 1d8, 2d8 from 11th level and 3d8 from 19th. A creature with no vital organs or weak points takes none."
+          }
+        }
+      ],
+      "summary": "The first time each round that you hit your prey, you deal extra precision damage: 1d8, 2d8 from 11th level and 3d8 from 19th. A creature with no vital organs or weak points takes none."
+    },
+    {
       "filters": { "class_ids": ["ranger"], "kind": "feature", "level": 1 },
       "grants": { "trained": { "saves": ["fortitude", "reflex"], "skills": ["perception"], "tier": "expert" } },
       "id": "ranger-01-expert",
@@ -1097,7 +1228,7 @@
       "filters": { "class_ids": ["rogue"], "kind": "choice", "level": 1 },
       "grants": {
         "abilities": { "add": { "dex": 1 } },
-        "sets": { "key_ability": "dex" },
+        "sets": { "key_ability": "dex", "rogue_racket": "mastermind" },
         "trained": {
           "choose": [
             {
@@ -1173,7 +1304,7 @@
       "filters": { "class_ids": ["rogue"], "kind": "choice", "level": 1 },
       "grants": {
         "abilities": { "add": { "int": 1 } },
-        "sets": { "key_ability": "int" },
+        "sets": { "key_ability": "int", "rogue_racket": "mastermind" },
         "trained": {
           "choose": [
             {
@@ -1249,7 +1380,7 @@
       "filters": { "class_ids": ["rogue"], "kind": "choice", "level": 1 },
       "grants": {
         "abilities": { "add": { "dex": 1 } },
-        "sets": { "key_ability": "dex" },
+        "sets": { "key_ability": "dex", "rogue_racket": "ruffian" },
         "trained": {
           "choose": [
             {
@@ -1300,7 +1431,7 @@
       "filters": { "class_ids": ["rogue"], "kind": "choice", "level": 1 },
       "grants": {
         "abilities": { "add": { "str": 1 } },
-        "sets": { "key_ability": "str" },
+        "sets": { "key_ability": "str", "rogue_racket": "ruffian" },
         "trained": {
           "choose": [
             {
@@ -1351,7 +1482,7 @@
       "filters": { "class_ids": ["rogue"], "kind": "choice", "level": 1 },
       "grants": {
         "abilities": { "add": { "cha": 1 } },
-        "sets": { "key_ability": "cha" },
+        "sets": { "key_ability": "cha", "rogue_racket": "scoundrel" },
         "trained": {
           "choose": [
             {
@@ -1427,7 +1558,7 @@
       "filters": { "class_ids": ["rogue"], "kind": "choice", "level": 1 },
       "grants": {
         "abilities": { "add": { "dex": 1 } },
-        "sets": { "key_ability": "dex" },
+        "sets": { "key_ability": "dex", "rogue_racket": "scoundrel" },
         "trained": {
           "choose": [
             {
@@ -1503,7 +1634,7 @@
       "filters": { "class_ids": ["rogue"], "kind": "choice", "level": 1 },
       "grants": {
         "abilities": { "add": { "dex": 1 } },
-        "sets": { "key_ability": "dex" },
+        "sets": { "key_ability": "dex", "rogue_racket": "thief" },
         "trained": {
           "choose": [
             {
@@ -4524,6 +4655,222 @@
       "id": "wizard-01-expert",
       "label": "Wizard: expert at 1st level",
       "summary": "From 1st level: expert in Will."
+    },
+    {
+      "exclusive": "wizard_school",
+      "filters": { "class_ids": ["wizard"], "kind": "choice", "level": 1 },
+      "grants": { "sets": { "wizard_school": "ars-grammatica" } },
+      "id": "wizard-01-school-ars-grammatica",
+      "label": "Arcane school: Ars Grammatica",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Arcane school: Ars Grammatica",
+            "source": "class",
+            "text": "Words, runes and wards are the base of all magic: compel others, ward your friends and disrupt enemy spells. School focus spell: protective wards, with 1 Focus Point. Its curriculum spells go in your spellbook, and you get an extra slot of each spell rank from 1 to 9 that you can cast, each day, for them alone (the 10th-rank slot gets none; the sheet's slot counts leave these out, so keep track of them yourself)."
+          }
+        }
+      ],
+      "summary": "Words, runes and wards are the base of all magic: compel others, ward your friends and disrupt enemy spells. School focus spell: protective wards, with 1 Focus Point."
+    },
+    {
+      "exclusive": "wizard_school",
+      "filters": { "class_ids": ["wizard"], "kind": "choice", "level": 1 },
+      "grants": { "sets": { "wizard_school": "battle-magic" } },
+      "id": "wizard-01-school-battle-magic",
+      "label": "Arcane school: Battle Magic",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Arcane school: Battle Magic",
+            "source": "class",
+            "text": "Destructive energy for armies and soldiers, with shields and countermeasures for battlefield problems. School focus spell: force bolt, with 1 Focus Point. Its curriculum spells go in your spellbook, and you get an extra slot of each spell rank from 1 to 9 that you can cast, each day, for them alone (the 10th-rank slot gets none; the sheet's slot counts leave these out, so keep track of them yourself)."
+          }
+        }
+      ],
+      "summary": "Destructive energy for armies and soldiers, with shields and countermeasures for battlefield problems. School focus spell: force bolt, with 1 Focus Point."
+    },
+    {
+      "exclusive": "wizard_school",
+      "filters": { "class_ids": ["wizard"], "kind": "choice", "level": 1 },
+      "grants": { "sets": { "wizard_school": "boundary" } },
+      "id": "wizard-01-school-boundary",
+      "label": "Arcane school: The Boundary",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Arcane school: The Boundary",
+            "source": "class",
+            "text": "Reach past the physical world to summon spirits and the dead and to work with dimensions. School focus spell: fortify summoning, with 1 Focus Point. Its curriculum spells go in your spellbook, and you get an extra slot of each spell rank from 1 to 9 that you can cast, each day, for them alone (the 10th-rank slot gets none; the sheet's slot counts leave these out, so keep track of them yourself)."
+          }
+        }
+      ],
+      "summary": "Reach past the physical world to summon spirits and the dead and to work with dimensions. School focus spell: fortify summoning, with 1 Focus Point."
+    },
+    {
+      "exclusive": "wizard_school",
+      "filters": { "class_ids": ["wizard"], "kind": "choice", "level": 1 },
+      "grants": { "sets": { "wizard_school": "civic-wizardry" } },
+      "id": "wizard-01-school-civic-wizardry",
+      "label": "Arcane school: Civic Wizardry",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Arcane school: Civic Wizardry",
+            "source": "class",
+            "text": "Magic for ordinary citizens: building, finding lost people and things, and easier travel, or knocking it all down. School focus spell: earthworks, with 1 Focus Point. Its curriculum spells go in your spellbook, and you get an extra slot of each spell rank from 1 to 9 that you can cast, each day, for them alone (the 10th-rank slot gets none; the sheet's slot counts leave these out, so keep track of them yourself)."
+          }
+        }
+      ],
+      "summary": "Magic for ordinary citizens: building, finding lost people and things, and easier travel, or knocking it all down. School focus spell: earthworks, with 1 Focus Point."
+    },
+    {
+      "exclusive": "wizard_school",
+      "filters": { "class_ids": ["wizard"], "kind": "choice", "level": 1 },
+      "grants": { "sets": { "wizard_school": "mentalism" } },
+      "id": "wizard-01-school-mentalism",
+      "label": "Arcane school: Mentalism",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Arcane school: Mentalism",
+            "source": "class",
+            "text": "Guard minds and confuse lesser ones with figments, illusions and false sensations and memories. School focus spell: charming push, with 1 Focus Point. Its curriculum spells go in your spellbook, and you get an extra slot of each spell rank from 1 to 9 that you can cast, each day, for them alone (the 10th-rank slot gets none; the sheet's slot counts leave these out, so keep track of them yourself)."
+          }
+        }
+      ],
+      "summary": "Guard minds and confuse lesser ones with figments, illusions and false sensations and memories. School focus spell: charming push, with 1 Focus Point."
+    },
+    {
+      "exclusive": "wizard_school",
+      "filters": { "class_ids": ["wizard"], "kind": "choice", "level": 1 },
+      "grants": { "sets": { "wizard_school": "protean-form" } },
+      "id": "wizard-01-school-protean-form",
+      "label": "Arcane school: Protean Form",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Arcane school: Protean Form",
+            "source": "class",
+            "text": "Treat the body as clay that magic can reshape, from a seed into a vine to a person into a beast. School focus spell: scramble body, with 1 Focus Point. Its curriculum spells go in your spellbook, and you get an extra slot of each spell rank from 1 to 9 that you can cast, each day, for them alone (the 10th-rank slot gets none; the sheet's slot counts leave these out, so keep track of them yourself)."
+          }
+        }
+      ],
+      "summary": "Treat the body as clay that magic can reshape, from a seed into a vine to a person into a beast. School focus spell: scramble body, with 1 Focus Point."
+    },
+    {
+      "exclusive": "wizard_school",
+      "filters": { "class_ids": ["wizard"], "kind": "choice", "level": 1 },
+      "grants": { "sets": { "wizard_school": "unified-magical-theory" } },
+      "id": "wizard-01-school-unified-magical-theory",
+      "label": "Arcane school: Unified Magical Theory",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Arcane school: Unified Magical Theory",
+            "source": "class",
+            "text": "You study every tradition in search of one theory of magic, and give up the curriculum and its extra slots. You get an extra 1st-level wizard class feat and one 1st-rank spell of your choice in your spellbook, and your focus spell is hand of the apprentice, with 1 Focus Point."
+          }
+        }
+      ],
+      "summary": "You study every tradition in search of one theory of magic, and give up the curriculum and its extra slots. You get an extra 1st-level wizard class feat and one 1st-rank spell of your choice in your spellbook, and your focus spell is hand of the apprentice, with 1 Focus Point."
+    },
+    {
+      "exclusive": "wizard_thesis",
+      "filters": { "class_ids": ["wizard"], "kind": "choice", "level": 1 },
+      "grants": { "sets": { "wizard_thesis": "experimental-spellshaping" } },
+      "id": "wizard-01-thesis-experimental-spellshaping",
+      "label": "Arcane thesis: Experimental spellshaping",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Arcane thesis: Experimental spellshaping",
+            "source": "class",
+            "text": "You get one 1st-level spellshape wizard feat. From 4th level, each day's preparations can add a spellshape feat of your choice, up to half your level, until the next preparations."
+          }
+        }
+      ],
+      "summary": "You get one 1st-level spellshape wizard feat. From 4th level, each day's preparations can add a spellshape feat of your choice, up to half your level, until the next preparations."
+    },
+    {
+      "exclusive": "wizard_thesis",
+      "filters": { "class_ids": ["wizard"], "kind": "choice", "level": 1 },
+      "grants": { "sets": { "wizard_thesis": "improved-familiar-attunement" } },
+      "id": "wizard-01-thesis-improved-familiar-attunement",
+      "label": "Arcane thesis: Improved familiar attunement",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Arcane thesis: Improved familiar attunement",
+            "source": "class",
+            "text": "You get the Familiar feat and your familiar gains extra abilities at 1st, 6th, 12th and 18th level. Your bond stores your magic in the familiar, and you Drain Familiar in place of Drain Bonded Item."
+          }
+        }
+      ],
+      "summary": "You get the Familiar feat and your familiar gains extra abilities at 1st, 6th, 12th and 18th level. Your bond stores your magic in the familiar, and you Drain Familiar in place of Drain Bonded Item."
+    },
+    {
+      "exclusive": "wizard_thesis",
+      "filters": { "class_ids": ["wizard"], "kind": "choice", "level": 1 },
+      "grants": { "sets": { "wizard_thesis": "spell-blending" } },
+      "id": "wizard-01-thesis-spell-blending",
+      "label": "Arcane thesis: Spell blending",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Arcane thesis: Spell blending",
+            "source": "class",
+            "text": "In daily preparations, trade two slots of one rank for one bonus slot up to two ranks higher, or one slot for two extra cantrips. Each bonus slot is a rank you can cast and each is a different rank."
+          }
+        }
+      ],
+      "summary": "In daily preparations, trade two slots of one rank for one bonus slot up to two ranks higher, or one slot for two extra cantrips. Each bonus slot is a rank you can cast and each is a different rank."
+    },
+    {
+      "exclusive": "wizard_thesis",
+      "filters": { "class_ids": ["wizard"], "kind": "choice", "level": 1 },
+      "grants": { "sets": { "wizard_thesis": "spell-substitution" } },
+      "id": "wizard-01-thesis-spell-substitution",
+      "label": "Arcane thesis: Spell substitution",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Arcane thesis: Spell substitution",
+            "source": "class",
+            "text": "Spend 10 minutes to empty a prepared slot and prepare a different spell from your spellbook in it. If you are interrupted, the original spell stays prepared and you start over."
+          }
+        }
+      ],
+      "summary": "Spend 10 minutes to empty a prepared slot and prepare a different spell from your spellbook in it. If you are interrupted, the original spell stays prepared and you start over."
+    },
+    {
+      "exclusive": "wizard_thesis",
+      "filters": { "class_ids": ["wizard"], "kind": "choice", "level": 1 },
+      "grants": { "sets": { "wizard_thesis": "staff-nexus" } },
+      "id": "wizard-01-thesis-staff-nexus",
+      "label": "Arcane thesis: Staff nexus",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Arcane thesis: Staff nexus",
+            "source": "class",
+            "text": "You start with a makeshift staff holding a cantrip and a 1st-rank spell. In daily preparations, expend a spell to give the staff charges equal to its rank, which fade after 24 hours. You can merge it with another staff, and from 8th and 16th level expend more spells at once."
+          }
+        }
+      ],
+      "summary": "You start with a makeshift staff holding a cantrip and a 1st-rank spell. In daily preparations, expend a spell to give the staff charges equal to its rank, which fade after 24 hours. You can merge it with another staff, and from 8th and 16th level expend more spells at once."
     },
     {
       "filters": { "class_ids": ["wizard"], "kind": "feature", "level": 5 },
