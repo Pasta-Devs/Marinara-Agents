@@ -514,18 +514,28 @@ const wholeSentences = (text) => {
   }
   return summary;
 };
-function subclassGrants(classId, family, option, classFeats) {
-  if (option.feat !== undefined && !classFeats.has(`${classId}:${option.feat}`))
+function subclassGrants(classId, family, option, classFeats, featFlags = new Set()) {
+  // a doctrine may also grant a general feat (the warpriest's Shield Block)
+  if (
+    option.feat !== undefined &&
+    !classFeats.has(`${classId}:${option.feat}`) &&
+    !(family === "doctrines" && classFeats.has(`general:${option.feat}`))
+  )
     throw new Error(
       `${classId} ${family} "${option.id}" names "${option.feat}", which is not a class feat of ${classId}`,
     );
+  // a granted feat another feat needs sets its feat_<id> flag, as picking it would
+  const flag = `feat_${option.feat?.replace(/-/gu, "_")}`;
   return {
-    sets: { [SUBCLASS_FIELDS[family]]: option.id },
+    sets: {
+      [SUBCLASS_FIELDS[family]]: option.id,
+      ...(option.feat !== undefined && featFlags.has(flag) ? { [flag]: 1 } : {}),
+    },
     ...(option.feat !== undefined ? { entries: { add: [{ catalog: "feats", ids: [option.feat] }] } } : {}),
   };
 }
 
-function advancementEntries(rules, classes, skillLabels, ancestries, classFeats = new Set()) {
+function advancementEntries(rules, classes, skillLabels, ancestries, classFeats = new Set(), featFlags = new Set()) {
   const entries = [];
   if (classes.length === 0) return entries;
   // Ancestry boosts: the standard set (taken until the player picks otherwise), or two free boosts and no flaw.
@@ -616,7 +626,7 @@ function advancementEntries(rules, classes, skillLabels, ancestries, classFeats 
             rows: [feature("class", { name: `Racket: ${racket.label}`, text: racket.text })],
           });
           pick.exclusive = `${id}_racket`;
-          const racketGrants = subclassGrants(id, "rackets", racket, classFeats);
+          const racketGrants = subclassGrants(id, "rackets", racket, classFeats, featFlags);
           pick.grants.sets = { ...pick.grants.sets, ...racketGrants.sets };
           if (racketGrants.entries) pick.grants.entries = racketGrants.entries;
           pick.grants.trained = {
@@ -653,7 +663,7 @@ function advancementEntries(rules, classes, skillLabels, ancestries, classFeats 
           filters: { kind: "choice", level: 1, ...filters },
           grants: {
             trained: { tier: "trained", choose: [fixedSkill(`${id}-01-patron-${patron.id}`, patron.skill)] },
-            ...subclassGrants(id, "patrons", patron, classFeats),
+            ...subclassGrants(id, "patrons", patron, classFeats, featFlags),
           },
           rows: [
             feature("class", {
@@ -675,7 +685,7 @@ function advancementEntries(rules, classes, skillLabels, ancestries, classFeats 
           filters: { kind: "choice", level: 1, ...filters },
           grants: {
             trained: { tier: "trained", choose: [fixedSkill(orderId, order.skill)] },
-            ...subclassGrants(id, "orders", order, classFeats),
+            ...subclassGrants(id, "orders", order, classFeats, featFlags),
           },
           rows: [feature("class", { name: `Order: ${order.label}`, text: order.text })],
         }),
@@ -697,7 +707,7 @@ function advancementEntries(rules, classes, skillLabels, ancestries, classFeats 
             exclusive: `${id}_${group}`,
             summary: wholeSentences(option.text),
             filters: { kind: "choice", level: 1, ...filters },
-            grants: subclassGrants(id, family, option, classFeats),
+            grants: subclassGrants(id, family, option, classFeats, featFlags),
             rows: [feature("class", { name: `${noun}: ${option.label}`, text: option.text })],
           }),
         );
@@ -711,13 +721,15 @@ function advancementEntries(rules, classes, skillLabels, ancestries, classFeats 
           exclusive: `${id}_doctrine`,
           summary: text,
           filters: { kind: "choice", level: 1, ...filters },
-          // Domain Initiate gives a cloistered cleric a domain spell and a 1-point focus pool.
-          grants: {
-            sets: {
-              ...(doctrine === "cloistered" ? { focus_max: 1 } : {}),
-              ...subclassGrants(id, "doctrines", { id: doctrine }, classFeats).sets,
-            },
-          },
+          // A doctrine's feat (the cloistered cleric's Domain Initiate, the warpriest's Shield Block) is granted
+          // like a muse's; Domain Initiate's own row adds the focus point.
+          grants: subclassGrants(
+            id,
+            "doctrines",
+            { id: doctrine, feat: source.doctrineFeats?.[doctrine] },
+            classFeats,
+            featFlags,
+          ),
           rows: [feature("class", { name: `Doctrine: ${capitalise(doctrine)}`, text })],
         }),
       );
@@ -839,7 +851,7 @@ function advancementEntries(rules, classes, skillLabels, ancestries, classFeats 
 //     skill?: <skill id>, traits?: [string], prerequisites?: { text, skill?: { id, rank }, attribute?: { id, min },
 //     feat?: <feat id> or [feat ids] (all required), ancestry?: <ancestry or heritage id>, anyOf?: { feat, ancestry } (either one) or { feat, subclass }
 //     (either one) or { feats: [feat ids] } (any one of them), subclass?: { field: <subclass field id>, is: <id> | [ids] },
-//     font?: "heal" | "harm", sanctification?: "holy" | "unholy" }, repeatable?: <copies>, text, grants?,
+//     font?: "heal" | "harm", sanctification?: "holy" | "unholy" or a list of them (any one) }, repeatable?: <copies>, text, grants?,
 //     rows?, later?: [{ level, grants?, rows?, skill?: { id, rank } }],
 //     options?: [{ id, label, skill?, grants?, rows?, offeredWhen?, repeatable?, later?: [{ level, grants?, rows?, skill? }] }] }
 // general.json holds general feats, skill.json skill feats, class-<id>.json the feats of that class (each with
@@ -1078,8 +1090,11 @@ function checkFeat(file, feat, known) {
   };
   if (subclass !== undefined) checkSubclass(subclass, `${where}: subclass`);
   for (const [key, [, allowed]] of Object.entries(ENUM_PREREQUISITES))
-    if (prerequisites[key] !== undefined && !allowed.includes(prerequisites[key]))
-      throw new Error(`${where}: ${key} is one of ${allowed.join(", ")}`);
+    if (
+      prerequisites[key] !== undefined &&
+      !([prerequisites[key]].flat().length && [prerequisites[key]].flat().every((each) => allowed.includes(each)))
+    )
+      throw new Error(`${where}: ${key} is one of ${allowed.join(", ")} (or a list of them)`);
   // anyOf: an either-or of one feat and one ancestry or heritage ("Cat Fall or Leaf Leshy heritage")
   if (anyOf?.feats !== undefined) {
     if (
@@ -1409,7 +1424,9 @@ function featParts(sourceFeats, context, definition) {
       ...(needs?.ancestry ? [isAncestry(needs.ancestry)] : []),
       ...(needs?.subclass ? [subclassIs(needs.subclass)] : []),
       ...Object.entries(ENUM_PREREQUISITES).flatMap(([key, [field]]) =>
-        needs?.[key] ? [enumIs(field, [needs[key]], sheet.fields.find((each) => each.id === field).label)] : [],
+        needs?.[key]
+          ? [enumIs(field, [needs[key]].flat().sort(), sheet.fields.find((each) => each.id === field).label)]
+          : [],
       ),
       ...(needs?.anyOf?.subclass
         ? [
@@ -1676,7 +1693,7 @@ function featParts(sourceFeats, context, definition) {
       };
     },
   };
-  return { entries, derived, fields, steps, backgroundFeats };
+  return { entries, derived, fields, steps, backgroundFeats, flagFields };
 }
 
 /** The catalog entries one source file builds, with what each transform needs from the others. */
@@ -1697,6 +1714,7 @@ function catalogEntries(name, entries, context) {
         context.skillLabels,
         context.ancestrySources,
         context.classFeats,
+        context.featFlags,
       );
     default:
       return entries;
@@ -1797,9 +1815,12 @@ export async function buildPackage({ sourceDir = defaultSourceDir, packageRoot =
   }
   const sourceFeats = await readFeats(sourceDir);
   context.classFeats = new Set(
-    sourceFeats.filter(([, feat]) => feat?.type === "class").map(([, feat]) => `${feat.class}:${feat.id}`),
+    sourceFeats
+      .filter(([, feat]) => feat?.type === "class" || feat?.type === "general")
+      .map(([, feat]) => `${feat.class ?? "general"}:${feat.id}`),
   );
   context.featParts = featParts(sourceFeats, context, ruleset);
+  context.featFlags = context.featParts.flagFields;
   context.feats = context.featParts.backgroundFeats;
   for (const name of CATALOG_SOURCES) {
     const { catalog, entries: listed, ...rules } = await readSource(sourceDir, name);
@@ -1817,17 +1838,35 @@ export async function buildPackage({ sourceDir = defaultSourceDir, packageRoot =
       if (focusFeats.length) {
         const pool = ruleset.sheet.live.pools.find((each) => each.id === "focus_points");
         if (pool?.max?.field !== "focus_max") throw new Error("rules.json's focus_points pool must read focus_max");
+        // a repeatable feat's copies are rows of their own: "Domain Initiate", "Domain Initiate (2)"
+        const rowCounts = focusFeats.flatMap(([, feat]) =>
+          Array.from({ length: feat.repeatable ?? 1 }, (_, copy) => ({
+            listSum: {
+              list: "features",
+              count: true,
+              where: { column: "name", equals: copy === 0 ? feat.label : `${feat.label} (${copy + 1})` },
+            },
+          })),
+        );
+        // a derived sum holds at most 12 terms: the row counts go in groups of 10, and the pool sums the groups
+        const groups = [];
+        for (let at = 0; at < rowCounts.length; at += 10) {
+          const id = `focus_feats_${groups.length + 1}`;
+          groups.push({
+            id,
+            label: `Focus feats held, group ${groups.length + 1}`,
+            op: "sum",
+            of: rowCounts.slice(at, at + 10),
+            hideWhen: HIDDEN,
+          });
+        }
         ruleset.sheet.derived.push(
+          ...groups,
           {
             id: "focus_pool_sum",
             label: "Focus pool before the limit",
             op: "sum",
-            of: [
-              { field: "focus_max" },
-              ...focusFeats.map(([, feat]) => ({
-                listSum: { list: "features", count: true, where: { column: "name", equals: feat.label } },
-              })),
-            ],
+            of: [{ field: "focus_max" }, ...groups.map((group) => ({ derived: group.id }))],
             hideWhen: HIDDEN,
           },
           {

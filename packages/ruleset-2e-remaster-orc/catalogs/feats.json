@@ -544,6 +544,41 @@
       "summary": "1st-level general feat (general). Choose a common ancestry. For picking ancestry feats you count as a member of it as well as your own, so its feats are open to you too. The GM can still rule out a feat that depends on a physical trait you lack."
     },
     {
+      "filters": { "level": 8, "type": "class" },
+      "grants": { "sets": { "feat_advanced_domain": 1 } },
+      "id": "advanced-domain",
+      "label": "Advanced Domain",
+      "offeredWhen": { "derived": "offer_domain_initiate_2" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Advanced Domain",
+            "source": "class_feat",
+            "text": "Prerequisites: Domain Initiate. You learn an advanced domain spell from one of your domains in which you already know the initial spell. It is a focus spell, so it adds a point to your focus pool (to a most of 3). Take this feat again for a different advanced domain spell."
+          }
+        }
+      ],
+      "summary": "8th-level Cleric feat. Prerequisites: Domain Initiate. You learn an advanced domain spell from one of your domains in which you already know the initial spell. It is a focus spell, so it adds a point to your focus pool (to a most of 3). Take this feat again for a different advanced domain spell."
+    },
+    {
+      "filters": { "level": 8, "type": "class" },
+      "id": "advanced-domain-2",
+      "label": "Advanced Domain (2)",
+      "offeredWhen": { "derived": "offer_advanced_domain_2" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Advanced Domain (2)",
+            "source": "class_feat",
+            "text": "Prerequisites: Domain Initiate. You learn an advanced domain spell from one of your domains in which you already know the initial spell. It is a focus spell, so it adds a point to your focus pool (to a most of 3). Take this feat again for a different advanced domain spell."
+          }
+        }
+      ],
+      "summary": "8th-level Cleric feat. Prerequisites: Domain Initiate. You learn an advanced domain spell from one of your domains in which you already know the initial spell. It is a focus spell, so it adds a point to your focus pool (to a most of 3). Take this feat again for a different advanced domain spell."
+    },
+    {
       "filters": { "level": 7, "skill": "Medicine", "type": "skill" },
       "id": "advanced-first-aid",
       "label": "Advanced First Aid",
@@ -1481,6 +1516,40 @@
       "summary": "2nd-level skill feat (general, skill). Prerequisites: expert in a skill with Recall Knowledge; Assurance in that skill. You answer from memory. Pick a skill you are an expert in that has Recall Knowledge and for which you have Assurance."
     },
     {
+      "filters": { "level": 20, "type": "class" },
+      "id": "avatars-audience",
+      "label": "Avatar's Audience",
+      "offeredWhen": { "derived": "is_class_cleric" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Avatar's Audience",
+            "source": "class_feat",
+            "text": "Your long service earns you privileges. Any creature you meet knows by instinct that you speak for your patron. When you perform the commune ritual to reach your patron, you pay no cost and automatically get a critical success. Once per day you can cast interplanar teleport as a divine innate spell, but only to travel to your patron's home realm. It takes 1 minute, your religious symbol serves as the key, and you arrive exactly where you want to be. While there, a single action (concentrate, divine) returns you to where you cast it."
+          }
+        }
+      ],
+      "summary": "20th-level Cleric feat. Your long service earns you privileges. Any creature you meet knows by instinct that you speak for your patron. When you perform the commune ritual to reach your patron, you pay no cost and automatically get a critical success."
+    },
+    {
+      "filters": { "level": 20, "type": "class" },
+      "id": "avatars-protection",
+      "label": "Avatar's Protection",
+      "offeredWhen": { "derived": "is_class_cleric" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Avatar's Protection",
+            "source": "class_feat",
+            "text": "Reaction. Trigger: an enemy critically hits you. Requirement: you have avatar prepared. You call on your patron's form in an instant and cast avatar from your spell slots. The critical hit becomes a normal hit, and its damage lands after you gain avatar's temporary Hit Points."
+          }
+        }
+      ],
+      "summary": "20th-level Cleric feat. Reaction. Trigger: an enemy critically hits you. Requirement: you have avatar prepared. You call on your patron's form in an instant and cast avatar from your spell slots."
+    },
+    {
       "filters": { "ancestry": "Elf", "level": 13, "type": "ancestry" },
       "id": "avenge-ally",
       "label": "Avenge Ally",
@@ -2062,6 +2131,57 @@
       "summary": "2nd-level Bard feat. Study widens your stock of simple spells. Add two more cantrips from your spell list to your repertoire."
     },
     {
+      "filters": { "level": 2, "type": "class" },
+      "id": "cantrip-expansion-cleric",
+      "label": "Cantrip Expansion",
+      "offeredWhen": { "derived": "is_class_cleric" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Cantrip Expansion",
+            "source": "class_feat",
+            "text": "Study widens your stock of simple spells. You can prepare two more cantrips each day."
+          }
+        }
+      ],
+      "summary": "2nd-level Cleric feat. Study widens your stock of simple spells. You can prepare two more cantrips each day."
+    },
+    {
+      "filters": { "level": 6, "type": "class" },
+      "id": "cast-down",
+      "label": "Cast Down",
+      "offeredWhen": { "derived": "is_class_cleric" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Cast Down",
+            "source": "class_feat",
+            "text": "1 action. If your next action is to cast heal or harm to damage one creature, the target is knocked prone when the spell damages it. If it critically fails its save, it also takes a -10-foot status penalty to Speed for 1 minute."
+          }
+        }
+      ],
+      "summary": "6th-level Cleric feat (concentrate, spellshape). 1 action. If your next action is to cast heal or harm to damage one creature, the target is knocked prone when the spell damages it. If it critically fails its save, it also takes a -10-foot status penalty to Speed for 1 minute."
+    },
+    {
+      "filters": { "level": 10, "type": "class" },
+      "id": "castigating-weapon",
+      "label": "Castigating Weapon",
+      "offeredWhen": { "derived": "offer_castigating_weapon" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Castigating Weapon",
+            "source": "class_feat",
+            "text": "Prerequisites: Divine Castigation. After you deal spirit damage with Divine Castigation, your weapon and unarmed Strikes gain your holy or unholy trait until the end of your turn and deal extra spirit damage equal to the rank of the heal or harm you used. This stacks with any spirit damage the weapon already deals, such as from a holy rune."
+          }
+        }
+      ],
+      "summary": "10th-level Cleric feat. Prerequisites: Divine Castigation. After you deal spirit damage with Divine Castigation, your weapon and unarmed Strikes gain your holy or unholy trait until the end of your turn and deal extra spirit damage equal to the rank of the heal or harm you used."
+    },
+    {
       "filters": { "backgrounds": ["martial-disciple"], "level": 1, "skill": "Acrobatics", "type": "skill" },
       "grants": { "sets": { "feat_cat_fall": 1 } },
       "id": "cat-fall",
@@ -2250,6 +2370,41 @@
       "summary": "1st-level Changeling feat (changeling). You have studied hags and how they work. You become trained in Deception and Occultism, picking another skill in place of any you were already trained in. You also gain a Lore skill, Hag Lore, as the Additional Lore feat gives."
     },
     {
+      "filters": { "level": 4, "type": "class" },
+      "grants": { "sets": { "feat_channel_smite": 1 } },
+      "id": "channel-smite",
+      "label": "Channel Smite",
+      "offeredWhen": { "derived": "is_class_cleric" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Channel Smite",
+            "source": "class_feat",
+            "text": "2 actions. Cost: expend a prepared heal or harm spell. Make a melee Strike. On a hit, you also cast the spell's 1-action version at the target, on top of the Strike's damage. The target gets a failure on its save, or a critical failure if the Strike was a critical hit. The spell has no manipulate trait this way. If the Strike misses, or hits a creature the spell's energy does not damage (a heal spell on a creature that is not undead), the spell is spent and does nothing."
+          }
+        }
+      ],
+      "summary": "4th-level Cleric feat (divine). 2 actions. Cost: expend a prepared heal or harm spell. Make a melee Strike. On a hit, you also cast the spell's 1-action version at the target, on top of the Strike's damage."
+    },
+    {
+      "filters": { "level": 14, "type": "class" },
+      "id": "channeling-block",
+      "label": "Channeling Block",
+      "offeredWhen": { "derived": "offer_channeling_block" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Channeling Block",
+            "source": "class_feat",
+            "text": "Prerequisites: Shield Block. When you Shield Block, you can expend a prepared heal or harm spell. Roll 1d8 per rank of the spell and add the total to the shield's Hardness for that block."
+          }
+        }
+      ],
+      "summary": "14th-level Cleric feat. Prerequisites: Shield Block. When you Shield Block, you can expend a prepared heal or harm spell. Roll 1d8 per rank of the spell and add the total to the shield's Hardness for that block."
+    },
+    {
       "filters": { "level": 1, "skill": "Deception", "type": "skill" },
       "id": "charming-liar",
       "label": "Charming Liar",
@@ -2407,6 +2562,23 @@
       "summary": "2nd-level Crafting skill feat (general, skill). Prerequisites: expert in Crafting. Other player characters can help you Craft an item under your direction. A helper rolls a skill they are trained in that suits the item (Crafting, or another skill the GM allows)."
     },
     {
+      "filters": { "level": 2, "type": "class" },
+      "id": "communal-healing",
+      "label": "Communal Healing",
+      "offeredWhen": { "derived": "is_class_cleric" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Communal Healing",
+            "source": "class_feat",
+            "text": "When you cast heal to restore Hit Points to a single creature, you also pick a second willing living creature within the spell's range. It regains Hit Points equal to the spell's rank."
+          }
+        }
+      ],
+      "summary": "2nd-level Cleric feat (healing, vitality). When you cast heal to restore Hit Points to a single creature, you also pick a second willing living creature within the spell's range. It regains Hit Points equal to the spell's rank."
+    },
+    {
       "filters": { "level": 2, "skill": "Deception", "type": "skill" },
       "id": "confabulator",
       "label": "Confabulator",
@@ -2562,6 +2734,23 @@
       "summary": "15th-level Crafting skill feat (general, skill). Prerequisites: legendary in Crafting. You find a way to craft almost anything."
     },
     {
+      "filters": { "level": 8, "type": "class" },
+      "id": "cremate-undead",
+      "label": "Cremate Undead",
+      "offeredWhen": { "derived": "is_class_cleric" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Cremate Undead",
+            "source": "class_feat",
+            "text": "When you use heal to damage undead, each undead it damages also takes persistent fire damage equal to the spell's rank."
+          }
+        }
+      ],
+      "summary": "8th-level Cleric feat. When you use heal to damage undead, each undead it damages also takes persistent fire damage equal to the spell's rank."
+    },
+    {
       "filters": { "ancestry": "Halfling", "level": 5, "type": "ancestry" },
       "id": "cultural-adaptability",
       "label": "Cultural Adaptability",
@@ -2595,6 +2784,23 @@
         }
       ],
       "summary": "9th-level Halfling feat (halfling). Prerequisites: Step Lively. A successful Tumble Through can end in a Large or larger enemy's space, and Step Lively can Step you into the triggering enemy's space. The GM decides whether the enemy leaves room: a giant or dragon does, an ooze doesn't."
+    },
+    {
+      "filters": { "level": 1, "type": "class" },
+      "id": "deadly-simplicity",
+      "label": "Deadly Simplicity",
+      "offeredWhen": { "derived": "is_class_cleric" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Deadly Simplicity",
+            "source": "class_feat",
+            "text": "Prerequisites: a patron whose favored weapon is a simple weapon or an unarmed attack, and training with that weapon. While you wield your patron's favored weapon, its damage die goes up one step. An unarmed favored weapon whose die is smaller than d6 becomes d6 instead. A warpriest whose favored weapon qualifies has this feat already; add it by hand."
+          }
+        }
+      ],
+      "summary": "1st-level Cleric feat. Prerequisites: a patron whose favored weapon is a simple weapon or an unarmed attack, and training with that weapon. While you wield your patron's favored weapon, its damage die goes up one step. An unarmed favored weapon whose die is smaller than d6 becomes d6 instead."
     },
     {
       "filters": { "level": 10, "type": "class" },
@@ -2646,6 +2852,23 @@
         }
       ],
       "summary": "6th-level Bard feat (auditory, spellshape). Prerequisites: warrior muse; Rallying Anthem. 1 action. If your next action is to cast rallying anthem, you can Raise a Shield, and one ally who gets its bonus can use their reaction to Raise a Shield too."
+    },
+    {
+      "filters": { "level": 12, "type": "class" },
+      "id": "defensive-recovery",
+      "label": "Defensive Recovery",
+      "offeredWhen": { "derived": "is_class_cleric" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Defensive Recovery",
+            "source": "class_feat",
+            "text": "1 action. If your next action is to cast heal or harm on a single target that regains Hit Points from it, the target also gets a +2 status bonus to AC and saving throws for 1 round."
+          }
+        }
+      ],
+      "summary": "12th-level Cleric feat (concentrate, spellshape). 1 action. If your next action is to cast heal or harm on a single target that regains Hit Points from it, the target also gets a +2 status bonus to AC and saving throws for 1 round."
     },
     {
       "filters": { "ancestry": "Orc", "level": 5, "type": "ancestry" },
@@ -2715,6 +2938,23 @@
       "summary": "2nd-level Bard feat. When you cast a composition with an emanation area, you can make it a cone instead: 10 feet longer than the emanation's radius, and never more than twice that radius. A 30-foot emanation becomes a 40-foot cone, and a 5-foot one a 10-foot cone."
     },
     {
+      "filters": { "level": 4, "type": "class" },
+      "id": "directed-channel",
+      "label": "Directed Channel",
+      "offeredWhen": { "derived": "is_class_cleric" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Directed Channel",
+            "source": "class_feat",
+            "text": "When you cast heal or harm in a version that has an area, you can make that area a 60-foot cone in place of the 30-foot emanation."
+          }
+        }
+      ],
+      "summary": "4th-level Cleric feat. When you cast heal or harm in a version that has an area, you can make that area a 60-foot cone in place of the 30-foot emanation."
+    },
+    {
       "filters": { "level": 6, "type": "class" },
       "id": "dirge-of-doom",
       "label": "Dirge of Doom",
@@ -2765,6 +3005,41 @@
         }
       ],
       "summary": "1st-level Halfling feat (halfling). Creatures at least one size larger than you (Medium or bigger, in practice) give you cover when you Hide or Sneak. They still don't count for other uses of cover, such as Take Cover."
+    },
+    {
+      "filters": { "level": 18, "type": "class" },
+      "id": "divine-apex",
+      "label": "Divine Apex",
+      "offeredWhen": { "derived": "is_class_cleric" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Divine Apex",
+            "source": "class_feat",
+            "text": "When you finish your daily preparations, touch one worn magical item that lacks the apex trait. Until your next preparations it gains the apex trait, and you pick one of the two attributes you and your Game Master have tied to your patron. The item raises that attribute modifier by 1, or sets it to +4 if that is higher. A character benefits from only one apex item at a time."
+          }
+        }
+      ],
+      "summary": "18th-level Cleric feat. When you finish your daily preparations, touch one worn magical item that lacks the apex trait. Until your next preparations it gains the apex trait, and you pick one of the two attributes you and your Game Master have tied to your patron."
+    },
+    {
+      "filters": { "level": 1, "type": "class" },
+      "grants": { "sets": { "feat_divine_castigation": 1 } },
+      "id": "divine-castigation",
+      "label": "Divine Castigation",
+      "offeredWhen": { "derived": "offer_divine_castigation" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Divine Castigation",
+            "source": "class_feat",
+            "text": "Prerequisites: holy or unholy sanctification. When you cast heal or harm, you can give the spell your holy or unholy trait. It then also damages creatures with the opposing trait, even if it would not normally, and that damage is spirit damage. A holy cleric can make heal holy to hurt an unholy creature, for example."
+          }
+        }
+      ],
+      "summary": "1st-level Cleric feat. Prerequisites: holy or unholy sanctification. When you cast heal or harm, you can give the spell your holy or unholy trait. It then also damages creatures with the opposing trait, even if it would not normally, and that damage is spirit damage."
     },
     {
       "filters": { "ancestry": "Nephilim", "level": 9, "type": "ancestry" },
@@ -2818,6 +3093,57 @@
       "summary": "15th-level Religion skill feat (general, skill). Prerequisites: legendary in Religion. Spend 10 minutes Deciphering Writing on your faith's scriptures while you hold a problem in mind, then roll Religion (the GM sets the DC)."
     },
     {
+      "filters": { "level": 4, "type": "class" },
+      "id": "divine-infusion",
+      "label": "Divine Infusion",
+      "offeredWhen": { "derived": "is_class_cleric" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Divine Infusion",
+            "source": "class_feat",
+            "text": "1 action. If your next action is to cast heal or harm to restore Hit Points to one creature, that creature's melee weapon and unarmed attacks deal 1d6 extra damage until the end of its next turn: void damage from harm, vitality from heal. The extra damage is 2d6 if the spell is 5th rank or higher, and 3d6 if it is 8th rank or higher."
+          }
+        }
+      ],
+      "summary": "4th-level Cleric feat (concentrate, spellshape). 1 action. If your next action is to cast heal or harm to restore Hit Points to one creature, that creature's melee weapon and unarmed attacks deal 1d6 extra damage until the end of its next turn: void damage from harm, vitality from heal."
+    },
+    {
+      "filters": { "level": 6, "type": "class" },
+      "id": "divine-rebuttal",
+      "label": "Divine Rebuttal",
+      "offeredWhen": { "derived": "is_class_cleric" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Divine Rebuttal",
+            "source": "class_feat",
+            "text": "Reaction. Trigger: an ally is about to roll a saving throw against a creature's magical ability, and that creature is adjacent to you. Requirement: you are wielding your patron's favored weapon. Strike the adjacent creature with it; the Strike carries your holy or unholy trait if you have one. If it hits, all your allies get a +2 circumstance bonus to the triggering save, or +3 if the hit was a critical hit."
+          }
+        }
+      ],
+      "summary": "6th-level Cleric feat (divine). Reaction. Trigger: an ally is about to roll a saving throw against a creature's magical ability, and that creature is adjacent to you. Requirement: you are wielding your patron's favored weapon."
+    },
+    {
+      "filters": { "level": 6, "type": "class" },
+      "id": "divine-weapon",
+      "label": "Divine Weapon",
+      "offeredWhen": { "derived": "is_class_cleric" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Divine Weapon",
+            "source": "class_feat",
+            "text": "Free action, once per turn. Trigger: on your turn, you finish Casting a Spell with a divine spell slot. You channel the leftover energy into a weapon you are wielding. Until the end of your turn it deals 1d4 extra spirit damage. If you are holy or unholy, Strikes with it gain that trait, and the extra damage is 2d4 against creatures of the opposing trait."
+          }
+        }
+      ],
+      "summary": "6th-level Cleric feat. Free action, once per turn. Trigger: on your turn, you finish Casting a Spell with a divine spell slot. You channel the leftover energy into a weapon you are wielding. Until the end of your turn it deals 1d4 extra spirit damage."
+    },
+    {
       "filters": { "ancestry": "Nephilim", "level": 9, "type": "ancestry" },
       "grants": { "sets": { "feat_divine_wings": 1 } },
       "id": "divine-wings",
@@ -2834,6 +3160,58 @@
         }
       ],
       "summary": "9th-level Nephilim feat (divine, morph, nephilim). 2 actions, once per day. Wings sprout from your back for 10 minutes, feathered or leathery like those of your planar kin. While they last you have a fly Speed equal to your Speed."
+    },
+    {
+      "filters": { "level": 12, "type": "class" },
+      "id": "domain-focus",
+      "label": "Domain Focus",
+      "offeredWhen": { "derived": "is_class_cleric" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Domain Focus",
+            "source": "class_feat",
+            "text": "Whenever you Refocus, your focus pool refills completely."
+          }
+        }
+      ],
+      "summary": "12th-level Cleric feat. Whenever you Refocus, your focus pool refills completely."
+    },
+    {
+      "filters": { "level": 1, "type": "class" },
+      "grants": { "sets": { "feat_domain_initiate": 1 } },
+      "id": "domain-initiate",
+      "label": "Domain Initiate",
+      "offeredWhen": { "derived": "is_class_cleric" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Domain Initiate",
+            "source": "class_feat",
+            "text": "Pick one of your patron's two domains. You learn its initial domain spell, a focus spell that only domain-holders get. Casting a focus spell costs 1 Focus Point, and Refocus (10 minutes in prayer or service to your patron) restores 1. Each focus spell you know adds a point to your pool, up to 3. Take this feat again for the other domain."
+          }
+        }
+      ],
+      "summary": "1st-level Cleric feat. Pick one of your patron's two domains. You learn its initial domain spell, a focus spell that only domain-holders get. Casting a focus spell costs 1 Focus Point, and Refocus (10 minutes in prayer or service to your patron) restores 1."
+    },
+    {
+      "filters": { "level": 1, "type": "class" },
+      "id": "domain-initiate-2",
+      "label": "Domain Initiate (2)",
+      "offeredWhen": { "derived": "offer_domain_initiate_2" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Domain Initiate (2)",
+            "source": "class_feat",
+            "text": "Pick one of your patron's two domains. You learn its initial domain spell, a focus spell that only domain-holders get. Casting a focus spell costs 1 Focus Point, and Refocus (10 minutes in prayer or service to your patron) restores 1. Each focus spell you know adds a point to your pool, up to 3. Take this feat again for the other domain."
+          }
+        }
+      ],
+      "summary": "1st-level Cleric feat. Pick one of your patron's two domains. You learn its initial domain spell, a focus spell that only domain-holders get. Casting a focus spell costs 1 Focus Point, and Refocus (10 minutes in prayer or service to your patron) restores 1."
     },
     {
       "exclusive": "lineage",
@@ -3086,6 +3464,23 @@
       "summary": "14th-level Bard feat (exploration). Pick a composition cantrip and spend 10 minutes repeating a melody, chant, speech or run of gestures that embodies it; the activity takes the traits that fit the performance. Every ally who sees or hears you has the earworm planted."
     },
     {
+      "filters": { "level": 14, "type": "class" },
+      "id": "ebb-and-flow",
+      "label": "Ebb and Flow",
+      "offeredWhen": { "derived": "offer_ebb_and_flow" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Ebb and Flow",
+            "source": "class_feat",
+            "text": "Prerequisites: Versatile Font. 1 action. If your next action is to cast a 1-action or 2-action heal or harm, pick one creature in range the spell would harm and another the spell would heal. The spell affects both."
+          }
+        }
+      ],
+      "summary": "14th-level Cleric feat (concentrate, spellshape). Prerequisites: Versatile Font. 1 action. If your next action is to cast a 1-action or 2-action heal or harm, pick one creature in range the spell would harm and another the spell would heal. The spell affects both."
+    },
+    {
       "filters": { "ancestry": "Dwarf", "level": 9, "type": "ancestry" },
       "id": "echoes-in-stone",
       "label": "Echoes in Stone",
@@ -3101,6 +3496,23 @@
         }
       ],
       "summary": "9th-level Dwarf feat (concentrate, dwarf). 1 action. Requirement: you stand on stone or earth. Until the start of your next turn you have imprecise tremorsense out to 20 feet."
+    },
+    {
+      "filters": { "level": 18, "type": "class" },
+      "id": "echoing-channel",
+      "label": "Echoing Channel",
+      "offeredWhen": { "derived": "is_class_cleric" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Echoing Channel",
+            "source": "class_feat",
+            "text": "1 action. If your next action is to cast a 2-action heal or harm to heal or damage one creature, pick a second creature in range. It is targeted by a 1-action version of the same spell, at the same rank, which uses no further spell slot."
+          }
+        }
+      ],
+      "summary": "18th-level Cleric feat (concentrate, spellshape). 1 action. If your next action is to cast a 2-action heal or harm to heal or damage one creature, pick a second creature in range. It is targeted by a 1-action version of the same spell, at the same rank, which uses no further spell slot."
     },
     {
       "filters": { "level": 12, "type": "class" },
@@ -3316,6 +3728,58 @@
       "summary": "1st-level Elf feat (elf). You can use uncommon weapons with the elf trait. For proficiency, elf weapons, longbows, composite longbows, rapiers, shortbows and composite shortbows count as one step simpler: martial ones as simple, advanced ones as martial."
     },
     {
+      "filters": { "level": 12, "type": "class" },
+      "id": "emblazon-antimagic",
+      "label": "Emblazon Antimagic",
+      "offeredWhen": { "derived": "offer_emblazon_energy" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Emblazon Antimagic",
+            "source": "class_feat",
+            "text": "Prerequisites: Emblazon Armament. When you Emblazon an Armament, you can use the effects below in place of the ones in that feat, under the same restrictions. Shield: while the wielder has it raised, they add its circumstance bonus to saves against magic and can Shield Block damage from an enemy's spells. Weapon: when the wielder critically hits with it, they can try to counteract a spell on the target, with half their level rounded up as the counteract rank. The mark then vanishes."
+          }
+        }
+      ],
+      "summary": "12th-level Cleric feat. Prerequisites: Emblazon Armament. When you Emblazon an Armament, you can use the effects below in place of the ones in that feat, under the same restrictions."
+    },
+    {
+      "filters": { "level": 2, "type": "class" },
+      "grants": { "sets": { "feat_emblazon_armament": 1 } },
+      "id": "emblazon-armament",
+      "label": "Emblazon Armament",
+      "offeredWhen": { "derived": "is_class_cleric" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Emblazon Armament",
+            "source": "class_feat",
+            "text": "10 minutes. You etch your patron's symbol into a weapon or shield. The mark lasts a year, or until you emblazon again: a new mark removes any earlier mark you made and any other mark on that item. The item also counts as a religious symbol of your patron. Followers of your patron get a further benefit from it. A shield gains +1 status bonus to Hardness. A weapon adds +1 status bonus to its wielder's damage."
+          }
+        }
+      ],
+      "summary": "2nd-level Cleric feat (exploration). 10 minutes. You etch your patron's symbol into a weapon or shield. The mark lasts a year, or until you emblazon again: a new mark removes any earlier mark you made and any other mark on that item. The item also counts as a religious symbol of your patron."
+    },
+    {
+      "filters": { "level": 8, "type": "class" },
+      "id": "emblazon-energy",
+      "label": "Emblazon Energy",
+      "offeredWhen": { "derived": "offer_emblazon_energy" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Emblazon Energy",
+            "source": "class_feat",
+            "text": "Prerequisites: Emblazon Armament. When you Emblazon an Armament, you can use the effects below in place of the ones in that feat, under the same restrictions. Shield: pick acid, cold, electricity, fire or sonic. The wielder adds the shield's circumstance bonus to saves against that damage and can Shield Block it. If you have a domain spell with a trait matching that damage, such as a fire ray for fire, the shield also resists it by half your level. Weapon: pick one of the same five. The weapon deals 1d4 extra damage of that type, or 1d6 if you have a domain spell with a matching trait."
+          }
+        }
+      ],
+      "summary": "8th-level Cleric feat. Prerequisites: Emblazon Armament. When you Emblazon an Armament, you can use the effects below in place of the ones in that feat, under the same restrictions. Shield: pick acid, cold, electricity, fire or sonic."
+    },
+    {
       "filters": { "feat_ids": ["emissary"], "level": 15, "type": "advancement" },
       "id": "emissary-multilingual-at-15",
       "label": "Emissary: Multilingual at 15th level",
@@ -3416,6 +3880,40 @@
         }
       ],
       "summary": "2nd-level Bard feat. Prerequisites: polymath muse. You keep a book of occult spells, as a wizard keeps a spellbook. Every spell in your repertoire goes in free, and you can use Occultism to Learn Spells into it at the normal cost. At each daily preparation, pick one spell from the book."
+    },
+    {
+      "filters": { "level": 16, "type": "class" },
+      "id": "eternal-bane",
+      "label": "Eternal Bane",
+      "offeredWhen": { "derived": "offer_eternal_bane" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Eternal Bane",
+            "source": "class_feat",
+            "text": "Prerequisites: unholy sanctification. A bane spell surrounds you at all times, with a spell rank of half your level rounded up. Its radius is 15 feet and cannot be increased. You can Dismiss it, and it returns by itself after 1 minute."
+          }
+        }
+      ],
+      "summary": "16th-level Cleric feat. Prerequisites: unholy sanctification. A bane spell surrounds you at all times, with a spell rank of half your level rounded up. Its radius is 15 feet and cannot be increased. You can Dismiss it, and it returns by itself after 1 minute."
+    },
+    {
+      "filters": { "level": 16, "type": "class" },
+      "id": "eternal-blessing",
+      "label": "Eternal Blessing",
+      "offeredWhen": { "derived": "offer_eternal_blessing" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Eternal Blessing",
+            "source": "class_feat",
+            "text": "Prerequisites: holy sanctification. A bless spell surrounds you at all times, with a spell rank of half your level rounded up. Its radius is 15 feet and cannot be increased. You can Dismiss it, and it returns by itself after 1 minute."
+          }
+        }
+      ],
+      "summary": "16th-level Cleric feat. Prerequisites: holy sanctification. A bless spell surrounds you at all times, with a spell rank of half your level rounded up. Its radius is 15 feet and cannot be increased. You can Dismiss it, and it returns by itself after 1 minute."
     },
     {
       "filters": { "level": 18, "type": "class" },
@@ -3569,6 +4067,23 @@
         }
       ],
       "summary": "1st-level Performance skill feat (general, skill). Prerequisites: trained in Performance. Your Perform can hold someone's attention. Name one observer before you roll; if your result beats their Will DC they are fascinated for 1 round, then immune for 1 hour."
+    },
+    {
+      "filters": { "level": 14, "type": "class" },
+      "id": "fast-channel",
+      "label": "Fast Channel",
+      "offeredWhen": { "derived": "is_class_cleric" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Fast Channel",
+            "source": "class_feat",
+            "text": "Prerequisites: harmful or healing divine font. When you cast heal or harm by spending 2 actions, you can get the 3-action version's effects in place of the 2-action version's. This works for harm with a harmful font and for heal with a healing font, or for both with Versatile Font."
+          }
+        }
+      ],
+      "summary": "14th-level Cleric feat. Prerequisites: harmful or healing divine font. When you cast heal or harm by spending 2 actions, you can get the 3-action version's effects in place of the 2-action version's."
     },
     {
       "filters": { "level": 1, "type": "general" },
@@ -3825,6 +4340,23 @@
         }
       ],
       "summary": "8th-level Bard feat (spellshape). Prerequisites: maestro muse. You learn the fortissimo composition focus spell. If your next action casts courageous anthem, rallying anthem or song of strength, roll Performance against the highest Will DC among its targets."
+    },
+    {
+      "filters": { "level": 12, "type": "class" },
+      "id": "fortunate-relief",
+      "label": "Fortunate Relief",
+      "offeredWhen": { "derived": "is_class_cleric" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Fortunate Relief",
+            "source": "class_feat",
+            "text": "When you cast a healing spell that tries to counteract an effect, you can roll the counteract check twice and keep the higher result."
+          }
+        }
+      ],
+      "summary": "12th-level Cleric feat (fortune). When you cast a healing spell that tries to counteract an effect, you can roll the counteract check twice and keep the higher result."
     },
     {
       "filters": { "ancestry": "Human", "level": 1, "type": "ancestry" },
@@ -4461,6 +4993,23 @@
       "summary": "9th-level Human feat (human). Your maximum and encumbered Bulk limits rise by 1, and you get a +10-foot circumstance bonus to Speed while traveling overland. The sheet holds no Bulk or overland Speed, so apply both by hand."
     },
     {
+      "filters": { "level": 1, "type": "class" },
+      "id": "harming-hands",
+      "label": "Harming Hands",
+      "offeredWhen": { "derived": "offer_harming_hands" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Harming Hands",
+            "source": "class_feat",
+            "text": "Prerequisites: harmful divine font. Your void energy bites harder: when you cast harm, roll d10s in place of d8s."
+          }
+        }
+      ],
+      "summary": "1st-level Cleric feat. Prerequisites: harmful divine font. Your void energy bites harder: when you cast harm, roll d10s in place of d8s."
+    },
+    {
       "filters": { "ancestry": "Leshy", "level": 1, "type": "ancestry" },
       "grants": { "entries": { "add": [{ "catalog": "feats", "ids": ["shameless-request"] }] } },
       "id": "harmlessly-cute",
@@ -4514,6 +5063,24 @@
       "summary": "1st-level Human feat (human). A success on a save against a mental effect that tries to directly control your actions becomes a critical success. A creature that fails to Coerce you with Intimidation gets a critical failure instead, so it can't try again for a week."
     },
     {
+      "filters": { "level": 1, "type": "class" },
+      "grants": { "sets": { "feat_healing_hands": 1 } },
+      "id": "healing-hands",
+      "label": "Healing Hands",
+      "offeredWhen": { "derived": "offer_healing_hands" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Healing Hands",
+            "source": "class_feat",
+            "text": "Prerequisites: healing divine font. Your vitality restores more: when you cast heal, roll d10s in place of d8s."
+          }
+        }
+      ],
+      "summary": "1st-level Cleric feat. Prerequisites: healing divine font. Your vitality restores more: when you cast heal, roll d10s in place of d8s."
+    },
+    {
       "filters": { "level": 1, "skill": "Athletics", "type": "skill" },
       "id": "hefty-hauler",
       "label": "Hefty Hauler",
@@ -4546,6 +5113,23 @@
         }
       ],
       "summary": "17th-level Human feat (emotion, human, mental). 1 action, once per day. Up to 10 willing creatures within 30 feet get the effect of a 6th-rank zealous conviction, which ends on a creature at once if you give it a command it finds repugnant."
+    },
+    {
+      "filters": { "level": 10, "type": "class" },
+      "id": "heroic-recovery",
+      "label": "Heroic Recovery",
+      "offeredWhen": { "derived": "offer_healing_hands" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Heroic Recovery",
+            "source": "class_feat",
+            "text": "Prerequisites: healing divine font. 1 action. If your next action is to cast heal on a single living creature that regains Hit Points from it, that creature also gets these until the end of its next turn: +5 feet status bonus to Speed, +1 status bonus to attack rolls and +1 status bonus to damage rolls. If it is prone, it can Stand right away as a free action that does not trigger reactions."
+          }
+        }
+      ],
+      "summary": "10th-level Cleric feat (concentrate, spellshape). Prerequisites: healing divine font. 1 action."
     },
     {
       "filters": { "level": 1, "skill": "Diplomacy", "type": "skill" },
@@ -4778,6 +5362,23 @@
         }
       ],
       "summary": "1st-level Performance skill feat (general, skill). Prerequisites: trained in Performance. Your performances win admirers. You can Make an Impression with Performance in place of Diplomacy."
+    },
+    {
+      "filters": { "level": 18, "type": "class" },
+      "id": "improved-swift-banishment",
+      "label": "Improved Swift Banishment",
+      "offeredWhen": { "derived": "offer_improved_swift_banishment" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Improved Swift Banishment",
+            "source": "class_feat",
+            "text": "Prerequisites: Swift Banishment. You can use Swift Banishment without having banishment prepared, by giving up a prepared spell of 5th rank or higher. The banishment is heightened to that spell's rank, and the target takes a -2 circumstance penalty to its save, as if you had paid banishment's extra cost."
+          }
+        }
+      ],
+      "summary": "18th-level Cleric feat. Prerequisites: Swift Banishment. You can use Swift Banishment without having banishment prepared, by giving up a prepared spell of 5th rank or higher."
     },
     {
       "filters": { "level": 4, "type": "class" },
@@ -5019,6 +5620,23 @@
       "summary": "2nd-level Crafting skill feat (downtime, general, skill). Prerequisites: expert in Crafting. In downtime you can invent a common formula you don't know."
     },
     {
+      "filters": { "level": 18, "type": "class" },
+      "id": "inviolable",
+      "label": "Inviolable",
+      "offeredWhen": { "derived": "is_class_cleric" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Inviolable",
+            "source": "class_feat",
+            "text": "Your patron punishes those who hurt you. Each time a creature hits you with an attack, it takes 3d6 spirit damage. If you are holy or unholy, the damage can carry that trait."
+          }
+        }
+      ],
+      "summary": "18th-level Cleric feat. Your patron punishes those who hurt you. Each time a creature hits you with an attack, it takes 3d6 spirit damage. If you are holy or unholy, the damage can carry that trait."
+    },
+    {
       "filters": { "ancestry": "Orc", "level": 1, "type": "ancestry" },
       "id": "iron-fists",
       "label": "Iron Fists",
@@ -5119,6 +5737,23 @@
         }
       ],
       "summary": "8th-level Bard feat. Prerequisites: enigma muse. When you succeed at a check to Recall Knowledge you learn extra detail or context. On a critical success you get that, or you can ask one more follow-up question; the GM chooses which."
+    },
+    {
+      "filters": { "level": 14, "type": "class" },
+      "id": "lasting-armament",
+      "label": "Lasting Armament",
+      "offeredWhen": { "derived": "offer_lasting_armament" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Lasting Armament",
+            "source": "class_feat",
+            "text": "Prerequisites: Sanctify Armament. A weapon you sanctify stays sanctified for 1 hour. It still ends if you use Sanctify Armament on another weapon."
+          }
+        }
+      ],
+      "summary": "14th-level Cleric feat. Prerequisites: Sanctify Armament. A weapon you sanctify stays sanctified for 1 hour. It still ends if you use Sanctify Armament on another weapon."
     },
     {
       "filters": { "level": 2, "skill": "Intimidation", "type": "skill" },
@@ -5552,6 +6187,23 @@
       "summary": "9th-level Leshy feat (leshy). Prerequisites: Leshy Superstition. Choose a keepsake: you get a +1 circumstance bonus to saves against spells and magical effects at all times, not only when you use Leshy Superstition."
     },
     {
+      "filters": { "level": 6, "type": "class" },
+      "id": "magic-hands",
+      "label": "Magic Hands",
+      "offeredWhen": { "derived": "offer_magic_hands" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Magic Hands",
+            "source": "class_feat",
+            "text": "Prerequisites: Healing Hands. When you succeed at a Medicine check to Treat Wounds, you can roll d10s in place of d8s for the healing and add a status bonus equal to your level."
+          }
+        }
+      ],
+      "summary": "6th-level Cleric feat. Prerequisites: Healing Hands. When you succeed at a Medicine check to Treat Wounds, you can roll d10s in place of d8s for the healing and add a status bonus equal to your level."
+    },
+    {
       "filters": { "ancestry": "Elf", "level": 17, "type": "ancestry" },
       "id": "magic-rider",
       "label": "Magic Rider",
@@ -5600,6 +6252,24 @@
         }
       ],
       "summary": "2nd-level skill feat (general, skill). Prerequisites: expert in Arcana, Nature, Occultism or Religion. Learning a spell takes you 10 minutes whatever its rank, and a success on the check becomes a critical success."
+    },
+    {
+      "filters": { "level": 20, "type": "class" },
+      "grants": { "sets": { "slots_10_max": 2 } },
+      "id": "maker-of-miracles",
+      "label": "Maker of Miracles",
+      "offeredWhen": { "derived": "is_class_cleric" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Maker of Miracles",
+            "source": "class_feat",
+            "text": "Prerequisites: miraculous spell. You gain one more 10th-rank spell slot, which the sheet adds."
+          }
+        }
+      ],
+      "summary": "20th-level Cleric feat. Prerequisites: miraculous spell. You gain one more 10th-rank spell slot, which the sheet adds."
     },
     {
       "filters": { "ancestry": "Dwarf", "level": 13, "type": "ancestry" },
@@ -5660,6 +6330,23 @@
       "summary": "1st-level Bard feat. Prerequisites: warrior muse. While courageous anthem is running for you and you damage an enemy with a Strike, the spell lasts 1 round longer. This works once per casting. It also applies to rallying anthem and song of strength once you learn them."
     },
     {
+      "filters": { "level": 8, "type": "class" },
+      "id": "martyr",
+      "label": "Martyr",
+      "offeredWhen": { "derived": "is_class_cleric" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Martyr",
+            "source": "class_feat",
+            "text": "1 action. If your next action is to cast heal or harm to restore Hit Points to a single ally, you can add your own life force. You lose 1d8 Hit Points per rank of the spell, which nothing can reduce or prevent, and the ally regains the same number of Hit Points as well."
+          }
+        }
+      ],
+      "summary": "8th-level Cleric feat (spellshape). 1 action. If your next action is to cast heal or harm to restore Hit Points to a single ally, you can add your own life force."
+    },
+    {
       "filters": { "level": 4, "type": "class" },
       "id": "melodious-spell",
       "label": "Melodious Spell",
@@ -5675,6 +6362,23 @@
         }
       ],
       "summary": "4th-level Bard feat (spellshape). 1 action. If your next action is to Cast a Spell, the spell gains the subtle trait: it hides the runes, sparks and other signs of casting, but not its effects. As part of this action you can also Create a Diversion, Demoralize, Perform or Request."
+    },
+    {
+      "filters": { "level": 18, "type": "class" },
+      "id": "miraculous-possibility",
+      "label": "Miraculous Possibility",
+      "offeredWhen": { "derived": "is_class_cleric" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Miraculous Possibility",
+            "source": "class_feat",
+            "text": "Once during your daily preparations, you can hold a spell slot open as sheer potential in place of preparing a spell in it. You can cast any divine spell you know from it, if the spell is at least 2 ranks lower than the slot, and it works as a spell of that lower rank. The slot holds no particular spell until you cast it."
+          }
+        }
+      ],
+      "summary": "18th-level Cleric feat. Once during your daily preparations, you can hold a spell slot open as sheer potential in place of preparing a spell in it. You can cast any divine spell you know from it, if the spell is at least 2 ranks lower than the slot, and it works as a spell of that lower rank."
     },
     {
       "filters": { "ancestry": "Changeling", "level": 5, "type": "ancestry" },
@@ -6573,6 +7277,40 @@
       "summary": "1st-level Elf feat (elf). Choose one cantrip from the arcane list. You cast it at will as an arcane innate spell, heightened to half your level rounded up, even without magical training. (Spells come to the sheet later; note the cantrip here.)"
     },
     {
+      "filters": { "level": 2, "type": "class" },
+      "id": "panic-the-dead",
+      "label": "Panic the Dead",
+      "offeredWhen": { "derived": "is_class_cleric" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Panic the Dead",
+            "source": "class_feat",
+            "text": "When you use heal to damage undead, each undead that fails its save is also frightened 1. On a critical failure it is also fleeing until the start of your next turn. Mindless undead are not immune to this fear."
+          }
+        }
+      ],
+      "summary": "2nd-level Cleric feat (emotion, fear, mental). When you use heal to damage undead, each undead that fails its save is also frightened 1. On a critical failure it is also fleeing until the start of your next turn. Mindless undead are not immune to this fear."
+    },
+    {
+      "filters": { "level": 14, "type": "class" },
+      "id": "patrons-protection",
+      "label": "Patron's Protection",
+      "offeredWhen": { "derived": "offer_patrons_protection" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Patron's Protection",
+            "source": "class_feat",
+            "text": "Prerequisites: Advanced Domain. After you cast a domain spell, you gain resistance to all damage until the start of your next turn, equal to the rank of the spell you cast."
+          }
+        }
+      ],
+      "summary": "14th-level Cleric feat. Prerequisites: Advanced Domain. After you cast a domain spell, you gain resistance to all damage until the start of your next turn, equal to the rank of the spell you cast."
+    },
+    {
       "filters": { "level": 20, "type": "class" },
       "grants": { "sets": { "slots_10_max": 2 } },
       "id": "perfect-encore",
@@ -6986,6 +7724,42 @@
       "summary": "1st-level Halfling feat (halfling). You become trained in Nature, or in a skill of your choice if you already were. You get a +1 circumstance bonus to Command an Animal when it is a traditional halfling mount such as a pony or riding dog."
     },
     {
+      "filters": { "level": 1, "type": "class" },
+      "grants": { "sets": { "feat_premonition_of_avoidance": 1 } },
+      "id": "premonition-of-avoidance",
+      "label": "Premonition of Avoidance",
+      "offeredWhen": { "derived": "is_class_cleric" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Premonition of Avoidance",
+            "source": "class_feat",
+            "text": "Reaction. Trigger: you are about to roll a saving throw against a hazard. A flash of foresight from your patron gives you a +2 circumstance bonus to that save."
+          }
+        }
+      ],
+      "summary": "1st-level Cleric feat (prediction). Reaction. Trigger: you are about to roll a saving throw against a hazard. A flash of foresight from your patron gives you a +2 circumstance bonus to that save."
+    },
+    {
+      "filters": { "level": 14, "type": "class" },
+      "grants": { "sets": { "feat_premonition_of_clarity": 1 } },
+      "id": "premonition-of-clarity",
+      "label": "Premonition of Clarity",
+      "offeredWhen": { "derived": "is_class_cleric" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Premonition of Clarity",
+            "source": "class_feat",
+            "text": "Reaction, once per hour. Trigger: you fail a saving throw against a mental effect. A vision of your faith steadies you: reroll the save with a +2 circumstance bonus. You must take the new result, even if it is worse."
+          }
+        }
+      ],
+      "summary": "14th-level Cleric feat (fortune). Reaction, once per hour. Trigger: you fail a saving throw against a mental effect. A vision of your faith steadies you: reroll the save with a +2 circumstance bonus. You must take the new result, even if it is worse."
+    },
+    {
       "filters": { "level": 7, "type": "general" },
       "id": "prescient-consumable",
       "label": "Prescient Consumable",
@@ -7241,6 +8015,24 @@
     },
     {
       "filters": { "level": 4, "type": "class" },
+      "grants": { "sets": { "feat_raise_symbol": 1 } },
+      "id": "raise-symbol",
+      "label": "Raise Symbol",
+      "offeredWhen": { "derived": "is_class_cleric" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Raise Symbol",
+            "source": "class_feat",
+            "text": "1 action. Requirement: you are wielding a religious symbol. You hold the symbol up and gain a +2 circumstance bonus to saving throws until the start of your next turn. While it is up, a success on a save against a vitality or void effect becomes a critical success. If the symbol is a shield, such as one you emblazoned, using this action also Raises a Shield, and Raising a Shield also gives you this action's effect."
+          }
+        }
+      ],
+      "summary": "4th-level Cleric feat. 1 action. Requirement: you are wielding a religious symbol. You hold the symbol up and gain a +2 circumstance bonus to saving throws until the start of your next turn. While it is up, a success on a save against a vitality or void effect becomes a critical success."
+    },
+    {
+      "filters": { "level": 4, "type": "class" },
       "grants": { "sets": { "feat_rallying_anthem": 1 } },
       "id": "rallying-anthem",
       "label": "Rallying Anthem",
@@ -7292,6 +8084,23 @@
       "summary": "2nd-level Athletics skill feat (general, skill). Prerequisites: expert in Athletics. When you Grab an Edge you can haul yourself up onto the surface and stand, and you can use Athletics instead of a Reflex save to do so."
     },
     {
+      "filters": { "level": 2, "type": "class" },
+      "id": "rapid-response",
+      "label": "Rapid Response",
+      "offeredWhen": { "derived": "is_class_cleric" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Rapid Response",
+            "source": "class_feat",
+            "text": "Reaction. Trigger: an ally is reduced to 0 Hit Points. You Stride toward that ally with a +10-foot circumstance bonus to your Speed for the move."
+          }
+        }
+      ],
+      "summary": "2nd-level Cleric feat. Reaction. Trigger: an ally is reduced to 0 Hit Points. You Stride toward that ally with a +10-foot circumstance bonus to your Speed for the move."
+    },
+    {
       "filters": { "ancestry": "Gnome", "level": 1, "type": "ancestry" },
       "id": "razzle-dazzle",
       "label": "Razzle-Dazzle",
@@ -7326,6 +8135,23 @@
       "summary": "1st-level Bard feat (spellshape). 1 action. If your next action is to Cast a Spell that has a range, it reaches 30 feet further. A spell with a range of touch reaches 30 feet."
     },
     {
+      "filters": { "level": 1, "type": "class" },
+      "id": "reach-spell-cleric",
+      "label": "Reach Spell",
+      "offeredWhen": { "derived": "is_class_cleric" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Reach Spell",
+            "source": "class_feat",
+            "text": "1 action. If your next action is to Cast a Spell that has a range, that range grows by 30 feet. A spell with a range of touch reaches 30 feet."
+          }
+        }
+      ],
+      "summary": "1st-level Cleric feat (spellshape). 1 action. If your next action is to Cast a Spell that has a range, that range grows by 30 feet. A spell with a range of touch reaches 30 feet."
+    },
+    {
       "filters": { "level": 1, "skill": "Society", "type": "skill" },
       "id": "read-lips",
       "label": "Read Lips",
@@ -7341,6 +8167,23 @@
         }
       ],
       "summary": "1st-level Society skill feat (general, skill). Prerequisites: trained in Society. You can read the lips of nearby creatures you can see clearly, in any language you know. At your leisure this happens on its own."
+    },
+    {
+      "filters": { "level": 16, "type": "class" },
+      "id": "rebounding-smite",
+      "label": "Rebounding Smite",
+      "offeredWhen": { "derived": "offer_rebounding_smite" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Rebounding Smite",
+            "source": "class_feat",
+            "text": "Prerequisites: Channel Smite. Reaction. Trigger: you miss with the Strike of Channel Smite. The energy carries on to a new target: cast the 1-action version of the heal or harm you expended at a creature other than the one you struck."
+          }
+        }
+      ],
+      "summary": "16th-level Cleric feat. Prerequisites: Channel Smite. Reaction. Trigger: you miss with the Strike of Channel Smite. The energy carries on to a new target: cast the 1-action version of the heal or harm you expended at a creature other than the one you struck."
     },
     {
       "filters": { "ancestry": "Goblin", "level": 17, "type": "ancestry" },
@@ -7412,6 +8255,41 @@
     },
     {
       "filters": { "level": 16, "type": "class" },
+      "id": "remediate",
+      "label": "Remediate",
+      "offeredWhen": { "derived": "is_class_cleric" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Remediate",
+            "source": "class_feat",
+            "text": "Free action, once per hour. If your next action is to cast a 3-action heal or harm from your divine font, you also use its leftover energy to try to counteract one divine effect in the spell's area."
+          }
+        }
+      ],
+      "summary": "16th-level Cleric feat (concentrate, spellshape). Free action, once per hour. If your next action is to cast a 3-action heal or harm from your divine font, you also use its leftover energy to try to counteract one divine effect in the spell's area."
+    },
+    {
+      "filters": { "level": 10, "type": "class" },
+      "grants": { "sets": { "feat_replenishment_of_war": 1 } },
+      "id": "replenishment-of-war",
+      "label": "Replenishment of War",
+      "offeredWhen": { "derived": "is_class_cleric" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Replenishment of War",
+            "source": "class_feat",
+            "text": "Prerequisites: expert in your patron's favored weapon. When you damage a creature with a Strike using your patron's favored weapon, you gain temporary Hit Points equal to half your level, or your full level on a critical hit. They last until the start of your next turn."
+          }
+        }
+      ],
+      "summary": "10th-level Cleric feat. Prerequisites: expert in your patron's favored weapon. When you damage a creature with a Strike using your patron's favored weapon, you gain temporary Hit Points equal to half your level, or your full level on a critical hit. They last until the start of your next turn."
+    },
+    {
+      "filters": { "level": 16, "type": "class" },
       "id": "resounding-finale",
       "label": "Resounding Finale",
       "offeredWhen": { "derived": "offer_lingering_composition" },
@@ -7426,6 +8304,57 @@
         }
       ],
       "summary": "16th-level Bard feat (concentrate). Prerequisites: maestro muse. Reaction. Trigger: you or an ally benefiting from your composition would take sonic damage."
+    },
+    {
+      "filters": { "level": 8, "type": "class" },
+      "id": "restorative-channel",
+      "label": "Restorative Channel",
+      "offeredWhen": { "derived": "offer_healing_hands" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Restorative Channel",
+            "source": "class_feat",
+            "text": "Prerequisites: healing divine font. You can give up a heal spell prepared in one of your healing font's extra slots to cast one of these in its place: cleanse affliction, clear mind, sound body or sure footing. It is heightened to the rank of the heal spell you gave up."
+          }
+        }
+      ],
+      "summary": "8th-level Cleric feat. Prerequisites: healing divine font. You can give up a heal spell prepared in one of your healing font's extra slots to cast one of these in its place: cleanse affliction, clear mind, sound body or sure footing. It is heightened to the rank of the heal spell you gave up."
+    },
+    {
+      "filters": { "level": 4, "type": "class" },
+      "id": "restorative-strike",
+      "label": "Restorative Strike",
+      "offeredWhen": { "derived": "is_class_cleric" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Restorative Strike",
+            "source": "class_feat",
+            "text": "2 actions. Requirement: you have a heal or harm spell you can cast. Cast a 1-action heal or harm to heal yourself, spending it as usual and without the manipulate trait. Then make a melee Strike, with a +1 status bonus to the attack roll if you use your patron's favored weapon. If the Strike hits, you can heal a second willing creature by the same amount, even if it is outside the spell's range, as long as it is adjacent to the enemy you hit."
+          }
+        }
+      ],
+      "summary": "4th-level Cleric feat. 2 actions. Requirement: you have a heal or harm spell you can cast. Cast a 1-action heal or harm to heal yourself, spending it as usual and without the manipulate trait."
+    },
+    {
+      "filters": { "level": 16, "type": "class" },
+      "id": "resurrectionist",
+      "label": "Resurrectionist",
+      "offeredWhen": { "derived": "is_class_cleric" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Resurrectionist",
+            "source": "class_feat",
+            "text": "When you restore Hit Points to a dying creature, or return a dead one to life and restore Hit Points to it, it gains fast healing 5 for 1 minute. The fast healing ends if the creature is knocked unconscious."
+          }
+        }
+      ],
+      "summary": "16th-level Cleric feat. When you restore Hit Points to a dying creature, or return a dead one to life and restore Hit Points to it, it gains fast healing 5 for 1 minute. The fast healing ends if the creature is knocked unconscious."
     },
     {
       "filters": { "level": 12, "type": "class" },
@@ -7548,6 +8477,75 @@
       "summary": "1st-level Goblin feat (goblin). You gain the Ride feat even if you don't meet its prerequisites, and a +1 circumstance bonus to Nature checks to Command an Animal that is a goblin dog or wolf mount. A wolf that becomes your animal companion gains the mount ability."
     },
     {
+      "filters": { "level": 4, "type": "class" },
+      "id": "sacred-ground",
+      "label": "Sacred Ground",
+      "offeredWhen": { "derived": "is_class_cleric" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Sacred Ground",
+            "source": "class_feat",
+            "text": "Prerequisites: harmful or healing divine font. Once per 10 minutes. You pray without a break for 1 minute, and a faint shadow of your patron's home falls over a 30-foot burst centered on you for the next 10 minutes. A creature that stays in the burst for all 10 minutes regains Hit Points equal to your level. With a healing font, this has the healing and vitality traits and heals living creatures. With a harmful font, it has the healing and void traits and heals undead and other creatures that heal from void. With Versatile Font you pick either or both. It never harms anyone."
+          }
+        }
+      ],
+      "summary": "4th-level Cleric feat (consecration, divine, exploration). Prerequisites: harmful or healing divine font. Once per 10 minutes. You pray without a break for 1 minute, and a faint shadow of your patron's home falls over a 30-foot burst centered on you for the next 10 minutes."
+    },
+    {
+      "filters": { "level": 8, "type": "class" },
+      "grants": { "sets": { "feat_sanctify_armament": 1 } },
+      "id": "sanctify-armament",
+      "label": "Sanctify Armament",
+      "offeredWhen": { "derived": "offer_divine_castigation" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Sanctify Armament",
+            "source": "class_feat",
+            "text": "Prerequisites: holy or unholy sanctification. 1 action. You touch a weapon and attune it to your patron. For 1 round the weapon gains your holy or unholy trait and deals 2d6 extra spirit damage to creatures with the opposing trait. Using this again ends any earlier use."
+          }
+        }
+      ],
+      "summary": "8th-level Cleric feat (divine). Prerequisites: holy or unholy sanctification. 1 action. You touch a weapon and attune it to your patron. For 1 round the weapon gains your holy or unholy trait and deals 2d6 extra spirit damage to creatures with the opposing trait."
+    },
+    {
+      "filters": { "level": 2, "type": "class" },
+      "id": "sap-life",
+      "label": "Sap Life",
+      "offeredWhen": { "derived": "is_class_cleric" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Sap Life",
+            "source": "class_feat",
+            "text": "When you cast harm and damage at least one living creature, you regain Hit Points equal to the spell's rank. If you are not a living creature, you gain nothing from this feat."
+          }
+        }
+      ],
+      "summary": "2nd-level Cleric feat (healing). When you cast harm and damage at least one living creature, you regain Hit Points equal to the spell's rank. If you are not a living creature, you gain nothing from this feat."
+    },
+    {
+      "filters": { "level": 12, "type": "class" },
+      "id": "sapping-symbol",
+      "label": "Sapping Symbol",
+      "offeredWhen": { "derived": "offer_sapping_symbol" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Sapping Symbol",
+            "source": "class_feat",
+            "text": "Prerequisites: Raise Symbol. Reaction. Trigger: you have your symbol raised and you are about to take damage from a melee attack. Your symbol flares and saps the attacker. Make a Religion check against its Will DC; it is then immune to this for 1 minute, whatever the result. Critical success: it is enfeebled 2 until it spends at least 1 action moving away from you. Success: enfeebled 1 in the same way."
+          }
+        }
+      ],
+      "summary": "12th-level Cleric feat (divine). Prerequisites: Raise Symbol. Reaction. Trigger: you have your symbol raised and you are about to take damage from a melee attack. Your symbol flares and saps the attacker."
+    },
+    {
       "filters": { "ancestry": "Orc", "level": 5, "type": "ancestry" },
       "id": "scar-thick-skin",
       "label": "Scar-Thick Skin",
@@ -7650,6 +8648,23 @@
       "summary": "1st-level Leshy feat (leshy). You have a ranged unarmed seedpod attack, 30-foot range increment, that deals 1d4 bludgeoning. On a critical hit the pod bursts into vegetation that gives the target a -10-foot circumstance penalty to Speed until the start of your next turn."
     },
     {
+      "filters": { "level": 6, "type": "class" },
+      "id": "selective-energy",
+      "label": "Selective Energy",
+      "offeredWhen": { "derived": "is_class_cleric" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Selective Energy",
+            "source": "class_feat",
+            "text": "When you cast heal or harm in a version that has an area, you can name up to 5 creatures in it. The spell does not target them."
+          }
+        }
+      ],
+      "summary": "6th-level Cleric feat. When you cast heal or harm in a version that has an area, you can name up to 5 creatures in it. The spell does not target them."
+    },
+    {
       "filters": { "ancestry": "Human", "level": 5, "type": "ancestry" },
       "id": "sense-allies",
       "label": "Sense Allies",
@@ -7735,7 +8750,59 @@
       "summary": "12th-level Bard feat. Prerequisites: Courageous Assault. When the ally you chose for Courageous Assault gets a critical success on the Strike it grants, another ally affected by your courageous anthem can use their reaction to make a melee Strike."
     },
     {
+      "filters": { "level": 10, "type": "class" },
+      "id": "shared-avoidance",
+      "label": "Shared Avoidance",
+      "offeredWhen": { "derived": "offer_shared_avoidance" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Shared Avoidance",
+            "source": "class_feat",
+            "text": "Prerequisites: Premonition of Avoidance. When you use Premonition of Avoidance, allies within 20 feet who are rolling the same save against the same hazard also get the +2 circumstance bonus."
+          }
+        }
+      ],
+      "summary": "10th-level Cleric feat. Prerequisites: Premonition of Avoidance. When you use Premonition of Avoidance, allies within 20 feet who are rolling the same save against the same hazard also get the +2 circumstance bonus."
+    },
+    {
+      "filters": { "level": 18, "type": "class" },
+      "id": "shared-clarity",
+      "label": "Shared Clarity",
+      "offeredWhen": { "derived": "offer_shared_clarity" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Shared Clarity",
+            "source": "class_feat",
+            "text": "Prerequisites: Premonition of Clarity. When you use Premonition of Clarity, allies within 15 feet who failed the same save against the same mental effect can spend their reactions to reroll it with a +2 circumstance bonus."
+          }
+        }
+      ],
+      "summary": "18th-level Cleric feat. Prerequisites: Premonition of Clarity. When you use Premonition of Clarity, allies within 15 feet who failed the same save against the same mental effect can spend their reactions to reroll it with a +2 circumstance bonus."
+    },
+    {
+      "filters": { "level": 12, "type": "class" },
+      "id": "shared-replenishment",
+      "label": "Shared Replenishment",
+      "offeredWhen": { "derived": "offer_shared_replenishment" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Shared Replenishment",
+            "source": "class_feat",
+            "text": "Prerequisites: Replenishment of War. You can give the temporary Hit Points from Replenishment of War to an ally within 10 feet in place of taking them yourself. The ally can be different each time, so several allies can get them in one turn."
+          }
+        }
+      ],
+      "summary": "12th-level Cleric feat. Prerequisites: Replenishment of War. You can give the temporary Hit Points from Replenishment of War to an ally within 10 feet in place of taking them yourself. The ally can be different each time, so several allies can get them in one turn."
+    },
+    {
       "filters": { "level": 1, "type": "general" },
+      "grants": { "sets": { "feat_shield_block": 1 } },
       "id": "shield-block",
       "label": "Shield Block",
       "rows": [
@@ -7749,6 +8816,23 @@
         }
       ],
       "summary": "1st-level general feat (general). Reaction. Trigger: your shield is raised and an attack would deal you physical damage (bludgeoning, piercing or slashing). The shield takes the blow: it stops damage up to its Hardness, and you and the shield each take what is left, which may break or destroy it."
+    },
+    {
+      "filters": { "level": 10, "type": "class" },
+      "id": "shield-of-faith",
+      "label": "Shield of Faith",
+      "offeredWhen": { "derived": "offer_domain_initiate_2" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Shield of Faith",
+            "source": "class_feat",
+            "text": "Prerequisites: Domain Initiate. When you spend a Focus Point to cast a domain spell, you gain a +1 status bonus to AC until the start of your next turn."
+          }
+        }
+      ],
+      "summary": "10th-level Cleric feat. Prerequisites: Domain Initiate. When you spend a Focus Point to cast a domain spell, you gain a +1 status bonus to AC until the start of your next turn."
     },
     {
       "filters": { "level": 1, "skill": "Society", "type": "skill" },
@@ -8953,6 +10037,23 @@
       "summary": "13th-level Orc feat (orc). Prerequisites: Pervasive Superstition. When you succeed at a save against a spell, you gain temporary Hit Points equal to double its rank, or your level for a magical effect that isn't a spell. They last until the end of your next turn."
     },
     {
+      "filters": { "level": 20, "type": "class" },
+      "id": "spellshape-channel",
+      "label": "Spellshape Channel",
+      "offeredWhen": { "derived": "is_class_cleric" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Spellshape Channel",
+            "source": "class_feat",
+            "text": "Free action. Use a spellshape action you can perform that normally takes 1 action and that can apply to heal or harm. Its effects apply only to a heal or harm spell when used this way."
+          }
+        }
+      ],
+      "summary": "20th-level Cleric feat (concentrate). Free action. Use a spellshape action you can perform that normally takes 1 action and that can apply to heal or harm. Its effects apply only to a heal or harm spell when used this way."
+    },
+    {
       "filters": { "level": 1, "skill": "Acrobatics", "type": "skill" },
       "id": "steady-balance",
       "label": "Steady Balance",
@@ -8985,6 +10086,23 @@
         }
       ],
       "summary": "6th-level Bard feat. If a reaction would disrupt your spellcasting action, make a DC 15 flat check. On a success the action is not disrupted."
+    },
+    {
+      "filters": { "level": 6, "type": "class" },
+      "id": "steady-spellcasting-cleric",
+      "label": "Steady Spellcasting",
+      "offeredWhen": { "derived": "is_class_cleric" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Steady Spellcasting",
+            "source": "class_feat",
+            "text": "Spells slip from you less easily. When a reaction would disrupt a spell you are casting, make a DC 15 flat check. On a success the action is not disrupted."
+          }
+        }
+      ],
+      "summary": "6th-level Cleric feat. Spells slip from you less easily. When a reaction would disrupt a spell you are casting, make a DC 15 flat check. On a success the action is not disrupted."
     },
     {
       "filters": { "ancestry": "Halfling", "level": 5, "type": "ancestry" },
@@ -9233,6 +10351,23 @@
       "summary": "1st-level Halfling feat (halfling). A success on an Acrobatics check to Balance or an Athletics check to Climb becomes a critical success, and you aren't off-guard while doing either."
     },
     {
+      "filters": { "level": 8, "type": "class" },
+      "id": "surging-focus",
+      "label": "Surging Focus",
+      "offeredWhen": { "derived": "is_class_cleric" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Surging Focus",
+            "source": "class_feat",
+            "text": "Free action, once per day. Trigger: an ally you can see falls to 0 Hit Points. Righteous anger lets you draw on reserves of divine power, and you regain 1 Focus Point."
+          }
+        }
+      ],
+      "summary": "8th-level Cleric feat. Free action, once per day. Trigger: an ally you can see falls to 0 Hit Points. Righteous anger lets you draw on reserves of divine power, and you regain 1 Focus Point."
+    },
+    {
       "filters": { "level": 1, "skill": "Survival", "type": "skill" },
       "id": "survey-wildlife",
       "label": "Survey Wildlife",
@@ -9248,6 +10383,24 @@
         }
       ],
       "summary": "1st-level Survival skill feat (general, skill). Prerequisites: trained in Survival. Spend 10 minutes studying the area for nests, scat and marks on plants to learn what creatures are near. Make a Survival check against a GM-set DC based on how clear the signs are."
+    },
+    {
+      "filters": { "level": 14, "type": "class" },
+      "grants": { "sets": { "feat_swift_banishment": 1 } },
+      "id": "swift-banishment",
+      "label": "Swift Banishment",
+      "offeredWhen": { "derived": "is_class_cleric" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Swift Banishment",
+            "source": "class_feat",
+            "text": "Reaction. Trigger: you critically hit a creature that is away from its home plane. Requirement: you have banishment prepared. Your blow sends the creature home. You expend the prepared banishment, and it affects the creature you hit without being cast. The creature can resist as normal."
+          }
+        }
+      ],
+      "summary": "14th-level Cleric feat. Reaction. Trigger: you critically hit a creature that is away from its home plane. Requirement: you have banishment prepared. Your blow sends the creature home. You expend the prepared banishment, and it affects the creature you hit without being cast."
     },
     {
       "filters": { "level": 7, "skill": "Stealth", "type": "skill" },
@@ -10059,6 +11212,24 @@
       "summary": "5th-level Goblin feat (goblin). You become trained in Thievery, or in a skill of your choice if you already were. When you hit a trap or an unattended object with a Strike, you ignore its first 5 points of Hardness."
     },
     {
+      "filters": { "level": 2, "type": "class" },
+      "grants": { "sets": { "feat_versatile_font": 1 } },
+      "id": "versatile-font",
+      "label": "Versatile Font",
+      "offeredWhen": { "derived": "is_class_cleric" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Versatile Font",
+            "source": "class_feat",
+            "text": "Prerequisites: harmful or healing divine font, and a patron that allows both fonts. You can prepare either heal or harm in the extra slots your divine font gives you, whichever your font is."
+          }
+        }
+      ],
+      "summary": "2nd-level Cleric feat. Prerequisites: harmful or healing divine font, and a patron that allows both fonts. You can prepare either heal or harm in the extra slots your divine font gives you, whichever your font is."
+    },
+    {
       "filters": { "level": 1, "type": "class" },
       "id": "versatile-performance",
       "label": "Versatile Performance",
@@ -10333,6 +11504,23 @@
       "summary": "9th-level Gnome feat (gnome). If you rest for 10 minutes, you regain Hit Points equal to your Constitution modifier × half your level. This is healing vitality, and adds to any from Treat Wounds."
     },
     {
+      "filters": { "level": 8, "type": "class" },
+      "id": "void-siphon",
+      "label": "Void Siphon",
+      "offeredWhen": { "derived": "is_class_cleric" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Void Siphon",
+            "source": "class_feat",
+            "text": "Any living creature that critically fails its save against a harm spell you cast is drained 1."
+          }
+        }
+      ],
+      "summary": "8th-level Cleric feat. Any living creature that critically fails its save against a harm spell you cast is drained 1."
+    },
+    {
       "filters": { "level": 7, "skill": "Athletics", "type": "skill" },
       "id": "wall-jump",
       "label": "Wall Jump",
@@ -10365,6 +11553,37 @@
         }
       ],
       "summary": "2nd-level Medicine skill feat (general, skill). Prerequisites: expert in Medicine. Treat Disease and Treat Wounds can each cover up to 2 targets. As a master in Medicine, up to 4; as a legendary, up to 8."
+    },
+    {
+      "filters": { "level": 2, "type": "class" },
+      "grants": { "sets": { "feat_warpriests_armor": 1 } },
+      "id": "warpriests-armor",
+      "label": "Warpriest's Armor",
+      "offeredWhen": { "derived": "offer_warpriests_armor" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Warpriest's Armor",
+            "source": "class_feat",
+            "text": "Prerequisites: warpriest doctrine. You are trained in heavy armor, and a class feature that raises your medium armor to expert or better does the same for your heavy armor (the sheet makes it expert from 13th level). Armor you wear with 2 Bulk or more counts as 1 Bulk lighter, to a minimum of 1 Bulk."
+          }
+        },
+        {
+          "list": "training",
+          "scaled": {
+            "rank": {
+              "from": { "field": "level" },
+              "texts": [
+                [1, "trained"],
+                [13, "expert"]
+              ]
+            }
+          },
+          "values": { "name": "Heavy armor", "rank": "trained" }
+        }
+      ],
+      "summary": "2nd-level Cleric feat. Prerequisites: warpriest doctrine. You are trained in heavy armor, and a class feature that raises your medium armor to expert or better does the same for your heavy armor (the sheet makes it expert from 13th level)."
     },
     {
       "filters": { "level": 2, "skill": "Thievery", "type": "skill" },
@@ -10540,6 +11759,23 @@
         }
       ],
       "summary": "1st-level Bard feat. You get a +1 circumstance bonus to saves against effects with the auditory, illusion, linguistic, sonic or visual trait."
+    },
+    {
+      "filters": { "level": 8, "type": "class" },
+      "id": "zealous-rush",
+      "label": "Zealous Rush",
+      "offeredWhen": { "derived": "is_class_cleric" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Zealous Rush",
+            "source": "class_feat",
+            "text": "Reaction. Trigger: you cast a divine spell of 1 action or more that affects only you or your equipment. You bless yourself on the move and Stride up to 10 feet, or up to your Speed if the spell took 2 or more actions."
+          }
+        }
+      ],
+      "summary": "8th-level Cleric feat. Reaction. Trigger: you cast a divine spell of 1 action or more that affects only you or your equipment. You bless yourself on the move and Stride up to 10 feet, or up to your Speed if the spell took 2 or more actions."
     }
   ]
 }

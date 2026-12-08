@@ -49,7 +49,7 @@ See the [README](README.md) for what the package holds and how to install it.
   never raises an attribute twice, and a boost to an attribute at +4 or more is a partial boost.
 - Ranks above trained at 1st level, and every class table increase up to the level, for Perception,
   saves, class DC and spellcasting.
-- A cleric's doctrine table: cloistered cleric or warpriest. A cloistered cleric's focus pool is 1.
+- A cleric's doctrine table: cloistered cleric or warpriest. A cloistered cleric's focus pool is 1, through the Domain Initiate row the doctrine grants.
 - Skill increases at the levels the class lists. Master is offered from 7th level and legendary
   from 15th.
 - Trained skills: the class's count, plus the Intelligence modifier as built, plus the background's
@@ -309,6 +309,7 @@ Class feats are text on the feat's row except where the sheet holds the effect. 
 - **Focus Points a feat adds.** The focus pool's size is the class's `focus_max` plus a count of the Features rows of each feat marked `focusPoints` in the source (a feat added by hand counts too), never past 3. Inspirational Focus (Refocus refills the pool) is text: the Refocus rest restores 1.
 - **Multifarious Muse.** It grants a 1st-level feat of another muse and lets the bard count as that muse. The sheet reads one `bard_muse` value, so it can't offer the feats the extra muse opens. The player adds the 1st-level feat and takes those feats from the Features list's picker. It is three numbered copies, one per muse other than the bard's own.
 - **Renamed.** Ode to Ouroboros is Deathward Ode and Pied Piping is Enrapturing Refrain.
+- **Cleric.** The patron has no deity, so feat text says "your patron". Font and sanctification are read from the patron fields: Harming Hands and Healing Hands (and Restorative Channel, Heroic Recovery) follow the font, Divine Castigation and Sanctify Armament need a holy or unholy sanctification, Eternal Bane and Eternal Blessing the matching one. Warpriest's Armor needs the warpriest doctrine, adds a heavy armor training row (expert from 13th level) and closes the heavy option of Armor Proficiency. Maker of Miracles sets the 10th-rank slot count to 2. The doctrine grants its feat as that feat's own entry (Domain Initiate for cloistered, Shield Block for warpriest) and sets its flag. Domain Initiate and Advanced Domain each add a Focus Point and are two copies each (the patron has two domains). The patron's domains are sheet fields (`domain_1`, `domain_2`), but no cleric feat names a domain as a prerequisite, so none is read. Text only: which domain spell a copy gives, the favored weapon (a text field, so Deadly Simplicity and Replenishment of War's weapon rank are not checked), a patron that allows both fonts (Versatile Font), spell-slot and prepared-spell rules (Cantrip Expansion, Miraculous Possibility, Restorative Channel), and Divine Apex's attribute (a patron has none on the sheet; the table agrees on one). Deity's Protection is Patron's Protection; the Reach Spell, Cantrip Expansion and Steady Spellcasting ids end in `-cleric` because the bard has the same names.
 
 ### Background feats
 

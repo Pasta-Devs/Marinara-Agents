@@ -920,7 +920,11 @@ try {
   assert.equal(familyOf("rogue-01-racket-thief-dex", "rogue").rogue_racket, "thief");
   assert.equal(familyOf("rogue-01-racket-thief-dex", "rogue").key_ability, "dex");
   assert.equal(familyOf("cleric-01-doctrine-cloistered", "cleric").cleric_doctrine, "cloistered");
-  assert.equal(familyOf("cleric-01-doctrine-cloistered", "cleric").focus_max, 1, "Domain Initiate's focus point stays");
+  assert.equal(
+    familyOf("cleric-01-doctrine-cloistered", "cleric").feat_domain_initiate,
+    1,
+    "Domain Initiate is granted",
+  );
   assert.equal(familyOf("cleric-01-doctrine-warpriest", "cleric").cleric_doctrine, "warpriest");
   assert.equal(familyOf("witch-01-patron-winter", "witch").witch_patron, "winter");
   for (const [field, cls, key] of [
@@ -1032,9 +1036,9 @@ try {
   assert.equal(stormDruid.build.ranks.acrobatics, "trained");
   assert.ok(!entriesOf("advancement").some((each) => each.id === "druid-01-note-skill"));
 
-  // a cloistered cleric's domain spell comes with a 1-point focus pool
-  assert.equal(clericAt(1, "cloistered").build.fields.focus_max, 1);
-  assert.equal(clericAt(1, "warpriest").build.fields.focus_max ?? 0, 0);
+  // a cloistered cleric's Domain Initiate comes with a 1-point focus pool (its own row counts it)
+  assert.equal(derivedOf(clericAt(1, "cloistered")).get("focus_pool_max"), 1);
+  assert.equal(derivedOf(clericAt(1, "warpriest")).get("focus_pool_max"), 0);
 
   // ── feats: slot counts, the four feat steps, offers and rows, on fixture feats ──
   // The real feat files fill in later; these fixtures go into a copy of the source and build there.
@@ -1254,9 +1258,11 @@ try {
   // likewise a muse or other subclass names a real class feat the fixtures leave out: drop the links
   const classesFile = join(fixtureSource, "classes.json");
   const fixtureClasses = JSON.parse(await readFile(classesFile, "utf8"));
-  for (const each of fixtureClasses.entries)
+  for (const each of fixtureClasses.entries) {
+    delete each.doctrineFeats;
     for (const options of Object.values(each))
       if (Array.isArray(options)) for (const option of options) if (option?.feat !== undefined) delete option.feat;
+  }
   await writeFile(classesFile, JSON.stringify(fixtureClasses, null, 2));
   const fx = await buildPackage({ sourceDir: fixtureSource, packageRoot: join(temp, "feats-out") });
   const entryOfIn = (pkg, catalog, id) => pkg.catalogs[catalog].entries.find((each) => each.id === id);
@@ -1815,10 +1821,11 @@ try {
       assert.deepEqual(adoptedHero(["adopted-ancestry-dwarf"]).offers.ancestry_feats, []);
     }
 
-    // text only: no grants
-    for (const id of ["ancestral-paragon", "diehard", "incredible-initiative", "shield-block", "pet"]) {
+    // text only: no grants (Shield Block only sets the flag Channeling Block reads)
+    for (const id of ["ancestral-paragon", "diehard", "incredible-initiative", "pet"]) {
       assert.equal(entryOf("feats", id).grants, undefined, id);
     }
+    assert.deepEqual(entryOf("feats", "shield-block").grants, { sets: { feat_shield_block: 1 } });
   }
 
   // ── level 1 skill feats ──
@@ -2821,8 +2828,8 @@ try {
       assert.ok(!/ouroboros|pied pip/iu.test(feat.text), `${feat.id} text`);
     }
     // the catalog holds each one, plus two more copies of the repeatable Multifarious Muse
-    const bardEntries = entriesOf("feats").filter((entry) => entry.filters.type === "class");
-    assert.equal(bardEntries.length, 69 + 2);
+    for (const feat of bardSource) assert.ok(entryOf("feats", feat.id), `${feat.id} is in the catalog`);
+    assert.ok(entryOf("feats", "multifarious-muse-3"));
 
     // a bard sheet as the builder leaves it, and one built straight from fields for the prerequisite checks
     const bardAt = (level, muse, picks = {}) =>
@@ -2988,6 +2995,171 @@ try {
       "multifarious-muse",
       "multifarious-muse-2",
     ]);
+  }
+
+  // ── cleric class feats ──
+  {
+    const clericSource = JSON.parse(await readFile(join(sourceDir, "feats", "class-cleric.json"), "utf8"));
+    const inventory = await readFile(join(sourceDir, "feats", "README.md"), "utf8");
+    // the inventory's 69 cleric feats, by level and name; Void Siphon drops its class tag and Deity's Protection
+    // becomes Patron's Protection (the package has no deities)
+    const renamed = { "Void Siphon (Cleric)": "Void Siphon", "Deity's Protection": "Patron's Protection" };
+    const section = inventory.split("### class-cleric.json")[1].split("\n### ")[0];
+    assert.match(section, /^ \(69\)/u);
+    const listed = [...section.matchAll(/- Level (\d+) \(\d+\): (.*)/gu)]
+      .flatMap(([, level, names]) => names.split(", ").map((name) => `${level} ${renamed[name] ?? name}`))
+      .sort();
+    assert.equal(listed.length, 69);
+    assert.deepEqual(
+      clericSource.map((feat) => `${feat.level} ${feat.label.replace("’", "'")}`).sort(),
+      listed.map((each) => each.replace("’", "'")),
+      "cleric feat count and names",
+    );
+    for (const feat of clericSource) {
+      assert.equal(feat.type, "class");
+      assert.equal(feat.class, "cleric");
+      assert.ok(
+        !/\[|\(cleric\)|deity|deities/iu.test(feat.label + feat.id + feat.text + (feat.prerequisites?.text ?? "")),
+        feat.id,
+      );
+    }
+    // the catalog holds each one, plus one more copy each of the repeatable Domain Initiate and Advanced Domain
+    for (const feat of clericSource) assert.ok(entryOf("feats", feat.id), `${feat.id} is in the catalog`);
+    assert.ok(entryOf("feats", "domain-initiate-2") && entryOf("feats", "advanced-domain-2"));
+    assert.deepEqual(
+      clericSource.filter((feat) => feat.repeatable).map((feat) => [feat.id, feat.repeatable]),
+      [
+        ["domain-initiate", 2],
+        ["advanced-domain", 2],
+      ],
+    );
+
+    const clericPicks = (level, doctrine, picks = {}, fields = {}) =>
+      make({
+        fields: { level, ...fields },
+        picks: {
+          ancestry: ["human"],
+          class: ["cleric"],
+          advancement: doctrine ? [`cleric-01-doctrine-${doctrine}`] : [],
+          ...picks,
+        },
+        trainedChoices: { "advancement/cleric-01-note-skill/cleric_note_skill": ["diplomacy"] },
+      });
+    const offered = (made) => made.offers.class_feats;
+    // an offer straight from fields, for the prerequisites a pick cannot reach
+    const clericOffer = (id, fields, level = 20) => {
+      const rule = entryOf("feats", id).offeredWhen;
+      const build = { level, abilities: {}, ranks: {}, fields: { class: "cleric", level, ...fields } };
+      if (!rule) return true;
+      const derived = evaluateSheet(definition, build).derived;
+      return (rule.derived ? (derived.get(rule.derived) ?? 0) : (build.fields[rule.field] ?? 0)) > 0;
+    };
+
+    // font gates the offer: a harm-font feat is offered to a harm font and refused to a heal font, and the reverse
+    assert.ok(clericOffer("harming-hands", { divine_font: "harm" }));
+    assert.ok(!clericOffer("harming-hands", { divine_font: "heal" }));
+    assert.ok(clericOffer("healing-hands", { divine_font: "heal" }));
+    assert.ok(!clericOffer("healing-hands", { divine_font: "harm" }));
+    for (const id of ["restorative-channel"]) assert.ok(!clericOffer(id, { divine_font: "harm" }), id);
+    assert.ok(
+      clericOffer("heroic-recovery", { divine_font: "heal" }) &&
+        !clericOffer("heroic-recovery", { divine_font: "harm" }),
+    );
+    assert.ok(!offered(clericPicks(2, "cloistered", {}, { divine_font: "heal" })).includes("harming-hands"));
+    assert.ok(offered(clericPicks(2, "cloistered", {}, { divine_font: "harm" })).includes("harming-hands"));
+    // sanctification: Eternal Blessing holy only, Eternal Bane unholy only, Sanctify Armament either but not none
+    assert.ok(clericOffer("eternal-blessing", { sanctification: "holy" }, 16));
+    assert.ok(!clericOffer("eternal-blessing", { sanctification: "unholy" }, 16));
+    assert.ok(!clericOffer("eternal-blessing", { sanctification: "none" }, 16));
+    assert.ok(clericOffer("eternal-bane", { sanctification: "unholy" }, 16));
+    assert.ok(!clericOffer("eternal-bane", { sanctification: "holy" }, 16));
+    for (const [id, level] of [
+      ["sanctify-armament", 8],
+      ["divine-castigation", 2],
+    ]) {
+      assert.ok(clericOffer(id, { sanctification: "holy" }, level), `${id} holy`);
+      assert.ok(clericOffer(id, { sanctification: "unholy" }, level), `${id} unholy`);
+      assert.ok(!clericOffer(id, { sanctification: "none" }, level), `${id} none`);
+    }
+    // a subclass: Warpriest's Armor only for a warpriest
+    assert.ok(offered(clericPicks(2, "warpriest")).includes("warpriests-armor"));
+    assert.ok(!offered(clericPicks(2, "cloistered")).includes("warpriests-armor"));
+    // another feat: Magic Hands needs Healing Hands, and a picked feat sets the flag
+    assert.ok(!offered(clericPicks(6, "cloistered")).includes("magic-hands"));
+    const hands = clericPicks(6, "cloistered", { class_feats: ["healing-hands"] });
+    assert.equal(hands.build.fields.feat_healing_hands, 1);
+    assert.ok(offered(hands).includes("magic-hands"));
+    // Channeling Block wants Shield Block, which a warpriest holds from the doctrine and a cloistered cleric lacks
+    assert.ok(offered(clericPicks(14, "warpriest")).includes("channeling-block"));
+    assert.ok(!offered(clericPicks(14, "cloistered")).includes("channeling-block"));
+    // no cleric feat reads a skill rank or an attribute (Replenishment of War's weapon rank is text only)
+    assert.ok(!clericSource.some((feat) => feat.prerequisites?.skill || feat.prerequisites?.attribute));
+
+    // the doctrine grants point at real entries and set their feat flags
+    for (const [doctrine, id, catalogType] of [
+      ["cloistered", "domain-initiate", "class"],
+      ["warpriest", "shield-block", "general"],
+    ]) {
+      const grants = entryOf("advancement", `cleric-01-doctrine-${doctrine}`).grants;
+      assert.deepEqual(grants.entries.add, [{ catalog: "feats", ids: [id] }]);
+      assert.equal(entryOf("feats", id).filters.type, catalogType);
+      assert.equal(grants.sets[`feat_${id.replace(/-/gu, "_")}`], 1, `${doctrine} sets the flag`);
+      assert.ok(definition.sheet.fields.some((field) => field.id === `feat_${id.replace(/-/gu, "_")}`));
+    }
+    // Domain Initiate granted, once: one row, held, and Advanced Domain follows from it
+    const cloistered = clericPicks(8, "cloistered");
+    const rowCount = (made, name) =>
+      made.build.rows.filter((row) => row.list === "features" && row.values.name === name).length;
+    assert.equal(rowCount(cloistered, "Domain Initiate"), 1);
+    assert.ok(offered(cloistered).includes("advanced-domain") && offered(cloistered).includes("domain-initiate-2"));
+    assert.equal(rowCount(clericPicks(8, "cloistered", { class_feats: ["domain-initiate"] }), "Domain Initiate"), 1);
+    assert.equal(rowCount(clericPicks(2, "warpriest"), "Shield Block"), 1);
+    assert.ok(!offered(clericPicks(8, "warpriest")).includes("advanced-domain"), "no Domain Initiate");
+    assert.ok(offered(clericPicks(2, "warpriest", { class_feats: ["domain-initiate"] })).includes("domain-initiate-2"));
+
+    // the focus pool: Domain Initiate and Advanced Domain each add a point (copies too), at most 3
+    const poolMax = (made) => derivedOf(made).get("focus_pool_max");
+    assert.deepEqual(
+      clericSource.filter((feat) => feat.focusPoints).map((feat) => feat.id),
+      ["domain-initiate", "advanced-domain"],
+    );
+    assert.equal(poolMax(clericPicks(2, "warpriest")), 0);
+    assert.equal(poolMax(cloistered), 1);
+    assert.equal(poolMax(clericPicks(8, "cloistered", { class_feats: ["domain-initiate-2"] })), 2, "second copy");
+    assert.equal(poolMax(clericPicks(8, "cloistered", { class_feats: ["domain-initiate-2", "advanced-domain"] })), 3);
+    assert.equal(
+      poolMax(
+        clericPicks(10, "cloistered", { class_feats: ["domain-initiate-2", "advanced-domain", "advanced-domain-2"] }),
+      ),
+      3,
+      "capped at 3",
+    );
+
+    // Warpriest's Armor: heavy armor trained, expert from 13th; Armor Proficiency no longer offers heavy
+    const heavyRank = (made) =>
+      made.build.rows.find((row) => row.list === "training" && row.values.name === "Heavy armor")?.values.rank;
+    assert.equal(heavyRank(clericPicks(2, "warpriest", { class_feats: ["warpriests-armor"] })), "trained");
+    // the Engine rewrites the row's rank by level; the entry's scaled steps say what it becomes
+    const scaled = entryOf("feats", "warpriests-armor").rows.find((row) => row.scaled).scaled.rank.texts;
+    assert.deepEqual(scaled, [
+      [1, "trained"],
+      [13, "expert"],
+    ]);
+    assert.equal(heavyRank(clericPicks(2, "warpriest")), undefined);
+    const heavyOpen = (made) => derivedOf(made).get("armor_heavy_open");
+    assert.equal(heavyOpen(clericPicks(2, "warpriest")), 1);
+    assert.equal(heavyOpen(clericPicks(2, "warpriest", { class_feats: ["warpriests-armor"] })), 0);
+
+    // Maker of Miracles: one more 10th-rank slot than a 19th-level cleric has
+    assert.equal(clericPicks(20, "cloistered").build.fields.slots_10_max, 1);
+    assert.equal(clericPicks(20, "cloistered", { class_feats: ["maker-of-miracles"] }).build.fields.slots_10_max, 2);
+
+    // the Engine allows at most 12 terms in a derived sum (the focus pool's row counts go in groups)
+    for (const each of definition.sheet.derived)
+      assert.ok((each.of?.length ?? 0) <= 12, `${each.id} has too many terms`);
+    // the renamed ids
+    for (const id of ["patrons-protection", "void-siphon", "reach-spell-cleric"]) assert.ok(entryOf("feats", id), id);
+    assert.ok(!entryOf("feats", "deitys-protection") && !entryOf("feats", "void-siphon-cleric"));
   }
 
   // ── the battle block ──

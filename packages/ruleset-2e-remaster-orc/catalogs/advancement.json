@@ -226,7 +226,10 @@
     {
       "exclusive": "cleric_doctrine",
       "filters": { "class_ids": ["cleric"], "kind": "choice", "level": 1 },
-      "grants": { "sets": { "cleric_doctrine": "cloistered", "focus_max": 1 } },
+      "grants": {
+        "entries": { "add": [{ "catalog": "feats", "ids": ["domain-initiate"] }] },
+        "sets": { "cleric_doctrine": "cloistered", "feat_domain_initiate": 1 }
+      },
       "id": "cleric-01-doctrine-cloistered",
       "label": "Doctrine: Cloistered",
       "rows": [
@@ -244,7 +247,10 @@
     {
       "exclusive": "cleric_doctrine",
       "filters": { "class_ids": ["cleric"], "kind": "choice", "level": 1 },
-      "grants": { "sets": { "cleric_doctrine": "warpriest" } },
+      "grants": {
+        "entries": { "add": [{ "catalog": "feats", "ids": ["shield-block"] }] },
+        "sets": { "cleric_doctrine": "warpriest", "feat_shield_block": 1 }
+      },
       "id": "cleric-01-doctrine-warpriest",
       "label": "Doctrine: Warpriest",
       "rows": [

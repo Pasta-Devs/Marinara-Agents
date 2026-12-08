@@ -817,6 +817,15 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_warpriests_armor",
+        "label": "Has Warpriest's Armor",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_nimble_elf",
         "label": "Has Nimble Elf",
         "type": "number",
@@ -1201,10 +1210,21 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "armor_heavy_feat",
+        "label": "Heavy armor from Warpriest's Armor",
+        "op": "multiply",
+        "of": [{ "field": "feat_warpriests_armor" }, { "const": 3 }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "armor_before_heavy",
         "label": "Armor held before heavy",
         "op": "max",
-        "of": [{ "derived": "armor_before_medium" }, { "derived": "armor_medium_feat" }],
+        "of": [
+          { "derived": "armor_before_medium" },
+          { "derived": "armor_medium_feat" },
+          { "derived": "armor_heavy_feat" }
+        ],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {

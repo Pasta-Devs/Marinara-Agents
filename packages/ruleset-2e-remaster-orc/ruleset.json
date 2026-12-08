@@ -805,6 +805,15 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_warpriests_armor",
+        "label": "Has Warpriest's Armor",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_nimble_elf",
         "label": "Has Nimble Elf",
         "type": "number",
@@ -994,6 +1003,15 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_advanced_domain",
+        "label": "Has Advanced Domain",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_advanced_general_training",
         "label": "Has Advanced General Training",
         "type": "number",
@@ -1129,6 +1147,15 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_channel_smite",
+        "label": "Has Channel Smite",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_courageous_advance",
         "label": "Has Courageous Advance",
         "type": "number",
@@ -1165,8 +1192,35 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_divine_castigation",
+        "label": "Has Divine Castigation",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_divine_wings",
         "label": "Has Divine Wings",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_domain_initiate",
+        "label": "Has Domain Initiate",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_emblazon_armament",
+        "label": "Has Emblazon Armament",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1266,6 +1320,15 @@
       {
         "id": "feat_harmonize",
         "label": "Has Harmonize",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_healing_hands",
+        "label": "Has Healing Hands",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1399,8 +1462,35 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_premonition_of_avoidance",
+        "label": "Has Premonition of Avoidance",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_premonition_of_clarity",
+        "label": "Has Premonition of Clarity",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_prescient_planner",
         "label": "Has Prescient Planner",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_raise_symbol",
+        "label": "Has Raise Symbol",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1426,6 +1516,15 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_replenishment_of_war",
+        "label": "Has Replenishment of War",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_rock_runner",
         "label": "Has Rock Runner",
         "type": "number",
@@ -1435,8 +1534,26 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_sanctify_armament",
+        "label": "Has Sanctify Armament",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_seedpod",
         "label": "Has Seedpod",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_shield_block",
+        "label": "Has Shield Block",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1606,8 +1723,26 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_swift_banishment",
+        "label": "Has Swift Banishment",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_swift_sneak",
         "label": "Has Swift Sneak",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_versatile_font",
+        "label": "Has Versatile Font",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1945,10 +2080,21 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "armor_heavy_feat",
+        "label": "Heavy armor from Warpriest's Armor",
+        "op": "multiply",
+        "of": [{ "field": "feat_warpriests_armor" }, { "const": 3 }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "armor_before_heavy",
         "label": "Armor held before heavy",
         "op": "max",
-        "of": [{ "derived": "armor_before_medium" }, { "derived": "armor_medium_feat" }],
+        "of": [
+          { "derived": "armor_before_medium" },
+          { "derived": "armor_medium_feat" },
+          { "derived": "armor_heavy_feat" }
+        ],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
@@ -2847,6 +2993,220 @@
         "label": "Symphony of the Muse offered",
         "op": "multiply",
         "of": [{ "derived": "is_class_bard" }, { "field": "feat_harmonize" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_class_cleric",
+        "label": "Is Cleric",
+        "op": "enumTable",
+        "from": { "field": "class" },
+        "table": { "cleric": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_sanctification_holy_unholy",
+        "label": "Sanctification is holy or unholy",
+        "op": "enumTable",
+        "from": { "field": "sanctification" },
+        "table": { "holy": 1, "unholy": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_divine_castigation",
+        "label": "Divine Castigation offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_cleric" }, { "derived": "is_sanctification_holy_unholy" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_domain_initiate_2",
+        "label": "Domain Initiate (2) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_cleric" }, { "field": "feat_domain_initiate" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_font_harm",
+        "label": "Divine font is harm",
+        "op": "enumTable",
+        "from": { "field": "divine_font" },
+        "table": { "harm": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_harming_hands",
+        "label": "Harming Hands offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_cleric" }, { "derived": "is_font_harm" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_font_heal",
+        "label": "Divine font is heal",
+        "op": "enumTable",
+        "from": { "field": "divine_font" },
+        "table": { "heal": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_healing_hands",
+        "label": "Healing Hands offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_cleric" }, { "derived": "is_font_heal" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_cleric_doctrine_warpriest",
+        "label": "Cleric doctrine is warpriest",
+        "op": "enumTable",
+        "from": { "field": "cleric_doctrine" },
+        "table": { "warpriest": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_warpriests_armor",
+        "label": "Warpriest's Armor offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_cleric" }, { "derived": "is_cleric_doctrine_warpriest" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_magic_hands",
+        "label": "Magic Hands offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_cleric" }, { "field": "feat_healing_hands" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_advanced_domain_2",
+        "label": "Advanced Domain (2) offered",
+        "op": "multiply",
+        "of": [
+          { "derived": "is_class_cleric" },
+          { "field": "feat_domain_initiate" },
+          { "field": "feat_advanced_domain" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_emblazon_energy",
+        "label": "Emblazon Energy offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_cleric" }, { "field": "feat_emblazon_armament" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_castigating_weapon",
+        "label": "Castigating Weapon offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_cleric" }, { "field": "feat_divine_castigation" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_shared_avoidance",
+        "label": "Shared Avoidance offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_cleric" }, { "field": "feat_premonition_of_avoidance" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_sapping_symbol",
+        "label": "Sapping Symbol offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_cleric" }, { "field": "feat_raise_symbol" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_shared_replenishment",
+        "label": "Shared Replenishment offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_cleric" }, { "field": "feat_replenishment_of_war" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_channeling_block",
+        "label": "Channeling Block offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_cleric" }, { "field": "feat_shield_block" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_patrons_protection",
+        "label": "Patron's Protection offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_cleric" }, { "field": "feat_advanced_domain" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_ebb_and_flow",
+        "label": "Ebb and Flow offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_cleric" }, { "field": "feat_versatile_font" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_lasting_armament",
+        "label": "Lasting Armament offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_cleric" }, { "field": "feat_sanctify_armament" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_sanctification_unholy",
+        "label": "Sanctification is unholy",
+        "op": "enumTable",
+        "from": { "field": "sanctification" },
+        "table": { "unholy": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_eternal_bane",
+        "label": "Eternal Bane offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_cleric" }, { "derived": "is_sanctification_unholy" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_sanctification_holy",
+        "label": "Sanctification is holy",
+        "op": "enumTable",
+        "from": { "field": "sanctification" },
+        "table": { "holy": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_eternal_blessing",
+        "label": "Eternal Blessing offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_cleric" }, { "derived": "is_sanctification_holy" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_rebounding_smite",
+        "label": "Rebounding Smite offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_cleric" }, { "field": "feat_channel_smite" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_improved_swift_banishment",
+        "label": "Improved Swift Banishment offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_cleric" }, { "field": "feat_swift_banishment" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_shared_clarity",
+        "label": "Shared Clarity offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_cleric" }, { "field": "feat_premonition_of_clarity" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
@@ -3922,11 +4282,10 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "id": "focus_pool_sum",
-        "label": "Focus pool before the limit",
+        "id": "focus_feats_1",
+        "label": "Focus feats held, group 1",
         "op": "sum",
         "of": [
-          { "field": "focus_max" },
           {
             "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Hymn of Healing" } }
           },
@@ -3971,8 +4330,43 @@
               "count": true,
               "where": { "column": "name", "equals": "Enrapturing Refrain" }
             }
+          },
+          {
+            "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Domain Initiate" } }
           }
         ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "focus_feats_2",
+        "label": "Focus feats held, group 2",
+        "op": "sum",
+        "of": [
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Domain Initiate (2)" }
+            }
+          },
+          {
+            "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Advanced Domain" } }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Advanced Domain (2)" }
+            }
+          }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "focus_pool_sum",
+        "label": "Focus pool before the limit",
+        "op": "sum",
+        "of": [{ "field": "focus_max" }, { "derived": "focus_feats_1" }, { "derived": "focus_feats_2" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {

@@ -516,6 +516,7 @@ Read from each feat's Special line in the AoN data (all 518 feats checked for a 
 
 ### Names to rewrite for Reserved Material
 
+- Deity's Protection (cleric, level 14) is written **Patron's Protection** (`patrons-protection`): the package has no deities. Void Siphon (Cleric) drops its tag (`void-siphon`); the cleric's Reach Spell, Cantrip Expansion and Steady Spellcasting get ids ending `-cleric` because the bard file already holds those ids.
 - Ode to Ouroboros (bard, level 10) names a mythological serpent figure. Written as **Deathward Ode** (`deathward-ode`), after what the composition does.
 - Pied Piping (bard, level 20) is a folkloric reference. Renamed **Enrapturing Refrain** (`enrapturing-refrain`), after what the composition does.
 - Nineteen names carry a class in brackets on AoN only to tell them from the same-named feat of another class (Animal Empathy, Mature Animal Companion, Incredible Companion, Specialized Companion, Side by Side, Dueling Parry, Dueling Dance, Improved Twin Riposte, Twinned Defense, Opening Stance, Guardian's Deflection, Ricochet Stance, Tumble Behind, The Harder They Fall, Predictive Purchase, Implausible Purchase, Spirit Familiar, Knowledge is Power, Void Siphon): drop the brackets in the display name where the other class's feat is not also in the catalog, and keep ids unique per class (for example `animal-companion-druid` and `animal-companion-ranger`). Animal Companion itself is in both the druid and the ranger lists under one name.

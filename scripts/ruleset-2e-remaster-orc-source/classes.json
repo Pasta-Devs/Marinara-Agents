@@ -113,6 +113,7 @@
         "focus": 0,
         "divineFont": { "1": 4, "5": 5, "15": 6 }
       },
+      "doctrineFeats": { "cloistered": "domain-initiate", "warpriest": "shield-block" },
       "doctrineText": {
         "cloistered": "A cleric of study and prayer. You gain the Domain Initiate feat for one of your patron's domains, and your spellcasting rises faster than a warpriest's.",
         "warpriest": "A cleric who fights. You are trained in light and medium armor, expert in Fortitude, and gain the Shield Block feat; your weapons rise faster than a cloistered cleric's."
