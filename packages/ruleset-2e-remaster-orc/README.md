@@ -68,7 +68,7 @@ type a class's features row by row. This package ships six:
 | Backgrounds       | 40      | Features, Lore                      | `catalogs/backgrounds.json` |
 | Classes           | 8       | Features, Weapon and armor training | `catalogs/classes.json`     |
 | Class advancement | 211     | Features, Weapon and armor training | `catalogs/advancement.json` |
-| Feats             | 435     | Features, Languages, skills         | `catalogs/feats.json`       |
+| Feats             | 446     | Features, Languages, skills         | `catalogs/feats.json`       |
 
 - **Ancestries**: the core book's eight, with their boosts and flaw, hit points, size, Speed,
   languages and senses.
@@ -86,7 +86,7 @@ type a class's features row by row. This package ships six:
 
 - **Feats**: the core book's ancestry, general and skill feats, plus the entries the builder writes
   for a feat's later steps and for background picks. Counting options and numbered copies as
-  entries, that is 206 ancestry, 177 skill and 35 general entries. Class feats come in 0.3.0.
+  entries, that is 206 ancestry, 188 skill and 35 general entries, and 17 entries for later steps. Class feats come in 0.3.0.
 
 There are no spells, equipment or creatures yet.
 
@@ -114,8 +114,10 @@ them blocks the next.
 
 The feat steps are **Background feat**, **Ancestry feats**, **Skill feats** and **General feats**,
 with a **by level** step for each. You choose every feat, at any level, in the four feat steps. A
-**by level** step has nothing to pick: it applies the later benefits of feats you already hold, such
-as Canny Acumen's master rank at 17th level. The **Class feats** step stays hidden until 0.3.0.
+**by level** step has nothing to pick: it applies the later benefits of your feats that the sheet
+can hold, such as Canny Acumen's master rank at 17th level. A later benefit it can't hold, such as
+Call of the Wild Spirits's stronger spell from 17th level, stays in the feat's text for you to track.
+The **Class feats** step stays hidden until 0.3.0.
 
 - **Slot level.** Fill each slot with a feat of that slot's level or lower; the builder doesn't
   check this.

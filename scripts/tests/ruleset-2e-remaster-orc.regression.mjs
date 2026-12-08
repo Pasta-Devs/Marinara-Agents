@@ -1546,8 +1546,14 @@ try {
     assert.equal(entryOf("feats", "terrain-expertise-desert").exclusive, undefined);
     assert.equal(skillSource.find((feat) => feat.id === "terrain-stalker").options.length, 3);
     // Assurance: one option per skill, offered while the character is trained in it, the skill in the row's name;
-    // and a Lore option, always offered, whose Lore the player notes
-    assert.equal(skillSource.find((feat) => feat.id === "assurance").repeatable, 17);
+    // and a Lore option, always offered, whose Lore the player notes, in four numbered copies
+    assert.equal(skillSource.find((feat) => feat.id === "assurance").repeatable, 20);
+    assert.ok(entryOf("feats", "assurance-lore-4"));
+    assert.deepEqual(
+      offeredSkill(skilled(4, ["assurance-lore"], athlete), "assurance-lore"),
+      ["assurance-lore", "assurance-lore-2"],
+      "the next Lore copy once the first is held",
+    );
     assert.deepEqual(offeredSkill(hero({ level: 2, trained: athlete }), "assurance").sort(), [
       "assurance-athletics",
       "assurance-lore",

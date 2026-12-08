@@ -904,7 +904,7 @@
           "values": {
             "name": "Assurance (Acrobatics)",
             "source": "skill_feat",
-            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row."
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row; the builder offers it for up to four Lores, and you add any more by hand."
           }
         }
       ],
@@ -922,7 +922,7 @@
           "values": {
             "name": "Assurance (Arcana)",
             "source": "skill_feat",
-            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row."
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row; the builder offers it for up to four Lores, and you add any more by hand."
           }
         }
       ],
@@ -939,7 +939,7 @@
           "values": {
             "name": "Assurance (Athletics)",
             "source": "skill_feat",
-            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row."
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row; the builder offers it for up to four Lores, and you add any more by hand."
           }
         }
       ],
@@ -957,7 +957,7 @@
           "values": {
             "name": "Assurance (Crafting)",
             "source": "skill_feat",
-            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row."
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row; the builder offers it for up to four Lores, and you add any more by hand."
           }
         }
       ],
@@ -974,7 +974,7 @@
           "values": {
             "name": "Assurance (Deception)",
             "source": "skill_feat",
-            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row."
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row; the builder offers it for up to four Lores, and you add any more by hand."
           }
         }
       ],
@@ -991,7 +991,7 @@
           "values": {
             "name": "Assurance (Diplomacy)",
             "source": "skill_feat",
-            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row."
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row; the builder offers it for up to four Lores, and you add any more by hand."
           }
         }
       ],
@@ -1008,7 +1008,7 @@
           "values": {
             "name": "Assurance (Intimidation)",
             "source": "skill_feat",
-            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row."
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row; the builder offers it for up to four Lores, and you add any more by hand."
           }
         }
       ],
@@ -1016,6 +1016,7 @@
     },
     {
       "filters": { "level": 1, "type": "skill" },
+      "grants": { "sets": { "feat_assurance_lore": 1 } },
       "id": "assurance-lore",
       "label": "Assurance (A Lore skill)",
       "rows": [
@@ -1024,7 +1025,60 @@
           "values": {
             "name": "Assurance (A Lore skill)",
             "source": "skill_feat",
-            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row."
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row; the builder offers it for up to four Lores, and you add any more by hand."
+          }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill, fortune). Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "grants": { "sets": { "feat_assurance_lore_2": 1 } },
+      "id": "assurance-lore-2",
+      "label": "Assurance (A Lore skill) (2)",
+      "offeredWhen": { "field": "feat_assurance_lore" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Assurance (A Lore skill) (2)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row; the builder offers it for up to four Lores, and you add any more by hand."
+          }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill, fortune). Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "grants": { "sets": { "feat_assurance_lore_3": 1 } },
+      "id": "assurance-lore-3",
+      "label": "Assurance (A Lore skill) (3)",
+      "offeredWhen": { "field": "feat_assurance_lore_2" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Assurance (A Lore skill) (3)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row; the builder offers it for up to four Lores, and you add any more by hand."
+          }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill, fortune). Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "id": "assurance-lore-4",
+      "label": "Assurance (A Lore skill) (4)",
+      "offeredWhen": { "field": "feat_assurance_lore_3" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Assurance (A Lore skill) (4)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row; the builder offers it for up to four Lores, and you add any more by hand."
           }
         }
       ],
@@ -1042,7 +1096,7 @@
           "values": {
             "name": "Assurance (Medicine)",
             "source": "skill_feat",
-            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row."
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row; the builder offers it for up to four Lores, and you add any more by hand."
           }
         }
       ],
@@ -1060,7 +1114,7 @@
           "values": {
             "name": "Assurance (Nature)",
             "source": "skill_feat",
-            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row."
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row; the builder offers it for up to four Lores, and you add any more by hand."
           }
         }
       ],
@@ -1078,7 +1132,7 @@
           "values": {
             "name": "Assurance (Occultism)",
             "source": "skill_feat",
-            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row."
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row; the builder offers it for up to four Lores, and you add any more by hand."
           }
         }
       ],
@@ -1095,7 +1149,7 @@
           "values": {
             "name": "Assurance (Performance)",
             "source": "skill_feat",
-            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row."
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row; the builder offers it for up to four Lores, and you add any more by hand."
           }
         }
       ],
@@ -1113,7 +1167,7 @@
           "values": {
             "name": "Assurance (Religion)",
             "source": "skill_feat",
-            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row."
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row; the builder offers it for up to four Lores, and you add any more by hand."
           }
         }
       ],
@@ -1131,7 +1185,7 @@
           "values": {
             "name": "Assurance (Society)",
             "source": "skill_feat",
-            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row."
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row; the builder offers it for up to four Lores, and you add any more by hand."
           }
         }
       ],
@@ -1148,7 +1202,7 @@
           "values": {
             "name": "Assurance (Stealth)",
             "source": "skill_feat",
-            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row."
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row; the builder offers it for up to four Lores, and you add any more by hand."
           }
         }
       ],
@@ -1165,7 +1219,7 @@
           "values": {
             "name": "Assurance (Survival)",
             "source": "skill_feat",
-            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row."
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row; the builder offers it for up to four Lores, and you add any more by hand."
           }
         }
       ],
@@ -1182,7 +1236,7 @@
           "values": {
             "name": "Assurance (Thievery)",
             "source": "skill_feat",
-            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row."
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row; the builder offers it for up to four Lores, and you add any more by hand."
           }
         }
       ],

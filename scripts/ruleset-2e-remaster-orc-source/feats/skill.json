@@ -71,8 +71,8 @@
     "prerequisites": {
       "text": "trained in at least one skill"
     },
-    "text": "Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row.",
-    "repeatable": 17,
+    "text": "Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row; the builder offers it for up to four Lores, and you add any more by hand.",
+    "repeatable": 20,
     "options": [
       {
         "id": "acrobatics",
@@ -156,7 +156,8 @@
       },
       {
         "id": "lore",
-        "label": "A Lore skill"
+        "label": "A Lore skill",
+        "repeatable": 4
       }
     ]
   },
