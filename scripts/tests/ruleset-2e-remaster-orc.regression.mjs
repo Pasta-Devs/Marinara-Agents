@@ -4095,9 +4095,9 @@ try {
       wizardSource.filter((feat) => /\(Wizard\)/u.test(feat.label)).map((feat) => feat.id),
       ["knowledge-is-power-wizard"],
     );
-    // Spell Mastery is the one uncommon feat
-    assert.ok(wizardSource.find((feat) => feat.id === "spell-mastery").traits.includes("uncommon"));
-    assert.match(wizardSource.find((feat) => feat.id === "spell-mastery").text, /^Uncommon\./u);
+    // Spell Mastery is common in the remaster, so it carries no uncommon trait or lead
+    assert.ok(!(wizardSource.find((feat) => feat.id === "spell-mastery").traits ?? []).includes("uncommon"));
+    assert.ok(!/^Uncommon/u.test(wizardSource.find((feat) => feat.id === "spell-mastery").text));
     // no wizard feat adds a Focus Point: Advanced School Spell shares the school spell's pool
     assert.ok(wizardSource.every((feat) => !feat.focusPoints));
     // feats the wizard shares with the bard, druid and witch: same label, text and level, an id ending -wizard

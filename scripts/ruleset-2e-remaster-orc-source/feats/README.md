@@ -521,7 +521,7 @@ Read from each feat's Special line in the AoN data (all 518 feats checked for a 
 - Pied Piping (bard, level 20) is a folkloric reference. Renamed **Enrapturing Refrain** (`enrapturing-refrain`), after what the composition does.
 - Nineteen names carry a class in brackets on AoN only to tell them from the same-named feat of another class (Animal Empathy, Mature Animal Companion, Incredible Companion, Specialized Companion, Side by Side, Dueling Parry, Dueling Dance, Improved Twin Riposte, Twinned Defense, Opening Stance, Guardian's Deflection, Ricochet Stance, Tumble Behind, The Harder They Fall, Predictive Purchase, Implausible Purchase, Spirit Familiar, Knowledge is Power, Void Siphon): drop the brackets in the display name where the other class's feat is not also in the catalog, and keep ids unique per class (for example `animal-companion-druid` and `animal-companion-ranger`). Animal Companion itself is in both the druid and the ranger lists under one name.
 - No other class feat name holds a deity, plane, place, organisation, named character or the word "Pathfinder". Rules text on several cleric feats mentions a deity, a deity's domains and favoured weapon; those words are concepts, and the cleric's deity is built from parts (no deity names in the package).
-- Uncommon feats: Ritual Researcher (bard), Ultimate Flexibility (fighter), Spell Mastery (wizard). Keep them; mark them uncommon in the summary.
+- Uncommon feats: Ritual Researcher (bard) and Ultimate Flexibility (fighter). Keep them; mark them uncommon in the summary. Spell Mastery (wizard) is common in the Player Core remaster; only the older page carries the uncommon trait.
 
 ### Class feat prerequisites the Engine could read
 

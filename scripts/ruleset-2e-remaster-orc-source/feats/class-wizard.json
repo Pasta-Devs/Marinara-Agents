@@ -416,8 +416,7 @@
     "level": 20,
     "type": "class",
     "class": "wizard",
-    "traits": ["uncommon"],
-    "text": "Uncommon. You have mastered four spells so well that you can cast them unprepared. Pick four spells of 9th rank or lower from your spellbook, each of a different rank. They are prepared automatically at daily preparations, and each gets its own extra slot. Spending 1 week of downtime studying your spellbook lets you retrain which four."
+    "text": "You have mastered four spells so well that you can cast them unprepared. Pick four spells of 9th rank or lower from your spellbook, each of a different rank. They are prepared automatically at daily preparations, and each gets its own extra slot. Spending 1 week of downtime studying your spellbook lets you retrain which four."
   },
   {
     "id": "spellshape-mastery",
