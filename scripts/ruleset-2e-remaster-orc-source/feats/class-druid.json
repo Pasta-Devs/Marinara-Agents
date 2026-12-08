@@ -35,7 +35,7 @@
         "is": "leaf"
       }
     },
-    "text": "A minor nature spirit takes up a plant body and becomes your leshy companion. You gain a familiar with your choice of the plant or fungus familiar ability, and that ability does not count against your limit of familiar abilities (usually 2). The spirit's hold on its body is looser than a full leshy's, so the familiar is Tiny like any other."
+    "text": "Your familiar is a small nature spirit living in a plant body. It has the plant or fungus familiar ability, your choice, and that one is free: it doesn't use up any of your familiar abilities (usually 2). The spirit is less firmly tied to its body than a true leshy, so it is Tiny, as familiars are."
   },
   {
     "id": "plant-empathy",
@@ -91,7 +91,7 @@
     "type": "class",
     "class": "druid",
     "traits": ["exploration"],
-    "text": "10 minutes. You pour primal energy into a seed and fix in it one level 0 weapon you are trained with that has no moving parts or metal. While you hold the seed, an Interact action makes it grow into that weapon, and another Interact turns it back. Runes and talismans can be put on the weapon as usual and are suppressed while it is a seed. You can have only one verdant seed: preparing a second turns the first into an ordinary seed, its runes move to the new one at no cost, and any that don't fit are suppressed."
+    "text": "10 minutes. Press primal energy into a seed so that it can become one weapon: level 0, one you are trained with, with no metal or moving parts. Holding the seed, you Interact to make the weapon grow, and Interact again to return it to a seed. You can add runes and talismans as usual; they are suppressed while it is a seed. Keep only one verdant seed. Preparing a new one turns the old seed ordinary and moves its runes to the new seed for free, except any rune that can't apply, which is suppressed."
   },
   {
     "id": "widen-spell",
@@ -128,7 +128,7 @@
     "type": "class",
     "class": "druid",
     "repeatable": 3,
-    "text": "You pass the rites of another druidic order. Choose an order other than your own. You gain one 1st-level feat that names that order as a prerequisite, and you count as a member of it when meeting feat prerequisites. If you commit acts anathema to it, you lose every feat and ability that needs it but keep your other druid feats. You get none of its other benefits. Take this feat again for a different order each time. The sheet reads only your own order, so add the new order's feats by hand."
+    "text": "Choose a druidic order other than your own and learn its rites. You gain one 1st-level feat that requires that order, and for feat prerequisites you count as one of its members. You gain nothing else from the order. Breaking its anathema costs you every feat and ability that depends on it, but your other druid feats stay. You can take this feat again, each time for an order you have not yet joined. The sheet reads only your own order, so add the new order's feats by hand."
   },
   {
     "id": "poison-resistance",
@@ -211,7 +211,7 @@
       "text": "Animal Companion",
       "feat": "animal-companion"
     },
-    "text": "Your companion has grown up on your adventures and becomes a mature animal companion with new abilities. It is also more independent: in an encounter, even if you don't Command an Animal, it can use 1 action on your turn to Strike or Stride (or Burrow, Climb, Fly or Swim if it has that Speed). It can do this at any point in your turn while you are between actions. If it does, that is all its actions for the round, and you can't Command it afterward."
+    "text": "Your companion matures into a mature animal companion with new abilities, and acts more on its own. In an encounter you don't have to Command an Animal for it to act: on your turn it can use 1 action to Strike or Stride (or Burrow, Climb, Fly or Swim, if it has that Speed), at any moment when you are not mid-action. When it does, that is its whole round and you can't Command it afterward."
   },
   {
     "id": "order-magic",
@@ -327,7 +327,7 @@
         "rank": "trained"
       }
     },
-    "text": "1 action. Copying the warning displays of animals, you make yourself look bigger and more dangerous. Make one Intimidation check to Demoralize every enemy within 30 feet, rolling once and comparing it to each target's Will DC. The check is visual, not auditory, and you take no penalty when a target doesn't understand your language. It gets a +2 circumstance bonus against animal, fungus and plant creatures and a -2 circumstance penalty against everything else. Each target is then temporarily immune for 1 minute."
+    "text": "1 action. Puff yourself up like an animal warning off a rival. Roll one Intimidation check to Demoralize every enemy within 30 feet, and compare the result to each one's Will DC. Treat it as a visual effect rather than an auditory one, so a shared language is not needed. Against animals, fungi and plants you get a +2 circumstance bonus, and against all other creatures a -2 circumstance penalty. Everyone affected is then temporarily immune for 1 minute."
   },
   {
     "id": "ferocious-shape",
@@ -347,7 +347,7 @@
     "level": 8,
     "type": "class",
     "class": "druid",
-    "text": "You learn some of the tricks the fey use to bend primal magic toward illusion. Illusory disguise, illusory object and illusory scene join your spell list, and you cast them as primal spells."
+    "text": "You borrow fey methods for turning primal magic to deception. Your spell list gains illusory disguise, illusory object and illusory scene, which you cast as primal spells."
   },
   {
     "id": "floral-restoration",
@@ -363,7 +363,7 @@
         "is": "leaf"
       }
     },
-    "text": "1 action, once per day. You ask the plants around you to share their vitality, and you regain 1 Focus Point and 4d8 Hit Points. You must stand in a space of healthy plant life at least 15 feet by 15 feet; grass, lichen or seaweed will do. The plants are not harmed, but that patch can't feed another use of this feat for 24 hours. The healing grows by 1d8 at 9th level and every 2 levels after."
+    "text": "1 action, once per day. Nearby plants lend you their vitality, and you regain 1 Focus Point and 4d8 Hit Points; the healing adds 1d8 at 9th level and every 2 levels after. You need a patch of healthy plants (grass, lichen or seaweed count) at least 15 feet by 15 feet. It isn't damaged, but it can't be used again this way for 24 hours."
   },
   {
     "id": "incredible-companion-druid",
@@ -383,7 +383,7 @@
     "level": 8,
     "type": "class",
     "class": "druid",
-    "text": "2 actions, once per hour. You raise a druidic monument, such as a standing stone or a warding tree, from the ground into an empty square within 30 feet. The square becomes difficult terrain. Choose arcane, divine or occult: every creature within 15 feet of the monument gets a +2 status bonus to saves against effects with that trait. The monument lasts 1 round before it crumbles or withers, but you can Sustain it for up to 1 minute."
+    "text": "2 actions, once per hour. A standing stone, warding tree or similar druidic monument rises from the ground in an unoccupied square within 30 feet, and that square becomes difficult terrain. Pick arcane, divine or occult. Each creature within 15 feet of the monument gets a +2 status bonus to saves against effects of that trait. The monument is gone after 1 round unless you Sustain it, which you can do for up to 1 minute."
   },
   {
     "id": "soaring-shape",
@@ -411,7 +411,7 @@
       }
     },
     "focusPoints": 1,
-    "text": "You ask the winds to carry you through the air and past the strongest headwinds. You learn the stormwind flight order spell."
+    "text": "The winds answer you, lifting you aloft and letting you push through the strongest headwinds. You learn the stormwind flight order spell."
   },
   {
     "id": "elemental-shape",
@@ -471,7 +471,7 @@
       "text": "Incredible Companion (Druid)",
       "feat": "incredible-companion-druid"
     },
-    "text": "Your companion learns one more advanced maneuver, Primal Howl (2 actions; primal, sonic; once per hour). It screeches and howls with natural magic in a 30-foot cone. Creatures there take 1d6 sonic damage per 2 levels of your companion, with a basic Fortitude save against your spell DC. A creature that fails is frightened 1, and one that critically fails is frightened 2. The fear is an emotion, fear and mental effect."
+    "text": "Your companion gains a new advanced maneuver, Primal Howl (2 actions; primal, sonic; once per hour). It howls with natural magic in a 30-foot cone, and each creature in it takes 1d6 sonic damage per 2 levels of the companion, with a basic Fortitude save against your spell DC. Failing the save also makes a creature frightened 1, or frightened 2 on a critical failure. The fear is an emotion, fear and mental effect."
   },
   {
     "id": "pristine-weapon",
@@ -483,7 +483,7 @@
       "text": "Verdant Weapon",
       "feat": "verdant-weapon"
     },
-    "text": "Your verdant weapon can get through the resistances of magical creatures. It counts as cold iron and silver. When you critically hit a creature that is weak to cold iron or silver, it takes 1d6 persistent bleed damage as the primal energy in the weapon slows its natural healing."
+    "text": "Your verdant weapon counts as both cold iron and silver, so it bypasses the resistances of magical creatures. A critical hit on a creature that is weak to either metal also inflicts 1d6 persistent bleed damage, because the primal energy in the weapon stops it healing quickly."
   },
   {
     "id": "side-by-side-druid",
@@ -511,7 +511,7 @@
         "is": "storm"
       }
     },
-    "text": "1 action. If your next action is to Cast a Spell that has the electricity trait or deals electricity damage, has no duration, and calls for a saving throw, its lightning also sets off a thunderclap. Each creature that fails its Reflex save against the spell is deafened for 1 round, and each that critically fails is also knocked prone."
+    "text": "1 action. Add a thunderclap to a lightning spell. It works when your next action is to Cast a Spell that has no duration, makes creatures roll a saving throw, and either has the electricity trait or deals electricity damage. Creatures that fail their Reflex save against it are deafened for 1 round, and those that critically fail are knocked prone as well."
   },
   {
     "id": "dragon-shape",
@@ -539,7 +539,7 @@
         "is": "leaf"
       }
     },
-    "text": "1 action. If your next action is to Cast a Spell with the fungus or plant trait, a garland of plants grows in a 10-foot burst within the spell's range. You choose thorns or poisonous vines. The garland is difficult terrain and hazardous terrain: a creature that moves into a square of it or ends its turn there takes 2d6 piercing damage (thorns) or poison damage (vines), once per turn. You and your familiar are immune. It lasts 1 minute or until you cast another Garland Spell. The damage becomes 3d6 at 16th level and 4d6 at 20th."
+    "text": "1 action. Make a thorny or poisonous-vine garland: when your next action is to Cast a Spell with the fungus or plant trait, it springs up in a 10-foot burst anywhere within the spell's range. You pick the kind. Every square of it is both difficult and hazardous terrain, and a creature that enters one or ends its turn in one takes 2d6 damage, piercing from thorns or poison from vines, no more than once per turn. You and your familiar take none. The garland stays for 1 minute or until you cast a new Garland Spell, and its damage rises to 3d6 at 16th level and 4d6 at 20th."
   },
   {
     "id": "primal-focus",
@@ -575,7 +575,7 @@
         "rank": "master"
       }
     },
-    "text": "Soothing energy surrounds you. You and allies within 60 feet are protected from severe environmental heat and cold. If you are legendary in Survival, you and those allies are also protected from extreme heat and cold."
+    "text": "You and your allies within 60 feet are shielded from severe heat and cold in the environment. At legendary Survival, you are shielded from extreme heat and cold too."
   },
   {
     "id": "reactive-transformation",
@@ -599,7 +599,7 @@
     "type": "class",
     "class": "druid",
     "traits": ["spellshape"],
-    "text": "1 action. You fold a spell into a seed. If your next action is to Cast a Spell that takes 1 or 2 actions, the spell is planted in an adjacent square instead, and you make every choice about it now. For the next 10 minutes you can make it sprout and take effect as a reaction, triggered when a creature enters its square or a square next to it. You can have only one sown spell, and if it is not triggered within 10 minutes it fades and is lost. A creature can spot it with a Perception check against your spell DC."
+    "text": "1 action. Your next action must be to Cast a Spell that takes 1 or 2 actions; instead of taking effect, it is planted as a seed in an adjacent square, and you settle all its choices at that moment. For 10 minutes afterward you can have it sprout as a reaction when a creature enters that square or one next to it, and the spell then happens. Only one sown spell can exist at a time, and one left untriggered for 10 minutes is lost. Spotting it takes a Perception check against your spell DC."
   },
   {
     "id": "specialized-companion-druid",
@@ -620,7 +620,7 @@
     "level": 14,
     "type": "class",
     "class": "druid",
-    "text": "Primal magic sustains you and you stop aging. The energy that overflows from it gives you a +2 status bonus to saves against diseases and primal magic."
+    "text": "Primal magic holds you at your current age. You also get a +2 status bonus to saves against diseases and against primal magic."
   },
   {
     "id": "verdant-metamorphosis",
@@ -635,7 +635,7 @@
         "is": "leaf"
       }
     },
-    "text": "You have become a plant version of yourself: you gain the plant trait and lose traits that no longer fit, usually humanoid. You also gain Verdant Rest (1 action, concentrate): you turn into a tree or other non-creature plant, as with one with plants but with AC 30, and you can Dismiss it to change back. Resting 10 minutes in this form in natural sunlight restores half your maximum Hit Points. Taking your daily rest in it restores you to maximum Hit Points and removes all non-permanent drained, enfeebled, clumsy and stupefied conditions and every poison and disease of 19th level or lower."
+    "text": "You become partly plant: you gain the plant trait, and shed traits that no longer fit, usually humanoid. You also gain Verdant Rest, a 1-action concentrate action that turns you into a tree or other non-creature plant (like one with plants, but AC 30) until you Dismiss it. Ten minutes of rest in this form in natural sunlight heal half your maximum Hit Points. A full daily rest in it heals you to maximum, removes non-permanent drained, enfeebled, clumsy and stupefied conditions, and cures every poison and disease of 19th level or lower."
   },
   {
     "id": "effortless-concentration-druid",
@@ -643,7 +643,6 @@
     "level": 16,
     "type": "class",
     "class": "druid",
-    "traits": ["concentrate"],
     "text": "Free action. Trigger: your turn begins. You at once get the effect of Sustain, extending one of your active spells. It works only on a cantrip or spell you cast through the spellcasting of the class that gave you this feat."
   },
   {
@@ -687,7 +686,7 @@
         "is": "storm"
       }
     },
-    "text": "The winds are eager to keep you aloft. When you are flying and Cast a Spell that has the air or electricity trait, you gain a +10 status bonus to your fly Speed and can at once Fly up to half your Speed."
+    "text": "While you are flying, casting a spell with the air or electricity trait gives you a +10 status bonus to your fly Speed. You can also Fly at once, for up to half your Speed."
   },
   {
     "id": "invoke-disaster",
@@ -724,7 +723,7 @@
     "level": 18,
     "type": "class",
     "class": "druid",
-    "text": "A thick field of protective primal energy surrounds you. You and allies within 30 feet gain resistance equal to your Wisdom modifier to acid, cold, electricity, fire, vitality and void damage."
+    "text": "Primal energy wraps around you and your allies. Anyone within 30 feet of you has resistance to acid, cold, electricity, fire, vitality and void damage, equal to your Wisdom modifier."
   },
   {
     "id": "hierophants-power",
@@ -754,7 +753,6 @@
     "level": 20,
     "type": "class",
     "class": "druid",
-    "traits": ["concentrate"],
     "prerequisites": {
       "text": "Dragon Shape; Untamed Form",
       "feat": ["dragon-shape", "untamed-form"]
