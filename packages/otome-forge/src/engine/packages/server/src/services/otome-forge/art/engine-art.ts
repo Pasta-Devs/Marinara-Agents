@@ -21,9 +21,10 @@
 // #2680 (the maintainer's, 2026-12-08): with an image connection, a card love interest with no portrait whose look's
 // paint failed (its record `failed`, not one waiting for consent or prompt review, or stopped by a restart) stands in
 // his card's sprites the same way, faces and all, from the first read after the failure (the client polls while he
-// paints), so his paint step is done and the failure is gone. A card with only an avatar keeps the failure and its
-// Retry, and so does the protagonist. setup/forge.ts paintWithStep forgets the owner when a look's paint fails, so one
-// resolved before (an avatar-only card that gained sprites since) is read again. Repaint still paints over the sprites.
+// paints), so his paint step is done and the failure is gone. That read (routes/runs.ts withEngineLooks) queues his
+// alternate form (#2646), as a painted look does. A card with only an avatar keeps the failure and its Retry, and so
+// does the protagonist. setup/forge.ts paintWithStep forgets the owner when a look's paint fails, so one resolved before
+// (an avatar-only card that gained sprites since) is read again. Repaint still paints over the sprites.
 // ponytail: a sprite base is resolved once: a sprite re-uploaded under the same filename or new sprites are not picked
 // up in that story, and unlinking the card keeps it until a Repaint. Its URL stays stable on purpose, as a changed base
 // would prune its paid faces. A ready set seeded under Ask before painting stays ready when Ask is turned off later, and
