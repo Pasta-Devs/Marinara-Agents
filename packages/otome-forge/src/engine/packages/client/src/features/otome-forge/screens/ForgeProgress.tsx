@@ -15,6 +15,8 @@
 // like any text step). Your cast starts with the protagonist's own card: their picture with Upload a picture, their
 // look's Repaint (or Retry) as its step has it, and their bible, which has no spoiler gate; a story without one shows
 // Create your bible there instead.
+// #2677 (the maintainer's, 2026-12-08): the Wardrobe repaints the same looks through the same art route, so a look's
+// Repaint here reads the Wardrobe (and the other screens that show the look) again, as the Wardrobe's reads the cast.
 // ──────────────────────────────────────────────
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -278,7 +280,7 @@ export function ForgeProgress({ runKey, onOpenBible, onBegin }: ForgeProgressPro
       setError(failure);
     } finally {
       setBusy(null);
-      void queryClient.invalidateQueries({ queryKey: runQueryKey(runKey) });
+      void invalidateCollection(queryClient, runKey);
     }
   };
 
@@ -360,7 +362,7 @@ export function ForgeProgress({ runKey, onOpenBible, onBegin }: ForgeProgressPro
       });
       reviewedLooks.set(`${runKey} ${stepId}`, prompt);
       markRunning(stepId);
-      void queryClient.invalidateQueries({ queryKey: runQueryKey(runKey) });
+      void invalidateCollection(queryClient, runKey);
       painted = true;
     } catch (failure) {
       setReviewError(failure);
