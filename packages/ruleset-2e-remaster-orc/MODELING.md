@@ -190,3 +190,10 @@ Ancestry feats are text on the feat's row, except where the sheet holds the effe
   gives Adopted Ancestry and an extra 1st-level ancestry feat; the sheet cannot add the feat slot (the
   same gap as Ancestral Paragon), so the player adds the second feat by hand. Unhampered Passage gives an
   innate spell, and the sheet holds none. The luck, cover and escape feats are situational text.
+- **Human.** Natural Skill trains two skills of the player's choice. Clever Improviser grants the Untrained
+  Improvisation row and turns on its bonus. General Training and Advanced General Training, Natural
+  Ambition and Multitalented each give a feat from another list (a general feat, a class feat, an
+  archetype feat), and the sheet cannot add the feat slot (the same gap as Ancestral Paragon), so the
+  player adds that feat by hand. The two general-feat feats are numbered copies (5 and 3), one offered
+  after the other. Adapted Cantrip, Adaptive Adept and Heroic Presence involve spells, which ship later.
+  Hardy Traveler's Bulk and overland Speed have no place on the sheet.

@@ -1570,7 +1570,7 @@ try {
       ["First World Adept", "Fey-Realm Adept"],
       ["Reckless Abandon (Goblin)", "Reckless Abandon"],
     ]);
-    const counts = { dwarf: 18, elf: 17, gnome: 16, goblin: 17, halfling: 19 };
+    const counts = { dwarf: 18, elf: 17, gnome: 16, goblin: 17, halfling: 19, human: 19 };
     for (const [ancestry, count] of Object.entries(counts)) {
       const source = JSON.parse(await readFile(join(sourceDir, "feats", `ancestry-${ancestry}.json`), "utf8"));
       const listed = [
@@ -1718,6 +1718,34 @@ try {
     assert.ok(!offeredAt("halfling", 17).includes("shadow-self"), "Stealth is untrained");
     assert.equal(withFeat("halfling", 5, "step-lively").build.fields.feat_step_lively, 1);
     assert.equal(withFeat("halfling", 1, "halfling-luck").build.fields.feat_halfling_luck, 1);
+
+    // human
+    // Natural Skill: two skills of the player's choice
+    const natural = entryOf("feats", "natural-skill").grants.trained;
+    assert.deepEqual(
+      natural.choose.map((choice) => [choice.what, choice.count, choice.from.length]),
+      [["skills", 2, 16]],
+    );
+    // Clever Improviser grants the Untrained Improvisation row and sets its flag (the bonus reads it)
+    const clever = entryOf("feats", "clever-improviser").grants;
+    assert.deepEqual(clever.entries.add, [{ catalog: "feats", ids: ["untrained-improvisation"] }]);
+    assert.equal(withFeat("human", 5, "clever-improviser").build.fields.feat_untrained_improvisation, 1);
+    // the two general-feat feats are repeatable, one copy at a time
+    for (const [id, copies] of [
+      ["general-training", 5],
+      ["advanced-general-training", 3],
+    ]) {
+      assert.ok(entryOf("feats", id));
+      for (let copy = 2; copy <= copies; copy += 1) assert.ok(entryOf("feats", `${id}-${copy}`), `${id} copy ${copy}`);
+      assert.equal(entryOf("feats", `${id}-${copies + 1}`), undefined);
+      assert.ok(!offeredAt("human", 17).includes(`${id}-2`), "the second copy waits for the first");
+    }
+    assert.ok(!offeredAt("human", 5).includes("adaptive-adept"), "needs Adapted Cantrip");
+    assert.equal(withFeat("human", 1, "adapted-cantrip").build.fields.feat_adapted_cantrip, 1);
+    // the extra slots and the class feat are text
+    for (const id of ["natural-ambition", "general-training", "multitalented"]) {
+      assert.equal(entryOf("feats", id).grants?.entries, undefined, id);
+    }
   }
 
   // ── the battle block ──

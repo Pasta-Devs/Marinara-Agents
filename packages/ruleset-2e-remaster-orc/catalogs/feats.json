@@ -3,6 +3,41 @@
   "catalog": "feats",
   "entries": [
     {
+      "filters": { "ancestry": "Human", "level": 1, "type": "ancestry" },
+      "grants": { "sets": { "feat_adapted_cantrip": 1 } },
+      "id": "adapted-cantrip",
+      "label": "Adapted Cantrip",
+      "offeredWhen": { "derived": "is_human" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Adapted Cantrip",
+            "source": "ancestry_feat",
+            "text": "Prerequisites: spellcasting class feature. Pick a cantrip from a magical tradition other than your class's. If you prepare spells, you can prepare it with your cantrips; with a spell repertoire, it replaces one cantrip you know. You cast it as a spell of your class's tradition. When you swap or retrain it later, the replacement can come from the same other tradition or a different one. Spells come to the sheet later, so keep the cantrip in your notes."
+          }
+        }
+      ],
+      "summary": "1st-level Human feat (human). Prerequisites: spellcasting class feature. Pick a cantrip from a magical tradition other than your class's. If you prepare spells, you can prepare it with your cantrips; with a spell repertoire, it replaces one cantrip you know."
+    },
+    {
+      "filters": { "ancestry": "Human", "level": 5, "type": "ancestry" },
+      "id": "adaptive-adept",
+      "label": "Adaptive Adept",
+      "offeredWhen": { "derived": "offer_adaptive_adept" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Adaptive Adept",
+            "source": "ancestry_feat",
+            "text": "Prerequisites: Adapted Cantrip; can cast 3rd-rank spells. Pick a cantrip or 1st-rank spell from the same tradition as your Adapted Cantrip. You add it to your spell options like that cantrip and cast it as a spell of your class's tradition. A 1st-rank spell comes without its heightened versions, so you can't prepare it higher, learn it higher or make it a signature spell. You need to be able to cast 3rd-rank spells."
+          }
+        }
+      ],
+      "summary": "5th-level Human feat (human). Prerequisites: Adapted Cantrip; can cast 3rd-rank spells. Pick a cantrip or 1st-rank spell from the same tradition as your Adapted Cantrip. You add it to your spell options like that cantrip and cast it as a spell of your class's tradition."
+    },
+    {
       "filters": { "level": 1, "type": "skill" },
       "grants": { "sets": { "feat_additional_lore": 1 } },
       "id": "additional-lore",
@@ -259,6 +294,59 @@
         }
       ],
       "summary": "7th-level Medicine skill feat (general, healing, manipulate, skill). Prerequisites: master in Medicine. When you Administer First Aid you can, instead of stabilizing or stopping bleeding, lower an ally's frightened or sickened condition by 2, or remove it on a critical success."
+    },
+    {
+      "filters": { "ancestry": "Human", "level": 13, "type": "ancestry" },
+      "grants": { "sets": { "feat_advanced_general_training": 1 } },
+      "id": "advanced-general-training",
+      "label": "Advanced General Training",
+      "offeredWhen": { "derived": "is_human" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Advanced General Training",
+            "source": "ancestry_feat",
+            "text": "You gain a general feat of 7th level or lower whose prerequisites you meet. The sheet cannot add the extra feat slot, so pick it from the general feats and add it to your Features by hand. You can take this feat more than once, each time for a different general feat."
+          }
+        }
+      ],
+      "summary": "13th-level Human feat (human). You gain a general feat of 7th level or lower whose prerequisites you meet. The sheet cannot add the extra feat slot, so pick it from the general feats and add it to your Features by hand. You can take this feat more than once, each time for a different general feat."
+    },
+    {
+      "filters": { "ancestry": "Human", "level": 13, "type": "ancestry" },
+      "grants": { "sets": { "feat_advanced_general_training_2": 1 } },
+      "id": "advanced-general-training-2",
+      "label": "Advanced General Training (2)",
+      "offeredWhen": { "derived": "offer_advanced_general_training_2" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Advanced General Training (2)",
+            "source": "ancestry_feat",
+            "text": "You gain a general feat of 7th level or lower whose prerequisites you meet. The sheet cannot add the extra feat slot, so pick it from the general feats and add it to your Features by hand. You can take this feat more than once, each time for a different general feat."
+          }
+        }
+      ],
+      "summary": "13th-level Human feat (human). You gain a general feat of 7th level or lower whose prerequisites you meet. The sheet cannot add the extra feat slot, so pick it from the general feats and add it to your Features by hand. You can take this feat more than once, each time for a different general feat."
+    },
+    {
+      "filters": { "ancestry": "Human", "level": 13, "type": "ancestry" },
+      "id": "advanced-general-training-3",
+      "label": "Advanced General Training (3)",
+      "offeredWhen": { "derived": "offer_advanced_general_training_3" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Advanced General Training (3)",
+            "source": "ancestry_feat",
+            "text": "You gain a general feat of 7th level or lower whose prerequisites you meet. The sheet cannot add the extra feat slot, so pick it from the general feats and add it to your Features by hand. You can take this feat more than once, each time for a different general feat."
+          }
+        }
+      ],
+      "summary": "13th-level Human feat (human). You gain a general feat of 7th level or lower whose prerequisites you meet. The sheet cannot add the extra feat slot, so pick it from the general feats and add it to your Features by hand. You can take this feat more than once, each time for a different general feat."
     },
     {
       "filters": { "ancestry": "Elf", "level": 5, "type": "ancestry" },
@@ -1022,6 +1110,23 @@
       "summary": "5th-level Dwarf feat (dwarf). Prerequisites: Rock Runner. 2 actions. Step into the space of a foe your size or smaller; it must move into the empty space directly behind it, even into danger."
     },
     {
+      "filters": { "ancestry": "Human", "level": 13, "type": "ancestry" },
+      "id": "bounce-back",
+      "label": "Bounce Back",
+      "offeredWhen": { "derived": "is_human" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Bounce Back",
+            "source": "ancestry_feat",
+            "text": "Free action, once per day. Trigger: you lose the dying condition. Your wounded condition does not go up because of it."
+          }
+        }
+      ],
+      "summary": "13th-level Human feat (human). Free action, once per day. Trigger: you lose the dying condition. Your wounded condition does not go up because of it."
+    },
+    {
       "filters": { "level": 7, "type": "skill" },
       "id": "break-curse",
       "label": "Break Curse",
@@ -1269,6 +1374,27 @@
       "summary": "1st-level Goblin feat (goblin). You get a +1 circumstance bonus to Subsist, and can use Society or Survival to Subsist in a settlement. When you Subsist in a city you also gather useful junk, so you can Earn Income with Society or Survival in the same time at a +1 circumstance bonus."
     },
     {
+      "filters": { "ancestry": "Human", "level": 5, "type": "ancestry" },
+      "grants": {
+        "entries": { "add": [{ "catalog": "feats", "ids": ["untrained-improvisation"] }] },
+        "sets": { "feat_untrained_improvisation": 1 }
+      },
+      "id": "clever-improviser",
+      "label": "Clever Improviser",
+      "offeredWhen": { "derived": "is_human" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Clever Improviser",
+            "source": "ancestry_feat",
+            "text": "You gain the Untrained Improvisation general feat, and you can attempt skill actions that normally require training even while untrained."
+          }
+        }
+      ],
+      "summary": "5th-level Human feat (human). You gain the Untrained Improvisation general feat, and you can attempt skill actions that normally require training even while untrained."
+    },
+    {
       "filters": { "ancestry": "Goblin", "level": 9, "type": "ancestry" },
       "id": "cling",
       "label": "Cling",
@@ -1369,6 +1495,40 @@
         }
       ],
       "summary": "2nd-level Medicine skill feat (general, skill). Prerequisites: expert in Medicine. You keep close watch on your patient, so the immunity after you Treat Wounds lasts 10 minutes instead of 1 hour. It applies only to your own Treat Wounds, not to treatment from others."
+    },
+    {
+      "filters": { "ancestry": "Human", "level": 1, "type": "ancestry" },
+      "id": "cooperative-nature",
+      "label": "Cooperative Nature",
+      "offeredWhen": { "derived": "is_human" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Cooperative Nature",
+            "source": "ancestry_feat",
+            "text": "You get a +4 circumstance bonus to checks to Aid."
+          }
+        }
+      ],
+      "summary": "1st-level Human feat (human). You get a +4 circumstance bonus to checks to Aid."
+    },
+    {
+      "filters": { "ancestry": "Human", "level": 9, "type": "ancestry" },
+      "id": "cooperative-soul",
+      "label": "Cooperative Soul",
+      "offeredWhen": { "derived": "is_human" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Cooperative Soul",
+            "source": "ancestry_feat",
+            "text": "When you Aid a skill check in which you are at least expert, a failure or critical failure on the Aid becomes a success."
+          }
+        }
+      ],
+      "summary": "9th-level Human feat (human). When you Aid a skill check in which you are at least expert, a failure or critical failure on the Aid becomes a success."
     },
     {
       "filters": { "level": 1, "skill": "Society", "type": "skill" },
@@ -2106,6 +2266,95 @@
       "summary": "1st-level Elf feat (elf). You get a +1 circumstance bonus to saving throws against emotion effects, and a success on such a save becomes a critical success."
     },
     {
+      "filters": { "ancestry": "Human", "level": 1, "type": "ancestry" },
+      "grants": { "sets": { "feat_general_training": 1 } },
+      "id": "general-training",
+      "label": "General Training",
+      "offeredWhen": { "derived": "is_human" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "General Training",
+            "source": "ancestry_feat",
+            "text": "You gain a 1st-level general feat whose prerequisites you meet; if you take this feat at character creation, choose the general feat last so its prerequisites can use everything else you picked. The sheet cannot add the extra feat slot, so pick the feat from the general feats and add it to your Features by hand. You can take this feat more than once, each time for a different general feat."
+          }
+        }
+      ],
+      "summary": "1st-level Human feat (human). You gain a 1st-level general feat whose prerequisites you meet; if you take this feat at character creation, choose the general feat last so its prerequisites can use everything else you picked."
+    },
+    {
+      "filters": { "ancestry": "Human", "level": 1, "type": "ancestry" },
+      "grants": { "sets": { "feat_general_training_2": 1 } },
+      "id": "general-training-2",
+      "label": "General Training (2)",
+      "offeredWhen": { "derived": "offer_general_training_2" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "General Training (2)",
+            "source": "ancestry_feat",
+            "text": "You gain a 1st-level general feat whose prerequisites you meet; if you take this feat at character creation, choose the general feat last so its prerequisites can use everything else you picked. The sheet cannot add the extra feat slot, so pick the feat from the general feats and add it to your Features by hand. You can take this feat more than once, each time for a different general feat."
+          }
+        }
+      ],
+      "summary": "1st-level Human feat (human). You gain a 1st-level general feat whose prerequisites you meet; if you take this feat at character creation, choose the general feat last so its prerequisites can use everything else you picked."
+    },
+    {
+      "filters": { "ancestry": "Human", "level": 1, "type": "ancestry" },
+      "grants": { "sets": { "feat_general_training_3": 1 } },
+      "id": "general-training-3",
+      "label": "General Training (3)",
+      "offeredWhen": { "derived": "offer_general_training_3" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "General Training (3)",
+            "source": "ancestry_feat",
+            "text": "You gain a 1st-level general feat whose prerequisites you meet; if you take this feat at character creation, choose the general feat last so its prerequisites can use everything else you picked. The sheet cannot add the extra feat slot, so pick the feat from the general feats and add it to your Features by hand. You can take this feat more than once, each time for a different general feat."
+          }
+        }
+      ],
+      "summary": "1st-level Human feat (human). You gain a 1st-level general feat whose prerequisites you meet; if you take this feat at character creation, choose the general feat last so its prerequisites can use everything else you picked."
+    },
+    {
+      "filters": { "ancestry": "Human", "level": 1, "type": "ancestry" },
+      "grants": { "sets": { "feat_general_training_4": 1 } },
+      "id": "general-training-4",
+      "label": "General Training (4)",
+      "offeredWhen": { "derived": "offer_general_training_4" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "General Training (4)",
+            "source": "ancestry_feat",
+            "text": "You gain a 1st-level general feat whose prerequisites you meet; if you take this feat at character creation, choose the general feat last so its prerequisites can use everything else you picked. The sheet cannot add the extra feat slot, so pick the feat from the general feats and add it to your Features by hand. You can take this feat more than once, each time for a different general feat."
+          }
+        }
+      ],
+      "summary": "1st-level Human feat (human). You gain a 1st-level general feat whose prerequisites you meet; if you take this feat at character creation, choose the general feat last so its prerequisites can use everything else you picked."
+    },
+    {
+      "filters": { "ancestry": "Human", "level": 1, "type": "ancestry" },
+      "id": "general-training-5",
+      "label": "General Training (5)",
+      "offeredWhen": { "derived": "offer_general_training_5" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "General Training (5)",
+            "source": "ancestry_feat",
+            "text": "You gain a 1st-level general feat whose prerequisites you meet; if you take this feat at character creation, choose the general feat last so its prerequisites can use everything else you picked. The sheet cannot add the extra feat slot, so pick the feat from the general feats and add it to your Features by hand. You can take this feat more than once, each time for a different general feat."
+          }
+        }
+      ],
+      "summary": "1st-level Human feat (human). You gain a 1st-level general feat whose prerequisites you meet; if you take this feat at character creation, choose the general feat last so its prerequisites can use everything else you picked."
+    },
+    {
       "filters": { "level": 2, "skill": "Diplomacy", "type": "skill" },
       "id": "glad-hand",
       "label": "Glad-Hand",
@@ -2330,6 +2579,23 @@
       "summary": "1st-level Goblin feat (goblin). You can use uncommon weapons with the goblin trait. For proficiency, goblin weapons count as one step simpler: martial ones as simple, advanced ones as martial. From 5th level a critical hit with one also applies its critical specialization effect."
     },
     {
+      "filters": { "ancestry": "Human", "level": 9, "type": "ancestry" },
+      "id": "group-aid",
+      "label": "Group Aid",
+      "offeredWhen": { "derived": "is_human" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Group Aid",
+            "source": "ancestry_feat",
+            "text": "After you Aid an ally on a skill check without the attack trait, you can Aid every other ally attempting the same check for the same purpose that round, as a free action each. Your preparation must still fit each ally, and you can Aid each only once."
+          }
+        }
+      ],
+      "summary": "9th-level Human feat (human). After you Aid an ally on a skill check without the attack trait, you can Aid every other ally attempting the same check for the same purpose that round, as a free action each. Your preparation must still fit each ally, and you can Aid each only once."
+    },
+    {
       "filters": { "level": 1, "skill": "Intimidation", "type": "skill" },
       "id": "group-coercion",
       "label": "Group Coercion",
@@ -2513,6 +2779,40 @@
       "summary": "1st-level Halfling feat (halfling). You can use uncommon weapons with the halfling trait, and the sling and shortsword count as familiar too. For proficiency each of them counts as one step simpler: martial as simple, advanced as martial."
     },
     {
+      "filters": { "ancestry": "Human", "level": 9, "type": "ancestry" },
+      "id": "hardy-traveler",
+      "label": "Hardy Traveler",
+      "offeredWhen": { "derived": "is_human" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Hardy Traveler",
+            "source": "ancestry_feat",
+            "text": "Your maximum and encumbered Bulk limits rise by 1, and you get a +10-foot circumstance bonus to Speed while traveling overland. The sheet holds no Bulk or overland Speed, so apply both by hand."
+          }
+        }
+      ],
+      "summary": "9th-level Human feat (human). Your maximum and encumbered Bulk limits rise by 1, and you get a +10-foot circumstance bonus to Speed while traveling overland. The sheet holds no Bulk or overland Speed, so apply both by hand."
+    },
+    {
+      "filters": { "ancestry": "Human", "level": 1, "type": "ancestry" },
+      "id": "haughty-obstinacy",
+      "label": "Haughty Obstinacy",
+      "offeredWhen": { "derived": "is_human" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Haughty Obstinacy",
+            "source": "ancestry_feat",
+            "text": "A success on a save against a mental effect that tries to directly control your actions becomes a critical success. A creature that fails to Coerce you with Intimidation gets a critical failure instead, so it can't try again for a week."
+          }
+        }
+      ],
+      "summary": "1st-level Human feat (human). A success on a save against a mental effect that tries to directly control your actions becomes a critical success. A creature that fails to Coerce you with Intimidation gets a critical failure instead, so it can't try again for a week."
+    },
+    {
       "filters": { "level": 1, "skill": "Athletics", "type": "skill" },
       "id": "hefty-hauler",
       "label": "Hefty Hauler",
@@ -2528,6 +2828,23 @@
         }
       ],
       "summary": "1st-level Athletics skill feat (general, skill). Prerequisites: trained in Athletics. You carry more than you look able to: your maximum and encumbered Bulk limits are 2 higher."
+    },
+    {
+      "filters": { "ancestry": "Human", "level": 17, "type": "ancestry" },
+      "id": "heroic-presence",
+      "label": "Heroic Presence",
+      "offeredWhen": { "derived": "is_human" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Heroic Presence",
+            "source": "ancestry_feat",
+            "text": "1 action, once per day. Up to 10 willing creatures within 30 feet get the effect of a 6th-rank zealous conviction, which ends on a creature at once if you give it a command it finds repugnant. The action is auditory or visual, depending on how you rally them. (Spells are not on the sheet yet.)"
+          }
+        }
+      ],
+      "summary": "17th-level Human feat (emotion, human, mental). 1 action, once per day. Up to 10 willing creatures within 30 feet get the effect of a 6th-rank zealous conviction, which ends on a creature at once if you give it a command it finds repugnant."
     },
     {
       "filters": { "level": 1, "skill": "Diplomacy", "type": "skill" },
@@ -2613,6 +2930,23 @@
         }
       ],
       "summary": "1st-level Performance skill feat (general, skill). Prerequisites: trained in Performance. Your performances win admirers. You can Make an Impression with Performance in place of Diplomacy."
+    },
+    {
+      "filters": { "ancestry": "Human", "level": 9, "type": "ancestry" },
+      "id": "incredible-improvisation",
+      "label": "Incredible Improvisation",
+      "offeredWhen": { "derived": "is_human" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Incredible Improvisation",
+            "source": "ancestry_feat",
+            "text": "Free action, once per day. Trigger: you attempt a check with a skill you are untrained in. You get a +4 circumstance bonus to that check."
+          }
+        }
+      ],
+      "summary": "9th-level Human feat (human). Free action, once per day. Trigger: you attempt a check with a skill you are untrained in. You get a +4 circumstance bonus to that check."
     },
     {
       "filters": { "level": 1, "type": "general" },
@@ -3307,6 +3641,40 @@
       "summary": "What Multilingual gives from 7th level."
     },
     {
+      "filters": { "ancestry": "Human", "level": 9, "type": "ancestry" },
+      "id": "multitalented",
+      "label": "Multitalented",
+      "offeredWhen": { "derived": "is_human" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Multitalented",
+            "source": "ancestry_feat",
+            "text": "You gain a 2nd-level multiclass dedication feat, even if you wouldn't normally be able to take another dedication yet. As an aiuvarin you also ignore its attribute prerequisites. Archetype feats are not on the sheet, so note it in your Features."
+          }
+        }
+      ],
+      "summary": "9th-level Human feat (human). You gain a 2nd-level multiclass dedication feat, even if you wouldn't normally be able to take another dedication yet. As an aiuvarin you also ignore its attribute prerequisites. Archetype feats are not on the sheet, so note it in your Features."
+    },
+    {
+      "filters": { "ancestry": "Human", "level": 1, "type": "ancestry" },
+      "id": "natural-ambition",
+      "label": "Natural Ambition",
+      "offeredWhen": { "derived": "is_human" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Natural Ambition",
+            "source": "ancestry_feat",
+            "text": "You gain a 1st-level class feat of your class, whose prerequisites you meet; you can choose it last in character creation so its prerequisites can use everything else you picked. Class feats ship in 0.3.0, so for now note the feat in your Features."
+          }
+        }
+      ],
+      "summary": "1st-level Human feat (human). You gain a 1st-level class feat of your class, whose prerequisites you meet; you can choose it last in character creation so its prerequisites can use everything else you picked. Class feats ship in 0.3.0, so for now note the feat in your Features."
+    },
+    {
       "filters": { "level": 1, "skill": "Nature", "type": "skill" },
       "id": "natural-medicine",
       "label": "Natural Medicine",
@@ -3322,6 +3690,53 @@
         }
       ],
       "summary": "1st-level Nature skill feat (general, skill). Prerequisites: trained in Nature. You heal with natural remedies. You can use Nature in place of Medicine to Treat Wounds, and higher Nature ranks let you try harder DCs. It doesn't replace Medicine for anything else, or for feat prerequisites."
+    },
+    {
+      "filters": { "ancestry": "Human", "level": 1, "type": "ancestry" },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 2,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "natural_skill_picks",
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "natural-skill",
+      "label": "Natural Skill",
+      "offeredWhen": { "derived": "is_human" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Natural Skill",
+            "source": "ancestry_feat",
+            "text": "You become trained in two skills of your choice."
+          }
+        }
+      ],
+      "summary": "1st-level Human feat (human). You become trained in two skills of your choice."
     },
     {
       "filters": { "level": 2, "skill": "Acrobatics", "type": "skill" },
@@ -3979,6 +4394,23 @@
         }
       ],
       "summary": "1st-level skill feat (general, skill). Prerequisites: trained in Crafting, Alcohol Lore or Cooking Lore. You prepare food and drink well. You get a +1 circumstance bonus to Craft food and drink, including elixirs if you have Alchemical Crafting and potions if you have Magical Crafting."
+    },
+    {
+      "filters": { "ancestry": "Human", "level": 5, "type": "ancestry" },
+      "id": "sense-allies",
+      "label": "Sense Allies",
+      "offeredWhen": { "derived": "is_human" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Sense Allies",
+            "source": "ancestry_feat",
+            "text": "Willing allies within 60 feet that you know about, who would be undetected to you, are hidden from you instead. The flat check to target a willing hidden ally within 60 feet is DC 5 instead of 11."
+          }
+        }
+      ],
+      "summary": "5th-level Human feat (human). Willing allies within 60 feet that you know about, who would be undetected to you, are hidden from you instead. The flat check to target a willing hidden ally within 60 feet is DC 5 instead of 11."
     },
     {
       "filters": { "ancestry": "Halfling", "level": 17, "type": "ancestry" },
@@ -5206,6 +5638,23 @@
       "summary": "1st-level Society skill feat (general, skill). Prerequisites: trained in Society. You can use Society instead of Diplomacy to Gather Information."
     },
     {
+      "filters": { "ancestry": "Human", "level": 13, "type": "ancestry" },
+      "id": "stubborn-persistence",
+      "label": "Stubborn Persistence",
+      "offeredWhen": { "derived": "is_human" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Stubborn Persistence",
+            "source": "ancestry_feat",
+            "text": "When you would become fatigued, make a DC 17 flat check, and on a success you don't. If the cause of the fatigue is still there, such as missing rest, the GM has you repeat the check at intervals until you fail it or deal with the cause."
+          }
+        }
+      ],
+      "summary": "13th-level Human feat (human). When you would become fatigued, make a DC 17 flat check, and on a success you don't. If the cause of the fatigue is still there, such as missing rest, the GM has you repeat the check at intervals until you fail it or deal with the cause."
+    },
+    {
       "filters": { "level": 1, "skill": "Religion", "type": "skill" },
       "id": "student-of-the-canon",
       "label": "Student of the Canon",
@@ -5659,6 +6108,23 @@
         }
       ],
       "summary": "1st-level Dwarf feat (dwarf). Armor never lowers your Speed. Any other Speed penalty you take (encumbered, a spell) is 5 feet smaller; with several penalties, choose one to reduce."
+    },
+    {
+      "filters": { "ancestry": "Human", "level": 1, "type": "ancestry" },
+      "id": "unconventional-weaponry",
+      "label": "Unconventional Weaponry",
+      "offeredWhen": { "derived": "is_human" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Unconventional Weaponry",
+            "source": "ancestry_feat",
+            "text": "Pick an uncommon simple or martial weapon that carries an ancestry's trait (dwarf, goblin or orc, say) or is common in another culture. You can use it, and it counts as a simple weapon for proficiency. If you are trained in every martial weapon, you can pick an uncommon advanced weapon like that instead: you can use it, you are familiar with it, and it counts as a martial weapon for proficiency. Note the weapon in your Features."
+          }
+        }
+      ],
+      "summary": "1st-level Human feat (human). Pick an uncommon simple or martial weapon that carries an ancestry's trait (dwarf, goblin or orc, say) or is common in another culture. You can use it, and it counts as a simple weapon for proficiency."
     },
     {
       "filters": { "level": 1, "skill": "Athletics", "type": "skill" },

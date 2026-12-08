@@ -756,6 +756,15 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_adapted_cantrip",
+        "label": "Has Adapted Cantrip",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_additional_lore",
         "label": "Has Additional Lore",
         "type": "number",
@@ -767,6 +776,24 @@
       {
         "id": "feat_additional_lore_2",
         "label": "Has additional-lore-2",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_advanced_general_training",
+        "label": "Has Advanced General Training",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_advanced_general_training_2",
+        "label": "Has advanced-general-training-2",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -866,6 +893,42 @@
       {
         "id": "feat_expert_longevity",
         "label": "Has Expert Longevity",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_general_training",
+        "label": "Has General Training",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_general_training_2",
+        "label": "Has general-training-2",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_general_training_3",
+        "label": "Has general-training-3",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_general_training_4",
+        "label": "Has general-training-4",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1927,6 +1990,78 @@
         "label": "Shadow Self offered",
         "op": "multiply",
         "of": [{ "derived": "is_halfling" }, { "derived": "stealth_legendary" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_human_by_ancestry",
+        "label": "Is Human by ancestry",
+        "op": "wordsTable",
+        "from": { "field": "ancestry" },
+        "table": { "Human": 1 },
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_human_by_adoption",
+        "label": "Takes Human feats by adoption",
+        "op": "wordsTable",
+        "from": { "field": "adopted_ancestry" },
+        "table": { "Human": 1 },
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_human",
+        "label": "Takes Human feats",
+        "op": "max",
+        "of": [{ "derived": "is_human_by_ancestry" }, { "derived": "is_human_by_adoption" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_general_training_2",
+        "label": "General Training (2) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_human" }, { "field": "feat_general_training" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_general_training_3",
+        "label": "General Training (3) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_human" }, { "field": "feat_general_training_2" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_general_training_4",
+        "label": "General Training (4) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_human" }, { "field": "feat_general_training_3" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_general_training_5",
+        "label": "General Training (5) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_human" }, { "field": "feat_general_training_4" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_adaptive_adept",
+        "label": "Adaptive Adept offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_human" }, { "field": "feat_adapted_cantrip" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_advanced_general_training_2",
+        "label": "Advanced General Training (2) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_human" }, { "field": "feat_advanced_general_training" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_advanced_general_training_3",
+        "label": "Advanced General Training (3) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_human" }, { "field": "feat_advanced_general_training_2" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
