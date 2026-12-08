@@ -34,7 +34,7 @@
     "type": "ancestry",
     "ancestry": "changeling",
     "traits": ["changeling", "lineage"],
-    "text": "Lineage: take it at 1st level, and only one lineage feat. A cuckoo hag is your mother, and one of your eyes is violet or black. You get a +2 circumstance bonus to saves against sleep effects and against effects that cause or change dreams. Sleep restores you more: a night's rest heals your Constitution modifier times twice your level, and lowers drained and doomed by 2 instead of 1. The sheet's night's rest healing already shows the doubled number."
+    "text": "Lineage: take it at 1st level, and only one lineage feat. A cuckoo hag is your mother, and one of your eyes is violet or black. You get a +2 circumstance bonus to saves against sleep effects and against effects that cause or change dreams. Sleep restores you more: a night's rest heals your Constitution modifier times twice your level, and lowers drained and doomed by 2 instead of 1. The sheet's night's rest healing already shows the doubled number. Rest for 8 hours lowers doomed by only 1, so lower it 1 more step yourself."
   },
   {
     "id": "slag-may",

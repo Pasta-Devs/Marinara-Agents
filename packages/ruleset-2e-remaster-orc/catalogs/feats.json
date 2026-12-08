@@ -65,7 +65,39 @@
           "values": {
             "name": "Additional Lore",
             "source": "skill_feat",
-            "text": "You pick up a whole new field of knowledge. Choose a Lore subject. You are trained in it, and you gain an extra skill increase in it at 3rd, 7th and 15th level. Each time you take the feat, choose a different Lore subject."
+            "text": "You pick up a whole new field of knowledge. Choose a Lore subject. You are trained in it, and you gain an extra skill increase in it at 3rd, 7th and 15th level. Each time you take the feat, choose a different Lore subject. The builder offers it up to 10 times; add any further copies by hand."
+          }
+        },
+        {
+          "list": "lore",
+          "scaled": {
+            "rank": {
+              "from": { "field": "level" },
+              "texts": [
+                [1, "trained"],
+                [3, "expert"],
+                [7, "master"],
+                [15, "legendary"]
+              ]
+            }
+          },
+          "values": { "rank": "trained", "subject": "An extra Lore (name it)" }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill). You pick up a whole new field of knowledge. Choose a Lore subject. You are trained in it, and you gain an extra skill increase in it at 3rd, 7th and 15th level. Each time you take the feat, choose a different Lore subject."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "id": "additional-lore-10",
+      "label": "Additional Lore (10)",
+      "offeredWhen": { "field": "feat_additional_lore_9" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Additional Lore (10)",
+            "source": "skill_feat",
+            "text": "You pick up a whole new field of knowledge. Choose a Lore subject. You are trained in it, and you gain an extra skill increase in it at 3rd, 7th and 15th level. Each time you take the feat, choose a different Lore subject. The builder offers it up to 10 times; add any further copies by hand."
           }
         },
         {
@@ -98,7 +130,7 @@
           "values": {
             "name": "Additional Lore (2)",
             "source": "skill_feat",
-            "text": "You pick up a whole new field of knowledge. Choose a Lore subject. You are trained in it, and you gain an extra skill increase in it at 3rd, 7th and 15th level. Each time you take the feat, choose a different Lore subject."
+            "text": "You pick up a whole new field of knowledge. Choose a Lore subject. You are trained in it, and you gain an extra skill increase in it at 3rd, 7th and 15th level. Each time you take the feat, choose a different Lore subject. The builder offers it up to 10 times; add any further copies by hand."
           }
         },
         {
@@ -121,6 +153,7 @@
     },
     {
       "filters": { "level": 1, "type": "skill" },
+      "grants": { "sets": { "feat_additional_lore_3": 1 } },
       "id": "additional-lore-3",
       "label": "Additional Lore (3)",
       "offeredWhen": { "field": "feat_additional_lore_2" },
@@ -130,7 +163,205 @@
           "values": {
             "name": "Additional Lore (3)",
             "source": "skill_feat",
-            "text": "You pick up a whole new field of knowledge. Choose a Lore subject. You are trained in it, and you gain an extra skill increase in it at 3rd, 7th and 15th level. Each time you take the feat, choose a different Lore subject."
+            "text": "You pick up a whole new field of knowledge. Choose a Lore subject. You are trained in it, and you gain an extra skill increase in it at 3rd, 7th and 15th level. Each time you take the feat, choose a different Lore subject. The builder offers it up to 10 times; add any further copies by hand."
+          }
+        },
+        {
+          "list": "lore",
+          "scaled": {
+            "rank": {
+              "from": { "field": "level" },
+              "texts": [
+                [1, "trained"],
+                [3, "expert"],
+                [7, "master"],
+                [15, "legendary"]
+              ]
+            }
+          },
+          "values": { "rank": "trained", "subject": "An extra Lore (name it)" }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill). You pick up a whole new field of knowledge. Choose a Lore subject. You are trained in it, and you gain an extra skill increase in it at 3rd, 7th and 15th level. Each time you take the feat, choose a different Lore subject."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "grants": { "sets": { "feat_additional_lore_4": 1 } },
+      "id": "additional-lore-4",
+      "label": "Additional Lore (4)",
+      "offeredWhen": { "field": "feat_additional_lore_3" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Additional Lore (4)",
+            "source": "skill_feat",
+            "text": "You pick up a whole new field of knowledge. Choose a Lore subject. You are trained in it, and you gain an extra skill increase in it at 3rd, 7th and 15th level. Each time you take the feat, choose a different Lore subject. The builder offers it up to 10 times; add any further copies by hand."
+          }
+        },
+        {
+          "list": "lore",
+          "scaled": {
+            "rank": {
+              "from": { "field": "level" },
+              "texts": [
+                [1, "trained"],
+                [3, "expert"],
+                [7, "master"],
+                [15, "legendary"]
+              ]
+            }
+          },
+          "values": { "rank": "trained", "subject": "An extra Lore (name it)" }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill). You pick up a whole new field of knowledge. Choose a Lore subject. You are trained in it, and you gain an extra skill increase in it at 3rd, 7th and 15th level. Each time you take the feat, choose a different Lore subject."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "grants": { "sets": { "feat_additional_lore_5": 1 } },
+      "id": "additional-lore-5",
+      "label": "Additional Lore (5)",
+      "offeredWhen": { "field": "feat_additional_lore_4" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Additional Lore (5)",
+            "source": "skill_feat",
+            "text": "You pick up a whole new field of knowledge. Choose a Lore subject. You are trained in it, and you gain an extra skill increase in it at 3rd, 7th and 15th level. Each time you take the feat, choose a different Lore subject. The builder offers it up to 10 times; add any further copies by hand."
+          }
+        },
+        {
+          "list": "lore",
+          "scaled": {
+            "rank": {
+              "from": { "field": "level" },
+              "texts": [
+                [1, "trained"],
+                [3, "expert"],
+                [7, "master"],
+                [15, "legendary"]
+              ]
+            }
+          },
+          "values": { "rank": "trained", "subject": "An extra Lore (name it)" }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill). You pick up a whole new field of knowledge. Choose a Lore subject. You are trained in it, and you gain an extra skill increase in it at 3rd, 7th and 15th level. Each time you take the feat, choose a different Lore subject."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "grants": { "sets": { "feat_additional_lore_6": 1 } },
+      "id": "additional-lore-6",
+      "label": "Additional Lore (6)",
+      "offeredWhen": { "field": "feat_additional_lore_5" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Additional Lore (6)",
+            "source": "skill_feat",
+            "text": "You pick up a whole new field of knowledge. Choose a Lore subject. You are trained in it, and you gain an extra skill increase in it at 3rd, 7th and 15th level. Each time you take the feat, choose a different Lore subject. The builder offers it up to 10 times; add any further copies by hand."
+          }
+        },
+        {
+          "list": "lore",
+          "scaled": {
+            "rank": {
+              "from": { "field": "level" },
+              "texts": [
+                [1, "trained"],
+                [3, "expert"],
+                [7, "master"],
+                [15, "legendary"]
+              ]
+            }
+          },
+          "values": { "rank": "trained", "subject": "An extra Lore (name it)" }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill). You pick up a whole new field of knowledge. Choose a Lore subject. You are trained in it, and you gain an extra skill increase in it at 3rd, 7th and 15th level. Each time you take the feat, choose a different Lore subject."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "grants": { "sets": { "feat_additional_lore_7": 1 } },
+      "id": "additional-lore-7",
+      "label": "Additional Lore (7)",
+      "offeredWhen": { "field": "feat_additional_lore_6" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Additional Lore (7)",
+            "source": "skill_feat",
+            "text": "You pick up a whole new field of knowledge. Choose a Lore subject. You are trained in it, and you gain an extra skill increase in it at 3rd, 7th and 15th level. Each time you take the feat, choose a different Lore subject. The builder offers it up to 10 times; add any further copies by hand."
+          }
+        },
+        {
+          "list": "lore",
+          "scaled": {
+            "rank": {
+              "from": { "field": "level" },
+              "texts": [
+                [1, "trained"],
+                [3, "expert"],
+                [7, "master"],
+                [15, "legendary"]
+              ]
+            }
+          },
+          "values": { "rank": "trained", "subject": "An extra Lore (name it)" }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill). You pick up a whole new field of knowledge. Choose a Lore subject. You are trained in it, and you gain an extra skill increase in it at 3rd, 7th and 15th level. Each time you take the feat, choose a different Lore subject."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "grants": { "sets": { "feat_additional_lore_8": 1 } },
+      "id": "additional-lore-8",
+      "label": "Additional Lore (8)",
+      "offeredWhen": { "field": "feat_additional_lore_7" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Additional Lore (8)",
+            "source": "skill_feat",
+            "text": "You pick up a whole new field of knowledge. Choose a Lore subject. You are trained in it, and you gain an extra skill increase in it at 3rd, 7th and 15th level. Each time you take the feat, choose a different Lore subject. The builder offers it up to 10 times; add any further copies by hand."
+          }
+        },
+        {
+          "list": "lore",
+          "scaled": {
+            "rank": {
+              "from": { "field": "level" },
+              "texts": [
+                [1, "trained"],
+                [3, "expert"],
+                [7, "master"],
+                [15, "legendary"]
+              ]
+            }
+          },
+          "values": { "rank": "trained", "subject": "An extra Lore (name it)" }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill). You pick up a whole new field of knowledge. Choose a Lore subject. You are trained in it, and you gain an extra skill increase in it at 3rd, 7th and 15th level. Each time you take the feat, choose a different Lore subject."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "grants": { "sets": { "feat_additional_lore_9": 1 } },
+      "id": "additional-lore-9",
+      "label": "Additional Lore (9)",
+      "offeredWhen": { "field": "feat_additional_lore_8" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Additional Lore (9)",
+            "source": "skill_feat",
+            "text": "You pick up a whole new field of knowledge. Choose a Lore subject. You are trained in it, and you gain an extra skill increase in it at 3rd, 7th and 15th level. Each time you take the feat, choose a different Lore subject. The builder offers it up to 10 times; add any further copies by hand."
           }
         },
         {
@@ -496,7 +727,7 @@
           "values": {
             "name": "Angelkin",
             "source": "ancestry_feat",
-            "text": "Lineage: take it at 1st level, and only one lineage feat. A winged celestial emissary stands in your family tree. You become trained in Society, or in a skill of your choice if you already were. You know Empyrean, and you gain the Multilingual skill feat."
+            "text": "Lineage: take it at 1st level, and only one lineage feat. A winged celestial emissary stands in your family tree. You become trained in Society, or in a skill of your choice if you already were. You know Empyrean, and you gain the Multilingual skill feat. With the Emissary background, which grants Multilingual too, the sheet writes the feat once: add its two extra languages by hand."
           }
         },
         { "list": "languages", "values": { "name": "Empyrean" } }
@@ -673,7 +904,7 @@
           "values": {
             "name": "Assurance (Acrobatics)",
             "source": "skill_feat",
-            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row."
           }
         }
       ],
@@ -691,7 +922,7 @@
           "values": {
             "name": "Assurance (Arcana)",
             "source": "skill_feat",
-            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row."
           }
         }
       ],
@@ -708,7 +939,7 @@
           "values": {
             "name": "Assurance (Athletics)",
             "source": "skill_feat",
-            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row."
           }
         }
       ],
@@ -726,7 +957,7 @@
           "values": {
             "name": "Assurance (Crafting)",
             "source": "skill_feat",
-            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row."
           }
         }
       ],
@@ -743,7 +974,7 @@
           "values": {
             "name": "Assurance (Deception)",
             "source": "skill_feat",
-            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row."
           }
         }
       ],
@@ -760,7 +991,7 @@
           "values": {
             "name": "Assurance (Diplomacy)",
             "source": "skill_feat",
-            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row."
           }
         }
       ],
@@ -777,7 +1008,23 @@
           "values": {
             "name": "Assurance (Intimidation)",
             "source": "skill_feat",
-            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row."
+          }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill, fortune). Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "id": "assurance-lore",
+      "label": "Assurance (A Lore skill)",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Assurance (A Lore skill)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row."
           }
         }
       ],
@@ -795,7 +1042,7 @@
           "values": {
             "name": "Assurance (Medicine)",
             "source": "skill_feat",
-            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row."
           }
         }
       ],
@@ -813,7 +1060,7 @@
           "values": {
             "name": "Assurance (Nature)",
             "source": "skill_feat",
-            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row."
           }
         }
       ],
@@ -831,7 +1078,7 @@
           "values": {
             "name": "Assurance (Occultism)",
             "source": "skill_feat",
-            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row."
           }
         }
       ],
@@ -848,7 +1095,7 @@
           "values": {
             "name": "Assurance (Performance)",
             "source": "skill_feat",
-            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row."
           }
         }
       ],
@@ -866,7 +1113,7 @@
           "values": {
             "name": "Assurance (Religion)",
             "source": "skill_feat",
-            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row."
           }
         }
       ],
@@ -884,7 +1131,7 @@
           "values": {
             "name": "Assurance (Society)",
             "source": "skill_feat",
-            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row."
           }
         }
       ],
@@ -901,7 +1148,7 @@
           "values": {
             "name": "Assurance (Stealth)",
             "source": "skill_feat",
-            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row."
           }
         }
       ],
@@ -918,7 +1165,7 @@
           "values": {
             "name": "Assurance (Survival)",
             "source": "skill_feat",
-            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row."
           }
         }
       ],
@@ -935,7 +1182,7 @@
           "values": {
             "name": "Assurance (Thievery)",
             "source": "skill_feat",
-            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row."
           }
         }
       ],
@@ -2237,7 +2484,7 @@
           "values": {
             "name": "Dream May",
             "source": "ancestry_feat",
-            "text": "Lineage: take it at 1st level, and only one lineage feat. A cuckoo hag is your mother, and one of your eyes is violet or black. You get a +2 circumstance bonus to saves against sleep effects and against effects that cause or change dreams. Sleep restores you more: a night's rest heals your Constitution modifier times twice your level, and lowers drained and doomed by 2 instead of 1. The sheet's night's rest healing already shows the doubled number."
+            "text": "Lineage: take it at 1st level, and only one lineage feat. A cuckoo hag is your mother, and one of your eyes is violet or black. You get a +2 circumstance bonus to saves against sleep effects and against effects that cause or change dreams. Sleep restores you more: a night's rest heals your Constitution modifier times twice your level, and lowers drained and doomed by 2 instead of 1. The sheet's night's rest healing already shows the doubled number. Rest for 8 hours lowers doomed by only 1, so lower it 1 more step yourself."
           }
         }
       ],
@@ -4591,11 +4838,11 @@
           "values": {
             "name": "Magic Rider",
             "source": "ancestry_feat",
-            "text": "A teleportation spell that targets you can carry one more creature than its normal limit, chosen by the caster. When a teleport spell targets you, you and the other targets land within 1 mile of the intended spot, however far it sends you."
+            "text": "When a teleportation spell that moves more than one person targets you, it can carry one more person than its normal limit, chosen by the caster. When a teleport spell targets you, you and the other targets land within 1 mile of the intended spot, however far it sends you."
           }
         }
       ],
-      "summary": "17th-level Elf feat (elf). A teleportation spell that targets you can carry one more creature than its normal limit, chosen by the caster. When a teleport spell targets you, you and the other targets land within 1 mile of the intended spot, however far it sends you."
+      "summary": "17th-level Elf feat (elf). When a teleportation spell that moves more than one person targets you, it can carry one more person than its normal limit, chosen by the caster. When a teleport spell targets you, you and the other targets land within 1 mile of the intended spot, however far it sends you."
     },
     {
       "filters": { "level": 2, "skill": "Crafting", "type": "skill" },
@@ -4716,7 +4963,7 @@
           "values": {
             "name": "Monstrous Peacemaker",
             "source": "ancestry_feat",
-            "text": "You are comfortable among the peoples humans call monsters. Your Diplomacy checks, and your Perception checks to Sense the Motives, get a +1 circumstance bonus when aimed at an intelligent creature that isn't humanoid or at a humanoid people that humans look down on. The Game Master rules on which peoples those are."
+            "text": "You are comfortable among the peoples humans call monsters. Your Diplomacy checks, and your Perception checks to Sense Motive, get a +1 circumstance bonus when aimed at an intelligent creature that isn't humanoid or at a humanoid people that humans look down on. The Game Master rules on which peoples those are."
           }
         }
       ],
@@ -4733,11 +4980,11 @@
           "values": {
             "name": "Mountain Strategy",
             "source": "ancestry_feat",
-            "text": "You deal +1 circumstance bonus damage with weapons and unarmed attacks to giants, goblins and orcs (creatures with those traits). With more than one weapon or unarmed die, the bonus is the number of dice. When a creature critically hits you and deals damage, you get the bonus against it for 1 minute, whatever it is. The GM may add other foes your community fights."
+            "text": "You deal +1 circumstance bonus damage with weapons and unarmed attacks to giants, goblins, hryngars and orcs (creatures with those traits). With more than one weapon or unarmed die, the bonus is the number of dice. When a creature critically hits you and deals damage, you get the bonus against it for 1 minute, whatever it is. The GM may add other foes your community fights."
           }
         }
       ],
-      "summary": "1st-level Dwarf feat (dwarf). You deal +1 circumstance bonus damage with weapons and unarmed attacks to giants, goblins and orcs (creatures with those traits). With more than one weapon or unarmed die, the bonus is the number of dice."
+      "summary": "1st-level Dwarf feat (dwarf). You deal +1 circumstance bonus damage with weapons and unarmed attacks to giants, goblins, hryngars and orcs (creatures with those traits). With more than one weapon or unarmed die, the bonus is the number of dice."
     },
     {
       "filters": { "ancestry": "Dwarf", "level": 9, "type": "ancestry" },
@@ -6413,7 +6660,7 @@
           "values": {
             "name": "Scion of Many Planes",
             "source": "ancestry_feat",
-            "text": "Your bloodline draws on more planes than most. Take one nephilim lineage feat you don't have, with all its benefits, even if you already chose a lineage feat at 1st level. The sheet can't add the extra feat or apply what it grants, so add it to the Features list yourself."
+            "text": "Your bloodline draws on more planes than most. Take one nephilim lineage feat you don't have, with all its benefits, even if you already chose a lineage feat at 1st level. The sheet can't add the extra feat or apply what it grants, so add it to the Features list yourself. Feats that need that lineage are not offered for it either: add any you take by hand."
           }
         }
       ],
@@ -7757,7 +8004,7 @@
           "values": {
             "name": "Stonemason's Eye",
             "source": "ancestry_feat",
-            "text": "You become trained in Crafting; if you already were, you take Specialty Crafting for stonemasonry instead (add that feat by hand; the sheet's training choice then offers no extra skill). You get +2 circumstance bonus to Perception checks to notice unusual stonework, including traps made of or hidden in stone. Even when you aren't searching, the GM secretly rolls such a check for you, without that bonus."
+            "text": "You become trained in Crafting; if you already were, you take Specialty Crafting for stonemasonry instead (add that feat by hand; the sheet's training choice then offers no extra skill). You get +2 circumstance bonus to Perception checks to notice unusual stonework, including mechanical traps made of or hidden in stone. Even when you aren't searching, the GM secretly rolls such a check for you, without that bonus."
           }
         }
       ],
@@ -8552,11 +8799,11 @@
           "values": {
             "name": "Unwavering Mien",
             "source": "ancestry_feat",
-            "text": "When a mental effect lasting at least 2 rounds affects you, its duration is 1 round shorter. You still sleep naturally, but saves against effects that put you to sleep are one degree of success better (sleep only, not other forms of unconsciousness)."
+            "text": "When a mental effect lasting at least 2 rounds affects you, you can make its duration 1 round shorter. You still sleep naturally, but saves against effects that put you to sleep are one degree of success better (sleep only, not other forms of unconsciousness)."
           }
         }
       ],
-      "summary": "1st-level Elf feat (elf). When a mental effect lasting at least 2 rounds affects you, its duration is 1 round shorter. You still sleep naturally, but saves against effects that put you to sleep are one degree of success better (sleep only, not other forms of unconsciousness)."
+      "summary": "1st-level Elf feat (elf). When a mental effect lasting at least 2 rounds affects you, you can make its duration 1 round shorter. You still sleep naturally, but saves against effects that put you to sleep are one degree of success better (sleep only, not other forms of unconsciousness)."
     },
     {
       "filters": { "ancestry": "Goblin", "level": 5, "type": "ancestry" },

@@ -113,17 +113,20 @@ them blocks the next.
 ### Feat steps
 
 The feat steps are **Background feat**, **Ancestry feats**, **Skill feats** and **General feats**,
-with a **by level** step for each, holding the picks that come at higher levels. The
-**Class feats** step stays hidden until 0.3.0.
+with a **by level** step for each. You choose every feat, at any level, in the four feat steps. A
+**by level** step has nothing to pick: it applies the later benefits of feats you already hold, such
+as Canny Acumen's master rank at 17th level. The **Class feats** step stays hidden until 0.3.0.
 
 - **Slot level.** Fill each slot with a feat of that slot's level or lower; the builder doesn't
   check this.
-- **Prerequisites.** A feat is offered only when the sheet meets its prerequisites, where the sheet
-  can read them: a skill rank, an ancestry or heritage, an attribute, or another feat. A prerequisite
-  the sheet cannot read stays in the feat's text for you to check.
+- **Prerequisites.** The builder checks only the prerequisites the sheet can read: a skill rank, an
+  ancestry or heritage, an attribute, or another feat. A feat can be offered while a prerequisite the
+  sheet cannot read is unmet, such as Accursed Claws's claw attack, so check the text before you pick.
 - **Repeatable feats** appear as numbered copies, offered one after another.
 - **Background feat.** A background grants its skill feat. Where the book lets you pick, such as an
-  Artisan's craft, the **Background feat** step offers the choices.
+  Artisan's craft, the **Background feat** step offers the choices. The guided builder adds the feat
+  for you. If you add a background from the catalog by hand instead, add its feat from the **Feats**
+  catalog too.
 - **Speed.** **Base Speed (feet)** is the field you set, from the ancestry or heritage. The Speed
   shown in play is the derived total, which adds feats such as Fleet.
 

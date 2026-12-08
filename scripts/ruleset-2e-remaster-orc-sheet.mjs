@@ -123,17 +123,20 @@ export function applyBuilder(definition, catalogs, state) {
   const skillIds = new Set([...sheet.skills, ...(sheet.saves ?? [])].map((each) => each.id));
   const typed = { ...state.fields };
 
-  // The sheet each pass reads: the last pass's answer, worked out again until it settles.
+  // The sheet each pass reads: the last pass's answer, worked out again until it settles. A chain of
+  // prerequisites settles one link a pass (six Skill Training copies take seven), so the cap is generous,
+  // and a build that never settles is an error here, never a partial answer.
   let made = { level: typed.level ?? 1, abilities: {}, ranks: {}, fields: { ...typed }, rows: [] };
-  let result;
-  for (let pass = 0; pass < 6; pass += 1) {
-    result = onePass(made);
-    if (JSON.stringify(result.build) === JSON.stringify(made)) break;
+  let held = new Map();
+  for (let pass = 0; pass < 40; pass += 1) {
+    const result = onePass(made, held);
+    if (JSON.stringify(result.build) === JSON.stringify(made)) return result;
     made = result.build;
+    held = result.held;
   }
-  return result;
+  return fail(`the builder never settles on ${JSON.stringify(state.picks)}`);
 
-  function onePass(current) {
+  function onePass(current, held) {
     const derived = evaluateSheet(definition, current).derived;
     const read = (ref) => {
       if (ref.const !== undefined) return ref.const;
@@ -186,7 +189,11 @@ export function applyBuilder(definition, catalogs, state) {
         // One pick of an exclusive group counts: the latest, as the Engine keeps it.
         const picked = stored.map((id) => offered.find((each) => each.id === id)).filter(Boolean);
         const last = new Map(picked.filter((entry) => entry.exclusive).map((entry) => [entry.exclusive, entry]));
-        const taken = picked.filter((entry) => !entry.exclusive || last.get(entry.exclusive) === entry);
+        const kept = picked.filter((entry) => !entry.exclusive || last.get(entry.exclusive) === entry);
+        // A pick the sheet already holds keeps its slot before one offered only because of it: the Engine
+        // settles [Dwarf Follow, Dwarf One] in one slot on Dwarf One, not on a swap each pass.
+        const had = held.get(step.id) ?? new Set();
+        const taken = [...kept.filter((entry) => had.has(entry.id)), ...kept.filter((entry) => !had.has(entry.id))];
         const count = step.countFrom
           ? Math.min(Math.max(Math.floor(read(step.countFrom)), 0), step.max ?? 1)
           : (step.max ?? 1);
@@ -324,6 +331,7 @@ export function applyBuilder(definition, catalogs, state) {
         trainedSlots.push({ key: `${key}/replacement`, count: duplicates.length, chosen: replacement });
       }
     }
-    return { build, abilitySlots, trainedSlots, offers, visible };
+    const heldNow = new Map([...picks].map(([id, entries]) => [id, new Set(entries.map((entry) => entry.id))]));
+    return { build, abilitySlots, trainedSlots, offers, visible, held: heldNow };
   }
 }

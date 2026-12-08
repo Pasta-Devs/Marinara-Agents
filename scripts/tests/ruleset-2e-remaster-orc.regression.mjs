@@ -1126,7 +1126,14 @@ try {
     ["fx-dwarf-one", "fx-dwarf-follow"],
     ["fx-dwarf-follow", "fx-dwarf-one"],
   ]) {
+    // the Engine's answer (checked against its applyRulesetBuilder): in one slot the feat already held stays,
     assert.deepEqual(dwarfNames(featHero({ level: 1, picks: { ancestry_feats: order } })), ["Dwarf One"], order.join());
+    // and with two slots both are held, whichever order they were stored in (row order aside)
+    assert.deepEqual(
+      dwarfNames(featHero({ level: 5, picks: { ancestry_feats: order } })).sort(),
+      ["Dwarf Follow", "Dwarf One"],
+      order.join(),
+    );
   }
   assert.equal(
     featHero({ level: 1, picks: { ancestry_feats: ["fx-dwarf-follow"] } }).build.fields.feat_fx_dwarf_one,
@@ -1264,7 +1271,11 @@ try {
       [3, 5, 7].map((level) => improvised(level).get("occultism")),
       [1, 4, 7],
     );
-    assert.equal(improvised(7).get("perception"), plain.get("perception"), "a trained check is unchanged");
+    // a trained skill that would take the bonus untrained does not take it trained
+    const schooledIn = { "class/fighter/fighter_skills": ["occultism", "medicine", "survival"] };
+    const trainedOccultism = (ids) => checksOf(hero({ level: 7, picks: { general_feats: ids }, trained: schooledIn }));
+    assert.equal(trainedOccultism([]).get("occultism"), 9);
+    assert.equal(trainedOccultism(["untrained-improvisation"]).get("occultism"), 9, "a trained check is unchanged");
 
     // Skill Training (Intelligence +1): trains the skill chosen
     const clever = { "ancestry_boosts/human-boosts-standard/human_free": ["int", "str"] };
@@ -1293,6 +1304,24 @@ try {
     assert.deepEqual(copiesOf(hero({ level: 4, boosts: clever })), ["skill-training"]);
     assert.deepEqual(copiesOf(schooled), ["skill-training", "skill-training-2"]);
     assert.deepEqual(copiesOf(twice), ["skill-training", "skill-training-2", "skill-training-3"]);
+    // a chain of copies settles one link a pass: six copies at 12th level all hold, each with its own skill
+    const sixSkills = ["arcana", "nature", "occultism", "religion", "society", "stealth"];
+    const sixCopies = sixSkills.map((_, index) => (index === 0 ? "skill-training" : `skill-training-${index + 1}`));
+    const sixfold = hero({
+      level: 12,
+      boosts: clever,
+      picks: { skill_feats: sixCopies },
+      trained: Object.fromEntries(
+        sixCopies.map((id, index) => [
+          `skill_feats/${id}/${id.replaceAll("-", "_")}`,
+          index === 0 ? [sixSkills[0]] : sixSkills.slice(0, index + 1),
+        ]),
+      ),
+    });
+    assert.deepEqual(
+      sixSkills.map((id) => sixfold.build.ranks[id]),
+      sixSkills.map(() => "trained"),
+    );
 
     // Armor Proficiency: the next armor type the character lacks, and expert in it from 13th level
     assert.deepEqual(offered(general(3, "wizard", []), "armor-proficiency"), ["armor-proficiency-light"]);
@@ -1516,9 +1545,13 @@ try {
     assert.equal(skillSource.find((feat) => feat.id === "terrain-expertise").repeatable, 9);
     assert.equal(entryOf("feats", "terrain-expertise-desert").exclusive, undefined);
     assert.equal(skillSource.find((feat) => feat.id === "terrain-stalker").options.length, 3);
-    // Assurance: one option per skill, offered while the character is trained in it, the skill in the row's name
-    assert.equal(skillSource.find((feat) => feat.id === "assurance").repeatable, 16);
-    assert.deepEqual(offeredSkill(hero({ level: 2, trained: athlete }), "assurance"), ["assurance-athletics"]);
+    // Assurance: one option per skill, offered while the character is trained in it, the skill in the row's name;
+    // and a Lore option, always offered, whose Lore the player notes
+    assert.equal(skillSource.find((feat) => feat.id === "assurance").repeatable, 17);
+    assert.deepEqual(offeredSkill(hero({ level: 2, trained: athlete }), "assurance").sort(), [
+      "assurance-athletics",
+      "assurance-lore",
+    ]);
     const assured = skilled(2, ["assurance-athletics"], athlete);
     assert.ok(assured.build.rows.some((row) => row.values.name === "Assurance (Athletics)"));
     assert.deepEqual(
@@ -1526,7 +1559,7 @@ try {
         hero({ level: 2, trained: { "class/fighter/fighter_skills": ["society", "stealth", "survival"], ...athlete } }),
         "assurance",
       ).sort(),
-      ["assurance-athletics", "assurance-society", "assurance-stealth", "assurance-survival"],
+      ["assurance-athletics", "assurance-lore", "assurance-society", "assurance-stealth", "assurance-survival"],
     );
     assert.equal(entryOf("feats", "assurance-athletics").exclusive, undefined);
 
@@ -1973,7 +2006,10 @@ try {
     assert.equal(speed("elf", {}), 30);
     assert.equal(speed("elf", { ancestry_feats: ["nimble-hooves"] }), 35);
     assert.equal(speed("elf", { ancestry_feats: ["nimble-elf"] }), 35);
-    assert.equal(speed("elf", { ancestry_feats: ["nimble-hooves", "nimble-elf"] }), 35, "ancestry feats don't stack");
+    // two ancestry-feat slots (5th level), so both feats are held and only one bonus counts
+    const both = heroOf("elf", "nephilim", { level: 5, picks: { ancestry_feats: ["nimble-hooves", "nimble-elf"] } });
+    assert.deepEqual([both.build.fields.feat_nimble_hooves, both.build.fields.feat_nimble_elf], [1, 1]);
+    assert.equal(derivedOf(both).get("speed_total"), 35, "ancestry feats don't stack");
     assert.equal(speed("human", { ancestry_feats: ["nimble-hooves"], general_feats: ["fleet"] }), 35);
 
     // Angelkin: Society (another skill if already trained), Empyrean, and the Multilingual feat with its flag

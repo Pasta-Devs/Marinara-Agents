@@ -5,8 +5,8 @@
     "level": 1,
     "type": "skill",
     "traits": ["general", "skill"],
-    "text": "You pick up a whole new field of knowledge. Choose a Lore subject. You are trained in it, and you gain an extra skill increase in it at 3rd, 7th and 15th level. Each time you take the feat, choose a different Lore subject.",
-    "repeatable": 3,
+    "text": "You pick up a whole new field of knowledge. Choose a Lore subject. You are trained in it, and you gain an extra skill increase in it at 3rd, 7th and 15th level. Each time you take the feat, choose a different Lore subject. The builder offers it up to 10 times; add any further copies by hand.",
+    "repeatable": 10,
     "rows": [
       {
         "list": "lore",
@@ -71,8 +71,8 @@
     "prerequisites": {
       "text": "trained in at least one skill"
     },
-    "text": "Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill.",
-    "repeatable": 16,
+    "text": "Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill. For a Lore, pick \"A Lore skill\" and note which Lore on the row.",
+    "repeatable": 17,
     "options": [
       {
         "id": "acrobatics",
@@ -153,6 +153,10 @@
         "id": "thievery",
         "label": "Thievery",
         "skill": "thievery"
+      },
+      {
+        "id": "lore",
+        "label": "A Lore skill"
       }
     ]
   },

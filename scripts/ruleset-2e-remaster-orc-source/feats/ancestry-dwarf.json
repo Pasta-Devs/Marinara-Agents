@@ -122,7 +122,7 @@
     "type": "ancestry",
     "ancestry": "dwarf",
     "traits": ["dwarf"],
-    "text": "You deal +1 circumstance bonus damage with weapons and unarmed attacks to giants, goblins and orcs (creatures with those traits). With more than one weapon or unarmed die, the bonus is the number of dice. When a creature critically hits you and deals damage, you get the bonus against it for 1 minute, whatever it is. The GM may add other foes your community fights."
+    "text": "You deal +1 circumstance bonus damage with weapons and unarmed attacks to giants, goblins, hryngars and orcs (creatures with those traits). With more than one weapon or unarmed die, the bonus is the number of dice. When a creature critically hits you and deals damage, you get the bonus against it for 1 minute, whatever it is. The GM may add other foes your community fights."
   },
   {
     "id": "rock-runner",
@@ -153,7 +153,7 @@
         ]
       }
     },
-    "text": "You become trained in Crafting; if you already were, you take Specialty Crafting for stonemasonry instead (add that feat by hand; the sheet's training choice then offers no extra skill). You get +2 circumstance bonus to Perception checks to notice unusual stonework, including traps made of or hidden in stone. Even when you aren't searching, the GM secretly rolls such a check for you, without that bonus."
+    "text": "You become trained in Crafting; if you already were, you take Specialty Crafting for stonemasonry instead (add that feat by hand; the sheet's training choice then offers no extra skill). You get +2 circumstance bonus to Perception checks to notice unusual stonework, including mechanical traps made of or hidden in stone. Even when you aren't searching, the GM secretly rolls such a check for you, without that bonus."
   },
   {
     "id": "unburdened-iron",

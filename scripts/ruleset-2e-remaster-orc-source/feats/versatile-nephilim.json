@@ -57,7 +57,7 @@
         }
       }
     ],
-    "text": "Lineage: take it at 1st level, and only one lineage feat. A winged celestial emissary stands in your family tree. You become trained in Society, or in a skill of your choice if you already were. You know Empyrean, and you gain the Multilingual skill feat.",
+    "text": "Lineage: take it at 1st level, and only one lineage feat. A winged celestial emissary stands in your family tree. You become trained in Society, or in a skill of your choice if you already were. You know Empyrean, and you gain the Multilingual skill feat. With the Emissary background, which grants Multilingual too, the sheet writes the feat once: add its two extra languages by hand.",
     "later": [
       {
         "level": 7,
@@ -618,7 +618,7 @@
     "type": "ancestry",
     "ancestry": "nephilim",
     "traits": ["nephilim"],
-    "text": "Your bloodline draws on more planes than most. Take one nephilim lineage feat you don't have, with all its benefits, even if you already chose a lineage feat at 1st level. The sheet can't add the extra feat or apply what it grants, so add it to the Features list yourself."
+    "text": "Your bloodline draws on more planes than most. Take one nephilim lineage feat you don't have, with all its benefits, even if you already chose a lineage feat at 1st level. The sheet can't add the extra feat or apply what it grants, so add it to the Features list yourself. Feats that need that lineage are not offered for it either: add any you take by hand."
   },
   {
     "id": "skillful-tail",

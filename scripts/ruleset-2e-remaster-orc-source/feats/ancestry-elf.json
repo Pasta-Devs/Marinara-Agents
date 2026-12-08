@@ -152,7 +152,7 @@
     "type": "ancestry",
     "ancestry": "elf",
     "traits": ["elf"],
-    "text": "When a mental effect lasting at least 2 rounds affects you, its duration is 1 round shorter. You still sleep naturally, but saves against effects that put you to sleep are one degree of success better (sleep only, not other forms of unconsciousness)."
+    "text": "When a mental effect lasting at least 2 rounds affects you, you can make its duration 1 round shorter. You still sleep naturally, but saves against effects that put you to sleep are one degree of success better (sleep only, not other forms of unconsciousness)."
   },
   {
     "id": "ageless-patience",
@@ -267,6 +267,6 @@
     "type": "ancestry",
     "ancestry": "elf",
     "traits": ["elf"],
-    "text": "A teleportation spell that targets you can carry one more creature than its normal limit, chosen by the caster. When a teleport spell targets you, you and the other targets land within 1 mile of the intended spot, however far it sends you."
+    "text": "When a teleportation spell that moves more than one person targets you, it can carry one more person than its normal limit, chosen by the caster. When a teleport spell targets you, you and the other targets land within 1 mile of the intended spot, however far it sends you."
   }
 ]

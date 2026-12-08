@@ -139,6 +139,22 @@ block ships.
   count of extra skills has a floor of 0.
 - **Raising a skill at a later level from an earlier pick.** A skilled human's skill should become
   expert at 5th level. The heritage text says so, but the builder does not raise the skill.
+- **A feat taken once, picked again in another step.** The builder keeps one pick of an `exclusive`
+  group per step, and across steps it compares entry ids. Specialty Crafting (Blacksmithing) at the
+  Background feat step and Specialty Crafting (Woodworking) at a Skill feats slot have different ids,
+  so both apply. The player takes one craft.
+- **One grant of a feat per sheet.** The builder writes a granted entry once, however many sources
+  grant it. The Emissary background and Angelkin both grant Multilingual, so the sheet gets two of its
+  languages instead of four. Angelkin's text tells the player to add the other two.
+- **A feat gained through another feat.** Scion of Many Planes gives a second nephilim lineage, which
+  the player adds to the Features list. It sets no flag, so feats that need that lineage are not
+  offered. Its text tells the player to add them by hand.
+- **Heritages that change a feat.** Nomadic Halfling learns one more language each time it takes
+  Multilingual. The heritage has no row for it, and its text tells the player to add the language.
+- **A background added from the catalog by hand.** The Engine's manual catalog picker writes an
+  entry's own rows and not the entries it grants, so a background added that way comes without its
+  skill feat. The guided builder adds both. The README tells the player to add the feat from the
+  Feats catalog.
 
 ### Feats the Engine can't apply yet
 
@@ -152,6 +168,8 @@ hold. Each is text on the feat's row, and the Game Master applies it.
 - **Diehard.** The dying value that kills cannot read the sheet, so the dying track stays the same
   for every character. The Game Master text gives the values with Diehard.
 - **Incredible Initiative.** The sheet has no initiative until the `combat` block ships.
+- **Dream May's rest.** A rest step lowers a track by a fixed amount for everyone, so **Rest for 8
+  hours** lowers doomed by 1, not 2. The feat's text tells the player to lower it one more step.
 - **Toughness's easier recovery checks and Fast Recovery's afflictions and drained.** The Engine has
   no recovery checks, afflictions or drained condition yet. The hit point parts of both feats are
   enforced.
