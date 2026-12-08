@@ -1,11 +1,15 @@
 # Otome Hearth release notes
 
-## 0.67.0 — 2026-12-08
+## 0.70.0 — 2026-12-08
 
 - Chapter summaries now note the promises and plans a love interest and your protagonist make, and which earlier ones a chapter keeps or breaks. Later chapters are planned with the open ones in mind, and a love interest's messages know the open ones between you.
 - In Messages, a love interest's replies know up to five of the latest changes in how things stand between you.
 - Settings → Connections lists what Memory has written under Saved summaries. Edit one to correct it: later prompts read your words, and a chapter's summary keeps them through Retry and later updates (the condensed story so far is rewritten the next time it is condensed).
 - A chapter that goes back to a place the story has been before brings back the earlier chapters set there more readily.
+
+## 0.68.0 — 2026-12-08
+
+- In the Wardrobe, each love interest's everyday look and yours now have Repaint (1 image), like the other looks. It shows when the story has an image connection and the look already has a portrait, and it works like Repaint in Your cast, so prompt review comes first when it is on. The card says Painting… until the new portrait is saved. The old portrait stays until then, and stays if the repaint fails.
 
 ## 0.66.1 — 2026-12-08
 
