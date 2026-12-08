@@ -1349,6 +1349,9 @@ try {
     {
       const adoptedSource = await mkdtemp(join(temp, "adopted-src-"));
       await cp(sourceDir, adoptedSource, { recursive: true });
+      // the real ancestry feats would be offered too; only the fixture elf feat should be
+      for (const ancestry of ["dwarf", "elf", "gnome", "goblin"])
+        await writeFile(join(adoptedSource, "feats", `ancestry-${ancestry}.json`), "[]");
       await writeFile(
         join(adoptedSource, "feats", "ancestry-elf.json"),
         JSON.stringify([
@@ -1555,6 +1558,88 @@ try {
     assert.deepEqual(knowing([]), ["automatic-knowledge-lore"], "expert in Society but no Assurance");
     assert.deepEqual(knowing(["assurance-society"]), ["automatic-knowledge-lore", "automatic-knowledge-society"]);
     assert.ok(!knowing(["assurance-athletics"]).includes("automatic-knowledge-society"));
+  }
+
+  // ── ancestry feats: dwarf ──
+  {
+    const inventory = await readFile(join(sourceDir, "feats", "README.md"), "utf8");
+    // feats that take neutral names: the plane some name is a setting place, and a bracket is dropped
+    const renamed = new Map([]);
+    const counts = { dwarf: 18 };
+    for (const [ancestry, count] of Object.entries(counts)) {
+      const source = JSON.parse(await readFile(join(sourceDir, "feats", `ancestry-${ancestry}.json`), "utf8"));
+      const listed = [
+        ...inventory
+          .split(`## ancestry-${ancestry}.json`)[1]
+          .split("\n## ")[0]
+          .matchAll(/- Level (\d+) \(\d+\): (.*)/gu),
+      ]
+        .flatMap(([, level, names]) => names.split(", ").map((name) => `${level} ${renamed.get(name) ?? name}`))
+        .sort();
+      assert.equal(listed.length, count, `${ancestry} inventory`);
+      assert.deepEqual(source.map((feat) => `${feat.level} ${feat.label}`).sort(), listed, `${ancestry} feats`);
+    }
+
+    const heroOf = (ancestry, { level = 9, picks = {}, trained = {} } = {}) =>
+      make({
+        fields: { level },
+        picks: { ancestry: [ancestry], class: ["fighter"], ...picks },
+        abilityChoices: {},
+        trainedChoices: trained,
+      });
+    const rows = (made, list) => made.build.rows.filter((row) => row.list === list);
+    const trainingNames = (made) => rows(made, "training").map((row) => row.values.name);
+    const withFeat = (ancestry, level, ...ids) => heroOf(ancestry, { level, picks: { ancestry_feats: ids } });
+    const offeredAt = (ancestry, level) => heroOf(ancestry, { level }).offers.ancestry_feats;
+
+    // each ancestry is offered its own feats only
+    for (const [ancestry, count] of Object.entries(counts)) {
+      const offered = offeredAt(ancestry, 17);
+      // feats with an enforced feat or skill prerequisite are not offered to a new character
+      const source = JSON.parse(await readFile(join(sourceDir, "feats", `ancestry-${ancestry}.json`), "utf8"));
+      const gated = source.filter((feat) => feat.prerequisites?.feat || feat.prerequisites?.skill).length;
+      assert.equal(offered.length, count - gated, `${ancestry} offers at 17th level`);
+      assert.ok(offered.every((id) => entryOf("feats", id).filters.ancestry.toLowerCase() === ancestry));
+    }
+
+    // a Lore feat writes a Lore row (its rank rises with the level) and trains two skills, or any other
+    // skill in place of one already trained
+    const loreFeat = (ancestry, id, subject, skills) => {
+      assert.ok(
+        rows(withFeat(ancestry, 1, id), "lore").some((row) => row.values.subject === subject),
+        id,
+      );
+      const choices = entryOf("feats", id).grants.trained.choose;
+      assert.deepEqual(
+        choices.map((choice) => choice.from[0]),
+        skills,
+      );
+      assert.ok(choices.every((choice) => choice.onDuplicate === "replace" && choice.replacementFrom.length === 16));
+    };
+    // a weapon familiarity feat writes a training row naming its weapons
+    const familiar = (ancestry, id, name) =>
+      assert.ok(
+        trainingNames(withFeat(ancestry, 1, id)).some((each) => name.test(each)),
+        id,
+      );
+
+    // dwarf
+    loreFeat("dwarf", "dwarven-lore", "Dwarf Lore", ["crafting", "religion"]);
+    familiar("dwarf", "dwarven-weapon-familiarity", /^Dwarf weapons/u);
+    // Mountain's Stoutness: the level more hit points
+    assert.equal(
+      derivedOf(withFeat("dwarf", 9, "mountains-stoutness")).get("hp_max") - derivedOf(heroOf("dwarf")).get("hp_max"),
+      9,
+    );
+    // feat and skill prerequisites gate the offer
+    assert.ok(!offeredAt("dwarf", 5).includes("boulder-roll"), "needs Rock Runner");
+    assert.ok(!offeredAt("dwarf", 17).includes("stonegate"), "needs Stonewalker");
+    assert.ok(!offeredAt("dwarf", 5).includes("dwarven-reinforcement"), "Crafting is untrained");
+    assert.ok(withFeat("dwarf", 5, "rock-runner").build.fields.feat_rock_runner === 1);
+    assert.deepEqual(
+      entryOf("feats", "stonemasons-eye").grants.trained.choose.map((choice) => choice.from),
+      [["crafting"]],
+    );
   }
 
   // ── the battle block ──

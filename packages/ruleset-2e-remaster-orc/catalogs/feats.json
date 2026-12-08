@@ -902,6 +902,23 @@
       "summary": "2nd-level Nature skill feat (downtime, general, skill). Prerequisites: expert in Nature. Spend 7 days of downtime with an ordinary animal (not a companion or other special animal) that is friendly or helpful to you, then roll Nature against its Will DC."
     },
     {
+      "filters": { "ancestry": "Dwarf", "level": 5, "type": "ancestry" },
+      "id": "boulder-roll",
+      "label": "Boulder Roll",
+      "offeredWhen": { "derived": "offer_boulder_roll" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Boulder Roll",
+            "source": "ancestry_feat",
+            "text": "Prerequisites: Rock Runner. 2 actions. Step into the space of a foe your size or smaller; it must move into the empty space directly behind it, even into danger. It can attempt a Fortitude save against your Athletics DC to stay put; if it does and doesn't critically succeed, it takes bludgeoning damage equal to your level plus your Strength modifier. If it has nowhere to go, nothing happens."
+          }
+        }
+      ],
+      "summary": "5th-level Dwarf feat (dwarf). Prerequisites: Rock Runner. 2 actions. Step into the space of a foe your size or smaller; it must move into the empty space directly behind it, even into danger."
+    },
+    {
       "filters": { "level": 7, "type": "skill" },
       "id": "break-curse",
       "label": "Break Curse",
@@ -1187,6 +1204,23 @@
       "summary": "15th-level Crafting skill feat (general, skill). Prerequisites: legendary in Crafting. You find a way to craft almost anything."
     },
     {
+      "filters": { "ancestry": "Dwarf", "level": 5, "type": "ancestry" },
+      "id": "defy-the-darkness",
+      "label": "Defy the Darkness",
+      "offeredWhen": { "derived": "is_dwarf" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Defy the Darkness",
+            "source": "ancestry_feat",
+            "text": "Prerequisites: darkvision. Your darkvision becomes greater darkvision and sees through magical darkness that blocks ordinary darkvision, such as that of a 4th-rank darkness spell. You can't cast spells, use item activations or use any other ability with the darkness trait."
+          }
+        }
+      ],
+      "summary": "5th-level Dwarf feat (dwarf). Prerequisites: darkvision. Your darkvision becomes greater darkvision and sees through magical darkness that blocks ordinary darkvision, such as that of a 4th-rank darkness spell."
+    },
+    {
       "filters": { "level": 1, "type": "general" },
       "id": "diehard",
       "label": "Diehard",
@@ -1234,6 +1268,167 @@
         }
       ],
       "summary": "1st-level skill feat (general, skill). Prerequisites: trained in a skill that has the Recall Knowledge action. You know a lot, not all of it reliable."
+    },
+    {
+      "filters": { "ancestry": "Dwarf", "level": 1, "type": "ancestry" },
+      "id": "dwarven-doughtiness",
+      "label": "Dwarven Doughtiness",
+      "offeredWhen": { "derived": "is_dwarf" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Dwarven Doughtiness",
+            "source": "ancestry_feat",
+            "text": "At the end of your turn your frightened value drops by 2 instead of 1."
+          }
+        }
+      ],
+      "summary": "1st-level Dwarf feat (dwarf). At the end of your turn your frightened value drops by 2 instead of 1."
+    },
+    {
+      "filters": { "ancestry": "Dwarf", "level": 1, "type": "ancestry" },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["crafting"],
+              "id": "dwarven_lore_crafting",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            },
+            {
+              "count": 1,
+              "from": ["religion"],
+              "id": "dwarven_lore_religion",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "dwarven-lore",
+      "label": "Dwarven Lore",
+      "offeredWhen": { "derived": "is_dwarf" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Dwarven Lore",
+            "source": "ancestry_feat",
+            "text": "You become trained in Crafting and Religion, picking another skill in place of any you were already trained in. You also gain a Lore skill, Dwarf Lore, as the Additional Lore feat gives."
+          }
+        },
+        {
+          "list": "lore",
+          "scaled": {
+            "rank": {
+              "from": { "field": "level" },
+              "texts": [
+                [1, "trained"],
+                [3, "expert"],
+                [7, "master"],
+                [15, "legendary"]
+              ]
+            }
+          },
+          "values": { "rank": "trained", "subject": "Dwarf Lore" }
+        }
+      ],
+      "summary": "1st-level Dwarf feat (dwarf). You become trained in Crafting and Religion, picking another skill in place of any you were already trained in. You also gain a Lore skill, Dwarf Lore, as the Additional Lore feat gives."
+    },
+    {
+      "filters": { "ancestry": "Dwarf", "level": 5, "type": "ancestry" },
+      "id": "dwarven-reinforcement",
+      "label": "Dwarven Reinforcement",
+      "offeredWhen": { "derived": "offer_dwarven_reinforcement" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Dwarven Reinforcement",
+            "source": "ancestry_feat",
+            "text": "Prerequisites: expert in Crafting. Spend 1 hour on an item or a part of a structure (a door, a few windows, anything inside a 10-foot cube) to give it a +1 circumstance bonus to Hardness for 24 hours: +2 if you are a master in Crafting, +3 if legendary."
+          }
+        }
+      ],
+      "summary": "5th-level Dwarf feat (dwarf). Prerequisites: expert in Crafting. Spend 1 hour on an item or a part of a structure (a door, a few windows, anything inside a 10-foot cube) to give it a +1 circumstance bonus to Hardness for 24 hours: +2 if you are a master in Crafting, +3 if legendary."
+    },
+    {
+      "filters": { "ancestry": "Dwarf", "level": 1, "type": "ancestry" },
+      "id": "dwarven-weapon-familiarity",
+      "label": "Dwarven Weapon Familiarity",
+      "offeredWhen": { "derived": "is_dwarf" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Dwarven Weapon Familiarity",
+            "source": "ancestry_feat",
+            "text": "You can use uncommon weapons with the dwarf trait. For proficiency, dwarf weapons, battle axes, picks and warhammers count as one step simpler: martial ones as simple, advanced ones as martial. From 5th level a critical hit with any of them also applies its critical specialization effect."
+          }
+        },
+        {
+          "list": "training",
+          "values": { "name": "Dwarf weapons, battle axe, pick, warhammer (as simple or martial)", "rank": "trained" }
+        }
+      ],
+      "summary": "1st-level Dwarf feat (dwarf). You can use uncommon weapons with the dwarf trait. For proficiency, dwarf weapons, battle axes, picks and warhammers count as one step simpler: martial ones as simple, advanced ones as martial."
+    },
+    {
+      "filters": { "ancestry": "Dwarf", "level": 9, "type": "ancestry" },
+      "id": "echoes-in-stone",
+      "label": "Echoes in Stone",
+      "offeredWhen": { "derived": "is_dwarf" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Echoes in Stone",
+            "source": "ancestry_feat",
+            "text": "1 action. Requirement: you stand on stone or earth. Until the start of your next turn you have imprecise tremorsense out to 20 feet."
+          }
+        }
+      ],
+      "summary": "9th-level Dwarf feat (concentrate, dwarf). 1 action. Requirement: you stand on stone or earth. Until the start of your next turn you have imprecise tremorsense out to 20 feet."
     },
     {
       "filters": { "level": 7, "type": "general" },
@@ -1862,6 +2057,23 @@
       "summary": "2nd-level skill feat (general, skill). Prerequisites: expert in Arcana, Nature, Occultism or Religion. Learning a spell takes you 10 minutes whatever its rank, and a success on the check becomes a critical success."
     },
     {
+      "filters": { "ancestry": "Dwarf", "level": 13, "type": "ancestry" },
+      "id": "march-the-mines",
+      "label": "March the Mines",
+      "offeredWhen": { "derived": "is_dwarf" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "March the Mines",
+            "source": "ancestry_feat",
+            "text": "2 actions. For this activity you have a 15-foot burrow Speed (if you have none better), then Stride twice or Burrow twice. One willing ally adjacent to you at the start can move with you, ending one square behind you."
+          }
+        }
+      ],
+      "summary": "13th-level Dwarf feat (dwarf). 2 actions. For this activity you have a 15-foot burrow Speed (if you have none better), then Stride twice or Burrow twice. One willing ally adjacent to you at the start can move with you, ending one square behind you."
+    },
+    {
       "filters": { "level": 7, "skill": "Survival", "type": "skill" },
       "id": "monster-crafting",
       "label": "Monster Crafting",
@@ -1877,6 +2089,41 @@
         }
       ],
       "summary": "7th-level Survival skill feat (general, skill). Prerequisites: master in Survival. You can Craft using a monster's body, rolling Survival in place of Crafting. Valuable parts count toward the item's raw material cost; the GM decides if the monster's entry lists none."
+    },
+    {
+      "filters": { "ancestry": "Dwarf", "level": 1, "type": "ancestry" },
+      "id": "mountain-strategy",
+      "label": "Mountain Strategy",
+      "offeredWhen": { "derived": "is_dwarf" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Mountain Strategy",
+            "source": "ancestry_feat",
+            "text": "You deal +1 circumstance bonus damage with weapons and unarmed attacks to giants, goblins and orcs (creatures with those traits). With more than one weapon or unarmed die, the bonus is the number of dice. When a creature critically hits you and deals damage, you get the bonus against it for 1 minute, whatever it is. The GM may add other foes your community fights."
+          }
+        }
+      ],
+      "summary": "1st-level Dwarf feat (dwarf). You deal +1 circumstance bonus damage with weapons and unarmed attacks to giants, goblins and orcs (creatures with those traits). With more than one weapon or unarmed die, the bonus is the number of dice."
+    },
+    {
+      "filters": { "ancestry": "Dwarf", "level": 9, "type": "ancestry" },
+      "grants": { "sets": { "feat_mountains_stoutness": 1 } },
+      "id": "mountains-stoutness",
+      "label": "Mountain's Stoutness",
+      "offeredWhen": { "derived": "is_dwarf" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Mountain's Stoutness",
+            "source": "ancestry_feat",
+            "text": "Your maximum Hit Points rise by your level. While dying, your recovery check DC is 9 + your dying value instead of 10 + it. With Toughness as well, both Hit Point gains add up and the recovery DC is 6 + your dying value."
+          }
+        }
+      ],
+      "summary": "9th-level Dwarf feat (dwarf). Your maximum Hit Points rise by your level. While dying, your recovery check DC is 9 + your dying value instead of 10 + it. With Toughness as well, both Hit Point gains add up and the recovery DC is 6 + your dying value."
     },
     {
       "filters": { "level": 1, "skill": "Society", "type": "skill" },
@@ -2460,6 +2707,24 @@
         }
       ],
       "summary": "2nd-level Medicine skill feat (general, skill). Prerequisites: expert in Medicine. When you Treat a Disease or a Poison, or someone does so for you, the circumstance bonus on a success is +4, and a patient whose save is a success gets a critical success instead."
+    },
+    {
+      "filters": { "ancestry": "Dwarf", "level": 1, "type": "ancestry" },
+      "grants": { "sets": { "feat_rock_runner": 1 } },
+      "id": "rock-runner",
+      "label": "Rock Runner",
+      "offeredWhen": { "derived": "is_dwarf" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Rock Runner",
+            "source": "ancestry_feat",
+            "text": "Difficult terrain from stone, rubble or gravel and uneven ground of stone or earth doesn't slow you. When you Balance with Acrobatics on narrow or uneven stone or earth, you aren't off-guard, and a success becomes a critical success."
+          }
+        }
+      ],
+      "summary": "1st-level Dwarf feat (dwarf). Difficult terrain from stone, rubble or gravel and uneven ground of stone or earth doesn't slow you. When you Balance with Acrobatics on narrow or uneven stone or earth, you aren't off-guard, and a success becomes a critical success."
     },
     {
       "filters": { "level": 15, "skill": "Intimidation", "type": "skill" },
@@ -3576,6 +3841,124 @@
       "summary": "1st-level Acrobatics skill feat (general, skill). Prerequisites: trained in Acrobatics. A success on the Balance action becomes a critical success. You aren't off-guard while Balancing on narrow surfaces and uneven ground."
     },
     {
+      "filters": { "ancestry": "Dwarf", "level": 9, "type": "ancestry" },
+      "id": "stone-bones",
+      "label": "Stone Bones",
+      "offeredWhen": { "derived": "is_dwarf" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Stone Bones",
+            "source": "ancestry_feat",
+            "text": "Reaction. Trigger: a critical hit that deals physical damage strikes you. Attempt a DC 17 flat check; on a success the hit becomes a normal hit."
+          }
+        }
+      ],
+      "summary": "9th-level Dwarf feat (dwarf). Reaction. Trigger: a critical hit that deals physical damage strikes you. Attempt a DC 17 flat check; on a success the hit becomes a normal hit."
+    },
+    {
+      "filters": { "ancestry": "Dwarf", "level": 17, "type": "ancestry" },
+      "id": "stonegate",
+      "label": "Stonegate",
+      "offeredWhen": { "derived": "offer_stonegate" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Stonegate",
+            "source": "ancestry_feat",
+            "text": "Prerequisites: Stonewalker. Once per day you can cast magic passage as a 7th-rank divine innate spell, but only to open a way through a barrier of earth or stone."
+          }
+        }
+      ],
+      "summary": "17th-level Dwarf feat (dwarf, uncommon). Prerequisites: Stonewalker. Once per day you can cast magic passage as a 7th-rank divine innate spell, but only to open a way through a barrier of earth or stone."
+    },
+    {
+      "filters": { "ancestry": "Dwarf", "level": 1, "type": "ancestry" },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["crafting"],
+              "id": "stonemasons_eye_crafting",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "stonemasons-eye",
+      "label": "Stonemason's Eye",
+      "offeredWhen": { "derived": "is_dwarf" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Stonemason's Eye",
+            "source": "ancestry_feat",
+            "text": "You become trained in Crafting; if you already were, you take Specialty Crafting for stonemasonry instead (the training choice on the sheet lets you pick any skill, so add that feat yourself). You get +2 circumstance bonus to Perception checks to notice unusual stonework, including traps made of or hidden in stone. Even when you aren't searching, the GM secretly rolls such a check for you, without that bonus."
+          }
+        }
+      ],
+      "summary": "1st-level Dwarf feat (dwarf). You become trained in Crafting; if you already were, you take Specialty Crafting for stonemasonry instead (the training choice on the sheet lets you pick any skill, so add that feat yourself)."
+    },
+    {
+      "filters": { "ancestry": "Dwarf", "level": 9, "type": "ancestry" },
+      "grants": { "sets": { "feat_stonewalker": 1 } },
+      "id": "stonewalker",
+      "label": "Stonewalker",
+      "offeredWhen": { "derived": "is_dwarf" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Stonewalker",
+            "source": "ancestry_feat",
+            "text": "Once per day you can cast one with stone as a 3rd-rank divine innate spell. With Stonemason's Eye you can also notice unusual stonework and stone traps that call for legendary Perception, and with legendary Perception too, the GM's secret checks for you keep your Stonemason's Eye bonus."
+          }
+        }
+      ],
+      "summary": "9th-level Dwarf feat (dwarf). Once per day you can cast one with stone as a 3rd-rank divine innate spell."
+    },
+    {
+      "filters": { "ancestry": "Dwarf", "level": 17, "type": "ancestry" },
+      "id": "stonewall",
+      "label": "Stonewall",
+      "offeredWhen": { "derived": "is_dwarf" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Stonewall",
+            "source": "ancestry_feat",
+            "text": "Reaction, once per day. Trigger: an enemy's effect or a hazard hits you, or you fail a Fortitude save against one. You turn to stone and are petrified until the end of the turn, taking no damage from the trigger or any other ill effect that couldn't harm stone."
+          }
+        }
+      ],
+      "summary": "17th-level Dwarf feat (dwarf, earth, polymorph). Reaction, once per day. Trigger: an enemy's effect or a hazard hits you, or you fail a Fortitude save against one."
+    },
+    {
       "filters": { "level": 1, "skill": "Society", "type": "skill" },
       "id": "streetwise",
       "label": "Streetwise",
@@ -3660,6 +4043,23 @@
         }
       ],
       "summary": "7th-level Stealth skill feat (general, skill). Prerequisites: master in Stealth. You can Sneak at your full Speed. While Burrowing, Climbing, Flying or Swimming you can use this in place of Striding, if you have that movement type."
+    },
+    {
+      "filters": { "ancestry": "Dwarf", "level": 13, "type": "ancestry" },
+      "id": "telluric-power",
+      "label": "Telluric Power",
+      "offeredWhen": { "derived": "is_dwarf" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Telluric Power",
+            "source": "ancestry_feat",
+            "text": "When you Strike in melee a target standing on the same earth or stone surface you stand on, you get a circumstance bonus to the damage roll equal to your number of weapon damage dice."
+          }
+        }
+      ],
+      "summary": "13th-level Dwarf feat (dwarf). When you Strike in melee a target standing on the same earth or stone surface you stand on, you get a circumstance bonus to the damage roll equal to your number of weapon damage dice."
     },
     {
       "filters": { "level": 1, "skill": "Survival", "type": "skill" },
@@ -3948,6 +4348,23 @@
         }
       ],
       "summary": "1st-level skill feat (general, skill, manipulate). Prerequisites: trained in Arcana, Nature, Occultism or Religion. 1 action. You try to fool a magic item you couldn't normally use into working for a moment, such as a fighter casting from a wand or a wizard casting a non-arcane spell from a scroll."
+    },
+    {
+      "filters": { "ancestry": "Dwarf", "level": 1, "type": "ancestry" },
+      "id": "unburdened-iron",
+      "label": "Unburdened Iron",
+      "offeredWhen": { "derived": "is_dwarf" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Unburdened Iron",
+            "source": "ancestry_feat",
+            "text": "Armor never lowers your Speed. Any other Speed penalty you take (encumbered, a spell) is 5 feet smaller; with several penalties, choose one to reduce."
+          }
+        }
+      ],
+      "summary": "1st-level Dwarf feat (dwarf). Armor never lowers your Speed. Any other Speed penalty you take (encumbered, a spell) is 5 feet smaller; with several penalties, choose one to reduce."
     },
     {
       "filters": { "level": 1, "skill": "Athletics", "type": "skill" },

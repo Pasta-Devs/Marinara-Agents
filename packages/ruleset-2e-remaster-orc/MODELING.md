@@ -163,3 +163,13 @@ holds, so none grants anything. The ones worth naming:
 - **Automatic Knowledge** is one option per skill that has Recall Knowledge and that the sheet can name,
   offered only with expert rank and the Assurance option for that skill. A Lore option is offered to
   anyone, and the player checks the rank.
+
+Ancestry feats are text on the feat's row, except where the sheet holds the effect:
+
+- **Weapon familiarity feats** write one training row naming the weapons. Its rank reads "trained", the
+  nearest the list has to "treated as one step simpler", so the player raises it when the character's
+  weapon training is already higher. The critical specialization effect from 5th level is in the text.
+- **Dwarf.** Mountain's Stoutness adds the level to maximum Hit Points (its easier recovery check is
+  text). Stonewalker and Stonegate give innate spells, and the sheet holds none, so they are text.
+  Stonemason's Eye trains Crafting; for a character already trained the Engine's choice lets the player
+  pick any skill, where the book gives the Specialty Crafting feat, so the player adds that feat by hand.

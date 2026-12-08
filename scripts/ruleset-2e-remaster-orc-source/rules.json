@@ -696,6 +696,15 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_mountains_stoutness",
+        "label": "Has Mountain's Stoutness",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_toughness",
         "label": "Has Toughness",
         "type": "number",
@@ -857,10 +866,23 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "$comment": "Mountain's Stoutness: the level more hit points.",
+        "id": "mountains_stoutness_hp",
+        "label": "Hit points from Mountain's Stoutness",
+        "op": "multiply",
+        "of": [{ "field": "feat_mountains_stoutness" }, { "field": "level" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "hp_max",
         "label": "Hit points maximum",
         "op": "sum",
-        "of": [{ "field": "ancestry_hp" }, { "derived": "hp_from_levels" }, { "derived": "toughness_hp" }],
+        "of": [
+          { "field": "ancestry_hp" },
+          { "derived": "hp_from_levels" },
+          { "derived": "toughness_hp" },
+          { "derived": "mountains_stoutness_hp" }
+        ],
         "section": "health"
       },
       {
