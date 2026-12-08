@@ -2158,7 +2158,7 @@ try {
       assert.ok(ids.length > 0, `${background.id} names its skill feat by id`);
       for (const id of ids) assert.ok(featIds.has(id), `${background.id}: ${id} is a feats catalog entry`);
       const entry = entryOf("backgrounds", background.id);
-      // the inline text row is gone: the feat's own row, written through the grant, is the only one
+      // the inline text row is gone: the feat's own row, written through the grant or the pick, is the only one
       assert.ok(
         !(entry.rows ?? []).some((row) => row.list === "features" && row.values.source === "feat"),
         `${background.id} writes no inline feat row`,
@@ -2169,55 +2169,100 @@ try {
         if (flagFields.has(flagOf(feat)))
           assert.equal(entry.grants.sets[flagOf(feat)], 1, `${background.id} sets ${feat}`);
       } else {
-        assert.deepEqual(entry.grants.entries.choose[0].ids, feat.choose, background.id);
-        assert.equal(entry.grants.entries.choose[0].count, 1);
-        assert.equal(entry.grants.entries.choose[0].catalog, "feats");
+        // a pick is made at the Background feat step, so the picked entry applies its own sets
+        assert.equal(entry.grants.entries, undefined, background.id);
+        for (const id of feat.choose)
+          assert.ok(entryOf("feats", id).filters.backgrounds.includes(background.id), `${background.id} offers ${id}`);
       }
       assert.match(entry.summary, /Skill feat: [A-Z]/u, background.id);
     }
-    // Acolyte: Student of the Canon, one row marked with the catalog entry, held at the skill feat step
-    const acolyteFeat = make({
-      fields: { level: 1 },
-      picks: { ancestry: ["human"], background: ["acolyte"], class: ["cleric"] },
-      abilityChoices: {},
-      trainedChoices: { "background/acolyte/acolyte_religion": ["religion"] },
+    assert.match(entryOf("backgrounds", "scholar").summary, /Skill feat: Assurance in the skill you chose\./u);
+    // the Background feat step: shown to the backgrounds that pick, offering the entries that list them
+    const choosing = backgrounds.filter((each) => typeof each.feat !== "string").map((each) => each.label);
+    const featStep = definition.sheet.builder.steps.find((step) => step.id === "background_feat");
+    assert.deepEqual(featStep, {
+      id: "background_feat",
+      label: "Background feat",
+      kind: "catalog",
+      catalog: "feats",
+      when: { derived: "background_picks_feat" },
+      within: { step: "background", filter: "backgrounds" },
     });
     assert.deepEqual(
-      acolyteFeat.build.rows.filter((row) => row.list === "features" && row.values.name === "Student of the Canon"),
-      [entryOf("feats", "student-of-the-canon").rows[0]],
+      definition.sheet.derived.find((each) => each.id === "background_picks_feat").table,
+      Object.fromEntries(choosing.map((label) => [label, 1])),
     );
+    assert.ok(definition.sheet.builder.steps.length <= 32);
+    assert.ok(!definition.sheet.builder.steps.some((step) => step.kind === "choices"));
+    assert.deepEqual(
+      entriesOf("feats")
+        .filter((each) => each.filters.backgrounds?.includes("scholar"))
+        .map((each) => each.id),
+      ["arcana", "nature", "occultism", "religion"].map((skill) => `assurance-${skill}`),
+    );
+    assert.equal(
+      entriesOf("feats").filter((each) => each.filters.backgrounds?.includes("raised-by-belief")).length,
+      16,
+    );
+    assert.deepEqual(
+      entriesOf("feats")
+        .filter((each) => each.filters.backgrounds?.includes("martial-disciple"))
+        .map((each) => each.id),
+      ["cat-fall", "quick-jump"],
+    );
+    for (const id of ["artisan", "artist", "tinker"])
+      assert.equal(entriesOf("feats").filter((each) => each.filters.backgrounds?.includes(id)).length, 12, id);
+
+    // The sheet holds an entry when every row it writes carries the entry's catalog mark, which is what the skill
+    // feat step reads to show it as already picked.
+    const held = (made, catalog, id) => {
+      const wanted = entryOf(catalog, id).rows;
+      return (
+        wanted.length > 0 &&
+        wanted.every((row) =>
+          made.build.rows.some((each) => each.list === row.list && each._catalog === `${catalog}/${id}`),
+        )
+      );
+    };
+    const hero = (background, { level = 1, picks = {}, trained = {}, ancestry = "human", heritage } = {}) =>
+      make({
+        fields: { level },
+        picks: {
+          ancestry: [ancestry],
+          ...(heritage ? { heritage: [heritage] } : {}),
+          background: [background],
+          class: ["fighter"],
+          ...picks,
+        },
+        abilityChoices: {},
+        trainedChoices: trained,
+      });
+    const featRows = (made, name) => made.build.rows.filter((row) => row.values.name === name).length;
+
+    // Acolyte: Student of the Canon, one row marked with the catalog entry, held at the skill feat step
+    const acolyteFeat = hero("acolyte", { trained: { "background/acolyte/acolyte_religion": ["religion"] } });
+    assert.equal(featRows(acolyteFeat, "Student of the Canon"), 1);
+    assert.ok(held(acolyteFeat, "feats", "student-of-the-canon"));
     assert.equal(entryOf("backgrounds", "acolyte").rows.length, 1, "Acolyte's own rows are its Lore alone");
-    // an option feat is granted as the option the book names, and the parent's flag is set where read
+    assert.ok(!acolyteFeat.visible.includes("background_feat"), "a background that picks nothing never sees the step");
+    // picking it again at the skill feat step is still one row
+    assert.equal(
+      featRows(
+        hero("acolyte", {
+          level: 3,
+          picks: { skill_feats: ["student-of-the-canon"] },
+          trained: { "background/acolyte/acolyte_religion": ["religion"] },
+        }),
+        "Student of the Canon",
+      ),
+      1,
+    );
+    // an option feat is granted as the option the book names
     assert.deepEqual(entryOf("backgrounds", "farmhand").grants.entries.add, [
       { catalog: "feats", ids: ["assurance-athletics"] },
     ]);
     assert.deepEqual(entryOf("backgrounds", "miner").grants.entries.add, [
       { catalog: "feats", ids: ["terrain-expertise-underground"] },
-    ]);
-    // a feat for the player to pick the option of: any of its options, the flag of the feat set outright
-    for (const id of ["artisan", "artist", "tinker"]) {
-      const crafting = entryOf("backgrounds", id).grants;
-      assert.deepEqual(
-        crafting.entries.choose[0].ids,
-        entriesOf("feats")
-          .filter((each) => each.id.startsWith("specialty-crafting-"))
-          .map((each) => each.id),
-      );
-      assert.equal(crafting.sets.feat_specialty_crafting, 1, id);
-    }
-    assert.deepEqual(
-      entryOf("backgrounds", "scholar").grants.entries.choose[0].ids,
-      ["arcana", "nature", "occultism", "religion"].map((skill) => `assurance-${skill}`),
-    );
-    assert.equal(entryOf("backgrounds", "raised-by-belief").grants.entries.choose[0].ids.length, 16);
-    // the choice is made at a choices step of the feats catalog
-    assert.deepEqual(
-      definition.sheet.builder.steps.find((step) => step.kind === "choices"),
-      { id: "background_feat", label: "Background feat", kind: "choices", catalog: "feats" },
-    );
-    assert.deepEqual(entryOf("backgrounds", "martial-disciple").grants.entries.choose[0].ids, [
-      "cat-fall",
-      "quick-jump",
     ]);
     // Emissary: Multilingual with its flag, and what Multilingual gives at 7th and 15th level, which a granted
     // entry does not carry, taken by the background's own by-level step
@@ -2230,78 +2275,71 @@ try {
       const later = entryOf("feats", `emissary-multilingual-at-${level}`);
       assert.deepEqual(later.filters, { feat_ids: ["emissary"], level, type: "advancement" });
       assert.deepEqual(later.rows, entryOf("feats", `multilingual-at-${level}`).rows);
-      assert.equal(
-        JSON.stringify(later.offeredWhen),
-        JSON.stringify(entryOf("feats", `multilingual-at-${level}`).offeredWhen),
-      );
+      assert.deepEqual(later.offeredWhen, entryOf("feats", `multilingual-at-${level}`).offeredWhen);
     }
-    const emissaryAt = (level, society) =>
-      make({
-        fields: { level },
-        picks: { ancestry: ["human"], background: ["emissary"], class: ["fighter"] },
-        abilityChoices: {},
-        trainedChoices: { "background/emissary/emissary_society": ["society"], ...society },
-      });
+    const society = { "background/emissary/emissary_society": ["society"] };
     const languages = (made) => made.build.rows.filter((row) => row.list === "languages").length;
-    // two languages at 1st level, one more at master Society (7th) and one at legendary (15th)
-    assert.equal(
-      languages(emissaryAt(1, {})),
-      2 +
-        languages(
-          make({
-            fields: { level: 1 },
-            picks: { ancestry: ["human"], class: ["fighter"] },
-            abilityChoices: {},
-            trainedChoices: {},
-          }),
-        ),
-    );
-    const emissaryRaised = (level, increases) =>
-      languages(
-        make({
-          fields: { level },
-          picks: {
-            ancestry: ["human"],
-            background: ["emissary"],
-            class: ["fighter"],
-            advancement: increases,
-          },
-          abilityChoices: {},
-          trainedChoices: {
-            "background/emissary/emissary_society": ["society"],
-            ...Object.fromEntries(increases.map((id) => [`advancement/${id}/${id.replaceAll("-", "_")}`, ["society"]])),
-          },
-        }),
-      );
-    const raises = ["skill-increase-03-expert", "skill-increase-07-master", "skill-increase-15-legendary"];
-    const base = emissaryRaised(3, raises.slice(0, 1));
-    assert.equal(emissaryRaised(7, raises.slice(0, 2)), base + 1, "master Society");
-    assert.equal(emissaryRaised(15, raises), base + 2, "legendary Society");
-    assert.equal(emissaryAt(1, {}).build.fields.feat_multilingual, 1);
-    // a choice writes the picked feat's row only while it is offered: Assurance needs the skill trained
-    const scholarWith = (skill, assurance) =>
-      make({
-        fields: { level: 1 },
-        picks: { ancestry: ["human"], background: ["scholar"], class: ["fighter"] },
-        abilityChoices: {},
-        trainedChoices: { "background/scholar/scholar_skill": [skill] },
-        entryChoices: { "background/scholar/scholar_feat": [assurance] },
+    const emissaryAt = (level, raises) =>
+      hero("emissary", {
+        level,
+        picks: { advancement: raises },
+        trained: {
+          ...society,
+          ...Object.fromEntries(raises.map((id) => [`advancement/${id}/${id.replaceAll("-", "_")}`, ["society"]])),
+        },
       });
-    const featRows = (made, name) => made.build.rows.filter((row) => row.values.name === name).length;
-    assert.equal(featRows(scholarWith("nature", "assurance-nature"), "Assurance (Nature)"), 1);
-    assert.equal(featRows(scholarWith("nature", "assurance-arcana"), "Assurance (Arcana)"), 0);
-    assert.equal(featRows(scholarWith("nature", "assurance-nature"), "Assurance (Arcana)"), 0);
-    // a feat a granted entry brings sets no flag of its own: Cat Fall's has to come from the background
+    const raises = ["skill-increase-03-expert", "skill-increase-07-master", "skill-increase-15-legendary"];
+    const emissary1 = emissaryAt(1, []);
+    assert.equal(emissary1.build.fields.feat_multilingual, 1);
+    assert.ok(held(emissary1, "feats", "multilingual"));
+    const base = languages(emissaryAt(3, raises.slice(0, 1)));
+    assert.equal(base, languages(hero("acrobat")) + 2);
+    assert.equal(languages(emissaryAt(7, raises.slice(0, 2))), base + 1, "master Society");
+    assert.equal(languages(emissaryAt(15, raises)), base + 2, "legendary Society");
+
+    // A pick at the Background feat step applies the entry's own sets: a Scholar's Assurance (Arcana) sets its
+    // flag, which Automatic Knowledge reads, and shows as held at the skill feat step
+    const scholarWith = (pick) =>
+      hero("scholar", {
+        level: 3,
+        picks: { advancement: ["skill-increase-03-expert"], ...(pick ? { background_feat: [pick] } : {}) },
+        trained: {
+          "background/scholar/scholar_skill": ["arcana"],
+          "advancement/skill-increase-03-expert/skill_increase_03_expert": ["arcana"],
+        },
+      });
+    const picked = scholarWith("assurance-arcana");
+    assert.ok(picked.visible.includes("background_feat"));
+    assert.equal(picked.build.fields.feat_assurance_arcana, 1);
+    assert.ok(held(picked, "feats", "assurance-arcana"));
+    assert.equal(featRows(picked, "Assurance (Arcana)"), 1);
+    assert.ok(picked.offers.skill_feats.includes("automatic-knowledge-arcana"));
+    assert.ok(
+      !scholarWith(undefined).offers.skill_feats.includes("automatic-knowledge-arcana"),
+      "no Assurance, no offer",
+    );
+    // the step offers only Assurance in the four skills a Scholar may train, and only the ones trained
+    assert.deepEqual(picked.offers.background_feat, ["assurance-arcana"]);
+    // a Martial Disciple's Cat Fall sets its flag too: a fungus leshy is offered Leshy Glide through it
+    const disciple = (pick) =>
+      hero("martial-disciple", {
+        level: 5,
+        ancestry: "leshy",
+        heritage: "leshy-fungus",
+        picks: pick ? { background_feat: [pick] } : {},
+        trained: { "background/martial-disciple/martial_disciple_skill": ["acrobatics"] },
+      });
+    assert.deepEqual(disciple().offers.background_feat, ["cat-fall"], "only the feat of the skill it trained");
+    assert.equal(disciple("cat-fall").build.fields.feat_cat_fall, 1);
+    assert.ok(disciple("cat-fall").offers.ancestry_feats.includes("leshy-glide"));
+    assert.ok(!disciple().offers.ancestry_feats.includes("leshy-glide"));
+    // Specialty Crafting's flag comes from the craft picked
     assert.equal(
-      make({
-        fields: { level: 1 },
-        picks: { ancestry: ["human"], background: ["martial-disciple"], class: ["fighter"] },
-        abilityChoices: {},
-        trainedChoices: { "background/martial-disciple/martial_disciple_skill": ["acrobatics"] },
-        entryChoices: { "background/martial-disciple/martial_disciple_feat": ["cat-fall"] },
-      }).build.fields.feat_cat_fall,
-      undefined,
-      "a chosen feat sets no flag; MODELING.md says so",
+      hero("artisan", {
+        picks: { background_feat: ["specialty-crafting-pottery"] },
+        trained: { "background/artisan/artisan_crafting": ["crafting"] },
+      }).build.fields.feat_specialty_crafting,
+      1,
     );
   }
 

@@ -10,7 +10,8 @@
       { "id": "level", "label": "Level", "type": "number" },
       { "id": "ancestry", "label": "Ancestry or heritage", "type": "text" },
       { "id": "skill", "label": "Skill", "type": "text" },
-      { "id": "feat_ids", "label": "Feat (guided builder)", "type": "tags" }
+      { "id": "feat_ids", "label": "Feat (guided builder)", "type": "tags" },
+      { "id": "backgrounds", "label": "Background (guided builder)", "type": "tags" }
     ]
   }
 }

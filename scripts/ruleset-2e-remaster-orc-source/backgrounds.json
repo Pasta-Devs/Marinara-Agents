@@ -51,7 +51,8 @@
           "specialty-crafting-tailoring",
           "specialty-crafting-weaving",
           "specialty-crafting-woodworking"
-        ]
+        ],
+        "words": "Specialty Crafting in a craft you pick"
       }
     },
     {
@@ -74,7 +75,8 @@
           "specialty-crafting-tailoring",
           "specialty-crafting-weaving",
           "specialty-crafting-woodworking"
-        ]
+        ],
+        "words": "Specialty Crafting in a craft you pick"
       }
     },
     {
@@ -252,7 +254,8 @@
       "skillChoice": ["acrobatics", "athletics"],
       "lore": "Warfare",
       "feat": {
-        "choose": ["cat-fall", "quick-jump"]
+        "choose": ["cat-fall", "quick-jump"],
+        "words": "Cat Fall or Quick Jump, by the skill you chose"
       }
     },
     {
@@ -320,7 +323,8 @@
           "assurance-stealth",
           "assurance-survival",
           "assurance-thievery"
-        ]
+        ],
+        "words": "Assurance in your patron's skill"
       }
     },
     {
@@ -338,7 +342,8 @@
       "skillChoice": ["arcana", "nature", "occultism", "religion"],
       "lore": "Academia",
       "feat": {
-        "choose": ["assurance-arcana", "assurance-nature", "assurance-occultism", "assurance-religion"]
+        "choose": ["assurance-arcana", "assurance-nature", "assurance-occultism", "assurance-religion"],
+        "words": "Assurance in the skill you chose"
       }
     },
     {
@@ -385,7 +390,8 @@
           "specialty-crafting-tailoring",
           "specialty-crafting-weaving",
           "specialty-crafting-woodworking"
-        ]
+        ],
+        "words": "Specialty Crafting in a craft you pick"
       }
     },
     {

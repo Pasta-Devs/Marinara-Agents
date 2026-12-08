@@ -159,30 +159,7 @@
             { "amount": 1, "count": 1, "excludeChoices": ["background/artisan_restricted"], "id": "artisan_free" }
           ]
         },
-        "entries": {
-          "choose": [
-            {
-              "catalog": "feats",
-              "count": 1,
-              "id": "artisan_feat",
-              "ids": [
-                "specialty-crafting-alchemy",
-                "specialty-crafting-artistry",
-                "specialty-crafting-blacksmithing",
-                "specialty-crafting-bookmaking",
-                "specialty-crafting-glassmaking",
-                "specialty-crafting-leatherworking",
-                "specialty-crafting-pottery",
-                "specialty-crafting-shipbuilding",
-                "specialty-crafting-stonemasonry",
-                "specialty-crafting-tailoring",
-                "specialty-crafting-weaving",
-                "specialty-crafting-woodworking"
-              ]
-            }
-          ]
-        },
-        "sets": { "background": "Artisan", "feat_specialty_crafting": 1 },
+        "sets": { "background": "Artisan" },
         "trained": {
           "choose": [
             {
@@ -217,7 +194,7 @@
       "id": "artisan",
       "label": "Artisan",
       "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Guild" } }],
-      "summary": "Boosts: Strength or Intelligence, and one free. Trained in Crafting. Lore: Guild. Skill feat: Specialty Crafting, an option of your pick."
+      "summary": "Boosts: Strength or Intelligence, and one free. Trained in Crafting. Lore: Guild. Skill feat: Specialty Crafting in a craft you pick."
     },
     {
       "filters": { "skills": ["Crafting"] },
@@ -228,30 +205,7 @@
             { "amount": 1, "count": 1, "excludeChoices": ["background/artist_restricted"], "id": "artist_free" }
           ]
         },
-        "entries": {
-          "choose": [
-            {
-              "catalog": "feats",
-              "count": 1,
-              "id": "artist_feat",
-              "ids": [
-                "specialty-crafting-alchemy",
-                "specialty-crafting-artistry",
-                "specialty-crafting-blacksmithing",
-                "specialty-crafting-bookmaking",
-                "specialty-crafting-glassmaking",
-                "specialty-crafting-leatherworking",
-                "specialty-crafting-pottery",
-                "specialty-crafting-shipbuilding",
-                "specialty-crafting-stonemasonry",
-                "specialty-crafting-tailoring",
-                "specialty-crafting-weaving",
-                "specialty-crafting-woodworking"
-              ]
-            }
-          ]
-        },
-        "sets": { "background": "Artist", "feat_specialty_crafting": 1 },
+        "sets": { "background": "Artist" },
         "trained": {
           "choose": [
             {
@@ -286,7 +240,7 @@
       "id": "artist",
       "label": "Artist",
       "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Art" } }],
-      "summary": "Boosts: Dexterity or Charisma, and one free. Trained in Crafting. Lore: Art. Skill feat: Specialty Crafting, an option of your pick."
+      "summary": "Boosts: Dexterity or Charisma, and one free. Trained in Crafting. Lore: Art. Skill feat: Specialty Crafting in a craft you pick."
     },
     {
       "filters": { "skills": ["Intimidation"] },
@@ -1309,11 +1263,6 @@
             }
           ]
         },
-        "entries": {
-          "choose": [
-            { "catalog": "feats", "count": 1, "id": "martial_disciple_feat", "ids": ["cat-fall", "quick-jump"] }
-          ]
-        },
         "sets": { "background": "Martial Disciple" },
         "trained": {
           "choose": [
@@ -1349,7 +1298,7 @@
       "id": "martial-disciple",
       "label": "Martial Disciple",
       "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Warfare" } }],
-      "summary": "Boosts: Strength or Dexterity, and one free. Trained in Acrobatics or Athletics. Lore: Warfare. Skill feat: Cat Fall or Quick Jump."
+      "summary": "Boosts: Strength or Dexterity, and one free. Trained in Acrobatics or Athletics. Lore: Warfare. Skill feat: Cat Fall or Quick Jump, by the skill you chose."
     },
     {
       "filters": { "skills": ["Diplomacy"] },
@@ -1590,33 +1539,6 @@
       "filters": { "skills": [] },
       "grants": {
         "abilities": { "choose": [{ "amount": 1, "count": 2, "id": "raised_by_belief_free" }] },
-        "entries": {
-          "choose": [
-            {
-              "catalog": "feats",
-              "count": 1,
-              "id": "raised_by_belief_feat",
-              "ids": [
-                "assurance-acrobatics",
-                "assurance-arcana",
-                "assurance-athletics",
-                "assurance-crafting",
-                "assurance-deception",
-                "assurance-diplomacy",
-                "assurance-intimidation",
-                "assurance-medicine",
-                "assurance-nature",
-                "assurance-occultism",
-                "assurance-performance",
-                "assurance-religion",
-                "assurance-society",
-                "assurance-stealth",
-                "assurance-survival",
-                "assurance-thievery"
-              ]
-            }
-          ]
-        },
         "sets": { "background": "Raised by Belief" },
         "trained": {
           "choose": [
@@ -1669,7 +1591,7 @@
       "id": "raised-by-belief",
       "label": "Raised by Belief",
       "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Your patron" } }],
-      "summary": "Boosts: one to an attribute your patron favors (agree which with your GM, and pick it yourself: the builder offers any), and one free. Trained in the skill your patron favors. Lore: Your patron. Skill feat: Assurance, an option of your pick."
+      "summary": "Boosts: one to an attribute your patron favors (agree which with your GM, and pick it yourself: the builder offers any), and one free. Trained in the skill your patron favors. Lore: Your patron. Skill feat: Assurance in your patron's skill."
     },
     {
       "filters": { "skills": ["Athletics"] },
@@ -1727,16 +1649,6 @@
             { "amount": 1, "count": 1, "excludeChoices": ["background/scholar_restricted"], "id": "scholar_free" }
           ]
         },
-        "entries": {
-          "choose": [
-            {
-              "catalog": "feats",
-              "count": 1,
-              "id": "scholar_feat",
-              "ids": ["assurance-arcana", "assurance-nature", "assurance-occultism", "assurance-religion"]
-            }
-          ]
-        },
         "sets": { "background": "Scholar" },
         "trained": {
           "choose": [
@@ -1772,7 +1684,7 @@
       "id": "scholar",
       "label": "Scholar",
       "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Academia" } }],
-      "summary": "Boosts: Intelligence or Wisdom, and one free. Trained in Arcana, Nature, Occultism or Religion. Lore: Academia. Skill feat: Assurance, an option of your pick."
+      "summary": "Boosts: Intelligence or Wisdom, and one free. Trained in Arcana, Nature, Occultism or Religion. Lore: Academia. Skill feat: Assurance in the skill you chose."
     },
     {
       "filters": { "skills": ["Survival"] },
@@ -1929,30 +1841,7 @@
             { "amount": 1, "count": 1, "excludeChoices": ["background/tinker_restricted"], "id": "tinker_free" }
           ]
         },
-        "entries": {
-          "choose": [
-            {
-              "catalog": "feats",
-              "count": 1,
-              "id": "tinker_feat",
-              "ids": [
-                "specialty-crafting-alchemy",
-                "specialty-crafting-artistry",
-                "specialty-crafting-blacksmithing",
-                "specialty-crafting-bookmaking",
-                "specialty-crafting-glassmaking",
-                "specialty-crafting-leatherworking",
-                "specialty-crafting-pottery",
-                "specialty-crafting-shipbuilding",
-                "specialty-crafting-stonemasonry",
-                "specialty-crafting-tailoring",
-                "specialty-crafting-weaving",
-                "specialty-crafting-woodworking"
-              ]
-            }
-          ]
-        },
-        "sets": { "background": "Tinker", "feat_specialty_crafting": 1 },
+        "sets": { "background": "Tinker" },
         "trained": {
           "choose": [
             {
@@ -1987,7 +1876,7 @@
       "id": "tinker",
       "label": "Tinker",
       "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Engineering" } }],
-      "summary": "Boosts: Dexterity or Intelligence, and one free. Trained in Crafting. Lore: Engineering. Skill feat: Specialty Crafting, an option of your pick."
+      "summary": "Boosts: Dexterity or Intelligence, and one free. Trained in Crafting. Lore: Engineering. Skill feat: Specialty Crafting in a craft you pick."
     },
     {
       "filters": { "skills": ["Intimidation"] },

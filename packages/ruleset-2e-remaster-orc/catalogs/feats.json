@@ -663,7 +663,7 @@
       "summary": "1st-level general feat (general). You gain training in the lightest armor type you lack: light armor first, then medium, then heavy. You can take this feat again for the next type. From 13th level you are an expert in each armor type this feat gave you."
     },
     {
-      "filters": { "level": 1, "type": "skill" },
+      "filters": { "backgrounds": ["raised-by-belief"], "level": 1, "type": "skill" },
       "id": "assurance-acrobatics",
       "label": "Assurance (Acrobatics)",
       "offeredWhen": { "derived": "acrobatics_trained" },
@@ -680,7 +680,7 @@
       "summary": "1st-level skill feat (general, skill, fortune). Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers."
     },
     {
-      "filters": { "level": 1, "type": "skill" },
+      "filters": { "backgrounds": ["raised-by-belief", "scholar"], "level": 1, "type": "skill" },
       "grants": { "sets": { "feat_assurance_arcana": 1 } },
       "id": "assurance-arcana",
       "label": "Assurance (Arcana)",
@@ -698,7 +698,7 @@
       "summary": "1st-level skill feat (general, skill, fortune). Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers."
     },
     {
-      "filters": { "level": 1, "type": "skill" },
+      "filters": { "backgrounds": ["raised-by-belief"], "level": 1, "type": "skill" },
       "id": "assurance-athletics",
       "label": "Assurance (Athletics)",
       "offeredWhen": { "derived": "athletics_trained" },
@@ -715,7 +715,7 @@
       "summary": "1st-level skill feat (general, skill, fortune). Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers."
     },
     {
-      "filters": { "level": 1, "type": "skill" },
+      "filters": { "backgrounds": ["raised-by-belief"], "level": 1, "type": "skill" },
       "grants": { "sets": { "feat_assurance_crafting": 1 } },
       "id": "assurance-crafting",
       "label": "Assurance (Crafting)",
@@ -733,7 +733,7 @@
       "summary": "1st-level skill feat (general, skill, fortune). Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers."
     },
     {
-      "filters": { "level": 1, "type": "skill" },
+      "filters": { "backgrounds": ["raised-by-belief"], "level": 1, "type": "skill" },
       "id": "assurance-deception",
       "label": "Assurance (Deception)",
       "offeredWhen": { "derived": "deception_trained" },
@@ -750,7 +750,7 @@
       "summary": "1st-level skill feat (general, skill, fortune). Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers."
     },
     {
-      "filters": { "level": 1, "type": "skill" },
+      "filters": { "backgrounds": ["raised-by-belief"], "level": 1, "type": "skill" },
       "id": "assurance-diplomacy",
       "label": "Assurance (Diplomacy)",
       "offeredWhen": { "derived": "diplomacy_trained" },
@@ -767,7 +767,7 @@
       "summary": "1st-level skill feat (general, skill, fortune). Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers."
     },
     {
-      "filters": { "level": 1, "type": "skill" },
+      "filters": { "backgrounds": ["raised-by-belief"], "level": 1, "type": "skill" },
       "id": "assurance-intimidation",
       "label": "Assurance (Intimidation)",
       "offeredWhen": { "derived": "intimidation_trained" },
@@ -784,7 +784,7 @@
       "summary": "1st-level skill feat (general, skill, fortune). Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers."
     },
     {
-      "filters": { "level": 1, "type": "skill" },
+      "filters": { "backgrounds": ["raised-by-belief"], "level": 1, "type": "skill" },
       "grants": { "sets": { "feat_assurance_medicine": 1 } },
       "id": "assurance-medicine",
       "label": "Assurance (Medicine)",
@@ -802,7 +802,7 @@
       "summary": "1st-level skill feat (general, skill, fortune). Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers."
     },
     {
-      "filters": { "level": 1, "type": "skill" },
+      "filters": { "backgrounds": ["raised-by-belief", "scholar"], "level": 1, "type": "skill" },
       "grants": { "sets": { "feat_assurance_nature": 1 } },
       "id": "assurance-nature",
       "label": "Assurance (Nature)",
@@ -820,7 +820,7 @@
       "summary": "1st-level skill feat (general, skill, fortune). Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers."
     },
     {
-      "filters": { "level": 1, "type": "skill" },
+      "filters": { "backgrounds": ["raised-by-belief", "scholar"], "level": 1, "type": "skill" },
       "grants": { "sets": { "feat_assurance_occultism": 1 } },
       "id": "assurance-occultism",
       "label": "Assurance (Occultism)",
@@ -838,7 +838,7 @@
       "summary": "1st-level skill feat (general, skill, fortune). Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers."
     },
     {
-      "filters": { "level": 1, "type": "skill" },
+      "filters": { "backgrounds": ["raised-by-belief"], "level": 1, "type": "skill" },
       "id": "assurance-performance",
       "label": "Assurance (Performance)",
       "offeredWhen": { "derived": "performance_trained" },
@@ -855,7 +855,7 @@
       "summary": "1st-level skill feat (general, skill, fortune). Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers."
     },
     {
-      "filters": { "level": 1, "type": "skill" },
+      "filters": { "backgrounds": ["raised-by-belief", "scholar"], "level": 1, "type": "skill" },
       "grants": { "sets": { "feat_assurance_religion": 1 } },
       "id": "assurance-religion",
       "label": "Assurance (Religion)",
@@ -873,7 +873,7 @@
       "summary": "1st-level skill feat (general, skill, fortune). Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers."
     },
     {
-      "filters": { "level": 1, "type": "skill" },
+      "filters": { "backgrounds": ["raised-by-belief"], "level": 1, "type": "skill" },
       "grants": { "sets": { "feat_assurance_society": 1 } },
       "id": "assurance-society",
       "label": "Assurance (Society)",
@@ -891,7 +891,7 @@
       "summary": "1st-level skill feat (general, skill, fortune). Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers."
     },
     {
-      "filters": { "level": 1, "type": "skill" },
+      "filters": { "backgrounds": ["raised-by-belief"], "level": 1, "type": "skill" },
       "id": "assurance-stealth",
       "label": "Assurance (Stealth)",
       "offeredWhen": { "derived": "stealth_trained" },
@@ -908,7 +908,7 @@
       "summary": "1st-level skill feat (general, skill, fortune). Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers."
     },
     {
-      "filters": { "level": 1, "type": "skill" },
+      "filters": { "backgrounds": ["raised-by-belief"], "level": 1, "type": "skill" },
       "id": "assurance-survival",
       "label": "Assurance (Survival)",
       "offeredWhen": { "derived": "survival_trained" },
@@ -925,7 +925,7 @@
       "summary": "1st-level skill feat (general, skill, fortune). Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers."
     },
     {
-      "filters": { "level": 1, "type": "skill" },
+      "filters": { "backgrounds": ["raised-by-belief"], "level": 1, "type": "skill" },
       "id": "assurance-thievery",
       "label": "Assurance (Thievery)",
       "offeredWhen": { "derived": "thievery_trained" },
@@ -1623,7 +1623,7 @@
       "summary": "What Canny Acumen (Will) gives from 17th level."
     },
     {
-      "filters": { "level": 1, "skill": "Acrobatics", "type": "skill" },
+      "filters": { "backgrounds": ["martial-disciple"], "level": 1, "skill": "Acrobatics", "type": "skill" },
       "grants": { "sets": { "feat_cat_fall": 1 } },
       "id": "cat-fall",
       "label": "Cat Fall",
@@ -6028,7 +6028,7 @@
       "summary": "1st-level skill feat (general, skill). Prerequisites: trained in Arcana, Nature, Occultism or Religion. You Identify Magic fast: on an item, ongoing effect or location it takes 1 minute rather than 10. If you are a master it is a 3-action activity, and if you are legendary it takes 1 action."
     },
     {
-      "filters": { "level": 1, "skill": "Athletics", "type": "skill" },
+      "filters": { "backgrounds": ["martial-disciple"], "level": 1, "skill": "Athletics", "type": "skill" },
       "id": "quick-jump",
       "label": "Quick Jump",
       "offeredWhen": { "derived": "athletics_trained" },
@@ -7428,7 +7428,7 @@
     },
     {
       "exclusive": "specialty_crafting",
-      "filters": { "level": 1, "skill": "Crafting", "type": "skill" },
+      "filters": { "backgrounds": ["artisan", "artist", "tinker"], "level": 1, "skill": "Crafting", "type": "skill" },
       "grants": { "sets": { "feat_specialty_crafting": 1 } },
       "id": "specialty-crafting-alchemy",
       "label": "Specialty Crafting (Alchemy)",
@@ -7447,7 +7447,7 @@
     },
     {
       "exclusive": "specialty_crafting",
-      "filters": { "level": 1, "skill": "Crafting", "type": "skill" },
+      "filters": { "backgrounds": ["artisan", "artist", "tinker"], "level": 1, "skill": "Crafting", "type": "skill" },
       "grants": { "sets": { "feat_specialty_crafting": 1 } },
       "id": "specialty-crafting-artistry",
       "label": "Specialty Crafting (Artistry)",
@@ -7466,7 +7466,7 @@
     },
     {
       "exclusive": "specialty_crafting",
-      "filters": { "level": 1, "skill": "Crafting", "type": "skill" },
+      "filters": { "backgrounds": ["artisan", "artist", "tinker"], "level": 1, "skill": "Crafting", "type": "skill" },
       "grants": { "sets": { "feat_specialty_crafting": 1 } },
       "id": "specialty-crafting-blacksmithing",
       "label": "Specialty Crafting (Blacksmithing)",
@@ -7485,7 +7485,7 @@
     },
     {
       "exclusive": "specialty_crafting",
-      "filters": { "level": 1, "skill": "Crafting", "type": "skill" },
+      "filters": { "backgrounds": ["artisan", "artist", "tinker"], "level": 1, "skill": "Crafting", "type": "skill" },
       "grants": { "sets": { "feat_specialty_crafting": 1 } },
       "id": "specialty-crafting-bookmaking",
       "label": "Specialty Crafting (Bookmaking)",
@@ -7504,7 +7504,7 @@
     },
     {
       "exclusive": "specialty_crafting",
-      "filters": { "level": 1, "skill": "Crafting", "type": "skill" },
+      "filters": { "backgrounds": ["artisan", "artist", "tinker"], "level": 1, "skill": "Crafting", "type": "skill" },
       "grants": { "sets": { "feat_specialty_crafting": 1 } },
       "id": "specialty-crafting-glassmaking",
       "label": "Specialty Crafting (Glassmaking)",
@@ -7523,7 +7523,7 @@
     },
     {
       "exclusive": "specialty_crafting",
-      "filters": { "level": 1, "skill": "Crafting", "type": "skill" },
+      "filters": { "backgrounds": ["artisan", "artist", "tinker"], "level": 1, "skill": "Crafting", "type": "skill" },
       "grants": { "sets": { "feat_specialty_crafting": 1 } },
       "id": "specialty-crafting-leatherworking",
       "label": "Specialty Crafting (Leatherworking)",
@@ -7542,7 +7542,7 @@
     },
     {
       "exclusive": "specialty_crafting",
-      "filters": { "level": 1, "skill": "Crafting", "type": "skill" },
+      "filters": { "backgrounds": ["artisan", "artist", "tinker"], "level": 1, "skill": "Crafting", "type": "skill" },
       "grants": { "sets": { "feat_specialty_crafting": 1 } },
       "id": "specialty-crafting-pottery",
       "label": "Specialty Crafting (Pottery)",
@@ -7561,7 +7561,7 @@
     },
     {
       "exclusive": "specialty_crafting",
-      "filters": { "level": 1, "skill": "Crafting", "type": "skill" },
+      "filters": { "backgrounds": ["artisan", "artist", "tinker"], "level": 1, "skill": "Crafting", "type": "skill" },
       "grants": { "sets": { "feat_specialty_crafting": 1 } },
       "id": "specialty-crafting-shipbuilding",
       "label": "Specialty Crafting (Shipbuilding)",
@@ -7580,7 +7580,7 @@
     },
     {
       "exclusive": "specialty_crafting",
-      "filters": { "level": 1, "skill": "Crafting", "type": "skill" },
+      "filters": { "backgrounds": ["artisan", "artist", "tinker"], "level": 1, "skill": "Crafting", "type": "skill" },
       "grants": { "sets": { "feat_specialty_crafting": 1 } },
       "id": "specialty-crafting-stonemasonry",
       "label": "Specialty Crafting (Stonemasonry)",
@@ -7599,7 +7599,7 @@
     },
     {
       "exclusive": "specialty_crafting",
-      "filters": { "level": 1, "skill": "Crafting", "type": "skill" },
+      "filters": { "backgrounds": ["artisan", "artist", "tinker"], "level": 1, "skill": "Crafting", "type": "skill" },
       "grants": { "sets": { "feat_specialty_crafting": 1 } },
       "id": "specialty-crafting-tailoring",
       "label": "Specialty Crafting (Tailoring)",
@@ -7618,7 +7618,7 @@
     },
     {
       "exclusive": "specialty_crafting",
-      "filters": { "level": 1, "skill": "Crafting", "type": "skill" },
+      "filters": { "backgrounds": ["artisan", "artist", "tinker"], "level": 1, "skill": "Crafting", "type": "skill" },
       "grants": { "sets": { "feat_specialty_crafting": 1 } },
       "id": "specialty-crafting-weaving",
       "label": "Specialty Crafting (Weaving)",
@@ -7637,7 +7637,7 @@
     },
     {
       "exclusive": "specialty_crafting",
-      "filters": { "level": 1, "skill": "Crafting", "type": "skill" },
+      "filters": { "backgrounds": ["artisan", "artist", "tinker"], "level": 1, "skill": "Crafting", "type": "skill" },
       "grants": { "sets": { "feat_specialty_crafting": 1 } },
       "id": "specialty-crafting-woodworking",
       "label": "Specialty Crafting (Woodworking)",

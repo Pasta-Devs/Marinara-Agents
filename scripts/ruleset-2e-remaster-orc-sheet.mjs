@@ -106,18 +106,18 @@ export function evaluateSheet(definition, build) {
  * What the guided builder makes of a set of choices, restated for the parts of the Engine's builder this
  * package uses (docs/extending/ruleset-character-builder.md): catalog steps with `within`, `upTo`, `when`,
  * `countFrom`, entries' `offeredWhen`, `takesAll` and one pick per `exclusive` group, grants' `add`, `sets`,
- * outright training and rows, entries of another catalog added or chosen (rows only), and
+ * outright training and rows, entries of another catalog added outright (rows only), and
  * choices of attributes (`from`, `except`, `excludeChoices`, `upTo`, `partialFrom`) and of skills (`tier`,
  * `held`, `countFrom`, `onDuplicate: "replace"`), and `exclusiveDefault`. Choices are keyed `step/entry/choiceId` as the Engine keys them; a trained step's
  * own choices `step//choiceId`. Anything else it refuses.
  *
- * `state` is `{ fields, picks: { stepId: [entryId] }, abilityChoices, trainedChoices, entryChoices }`. Returns
+ * `state` is `{ fields, picks: { stepId: [entryId] }, abilityChoices, trainedChoices }`. Returns
  * `{ build: { level, abilities, ranks, fields, rows }, abilitySlots, trainedSlots, offers, visible }`.
  */
 export function applyBuilder(definition, catalogs, state) {
   const { sheet, resolution } = definition;
   const steps = sheet.builder?.steps ?? fail("the sheet has no guided builder");
-  const known = new Set(["catalog", "fields", "abilities", "trained", "choices"]);
+  const known = new Set(["catalog", "fields", "abilities", "trained"]);
   for (const step of steps) if (!known.has(step.kind)) fail(`the builder restatement cannot run a "${step.kind}" step`);
   const rank = (tier) => resolution.proficiencyTiers.findIndex((each) => each.id === tier);
   const skillIds = new Set([...sheet.skills, ...(sheet.saves ?? [])].map((each) => each.id));
@@ -193,7 +193,11 @@ export function applyBuilder(definition, catalogs, state) {
         picks.set(step.id, taken.slice(0, count));
       }
     }
-    const granting = steps.flatMap((step) => (picks.get(step.id) ?? []).map((entry) => ({ step, entry })));
+    // An entry picked at two steps of one catalog grants once, as the Engine's builder counts it.
+    const seen = new Set();
+    const granting = steps
+      .flatMap((step) => (picks.get(step.id) ?? []).map((entry) => ({ step, entry })))
+      .filter(({ step, entry }) => !seen.has(`${step.catalog}/${entry.id}`) && seen.add(`${step.catalog}/${entry.id}`));
 
     const build = { level: 1, abilities: {}, ranks: {}, fields: {}, rows: [] };
     const bump = (id, by) => (build.abilities[id] = (build.abilities[id] ?? 0) + by);
@@ -202,35 +206,24 @@ export function applyBuilder(definition, catalogs, state) {
       if (rank(tier) >= rank(build.ranks[id] ?? resolution.proficiencyTiers[0].id)) build.ranks[id] = tier;
     };
     const tierOf = (grants) => grants?.trained?.tier ?? sheet.builder.tier;
-    for (const { entry } of granting) {
+    for (const { step, entry } of granting) {
       const grants = entry.grants ?? {};
       for (const [id, by] of Object.entries(grants.abilities?.add ?? {})) bump(id, by);
       for (const id of [...(grants.trained?.skills ?? []), ...(grants.trained?.saves ?? [])]) train(id, tierOf(grants));
       Object.assign(build.fields, grants.sets ?? {});
-      build.rows.push(...(entry.rows ?? []));
+      build.rows.push(...(entry.rows ?? []).map((row) => ({ ...row, _catalog: `${step.catalog}/${entry.id}` })));
     }
-    // Entries of another catalog a pick grants (`entries.add`) or the player picks (`entries.choose`, keyed
-    // `step/entry/choiceId` in `state.entryChoices`): their rows go on the sheet once, and nothing else of theirs
-    // does (no `sets`, `grants` or later steps), as the Engine writes them.
+    // Entries of another catalog a pick grants outright (`entries.add`): their rows go on the sheet once, and
+    // nothing else of theirs does (no `sets`, `grants` or later steps), as the Engine writes them.
     const written = new Set(granting.map(({ step, entry }) => `${step.catalog}/${entry.id}`));
-    const give = (catalog, entry) => {
-      if (!entry || written.has(`${catalog}/${entry.id}`)) return;
-      written.add(`${catalog}/${entry.id}`);
-      build.rows.push(...(entry.rows ?? []));
-    };
-    const catalogEntry = (catalog, id) => (catalogs[catalog] ?? []).find((each) => each.id === id);
     for (const { entry } of granting)
       for (const given of entry.grants?.entries?.add ?? [])
-        for (const id of given.ids) give(given.catalog, catalogEntry(given.catalog, id));
-    for (const { step, entry } of granting)
-      for (const choice of entry.grants?.entries?.choose ?? []) {
-        const chosen = [...new Set(state.entryChoices?.[`${step.id}/${entry.id}/${choice.id}`] ?? [])]
-          .map((id) => catalogEntry(choice.catalog, id))
-          .filter((each) => each?.rows && (!choice.ids || choice.ids.includes(each.id)))
-          .filter((each) => !each.offeredWhen || read(each.offeredWhen) > 0)
-          .slice(0, choice.count);
-        for (const each of chosen) give(choice.catalog, each);
-      }
+        for (const id of given.ids) {
+          const added = (catalogs[given.catalog] ?? []).find((each) => each.id === id);
+          if (!added || written.has(`${given.catalog}/${id}`)) continue;
+          written.add(`${given.catalog}/${id}`);
+          build.rows.push(...(added.rows ?? []).map((row) => ({ ...row, _catalog: `${given.catalog}/${id}` })));
+        }
     const outright = { ...build.ranks };
     Object.assign(build.fields, typed);
     build.level = build.fields.level ?? 1;

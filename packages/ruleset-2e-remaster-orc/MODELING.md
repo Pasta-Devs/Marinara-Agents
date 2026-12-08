@@ -264,17 +264,19 @@ A background grants its skill feat as the feat's own catalog entry, so the feat'
 the skill feat step treats it as held. All forty of the book's backgrounds name a feat in the catalog, so none keeps an inline text row.
 
 - **A granted entry brings its row and nothing else.** It sets no `feat_<id>` flag and carries no later steps, so the
-  background sets the flag where the sheet reads one (Emissary's Multilingual, Street Urchin's Pickpocket, the
-  Specialty Crafting backgrounds) and Emissary has its own later steps: the Multilingual languages at master and
+  background sets the flag where the sheet reads one (Emissary's Multilingual, Street Urchin's Pickpocket) and Emissary has its own later steps: the Multilingual languages at master and
   legendary Society, taken by the **Background feat by level** step, as Angelkin's are.
 - **Options the book names are granted outright.** Farmhand is Assurance (Athletics), Nomad is Assurance
   (Survival) and Miner is Terrain Expertise (Underground).
-- **Options the player picks are chosen at the Background feat step.** Artisan, Artist and Tinker pick a craft of
-  Specialty Crafting. Scholar picks Assurance in Arcana, Nature, Occultism or Religion, and Raised by Belief in any
-  skill (the skill the patron favors, which the sheet cannot read). Martial Disciple picks Cat Fall or Quick Jump,
-  and is offered only the one whose skill it is trained in. A pick is offered only while the character is trained in
-  the skill, which the background's own skill choice gives.
-- **A chosen feat sets no flag.** The Specialty Crafting backgrounds set its flag outright, since every craft is the
-  feat. A background that picks among feats or skills cannot set a flag for the pick: a Scholar's or Raised by
-  Belief's Assurance does not unlock Automatic Knowledge, and a Martial Disciple's Cat Fall does not count for Leshy
-  Glide. Track those by hand.
+- **Options the player picks are chosen at the Background feat step.** It is a step of the feats catalog shown
+  only to the backgrounds that pick, offering only the entries that list that background. Artisan, Artist and
+  Tinker pick a craft of Specialty Crafting. Scholar picks Assurance in Arcana, Nature, Occultism or Religion, and
+  Raised by Belief in any skill (the skill the patron favors, which the sheet cannot read). Martial Disciple picks
+  Cat Fall or Quick Jump. A pick is offered only while the character is trained in its skill. A picked entry
+  applies its own flag, so a Scholar's Assurance (Arcana) unlocks Automatic Knowledge and a Martial Disciple's Cat
+  Fall counts for Leshy Glide.
+- **The pick is not tied to the skill chosen at the background.** The book gives a Scholar Assurance in the skill
+  they chose, but the sheet only knows a skill is trained from any source, so a Scholar trained in two of the four
+  skills is offered Assurance in either. The same goes for Raised by Belief and the patron's skill, and the player
+  keeps to the book's skill. Listing the four skills for Scholar and offering only a skill the character trains
+  narrows it, but no further.

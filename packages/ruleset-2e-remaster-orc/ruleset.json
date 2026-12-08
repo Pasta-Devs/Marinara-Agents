@@ -3412,6 +3412,14 @@
         "from": { "field": "heritage" },
         "table": { "Orc-Blooded": 1 },
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "background_picks_feat",
+        "label": "Background picks its feat",
+        "op": "wordsTable",
+        "from": { "field": "background" },
+        "table": { "Artisan": 1, "Artist": 1, "Martial Disciple": 1, "Raised by Belief": 1, "Scholar": 1, "Tinker": 1 },
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       }
     ],
     "lists": [
@@ -3648,7 +3656,14 @@
           "default": "manual",
           "methods": { "manual": { "min": 0, "max": 0 } }
         },
-        { "id": "background_feat", "label": "Background feat", "kind": "choices", "catalog": "feats" },
+        {
+          "id": "background_feat",
+          "label": "Background feat",
+          "kind": "catalog",
+          "catalog": "feats",
+          "when": { "derived": "background_picks_feat" },
+          "within": { "step": "background", "filter": "backgrounds" }
+        },
         {
           "$comment": "The feat steps: one per feat type, each as many picks as the class's schedule gives at the character's level, offering feats up to that level. An ancestry feat is offered to its ancestry or versatile heritage, and a feat with a prerequisite the sheet can check only once the sheet meets it. The general step offers skill feats too.",
           "id": "ancestry_feats",
@@ -3888,7 +3903,8 @@
         { "id": "level", "label": "Level", "type": "number" },
         { "id": "ancestry", "label": "Ancestry or heritage", "type": "text" },
         { "id": "skill", "label": "Skill", "type": "text" },
-        { "id": "feat_ids", "label": "Feat (guided builder)", "type": "tags" }
+        { "id": "feat_ids", "label": "Feat (guided builder)", "type": "tags" },
+        { "id": "backgrounds", "label": "Background (guided builder)", "type": "tags" }
       ],
       "asset": "catalogs/feats.json"
     }

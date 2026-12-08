@@ -249,7 +249,7 @@ function backgroundEntry(source, skillLabels, feats) {
   // feat is the id of the feats entry the background grants, or { choose: [ids] } for one of several (the option of
   // a feat, or one of two feats). The feat's own row is the one the sheet gets, and a granted entry sets no flag
   // and carries no later steps of its own, so the flags are set here and the later steps are the feats' (below).
-  const { add, choose, flags, words: featWords } = feats.grant(id, feat);
+  const { add, flags, words: featWords } = feats.grant(id, feat);
   const anySkill = skillChoice === "any";
   const skillWords = skills.map((each) => skillLabel(skillLabels, each));
   if (anySkill) skillWords.push(skillText);
@@ -291,9 +291,8 @@ function backgroundEntry(source, skillLabels, feats) {
           ...(skillChoice ? [skillChoiceOf(choiceId(id, "skill"), 1, anySkill ? SKILLS : skillChoice, true)] : []),
         ],
       },
-      entries: add
-        ? { add: [{ catalog: "feats", ids: [add] }] }
-        : { choose: [{ id: choiceId(id, "feat"), catalog: "feats", count: 1, ids: choose }] },
+      // a pick among feats is made at the Background feat step, not inside the grant
+      ...(add ? { entries: { add: [{ catalog: "feats", ids: [add] }] } } : {}),
       sets: { background: label, ...flags },
     },
     rows: [
@@ -1425,15 +1424,31 @@ function featParts(sourceFeats, context, definition) {
       within: { step: "background", filter: "feat_ids" },
       upTo: { filter: "level", value: { field: "level" } },
     });
-  // A background that gives a pick among feats (an Assurance skill, a craft) has the player choose it at a "choices"
-  // step of the feats catalog, which the Engine requires before a grant can choose from that catalog.
-  if ((context.backgroundSources ?? []).some((each) => typeof each.feat !== "string"))
+  // A background that gives a pick among feats (an Assurance skill, a craft) has the player pick it at a catalog
+  // step of its own, shown only to those backgrounds and offering only their feats (the `backgrounds` filter). A
+  // picked entry applies its own sets and later steps, which a choice inside a grant (`entries.choose`) would not.
+  const choosers = (context.backgroundSources ?? []).filter((each) => typeof each.feat !== "string");
+  if (choosers.length) {
+    const byEntry = new Map();
+    for (const background of choosers)
+      for (const id of background.feat.choose) byEntry.set(id, [...(byEntry.get(id) ?? []), background.id]);
+    for (const entry of entries)
+      if (byEntry.has(entry.id)) entry.filters = { ...entry.filters, backgrounds: byEntry.get(entry.id) };
     steps.unshift({
       id: "background_feat",
       label: "Background feat",
-      kind: "choices",
+      kind: "catalog",
       catalog: "feats",
+      when: add({
+        id: "background_picks_feat",
+        label: "Background picks its feat",
+        op: "wordsTable",
+        from: { field: "background" },
+        table: Object.fromEntries(choosers.map((each) => [each.label, 1])),
+      }),
+      within: { step: "background", filter: "backgrounds" },
     });
+  }
   // the feat flags the sheet has, and what a background granting a feat sets
   const flagFields = new Set([...declared, ...fields.map((each) => each.id)]);
   const flagOf = (id) => [featField(id)].filter((each) => flagFields.has(each));
@@ -1455,14 +1470,17 @@ function featParts(sourceFeats, context, definition) {
       const parents = new Set(options.map((each) => each.parent));
       const parent = parents.size === 1 ? [...parents][0] : undefined;
       return {
+        // a picked entry applies its own sets, so no flag is set here
         choose: feat.choose,
-        flags: Object.fromEntries((parent ? flagOf(parent) : []).map((each) => [each, 1])),
-        words: parent
-          ? `${options[0].parentLabel}, an option of your pick`
-          : listWords(
-              options.map((each) => each.label),
-              "or",
-            ),
+        flags: {},
+        words:
+          feat.words ??
+          (parent
+            ? `${options[0].parentLabel}, an option of your pick`
+            : listWords(
+                options.map((each) => each.label),
+                "or",
+              )),
       };
     },
   };
@@ -1588,10 +1606,6 @@ export async function buildPackage({ sourceDir = defaultSourceDir, packageRoot =
   context.feats = context.featParts.backgroundFeats;
   for (const name of CATALOG_SOURCES) {
     const { catalog, entries: listed, ...rules } = await readSource(sourceDir, name);
-    if (name === "ancestries") for (const each of listed ?? []) context.ancestryLabels.set(each.id, each.label);
-    if (name === "classes") context.classSources = listed ?? [];
-    if (name === "ancestries") context.ancestrySources = listed ?? [];
-    if (name === "heritages") context.heritageSources = listed ?? [];
     let sourceEntries = listed;
     if (name === "advancement") {
       context.advancementRules = rules;
