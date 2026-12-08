@@ -736,6 +736,15 @@
         "max": 1,
         "default": 0,
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_prescient_planner",
+        "label": "Has Prescient Planner",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       }
     ],
     "derived": [
@@ -1197,6 +1206,84 @@
           [19, 5]
         ],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "minus_wis",
+        "label": "Minus Wisdom",
+        "op": "scale",
+        "of": { "abilityMod": "wis" },
+        "multiplier": -1,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "minus_level",
+        "label": "Minus the level",
+        "op": "scale",
+        "of": { "field": "level" },
+        "multiplier": -1,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "rank_perception",
+        "label": "Perception rank amount",
+        "op": "sum",
+        "of": [{ "skillMod": "perception" }, { "derived": "minus_wis" }, { "derived": "minus_level" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "perception_master",
+        "label": "Perception master or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_perception" },
+        "table": [
+          [5, 0],
+          [6, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "con_at_least_2",
+        "label": "Constitution +2 or more",
+        "op": "stepTable",
+        "from": { "abilityMod": "con" },
+        "table": [
+          [1, 0],
+          [2, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "dex_at_least_2",
+        "label": "Dexterity +2 or more",
+        "op": "stepTable",
+        "from": { "abilityMod": "dex" },
+        "table": [
+          [1, 0],
+          [2, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "cha_at_least_3",
+        "label": "Charisma +3 or more",
+        "op": "stepTable",
+        "from": { "abilityMod": "cha" },
+        "table": [
+          [2, 0],
+          [3, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "int_at_least_1",
+        "label": "Intelligence +1 or more",
+        "op": "stepTable",
+        "from": { "abilityMod": "int" },
+        "table": [
+          [0, 0],
+          [1, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       }
     ],
     "lists": [
@@ -1477,6 +1564,17 @@
           "countFrom": { "derived": "slots_general_feats" },
           "upTo": { "filter": "level", "value": { "field": "level" } },
           "when": { "derived": "slots_general_feats" }
+        },
+        {
+          "$comment": "What a feat picked at the step before gives from a later level, taken without asking: Canny Acumen's master rank at 17th level, Armor Proficiency's expert armor at 13th.",
+          "id": "general_feats_by_level",
+          "label": "General feats by level",
+          "kind": "catalog",
+          "catalog": "feats",
+          "filters": { "type": "advancement" },
+          "takesAll": true,
+          "within": { "step": "general_feats", "filter": "feat_ids" },
+          "upTo": { "filter": "level", "value": { "field": "level" } }
         },
         {
           "$comment": "The skills the picks train or let the player choose, and one more trained skill per point of Intelligence modifier as the character finally stands. A skill a class, background, racket, patron or order names is a one-skill choice: picking one the character already has opens a choice of another, as the rules give.",

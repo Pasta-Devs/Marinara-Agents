@@ -1,1 +1,41 @@
-[]
+[
+  {
+    "id": "skill-training",
+    "label": "Skill Training",
+    "level": 1,
+    "type": "skill",
+    "traits": ["general", "skill"],
+    "prerequisites": { "text": "Intelligence +1", "attribute": { "id": "int", "min": 1 } },
+    "repeatable": 16,
+    "text": "You become trained in a skill of your choice. You can take this feat again for a different skill.",
+    "grants": {
+      "trained": {
+        "choose": [
+          {
+            "id": "skill_training",
+            "what": "skills",
+            "count": 1,
+            "from": [
+              "acrobatics",
+              "arcana",
+              "athletics",
+              "crafting",
+              "deception",
+              "diplomacy",
+              "intimidation",
+              "medicine",
+              "nature",
+              "occultism",
+              "performance",
+              "religion",
+              "society",
+              "stealth",
+              "survival",
+              "thievery"
+            ]
+          }
+        ]
+      }
+    }
+  }
+]

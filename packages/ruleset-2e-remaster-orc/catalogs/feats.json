@@ -1,1 +1,1430 @@
-{ "schemaVersion": 1, "catalog": "feats", "entries": [] }
+{
+  "schemaVersion": 1,
+  "catalog": "feats",
+  "entries": [
+    {
+      "exclusive": "adopted_ancestry",
+      "filters": { "level": 1, "type": "general" },
+      "grants": { "sets": { "adopted_ancestry": "Dwarf" } },
+      "id": "adopted-ancestry-dwarf",
+      "label": "Adopted Ancestry (Dwarf)",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Adopted Ancestry (Dwarf)",
+            "source": "general_feat",
+            "text": "You were raised in, initiated into or bound by love to another people's ways. Pick a common ancestry. You may take its ancestry feats as well as your own, apart from any that need a body part or sense you don't have (the GM decides)."
+          }
+        }
+      ],
+      "summary": "1st-level general feat (general). You were raised in, initiated into or bound by love to another people's ways. Pick a common ancestry. You may take its ancestry feats as well as your own, apart from any that need a body part or sense you don't have (the GM decides)."
+    },
+    {
+      "exclusive": "adopted_ancestry",
+      "filters": { "level": 1, "type": "general" },
+      "grants": { "sets": { "adopted_ancestry": "Elf" } },
+      "id": "adopted-ancestry-elf",
+      "label": "Adopted Ancestry (Elf)",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Adopted Ancestry (Elf)",
+            "source": "general_feat",
+            "text": "You were raised in, initiated into or bound by love to another people's ways. Pick a common ancestry. You may take its ancestry feats as well as your own, apart from any that need a body part or sense you don't have (the GM decides)."
+          }
+        }
+      ],
+      "summary": "1st-level general feat (general). You were raised in, initiated into or bound by love to another people's ways. Pick a common ancestry. You may take its ancestry feats as well as your own, apart from any that need a body part or sense you don't have (the GM decides)."
+    },
+    {
+      "exclusive": "adopted_ancestry",
+      "filters": { "level": 1, "type": "general" },
+      "grants": { "sets": { "adopted_ancestry": "Gnome" } },
+      "id": "adopted-ancestry-gnome",
+      "label": "Adopted Ancestry (Gnome)",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Adopted Ancestry (Gnome)",
+            "source": "general_feat",
+            "text": "You were raised in, initiated into or bound by love to another people's ways. Pick a common ancestry. You may take its ancestry feats as well as your own, apart from any that need a body part or sense you don't have (the GM decides)."
+          }
+        }
+      ],
+      "summary": "1st-level general feat (general). You were raised in, initiated into or bound by love to another people's ways. Pick a common ancestry. You may take its ancestry feats as well as your own, apart from any that need a body part or sense you don't have (the GM decides)."
+    },
+    {
+      "exclusive": "adopted_ancestry",
+      "filters": { "level": 1, "type": "general" },
+      "grants": { "sets": { "adopted_ancestry": "Goblin" } },
+      "id": "adopted-ancestry-goblin",
+      "label": "Adopted Ancestry (Goblin)",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Adopted Ancestry (Goblin)",
+            "source": "general_feat",
+            "text": "You were raised in, initiated into or bound by love to another people's ways. Pick a common ancestry. You may take its ancestry feats as well as your own, apart from any that need a body part or sense you don't have (the GM decides)."
+          }
+        }
+      ],
+      "summary": "1st-level general feat (general). You were raised in, initiated into or bound by love to another people's ways. Pick a common ancestry. You may take its ancestry feats as well as your own, apart from any that need a body part or sense you don't have (the GM decides)."
+    },
+    {
+      "exclusive": "adopted_ancestry",
+      "filters": { "level": 1, "type": "general" },
+      "grants": { "sets": { "adopted_ancestry": "Halfling" } },
+      "id": "adopted-ancestry-halfling",
+      "label": "Adopted Ancestry (Halfling)",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Adopted Ancestry (Halfling)",
+            "source": "general_feat",
+            "text": "You were raised in, initiated into or bound by love to another people's ways. Pick a common ancestry. You may take its ancestry feats as well as your own, apart from any that need a body part or sense you don't have (the GM decides)."
+          }
+        }
+      ],
+      "summary": "1st-level general feat (general). You were raised in, initiated into or bound by love to another people's ways. Pick a common ancestry. You may take its ancestry feats as well as your own, apart from any that need a body part or sense you don't have (the GM decides)."
+    },
+    {
+      "exclusive": "adopted_ancestry",
+      "filters": { "level": 1, "type": "general" },
+      "grants": { "sets": { "adopted_ancestry": "Human" } },
+      "id": "adopted-ancestry-human",
+      "label": "Adopted Ancestry (Human)",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Adopted Ancestry (Human)",
+            "source": "general_feat",
+            "text": "You were raised in, initiated into or bound by love to another people's ways. Pick a common ancestry. You may take its ancestry feats as well as your own, apart from any that need a body part or sense you don't have (the GM decides)."
+          }
+        }
+      ],
+      "summary": "1st-level general feat (general). You were raised in, initiated into or bound by love to another people's ways. Pick a common ancestry. You may take its ancestry feats as well as your own, apart from any that need a body part or sense you don't have (the GM decides)."
+    },
+    {
+      "exclusive": "adopted_ancestry",
+      "filters": { "level": 1, "type": "general" },
+      "grants": { "sets": { "adopted_ancestry": "Leshy" } },
+      "id": "adopted-ancestry-leshy",
+      "label": "Adopted Ancestry (Leshy)",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Adopted Ancestry (Leshy)",
+            "source": "general_feat",
+            "text": "You were raised in, initiated into or bound by love to another people's ways. Pick a common ancestry. You may take its ancestry feats as well as your own, apart from any that need a body part or sense you don't have (the GM decides)."
+          }
+        }
+      ],
+      "summary": "1st-level general feat (general). You were raised in, initiated into or bound by love to another people's ways. Pick a common ancestry. You may take its ancestry feats as well as your own, apart from any that need a body part or sense you don't have (the GM decides)."
+    },
+    {
+      "exclusive": "adopted_ancestry",
+      "filters": { "level": 1, "type": "general" },
+      "grants": { "sets": { "adopted_ancestry": "Orc" } },
+      "id": "adopted-ancestry-orc",
+      "label": "Adopted Ancestry (Orc)",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Adopted Ancestry (Orc)",
+            "source": "general_feat",
+            "text": "You were raised in, initiated into or bound by love to another people's ways. Pick a common ancestry. You may take its ancestry feats as well as your own, apart from any that need a body part or sense you don't have (the GM decides)."
+          }
+        }
+      ],
+      "summary": "1st-level general feat (general). You were raised in, initiated into or bound by love to another people's ways. Pick a common ancestry. You may take its ancestry feats as well as your own, apart from any that need a body part or sense you don't have (the GM decides)."
+    },
+    {
+      "filters": { "level": 3, "type": "general" },
+      "id": "ancestral-paragon",
+      "label": "Ancestral Paragon",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Ancestral Paragon",
+            "source": "general_feat",
+            "text": "Your bond with your people runs deep. You take one more 1st-level ancestry feat."
+          }
+        }
+      ],
+      "summary": "3rd-level general feat (general). Your bond with your people runs deep. You take one more 1st-level ancestry feat."
+    },
+    {
+      "filters": { "level": 1, "type": "general" },
+      "id": "armor-proficiency-heavy",
+      "label": "Armor Proficiency (heavy armor)",
+      "offeredWhen": { "derived": "armor_heavy_open" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Armor Proficiency (heavy armor)",
+            "source": "general_feat",
+            "text": "You gain training in the lightest armor type you lack: light armor first, then medium, then heavy. You can take this feat again for the next type. From 13th level you are an expert in each armor type this feat gave you."
+          }
+        },
+        { "list": "training", "values": { "name": "Heavy armor", "rank": "trained" } }
+      ],
+      "summary": "1st-level general feat (general). You gain training in the lightest armor type you lack: light armor first, then medium, then heavy. You can take this feat again for the next type. From 13th level you are an expert in each armor type this feat gave you."
+    },
+    {
+      "filters": { "feat_ids": ["armor-proficiency-heavy"], "level": 13, "type": "advancement" },
+      "id": "armor-proficiency-heavy-at-13",
+      "label": "Armor Proficiency (heavy armor) at 13th level",
+      "rows": [{ "list": "training", "values": { "name": "Heavy armor", "rank": "expert" } }],
+      "summary": "What Armor Proficiency (heavy armor) gives from 13th level."
+    },
+    {
+      "filters": { "level": 1, "type": "general" },
+      "grants": { "sets": { "feat_armor_proficiency_light": 1 } },
+      "id": "armor-proficiency-light",
+      "label": "Armor Proficiency (light armor)",
+      "offeredWhen": { "derived": "armor_light_open" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Armor Proficiency (light armor)",
+            "source": "general_feat",
+            "text": "You gain training in the lightest armor type you lack: light armor first, then medium, then heavy. You can take this feat again for the next type. From 13th level you are an expert in each armor type this feat gave you."
+          }
+        },
+        { "list": "training", "values": { "name": "Light armor", "rank": "trained" } }
+      ],
+      "summary": "1st-level general feat (general). You gain training in the lightest armor type you lack: light armor first, then medium, then heavy. You can take this feat again for the next type. From 13th level you are an expert in each armor type this feat gave you."
+    },
+    {
+      "filters": { "feat_ids": ["armor-proficiency-light"], "level": 13, "type": "advancement" },
+      "id": "armor-proficiency-light-at-13",
+      "label": "Armor Proficiency (light armor) at 13th level",
+      "rows": [{ "list": "training", "values": { "name": "Light armor", "rank": "expert" } }],
+      "summary": "What Armor Proficiency (light armor) gives from 13th level."
+    },
+    {
+      "filters": { "level": 1, "type": "general" },
+      "grants": { "sets": { "feat_armor_proficiency_medium": 1 } },
+      "id": "armor-proficiency-medium",
+      "label": "Armor Proficiency (medium armor)",
+      "offeredWhen": { "derived": "armor_medium_open" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Armor Proficiency (medium armor)",
+            "source": "general_feat",
+            "text": "You gain training in the lightest armor type you lack: light armor first, then medium, then heavy. You can take this feat again for the next type. From 13th level you are an expert in each armor type this feat gave you."
+          }
+        },
+        { "list": "training", "values": { "name": "Medium armor", "rank": "trained" } }
+      ],
+      "summary": "1st-level general feat (general). You gain training in the lightest armor type you lack: light armor first, then medium, then heavy. You can take this feat again for the next type. From 13th level you are an expert in each armor type this feat gave you."
+    },
+    {
+      "filters": { "feat_ids": ["armor-proficiency-medium"], "level": 13, "type": "advancement" },
+      "id": "armor-proficiency-medium-at-13",
+      "label": "Armor Proficiency (medium armor) at 13th level",
+      "rows": [{ "list": "training", "values": { "name": "Medium armor", "rank": "expert" } }],
+      "summary": "What Armor Proficiency (medium armor) gives from 13th level."
+    },
+    {
+      "filters": { "level": 1, "type": "general" },
+      "id": "breath-control",
+      "label": "Breath Control",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Breath Control",
+            "source": "general_feat",
+            "text": "Thin or foul air troubles you less. You can go 25 times as long as normal without breathing before you start to suffocate. Saves against inhaled threats, such as inhaled poisons, get a +1 circumstance bonus, and a success on one counts as a critical success."
+          }
+        }
+      ],
+      "summary": "1st-level general feat (general). Thin or foul air troubles you less. You can go 25 times as long as normal without breathing before you start to suffocate. Saves against inhaled threats, such as inhaled poisons, get a +1 circumstance bonus, and a success on one counts as a critical success."
+    },
+    {
+      "exclusive": "canny_acumen",
+      "filters": { "level": 1, "type": "general" },
+      "grants": { "trained": { "saves": ["fortitude"], "tier": "expert" } },
+      "id": "canny-acumen-fortitude",
+      "label": "Canny Acumen (Fortitude)",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Canny Acumen (Fortitude)",
+            "source": "general_feat",
+            "text": "Pick Fortitude, Reflex, Will or Perception. Your rank in it becomes expert, and master at 17th level."
+          }
+        }
+      ],
+      "summary": "1st-level general feat (general). Pick Fortitude, Reflex, Will or Perception. Your rank in it becomes expert, and master at 17th level."
+    },
+    {
+      "filters": { "feat_ids": ["canny-acumen-fortitude"], "level": 17, "type": "advancement" },
+      "grants": { "trained": { "saves": ["fortitude"], "tier": "master" } },
+      "id": "canny-acumen-fortitude-at-17",
+      "label": "Canny Acumen (Fortitude) at 17th level",
+      "summary": "What Canny Acumen (Fortitude) gives from 17th level."
+    },
+    {
+      "exclusive": "canny_acumen",
+      "filters": { "level": 1, "type": "general" },
+      "grants": { "trained": { "skills": ["perception"], "tier": "expert" } },
+      "id": "canny-acumen-perception",
+      "label": "Canny Acumen (Perception)",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Canny Acumen (Perception)",
+            "source": "general_feat",
+            "text": "Pick Fortitude, Reflex, Will or Perception. Your rank in it becomes expert, and master at 17th level."
+          }
+        }
+      ],
+      "summary": "1st-level general feat (general). Pick Fortitude, Reflex, Will or Perception. Your rank in it becomes expert, and master at 17th level."
+    },
+    {
+      "filters": { "feat_ids": ["canny-acumen-perception"], "level": 17, "type": "advancement" },
+      "grants": { "trained": { "skills": ["perception"], "tier": "master" } },
+      "id": "canny-acumen-perception-at-17",
+      "label": "Canny Acumen (Perception) at 17th level",
+      "summary": "What Canny Acumen (Perception) gives from 17th level."
+    },
+    {
+      "exclusive": "canny_acumen",
+      "filters": { "level": 1, "type": "general" },
+      "grants": { "trained": { "saves": ["reflex"], "tier": "expert" } },
+      "id": "canny-acumen-reflex",
+      "label": "Canny Acumen (Reflex)",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Canny Acumen (Reflex)",
+            "source": "general_feat",
+            "text": "Pick Fortitude, Reflex, Will or Perception. Your rank in it becomes expert, and master at 17th level."
+          }
+        }
+      ],
+      "summary": "1st-level general feat (general). Pick Fortitude, Reflex, Will or Perception. Your rank in it becomes expert, and master at 17th level."
+    },
+    {
+      "filters": { "feat_ids": ["canny-acumen-reflex"], "level": 17, "type": "advancement" },
+      "grants": { "trained": { "saves": ["reflex"], "tier": "master" } },
+      "id": "canny-acumen-reflex-at-17",
+      "label": "Canny Acumen (Reflex) at 17th level",
+      "summary": "What Canny Acumen (Reflex) gives from 17th level."
+    },
+    {
+      "exclusive": "canny_acumen",
+      "filters": { "level": 1, "type": "general" },
+      "grants": { "trained": { "saves": ["will"], "tier": "expert" } },
+      "id": "canny-acumen-will",
+      "label": "Canny Acumen (Will)",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Canny Acumen (Will)",
+            "source": "general_feat",
+            "text": "Pick Fortitude, Reflex, Will or Perception. Your rank in it becomes expert, and master at 17th level."
+          }
+        }
+      ],
+      "summary": "1st-level general feat (general). Pick Fortitude, Reflex, Will or Perception. Your rank in it becomes expert, and master at 17th level."
+    },
+    {
+      "filters": { "feat_ids": ["canny-acumen-will"], "level": 17, "type": "advancement" },
+      "grants": { "trained": { "saves": ["will"], "tier": "master" } },
+      "id": "canny-acumen-will-at-17",
+      "label": "Canny Acumen (Will) at 17th level",
+      "summary": "What Canny Acumen (Will) gives from 17th level."
+    },
+    {
+      "filters": { "level": 1, "type": "general" },
+      "id": "diehard",
+      "label": "Diehard",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Diehard",
+            "source": "general_feat",
+            "text": "You are hard to kill. The dying condition kills you at dying 5, not dying 4."
+          }
+        }
+      ],
+      "summary": "1st-level general feat (general). You are hard to kill. The dying condition kills you at dying 5, not dying 4."
+    },
+    {
+      "filters": { "level": 7, "type": "general" },
+      "id": "expeditious-search",
+      "label": "Expeditious Search",
+      "offeredWhen": { "derived": "perception_master" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Expeditious Search",
+            "source": "general_feat",
+            "text": "Prerequisites: master in Perception. Your searching has a method to it. Searching an area takes you half the usual time, so while exploring you can move at up to half your Speed and still Search everything before you reach it, twice as fast as others. At legendary Perception you Search four times as fast."
+          }
+        }
+      ],
+      "summary": "7th-level general feat (general). Prerequisites: master in Perception. Your searching has a method to it. Searching an area takes you half the usual time, so while exploring you can move at up to half your Speed and still Search everything before you reach it, twice as fast as others."
+    },
+    {
+      "filters": { "level": 1, "type": "general" },
+      "grants": { "sets": { "feat_fast_recovery": 1 } },
+      "id": "fast-recovery",
+      "label": "Fast Recovery",
+      "offeredWhen": { "derived": "con_at_least_2" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Fast Recovery",
+            "source": "general_feat",
+            "text": "Prerequisites: Constitution +2. You shake off harm quickly. Rest restores twice the usual Hit Points. A successful Fortitude save against an ongoing disease or poison lowers its stage by 2 (1 if virulent), and a critical success by 3 (2 if virulent). A night's rest lowers drained by 2 rather than 1."
+          }
+        }
+      ],
+      "summary": "1st-level general feat (general). Prerequisites: Constitution +2. You shake off harm quickly. Rest restores twice the usual Hit Points. A successful Fortitude save against an ongoing disease or poison lowers its stage by 2 (1 if virulent), and a critical success by 3 (2 if virulent)."
+    },
+    {
+      "filters": { "level": 1, "type": "general" },
+      "id": "feather-step",
+      "label": "Feather Step",
+      "offeredWhen": { "derived": "dex_at_least_2" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Feather Step",
+            "source": "general_feat",
+            "text": "Prerequisites: Dexterity +2. You are light on your feet: you can Step into difficult terrain."
+          }
+        }
+      ],
+      "summary": "1st-level general feat (general). Prerequisites: Dexterity +2. You are light on your feet: you can Step into difficult terrain."
+    },
+    {
+      "filters": { "level": 1, "type": "general" },
+      "grants": { "sets": { "feat_fleet": 1 } },
+      "id": "fleet",
+      "label": "Fleet",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Fleet",
+            "source": "general_feat",
+            "text": "You are quick on foot. Your Speed is 5 feet higher."
+          }
+        }
+      ],
+      "summary": "1st-level general feat (general). You are quick on foot. Your Speed is 5 feet higher."
+    },
+    {
+      "filters": { "level": 1, "type": "general" },
+      "id": "incredible-initiative",
+      "label": "Incredible Initiative",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Incredible Initiative",
+            "source": "general_feat",
+            "text": "You are quick to react. Your initiative rolls get a +2 circumstance bonus."
+          }
+        }
+      ],
+      "summary": "1st-level general feat (general). You are quick to react. Your initiative rolls get a +2 circumstance bonus."
+    },
+    {
+      "filters": { "level": 11, "type": "general" },
+      "id": "incredible-investiture",
+      "label": "Incredible Investiture",
+      "offeredWhen": { "derived": "cha_at_least_3" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Incredible Investiture",
+            "source": "general_feat",
+            "text": "Prerequisites: Charisma +3. You can hold the magic of more items at once. Your limit on invested items is 12, not 10."
+          }
+        }
+      ],
+      "summary": "11th-level general feat (general). Prerequisites: Charisma +3. You can hold the magic of more items at once. Your limit on invested items is 12, not 10."
+    },
+    {
+      "filters": { "level": 1, "type": "general" },
+      "id": "pet",
+      "label": "Pet",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Pet",
+            "source": "general_feat",
+            "text": "You keep a Tiny animal you choose, such as a cat, bird or rat. It is a minion: Command an Animal on it needs no Nature check and gives it 2 actions on your turn, and its only attacks are Escape and Force Open. Its level is yours, and its saves and AC are yours before circumstance and status modifiers. Its Perception, Acrobatics and Stealth modifiers are your level + 3, its other skills your level. It has no attribute modifiers, no item bonuses, 5 Hit Points per level, low-light vision and a 25-foot Speed (an aquatic pet swims 25 feet instead and has no land Speed). Choose two pet abilities, including any the animal has by nature: amphibious, burrower (5 feet), climber (25 feet), darkvision, echolocation (20 feet), fast movement (one Speed to 40 feet), flier (25 feet), manual dexterity (two limbs as hands), scent (30 feet) or tough (+2 Hit Points per level). A week of downtime replaces it."
+          }
+        }
+      ],
+      "summary": "1st-level general feat (general). You keep a Tiny animal you choose, such as a cat, bird or rat. It is a minion: Command an Animal on it needs no Nature check and gives it 2 actions on your turn, and its only attacks are Escape and Force Open."
+    },
+    {
+      "filters": { "level": 7, "type": "general" },
+      "id": "prescient-consumable",
+      "label": "Prescient Consumable",
+      "offeredWhen": { "field": "feat_prescient_planner" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Prescient Consumable",
+            "source": "general_feat",
+            "text": "Prerequisites: Prescient Planner. Your forethought covers consumables too. Prescient Planner can produce a consumable item in place of adventuring gear, under the same limits on rarity, level and Bulk."
+          }
+        }
+      ],
+      "summary": "7th-level general feat (general). Prerequisites: Prescient Planner. Your forethought covers consumables too. Prescient Planner can produce a consumable item in place of adventuring gear, under the same limits on rarity, level and Bulk."
+    },
+    {
+      "filters": { "level": 3, "type": "general" },
+      "grants": { "sets": { "feat_prescient_planner": 1 } },
+      "id": "prescient-planner",
+      "label": "Prescient Planner",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Prescient Planner",
+            "source": "general_feat",
+            "text": "You always seem to have packed the right thing. Once between chances to shop, spend 1 minute unpacking to bring out a piece of adventuring gear you never said you bought, and pay its price now. It must be common, its level no more than half yours, and light enough that carrying it would not have left you encumbered. Weapons, armor, alchemical items, magic items and other treasure don't count."
+          }
+        }
+      ],
+      "summary": "3rd-level general feat (general). You always seem to have packed the right thing. Once between chances to shop, spend 1 minute unpacking to bring out a piece of adventuring gear you never said you bought, and pay its price now."
+    },
+    {
+      "filters": { "level": 1, "type": "general" },
+      "id": "ride",
+      "label": "Ride",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Ride",
+            "source": "general_feat",
+            "text": "Commanding the animal you ride to take a move action, such as Stride, succeeds without a check. Your mount acts on your turn, as a minion; if you Mount it during an encounter, it skips its next turn and then acts on yours."
+          }
+        }
+      ],
+      "summary": "1st-level general feat (general). Commanding the animal you ride to take a move action, such as Stride, succeeds without a check. Your mount acts on your turn, as a minion; if you Mount it during an encounter, it skips its next turn and then acts on yours."
+    },
+    {
+      "filters": { "level": 1, "type": "general" },
+      "id": "shield-block",
+      "label": "Shield Block",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Shield Block",
+            "source": "general_feat",
+            "text": "Reaction. Trigger: your shield is raised and an attack would deal you physical damage (bludgeoning, piercing or slashing). The shield takes the blow: it stops damage up to its Hardness, and you and the shield each take what is left, which may break or destroy it."
+          }
+        }
+      ],
+      "summary": "1st-level general feat (general). Reaction. Trigger: your shield is raised and an attack would deal you physical damage (bludgeoning, piercing or slashing). The shield takes the blow: it stops damage up to its Hardness, and you and the shield each take what is left, which may break or destroy it."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_training",
+              "what": "skills"
+            }
+          ]
+        }
+      },
+      "id": "skill-training",
+      "label": "Skill Training",
+      "offeredWhen": { "derived": "int_at_least_1" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Skill Training",
+            "source": "skill_feat",
+            "text": "Prerequisites: Intelligence +1. You become trained in a skill of your choice. You can take this feat again for a different skill."
+          }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill). Prerequisites: Intelligence +1. You become trained in a skill of your choice. You can take this feat again for a different skill."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_training_10",
+              "what": "skills"
+            }
+          ]
+        }
+      },
+      "id": "skill-training-10",
+      "label": "Skill Training (10)",
+      "offeredWhen": { "derived": "int_at_least_1" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Skill Training (10)",
+            "source": "skill_feat",
+            "text": "Prerequisites: Intelligence +1. You become trained in a skill of your choice. You can take this feat again for a different skill."
+          }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill). Prerequisites: Intelligence +1. You become trained in a skill of your choice. You can take this feat again for a different skill."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_training_11",
+              "what": "skills"
+            }
+          ]
+        }
+      },
+      "id": "skill-training-11",
+      "label": "Skill Training (11)",
+      "offeredWhen": { "derived": "int_at_least_1" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Skill Training (11)",
+            "source": "skill_feat",
+            "text": "Prerequisites: Intelligence +1. You become trained in a skill of your choice. You can take this feat again for a different skill."
+          }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill). Prerequisites: Intelligence +1. You become trained in a skill of your choice. You can take this feat again for a different skill."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_training_12",
+              "what": "skills"
+            }
+          ]
+        }
+      },
+      "id": "skill-training-12",
+      "label": "Skill Training (12)",
+      "offeredWhen": { "derived": "int_at_least_1" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Skill Training (12)",
+            "source": "skill_feat",
+            "text": "Prerequisites: Intelligence +1. You become trained in a skill of your choice. You can take this feat again for a different skill."
+          }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill). Prerequisites: Intelligence +1. You become trained in a skill of your choice. You can take this feat again for a different skill."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_training_13",
+              "what": "skills"
+            }
+          ]
+        }
+      },
+      "id": "skill-training-13",
+      "label": "Skill Training (13)",
+      "offeredWhen": { "derived": "int_at_least_1" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Skill Training (13)",
+            "source": "skill_feat",
+            "text": "Prerequisites: Intelligence +1. You become trained in a skill of your choice. You can take this feat again for a different skill."
+          }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill). Prerequisites: Intelligence +1. You become trained in a skill of your choice. You can take this feat again for a different skill."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_training_14",
+              "what": "skills"
+            }
+          ]
+        }
+      },
+      "id": "skill-training-14",
+      "label": "Skill Training (14)",
+      "offeredWhen": { "derived": "int_at_least_1" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Skill Training (14)",
+            "source": "skill_feat",
+            "text": "Prerequisites: Intelligence +1. You become trained in a skill of your choice. You can take this feat again for a different skill."
+          }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill). Prerequisites: Intelligence +1. You become trained in a skill of your choice. You can take this feat again for a different skill."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_training_15",
+              "what": "skills"
+            }
+          ]
+        }
+      },
+      "id": "skill-training-15",
+      "label": "Skill Training (15)",
+      "offeredWhen": { "derived": "int_at_least_1" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Skill Training (15)",
+            "source": "skill_feat",
+            "text": "Prerequisites: Intelligence +1. You become trained in a skill of your choice. You can take this feat again for a different skill."
+          }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill). Prerequisites: Intelligence +1. You become trained in a skill of your choice. You can take this feat again for a different skill."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_training_16",
+              "what": "skills"
+            }
+          ]
+        }
+      },
+      "id": "skill-training-16",
+      "label": "Skill Training (16)",
+      "offeredWhen": { "derived": "int_at_least_1" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Skill Training (16)",
+            "source": "skill_feat",
+            "text": "Prerequisites: Intelligence +1. You become trained in a skill of your choice. You can take this feat again for a different skill."
+          }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill). Prerequisites: Intelligence +1. You become trained in a skill of your choice. You can take this feat again for a different skill."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_training_2",
+              "what": "skills"
+            }
+          ]
+        }
+      },
+      "id": "skill-training-2",
+      "label": "Skill Training (2)",
+      "offeredWhen": { "derived": "int_at_least_1" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Skill Training (2)",
+            "source": "skill_feat",
+            "text": "Prerequisites: Intelligence +1. You become trained in a skill of your choice. You can take this feat again for a different skill."
+          }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill). Prerequisites: Intelligence +1. You become trained in a skill of your choice. You can take this feat again for a different skill."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_training_3",
+              "what": "skills"
+            }
+          ]
+        }
+      },
+      "id": "skill-training-3",
+      "label": "Skill Training (3)",
+      "offeredWhen": { "derived": "int_at_least_1" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Skill Training (3)",
+            "source": "skill_feat",
+            "text": "Prerequisites: Intelligence +1. You become trained in a skill of your choice. You can take this feat again for a different skill."
+          }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill). Prerequisites: Intelligence +1. You become trained in a skill of your choice. You can take this feat again for a different skill."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_training_4",
+              "what": "skills"
+            }
+          ]
+        }
+      },
+      "id": "skill-training-4",
+      "label": "Skill Training (4)",
+      "offeredWhen": { "derived": "int_at_least_1" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Skill Training (4)",
+            "source": "skill_feat",
+            "text": "Prerequisites: Intelligence +1. You become trained in a skill of your choice. You can take this feat again for a different skill."
+          }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill). Prerequisites: Intelligence +1. You become trained in a skill of your choice. You can take this feat again for a different skill."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_training_5",
+              "what": "skills"
+            }
+          ]
+        }
+      },
+      "id": "skill-training-5",
+      "label": "Skill Training (5)",
+      "offeredWhen": { "derived": "int_at_least_1" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Skill Training (5)",
+            "source": "skill_feat",
+            "text": "Prerequisites: Intelligence +1. You become trained in a skill of your choice. You can take this feat again for a different skill."
+          }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill). Prerequisites: Intelligence +1. You become trained in a skill of your choice. You can take this feat again for a different skill."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_training_6",
+              "what": "skills"
+            }
+          ]
+        }
+      },
+      "id": "skill-training-6",
+      "label": "Skill Training (6)",
+      "offeredWhen": { "derived": "int_at_least_1" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Skill Training (6)",
+            "source": "skill_feat",
+            "text": "Prerequisites: Intelligence +1. You become trained in a skill of your choice. You can take this feat again for a different skill."
+          }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill). Prerequisites: Intelligence +1. You become trained in a skill of your choice. You can take this feat again for a different skill."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_training_7",
+              "what": "skills"
+            }
+          ]
+        }
+      },
+      "id": "skill-training-7",
+      "label": "Skill Training (7)",
+      "offeredWhen": { "derived": "int_at_least_1" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Skill Training (7)",
+            "source": "skill_feat",
+            "text": "Prerequisites: Intelligence +1. You become trained in a skill of your choice. You can take this feat again for a different skill."
+          }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill). Prerequisites: Intelligence +1. You become trained in a skill of your choice. You can take this feat again for a different skill."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_training_8",
+              "what": "skills"
+            }
+          ]
+        }
+      },
+      "id": "skill-training-8",
+      "label": "Skill Training (8)",
+      "offeredWhen": { "derived": "int_at_least_1" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Skill Training (8)",
+            "source": "skill_feat",
+            "text": "Prerequisites: Intelligence +1. You become trained in a skill of your choice. You can take this feat again for a different skill."
+          }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill). Prerequisites: Intelligence +1. You become trained in a skill of your choice. You can take this feat again for a different skill."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "id": "skill_training_9",
+              "what": "skills"
+            }
+          ]
+        }
+      },
+      "id": "skill-training-9",
+      "label": "Skill Training (9)",
+      "offeredWhen": { "derived": "int_at_least_1" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Skill Training (9)",
+            "source": "skill_feat",
+            "text": "Prerequisites: Intelligence +1. You become trained in a skill of your choice. You can take this feat again for a different skill."
+          }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill). Prerequisites: Intelligence +1. You become trained in a skill of your choice. You can take this feat again for a different skill."
+    },
+    {
+      "filters": { "level": 1, "type": "general" },
+      "grants": { "sets": { "feat_toughness": 1 } },
+      "id": "toughness",
+      "label": "Toughness",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Toughness",
+            "source": "general_feat",
+            "text": "You can take more punishment than most. Your maximum Hit Points rise by your level, and your recovery check DCs are 1 lower."
+          }
+        }
+      ],
+      "summary": "1st-level general feat (general). You can take more punishment than most. Your maximum Hit Points rise by your level, and your recovery check DCs are 1 lower."
+    },
+    {
+      "filters": { "level": 3, "type": "general" },
+      "grants": { "sets": { "feat_untrained_improvisation": 1 } },
+      "id": "untrained-improvisation",
+      "label": "Untrained Improvisation",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Untrained Improvisation",
+            "source": "general_feat",
+            "text": "You get by when you are out of your depth. On a skill check you are untrained in, your proficiency bonus is your level − 2, your level − 1 from 5th level, and your full level from 7th. You still can't use the skill's trained actions."
+          }
+        }
+      ],
+      "summary": "3rd-level general feat (general). You get by when you are out of your depth. On a skill check you are untrained in, your proficiency bonus is your level − 2, your level − 1 from 5th level, and your full level from 7th. You still can't use the skill's trained actions."
+    },
+    {
+      "filters": { "level": 1, "type": "general" },
+      "id": "weapon-proficiency-advanced",
+      "label": "Weapon Proficiency (an advanced weapon)",
+      "offeredWhen": { "derived": "weapon_advanced_open" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Weapon Proficiency (an advanced weapon)",
+            "source": "general_feat",
+            "text": "You become trained in all martial weapons, or, if you already are, in one advanced weapon you choose. You can take this feat again for another advanced weapon. From 11th level you are an expert in the weapons this feat gave you."
+          }
+        },
+        { "list": "training", "values": { "name": "An advanced weapon (name it)", "rank": "trained" } }
+      ],
+      "summary": "1st-level general feat (general). You become trained in all martial weapons, or, if you already are, in one advanced weapon you choose. You can take this feat again for another advanced weapon. From 11th level you are an expert in the weapons this feat gave you."
+    },
+    {
+      "filters": { "level": 1, "type": "general" },
+      "id": "weapon-proficiency-advanced-2",
+      "label": "Weapon Proficiency (an advanced weapon) (2)",
+      "offeredWhen": { "derived": "weapon_advanced_open" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Weapon Proficiency (an advanced weapon) (2)",
+            "source": "general_feat",
+            "text": "You become trained in all martial weapons, or, if you already are, in one advanced weapon you choose. You can take this feat again for another advanced weapon. From 11th level you are an expert in the weapons this feat gave you."
+          }
+        },
+        { "list": "training", "values": { "name": "An advanced weapon (name it)", "rank": "trained" } }
+      ],
+      "summary": "1st-level general feat (general). You become trained in all martial weapons, or, if you already are, in one advanced weapon you choose. You can take this feat again for another advanced weapon. From 11th level you are an expert in the weapons this feat gave you."
+    },
+    {
+      "filters": { "feat_ids": ["weapon-proficiency-advanced-2"], "level": 11, "type": "advancement" },
+      "id": "weapon-proficiency-advanced-2-at-11",
+      "label": "Weapon Proficiency (an advanced weapon) (2) at 11th level",
+      "rows": [{ "list": "training", "values": { "name": "An advanced weapon (name it)", "rank": "expert" } }],
+      "summary": "What Weapon Proficiency (an advanced weapon) (2) gives from 11th level."
+    },
+    {
+      "filters": { "level": 1, "type": "general" },
+      "id": "weapon-proficiency-advanced-3",
+      "label": "Weapon Proficiency (an advanced weapon) (3)",
+      "offeredWhen": { "derived": "weapon_advanced_open" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Weapon Proficiency (an advanced weapon) (3)",
+            "source": "general_feat",
+            "text": "You become trained in all martial weapons, or, if you already are, in one advanced weapon you choose. You can take this feat again for another advanced weapon. From 11th level you are an expert in the weapons this feat gave you."
+          }
+        },
+        { "list": "training", "values": { "name": "An advanced weapon (name it)", "rank": "trained" } }
+      ],
+      "summary": "1st-level general feat (general). You become trained in all martial weapons, or, if you already are, in one advanced weapon you choose. You can take this feat again for another advanced weapon. From 11th level you are an expert in the weapons this feat gave you."
+    },
+    {
+      "filters": { "feat_ids": ["weapon-proficiency-advanced-3"], "level": 11, "type": "advancement" },
+      "id": "weapon-proficiency-advanced-3-at-11",
+      "label": "Weapon Proficiency (an advanced weapon) (3) at 11th level",
+      "rows": [{ "list": "training", "values": { "name": "An advanced weapon (name it)", "rank": "expert" } }],
+      "summary": "What Weapon Proficiency (an advanced weapon) (3) gives from 11th level."
+    },
+    {
+      "filters": { "feat_ids": ["weapon-proficiency-advanced"], "level": 11, "type": "advancement" },
+      "id": "weapon-proficiency-advanced-at-11",
+      "label": "Weapon Proficiency (an advanced weapon) at 11th level",
+      "rows": [{ "list": "training", "values": { "name": "An advanced weapon (name it)", "rank": "expert" } }],
+      "summary": "What Weapon Proficiency (an advanced weapon) gives from 11th level."
+    },
+    {
+      "filters": { "level": 1, "type": "general" },
+      "grants": { "sets": { "feat_weapon_proficiency_martial": 1 } },
+      "id": "weapon-proficiency-martial",
+      "label": "Weapon Proficiency (martial weapons)",
+      "offeredWhen": { "derived": "weapon_martial_open" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Weapon Proficiency (martial weapons)",
+            "source": "general_feat",
+            "text": "You become trained in all martial weapons, or, if you already are, in one advanced weapon you choose. You can take this feat again for another advanced weapon. From 11th level you are an expert in the weapons this feat gave you."
+          }
+        },
+        { "list": "training", "values": { "name": "Martial weapons", "rank": "trained" } }
+      ],
+      "summary": "1st-level general feat (general). You become trained in all martial weapons, or, if you already are, in one advanced weapon you choose. You can take this feat again for another advanced weapon. From 11th level you are an expert in the weapons this feat gave you."
+    },
+    {
+      "filters": { "feat_ids": ["weapon-proficiency-martial"], "level": 11, "type": "advancement" },
+      "id": "weapon-proficiency-martial-at-11",
+      "label": "Weapon Proficiency (martial weapons) at 11th level",
+      "rows": [{ "list": "training", "values": { "name": "Martial weapons", "rank": "expert" } }],
+      "summary": "What Weapon Proficiency (martial weapons) gives from 11th level."
+    }
+  ]
+}

@@ -120,3 +120,20 @@ block ships.
   count of extra skills has a floor of 0.
 - **Raising a skill at a later level from an earlier pick.** A skilled human's skill should become
   expert at 5th level. The heritage text says so, but the builder does not raise the skill.
+
+### Feats the Engine can't apply yet
+
+These general feats change something the sheet or the builder would need a new Engine feature to
+hold. Each is text on the feat's row, and the Game Master applies it.
+
+- **Ancestral Paragon's extra ancestry feat.** A builder step that offers it would be shown by a
+  field Ancestral Paragon sets. The Engine refuses that, because the step's own catalog holds the
+  feat that sets the field. A grant that chooses a feat writes the feat's row but not what the feat
+  grants. The player adds the extra 1st-level ancestry feat to the Features list by hand.
+- **Diehard.** The dying value that kills cannot read the sheet, so the dying track stays the same
+  for every character. The Game Master text gives the values with Diehard.
+- **Incredible Initiative.** The sheet has no initiative until the `combat` block ships.
+- **Toughness's easier recovery checks and Fast Recovery's afflictions and drained.** The Engine has
+  no recovery checks, afflictions or drained condition yet. The hit point parts of both feats are
+  enforced.
+- **Incredible Investiture.** The sheet does not count invested items.
