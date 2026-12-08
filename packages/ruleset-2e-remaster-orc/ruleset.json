@@ -92,22 +92,102 @@
     ],
     "skills": [
       { "id": "perception", "label": "Perception", "ability": "wis" },
-      { "id": "acrobatics", "label": "Acrobatics", "ability": "dex" },
-      { "id": "arcana", "label": "Arcana", "ability": "int" },
-      { "id": "athletics", "label": "Athletics", "ability": "str" },
-      { "id": "crafting", "label": "Crafting", "ability": "int" },
-      { "id": "deception", "label": "Deception", "ability": "cha" },
-      { "id": "diplomacy", "label": "Diplomacy", "ability": "cha" },
-      { "id": "intimidation", "label": "Intimidation", "ability": "cha" },
-      { "id": "medicine", "label": "Medicine", "ability": "wis" },
-      { "id": "nature", "label": "Nature", "ability": "wis" },
-      { "id": "occultism", "label": "Occultism", "ability": "int" },
-      { "id": "performance", "label": "Performance", "ability": "cha" },
-      { "id": "religion", "label": "Religion", "ability": "wis" },
-      { "id": "society", "label": "Society", "ability": "int" },
-      { "id": "stealth", "label": "Stealth", "ability": "dex" },
-      { "id": "survival", "label": "Survival", "ability": "wis" },
-      { "id": "thievery", "label": "Thievery", "ability": "dex" }
+      {
+        "id": "acrobatics",
+        "label": "Acrobatics",
+        "ability": "dex",
+        "untrained": { "add": { "derived": "untrained_improvisation" } }
+      },
+      {
+        "id": "arcana",
+        "label": "Arcana",
+        "ability": "int",
+        "untrained": { "add": { "derived": "untrained_improvisation" } }
+      },
+      {
+        "id": "athletics",
+        "label": "Athletics",
+        "ability": "str",
+        "untrained": { "add": { "derived": "untrained_improvisation" } }
+      },
+      {
+        "id": "crafting",
+        "label": "Crafting",
+        "ability": "int",
+        "untrained": { "add": { "derived": "untrained_improvisation" } }
+      },
+      {
+        "id": "deception",
+        "label": "Deception",
+        "ability": "cha",
+        "untrained": { "add": { "derived": "untrained_improvisation" } }
+      },
+      {
+        "id": "diplomacy",
+        "label": "Diplomacy",
+        "ability": "cha",
+        "untrained": { "add": { "derived": "untrained_improvisation" } }
+      },
+      {
+        "id": "intimidation",
+        "label": "Intimidation",
+        "ability": "cha",
+        "untrained": { "add": { "derived": "untrained_improvisation" } }
+      },
+      {
+        "id": "medicine",
+        "label": "Medicine",
+        "ability": "wis",
+        "untrained": { "add": { "derived": "untrained_improvisation" } }
+      },
+      {
+        "id": "nature",
+        "label": "Nature",
+        "ability": "wis",
+        "untrained": { "add": { "derived": "untrained_improvisation" } }
+      },
+      {
+        "id": "occultism",
+        "label": "Occultism",
+        "ability": "int",
+        "untrained": { "add": { "derived": "untrained_improvisation" } }
+      },
+      {
+        "id": "performance",
+        "label": "Performance",
+        "ability": "cha",
+        "untrained": { "add": { "derived": "untrained_improvisation" } }
+      },
+      {
+        "id": "religion",
+        "label": "Religion",
+        "ability": "wis",
+        "untrained": { "add": { "derived": "untrained_improvisation" } }
+      },
+      {
+        "id": "society",
+        "label": "Society",
+        "ability": "int",
+        "untrained": { "add": { "derived": "untrained_improvisation" } }
+      },
+      {
+        "id": "stealth",
+        "label": "Stealth",
+        "ability": "dex",
+        "untrained": { "add": { "derived": "untrained_improvisation" } }
+      },
+      {
+        "id": "survival",
+        "label": "Survival",
+        "ability": "wis",
+        "untrained": { "add": { "derived": "untrained_improvisation" } }
+      },
+      {
+        "id": "thievery",
+        "label": "Thievery",
+        "ability": "dex",
+        "untrained": { "add": { "derived": "untrained_improvisation" } }
+      }
     ],
     "fields": [
       { "id": "level", "label": "Level", "type": "number", "min": 1, "max": 20, "default": 1, "section": "about" },
@@ -145,8 +225,9 @@
         "section": "about"
       },
       {
+        "$comment": "The Speed the ancestry or heritage gives. Speed (feet), worked out, adds what feats give.",
         "id": "speed",
-        "label": "Speed (feet)",
+        "label": "Base Speed (feet)",
         "type": "number",
         "min": 0,
         "max": 120,
@@ -564,6 +645,97 @@
         "default": "none",
         "section": "witch",
         "hideWhen": { "field": "class", "notEquals": "witch" }
+      },
+      {
+        "$comment": "The ancestry an Adopted Ancestry pick writes, by its label. Its ancestry feats are offered as the character's own are.",
+        "id": "adopted_ancestry",
+        "label": "Adopted ancestry",
+        "type": "text",
+        "maxLength": 40,
+        "section": "about"
+      },
+      {
+        "$comment": "Helpers the guided builder writes, never shown: the armor types (0 none, 1 light, 2 medium, 3 heavy) and the martial weapons (1) the class and doctrine train, which Armor Proficiency and Weapon Proficiency build on.",
+        "id": "armor_trained",
+        "label": "Armor types trained by class",
+        "type": "number",
+        "min": 0,
+        "max": 3,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "martial_trained",
+        "label": "Martial weapons trained by class",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "$comment": "Feats the sheet's numbers read, never shown: the generator gives each feat a grant that sets its feat_<id> field to 1.",
+        "id": "feat_fleet",
+        "label": "Has Fleet",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_toughness",
+        "label": "Has Toughness",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_fast_recovery",
+        "label": "Has Fast Recovery",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_untrained_improvisation",
+        "label": "Has Untrained Improvisation",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_armor_proficiency_light",
+        "label": "Has Armor Proficiency (light armor)",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_armor_proficiency_medium",
+        "label": "Has Armor Proficiency (medium armor)",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_weapon_proficiency_martial",
+        "label": "Has Weapon Proficiency (martial weapons)",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       }
     ],
     "derived": [
@@ -665,10 +837,18 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "$comment": "Toughness: the level more hit points.",
+        "id": "toughness_hp",
+        "label": "Hit points from Toughness",
+        "op": "multiply",
+        "of": [{ "field": "feat_toughness" }, { "field": "level" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "hp_max",
         "label": "Hit points maximum",
         "op": "sum",
-        "of": [{ "field": "ancestry_hp" }, { "derived": "hp_from_levels" }],
+        "of": [{ "field": "ancestry_hp" }, { "derived": "hp_from_levels" }, { "derived": "toughness_hp" }],
         "section": "health"
       },
       {
@@ -679,11 +859,19 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "$comment": "A night's rest heals the Constitution modifier (at least 1) times the level. The Engine's rest steps restore a fixed amount or a share of the maximum, so the Game Master restores this number by hand.",
+        "$comment": "Fast Recovery doubles a night's rest healing.",
+        "id": "rest_multiplier",
+        "label": "Rest healing multiplier",
+        "op": "sum",
+        "of": [{ "const": 1 }, { "field": "feat_fast_recovery" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "$comment": "A night's rest heals the Constitution modifier (at least 1) times the level, twice that with Fast Recovery. The Engine's rest steps restore a fixed amount or a share of the maximum, so the Game Master restores this number by hand.",
         "id": "rest_hp",
         "label": "Night's rest healing",
         "op": "multiply",
-        "of": [{ "derived": "rest_con" }, { "field": "level" }],
+        "of": [{ "derived": "rest_con" }, { "field": "level" }, { "derived": "rest_multiplier" }],
         "section": "health"
       },
       {
@@ -694,6 +882,124 @@
         "from": { "field": "class" },
         "table": { "cleric": 1 },
         "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "$comment": "Fleet: 5 feet more Speed.",
+        "id": "fleet_speed",
+        "label": "Speed from Fleet",
+        "op": "multiply",
+        "of": [{ "field": "feat_fleet" }, { "const": 5 }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "speed_total",
+        "label": "Speed (feet)",
+        "op": "sum",
+        "of": [{ "field": "speed" }, { "derived": "fleet_speed" }],
+        "section": "about"
+      },
+      {
+        "$comment": "Untrained Improvisation: an untrained skill check adds the level less 2, less 1 from 5th level, and the whole level from 7th. Each skill's untrained rule adds this; it reads no skill, as the Engine requires.",
+        "id": "improvisation_step",
+        "label": "Untrained Improvisation step",
+        "op": "stepTable",
+        "from": { "field": "level" },
+        "table": [
+          [1, -2],
+          [5, -1],
+          [7, 0]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "improvisation_bonus",
+        "label": "Untrained Improvisation by level",
+        "op": "sum",
+        "of": [{ "field": "level" }, { "derived": "improvisation_step" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "untrained_improvisation",
+        "label": "Untrained skill bonus",
+        "op": "multiply",
+        "of": [{ "field": "feat_untrained_improvisation" }, { "derived": "improvisation_bonus" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "$comment": "Armor Proficiency offers the next armor type: light while the class trains none, medium once light is held, heavy once medium is. Each option reads what the class and the earlier options give, never its own pick.",
+        "id": "armor_light_open",
+        "label": "Armor Proficiency offers light armor",
+        "op": "stepTable",
+        "from": { "field": "armor_trained" },
+        "table": [
+          [0, 1],
+          [1, 0]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "armor_before_medium",
+        "label": "Armor held before medium",
+        "op": "max",
+        "of": [{ "field": "armor_trained" }, { "field": "feat_armor_proficiency_light" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "armor_medium_open",
+        "label": "Armor Proficiency offers medium armor",
+        "op": "stepTable",
+        "from": { "derived": "armor_before_medium" },
+        "table": [
+          [0, 0],
+          [1, 1],
+          [2, 0]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "armor_medium_feat",
+        "label": "Medium armor from the feat",
+        "op": "multiply",
+        "of": [{ "field": "feat_armor_proficiency_medium" }, { "const": 2 }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "armor_before_heavy",
+        "label": "Armor held before heavy",
+        "op": "max",
+        "of": [{ "derived": "armor_before_medium" }, { "derived": "armor_medium_feat" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "armor_heavy_open",
+        "label": "Armor Proficiency offers heavy armor",
+        "op": "stepTable",
+        "from": { "derived": "armor_before_heavy" },
+        "table": [
+          [0, 0],
+          [2, 1],
+          [3, 0]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "$comment": "Weapon Proficiency offers martial weapons while the class trains none, and an advanced weapon once martial weapons are held.",
+        "id": "weapon_martial_open",
+        "label": "Weapon Proficiency offers martial weapons",
+        "op": "stepTable",
+        "from": { "field": "martial_trained" },
+        "table": [
+          [0, 1],
+          [1, 0]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "weapon_advanced_open",
+        "label": "Weapon Proficiency offers an advanced weapon",
+        "op": "max",
+        "of": [{ "field": "martial_trained" }, { "field": "feat_weapon_proficiency_martial" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
@@ -1245,7 +1551,7 @@
     "sheetGuidance": "The character sheets below are authoritative. Hit points drop with damage and come back with healing. Hero points: a character holds at most 3 and starts each session with 1; give one for heroic, clever or selfless play. A player may spend 1 to have a check they just made rolled again and keep the second result, or spend every hero point they have when they would die, to stay alive and stable at 0 hit points without their wounded value rising. Focus points pay for focus spells, spell slots are counted by spell rank, and both come back with rest. Dying, wounded and doomed are tracks: the rules reference says what values to set them to.",
     "sheetSummary": {
       "fields": ["level", "ancestry", "heritage", "background", "class", "key_ability", "spellcasting_ability"],
-      "derived": ["class_dc", "spell_attack", "spell_dc", "hp_max", "rest_hp"],
+      "derived": ["class_dc", "spell_attack", "spell_dc", "speed_total", "hp_max", "rest_hp"],
       "lists": [
         { "list": "lore", "nameColumn": "subject", "columns": ["rank"] },
         { "list": "features", "nameColumn": "name" },
@@ -1318,12 +1624,13 @@
       "$comment": "The ancestry, general and skill feats of the core player book (class feats follow). The guided builder's four feat steps offer them up to the character's level, an ancestry feat only to its ancestry or versatile heritage, and a feat with a skill rank, attribute or feat prerequisite only once the sheet meets it. A pick writes the feat on the Features list. Generated by scripts/build-2e-remaster-orc-catalogs.mjs from scripts/ruleset-2e-remaster-orc-source/feats/.",
       "id": "feats",
       "label": "Feats",
-      "feeds": ["features"],
+      "feeds": ["features", "training"],
       "filters": [
         { "id": "type", "label": "Feat type", "type": "text" },
         { "id": "level", "label": "Level", "type": "number" },
         { "id": "ancestry", "label": "Ancestry or heritage", "type": "text" },
-        { "id": "skill", "label": "Skill", "type": "text" }
+        { "id": "skill", "label": "Skill", "type": "text" },
+        { "id": "feat_ids", "label": "Feat (guided builder)", "type": "tags" }
       ],
       "asset": "catalogs/feats.json"
     }

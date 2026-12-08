@@ -45,14 +45,17 @@ export function evaluateSheet(definition, build) {
 
   const tiers = new Map(resolution.proficiencyTiers.map((tier) => [tier.id, tier]));
   const check = (entry) => {
-    if (entry.cap !== undefined || entry.untrained !== undefined) {
+    if (entry.cap !== undefined || (entry.untrained !== undefined && entry.untrained.add === undefined)) {
       fail(`the evaluator cannot compute the cap or untrained rule on "${entry.id}"`);
     }
     const tier = tiers.get(build.ranks?.[entry.id]) ?? resolution.proficiencyTiers[0];
+    // Untrained, the rule may add a value off the sheet (Untrained Improvisation), floored as the Engine does.
+    const untrainedAdd =
+      entry.untrained && tier.id === resolution.proficiencyTiers[0].id ? Math.floor(value(entry.untrained.add)) : 0;
     const multiplier = tier.multiplier ?? 0;
     if (!Number.isInteger(multiplier)) fail(`the evaluator cannot compute the proficiency tier "${tier.id}"`);
     const bonus = multiplier === 0 ? 0 : multiplier * value(resolution.proficiency.bonus);
-    return (entry.ability ? abilityMod(entry.ability) : 0) + bonus + (tier.flat ?? 0);
+    return (entry.ability ? abilityMod(entry.ability) : 0) + bonus + (tier.flat ?? 0) + untrainedAdd;
   };
 
   for (const entry of sheet.derived) {
@@ -102,7 +105,7 @@ export function evaluateSheet(definition, build) {
 /**
  * What the guided builder makes of a set of choices, restated for the parts of the Engine's builder this
  * package uses (docs/extending/ruleset-character-builder.md): catalog steps with `within`, `upTo`, `when`,
- * `countFrom`, entries' `offeredWhen` and `takesAll` (one pick per `exclusive` group), grants' `add`, `sets`,
+ * `countFrom`, entries' `offeredWhen`, `takesAll` and one pick per `exclusive` group, grants' `add`, `sets`,
  * outright training and rows, and
  * choices of attributes (`from`, `except`, `excludeChoices`, `upTo`, `partialFrom`) and of skills (`tier`,
  * `held`, `countFrom`, `onDuplicate: "replace"`), and `exclusiveDefault`. Choices are keyed `step/entry/choiceId` as the Engine keys them; a trained step's
@@ -180,7 +183,10 @@ export function applyBuilder(definition, catalogs, state) {
           offered.filter((entry) => !entry.exclusive || chosen.get(entry.exclusive) === entry.id),
         );
       } else {
-        const taken = stored.map((id) => offered.find((each) => each.id === id)).filter(Boolean);
+        // One pick of an exclusive group counts: the latest, as the Engine keeps it.
+        const picked = stored.map((id) => offered.find((each) => each.id === id)).filter(Boolean);
+        const last = new Map(picked.filter((entry) => entry.exclusive).map((entry) => [entry.exclusive, entry]));
+        const taken = picked.filter((entry) => !entry.exclusive || last.get(entry.exclusive) === entry);
         const count = step.countFrom
           ? Math.min(Math.max(Math.floor(read(step.countFrom)), 0), step.max ?? 1)
           : (step.max ?? 1);

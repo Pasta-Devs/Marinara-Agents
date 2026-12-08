@@ -306,6 +306,17 @@ const ATTACKS = {
   favored: "the patron's favored weapon",
 };
 const DEFENSES = { unarmored: "unarmored defense", light: "light armor", medium: "medium armor", heavy: "heavy armor" };
+const ARMOR_TIERS = { light: 1, medium: 2, heavy: 3 };
+
+/** The armor_trained and martial_trained fields Armor Proficiency and Weapon Proficiency read, for the
+ *  categories a class or doctrine trains: the heaviest armor type, and 1 for martial weapons. */
+function trainingSets(categories) {
+  const armor = Math.max(0, ...categories.map((each) => ARMOR_TIERS[each] ?? 0));
+  return {
+    ...(armor ? { armor_trained: armor } : {}),
+    ...(categories.includes("martial") ? { martial_trained: 1 } : {}),
+  };
+}
 
 /** One training row per rank, its categories in the class's order: "Simple weapons, martial weapons and unarmed attacks". */
 function trainingRows(ranks, names) {
@@ -386,6 +397,9 @@ function classEntry(source, skillLabels) {
         spellcasting_rank: spellcasting?.rank ?? "untrained",
         focus_max: spellcasting?.focus ?? source.focus ?? 0,
         slots_1_max: spellcasting?.slots ?? 0,
+        ...trainingSets(
+          Object.keys({ ...attacks, ...defenses }).filter((each) => RANKS.indexOf(attacks[each] ?? defenses[each]) > 0),
+        ),
       },
     },
     rows: [
@@ -444,6 +458,9 @@ function rankEntry({ id, label, level, rank, increases, filters, spellcaster }) 
     rows.push(
       ...trainingRows(Object.fromEntries(weaponsOrArmor.map((each) => [each, rank])), { ...ATTACKS, ...DEFENSES }),
     );
+    // a doctrine that trains armor or martial weapons (a warpriest's) raises what Armor and Weapon Proficiency read
+    if (rank === "trained")
+      for (const [id, value] of Object.entries(trainingSets(weaponsOrArmor))) sets[id] = Math.max(sets[id] ?? 0, value);
   }
   const grants = {
     ...(trained.skills || trained.saves ? { trained } : {}),
@@ -752,11 +769,21 @@ function advancementEntries(rules, classes, skillLabels, ancestries) {
 // A source feat, in feats/<file>.json (each file an array):
 //   { id, label, level, type: "ancestry" | "general" | "skill", ancestry?: <ancestry or versatile heritage id>,
 //     skill?: <skill id>, traits?: [string], prerequisites?: { text, skill?: { id, rank }, attribute?: { id, min },
-//     feat?: <feat id>, ancestry?: <ancestry or heritage id> }, repeatable?: <copies>, text, grants? }
+//     feat?: <feat id>, ancestry?: <ancestry or heritage id> }, repeatable?: <copies>, text, grants?,
+//     options?: [{ id, label, grants?, rows?, offeredWhen?, repeatable?, later?: [{ level, grants?, rows? }] }] }
 // general.json holds general feats, skill.json skill feats, ancestry-<id>.json and versatile-<id>.json the feats
 // of that ancestry or versatile heritage. prerequisites.text is always written on the row; the other keys are
 // the parts the sheet can check, and each one gates the offer. A prerequisite naming several skills ("trained
 // in Arcana, Nature, Occultism or Religion") or anything else stays in the text only.
+//
+// Feat mechanics. A sheet number a feat changes (Fleet's Speed, Toughness's hit points) is a derived value in
+// rules.json that reads a hidden feat_<id> field rules.json declares; the entry with that id sets the field to
+// 1, as a prerequisite feat does. A feat with options (Canny Acumen's save, Armor Proficiency's armor type) is
+// one entry per option, <id>-<option id>, each with its own grants, extra rows and offer (an offeredWhen ANDed
+// with the feat's prerequisites). Options of a feat taken once share an exclusive group, so the latest pick
+// counts; a repeatable feat's options stack, and its repeatable must equal their copies. What an option gives
+// at a later level (later) is an entry of type "advancement" naming the copy in feat_ids, which a takesAll
+// "<step> by level" step after the feat steps takes up to the character's level.
 //
 // A skill rank: the Engine has no value reference for a skill's proficiency rank (sheet-math.ts resolves const,
 // field, derived, ability scores and modifiers, skillMod, saveMod, live reads, listSum and itemStat; the 5e
@@ -766,7 +793,8 @@ function advancementEntries(rules, classes, skillLabels, ancestries) {
 // written by hand on the sheet's skill counts toward the rank (a +2 there reads an untrained skill as trained),
 // and so does an item's proficiency bonus (sheet-math.ts itemProficiencyBonus adds it to the level the ranks
 // read, so a held item with a +2 proficiency bonus reads a trained skill as expert). The guided builder writes
-// neither, and nothing in this package grants such an item.
+// neither, and nothing in this package grants such an item. Untrained Improvisation adds at most the level to an
+// untrained skill, which reads 0, still below trained's 2.
 //
 // Another feat: a feat another one names sets a hidden number field, feat_<id>, to 1 when picked, and the feat
 // that needs it reads the field. The features list can't be read for it: a feat's own row goes there, and the
@@ -791,7 +819,9 @@ const FEAT_KEYS = new Set([
   "repeatable",
   "text",
   "grants",
+  "options",
 ]);
+const OPTION_KEYS = new Set(["id", "label", "grants", "rows", "offeredWhen", "repeatable", "later"]);
 const PREREQUISITE_KEYS = new Set(["text", "skill", "attribute", "feat", "ancestry"]);
 const ROW_TEXT_MAX = 1000;
 // Never shown: key_ability always holds one of the six attributes. The 0.1.0 helpers hide the same way.
@@ -805,6 +835,20 @@ const FEAT_STEPS = [
   { id: "skill_feats", label: "Skill feats", schedule: "skillFeats", slots: "slots_skill_feats" },
   { id: "general_feats", label: "General feats", schedule: "generalFeats", slots: "slots_general_feats" },
 ];
+
+/** A copy past the first renames the choices its grants ask for: the Engine wants each choice id once. */
+function numbered(grants, copy) {
+  if (copy === 1) return grants;
+  const rename = (choices) => choices?.map((choice) => ({ ...choice, id: `${choice.id}_${copy}` }));
+  return {
+    ...grants,
+    ...(grants.trained?.choose ? { trained: { ...grants.trained, choose: rename(grants.trained.choose) } } : {}),
+    ...(grants.abilities?.choose
+      ? { abilities: { ...grants.abilities, choose: rename(grants.abilities.choose) } }
+      : {}),
+    ...(grants.entries?.choose ? { entries: { ...grants.entries, choose: rename(grants.entries.choose) } } : {}),
+  };
+}
 
 /** The file a feat must sit in: its type, and for an ancestry feat the ancestry or versatile heritage. */
 function featFileOwner(file) {
@@ -839,6 +883,34 @@ function checkFeat(file, feat, known) {
     throw new Error(`${where}: traits are a list of words`);
   if (feat.repeatable !== undefined && !(Number.isInteger(feat.repeatable) && feat.repeatable >= 2))
     throw new Error(`${where}: repeatable is how many copies, 2 or more`);
+  if (feat.options !== undefined) {
+    if (!Array.isArray(feat.options) || feat.options.length < 2)
+      throw new Error(`${where}: options are a list of 2 or more`);
+    const ids = new Set();
+    for (const option of feat.options) {
+      const at = `${where} option ${option?.id}`;
+      if (typeof option?.id !== "string" || !/^[a-z0-9]+(-[a-z0-9]+)*$/u.test(option.id) || ids.has(option.id))
+        throw new Error(`${at}: an option id is a distinct lowercase id`);
+      ids.add(option.id);
+      for (const key of Object.keys(option))
+        if (!OPTION_KEYS.has(key)) throw new Error(`${at} has an unknown key "${key}"`);
+      if (typeof option.label !== "string" || !option.label.trim()) throw new Error(`${at} needs a label`);
+      if (option.repeatable !== undefined && !(Number.isInteger(option.repeatable) && option.repeatable >= 2))
+        throw new Error(`${at}: repeatable is how many copies, 2 or more`);
+      for (const later of option.later ?? [])
+        if (
+          !Number.isInteger(later?.level) ||
+          later.level <= feat.level ||
+          later.level > 20 ||
+          !(later.grants || later.rows)
+        )
+          throw new Error(`${at}: a later step is a level past the feat's and what it grants or writes`);
+    }
+    // A repeatable feat with options is taken once per option copy; one without takes one option.
+    const copies = feat.options.reduce((total, option) => total + (option.repeatable ?? 1), 0);
+    if (feat.repeatable !== undefined && feat.repeatable !== copies)
+      throw new Error(`${where}: repeatable must equal its options' copies (${copies})`);
+  }
   const prerequisites = feat.prerequisites;
   if (prerequisites === undefined) return;
   if (typeof prerequisites?.text !== "string" || !prerequisites.text.trim())
@@ -976,22 +1048,39 @@ function featParts(sourceFeats, context, definition) {
       if (heritages.has(id)) return words("heritage", [heritages.get(id).label]);
       const { label } = ancestries.get(id);
       const openers = context.heritageSources.filter((each) => each.featsOf?.includes(id));
-      if (!openers.length) return words("ancestry", [label]);
-      const own = add({
-        id: `${flag}_by_ancestry`,
-        label: `Is ${label} by ancestry`,
-        op: "wordsTable",
-        from: { field: "ancestry" },
-        table: { [label]: 1 },
-      });
-      const opened = add({
-        id: `${flag}_by_heritage`,
-        label: `Takes ${label} feats by heritage`,
-        op: "wordsTable",
-        from: { field: "heritage" },
-        table: Object.fromEntries(openers.map((each) => [each.label, 1])),
-      });
-      return add({ id: flag, label: `Takes ${label} feats`, op: "max", of: [own, opened] });
+      // Adopted Ancestry writes the ancestry it opens to the adopted_ancestry field, by the same label.
+      const adoptable = sheet.fields.some((each) => each.id === "adopted_ancestry");
+      if (!openers.length && !adoptable) return words("ancestry", [label]);
+      const ways = [
+        add({
+          id: `${flag}_by_ancestry`,
+          label: `Is ${label} by ancestry`,
+          op: "wordsTable",
+          from: { field: "ancestry" },
+          table: { [label]: 1 },
+        }),
+      ];
+      if (openers.length)
+        ways.push(
+          add({
+            id: `${flag}_by_heritage`,
+            label: `Takes ${label} feats by heritage`,
+            op: "wordsTable",
+            from: { field: "heritage" },
+            table: Object.fromEntries(openers.map((each) => [each.label, 1])),
+          }),
+        );
+      if (adoptable)
+        ways.push(
+          add({
+            id: `${flag}_by_adoption`,
+            label: `Takes ${label} feats by adoption`,
+            op: "wordsTable",
+            from: { field: "adopted_ancestry" },
+            table: { [label]: 1 },
+          }),
+        );
+      return add({ id: flag, label: `Takes ${label} feats`, op: "max", of: ways });
     });
   const minus = (key, label, of) =>
     once(`minus:${key}`, () => add({ id: `minus_${key}`, label: `Minus ${label}`, op: "scale", of, multiplier: -1 }));
@@ -1038,19 +1127,26 @@ function featParts(sourceFeats, context, definition) {
   const featField = (id) => `feat_${snake(id)}`;
   const labels = new Map(sourceFeats.map(([, feat]) => [feat.id, feat.label]));
   const neededFeats = [...new Set(sourceFeats.map(([, feat]) => feat.prerequisites?.feat).filter(Boolean))].sort();
-  const fields = neededFeats.map((id) => ({
-    id: featField(id),
-    label: `Has ${labels.get(id)}`,
-    type: "number",
-    min: 0,
-    max: 1,
-    default: 0,
-    hideWhen: HIDDEN,
-  }));
+  // rules.json may declare a feat_<id> field a sheet number reads (Fleet's Speed, Toughness's hit points); the
+  // entry with that id sets it as a prerequisite's field is set
+  const declared = new Set(sheet.fields.map((each) => each.id).filter((each) => each.startsWith("feat_")));
+  const fields = neededFeats
+    .filter((id) => !declared.has(featField(id)))
+    .map((id) => ({
+      id: featField(id),
+      label: `Has ${labels.get(id)}`,
+      type: "number",
+      min: 0,
+      max: 1,
+      default: 0,
+      hideWhen: HIDDEN,
+    }));
+  const flagged = (entryId) => neededFeats.includes(entryId) || declared.has(featField(entryId));
 
   const entries = [];
+  const laterTypes = new Set();
   for (const [, feat] of sourceFeats) {
-    const { id, label, level, type, skill, traits, prerequisites: needs, repeatable = 1, text, grants } = feat;
+    const { id, label, level, type, skill, traits, prerequisites: needs, text, grants } = feat;
     const conditions = [
       ...(feat.ancestry ? [isAncestry(feat.ancestry)] : []),
       ...(needs?.skill ? [skillAtLeast(needs.skill)] : []),
@@ -1058,12 +1154,14 @@ function featParts(sourceFeats, context, definition) {
       ...(needs?.feat ? [{ field: featField(needs.feat) }] : []),
       ...(needs?.ancestry ? [isAncestry(needs.ancestry)] : []),
     ];
-    const offeredWhen =
-      conditions.length > 1
-        ? once(`offer:${JSON.stringify(conditions)}`, () =>
-            add({ id: `offer_${snake(id)}`, label: `${label} offered`, op: "multiply", of: conditions }),
+    const offeredWhenOf = (entryId, entryLabel, more) => {
+      const all = [...conditions, ...(more ? [more] : [])];
+      return all.length > 1
+        ? once(`offer:${JSON.stringify(all)}`, () =>
+            add({ id: `offer_${snake(entryId)}`, label: `${entryLabel} offered`, op: "multiply", of: all }),
           )
-        : conditions[0];
+        : all[0];
+    };
     const owner = feat.ancestry ? (ancestries.get(feat.ancestry) ?? heritages.get(feat.ancestry)).label : undefined;
     const kind = owner ?? (type === "skill" && skill ? `${skills.get(skill).label} skill` : type);
     const head = `${ordinal(level)}-level ${kind} feat${traits?.length ? ` (${traits.join(", ")})` : ""}.`;
@@ -1076,30 +1174,86 @@ function featParts(sourceFeats, context, definition) {
       if (summary.length + 1 + part.length > SUMMARY_MAX) break;
       summary = `${summary} ${part}`;
     }
-    const sets = neededFeats.includes(id) ? { ...grants?.sets, [featField(id)]: 1 } : grants?.sets;
-    const allGrants = grants || sets ? { ...grants, ...(sets ? { sets } : {}) } : undefined;
-    // ponytail: a repeatable feat is a fixed number of numbered copies (its id, then <id>-2, <id>-3 ...), so it
-    // can be taken at most `repeatable` times. Upgrade path: an Engine flag letting one catalog entry be picked
-    // again at another slot would replace the copies.
-    for (let copy = 1; copy <= repeatable; copy += 1) {
-      const name = copy === 1 ? label : `${label} (${copy})`;
-      entries.push(
-        finish("feats", {
-          id: copy === 1 ? id : `${id}-${copy}`,
-          label: name,
-          summary,
-          filters: {
-            type,
-            level,
-            ...(owner ? { ancestry: owner } : {}),
-            ...(skill ? { skill: skills.get(skill).label } : {}),
-          },
-          ...(offeredWhen ? { offeredWhen } : {}),
-          ...(allGrants ? { grants: allGrants } : {}),
-          rows: [{ list: "features", values: { name, source: FEAT_ROW_SOURCES[type], text: rowText } }],
-        }),
-      );
+    // A feat with options (Canny Acumen's save, Armor Proficiency's armor type) is one entry per option, each
+    // with its own grants, rows and offer. A feat taken once keeps one option: the options share an exclusive
+    // group. A repeatable one is taken once per option copy.
+    const choices = feat.options ?? [{ repeatable: feat.repeatable }];
+    for (const option of choices) {
+      const optionId = option.id ? `${id}-${option.id}` : id;
+      const optionLabel = option.label ? `${label} (${option.label})` : label;
+      const offeredWhen = offeredWhenOf(optionId, optionLabel, option.offeredWhen);
+      // ponytail: a repeatable feat or option is a fixed number of numbered copies (its id, then <id>-2,
+      // <id>-3 ...), so it can be taken at most that many times. Upgrade path: an Engine flag letting one
+      // catalog entry be picked again at another slot would replace the copies.
+      for (let copy = 1; copy <= (option.repeatable ?? 1); copy += 1) {
+        const entryId = copy === 1 ? optionId : `${optionId}-${copy}`;
+        const name = copy === 1 ? optionLabel : `${optionLabel} (${copy})`;
+        const sets = {
+          ...grants?.sets,
+          ...option.grants?.sets,
+          ...(flagged(entryId) ? { [featField(entryId)]: 1 } : {}),
+        };
+        const allGrants = numbered(
+          { ...grants, ...option.grants, ...(Object.keys(sets).length ? { sets } : {}) },
+          copy,
+        );
+        entries.push(
+          finish("feats", {
+            id: entryId,
+            label: name,
+            summary,
+            filters: {
+              type,
+              level,
+              ...(owner ? { ancestry: owner } : {}),
+              ...(skill ? { skill: skills.get(skill).label } : {}),
+            },
+            ...(offeredWhen ? { offeredWhen } : {}),
+            ...(feat.options && !feat.repeatable ? { exclusive: snake(id) } : {}),
+            ...(Object.keys(allGrants).length ? { grants: allGrants } : {}),
+            rows: [
+              { list: "features", values: { name, source: FEAT_ROW_SOURCES[type], text: rowText } },
+              ...(option.rows ?? []),
+            ],
+          }),
+        );
+        // What the option gives at a later level (Canny Acumen's master rank at 17th): an entry the feat
+        // step's "by level" step takes once this copy is picked and the character reaches that level.
+        for (const later of option.later ?? []) {
+          laterTypes.add(type);
+          entries.push(
+            finish("feats", {
+              id: `${entryId}-at-${later.level}`,
+              label: `${name} at ${ordinal(later.level)} level`,
+              summary: `What ${name} gives from ${ordinal(later.level)} level.`,
+              filters: { type: "advancement", level: later.level, feat_ids: [entryId] },
+              ...(later.grants ? { grants: later.grants } : {}),
+              ...(later.rows ? { rows: later.rows } : {}),
+            }),
+          );
+        }
+      }
     }
+  }
+  // One "by level" step after each feat step that offers a feat with something at a later level, taking it.
+  for (const step of [...steps]) {
+    if (![step.filters.type].flat().some((each) => laterTypes.has(each))) continue;
+    steps.push({
+      ...(steps.length === FEAT_STEPS.length
+        ? {
+            $comment:
+              "What a feat picked at the step before gives from a later level, taken without asking: Canny Acumen's master rank at 17th level, Armor Proficiency's expert armor at 13th.",
+          }
+        : {}),
+      id: `${step.id}_by_level`,
+      label: `${step.label} by level`,
+      kind: "catalog",
+      catalog: "feats",
+      filters: { type: "advancement" },
+      takesAll: true,
+      within: { step: step.id, filter: "feat_ids" },
+      upTo: { filter: "level", value: { field: "level" } },
+    });
   }
   return { entries, derived, fields, steps };
 }
