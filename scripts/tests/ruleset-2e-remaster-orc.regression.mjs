@@ -2363,6 +2363,10 @@ try {
   const manifest = JSON.parse(await readFile(join(committedRoot, "manifest.json"), "utf8"));
   assert.deepEqual(manifest.capabilityApi, { major: 1, minor: 788 });
   assert.equal(manifest.engine.min, "2.5.2");
+  // the Engine refuses a changed ruleset under a version it already holds, so each release raises it
+  // (0.1.0 shipped version 1); the sheet layout only gained fields, so its version stays
+  assert.equal(definition.version, 2);
+  assert.equal(definition.sheet.version, 1);
 
   // coined language names are reserved; the catalogs use plain names
   for (const name of ["Jotun", "Kholo", "Petran"]) {
