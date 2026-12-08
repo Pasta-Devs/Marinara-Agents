@@ -33,9 +33,11 @@ The design estimate was near 270; the real count is 312.
 - `general.json` holds the general feats without the Skill trait; `skill.json` holds the feats with the Skill trait.
 - The `ancestry-<id>.json` files hold feats whose ancestry trait is that ancestry. A versatile heritage file holds only feats carrying that heritage's own trait. AoN's Aiuvarin and Dromaar lists also show the Elf and Orc feats (a character with that heritage can take them); those are not repeated in `versatile-elf-blooded.json` and `versatile-orc-blooded.json`. AoN uses the Remaster names Aiuvarin and Dromaar for the elf-blooded and orc-blooded heritages.
 - The human file carries Cooperative Nature and the other human feats; Adopted Ancestry is a general feat.
+- Universal ancestry feats (AoN trait page Traits=467, 32 results) were checked: none comes from Player Core (the sources are Season of Ghosts, Impossible Lands and one adventure), so there is no `universal.json`.
+- The elf-blooded (Aiuvarin) and orc-blooded (Dromaar) lists were read again by their own trait column: Aiuvarin has Earned Glory, Elf Atavism, Inspire Imitation, Supernatural Charm (4); Dromaar has Monstrous Peacemaker, Orc Sight (2), and nothing else from Player Core.
 - Tusks is also printed in the Character Guide; it is listed because Player Core prints it.
 - Prerequisites below are shortened and are facts only. "Trained in X" prerequisites of several skills read "any of" those skills.
-- Names to rewrite: First World Magic (ancestry-gnome) and First World Adept (ancestry-gnome) name a plane (the First World), which is a setting place name; give them neutral ids and names (for example "fey-realm-magic") rather than the raw name. No other name contains a deity, place, organisation, named character or the word "Pathfinder". Blessed Blood (Nephilim) and Reckless Abandon (Goblin) carry the ancestry in brackets only to tell them from other feats of the same name; drop the brackets in the ids.
+- Names to rewrite: First World Magic (ancestry-gnome) and First World Adept (ancestry-gnome) name a plane (the First World), which is a setting place name; give them neutral ids and names (for example "fey-realm-magic") rather than the raw name. Call of the Green Man (ancestry-leshy) names a folkloric figure; rewrite it without the figure. No other name contains a deity, place, organisation, named character or the word "Pathfinder". Blessed Blood (Nephilim) and Reckless Abandon (Goblin) carry the ancestry in brackets only to tell them from other feats of the same name; drop the brackets in the ids.
 
 ## ancestry-dwarf.json (18)
 
@@ -328,7 +330,7 @@ These prerequisites name a sense, a spell, a class feature, an age, a lineage fa
 - Celestial Magic (versatile-nephilim, level 9): Angelkin, Lawbringer, Musetouched, or another lineage feat associated with celestials
 - Fiendish Magic (versatile-nephilim, level 9): Grimspawn, Pitborn, Hellspawn, or another lineage feat associated with fiends
 - Celestial Mercy (versatile-nephilim, level 13): Angelkin, Lawbringer, Musetouched, or another lineage feat associated with celestials
-- Slip Sideways (versatile-nephilim, level 13): Grimspawn, Pitborn, or Hellspawn, or another lineage feat associated with fiends or the Maelstrom
+- Slip Sideways (versatile-nephilim, level 13): Grimspawn, Pitborn, or Hellspawn, or another lineage feat associated with fiends or with chaos
 - Summon Nephilim Kin (versatile-nephilim, level 13): any nephilim lineage feat
 - Orc Sight (versatile-orc-blooded, level 1): low-light vision
 - Assurance (skill, level 1): trained in at least one skill
