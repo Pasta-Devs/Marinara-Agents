@@ -361,7 +361,7 @@
         "is": "maestro"
       }
     },
-    "text": "1 action. If your next action casts a composition, it is harmonized. A harmonized composition does not end when you cast another composition, and you can cast another composition on the same turn. Casting a second harmonized composition ends the first."
+    "text": "1 action. If your next action casts a composition, it is harmonized. Harmonized compositions stay active when you start another one, and you may start a second one this turn. A new harmonized composition replaces your earlier harmonized one."
   },
   {
     "id": "song-of-marching",
@@ -386,7 +386,7 @@
     "type": "class",
     "class": "bard",
     "traits": ["concentrate", "manipulate"],
-    "text": "Reaction. Trigger: an ally within 30 feet Casts a Spell. You lend your performance to their casting. Roll Performance against a very high DC for the ally's level, and spend a Focus Point if the spell is a focus spell, or expend a spell slot at least 1 rank higher than the spell. On a success the ally pays no Focus Point or slot for it."
+    "text": "Reaction. Trigger: an ally within 30 feet Casts a Spell. You lend your performance to their casting. Roll Performance against a very high DC for the ally's level, and pay for it with one Focus Point when the spell is a focus spell, or with a spell slot at least 1 rank above the spell's own for any other. On a success the ally pays no Focus Point or slot for it."
   },
   {
     "id": "call-and-response",
