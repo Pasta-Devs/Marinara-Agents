@@ -3877,6 +3877,176 @@ try {
       );
   }
 
+  // ── witch class feats ──
+  {
+    const witchSource = JSON.parse(await readFile(join(sourceDir, "feats", "class-witch.json"), "utf8"));
+    const inventory = await readFile(join(sourceDir, "feats", "README.md"), "utf8");
+    // the inventory's 39 witch feats, by level and name; the bracketed class stays on the same-name feat
+    const section = inventory.split("### class-witch.json")[1].split("\n### ")[0];
+    assert.match(section, /^ \(39\)/u);
+    // "Double, Double" is one name with a comma in it
+    const listed = [...section.matchAll(/- Level (\d+) \(\d+\): (.*)/gu)]
+      .flatMap(([, level, names]) =>
+        names
+          .replace("Double, Double", "Double; Double")
+          .split(", ")
+          .map((name) => `${level} ${name.replace("; ", ", ")}`),
+      )
+      .sort();
+    assert.equal(listed.length, 39);
+    assert.deepEqual(
+      witchSource.map((feat) => `${feat.level} ${feat.label.replace("’", "'")}`).sort(),
+      listed.map((each) => each.replace("’", "'")),
+      "witch feat count and names",
+    );
+    for (const feat of witchSource) {
+      assert.equal(feat.type, "class");
+      assert.equal(feat.class, "witch");
+      assert.ok(!/\[/u.test(feat.label + feat.id), `${feat.id} keeps a bracket`);
+      assert.ok(!/concentrate|manipulate/u.test((feat.traits ?? []).join()), `${feat.id} keeps a dropped trait`);
+      assert.ok(entryOf("feats", feat.id), `${feat.id} is in the catalog`);
+      assert.equal(feat.mechanics, undefined, feat.id);
+    }
+    // Patron's Truth is the one feat that changes a sheet value: one more 10th-rank slot
+    assert.deepEqual(
+      witchSource.filter((feat) => feat.grants).map((feat) => feat.id),
+      ["patrons-truth"],
+    );
+    // the same-name feat keeps (Witch) and an id ending -witch
+    assert.deepEqual(
+      witchSource.filter((feat) => /\(Witch\)/u.test(feat.label)).map((feat) => feat.id),
+      ["spirit-familiar-witch"],
+    );
+    // feats the witch shares with the bard and the druid: same label, text, level, prerequisites, id ending -witch
+    const bardFeats = JSON.parse(await readFile(join(sourceDir, "feats", "class-bard.json"), "utf8"));
+    const druidFeats = JSON.parse(await readFile(join(sourceDir, "feats", "class-druid.json"), "utf8"));
+    for (const [from, id, mine] of [
+      [bardFeats, "reach-spell", "reach-spell-witch"],
+      [druidFeats, "widen-spell", "widen-spell-witch"],
+      [bardFeats, "cantrip-expansion", "cantrip-expansion-witch"],
+      [druidFeats, "enhanced-familiar", "enhanced-familiar-witch"],
+      [bardFeats, "steady-spellcasting", "steady-spellcasting-witch"],
+      [bardFeats, "quickened-casting", "quickened-casting-witch"],
+      [bardFeats, "effortless-concentration", "effortless-concentration-witch"],
+    ]) {
+      const theirs = from.find((feat) => feat.id === id);
+      const copy = witchSource.find((feat) => feat.id === mine);
+      assert.equal(copy.label, theirs.label, mine);
+      assert.equal(copy.text, theirs.text, mine);
+      assert.equal(copy.level, theirs.level, mine);
+      assert.deepEqual(copy.prerequisites, theirs.prerequisites, mine);
+      assert.deepEqual(
+        copy.traits ?? [],
+        (theirs.traits ?? []).filter((trait) => trait !== "concentrate"),
+        mine,
+      );
+    }
+
+    const witchAt = (level, picks = {}) =>
+      make({ fields: { level }, picks: { ancestry: ["human"], class: ["witch"], ...picks } });
+    const witchOffer = (id, fields, level = 20) => {
+      const rule = entryOf("feats", id).offeredWhen;
+      const build = { level, abilities: {}, ranks: {}, fields: { class: "witch", level, ...fields } };
+      if (!rule) return true;
+      const derived = evaluateSheet(definition, build).derived;
+      return (rule.derived ? (derived.get(rule.derived) ?? 0) : (build.fields[rule.field] ?? 0)) > 0;
+    };
+
+    // the first witch feat is at 2nd level (the class has no 1st-level slot)
+    assert.deepEqual(witchAt(1).offers.class_feats ?? [], []);
+    assert.ok(witchAt(2).offers.class_feats.includes("basic-lesson"));
+    assert.ok(!witchAt(2).offers.class_feats.includes("greater-lesson"), "level 6");
+    assert.ok(!witchAt(2).offers.class_feats.includes("lunge"), "no other class's feats");
+    assert.ok(
+      witchAt(2, { class_feats: ["basic-lesson"] }).build.rows.some((row) => row.values?.name === "Basic Lesson"),
+    );
+
+    // a patron gates its familiar feats, both ways: divine and occult patrons, or arcane and primal ones
+    for (const patron of ["faith", "spite", "fate", "night"]) {
+      assert.ok(witchOffer("spirit-familiar-witch", { witch_patron: patron }, 8), patron);
+      assert.ok(!witchOffer("stitched-familiar", { witch_patron: patron }, 8), `${patron} is not arcane or primal`);
+    }
+    for (const patron of ["script", "winter", "wilds"]) {
+      assert.ok(witchOffer("stitched-familiar", { witch_patron: patron }, 8), patron);
+      assert.ok(!witchOffer("spirit-familiar-witch", { witch_patron: patron }, 8), `${patron} is not divine or occult`);
+    }
+    assert.ok(!witchOffer("spirit-familiar-witch", {}, 8) && !witchOffer("stitched-familiar", {}, 8), "no patron");
+    // another feat: a picked feat sets its flag, and the feat that needs it reads the flag
+    assert.equal(witchAt(2, { class_feats: ["enhanced-familiar-witch"] }).build.fields.feat_enhanced_familiar_witch, 1);
+    assert.ok(witchOffer("incredible-familiar", { feat_enhanced_familiar_witch: 1 }, 8));
+    assert.ok(
+      !witchOffer("incredible-familiar", { feat_enhanced_familiar: 1 }, 8),
+      "the druid's flag is not the witch's",
+    );
+    assert.ok(!witchOffer("incredible-familiar", {}, 8));
+    for (const [id, flag, level] of [
+      ["sympathetic-strike", "feat_witchs_armaments", 4],
+      ["witchs-bottle", "feat_cauldron", 8],
+      ["double-double", "feat_cauldron", 10],
+      ["witchs-communion", "feat_witchs_charge", 10],
+      ["reflect-spell", "feat_counterspell", 14],
+    ]) {
+      assert.ok(witchOffer(id, { [flag]: 1 }, level), id);
+      assert.ok(!witchOffer(id, {}, level), `${id} without ${flag}`);
+    }
+    // a class feature every witch has by then needs no key
+    assert.ok(witchOffer("patrons-truth", {}, 20));
+
+    // Patron's Truth: one more 10th-rank slot than a 20th-level witch has
+    assert.equal(witchAt(20).build.fields.slots_10_max, 1);
+    assert.equal(witchAt(20, { class_feats: ["patrons-truth"] }).build.fields.slots_10_max, 2);
+
+    // the hex feats add a Focus Point each (Cackle, the three lessons and every copy of Major Lesson), at most 3
+    assert.deepEqual(
+      witchSource
+        .filter((feat) => feat.focusPoints)
+        .map((feat) => feat.id)
+        .sort(),
+      ["basic-lesson", "cackle", "greater-lesson", "major-lesson"],
+    );
+    assert.deepEqual(
+      witchSource
+        .filter((feat) => feat.repeatable)
+        .map((feat) => [feat.id, feat.repeatable])
+        .sort(),
+      [
+        ["major-lesson", 3],
+        ["witchs-armaments", 3],
+      ],
+    );
+    const witchPool = (made) => derivedOf(made).get("focus_pool_max");
+    assert.equal(witchPool(witchAt(2)), 1, "a witch starts with 1 Focus Point");
+    assert.equal(witchPool(witchAt(2, { class_feats: ["basic-lesson"] })), 2);
+    assert.equal(witchPool(witchAt(4, { class_feats: ["basic-lesson", "cackle"] })), 3);
+    assert.equal(
+      witchPool(witchAt(10, { class_feats: ["basic-lesson", "cackle", "greater-lesson", "major-lesson"] })),
+      3,
+      "capped at 3",
+    );
+    // a repeat copy is offered once the one before it is held
+    assert.ok(!witchOffer("major-lesson-2", {}, 14), "copy 2 needs copy 1");
+    assert.ok(witchOffer("major-lesson-2", { feat_major_lesson: 1 }, 14));
+    assert.ok(witchOffer("major-lesson-3", { feat_major_lesson_2: 1 }, 18));
+    assert.ok(witchOffer("witchs-armaments-2", { feat_witchs_armaments: 1 }, 2));
+    assert.ok(!witchOffer("witchs-armaments-2", {}, 2));
+
+    // the flags the feats read: eight new feat fields (the druid's Enhanced Familiar flag is a different one)
+    for (const flag of [
+      "cauldron",
+      "counterspell",
+      "enhanced_familiar_witch",
+      "major_lesson",
+      "major_lesson_2",
+      "witchs_armaments",
+      "witchs_armaments_2",
+      "witchs_charge",
+    ])
+      assert.ok(
+        definition.sheet.fields.some((field) => field.id === `feat_${flag}`),
+        `feat_${flag} is a field`,
+      );
+  }
+
   // ── the battle block ──
   const { battle } = definition;
   assert.deepEqual(battle.health, { pool: "hp" });

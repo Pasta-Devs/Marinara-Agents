@@ -1932,6 +1932,23 @@
       "summary": "4th-level Fighter feat (flourish). Prerequisites: trained in Athletics. 2 actions. Stride, trying to shove through enemy-held spaces. For every creature whose space you enter, roll Athletics against its Fortitude DC: on a success you go through, on a failure you halt just before it."
     },
     {
+      "filters": { "level": 2, "type": "class" },
+      "id": "basic-lesson",
+      "label": "Basic Lesson",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Basic Lesson",
+            "source": "class_feat",
+            "text": "Your patron teaches you a lesson about its nature. Choose a basic lesson. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell."
+          }
+        }
+      ],
+      "summary": "2nd-level Witch feat. Your patron teaches you a lesson about its nature. Choose a basic lesson. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell."
+    },
+    {
       "filters": { "level": 7, "skill": "Intimidation", "type": "skill" },
       "id": "battle-cry",
       "label": "Battle Cry",
@@ -2445,6 +2462,23 @@
       "summary": "1st-level Goblin feat (goblin). Your spells and alchemical items that deal fire damage get a status bonus to that damage: half the spell's rank, or a quarter of the item's level, at least +1. You also get a +1 status bonus to persistent fire damage you deal."
     },
     {
+      "filters": { "level": 1, "type": "class" },
+      "id": "cackle",
+      "label": "Cackle",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Cackle",
+            "source": "class_feat",
+            "text": "You learn the cackle hex, a focus spell. Casting it costs 1 Focus Point and a free action: a short burst of laughter lets you Sustain a spell you cast. It adds a point to your focus pool."
+          }
+        }
+      ],
+      "summary": "1st-level Witch feat. You learn the cackle hex, a focus spell. Casting it costs 1 Focus Point and a free action: a short burst of laughter lets you Sustain a spell you cast. It adds a point to your focus pool."
+    },
+    {
       "filters": { "level": 8, "type": "class" },
       "id": "call-and-response",
       "label": "Call and Response",
@@ -2685,6 +2719,23 @@
       "summary": "2nd-level Cleric feat. Study widens your stock of simple spells. A prepared caster (a cleric, say) can prepare two more cantrips each day. A spontaneous caster (a bard, say) adds two more cantrips from their spell list to their repertoire."
     },
     {
+      "filters": { "level": 2, "type": "class" },
+      "id": "cantrip-expansion-witch",
+      "label": "Cantrip Expansion",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Cantrip Expansion",
+            "source": "class_feat",
+            "text": "Study widens your stock of simple spells. A prepared caster (a cleric, say) can prepare two more cantrips each day. A spontaneous caster (a bard, say) adds two more cantrips from their spell list to their repertoire."
+          }
+        }
+      ],
+      "summary": "2nd-level Witch feat. Study widens your stock of simple spells. A prepared caster (a cleric, say) can prepare two more cantrips each day. A spontaneous caster (a bard, say) adds two more cantrips from their spell list to their repertoire."
+    },
+    {
       "filters": { "level": 6, "type": "class" },
       "id": "cast-down",
       "label": "Cast Down",
@@ -2735,6 +2786,24 @@
         }
       ],
       "summary": "1st-level Acrobatics skill feat (general, skill). Prerequisites: trained in Acrobatics. Long drops hurt you less. Subtract 10 feet from any fall, 25 as an expert in Acrobatics and 50 as a master. A legendary acrobat lands on their feet from any height and takes no damage."
+    },
+    {
+      "filters": { "level": 1, "type": "class" },
+      "grants": { "sets": { "feat_cauldron": 1 } },
+      "id": "cauldron",
+      "label": "Cauldron",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Cauldron",
+            "source": "class_feat",
+            "text": "You can brew magical concoctions in a cauldron, using Craft to make oils and potions. You begin knowing four common 1st-rank oil or potion formulas, and at 4th level and every 2 levels after you learn one more formula for a common oil or potion of up to your level. Your familiar can keep these formulas instead of a formula book, learning them like spells and passing them to a replacement familiar. At daily preparations you can make one temporary oil or potion from a formula you know; with master spell DC proficiency you make a batch of two, and with legendary a batch of three. They have no value and turn into inert liquid at your next preparations, ending any effect still running."
+          }
+        }
+      ],
+      "summary": "1st-level Witch feat. You can brew magical concoctions in a cauldron, using Craft to make oils and potions. You begin knowing four common 1st-rank oil or potion formulas, and at 4th level and every 2 levels after you learn one more formula for a common oil or potion of up to your level."
     },
     {
       "filters": { "ancestry": "Gnome", "level": 9, "type": "ancestry" },
@@ -2816,6 +2885,23 @@
         }
       ],
       "summary": "13th-level Nephilim feat (nephilim). Prerequisites: Angelkin, Lawbringer, Musetouched, or another lineage feat tied to celestials. Your celestial power lifts lesser afflictions. You can cast cleanse affliction twice per day as a 4th-rank divine innate spell."
+    },
+    {
+      "filters": { "level": 6, "type": "class" },
+      "id": "ceremonial-knife",
+      "label": "Ceremonial Knife",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Ceremonial Knife",
+            "source": "class_feat",
+            "text": "Each day, you and your familiar perform a short ritual over a weapon of the knife group, usually a dagger, turning it into a wand that holds one 1st-rank spell your familiar knows. Only you can Activate it to Cast that Spell, and you can overcharge it as with any wand, which may destroy it. Only one such knife can exist for you at a time. From 8th level, every second level raises by 1 the top rank of spell it can hold."
+          }
+        }
+      ],
+      "summary": "6th-level Witch feat. Each day, you and your familiar perform a short ritual over a weapon of the knife group, usually a dagger, turning it into a wand that holds one 1st-rank spell your familiar knows."
     },
     {
       "filters": { "level": 10, "type": "class" },
@@ -3235,6 +3321,23 @@
       "summary": "4th-level Ranger feat. Prerequisites: an animal companion. You can drive your companion to give everything it has. When you Command an Animal for your animal companion, you may spend 2 actions on it rather than 1, and if you do the companion gets 1 extra action."
     },
     {
+      "filters": { "level": 2, "type": "class" },
+      "id": "conceal-spell",
+      "label": "Conceal Spell",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Conceal Spell",
+            "source": "class_feat",
+            "text": "1 action. If your next action is to Cast a Spell, that spell gains the subtle trait. The runes, sparks and other signs of casting stay hidden, but only the casting is covered, not the result: onlookers can still see a ray leave you or watch you vanish."
+          }
+        }
+      ],
+      "summary": "2nd-level Witch feat (spellshape). 1 action. If your next action is to Cast a Spell, that spell gains the subtle trait. The runes, sparks and other signs of casting stay hidden, but only the casting is covered, not the result: onlookers can still see a ray leave you or watch you vanish."
+    },
+    {
       "filters": { "level": 2, "skill": "Deception", "type": "skill" },
       "id": "confabulator",
       "label": "Confabulator",
@@ -3301,6 +3404,24 @@
         }
       ],
       "summary": "9th-level Human feat (human). When you Aid a skill check in which you are at least expert, a failure or critical failure on the Aid becomes a success."
+    },
+    {
+      "filters": { "level": 1, "type": "class" },
+      "grants": { "sets": { "feat_counterspell": 1 } },
+      "id": "counterspell",
+      "label": "Counterspell",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Counterspell",
+            "source": "class_feat",
+            "text": "Reaction. Trigger: a creature Casts a Spell, and you have that same spell prepared. Seeing its manifestations, you expend your prepared copy (losing the slot just as if you had cast it) and try to counteract the casting. This feat has the trait of your spellcasting tradition (arcane, divine, occult or primal)."
+          }
+        }
+      ],
+      "summary": "1st-level Witch feat. Reaction. Trigger: a creature Casts a Spell, and you have that same spell prepared. Seeing its manifestations, you expend your prepared copy (losing the slot just as if you had cast it) and try to counteract the casting."
     },
     {
       "filters": { "level": 4, "type": "class" },
@@ -3371,6 +3492,23 @@
         }
       ],
       "summary": "1st-level Society skill feat (general, skill). Prerequisites: trained in Society. You carry yourself like nobility. Unless you act otherwise, people take you for a noble or a noble's close associate."
+    },
+    {
+      "filters": { "level": 12, "type": "class" },
+      "id": "coven-spell",
+      "label": "Coven Spell",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Coven Spell",
+            "source": "class_feat",
+            "text": "Reaction. Trigger: a spell is cast by an ally within 30 feet. Your chant or gesture joins your magic to theirs, in one of two ways. If the spell deals damage and has no duration, its damage rises by a status bonus equal to the spell's rank. Or, if no spellshape effect has been applied to it, you apply one spellshape feat you know that can apply to it and that you are able to use (not one with no uses left, for example)."
+          }
+        }
+      ],
+      "summary": "12th-level Witch feat (spellshape). Reaction. Trigger: a spell is cast by an ally within 30 feet. Your chant or gesture joins your magic to theirs, in one of two ways. If the spell deals damage and has no duration, its damage rises by a status bonus equal to the spell's rank."
     },
     {
       "filters": { "level": 15, "skill": "Crafting", "type": "skill" },
@@ -4246,6 +4384,23 @@
       "summary": "1st-level Cleric feat. Pick one of your patron's two domains. You learn its initial domain spell, a focus spell that only domain-holders get. Casting a focus spell costs 1 Focus Point, and Refocus (10 minutes in prayer or service to your patron) restores 1."
     },
     {
+      "filters": { "level": 10, "type": "class" },
+      "id": "double-double",
+      "label": "Double, Double",
+      "offeredWhen": { "derived": "offer_witchs_bottle" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Double, Double",
+            "source": "class_feat",
+            "text": "Prerequisites: Cauldron. Each temporary oil or potion you make at daily preparations comes out twice. That is two temporary items a day, four with master spell DC proficiency, or six with legendary."
+          }
+        }
+      ],
+      "summary": "10th-level Witch feat. Prerequisites: Cauldron. Each temporary oil or potion you make at daily preparations comes out twice. That is two temporary items a day, four with master spell DC proficiency, or six with legendary."
+    },
+    {
       "filters": { "level": 12, "type": "class" },
       "grants": { "sets": { "feat_double_prey": 1 } },
       "id": "double-prey",
@@ -4792,6 +4947,23 @@
       "summary": "16th-level Druid feat. Free action. Trigger: your turn begins. You at once get the effect of Sustain, extending one of your active spells. It works only on a cantrip or spell you cast through the spellcasting of the class that gave you this feat."
     },
     {
+      "filters": { "level": 16, "type": "class" },
+      "id": "effortless-concentration-witch",
+      "label": "Effortless Concentration",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Effortless Concentration",
+            "source": "class_feat",
+            "text": "Free action. Trigger: your turn begins. You at once get the effect of Sustain, extending one of your active spells. It works only on a cantrip or spell you cast through the spellcasting of the class that gave you this feat."
+          }
+        }
+      ],
+      "summary": "16th-level Witch feat. Free action. Trigger: your turn begins. You at once get the effect of Sustain, extending one of your active spells. It works only on a cantrip or spell you cast through the spellcasting of the class that gave you this feat."
+    },
+    {
       "filters": { "level": 10, "type": "class" },
       "grants": { "sets": { "feat_elemental_shape": 1 } },
       "id": "elemental-shape",
@@ -5090,6 +5262,24 @@
       "summary": "2nd-level Druid feat. Prerequisites: a familiar. You infuse your familiar with extra magic. Each day you choose four familiar or master abilities instead of two. A witch adds the bonus abilities witches get to this number."
     },
     {
+      "filters": { "level": 2, "type": "class" },
+      "grants": { "sets": { "feat_enhanced_familiar_witch": 1 } },
+      "id": "enhanced-familiar-witch",
+      "label": "Enhanced Familiar",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Enhanced Familiar",
+            "source": "class_feat",
+            "text": "Prerequisites: a familiar. You infuse your familiar with extra magic. Each day you choose four familiar or master abilities instead of two. A witch adds the bonus abilities witches get to this number. A wizard whose arcane thesis is improved familiar attunement counts four as the base, before that thesis adds its extras."
+          }
+        }
+      ],
+      "summary": "2nd-level Witch feat. Prerequisites: a familiar. You infuse your familiar with extra magic. Each day you choose four familiar or master abilities instead of two. A witch adds the bonus abilities witches get to this number."
+    },
+    {
       "filters": { "level": 12, "type": "class" },
       "id": "enigmas-knowledge",
       "label": "Enigma's Knowledge",
@@ -5327,6 +5517,23 @@
         }
       ],
       "summary": "5th-level Nephilim feat (nephilim). You can call on divine power to favor your allies or hinder your foes. Pick bless or bane, and cast it once per day as a 1st-rank divine innate spell. The sheet holds no innate spells until spells ship, so track them by hand."
+    },
+    {
+      "filters": { "level": 2, "type": "class" },
+      "id": "familiars-language",
+      "label": "Familiar's Language",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Familiar's Language",
+            "source": "class_feat",
+            "text": "Prerequisites: a familiar. You can speak with your familiar's kind of creature. You can ask questions of, hear answers from, and use Diplomacy on any animal of the same family as your familiar; with a cat, that covers lions, leopards, tigers and other felines, as if you had cast speak with animals. It does not make them friendlier. If your familiar is replaced by a different kind of creature, you lose this ability for 1 week while you learn the new tongue. This feat has the trait of your spellcasting tradition."
+          }
+        }
+      ],
+      "summary": "2nd-level Witch feat. Prerequisites: a familiar. You can speak with your familiar's kind of creature."
     },
     {
       "filters": { "level": 12, "type": "class" },
@@ -6309,6 +6516,23 @@
       "summary": "16th-level Ranger feat. Prerequisites: Distracting Shot. Even a single arrow can knock an enemy off balance, and stronger attacks leave it rattled for longer. A ranged hit on your hunted prey leaves it off-guard until your next turn begins."
     },
     {
+      "filters": { "level": 6, "type": "class" },
+      "id": "greater-lesson",
+      "label": "Greater Lesson",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Greater Lesson",
+            "source": "class_feat",
+            "text": "Your patron shares deeper knowledge. Choose a greater or basic lesson. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell."
+          }
+        }
+      ],
+      "summary": "6th-level Witch feat. Your patron shares deeper knowledge. Choose a greater or basic lesson. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell."
+    },
+    {
       "exclusive": "lineage",
       "filters": { "ancestry": "Nephilim", "level": 1, "type": "ancestry" },
       "grants": { "entries": { "add": [{ "catalog": "feats", "ids": ["diehard"] }] }, "sets": { "feat_grimspawn": 1 } },
@@ -6869,6 +7093,40 @@
         }
       ],
       "summary": "10th-level Cleric feat (concentrate, spellshape). Prerequisites: healing divine font. 1 action."
+    },
+    {
+      "filters": { "level": 12, "type": "class" },
+      "id": "hex-focus",
+      "label": "Hex Focus",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Hex Focus",
+            "source": "class_feat",
+            "text": "Your patron's teaching lets you settle deeper into focus. Whenever you Refocus, your whole focus pool refills."
+          }
+        }
+      ],
+      "summary": "12th-level Witch feat. Your patron's teaching lets you settle deeper into focus. Whenever you Refocus, your whole focus pool refills."
+    },
+    {
+      "filters": { "level": 20, "type": "class" },
+      "id": "hex-master",
+      "label": "Hex Master",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Hex Master",
+            "source": "class_feat",
+            "text": "You and your patron are bound so closely that you can cast hexes one after another: the limit of one hex per turn no longer applies. Also, when cackle Sustains a hex for you, it Sustains every one of your active hexes with a sustained duration."
+          }
+        }
+      ],
+      "summary": "20th-level Witch feat. You and your patron are bound so closely that you can cast hexes one after another: the limit of one hex per turn no longer applies. Also, when cackle Sustains a hex for you, it Sustains every one of your active hexes with a sustained duration."
     },
     {
       "filters": { "level": 20, "type": "class" },
@@ -7462,6 +7720,23 @@
         }
       ],
       "summary": "10th-level Ranger feat. Prerequisites: Mature Animal Companion (Ranger). Your companion keeps growing. It becomes a nimble or a savage animal companion, as you choose, with further capabilities that depend on the type."
+    },
+    {
+      "filters": { "level": 8, "type": "class" },
+      "id": "incredible-familiar",
+      "label": "Incredible Familiar",
+      "offeredWhen": { "derived": "offer_incredible_familiar" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Incredible Familiar",
+            "source": "class_feat",
+            "text": "Prerequisites: Enhanced Familiar. Your familiar holds still more magic. Each day you choose six familiar or master abilities instead of four. A witch adds the bonus abilities witches get to this number."
+          }
+        }
+      ],
+      "summary": "8th-level Witch feat. Prerequisites: Enhanced Familiar. Your familiar holds still more magic. Each day you choose six familiar or master abilities instead of four. A witch adds the bonus abilities witches get to this number."
     },
     {
       "filters": { "ancestry": "Orc", "level": 13, "type": "ancestry" },
@@ -8663,6 +8938,59 @@
       "summary": "2nd-level skill feat (general, skill). Prerequisites: expert in Arcana, Nature, Occultism or Religion. Learning a spell takes you 10 minutes whatever its rank, and a success on the check becomes a critical success."
     },
     {
+      "filters": { "level": 10, "type": "class" },
+      "grants": { "sets": { "feat_major_lesson": 1 } },
+      "id": "major-lesson",
+      "label": "Major Lesson",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Major Lesson",
+            "source": "class_feat",
+            "text": "Your patron reveals still greater secrets. Pick from the major, greater or basic lessons. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time."
+          }
+        }
+      ],
+      "summary": "10th-level Witch feat. Your patron reveals still greater secrets. Pick from the major, greater or basic lessons. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell."
+    },
+    {
+      "filters": { "level": 10, "type": "class" },
+      "grants": { "sets": { "feat_major_lesson_2": 1 } },
+      "id": "major-lesson-2",
+      "label": "Major Lesson (2)",
+      "offeredWhen": { "derived": "offer_major_lesson_2" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Major Lesson (2)",
+            "source": "class_feat",
+            "text": "Your patron reveals still greater secrets. Pick from the major, greater or basic lessons. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time."
+          }
+        }
+      ],
+      "summary": "10th-level Witch feat. Your patron reveals still greater secrets. Pick from the major, greater or basic lessons. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell."
+    },
+    {
+      "filters": { "level": 10, "type": "class" },
+      "id": "major-lesson-3",
+      "label": "Major Lesson (3)",
+      "offeredWhen": { "derived": "offer_major_lesson_3" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Major Lesson (3)",
+            "source": "class_feat",
+            "text": "Your patron reveals still greater secrets. Pick from the major, greater or basic lessons. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time."
+          }
+        }
+      ],
+      "summary": "10th-level Witch feat. Your patron reveals still greater secrets. Pick from the major, greater or basic lessons. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell."
+    },
+    {
       "filters": { "level": 20, "type": "class" },
       "grants": { "sets": { "slots_10_max": 2 } },
       "id": "maker-of-miracles",
@@ -9381,6 +9709,23 @@
         }
       ],
       "summary": "9th-level Human feat (human). You gain a 2nd-level multiclass dedication feat, even if you wouldn't normally be able to take another dedication yet. As an aiuvarin you also ignore its attribute prerequisites. Archetype feats are not on the sheet, so note it in your Features."
+    },
+    {
+      "filters": { "level": 8, "type": "class" },
+      "id": "murksight",
+      "label": "Murksight",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Murksight",
+            "source": "class_feat",
+            "text": "You see through ordinary fog, mist, rain and snow. Non-magical precipitation gives you no circumstance penalty to ranged attacks or Perception checks, and your targeted attacks need no flat check against a target concealed only by such weather."
+          }
+        }
+      ],
+      "summary": "8th-level Witch feat. You see through ordinary fog, mist, rain and snow. Non-magical precipitation gives you no circumstance penalty to ranged attacks or Perception checks, and your targeted attacks need no flat check against a target concealed only by such weather."
     },
     {
       "exclusive": "lineage",
@@ -10293,6 +10638,40 @@
       "summary": "4th-level Fighter feat. 2 actions. Requirement: you wield a loaded ranged weapon, or one with reload 0. Step, then make a ranged Strike with it. The target is off-guard against that Strike."
     },
     {
+      "filters": { "level": 18, "type": "class" },
+      "id": "patrons-claim",
+      "label": "Patron's Claim",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Patron's Claim",
+            "source": "class_feat",
+            "text": "Your patron partly shows itself through your familiar to take a foe's power. Your familiar gains the Patron's Claim activity (2 actions; once per hour): its mouth gapes and your patron's grasping limb reaches out to seize a creature up to 30 feet away. The target takes 10d10 spirit damage (basic Fortitude save, your spell DC). A target that fails and takes damage is also drained 2 (drained 4 on a critical failure), and your patron pays you for the spirit with 1 Focus Point, up to your normal maximum."
+          }
+        }
+      ],
+      "summary": "18th-level Witch feat. Your patron partly shows itself through your familiar to take a foe's power. Your familiar gains the Patron's Claim activity (2 actions; once per hour): its mouth gapes and your patron's grasping limb reaches out to seize a creature up to 30 feet away."
+    },
+    {
+      "filters": { "level": 14, "type": "class" },
+      "id": "patrons-presence",
+      "label": "Patron's Presence",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Patron's Presence",
+            "source": "class_feat",
+            "text": "Your patron looks through your familiar, and its presence weighs on other minds, scattering attention and magic. Your familiar gains the Patron's Presence activity. Patron's Presence (2 actions; aura; once per hour): a 15-foot emanation spreads from your familiar. Any enemy that enters it or begins a turn in it must roll a Will save against your spell DC. On a failure it is stupefied 2 for as long as it stays inside, and a critical failure makes it stupefied 3. The aura ends after your next turn unless the familiar Sustains it, which can last 1 minute in all."
+          }
+        }
+      ],
+      "summary": "14th-level Witch feat. Your patron looks through your familiar, and its presence weighs on other minds, scattering attention and magic. Your familiar gains the Patron's Presence activity. Patron's Presence (2 actions; aura; once per hour): a 15-foot emanation spreads from your familiar."
+    },
+    {
       "filters": { "level": 14, "type": "class" },
       "id": "patrons-protection",
       "label": "Patron's Protection",
@@ -10308,6 +10687,24 @@
         }
       ],
       "summary": "14th-level Cleric feat. Prerequisites: Advanced Domain. After you cast a domain spell, you gain resistance to all damage until the start of your next turn, equal to the rank of the spell you cast."
+    },
+    {
+      "filters": { "level": 20, "type": "class" },
+      "grants": { "sets": { "slots_10_max": 2 } },
+      "id": "patrons-truth",
+      "label": "Patron's Truth",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Patron's Truth",
+            "source": "class_feat",
+            "text": "Prerequisites: patron's gift. You master the greatest secrets of your patron's magic and learn a basic truth about it, even if its identity stays hidden. You gain one more 10th-rank spell slot, which the sheet adds."
+          }
+        }
+      ],
+      "summary": "20th-level Witch feat. Prerequisites: patron's gift. You master the greatest secrets of your patron's magic and learn a basic truth about it, even if its identity stays hidden. You gain one more 10th-rank spell slot, which the sheet adds."
     },
     {
       "filters": { "level": 10, "type": "class" },
@@ -11471,11 +11868,28 @@
           "values": {
             "name": "Quickened Casting",
             "source": "class_feat",
-            "text": "Once per day, free action. If your next action is to cast a cantrip, or a spell at least 2 ranks lower than your highest-rank spell slot, it takes 1 action fewer (to a minimum of 1 action)."
+            "text": "Once per day, free action. If your next action casts a cantrip, or a spell ranked at least 2 below your highest-rank slot, it costs 1 fewer action (minimum 1)."
           }
         }
       ],
-      "summary": "10th-level Bard feat (concentrate, spellshape). Once per day, free action. If your next action is to cast a cantrip, or a spell at least 2 ranks lower than your highest-rank spell slot, it takes 1 action fewer (to a minimum of 1 action)."
+      "summary": "10th-level Bard feat (concentrate, spellshape). Once per day, free action. If your next action casts a cantrip, or a spell ranked at least 2 below your highest-rank slot, it costs 1 fewer action (minimum 1)."
+    },
+    {
+      "filters": { "level": 10, "type": "class" },
+      "id": "quickened-casting-witch",
+      "label": "Quickened Casting",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Quickened Casting",
+            "source": "class_feat",
+            "text": "Once per day, free action. If your next action casts a cantrip, or a spell ranked at least 2 below your highest-rank slot, it costs 1 fewer action (minimum 1)."
+          }
+        }
+      ],
+      "summary": "10th-level Witch feat (spellshape). Once per day, free action. If your next action casts a cantrip, or a spell ranked at least 2 below your highest-rank slot, it costs 1 fewer action (minimum 1)."
     },
     {
       "filters": { "level": 2, "skill": "Stealth", "type": "skill" },
@@ -11626,11 +12040,11 @@
           "values": {
             "name": "Reach Spell",
             "source": "class_feat",
-            "text": "1 action. If your next action is to Cast a Spell that has a range, extend that range by 30 feet. A spell with a range of touch gets a range of 30 feet."
+            "text": "1 action. Should your next action Cast a Spell with a range, that range grows by 30 feet. A spell with a range of touch gets a range of 30 feet."
           }
         }
       ],
-      "summary": "1st-level Bard feat (spellshape). 1 action. If your next action is to Cast a Spell that has a range, extend that range by 30 feet. A spell with a range of touch gets a range of 30 feet."
+      "summary": "1st-level Bard feat (spellshape). 1 action. Should your next action Cast a Spell with a range, that range grows by 30 feet. A spell with a range of touch gets a range of 30 feet."
     },
     {
       "filters": { "level": 1, "type": "class" },
@@ -11643,11 +12057,11 @@
           "values": {
             "name": "Reach Spell",
             "source": "class_feat",
-            "text": "1 action. If your next action is to Cast a Spell that has a range, extend that range by 30 feet. A spell with a range of touch gets a range of 30 feet."
+            "text": "1 action. Should your next action Cast a Spell with a range, that range grows by 30 feet. A spell with a range of touch gets a range of 30 feet."
           }
         }
       ],
-      "summary": "1st-level Cleric feat (spellshape). 1 action. If your next action is to Cast a Spell that has a range, extend that range by 30 feet. A spell with a range of touch gets a range of 30 feet."
+      "summary": "1st-level Cleric feat (spellshape). 1 action. Should your next action Cast a Spell with a range, that range grows by 30 feet. A spell with a range of touch gets a range of 30 feet."
     },
     {
       "filters": { "level": 1, "type": "class" },
@@ -11660,11 +12074,28 @@
           "values": {
             "name": "Reach Spell",
             "source": "class_feat",
-            "text": "1 action. If your next action is to Cast a Spell that has a range, extend that range by 30 feet. A spell with a range of touch gets a range of 30 feet."
+            "text": "1 action. Should your next action Cast a Spell with a range, that range grows by 30 feet. A spell with a range of touch gets a range of 30 feet."
           }
         }
       ],
-      "summary": "1st-level Druid feat (spellshape). 1 action. If your next action is to Cast a Spell that has a range, extend that range by 30 feet. A spell with a range of touch gets a range of 30 feet."
+      "summary": "1st-level Druid feat (spellshape). 1 action. Should your next action Cast a Spell with a range, that range grows by 30 feet. A spell with a range of touch gets a range of 30 feet."
+    },
+    {
+      "filters": { "level": 1, "type": "class" },
+      "id": "reach-spell-witch",
+      "label": "Reach Spell",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Reach Spell",
+            "source": "class_feat",
+            "text": "1 action. Should your next action Cast a Spell with a range, that range grows by 30 feet. A spell with a range of touch gets a range of 30 feet."
+          }
+        }
+      ],
+      "summary": "1st-level Witch feat (spellshape). 1 action. Should your next action Cast a Spell with a range, that range grows by 30 feet. A spell with a range of touch gets a range of 30 feet."
     },
     {
       "filters": { "level": 20, "type": "class" },
@@ -11852,6 +12283,23 @@
         }
       ],
       "summary": "16th-level Rogue feat. Spend 1 minute surveying a small area, such as one room, moving around to read footprints, spilled drinks, blood and the like."
+    },
+    {
+      "filters": { "level": 14, "type": "class" },
+      "id": "reflect-spell",
+      "label": "Reflect Spell",
+      "offeredWhen": { "derived": "offer_reflect_spell" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Reflect Spell",
+            "source": "class_feat",
+            "text": "Prerequisites: Counterspell. If your Counterspell succeeds in counteracting a spell with targets or an area, you may turn its effect back on whoever cast it. The reflected spell affects only the original caster, even if it is an area spell or would normally affect several creatures. The caster still gets the usual save, and any other defenses, against the reflected effect."
+          }
+        }
+      ],
+      "summary": "14th-level Witch feat. Prerequisites: Counterspell. If your Counterspell succeeds in counteracting a spell with targets or an area, you may turn its effect back on whoever cast it."
     },
     {
       "filters": { "level": 8, "type": "class" },
@@ -12126,6 +12574,40 @@
         }
       ],
       "summary": "1st-level general feat (general). Commanding the animal you ride to take a move action, such as Stride, succeeds without a check. Your mount acts on your turn, as a minion; if you Mount it during an encounter, it skips its next turn and then acts on yours."
+    },
+    {
+      "filters": { "level": 4, "type": "class" },
+      "id": "rites-of-convocation",
+      "label": "Rites of Convocation",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Rites of Convocation",
+            "source": "class_feat",
+            "text": "Choose one summon spell from your tradition's list, such as summon animal or summon construct. After 10 minutes with your familiar, you can swap one spell prepared in a witch slot for that summon spell, heightened to the slot's rank. The slot must be at least the summon spell's minimum rank."
+          }
+        }
+      ],
+      "summary": "4th-level Witch feat. Choose one summon spell from your tradition's list, such as summon animal or summon construct. After 10 minutes with your familiar, you can swap one spell prepared in a witch slot for that summon spell, heightened to the slot's rank."
+    },
+    {
+      "filters": { "level": 14, "type": "class" },
+      "id": "rites-of-transfiguration",
+      "label": "Rites of Transfiguration",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Rites of Transfiguration",
+            "source": "class_feat",
+            "text": "You can bend your patron's power to remake creatures into forms that suit their conduct, or your whim. Your familiar learns cursed metamorphosis, even if it is not on your tradition's list. Spend 10 minutes with your familiar to trade one spell of rank 6 or above from a witch slot for cursed metamorphosis at that same rank."
+          }
+        }
+      ],
+      "summary": "14th-level Witch feat. You can bend your patron's power to remake creatures into forms that suit their conduct, or your whim. Your familiar learns cursed metamorphosis, even if it is not on your tradition's list."
     },
     {
       "filters": { "level": 4, "type": "class" },
@@ -12896,6 +13378,23 @@
         { "list": "languages", "values": { "name": "Sign language of each language you know" } }
       ],
       "summary": "1st-level Society skill feat (general, skill). Prerequisites: trained in Society. You can sign in the manual form of each language you know and follow others who do."
+    },
+    {
+      "filters": { "level": 16, "type": "class" },
+      "id": "siphon-power",
+      "label": "Siphon Power",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Siphon Power",
+            "source": "class_feat",
+            "text": "Free action. Frequency: once per day. Requirement: you have not yet acted on your turn. You tap the patron magic stored in your familiar and cast a spell it knows through your patron or your lessons, spending no slot and needing no preparation. Its rank must be at least 1 below that of your best witch slot. This feat has the trait of your spellcasting tradition."
+          }
+        }
+      ],
+      "summary": "16th-level Witch feat. Free action. Frequency: once per day. Requirement: you have not yet acted on your turn. You tap the patron magic stored in your familiar and cast a spell it knows through your patron or your lessons, spending no slot and needing no preparation."
     },
     {
       "filters": { "level": 1, "type": "skill" },
@@ -14429,6 +14928,40 @@
       "summary": "20th-level Cleric feat (concentrate). Free action. Use a spellshape action you can perform that normally takes 1 action and that can apply to heal or harm. Its effects apply only to a heal or harm spell when used this way."
     },
     {
+      "filters": { "level": 8, "type": "class" },
+      "id": "spirit-familiar-witch",
+      "label": "Spirit Familiar (Witch)",
+      "offeredWhen": { "derived": "offer_spirit_familiar_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Spirit Familiar (Witch)",
+            "source": "class_feat",
+            "text": "Prerequisites: divine or occult patron. Your familiar can leave its body behind as pure spirit, and gains the Shed Spirit activity. Shed Spirit (2 actions; spirit; once per 10 minutes): the familiar's spirit flies at an enemy within 20 feet to hit for 6d6 spirit damage (basic Will save, your spell DC). If damage was dealt, it goes on to an ally within 30 feet of that enemy and heals them for half the damage. Then the familiar re-forms in the square it started in. The damage goes up by 2d6 at 9th level and every 2 levels after."
+          }
+        }
+      ],
+      "summary": "8th-level Witch feat. Prerequisites: divine or occult patron. Your familiar can leave its body behind as pure spirit, and gains the Shed Spirit activity."
+    },
+    {
+      "filters": { "level": 18, "type": "class" },
+      "id": "split-hex",
+      "label": "Split Hex",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Split Hex",
+            "source": "class_feat",
+            "text": "1 action. If your next action is to Cast a Spell that is a harmful hex with a single target, lower its rank by 2, so it is 2 ranks below the highest rank you can cast. You can then choose a second target for the hex."
+          }
+        }
+      ],
+      "summary": "18th-level Witch feat (spellshape). 1 action. If your next action is to Cast a Spell that is a harmful hex with a single target, lower its rank by 2, so it is 2 ranks below the highest rank you can cast. You can then choose a second target for the hex."
+    },
+    {
       "filters": { "level": 12, "type": "class" },
       "id": "spring-from-the-shadows",
       "label": "Spring from the Shadows",
@@ -14531,6 +15064,23 @@
       "summary": "6th-level Druid feat. Your spells are hard to knock loose. When a reaction would disrupt a spell you are casting, make a DC 15 flat check. On a success the spell is not disrupted."
     },
     {
+      "filters": { "level": 6, "type": "class" },
+      "id": "steady-spellcasting-witch",
+      "label": "Steady Spellcasting",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Steady Spellcasting",
+            "source": "class_feat",
+            "text": "Your spells are hard to knock loose. When a reaction would disrupt a spell you are casting, make a DC 15 flat check. On a success the spell is not disrupted."
+          }
+        }
+      ],
+      "summary": "6th-level Witch feat. Your spells are hard to knock loose. When a reaction would disrupt a spell you are casting, make a DC 15 flat check. On a success the spell is not disrupted."
+    },
+    {
       "filters": { "level": 14, "type": "class" },
       "id": "stealthy-companion",
       "label": "Stealthy Companion",
@@ -14564,6 +15114,23 @@
         }
       ],
       "summary": "5th-level Halfling feat (halfling). Reaction. Trigger: a Large or larger enemy ends a move action adjacent to you. You Step to another space that is still adjacent to it."
+    },
+    {
+      "filters": { "level": 8, "type": "class" },
+      "id": "stitched-familiar",
+      "label": "Stitched Familiar",
+      "offeredWhen": { "derived": "offer_stitched_familiar" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Stitched Familiar",
+            "source": "class_feat",
+            "text": "Prerequisites: arcane or primal patron. Your familiar can shed its material form and become a mass of animated magic, and gains the Stitching Strike activity. Stitching Strike (2 actions; once per 10 minutes): the familiar unravels into magical threads that wrap an enemy within 30 feet, for 6d6 slashing damage (basic Reflex save, your spell DC). One that fails is also immobilized for 1 round, or less if it Escapes against your spell DC. Then the familiar re-forms in the square it started in. The damage goes up by 2d6 at 9th level and every 2 levels after."
+          }
+        }
+      ],
+      "summary": "8th-level Witch feat. Prerequisites: arcane or primal patron. Your familiar can shed its material form and become a mass of animated magic, and gains the Stitching Strike activity."
     },
     {
       "filters": { "ancestry": "Dwarf", "level": 9, "type": "ancestry" },
@@ -15015,6 +15582,23 @@
         }
       ],
       "summary": "8th-level Rogue feat. 2 actions. Requirement: a creature has you grabbed or restrained. Try to Escape. On a success, you can also try to Steal from that creature, even in combat."
+    },
+    {
+      "filters": { "level": 4, "type": "class" },
+      "id": "sympathetic-strike",
+      "label": "Sympathetic Strike",
+      "offeredWhen": { "derived": "offer_witchs_armaments_2" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Sympathetic Strike",
+            "source": "class_feat",
+            "text": "Prerequisites: Witch's Armaments. 1 action. Frequency: once per round. Make an unarmed Strike with one of your witch's armaments, which glows with your patron's power. On a hit, you form a sympathetic link with the target: until the start of your next turn it takes a -1 circumstance penalty to saves against your hexes, or -2 if the Strike was a critical hit."
+          }
+        }
+      ],
+      "summary": "4th-level Witch feat. Prerequisites: Witch's Armaments. 1 action. Frequency: once per round. Make an unarmed Strike with one of your witch's armaments, which glows with your patron's power."
     },
     {
       "filters": { "level": 20, "type": "class" },
@@ -17098,6 +17682,23 @@
       "summary": "1st-level Druid feat (spellshape). 1 action. If your next action is to Cast a Spell with a burst, cone or line area and no duration, enlarge its area. A burst with a radius of at least 10 feet gains 5 feet of radius; a smaller burst is unchanged."
     },
     {
+      "filters": { "level": 1, "type": "class" },
+      "id": "widen-spell-witch",
+      "label": "Widen Spell",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Widen Spell",
+            "source": "class_feat",
+            "text": "1 action. If your next action is to Cast a Spell with a burst, cone or line area and no duration, enlarge its area. A burst with a radius of at least 10 feet gains 5 feet of radius; a smaller burst is unchanged. A cone or line of 15 feet or less gains 5 feet of length, and a longer one gains 10 feet."
+          }
+        }
+      ],
+      "summary": "1st-level Witch feat (spellshape). 1 action. If your next action is to Cast a Spell with a burst, cone or line area and no duration, enlarge its area. A burst with a radius of at least 10 feet gains 5 feet of radius; a smaller burst is unchanged."
+    },
+    {
       "filters": { "level": 8, "type": "class" },
       "grants": { "sets": { "feat_wind_caller": 1 } },
       "id": "wind-caller",
@@ -17114,6 +17715,145 @@
         }
       ],
       "summary": "8th-level Druid feat. Prerequisites: storm order. The winds answer you, lifting you aloft and letting you push through the strongest headwinds. You learn the stormwind flight order spell."
+    },
+    {
+      "filters": { "level": 1, "type": "class" },
+      "grants": { "sets": { "feat_witchs_armaments": 1 } },
+      "id": "witchs-armaments",
+      "label": "Witch's Armaments",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Witch's Armaments",
+            "source": "class_feat",
+            "text": "Your patron's power gives you a natural weapon, so you are never unarmed in earnest. Choose one. Eldritch nails: a nails unarmed attack, 1d6 slashing, brawling group, with the agile trait. Iron teeth: a jaws unarmed attack, 1d8 piercing, brawling group. Living hair: you can grow or shrink your hair, eyebrows or beard by several feet at will and wield it as a weapon (too clumsy for fine work), as a hair unarmed attack, 1d4 bludgeoning, brawling group, with the agile, disarm, finesse and trip traits. Take this feat again for a different attack, up to three times."
+          }
+        }
+      ],
+      "summary": "1st-level Witch feat. Your patron's power gives you a natural weapon, so you are never unarmed in earnest. Choose one. Eldritch nails: a nails unarmed attack, 1d6 slashing, brawling group, with the agile trait. Iron teeth: a jaws unarmed attack, 1d8 piercing, brawling group."
+    },
+    {
+      "filters": { "level": 1, "type": "class" },
+      "grants": { "sets": { "feat_witchs_armaments_2": 1 } },
+      "id": "witchs-armaments-2",
+      "label": "Witch's Armaments (2)",
+      "offeredWhen": { "derived": "offer_witchs_armaments_2" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Witch's Armaments (2)",
+            "source": "class_feat",
+            "text": "Your patron's power gives you a natural weapon, so you are never unarmed in earnest. Choose one. Eldritch nails: a nails unarmed attack, 1d6 slashing, brawling group, with the agile trait. Iron teeth: a jaws unarmed attack, 1d8 piercing, brawling group. Living hair: you can grow or shrink your hair, eyebrows or beard by several feet at will and wield it as a weapon (too clumsy for fine work), as a hair unarmed attack, 1d4 bludgeoning, brawling group, with the agile, disarm, finesse and trip traits. Take this feat again for a different attack, up to three times."
+          }
+        }
+      ],
+      "summary": "1st-level Witch feat. Your patron's power gives you a natural weapon, so you are never unarmed in earnest. Choose one. Eldritch nails: a nails unarmed attack, 1d6 slashing, brawling group, with the agile trait. Iron teeth: a jaws unarmed attack, 1d8 piercing, brawling group."
+    },
+    {
+      "filters": { "level": 1, "type": "class" },
+      "id": "witchs-armaments-3",
+      "label": "Witch's Armaments (3)",
+      "offeredWhen": { "derived": "offer_witchs_armaments_3" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Witch's Armaments (3)",
+            "source": "class_feat",
+            "text": "Your patron's power gives you a natural weapon, so you are never unarmed in earnest. Choose one. Eldritch nails: a nails unarmed attack, 1d6 slashing, brawling group, with the agile trait. Iron teeth: a jaws unarmed attack, 1d8 piercing, brawling group. Living hair: you can grow or shrink your hair, eyebrows or beard by several feet at will and wield it as a weapon (too clumsy for fine work), as a hair unarmed attack, 1d4 bludgeoning, brawling group, with the agile, disarm, finesse and trip traits. Take this feat again for a different attack, up to three times."
+          }
+        }
+      ],
+      "summary": "1st-level Witch feat. Your patron's power gives you a natural weapon, so you are never unarmed in earnest. Choose one. Eldritch nails: a nails unarmed attack, 1d6 slashing, brawling group, with the agile trait. Iron teeth: a jaws unarmed attack, 1d8 piercing, brawling group."
+    },
+    {
+      "filters": { "level": 8, "type": "class" },
+      "id": "witchs-bottle",
+      "label": "Witch's Bottle",
+      "offeredWhen": { "derived": "offer_witchs_bottle" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Witch's Bottle",
+            "source": "class_feat",
+            "text": "Prerequisites: Cauldron. Spend 10 minutes and 1 Focus Point to brew a potion holding one of your hexes that targets a creature. Whoever drinks it becomes the hex's target. If that hex lasts only while sustained and you know cackle, you can cackle into the bottle before sealing it, which extends the hex as though you had cackled the round after casting it (normally 1 more round); your laughter rings out when the potion is opened. The potion loses its power at your next daily preparations, or you can make it inert with a single action. You do not regain the Focus Point you spent on the potion, or the one for the cackle, until it is drunk or goes inert."
+          }
+        }
+      ],
+      "summary": "8th-level Witch feat. Prerequisites: Cauldron. Spend 10 minutes and 1 Focus Point to brew a potion holding one of your hexes that targets a creature. Whoever drinks it becomes the hex's target."
+    },
+    {
+      "filters": { "level": 12, "type": "class" },
+      "id": "witchs-broom",
+      "label": "Witch's Broom",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Witch's Broom",
+            "source": "class_feat",
+            "text": "A broom is all the steed you need to fly the night sky. At daily preparations you can anoint one broom, staff, polearm or similar object with a flying ointment of herbs and oils. Until your next preparations it is magical and you can ride it while holding it in at least 1 hand, flying at 20 feet. It loses 10 feet of Speed if it carries more than 20 Bulk and crashes if it carries more than 30. Only you can steer it. If you anoint a weapon or another held item, you cannot both ride and wield it. You can Craft a flying broomstick as if you had its formula. If you anoint an item that is already a flying broomstick, it gains a +10-foot status bonus to Speed, and you choose whether it works for anyone or only for you."
+          }
+        }
+      ],
+      "summary": "12th-level Witch feat. A broom is all the steed you need to fly the night sky. At daily preparations you can anoint one broom, staff, polearm or similar object with a flying ointment of herbs and oils."
+    },
+    {
+      "filters": { "level": 6, "type": "class" },
+      "grants": { "sets": { "feat_witchs_charge": 1 } },
+      "id": "witchs-charge",
+      "label": "Witch's Charge",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Witch's Charge",
+            "source": "class_feat",
+            "text": "You forge a link with another creature, giving you a sense of how it fares and a way to channel spells to it. At daily preparations, name one willing creature as your charge. Until your next preparations, you always know the charge's direction, distance and conditions, and touch-range spells can be cast on it from 30 feet away. This feat has the trait of your spellcasting tradition."
+          }
+        }
+      ],
+      "summary": "6th-level Witch feat (detection). You forge a link with another creature, giving you a sense of how it fares and a way to channel spells to it. At daily preparations, name one willing creature as your charge."
+    },
+    {
+      "filters": { "level": 10, "type": "class" },
+      "id": "witchs-communion",
+      "label": "Witch's Communion",
+      "offeredWhen": { "derived": "offer_witchs_communion" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Witch's Communion",
+            "source": "class_feat",
+            "text": "Prerequisites: Witch's Charge. You can keep watch over several charges. At daily preparations you name as many charges as your Intelligence modifier, in place of just one."
+          }
+        }
+      ],
+      "summary": "10th-level Witch feat. Prerequisites: Witch's Charge. You can keep watch over several charges. At daily preparations you name as many charges as your Intelligence modifier, in place of just one."
+    },
+    {
+      "filters": { "level": 20, "type": "class" },
+      "id": "witchs-hut",
+      "label": "Witch's Hut",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Witch's Hut",
+            "source": "class_feat",
+            "text": "Your home is a structure that obeys you. A 1-day rite animates a hut, cottage, wagon, tent or similar building up to Huge size. It uses your AC, saves and Perception modifier, has 150 HP and Hardness 10, and cannot attack or attempt skill checks. Construct armor: its AC drops by 4 once it is under half its Hit Points or a critical hit damages it, until repaired. One action gives it a command (auditory); after 1 round it follows that command until you change it. Guard: watches within 120 feet with your Perception and screams at trespassers. Hide: looks like an ordinary object of its kind (10th-rank illusion). Leap: casts 10th-rank teleport on itself and all inside. Lock: seals every entrance with lock; repeat to unlock. Move: Speed 60 feet on bird or bone legs, following a simple order such as \"follow me\", too slow for combat. You have one hut at a time; a new one returns the old to normal. If you die it keeps following your last order."
+          }
+        }
+      ],
+      "summary": "20th-level Witch feat. Your home is a structure that obeys you. A 1-day rite animates a hut, cottage, wagon, tent or similar building up to Huge size. It uses your AC, saves and Perception modifier, has 150 HP and Hardness 10, and cannot attack or attempt skill checks."
     },
     {
       "filters": { "level": 1, "type": "class" },

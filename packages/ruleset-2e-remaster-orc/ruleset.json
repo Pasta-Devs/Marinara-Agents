@@ -1237,8 +1237,26 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_cauldron",
+        "label": "Has Cauldron",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_channel_smite",
         "label": "Has Channel Smite",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_counterspell",
+        "label": "Has Counterspell",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1392,6 +1410,15 @@
       {
         "id": "feat_emblazon_armament",
         "label": "Has Emblazon Armament",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_enhanced_familiar_witch",
+        "label": "Has Enhanced Familiar",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1608,6 +1635,24 @@
       {
         "id": "feat_lunge",
         "label": "Has Lunge",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_major_lesson",
+        "label": "Has Major Lesson",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_major_lesson_2",
+        "label": "Has major-lesson-2",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -2391,6 +2436,33 @@
       {
         "id": "feat_wind_caller",
         "label": "Has Wind Caller",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_witchs_armaments",
+        "label": "Has Witch's Armaments",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_witchs_armaments_2",
+        "label": "Has witchs-armaments-2",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_witchs_charge",
+        "label": "Has Witch's Charge",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -4903,6 +4975,103 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "is_class_witch",
+        "label": "Is Witch",
+        "op": "enumTable",
+        "from": { "field": "class" },
+        "table": { "witch": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_witchs_armaments_2",
+        "label": "Witch's Armaments (2) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_witch" }, { "field": "feat_witchs_armaments" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_witchs_armaments_3",
+        "label": "Witch's Armaments (3) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_witch" }, { "field": "feat_witchs_armaments_2" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_incredible_familiar",
+        "label": "Incredible Familiar offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_witch" }, { "field": "feat_enhanced_familiar_witch" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_witch_patron_faith_fate_night_spite",
+        "label": "Witch patron is faith or fate or night or spite",
+        "op": "enumTable",
+        "from": { "field": "witch_patron" },
+        "table": { "faith": 1, "fate": 1, "night": 1, "spite": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_spirit_familiar_witch",
+        "label": "Spirit Familiar (Witch) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_witch" }, { "derived": "is_witch_patron_faith_fate_night_spite" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_witch_patron_script_wilds_winter",
+        "label": "Witch patron is script or wilds or winter",
+        "op": "enumTable",
+        "from": { "field": "witch_patron" },
+        "table": { "script": 1, "wilds": 1, "winter": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_stitched_familiar",
+        "label": "Stitched Familiar offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_witch" }, { "derived": "is_witch_patron_script_wilds_winter" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_witchs_bottle",
+        "label": "Witch's Bottle offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_witch" }, { "field": "feat_cauldron" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_major_lesson_2",
+        "label": "Major Lesson (2) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_witch" }, { "field": "feat_major_lesson" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_major_lesson_3",
+        "label": "Major Lesson (3) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_witch" }, { "field": "feat_major_lesson_2" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_witchs_communion",
+        "label": "Witch's Communion offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_witch" }, { "field": "feat_witchs_charge" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_reflect_spell",
+        "label": "Reflect Spell offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_witch" }, { "field": "feat_counterspell" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "rank_perception",
         "label": "Perception rank amount",
         "op": "sum",
@@ -5965,6 +6134,26 @@
               "list": "features",
               "count": true,
               "where": { "column": "name", "equals": "Peerless Warden (2)" }
+            }
+          },
+          { "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Cackle" } } },
+          { "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Basic Lesson" } } },
+          {
+            "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Greater Lesson" } }
+          },
+          { "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Major Lesson" } } },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (2)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (3)" }
             }
           }
         ],

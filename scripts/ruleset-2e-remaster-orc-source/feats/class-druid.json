@@ -52,7 +52,7 @@
     "type": "class",
     "class": "druid",
     "traits": ["spellshape"],
-    "text": "1 action. If your next action is to Cast a Spell that has a range, extend that range by 30 feet. A spell with a range of touch gets a range of 30 feet."
+    "text": "1 action. Should your next action Cast a Spell with a range, that range grows by 30 feet. A spell with a range of touch gets a range of 30 feet."
   },
   {
     "id": "storm-born",
