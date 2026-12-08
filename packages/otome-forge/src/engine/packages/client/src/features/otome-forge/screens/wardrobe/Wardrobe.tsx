@@ -18,6 +18,10 @@
 // its look is written it has no name of its own, so it is named by its costume, its Open says the model call that
 // writes the look, above what any first open costs, and it cannot be shown to anyone yet (the server shows only a
 // written look).
+// #2677 (the maintainer's, 2026-12-08): the base look, a love interest's and Me's, has Repaint {look} (1 image) too,
+// where Your cast offers it (SH/wardrobe.ts standardRepaint: images on and a portrait painted). It goes through Your
+// cast's art routes (S/routes/setup.ts .../art/paint, and .../art/prompt for a reviewed one), so the old portrait stays
+// while it paints (Painting…) and after a repaint that did not finish, which the card says, as Your cast does.
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -48,6 +52,7 @@ import { ImageDescription } from "../../components/ImageDescription";
 import {
   imagesOn,
   invalidateCollection,
+  itemPaintTarget,
   paintWaits,
   readyArt,
   useItemActions,
@@ -65,7 +70,10 @@ import type { LiId, RunLiView, RunView } from "../../shared/api-types";
 import { FACES } from "../../shared/faces";
 import { GIFT_IDS } from "../../shared/shop";
 import {
+  BASE_LOOK,
   playShowReactions,
+  standardLookTarget,
+  standardRepaint,
   wardrobeWorking,
   type CoupleSet,
   type LookView,
@@ -164,6 +172,15 @@ const pairTarget = (runKey: string, couple: CoupleSet): PaintTarget => ({
   paintPath: `${runPath(runKey)}/wardrobe/pair`,
   promptPath: `${runPath(runKey)}/wardrobe/pair/prompt`,
   body: { hers: couple.hers.id },
+});
+
+/** #2677: a base look's Repaint, on Your cast's routes (S/routes/setup.ts POST .../art/paint and .../art/prompt). */
+const standardTarget = (runKey: string, owner: WardrobeOwner, subject: string): PaintTarget => ({
+  id: `look:${owner}`,
+  subject,
+  paintPath: `${runPath(runKey)}/art/paint`,
+  promptPath: `${runPath(runKey)}/art/prompt`,
+  body: { target: standardLookTarget(owner) },
 });
 
 interface WardrobeProps {
@@ -476,6 +493,7 @@ interface LookCardProps {
 }
 
 function LookCard({
+  runKey,
   view,
   look,
   person,
@@ -491,6 +509,7 @@ function LookCard({
   onSeen,
 }: LookCardProps) {
   const { t } = useTranslation();
+  const otome = useOtomeApi();
   const nameRef = useRef<HTMLHeadingElement>(null);
   const wornRef = useRef<HTMLParagraphElement>(null);
   const actionsRef = useRef<HTMLDivElement>(null);
@@ -500,15 +519,35 @@ function LookCard({
   const unwritten = !!look.costume && !look.name;
   const url = look.url ?? readyArt(look.art);
   const who = person?.name ?? view.player.name;
-  const busy = item ? actions.busy.has(item.id) : false;
-  const error = item ? actions.errors[item.id] : undefined;
-  const faces = look.faces ? FACES.filter((face) => look.faces?.[face]) : [];
   const images = imagesOn(view);
+  // #2677: the base look's Repaint, named in its review as Your cast names it; its first paint stays Your cast's.
+  const standard = standardRepaint(look, images);
+  const target = item
+    ? itemPaintTarget(runKey, item)
+    : look.id === BASE_LOOK
+      ? standardTarget(
+          runKey,
+          look.owner,
+          person
+            ? t("ui.otomeForge.setup.forgeStepPaint", { name: person.name })
+            : t("ui.otomeForge.setup.forgeStepPaintPlayer"),
+        )
+      : null;
+  const busy = target ? actions.busy.has(target.id) : false;
+  // A base look whose repaint did not finish keeps its portrait and says so, with the provider's reason (#2594).
+  const unfinished =
+    standard === "retry"
+      ? `${t("ui.otomeForge.setup.repaintFailed")}${
+          look.art?.provider ? ` ${otome.stepErrorMessage("provider", look.art.provider)}` : ""
+        }`
+      : undefined;
+  const error = (target ? actions.errors[target.id] : undefined) ?? unfinished;
+  const faces = look.faces ? FACES.filter((face) => look.faces?.[face]) : [];
   // Wearing one of theirs paints its faces in the background when they are not painted yet (S/routes/wardrobe.ts).
   const wearPaintsFaces = look.owner !== "me" && images && view.world.images.expressions && faces.length < FACES.length;
-  const held = paintWaits(look.art) || (!!look.alternateForm && !look.spoilered && !look.art && images);
+  const held = !!item && (paintWaits(look.art) || (!!look.alternateForm && !look.spoilered && !look.art && images));
   // 0.24.0: a painted look can be painted again, as the base look's Repaint does; its picture stays until a new one lands.
-  const repaint = !held && look.art?.state === "ready" && images;
+  const repaint = item ? !held && look.art?.state === "ready" && images : !!standard;
   const shownAll = look.owner === "me" && view.lis.length > 0 && view.lis.every((li) => look.shownTo?.includes(li.id));
   const single = view.lis.length === 1 ? view.lis[0]! : null;
   const showLabel = single
@@ -673,14 +712,14 @@ function LookCard({
               <OpenCost item={item} images={images} ask={view.world.images.ask} />
             </>
           ) : null}
-          {item && !look.unopened && (held || repaint) ? (
+          {target && !look.unopened && (held || repaint) ? (
             <>
               <button
                 type="button"
                 className="of-button of-button--quiet of-glass of-button--small"
                 aria-disabled={busy}
                 onClick={() => {
-                  if (!busy) void actions.paintItem(item);
+                  if (!busy) void actions.paint(target);
                 }}
               >
                 {held && look.art && look.art.state !== "waiting-consent" ? (

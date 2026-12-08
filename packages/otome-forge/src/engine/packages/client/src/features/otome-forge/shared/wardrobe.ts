@@ -6,6 +6,8 @@
 // once it is painted. A her-look5 names the his-look5 it pairs with as a couple set (SH/wish.ts `coupleWith`).
 // Showing a love interest one of her looks pays affection once per look and love interest (SH/economy.ts showHim,
 // within the day's activity cap). A love interest may be any gender: the client names them or uses their pronouns.
+// #2677 (the maintainer's, 2026-12-08): a base look's card offers Repaint where Your cast offers it (standardRepaint),
+// and sends it to Your cast's art route (standardLookTarget).
 import type { Favorite, LiId, Noticed, Outfit, Paint, SoundtrackTrack, TimelineEntry } from "./api-types";
 import type { CostumeId } from "./costumes";
 import type { Face, MusicMood } from "./faces";
@@ -322,3 +324,20 @@ export function wardrobeWorking(wardrobe: WardrobeView | undefined): boolean {
       !!wardrobe.figurines?.some((figurine) => figurine.art?.state === "pending" || figurine.cutting))
   );
 }
+
+/**
+ * #2677: the Repaint a base look's card offers, where Your cast offers that look's: with images on, once its portrait
+ * is painted. "retry" after a repaint that failed or stopped (its portrait stays, and the card says it did not finish);
+ * null while it paints (the card says Painting…), before any portrait, without images, and for every other look.
+ */
+export function standardRepaint(
+  look: Pick<LookView, "id" | "url" | "art">,
+  images: boolean,
+): "repaint" | "retry" | null {
+  if (look.id !== BASE_LOOK || !look.url || !images || look.art?.state === "pending") return null;
+  return look.art?.state === "failed" || look.art?.state === "stopped" ? "retry" : "repaint";
+}
+
+/** #2677: the art route's target for someone's base look (S/routes/setup.ts), as Your cast's Repaint sends it. */
+export const standardLookTarget = (owner: WardrobeOwner) =>
+  ({ kind: "look", owner: owner === "me" ? "player" : `li:${owner}` }) as const;
