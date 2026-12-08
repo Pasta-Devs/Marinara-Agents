@@ -6,9 +6,9 @@
 // hooks/use-memory.ts's, shared with the banner every screen of the story shows (components/MemoryBanner.tsx). The
 // memory section is also under Settings → Connections, beside the connection that writes the summaries. Below it,
 // long-term recall's index (0.19.0): indexing, how many chapter summaries and memories it holds, or its failure with
-// Retry indexing.
+// Retry indexing. #2675: under Connections it ends with the saved summaries (`children`, Connections.tsx).
 // ──────────────────────────────────────────────
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ClipboardCopy, RotateCcw } from "lucide-react";
 import { useOtomeApi } from "../../api";
@@ -85,7 +85,7 @@ function RecallIndexLine({ runKey }: { runKey: string }) {
   );
 }
 
-export function MemorySection({ runKey }: { runKey: string }) {
+export function MemorySection({ runKey, children }: { runKey: string; children?: ReactNode }) {
   const { t } = useTranslation();
   const otome = useOtomeApi();
   const memory = useMemoryStatus(runKey, { watching: true });
@@ -149,6 +149,7 @@ export function MemorySection({ runKey }: { runKey: string }) {
         </p>
       ) : null}
       <RecallIndexLine runKey={runKey} />
+      {children}
     </Section>
   );
 }
