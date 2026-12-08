@@ -1571,7 +1571,7 @@ try {
       ["Reckless Abandon (Goblin)", "Reckless Abandon"],
       ["Call of the Green Man", "Call of the Wild Spirits"],
     ]);
-    const counts = { dwarf: 18, elf: 17, gnome: 16, goblin: 17, halfling: 19, human: 19, leshy: 19 };
+    const counts = { dwarf: 18, elf: 17, gnome: 16, goblin: 17, halfling: 19, human: 19, leshy: 19, orc: 18 };
     for (const [ancestry, count] of Object.entries(counts)) {
       const source = JSON.parse(await readFile(join(sourceDir, "feats", `ancestry-${ancestry}.json`), "utf8"));
       const listed = [
@@ -1610,7 +1610,9 @@ try {
       // feats with an enforced feat or skill prerequisite are not offered to a new character
       const source = JSON.parse(await readFile(join(sourceDir, "feats", `ancestry-${ancestry}.json`), "utf8"));
       const gated = source.filter((feat) => feat.prerequisites?.feat || feat.prerequisites?.skill).length;
-      assert.equal(offered.length, count - gated, `${ancestry} offers at 17th level`);
+      // a feat with options is offered once per option
+      const options = source.reduce((sum, feat) => sum + Math.max(0, (feat.options?.length ?? 1) - 1), 0);
+      assert.equal(offered.length, count - gated + options, `${ancestry} offers at 17th level`);
       assert.ok(offered.every((id) => entryOf("feats", id).filters.ancestry.toLowerCase() === ancestry));
     }
 
@@ -1769,6 +1771,43 @@ try {
     assert.ok(!offeredAt("leshy", 9).includes("thorned-seedpod"), "needs Seedpod");
     assert.equal(withFeat("leshy", 1, "seedpod").build.fields.feat_seedpod, 1);
     assert.match(entryOf("feats", "ritual-reversion").summary, /polymorph, primal/u);
+
+    // orc
+    loreFeat("orc", "orc-lore", "Orc Lore", ["athletics", "survival"]);
+    familiar("orc", "orc-weapon-familiarity", /^Orc weapons count as simple/u);
+    // Beast Trainer: trained in Nature (no replacement), and Pet or Train Animal, one of them
+    const trainer = entryOf("feats", "beast-trainer-pet");
+    assert.deepEqual(
+      trainer.grants.trained.choose.map((choice) => [choice.from, choice.onDuplicate]),
+      [[["nature"], undefined]],
+    );
+    assert.deepEqual(trainer.grants.entries.add, [{ catalog: "feats", ids: ["pet"] }]);
+    assert.deepEqual(entryOf("feats", "beast-trainer-train-animal").grants.entries.add, [
+      { catalog: "feats", ids: ["train-animal"] },
+    ]);
+    assert.equal(trainer.exclusive, entryOf("feats", "beast-trainer-train-animal").exclusive);
+    // Hold Mark: one emblem, which trains its skill
+    const marks = entriesOf("feats").filter((entry) => entry.id.startsWith("hold-mark-"));
+    assert.deepEqual(marks.map((entry) => entry.grants.trained.choose[0].from[0]).sort(), [
+      "diplomacy",
+      "intimidation",
+      "religion",
+      "survival",
+    ]);
+    assert.equal(new Set(marks.map((entry) => entry.exclusive)).size, 1);
+    // Orc Ferocity and what follows it
+    for (const id of [
+      "defy-death",
+      "undying-ferocity",
+      "incredible-ferocity",
+      "ferocious-beasts",
+      "rampaging-ferocity",
+    ])
+      assert.ok(!offeredAt("orc", 17).includes(id), `${id} needs Orc Ferocity`);
+    assert.ok(!offeredAt("orc", 9).includes("pervasive-superstition"), "needs Orc Superstition");
+    assert.ok(!offeredAt("orc", 13).includes("spell-devourer"), "needs Pervasive Superstition");
+    assert.equal(withFeat("orc", 1, "orc-ferocity").build.fields.feat_orc_ferocity, 1);
+    assert.match(entryOf("feats", "orc-superstition").summary, /concentrate, orc/u);
   }
 
   // ── the battle block ──

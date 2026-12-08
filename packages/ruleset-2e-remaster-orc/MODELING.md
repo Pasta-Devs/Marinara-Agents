@@ -203,3 +203,9 @@ Ancestry feats are text on the feat's row, except where the sheet holds the effe
   checks it. Seedpod is an unarmed attack, and the sheet holds no attack list. Bark and Tendril, Call of
   the Wild Spirits, Flourish and Ruin and Regrowth give innate spells, and the sheet holds none. Solar
   Rejuvenation's healing is rest time, which the sheet does not track.
+- **Orc.** Orc Lore trains its two skills and writes its Lore row. Beast Trainer trains Nature and grants
+  either the Pet or the Train Animal row (one option each). Hold Mark is one option per emblem, each
+  training its skill; the +1 status bonus to saves against that tradition's spells is text. Tusks and
+  Iron Fists change unarmed attacks, and the sheet holds no attack list. Orc Ferocity, Defy Death,
+  Undying Ferocity and the rest are reactions, recovery checks and temporary Hit Points the sheet does
+  not track, so they are text.

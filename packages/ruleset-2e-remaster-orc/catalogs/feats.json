@@ -874,6 +874,23 @@
       "summary": "1st-level skill feat (general, skill, fortune). Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers."
     },
     {
+      "filters": { "ancestry": "Orc", "level": 5, "type": "ancestry" },
+      "id": "athletic-might",
+      "label": "Athletic Might",
+      "offeredWhen": { "derived": "is_orc" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Athletic Might",
+            "source": "ancestry_feat",
+            "text": "A success on an Athletics check to Climb or Swim becomes a critical success."
+          }
+        }
+      ],
+      "summary": "5th-level Orc feat (orc). A success on an Athletics check to Climb or Swim becomes a critical success."
+    },
+    {
       "filters": { "level": 2, "type": "skill" },
       "id": "automatic-knowledge-arcana",
       "label": "Automatic Knowledge (Arcana)",
@@ -1094,6 +1111,56 @@
       "summary": "1st-level Medicine skill feat (general, skill, healing, manipulate). Prerequisites: trained in Medicine. 1 action. Requirement: a healer's toolkit, held or worn."
     },
     {
+      "exclusive": "beast_trainer",
+      "filters": { "ancestry": "Orc", "level": 1, "type": "ancestry" },
+      "grants": {
+        "entries": { "add": [{ "catalog": "feats", "ids": ["pet"] }] },
+        "trained": {
+          "choose": [{ "count": 1, "from": ["nature"], "id": "beast_trainer_pet_nature", "what": "skills" }],
+          "tier": "trained"
+        }
+      },
+      "id": "beast-trainer-pet",
+      "label": "Beast Trainer (Pet)",
+      "offeredWhen": { "derived": "is_orc" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Beast Trainer (Pet)",
+            "source": "ancestry_feat",
+            "text": "You become trained in Nature, and gain either the Pet general feat or the Train Animal skill feat."
+          }
+        }
+      ],
+      "summary": "1st-level Orc feat (orc). You become trained in Nature, and gain either the Pet general feat or the Train Animal skill feat."
+    },
+    {
+      "exclusive": "beast_trainer",
+      "filters": { "ancestry": "Orc", "level": 1, "type": "ancestry" },
+      "grants": {
+        "entries": { "add": [{ "catalog": "feats", "ids": ["train-animal"] }] },
+        "trained": {
+          "choose": [{ "count": 1, "from": ["nature"], "id": "beast_trainer_train_animal_nature", "what": "skills" }],
+          "tier": "trained"
+        }
+      },
+      "id": "beast-trainer-train-animal",
+      "label": "Beast Trainer (Train Animal)",
+      "offeredWhen": { "derived": "is_orc" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Beast Trainer (Train Animal)",
+            "source": "ancestry_feat",
+            "text": "You become trained in Nature, and gain either the Pet general feat or the Train Animal skill feat."
+          }
+        }
+      ],
+      "summary": "1st-level Orc feat (orc). You become trained in Nature, and gain either the Pet general feat or the Train Animal skill feat."
+    },
+    {
       "filters": { "level": 7, "skill": "Occultism", "type": "skill" },
       "id": "bizarre-magic",
       "label": "Bizarre Magic",
@@ -1109,6 +1176,23 @@
         }
       ],
       "summary": "7th-level Occultism skill feat (general, skill). Prerequisites: master in Occultism. Your spellcasting has odd twists, whatever your tradition. The DCs for others to Recognize your spells, and to Identify Magic you use, rise by 5."
+    },
+    {
+      "filters": { "ancestry": "Orc", "level": 5, "type": "ancestry" },
+      "id": "bloody-blows",
+      "label": "Bloody Blows",
+      "offeredWhen": { "derived": "is_orc" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Bloody Blows",
+            "source": "ancestry_feat",
+            "text": "A critical hit with an unarmed Strike that isn't nonlethal adds 1d4 persistent bleed damage. That covers a fist you use lethally at the usual penalty, and any unarmed attack that has lost the nonlethal trait, such as Tusks."
+          }
+        }
+      ],
+      "summary": "5th-level Orc feat (orc). A critical hit with an unarmed Strike that isn't nonlethal adds 1d4 persistent bleed damage. That covers a fist you use lethally at the usual penalty, and any unarmed attack that has lost the nonlethal trait, such as Tusks."
     },
     {
       "filters": { "level": 2, "skill": "Nature", "type": "skill" },
@@ -1669,6 +1753,23 @@
       "summary": "9th-level Halfling feat (halfling). Prerequisites: Step Lively. A successful Tumble Through can end in a Large or larger enemy's space, and Step Lively can Step you into the triggering enemy's space. The GM decides whether the enemy leaves room: a giant or dragon does, an ooze doesn't."
     },
     {
+      "filters": { "ancestry": "Orc", "level": 5, "type": "ancestry" },
+      "id": "defy-death",
+      "label": "Defy Death",
+      "offeredWhen": { "derived": "offer_defy_death" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Defy Death",
+            "source": "ancestry_feat",
+            "text": "Prerequisites: Orc Ferocity. Your recovery check DC is 9 plus your dying value, or 8 plus it if you also have Toughness. Magic that would leave you debilitated for a week after raising you from death doesn't."
+          }
+        }
+      ],
+      "summary": "5th-level Orc feat (orc). Prerequisites: Orc Ferocity. Your recovery check DC is 9 plus your dying value, or 8 plus it if you also have Toughness. Magic that would leave you debilitated for a week after raising you from death doesn't."
+    },
+    {
       "filters": { "ancestry": "Dwarf", "level": 5, "type": "ancestry" },
       "id": "defy-the-darkness",
       "label": "Defy the Darkness",
@@ -2197,6 +2298,23 @@
         }
       ],
       "summary": "1st-level general feat (general). Prerequisites: Dexterity +2. You are light on your feet: you can Step into difficult terrain."
+    },
+    {
+      "filters": { "ancestry": "Orc", "level": 13, "type": "ancestry" },
+      "id": "ferocious-beasts",
+      "label": "Ferocious Beasts",
+      "offeredWhen": { "derived": "offer_defy_death" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Ferocious Beasts",
+            "source": "ancestry_feat",
+            "text": "Prerequisites: Bonded Animal, Pet or an animal companion; Orc Ferocity. Your animal companions, pets, familiars and bonded animals all gain Orc Ferocity, along with one reaction per round usable only for it. If you have Undying Ferocity, they also get its temporary Hit Points when they use it. You need Bonded Animal, a Pet or an animal companion."
+          }
+        }
+      ],
+      "summary": "13th-level Orc feat (orc). Prerequisites: Bonded Animal, Pet or an animal companion; Orc Ferocity. Your animal companions, pets, familiars and bonded animals all gain Orc Ferocity, along with one reaction per round usable only for it."
     },
     {
       "filters": { "ancestry": "Gnome", "level": 1, "type": "ancestry" },
@@ -2985,6 +3103,102 @@
       "summary": "1st-level Diplomacy skill feat (general, skill). Prerequisites: trained in Diplomacy. Gather Information takes you half the normal time, usually 1 hour. If you are a master in Diplomacy, a critical failure on it becomes a failure. Rumors you pick up may still be wrong."
     },
     {
+      "exclusive": "hold_mark",
+      "filters": { "ancestry": "Orc", "level": 1, "type": "ancestry" },
+      "grants": {
+        "trained": {
+          "choose": [{ "count": 1, "from": ["religion"], "id": "hold_mark_corpse_religion", "what": "skills" }],
+          "tier": "trained"
+        }
+      },
+      "id": "hold-mark-corpse",
+      "label": "Hold Mark (Corpse mark)",
+      "offeredWhen": { "derived": "is_orc" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Hold Mark (Corpse mark)",
+            "source": "ancestry_feat",
+            "text": "Choose one emblem and wear it as a large brand or tattoo (or a similar symbol). It trains you in the skill below and gives a +1 status bonus to saves against spells of the tradition below. Sun: Diplomacy, arcane. Skull: Survival, primal. Corpse: Religion, divine. Hand: Intimidation, occult. The +1 is yours to apply by hand."
+          }
+        }
+      ],
+      "summary": "1st-level Orc feat (orc). Choose one emblem and wear it as a large brand or tattoo (or a similar symbol). It trains you in the skill below and gives a +1 status bonus to saves against spells of the tradition below. Sun: Diplomacy, arcane. Skull: Survival, primal. Corpse: Religion, divine."
+    },
+    {
+      "exclusive": "hold_mark",
+      "filters": { "ancestry": "Orc", "level": 1, "type": "ancestry" },
+      "grants": {
+        "trained": {
+          "choose": [{ "count": 1, "from": ["intimidation"], "id": "hold_mark_hand_intimidation", "what": "skills" }],
+          "tier": "trained"
+        }
+      },
+      "id": "hold-mark-hand",
+      "label": "Hold Mark (Hand mark)",
+      "offeredWhen": { "derived": "is_orc" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Hold Mark (Hand mark)",
+            "source": "ancestry_feat",
+            "text": "Choose one emblem and wear it as a large brand or tattoo (or a similar symbol). It trains you in the skill below and gives a +1 status bonus to saves against spells of the tradition below. Sun: Diplomacy, arcane. Skull: Survival, primal. Corpse: Religion, divine. Hand: Intimidation, occult. The +1 is yours to apply by hand."
+          }
+        }
+      ],
+      "summary": "1st-level Orc feat (orc). Choose one emblem and wear it as a large brand or tattoo (or a similar symbol). It trains you in the skill below and gives a +1 status bonus to saves against spells of the tradition below. Sun: Diplomacy, arcane. Skull: Survival, primal. Corpse: Religion, divine."
+    },
+    {
+      "exclusive": "hold_mark",
+      "filters": { "ancestry": "Orc", "level": 1, "type": "ancestry" },
+      "grants": {
+        "trained": {
+          "choose": [{ "count": 1, "from": ["survival"], "id": "hold_mark_skull_survival", "what": "skills" }],
+          "tier": "trained"
+        }
+      },
+      "id": "hold-mark-skull",
+      "label": "Hold Mark (Skull mark)",
+      "offeredWhen": { "derived": "is_orc" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Hold Mark (Skull mark)",
+            "source": "ancestry_feat",
+            "text": "Choose one emblem and wear it as a large brand or tattoo (or a similar symbol). It trains you in the skill below and gives a +1 status bonus to saves against spells of the tradition below. Sun: Diplomacy, arcane. Skull: Survival, primal. Corpse: Religion, divine. Hand: Intimidation, occult. The +1 is yours to apply by hand."
+          }
+        }
+      ],
+      "summary": "1st-level Orc feat (orc). Choose one emblem and wear it as a large brand or tattoo (or a similar symbol). It trains you in the skill below and gives a +1 status bonus to saves against spells of the tradition below. Sun: Diplomacy, arcane. Skull: Survival, primal. Corpse: Religion, divine."
+    },
+    {
+      "exclusive": "hold_mark",
+      "filters": { "ancestry": "Orc", "level": 1, "type": "ancestry" },
+      "grants": {
+        "trained": {
+          "choose": [{ "count": 1, "from": ["diplomacy"], "id": "hold_mark_sun_diplomacy", "what": "skills" }],
+          "tier": "trained"
+        }
+      },
+      "id": "hold-mark-sun",
+      "label": "Hold Mark (Sun mark)",
+      "offeredWhen": { "derived": "is_orc" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Hold Mark (Sun mark)",
+            "source": "ancestry_feat",
+            "text": "Choose one emblem and wear it as a large brand or tattoo (or a similar symbol). It trains you in the skill below and gives a +1 status bonus to saves against spells of the tradition below. Sun: Diplomacy, arcane. Skull: Survival, primal. Corpse: Religion, divine. Hand: Intimidation, occult. The +1 is yours to apply by hand."
+          }
+        }
+      ],
+      "summary": "1st-level Orc feat (orc). Choose one emblem and wear it as a large brand or tattoo (or a similar symbol). It trains you in the skill below and gives a +1 status bonus to saves against spells of the tradition below. Sun: Diplomacy, arcane. Skull: Survival, primal. Corpse: Religion, divine."
+    },
+    {
       "filters": { "ancestry": "Gnome", "level": 17, "type": "ancestry" },
       "id": "homeward-bound",
       "label": "Homeward Bound",
@@ -3051,6 +3265,23 @@
         }
       ],
       "summary": "1st-level Performance skill feat (general, skill). Prerequisites: trained in Performance. Your performances win admirers. You can Make an Impression with Performance in place of Diplomacy."
+    },
+    {
+      "filters": { "ancestry": "Orc", "level": 13, "type": "ancestry" },
+      "id": "incredible-ferocity",
+      "label": "Incredible Ferocity",
+      "offeredWhen": { "derived": "offer_defy_death" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Incredible Ferocity",
+            "source": "ancestry_feat",
+            "text": "Prerequisites: Orc Ferocity. Orc Ferocity can be used once per hour instead of once per day."
+          }
+        }
+      ],
+      "summary": "13th-level Orc feat (orc). Prerequisites: Orc Ferocity. Orc Ferocity can be used once per hour instead of once per day."
     },
     {
       "filters": { "ancestry": "Human", "level": 9, "type": "ancestry" },
@@ -3169,6 +3400,23 @@
         }
       ],
       "summary": "2nd-level Crafting skill feat (downtime, general, skill). Prerequisites: expert in Crafting. In downtime you can invent a common formula you don't know."
+    },
+    {
+      "filters": { "ancestry": "Orc", "level": 1, "type": "ancestry" },
+      "id": "iron-fists",
+      "label": "Iron Fists",
+      "offeredWhen": { "derived": "is_orc" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Iron Fists",
+            "source": "ancestry_feat",
+            "text": "Your fist attacks lose the nonlethal trait and gain the shove trait."
+          }
+        }
+      ],
+      "summary": "1st-level Orc feat (orc). Your fist attacks lose the nonlethal trait and gain the shove trait."
     },
     {
       "filters": { "ancestry": "Halfling", "level": 9, "type": "ancestry" },
@@ -4066,6 +4314,156 @@
       "summary": "1st-level Occultism skill feat (general, skill). Prerequisites: trained in Occultism."
     },
     {
+      "filters": { "ancestry": "Orc", "level": 1, "type": "ancestry" },
+      "grants": { "sets": { "feat_orc_ferocity": 1 } },
+      "id": "orc-ferocity",
+      "label": "Orc Ferocity",
+      "offeredWhen": { "derived": "is_orc" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Orc Ferocity",
+            "source": "ancestry_feat",
+            "text": "Reaction, once per day. Trigger: you would drop to 0 Hit Points but not be killed outright. You stay conscious at 1 Hit Point, and your wounded condition goes up by 1."
+          }
+        }
+      ],
+      "summary": "1st-level Orc feat (orc). Reaction, once per day. Trigger: you would drop to 0 Hit Points but not be killed outright. You stay conscious at 1 Hit Point, and your wounded condition goes up by 1."
+    },
+    {
+      "filters": { "ancestry": "Orc", "level": 1, "type": "ancestry" },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["athletics"],
+              "id": "orc_lore_athletics",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            },
+            {
+              "count": 1,
+              "from": ["survival"],
+              "id": "orc_lore_survival",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "orc-lore",
+      "label": "Orc Lore",
+      "offeredWhen": { "derived": "is_orc" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Orc Lore",
+            "source": "ancestry_feat",
+            "text": "You become trained in Athletics and Survival, picking another skill in place of any you were already trained in. You also gain a Lore skill, Orc Lore, as the Additional Lore feat gives."
+          }
+        },
+        {
+          "list": "lore",
+          "scaled": {
+            "rank": {
+              "from": { "field": "level" },
+              "texts": [
+                [1, "trained"],
+                [3, "expert"],
+                [7, "master"],
+                [15, "legendary"]
+              ]
+            }
+          },
+          "values": { "rank": "trained", "subject": "Orc Lore" }
+        }
+      ],
+      "summary": "1st-level Orc feat (orc). You become trained in Athletics and Survival, picking another skill in place of any you were already trained in. You also gain a Lore skill, Orc Lore, as the Additional Lore feat gives."
+    },
+    {
+      "filters": { "ancestry": "Orc", "level": 1, "type": "ancestry" },
+      "grants": { "sets": { "feat_orc_superstition": 1 } },
+      "id": "orc-superstition",
+      "label": "Orc Superstition",
+      "offeredWhen": { "derived": "is_orc" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Orc Superstition",
+            "source": "ancestry_feat",
+            "text": "Reaction. Trigger: you are about to roll a save against a spell or magical effect. You get a +1 circumstance bonus to that save."
+          }
+        }
+      ],
+      "summary": "1st-level Orc feat (concentrate, orc). Reaction. Trigger: you are about to roll a save against a spell or magical effect. You get a +1 circumstance bonus to that save."
+    },
+    {
+      "filters": { "ancestry": "Orc", "level": 1, "type": "ancestry" },
+      "id": "orc-weapon-familiarity",
+      "label": "Orc Weapon Familiarity",
+      "offeredWhen": { "derived": "is_orc" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Orc Weapon Familiarity",
+            "source": "ancestry_feat",
+            "text": "You can use uncommon weapons with the orc trait, and the falchion and greataxe count as familiar too. For proficiency each of them counts as one step simpler: martial as simple, advanced as martial. From 5th level a critical hit with one also applies its critical specialization effect."
+          }
+        },
+        {
+          "list": "features",
+          "values": {
+            "name": "Orc weapons count as simple (advanced as martial)",
+            "source": "ancestry_feat",
+            "text": "Weapons with the orc trait, plus the falchion and greataxe, count as simple weapons if martial, and as martial weapons if advanced, for your proficiency. Your class's simple and martial weapon ranks set the rank."
+          }
+        }
+      ],
+      "summary": "1st-level Orc feat (orc). You can use uncommon weapons with the orc trait, and the falchion and greataxe count as familiar too. For proficiency each of them counts as one step simpler: martial as simple, advanced as martial."
+    },
+    {
       "filters": { "ancestry": "Elf", "level": 9, "type": "ancestry" },
       "id": "otherworldly-acumen",
       "label": "Otherworldly Acumen",
@@ -4098,6 +4496,24 @@
         }
       ],
       "summary": "1st-level Elf feat (elf). Choose one cantrip from the arcane list. You cast it at will as an arcane innate spell, heightened to half your level rounded up, even without magical training. (Spells come to the sheet later; note the cantrip here.)"
+    },
+    {
+      "filters": { "ancestry": "Orc", "level": 9, "type": "ancestry" },
+      "grants": { "sets": { "feat_pervasive_superstition": 1 } },
+      "id": "pervasive-superstition",
+      "label": "Pervasive Superstition",
+      "offeredWhen": { "derived": "offer_pervasive_superstition" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Pervasive Superstition",
+            "source": "ancestry_feat",
+            "text": "Prerequisites: Orc Superstition. You get a +1 circumstance bonus to saves against spells and magical effects at all times."
+          }
+        }
+      ],
+      "summary": "9th-level Orc feat (orc). Prerequisites: Orc Superstition. You get a +1 circumstance bonus to saves against spells and magical effects at all times."
     },
     {
       "filters": { "level": 1, "type": "general" },
@@ -4454,6 +4870,23 @@
       "summary": "2nd-level Stealth skill feat (general, skill). Prerequisites: expert in Stealth. When you Avoid Notice and your allies Follow the Expert, you and those allies can make one shared Stealth check at the lowest modifier among you instead of rolling separately. This doesn't apply to initiative."
     },
     {
+      "filters": { "ancestry": "Orc", "level": 17, "type": "ancestry" },
+      "id": "rampaging-ferocity",
+      "label": "Rampaging Ferocity",
+      "offeredWhen": { "derived": "offer_defy_death" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Rampaging Ferocity",
+            "source": "ancestry_feat",
+            "text": "Prerequisites: Orc Ferocity. Free action. Trigger: you use Orc Ferocity. Make one melee Strike. If it drops a foe to 0 Hit Points, that use of Orc Ferocity doesn't count against its frequency."
+          }
+        }
+      ],
+      "summary": "17th-level Orc feat (orc). Prerequisites: Orc Ferocity. Free action. Trigger: you use Orc Ferocity. Make one melee Strike. If it drops a foe to 0 Hit Points, that use of Orc Ferocity doesn't count against its frequency."
+    },
+    {
       "filters": { "level": 2, "skill": "Athletics", "type": "skill" },
       "id": "rapid-mantel",
       "label": "Rapid Mantel",
@@ -4640,6 +5073,23 @@
         }
       ],
       "summary": "1st-level Goblin feat (goblin). You gain the Ride feat even if you don't meet its prerequisites, and a +1 circumstance bonus to Nature checks to Command an Animal that is a goblin dog or wolf mount. A wolf that becomes your animal companion gains the mount ability."
+    },
+    {
+      "filters": { "ancestry": "Orc", "level": 5, "type": "ancestry" },
+      "id": "scar-thick-skin",
+      "label": "Scar-Thick Skin",
+      "offeredWhen": { "derived": "is_orc" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Scar-Thick Skin",
+            "source": "ancestry_feat",
+            "text": "The flat check to end persistent bleed damage on you is DC 10 instead of 15, or DC 5 instead of 10 with the right help."
+          }
+        }
+      ],
+      "summary": "5th-level Orc feat (orc). The flat check to end persistent bleed damage on you is DC 10 instead of 15, or DC 5 instead of 10 with the right help."
     },
     {
       "filters": { "level": 15, "skill": "Intimidation", "type": "skill" },
@@ -5859,6 +6309,23 @@
       "summary": "1st-level Crafting skill feat (general, skill). Prerequisites: trained in Crafting. You trained in one kind of craft."
     },
     {
+      "filters": { "ancestry": "Orc", "level": 13, "type": "ancestry" },
+      "id": "spell-devourer",
+      "label": "Spell Devourer",
+      "offeredWhen": { "derived": "offer_spell_devourer" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Spell Devourer",
+            "source": "ancestry_feat",
+            "text": "Prerequisites: Pervasive Superstition. When you succeed at a save against a spell, you gain temporary Hit Points equal to double its rank, or your level for a magical effect that isn't a spell. They last until the end of your next turn."
+          }
+        }
+      ],
+      "summary": "13th-level Orc feat (orc). Prerequisites: Pervasive Superstition. When you succeed at a save against a spell, you gain temporary Hit Points equal to double its rank, or your level for a magical effect that isn't a spell. They last until the end of your next turn."
+    },
+    {
       "filters": { "level": 1, "skill": "Acrobatics", "type": "skill" },
       "id": "steady-balance",
       "label": "Steady Balance",
@@ -6475,6 +6942,23 @@
       "summary": "1st-level skill feat (general, skill, manipulate). Prerequisites: trained in Arcana, Nature, Occultism or Religion. 1 action. You try to fool a magic item you couldn't normally use into working for a moment, such as a fighter casting from a wand or a wizard casting a non-arcane spell from a scroll."
     },
     {
+      "filters": { "ancestry": "Orc", "level": 1, "type": "ancestry" },
+      "id": "tusks",
+      "label": "Tusks",
+      "offeredWhen": { "derived": "is_orc" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Tusks",
+            "source": "ancestry_feat",
+            "text": "You have a tusk unarmed attack that deals 1d6 piercing damage, in the brawling group, with the finesse and unarmed traits. Take this feat only at 1st level; you can't retrain into it, and retraining out takes something drastic like breaking or filing the tusks."
+          }
+        }
+      ],
+      "summary": "1st-level Orc feat (orc). You have a tusk unarmed attack that deals 1d6 piercing damage, in the brawling group, with the finesse and unarmed traits. Take this feat only at 1st level; you can't retrain into it, and retraining out takes something drastic like breaking or filing the tusks."
+    },
+    {
       "filters": { "ancestry": "Dwarf", "level": 1, "type": "ancestry" },
       "id": "unburdened-iron",
       "label": "Unburdened Iron",
@@ -6541,6 +7025,23 @@
         }
       ],
       "summary": "1st-level Athletics skill feat (general, skill). Prerequisites: trained in Athletics. You fight well in water. You aren't off-guard in it, and bludgeoning and slashing melee weapons suffer no usual penalties there."
+    },
+    {
+      "filters": { "ancestry": "Orc", "level": 9, "type": "ancestry" },
+      "id": "undying-ferocity",
+      "label": "Undying Ferocity",
+      "offeredWhen": { "derived": "offer_defy_death" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Undying Ferocity",
+            "source": "ancestry_feat",
+            "text": "Prerequisites: Orc Ferocity. When you use Orc Ferocity you gain temporary Hit Points equal to your level."
+          }
+        }
+      ],
+      "summary": "9th-level Orc feat (orc). Prerequisites: Orc Ferocity. When you use Orc Ferocity you gain temporary Hit Points equal to your level."
     },
     {
       "filters": { "ancestry": "Halfling", "level": 1, "type": "ancestry" },
