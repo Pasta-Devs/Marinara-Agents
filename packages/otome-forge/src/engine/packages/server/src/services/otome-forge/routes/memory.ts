@@ -22,8 +22,9 @@
 //                                           the chapter as the Story screen names it (SH/api-types.ts SavedSummaryView)
 // POST /runs/:run/memory/summaries {key, text} → {summaries}  saves the player's text for one, no pinning
 //                                           (S/memory/memory.ts `edit`): 400 for text empty once trimmed or past
-//                                           SUMMARY_TEXT_MAX, 404 `not-found` for a summary the memory does not hold,
-//                                           409 `busy` while the upkeep writes the memory
+//                                           SUMMARY_TEXT_MAX, or that leaves the story so far longer than the kit
+//                                           keeps it (`too-long`, nothing saved), 404 `not-found` for a summary the
+//                                           memory does not hold, 409 `busy` while the upkeep writes the memory
 import { z } from "zod";
 import type { Chapter, SavedSummaryView } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { SUMMARY_TEXT_MAX } from "../../../../../client/src/features/otome-forge/shared/memory.js";
@@ -184,6 +185,9 @@ export function registerMemoryRoutes(router: OtomeRouter, { store, handle, memor
       if (edited === "missing") throw new OtomeForgeError(404, "No such saved summary.", "not-found");
       if (edited === "busy") {
         throw new OtomeForgeError(409, "The story memory is being updated. Try again in a moment.", "busy");
+      }
+      if (edited === "too-long") {
+        throw new OtomeForgeError(400, "That summary makes the story's memory too long to keep.", "bad-request");
       }
       return { summaries: await summariesOf(runId) };
     }),

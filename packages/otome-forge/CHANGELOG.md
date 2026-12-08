@@ -4,7 +4,7 @@
 
 - Chapter summaries now note the promises and plans a love interest and your protagonist make, and which earlier ones a chapter keeps or breaks. Later chapters are planned with the open ones in mind, and a love interest's messages know the open ones between you.
 - In Messages, a love interest's replies know up to five of the latest changes in how things stand between you.
-- Settings → Connections lists what Memory has written under Saved summaries. Edit one to correct it: every later prompt reads your words, and they stay through Retry and later updates.
+- Settings → Connections lists what Memory has written under Saved summaries. Edit one to correct it: later prompts read your words, and a chapter's summary keeps them through Retry and later updates (the condensed story so far is rewritten the next time it is condensed).
 - A chapter that goes back to a place the story has been before brings back the earlier chapters set there more readily.
 
 ## 0.66.1 — 2026-12-08

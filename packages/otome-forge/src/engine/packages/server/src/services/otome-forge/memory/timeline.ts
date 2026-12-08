@@ -41,8 +41,9 @@
 // → Connections lists what the prompts may send by its summary (savedSummaries: the condensed head, then each chapter's
 // own summary, small memories left out) and saves the player's text for one (editedSummary): a chapter's summary is its
 // record's content, and its entry's text while the timeline holds it whole; one already condensed is part of the head,
-// which is edited as its own entry. Its triedAt stays: an edit is no condensing. Nothing else changes, so the edit is
-// read from the next prompt on and stays as written through the upkeep (S/memory/memory.ts `edit`).
+// which is edited as its own entry. Its triedAt stays: an edit is no condensing. Nothing else changes, so a chapter's
+// edit stays as written through the upkeep, while the head's lasts until the next condensing writes the head again
+// (S/memory/memory.ts `edit`, which also refuses one whose timeline the kit would not keep).
 import { estimateTextTokens } from "@forge-kit/shared-token-estimator.mjs";
 import { SUMMARY_HEAD_KEY, type MemoryBudget } from "../../../../../client/src/features/otome-forge/shared/memory.js";
 import { isItemStoryKey } from "../ids.js";

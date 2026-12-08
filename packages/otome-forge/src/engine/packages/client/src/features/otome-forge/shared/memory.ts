@@ -67,7 +67,8 @@ export function memoryBudget(tokens: number = MEMORY_TOKENS_DEFAULT): MemoryBudg
 export const SUMMARY_HEAD_KEY = "head";
 /**
  * #2675: the longest summary the player may save, in characters. A chapter's summary is at most 1000 words and the
- * condensed head about 6,500 at the largest size (some 45,000 characters), so this leaves room for both and keeps the
- * story so far far inside the kit's own ceiling for it (S/memory/memory.ts MEMORY_CONTEXT).
+ * condensed head about 6,500 at the largest size (some 45,000 characters), so this leaves room for both. It does not
+ * bound the story so far by itself (60,000 Han characters are some 40,000 tokens): the server refuses an edit whose
+ * timeline is past the kit's own ceiling for it (S/memory/memory.ts `edit`).
  */
 export const SUMMARY_TEXT_MAX = 60_000;

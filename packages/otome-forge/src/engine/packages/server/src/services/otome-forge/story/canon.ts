@@ -1613,9 +1613,10 @@ export async function recallAtPlaces(
 ): Promise<StoryContext> {
   if (!options.chooseBy || options.places) return first;
   const world = await deps.store.readDoc(worldId(runId), normalizeWorld).catch(() => null);
+  // A plan cancelled meanwhile is not saved, as it would not have been before this second choice, place or none.
+  options.signal?.throwIfAborted();
   if (!savedPlaceKeys(world, places).length) return first;
   const placed = await recallText(deps, runId, { ...options, places });
-  // A plan cancelled meanwhile is not saved, as it would not have been before this second choice.
   options.signal?.throwIfAborted();
   // One that got no vectors this time chose none there, and one with the same list keeps the context the plan read.
   const same = (placed.recalled ?? []).join("\n") === (first.recalled ?? []).join("\n");

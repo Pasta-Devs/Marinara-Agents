@@ -120,25 +120,31 @@
 // - #2673 (the maintainer's, 2026-12-08), promises and plans: a chapter's summary, each piece of it, also reports right
 //   after the romantic firsts the promises and plans made in it between a love interest and the protagonist and which
 //   open ones it keeps or breaks (S/prompts.ts promisesAsk, measured by fitsSummary with the rest), in the same call.
-//   It is shown by id only the open ones it may close (closablePromises): all of its own love interest's for his own
-//   source (its audience: a date, his route or repair chapter, his Character Story), only the shared ones (made in a
-//   main chapter) for any other. Each piece's answer is saved before the next piece is asked (recordPromises) in
-//   `ledgers.promises` (S/schemas/state.ts); one made in his own chapter is his alone, as its ledger lines are
-//   (S/prompts.ts knownRows). A chat source has no summary call, so Messages never record one.
+//   It is shown by id only the newest open ones it may close (closablePromises, at most RECENT_LEDGER): all of its own
+//   love interest's for his own source (its audience: a date, his route or repair chapter, his Character Story), only
+//   the shared ones (made in a main chapter) for any other, a friend's story included. Each piece's answer is saved
+//   before the next piece is asked (recordPromises) in `ledgers.promises` (S/schemas/state.ts); one made in his own
+//   chapter is his alone, as its ledger lines are (S/prompts.ts knownRows). A chat source has no summary call, so
+//   Messages never record one.
 // - #2675 (the maintainer's, 2026-12-08), the player's own words: Settings → Connections saves a summary the player
 //   edited (`edit`, S/memory/timeline.ts editedSummary), no pinning. A record is never summarized again and the kit's
-//   keepFirstCanon keeps its fingerprint, which the edit leaves alone, so the edit stands through every upkeep, Retry and
-//   rebuild of the timeline (a rebuild folds the records as saved); Otome never replaces a completed chapter's record.
-//   It is refused (`busy`) while the run's upkeep job runs or a rebuild is under way, since either writes back a
-//   timeline it read before the edit; a job that only waits in the queue has read nothing yet. The check comes after
-//   the edit reads the document, and its write is revision-checked: a job that starts in between writes its pending
-//   status before it reads what it folds, so either that write lands first and the edit's fails (read again, it finds
-//   the job running), or the edit lands first and the job reads it. A saved edit asks the recall index to index again
-//   (`afterUpkeep`), which re-embeds the summary whose text changed. A chapter in progress keeps the story context its
-//   plan saved, as for any memory change.
+//   keepFirstCanon keeps its fingerprint, which the edit leaves alone, so a chapter's edit stands through every upkeep,
+//   Retry and rebuild of the timeline (a rebuild folds the records as saved); Otome never replaces a completed
+//   chapter's record. The condensed head is no record: the next condensing (or a rebuild) writes it again from what it
+//   holds, the edit included, so an edit of it lasts until then. An edit whose timeline the kit would not keep
+//   (`fitsKit`: past its overview budget, a tenth of MEMORY_CONTEXT, by its own measure) is refused (`too-long`) with
+//   nothing saved, since the kit would rebuild that timeline from the records and drop the edit. It is refused (`busy`)
+//   while the run's upkeep job runs or a rebuild is under way, since either writes back a timeline it read before the
+//   edit; a job that only waits in the queue has read nothing yet. The check comes after the edit reads the document,
+//   and its write is revision-checked: a job that starts in between writes its pending status before it reads what it
+//   folds, so either that write lands first and the edit's fails (read again, it finds the job running), or the edit
+//   lands first and the job reads it. A saved edit asks the recall index to index again (`afterUpkeep`), which
+//   re-embeds the summary whose text changed. A chapter in progress keeps the story context its plan saved, as for any
+//   memory change.
 import { estimateTextTokens } from "@forge-kit/shared-token-estimator.mjs";
 import {
   createForgeStoryMemory,
+  forgeStoryMemoryText,
   type ForgeMemorySource,
   type ForgeMemoryStatus,
   type ForgeRecallOptions,
@@ -241,6 +247,19 @@ export const timelineOutputTokens = (foldWords: number) =>
  * which needs a Gacha Forge re-sync.
  */
 const MEMORY_CONTEXT = 400_000;
+
+/**
+ * #2675: whether the kit keeps memory `data`'s timeline, by its own test (overviewFits in sources/forge-kit/
+ * story-memory.mjs: the overview under its heading within a tenth of the context it is told, MEMORY_CONTEXT). One it
+ * does not keep is rebuilt from the records (see the header).
+ */
+const fitsKit = (data: { overview?: unknown }) => {
+  const content = (data.overview as { content?: unknown } | null | undefined)?.content;
+  return (
+    typeof content !== "string" ||
+    estimateTextTokens(forgeStoryMemoryText({ overview: content })) <= Math.floor(MEMORY_CONTEXT * 0.1)
+  );
+};
 
 // `firsts` and #2673 `promises` come only with a chapter summary that asked for them (romanticFirstsAsk, promisesAsk);
 // anything else in them is ignored.
@@ -422,9 +441,10 @@ export interface OtomeMemory {
   /**
    * #2675: saves the player's `text` (trimmed, not empty) for the saved summary `key` (S/memory/timeline.ts
    * editedSummary): "saved", then indexed again; "missing" when the memory holds no such summary; "busy" while the run's
-   * upkeep job runs or a rebuild is under way (see the header).
+   * upkeep job runs or a rebuild is under way; "too-long", nothing saved, when the timeline it leaves is past what the
+   * kit keeps (see the header).
    */
-  edit(runId: string, key: string, text: string): Promise<"saved" | "missing" | "busy">;
+  edit(runId: string, key: string, text: string): Promise<"saved" | "missing" | "busy" | "too-long">;
   /** Stops the run's maintenance and drops what it was doing (a deleted run). */
   invalidate(runId: string): void;
   dispose(): void;
@@ -578,8 +598,8 @@ export function createOtomeMemory({
 
   /**
    * What a chapter summary request also asks now: the cast's romantic firsts not recorded yet ("" once every one is),
-   * then #2673 the promises, with the open ones its source may close (closablePromises: all of its own love interest's,
-   * by the source's audience, else only the shared ones), whose ids are the only ones its reply may close.
+   * then #2673 the promises, with the newest open ones its source may close (closablePromises: all of its own love
+   * interest's, by the source's audience, else only the shared ones), whose ids are the only ones its reply may close.
    */
   async function asksOf(request: SummaryRequest) {
     const { runId } = request;
@@ -1320,6 +1340,7 @@ export function createOtomeMemory({
         if (running.has(runId) || savedStory(document?.data).rebuilding) return "busy";
         const data = document ? editedSummary(document.data, key, text) : null;
         if (!document || !data) return "missing";
+        if (!fitsKit(data)) return "too-long";
         if (await saveMemory(runId, { expectedRevision: document.revision, data })) {
           afterUpkeep?.(runId);
           return "saved";

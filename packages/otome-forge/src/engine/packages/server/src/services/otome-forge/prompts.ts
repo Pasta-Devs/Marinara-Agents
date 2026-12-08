@@ -1890,7 +1890,8 @@ export function musicBriefMessages(world: Pick<World, "premise" | "setting">, cu
 // #2673 (the maintainer's, 2026-12-08): ledgerBlock lists the open promises and plans the chapter summaries recorded,
 // right after the open conflicts, the newest RECENT_LEDGER a planner may know (knownRows), so a later chapter can keep
 // one, break one or bring it back; with none recorded the block is as it was. A chapter summary reports them after the
-// romantic firsts (promisesAsk), shown only the open ones it may close (closablePromises), in the approved wording.
+// romantic firsts (promisesAsk), shown only the newest RECENT_LEDGER open ones it may close (closablePromises), in the
+// approved wording.
 
 // ── The blocks and rules the story prompts share ──
 // Most other prompts carry these blocks too (betweenYou, knowsAboutYou, protagonistBlock, appearanceLine, bibleBlock,
@@ -2184,10 +2185,14 @@ export function romanticFirstsAsk(units: ReadonlyArray<Pick<Unit, "id" | "name">
 /**
  * #2673: the open promises of the cast (`units`) a chapter summary is shown and may close (promisesAsk): for a source
  * that is one love interest's own (`owner`: a date, his route or repair chapter, his Character Story) all of his that
- * he may know, as his Messages see them (ownView); for any other (a main chapter) only those every love interest may
- * know, made in a main chapter, so a private promise never reaches shared canon.
+ * he may know, as his Messages see them (ownView); for any other (a main chapter, or a friend's story, whose audience
+ * is no love interest) only those every love interest may know, made in a main chapter, so a private promise never
+ * reaches shared canon. The newest RECENT_LEDGER of them, oldest first, as ledgerBlock lists them.
  * ponytail: so a main chapter cannot close a private promise, even one it keeps; it stays open until his own chapter
  * does. The upgrade path is a second, private ask in the summary of a main chapter he is in.
+ * ponytail: past RECENT_LEDGER open ones, a summary cannot close the oldest until newer ones close, and the list is
+ * not measured against the call's room (at most 8 lines of STATE_LIMITS.text). The upgrade path is fitting the list
+ * to what fitsSummary leaves (S/memory/memory.ts).
  */
 export function closablePromises(
   state: RunState,
@@ -2197,7 +2202,9 @@ export function closablePromises(
   const open = state.ledgers.promises.filter(
     (row) => row.status === "open" && units.some((unit) => unit.id === row.li),
   );
-  return owner ? knownRows(open, [owner]).filter((row) => row.li === owner) : knownRows(open, []);
+  const his = units.some((unit) => unit.id === owner) ? owner : undefined;
+  const closable = his ? knownRows(open, [his]).filter((row) => row.li === his) : knownRows(open, []);
+  return closable.slice(-RECENT_LEDGER);
 }
 
 /**

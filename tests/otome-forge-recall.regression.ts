@@ -41,6 +41,7 @@
 // chapter's planned places, one the story has been to, gets a bonus on its similarity: it comes before one as close
 // elsewhere, and one a little under the floor comes back, never one about nothing in the plan. Recall's room is as it
 // was. A plan chooses again once it names its places, and its chapter's scenes send that choice; the plan read the first.
+// A plan cancelled while the story's places are read is not saved, even when none of its places is one to choose by.
 import {
   embeddingOptions,
   embeddingsChoosable,
@@ -122,7 +123,10 @@ import {
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/story.ts";
 import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
 import { ensureBondStory } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/bond.ts";
-import { recallText } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/canon.ts";
+import {
+  recallAtPlaces,
+  recallText,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/canon.ts";
 import {
   FRIEND_STORY_NODES,
   planFriendChapter,
@@ -2621,6 +2625,28 @@ test("#2676: an earlier chapter set at a planned place the story has been to pas
       { title: "Night 2", score: 0.454, bonus: 0.1, recalled: true },
       { title: "Night 3", score: 0.577, recalled: true },
     ],
+  );
+});
+
+test("#2676: a plan cancelled while its places are read is not saved, though it names no place the story has been to", async () => {
+  const controller = new AbortController();
+  // Cancel comes while the world is read; the story has been to no place.
+  const store = {
+    readDoc: async () => {
+      controller.abort();
+      return null;
+    },
+  };
+  const first = { overview: "" } as Awaited<ReturnType<typeof recallText>>;
+  await assert.rejects(
+    recallAtPlaces(
+      { store },
+      "r-recallcancel-aaaaaa",
+      { job: "structured", chooseBy: ["the bell"], signal: controller.signal },
+      first,
+      ["The Moon Garden"],
+    ),
+    { name: "AbortError" },
   );
 });
 

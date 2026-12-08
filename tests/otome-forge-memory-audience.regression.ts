@@ -60,6 +60,10 @@
 // summary and its timeline entry, a condensed one's summary alone, the head as its own; each save asks the recall
 // index to index again, and the edits stand through the next upkeep with nothing summarized again. An edit is refused
 // while the upkeep job runs or a rebuild is under way.
+// 2026-12-08 (#2675 review): an edit whose timeline is past what the kit keeps, measured as the kit measures it with
+// every entry, is refused with nothing changed (a 400 from the route), though its text is within SUMMARY_TEXT_MAX.
+// 2026-12-08 (#2673 review): a friend's story, whose audience is no love interest, is shown the shared open promises,
+// and a summary is shown at most the newest RECENT_LEDGER (8) open promises and closes only those.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { estimateTextTokens } from "@forge-kit/shared-token-estimator.mjs";
@@ -68,6 +72,7 @@ import type { ForgeMemorySource } from "@forge-kit/story-memory.mjs";
 import {
   MEMORY_TOKENS_DEFAULT,
   SUMMARY_HEAD_KEY,
+  SUMMARY_TEXT_MAX,
   isMemoryTokens,
   memoryBudget,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/memory.ts";
@@ -407,6 +412,8 @@ test("#2673: a chapter summary records promises made, kept and broken, shown onl
   const ASK =
     'Also return "promises", shaped exactly like {"made": [{"li": "<love interest\'s name>", "line": "..."}], "kept": ["<id>"], "broken": ["<id>"]}. In "made", put ONE sentence for each promise or plan for later made in the supplied source between a love interest and the protagonist and not yet kept by its end: who promised or planned what. In "kept" and "broken", put the ids of the open promises listed here that the supplied source keeps or breaks; leave a list empty when nothing fits.';
   const PRIVATE_ROUTE = `route-${MIR}-2`;
+  // A friend's rank story: its audience is the friend, who is no love interest.
+  const FRIEND_STORY = "story-friend-li-kaveh-ef56-2";
   const asked = new Map<string, string>();
   const replies: Record<string, object> = {
     // The unlisted p1 (Mireille's own) and the unknown p99 are ignored; Kai's duplicate and Nobody are not saved.
@@ -422,7 +429,13 @@ test("#2673: a chapter summary records promises made, kept and broken, shown onl
     },
     // Kai's own date sees only his own: p3 is Mireille's, so it stays open.
     "date-2": { made: [{ li: "Kai", line: "Kai planned a picnic on the cliffs." }], kept: ["p2", "p3"], broken: [] },
-    "main-2": { made: [], kept: [], broken: ["p3", "p4"] },
+    "main-2": {
+      made: [{ li: "Kai", line: "Kai promised Ava a dance at the festival." }],
+      kept: [],
+      broken: ["p3", "p4"],
+    },
+    // A friend's story sees the shared ones, as a main chapter does.
+    [FRIEND_STORY]: { made: [], kept: ["p5"], broken: [] },
   };
   const summarize = (messages: Array<{ content: string }>) => {
     const input = JSON.parse(messages.at(-1)!.content);
@@ -436,6 +449,14 @@ test("#2673: a chapter summary records promises made, kept and broken, shown onl
       SOURCES[0]!,
       { id: "date-2", kind: "character-story", title: "Kai's date", content: "A walk.", order: 15000, audience: [KAI] },
       { id: "main-2", kind: "chapter", title: "The Ledger", content: "Later that night.", order: 20000 },
+      {
+        id: FRIEND_STORY,
+        kind: "character-story",
+        title: "Kaveh's rank story",
+        content: "Kaveh and Ava.",
+        order: 25000,
+        audience: ["li-kaveh-ef56"],
+      },
     ],
   });
   await store.updateDoc(runDocTarget("state", stateId(RUN)), normalizeState, (state) => ({
@@ -476,6 +497,10 @@ test("#2673: a chapter summary records promises made, kept and broken, shown onl
       .endsWith(`${ASK} Open promises: p3 (Mireille): Mireille planned a trip to the archive with Ava.`),
     "a main chapter never lists a private one: neither Mireille's route's nor Kai's date's",
   );
+  assert.ok(
+    asked.get(FRIEND_STORY)!.endsWith(`${ASK} Open promises: p5 (Kai): Kai promised Ava a dance at the festival.`),
+    "a friend's story lists the shared ones",
+  );
 
   const { promises } = (await store.readDoc(stateId(RUN), normalizeState))!.ledgers;
   assert.deepEqual(promises, [
@@ -498,6 +523,7 @@ test("#2673: a chapter summary records promises made, kept and broken, shown onl
     },
     // Since chapter 1, the main chapter finished before the date was, not the newest.
     { id: "p4", li: KAI, line: "Kai planned a picnic on the cliffs.", key: "date-2", chapter: 1, status: "open" },
+    { id: "p5", li: KAI, line: "Kai promised Ava a dance at the festival.", key: "main-2", chapter: 2, status: "kept" },
   ]);
 
   // A story saved before them reads none; over the bound, the oldest closed one goes before any open one.
@@ -515,6 +541,47 @@ test("#2673: a chapter summary records promises made, kept and broken, shown onl
   assert.deepEqual([kept.length, kept[0]!.id, kept[1]!.id], [STATE_LIMITS.ledger, "p1", "p3"]);
   const allOpen = normalizeState({ ledgers: { promises: full.map((item) => ({ ...item, status: "open" })) } });
   assert.deepEqual(allOpen.ledgers.promises[0]!.id, "p2");
+});
+
+test("#2673: a chapter summary is shown at most the newest eight open promises, and closes only those", async () => {
+  const asked: string[] = [];
+  const { store, memory } = await setup(undefined, {
+    replies: Array.from({ length: 12 }, () => (messages: Array<{ content: string }>) => {
+      const input = JSON.parse(messages.at(-1)!.content);
+      if (!input.source) return JSON.stringify({ summary: "CONDENSED" });
+      asked.push(messages[0]!.content);
+      return JSON.stringify({ summary: "S", promises: { made: [], kept: ["p1", "p10"], broken: ["p2", "p3"] } });
+    }),
+    sources: [{ id: "main-2", kind: "chapter", title: "The Ledger", content: "Later that night.", order: 20000 }],
+  });
+  const line = (n: number) => `Kai promised Ava the ${n}th lantern.`;
+  await store.updateDoc(runDocTarget("state", stateId(RUN)), normalizeState, (state) => ({
+    ...state,
+    ledgers: {
+      ...state.ledgers,
+      promises: Array.from({ length: 10 }, (_, i) => ({
+        id: `p${i + 1}`,
+        li: KAI,
+        line: line(i + 1),
+        key: "main-1",
+        chapter: 1,
+        status: "open" as const,
+      })),
+    },
+  }));
+  assert.equal(await memory.maintain({ runId: RUN, debugMode: false }), true);
+  assert.equal((await settle(memory)).phase, "ready");
+  const listed = [3, 4, 5, 6, 7, 8, 9, 10].map((n) => `p${n} (Kai): ${line(n)}`).join("; ");
+  assert.ok(asked[0]!.endsWith(`Open promises: ${listed}`), asked[0]);
+  const { promises } = (await store.readDoc(stateId(RUN), normalizeState))!.ledgers;
+  assert.deepEqual(
+    promises.filter((row) => row.status !== "open").map((row) => [row.id, row.status]),
+    [
+      ["p3", "broken"],
+      ["p10", "kept"],
+    ],
+    "p1 and p2 were not listed, so they stay open",
+  );
 });
 
 test("a Character Story joins the timeline in story order, private to its love interest; a date never does", async () => {
@@ -2016,6 +2083,14 @@ test("#2675: an edited summary changes its record, its timeline entry while whol
     [key(5), key(6)],
   );
   assert.deepEqual(indexed, [RUN, RUN, RUN], "each save asks the recall index to index again");
+  // Within SUMMARY_TEXT_MAX but past the kit's 40,000 tokens for the timeline (60,000 Han characters are some 40,200),
+  // or past them only with the other entries (59,000 are some 39,530, and Night 5 stays beside it): refused, and the
+  // kit never finds a timeline it would rebuild from the records without the edits.
+  const before = structuredClone(fake.rows.get(memoryId(RUN)));
+  assert.equal(await memory.edit(RUN, SUMMARY_HEAD_KEY, "漢".repeat(SUMMARY_TEXT_MAX)), "too-long");
+  assert.equal(await memory.edit(RUN, key(6), "漢".repeat(59_000)), "too-long");
+  assert.deepEqual(fake.rows.get(memoryId(RUN)), before, "nothing changes");
+  assert.deepEqual(indexed, [RUN, RUN, RUN], "nor is anything indexed again");
   // A small memory is no summary, and a chapter with none has nothing to edit.
   assert.equal(await memory.edit(RUN, JSON.stringify(["chat", "date-1"]), "Not a summary."), "missing");
   assert.equal(await memory.edit(RUN, key(9), "No such chapter."), "missing");
@@ -2129,6 +2204,8 @@ test("#2675: the memory routes list the saved summaries with their chapters, and
     text: "x",
   });
   assert.deepEqual([chat.status, chat.payload.code], [404, "not-found"]);
+  const over = await call("POST", "/runs/:run/memory/summaries", { key: main, text: "漢".repeat(SUMMARY_TEXT_MAX) });
+  assert.deepEqual([over.status, over.payload.code], [400, "bad-request"]);
   const saved = await call("POST", "/runs/:run/memory/summaries", { key: main, text: "Ava met Kai at the pier." });
   assert.equal(saved.status, 200);
   assert.equal((saved.payload.summaries as Array<{ text: string }>)[0]!.text, "Ava met Kai at the pier.");
