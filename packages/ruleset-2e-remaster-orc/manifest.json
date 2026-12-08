@@ -61,8 +61,8 @@
     },
     {
       "path": "catalogs/feats.json",
-      "sha256": "099ea00aad986144dc5b34071833dda2fba5de3ada2dacb5760620703abab2f2",
-      "bytes": 291788
+      "sha256": "bf864aac69e14770478ae8765643fd30fdceaf286929d1ab6a4958b4d935ab6f",
+      "bytes": 292278
     },
     {
       "path": "catalogs/heritages.json",

@@ -75,10 +75,11 @@
     "traits": ["gnome"],
     "rows": [
       {
-        "list": "training",
+        "list": "features",
         "values": {
-          "name": "Gnome weapons, glaive, kukri (as simple or martial)",
-          "rank": "trained"
+          "name": "Gnome weapons count as simple (advanced as martial)",
+          "source": "ancestry_feat",
+          "text": "Weapons with the gnome trait, glaives and kukris count as simple weapons if martial, and as martial weapons if advanced, for your proficiency. Your class's simple and martial weapon ranks set the rank."
         }
       }
     ],
@@ -154,7 +155,7 @@
     "type": "ancestry",
     "ancestry": "gnome",
     "traits": ["gnome", "move", "teleportation"],
-    "text": "1 action. Requirement: you are adjacent to a living creature. You pass through it and appear on its far side, in a space still adjacent to it that lies across from where you were (use the flanking rule: a line through both spaces' centers crosses opposite sides or corners of its space). You must see the destination and can't move more than your Speed. This doesn't trigger reactions to movement."
+    "text": "1 action. Requirement: you are adjacent to a living creature. You blink through it and reappear on the opposite side, in a space still adjacent to it, using the flanking geometry: a line from where you stood through the creature must cross to your new space across opposite sides or corners. You need to see the spot, and the move can't exceed your Speed. It provokes no reactions that trigger on movement."
   },
   {
     "id": "vivacious-conduit",

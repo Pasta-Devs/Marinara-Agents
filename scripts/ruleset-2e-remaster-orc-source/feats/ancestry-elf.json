@@ -108,10 +108,11 @@
     "traits": ["elf"],
     "rows": [
       {
-        "list": "training",
+        "list": "features",
         "values": {
-          "name": "Elf weapons, longbows, rapier, shortbows (as simple or martial)",
-          "rank": "trained"
+          "name": "Elf weapons count as simple (advanced as martial)",
+          "source": "ancestry_feat",
+          "text": "Weapons with the elf trait, longbows, composite longbows, rapiers, shortbows and composite shortbows count as simple weapons if martial, and as martial weapons if advanced, for your proficiency. Your class's simple and martial weapon ranks set the rank."
         }
       }
     ],

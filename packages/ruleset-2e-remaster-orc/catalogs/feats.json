@@ -1591,8 +1591,12 @@
           }
         },
         {
-          "list": "training",
-          "values": { "name": "Dwarf weapons, battle axe, pick, warhammer (as simple or martial)", "rank": "trained" }
+          "list": "features",
+          "values": {
+            "name": "Dwarf weapons count as simple (advanced as martial)",
+            "source": "ancestry_feat",
+            "text": "Weapons with the dwarf trait, battle axes, picks and warhammers count as simple weapons if martial, and as martial weapons if advanced, for your proficiency. Your class's simple and martial weapon ranks set the rank."
+          }
         }
       ],
       "summary": "1st-level Dwarf feat (dwarf). You can use uncommon weapons with the dwarf trait. For proficiency, dwarf weapons, battle axes, picks and warhammers count as one step simpler: martial ones as simple, advanced ones as martial."
@@ -1731,8 +1735,12 @@
           }
         },
         {
-          "list": "training",
-          "values": { "name": "Elf weapons, longbows, rapier, shortbows (as simple or martial)", "rank": "trained" }
+          "list": "features",
+          "values": {
+            "name": "Elf weapons count as simple (advanced as martial)",
+            "source": "ancestry_feat",
+            "text": "Weapons with the elf trait, longbows, composite longbows, rapiers, shortbows and composite shortbows count as simple weapons if martial, and as martial weapons if advanced, for your proficiency. Your class's simple and martial weapon ranks set the rank."
+          }
         }
       ],
       "summary": "1st-level Elf feat (elf). You can use uncommon weapons with the elf trait. For proficiency, elf weapons, longbows, composite longbows, rapiers, shortbows and composite shortbows count as one step simpler: martial ones as simple, advanced ones as martial."
@@ -2074,8 +2082,12 @@
           }
         },
         {
-          "list": "training",
-          "values": { "name": "Gnome weapons, glaive, kukri (as simple or martial)", "rank": "trained" }
+          "list": "features",
+          "values": {
+            "name": "Gnome weapons count as simple (advanced as martial)",
+            "source": "ancestry_feat",
+            "text": "Weapons with the gnome trait, glaives and kukris count as simple weapons if martial, and as martial weapons if advanced, for your proficiency. Your class's simple and martial weapon ranks set the rank."
+          }
         }
       ],
       "summary": "1st-level Gnome feat (gnome). You can use kukris and uncommon weapons with the gnome trait. For proficiency, gnome weapons, glaives and kukris count as one step simpler: martial ones as simple, advanced ones as martial."
@@ -2219,7 +2231,14 @@
             "text": "You can use uncommon weapons with the goblin trait. For proficiency, goblin weapons count as one step simpler: martial ones as simple, advanced ones as martial. From 5th level a critical hit with one also applies its critical specialization effect."
           }
         },
-        { "list": "training", "values": { "name": "Goblin weapons (as simple or martial)", "rank": "trained" } }
+        {
+          "list": "features",
+          "values": {
+            "name": "Goblin weapons count as simple (advanced as martial)",
+            "source": "ancestry_feat",
+            "text": "Weapons with the goblin trait count as simple weapons if martial, and as martial weapons if advanced, for your proficiency. Your class's simple and martial weapon ranks set the rank."
+          }
+        }
       ],
       "summary": "1st-level Goblin feat (goblin). You can use uncommon weapons with the goblin trait. For proficiency, goblin weapons count as one step simpler: martial ones as simple, advanced ones as martial. From 5th level a critical hit with one also applies its critical specialization effect."
     },
@@ -2725,7 +2744,7 @@
           "values": {
             "name": "Life Leap",
             "source": "ancestry_feat",
-            "text": "1 action. Requirement: you are adjacent to a living creature. You pass through it and appear on its far side, in a space still adjacent to it that lies across from where you were (use the flanking rule: a line through both spaces' centers crosses opposite sides or corners of its space). You must see the destination and can't move more than your Speed. This doesn't trigger reactions to movement."
+            "text": "1 action. Requirement: you are adjacent to a living creature. You blink through it and reappear on the opposite side, in a space still adjacent to it, using the flanking geometry: a line from where you stood through the creature must cross to your new space across opposite sides or corners. You need to see the spot, and the move can't exceed your Speed. It provokes no reactions that trigger on movement."
           }
         }
       ],
@@ -3517,11 +3536,11 @@
           "values": {
             "name": "Reckless Abandon",
             "source": "ancestry_feat",
-            "text": "Free action, once per day. Until the end of your turn, a failure or critical failure on a saving throw against a harmful effect becomes a success, and damage you would take from an enemy or hazard is the minimum possible. This covers only harm that arises wholly during that turn. Persistent damage and conditions applied earlier continue as normal, and when your turn ends you face the full consequences of any danger still around you."
+            "text": "Free action, once per day. Until your turn ends, you succeed instead of failing or critically failing any save against a harmful effect, and any damage an enemy or hazard would deal you is the lowest it can be. Only harm that begins and ends within that same turn counts, such as dashing through a wall of fire. Persistent damage and conditions you already had carry on as usual, and any danger still around you hits in full once the turn is over."
           }
         }
       ],
-      "summary": "17th-level Goblin feat (fortune, goblin). Free action, once per day. Until the end of your turn, a failure or critical failure on a saving throw against a harmful effect becomes a success, and damage you would take from an enemy or hazard is the minimum possible."
+      "summary": "17th-level Goblin feat (fortune, goblin). Free action, once per day. Until your turn ends, you succeed instead of failing or critically failing any save against a harmful effect, and any damage an enemy or hazard would deal you is the lowest it can be."
     },
     {
       "filters": { "level": 1, "type": "skill" },
@@ -4778,33 +4797,7 @@
       "filters": { "ancestry": "Dwarf", "level": 1, "type": "ancestry" },
       "grants": {
         "trained": {
-          "choose": [
-            {
-              "count": 1,
-              "from": ["crafting"],
-              "id": "stonemasons_eye_crafting",
-              "onDuplicate": "replace",
-              "replacementFrom": [
-                "acrobatics",
-                "arcana",
-                "athletics",
-                "crafting",
-                "deception",
-                "diplomacy",
-                "intimidation",
-                "medicine",
-                "nature",
-                "occultism",
-                "performance",
-                "religion",
-                "society",
-                "stealth",
-                "survival",
-                "thievery"
-              ],
-              "what": "skills"
-            }
-          ],
+          "choose": [{ "count": 1, "from": ["crafting"], "id": "stonemasons_eye_crafting", "what": "skills" }],
           "tier": "trained"
         }
       },
@@ -4817,11 +4810,11 @@
           "values": {
             "name": "Stonemason's Eye",
             "source": "ancestry_feat",
-            "text": "You become trained in Crafting; if you already were, you take Specialty Crafting for stonemasonry instead (the training choice on the sheet lets you pick any skill, so add that feat yourself). You get +2 circumstance bonus to Perception checks to notice unusual stonework, including traps made of or hidden in stone. Even when you aren't searching, the GM secretly rolls such a check for you, without that bonus."
+            "text": "You become trained in Crafting; if you already were, you take Specialty Crafting for stonemasonry instead (add that feat by hand; the sheet's training choice then offers no extra skill). You get +2 circumstance bonus to Perception checks to notice unusual stonework, including traps made of or hidden in stone. Even when you aren't searching, the GM secretly rolls such a check for you, without that bonus."
           }
         }
       ],
-      "summary": "1st-level Dwarf feat (dwarf). You become trained in Crafting; if you already were, you take Specialty Crafting for stonemasonry instead (the training choice on the sheet lets you pick any skill, so add that feat yourself)."
+      "summary": "1st-level Dwarf feat (dwarf). You become trained in Crafting; if you already were, you take Specialty Crafting for stonemasonry instead (add that feat by hand; the sheet's training choice then offers no extra skill)."
     },
     {
       "filters": { "ancestry": "Dwarf", "level": 9, "type": "ancestry" },

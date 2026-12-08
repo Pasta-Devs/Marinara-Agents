@@ -1627,16 +1627,19 @@ try {
       );
       assert.ok(choices.every((choice) => choice.onDuplicate === "replace" && choice.replacementFrom.length === 16));
     };
-    // a weapon familiarity feat writes a training row naming its weapons
-    const familiar = (ancestry, id, name) =>
+    // a weapon familiarity feat writes a Features row naming its weapons, and no fixed training rank
+    const familiar = (ancestry, id, name) => {
+      const made = withFeat(ancestry, 1, id);
       assert.ok(
-        trainingNames(withFeat(ancestry, 1, id)).some((each) => name.test(each)),
+        rows(made, "features").some((row) => row.values.source === "ancestry_feat" && name.test(row.values.name)),
         id,
       );
+      assert.ok(!trainingNames(made).some((each) => name.test(each)), `${id} writes no training row`);
+    };
 
     // dwarf
     loreFeat("dwarf", "dwarven-lore", "Dwarf Lore", ["crafting", "religion"]);
-    familiar("dwarf", "dwarven-weapon-familiarity", /^Dwarf weapons/u);
+    familiar("dwarf", "dwarven-weapon-familiarity", /^Dwarf weapons count as simple/u);
     // Mountain's Stoutness: the level more hit points
     assert.equal(
       derivedOf(withFeat("dwarf", 9, "mountains-stoutness")).get("hp_max") - derivedOf(heroOf("dwarf")).get("hp_max"),
@@ -1647,6 +1650,22 @@ try {
     assert.ok(!offeredAt("dwarf", 17).includes("stonegate"), "needs Stonewalker");
     assert.ok(!offeredAt("dwarf", 5).includes("dwarven-reinforcement"), "Crafting is untrained");
     assert.ok(withFeat("dwarf", 5, "rock-runner").build.fields.feat_rock_runner === 1);
+    // already trained in Crafting (Tinker): Stonemason's Eye adds no extra skill, Dwarven Lore still replaces
+    const tinker = (feat) =>
+      make({
+        fields: { level: 1 },
+        picks: { ancestry: ["dwarf"], background: ["tinker"], class: ["fighter"], ancestry_feats: [feat] },
+        abilityChoices: {},
+        trainedChoices: {
+          "background/tinker/tinker_crafting": ["crafting"],
+          "ancestry_feats/stonemasons-eye/stonemasons_eye_crafting": ["crafting"],
+          "ancestry_feats/dwarven-lore/dwarven_lore_crafting": ["crafting"],
+        },
+      }).trainedSlots.map((slot) => slot.key);
+    assert.ok(!tinker("stonemasons-eye").some((key) => key.endsWith("/replacement")), "no extra skill");
+    assert.ok(tinker("dwarven-lore").includes("ancestry_feats/dwarven-lore/dwarven_lore_crafting/replacement"));
+    const eye = entryOf("feats", "stonemasons-eye").grants.trained.choose[0];
+    assert.ok(eye.onDuplicate === undefined && eye.replacementFrom === undefined, "no extra skill when trained");
     assert.deepEqual(
       entryOf("feats", "stonemasons-eye").grants.trained.choose.map((choice) => choice.from),
       [["crafting"]],
@@ -1654,7 +1673,7 @@ try {
 
     // elf
     loreFeat("elf", "elven-lore", "Elf Lore", ["arcana", "nature"]);
-    familiar("elf", "elven-weapon-familiarity", /^Elf weapons/u);
+    familiar("elf", "elven-weapon-familiarity", /^Elf weapons count as simple/u);
     // Nimble Elf: Speed 5 feet faster
     assert.equal(derivedOf(heroOf("elf", { level: 1 })).get("speed_total"), 30);
     assert.equal(derivedOf(withFeat("elf", 1, "nimble-elf")).get("speed_total"), 35);
@@ -1665,7 +1684,7 @@ try {
     assert.ok(!offeredAt("elf", 9).includes("expert-longevity"), "needs Ancestral Longevity");
 
     // gnome
-    familiar("gnome", "gnome-weapon-familiarity", /^Gnome weapons/u);
+    familiar("gnome", "gnome-weapon-familiarity", /^Gnome weapons count as simple/u);
     assert.ok(rows(withFeat("gnome", 1, "gnome-obsession"), "lore").length === 1, "Gnome Obsession writes its Lore");
     // the plane's name is a setting place: neutral ids and names, and no mention in any text
     for (const id of ["fey-realm-magic", "fey-realm-adept", "homeward-bound", "fey-fellowship"]) {
@@ -1675,7 +1694,7 @@ try {
 
     // goblin
     loreFeat("goblin", "goblin-lore", "Goblin Lore", ["nature", "stealth"]);
-    familiar("goblin", "goblin-weapon-familiarity", /^Goblin weapons/u);
+    familiar("goblin", "goblin-weapon-familiarity", /^Goblin weapons count as simple/u);
     assert.deepEqual(entryOf("feats", "rough-rider").grants.entries.add, [{ catalog: "feats", ids: ["ride"] }]);
     // (the Engine writes the Ride row from that grant; the restatement does not model entries.add)
     assert.ok(!offeredAt("goblin", 5).includes("loud-singer"), "needs Goblin Song");

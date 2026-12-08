@@ -105,10 +105,11 @@
     "traits": ["dwarf"],
     "rows": [
       {
-        "list": "training",
+        "list": "features",
         "values": {
-          "name": "Dwarf weapons, battle axe, pick, warhammer (as simple or martial)",
-          "rank": "trained"
+          "name": "Dwarf weapons count as simple (advanced as martial)",
+          "source": "ancestry_feat",
+          "text": "Weapons with the dwarf trait, battle axes, picks and warhammers count as simple weapons if martial, and as martial weapons if advanced, for your proficiency. Your class's simple and martial weapon ranks set the rank."
         }
       }
     ],
@@ -147,31 +148,12 @@
             "id": "stonemasons_eye_crafting",
             "what": "skills",
             "count": 1,
-            "from": ["crafting"],
-            "onDuplicate": "replace",
-            "replacementFrom": [
-              "acrobatics",
-              "arcana",
-              "athletics",
-              "crafting",
-              "deception",
-              "diplomacy",
-              "intimidation",
-              "medicine",
-              "nature",
-              "occultism",
-              "performance",
-              "religion",
-              "society",
-              "stealth",
-              "survival",
-              "thievery"
-            ]
+            "from": ["crafting"]
           }
         ]
       }
     },
-    "text": "You become trained in Crafting; if you already were, you take Specialty Crafting for stonemasonry instead (the training choice on the sheet lets you pick any skill, so add that feat yourself). You get +2 circumstance bonus to Perception checks to notice unusual stonework, including traps made of or hidden in stone. Even when you aren't searching, the GM secretly rolls such a check for you, without that bonus."
+    "text": "You become trained in Crafting; if you already were, you take Specialty Crafting for stonemasonry instead (add that feat by hand; the sheet's training choice then offers no extra skill). You get +2 circumstance bonus to Perception checks to notice unusual stonework, including traps made of or hidden in stone. Even when you aren't searching, the GM secretly rolls such a check for you, without that bonus."
   },
   {
     "id": "unburdened-iron",

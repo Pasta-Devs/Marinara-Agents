@@ -132,10 +132,11 @@
     "traits": ["goblin"],
     "rows": [
       {
-        "list": "training",
+        "list": "features",
         "values": {
-          "name": "Goblin weapons (as simple or martial)",
-          "rank": "trained"
+          "name": "Goblin weapons count as simple (advanced as martial)",
+          "source": "ancestry_feat",
+          "text": "Weapons with the goblin trait count as simple weapons if martial, and as martial weapons if advanced, for your proficiency. Your class's simple and martial weapon ranks set the rank."
         }
       }
     ],
@@ -292,6 +293,6 @@
     "type": "ancestry",
     "ancestry": "goblin",
     "traits": ["fortune", "goblin"],
-    "text": "Free action, once per day. Until the end of your turn, a failure or critical failure on a saving throw against a harmful effect becomes a success, and damage you would take from an enemy or hazard is the minimum possible. This covers only harm that arises wholly during that turn. Persistent damage and conditions applied earlier continue as normal, and when your turn ends you face the full consequences of any danger still around you."
+    "text": "Free action, once per day. Until your turn ends, you succeed instead of failing or critically failing any save against a harmful effect, and any damage an enemy or hazard would deal you is the lowest it can be. Only harm that begins and ends within that same turn counts, such as dashing through a wall of fire. Persistent damage and conditions you already had carry on as usual, and any danger still around you hits in full once the turn is over."
   }
 ]

@@ -166,13 +166,14 @@ holds, so none grants anything. The ones worth naming:
 
 Ancestry feats are text on the feat's row, except where the sheet holds the effect:
 
-- **Weapon familiarity feats** write one training row naming the weapons. Its rank reads "trained", the
-  nearest the list has to "treated as one step simpler", so the player raises it when the character's
-  weapon training is already higher. The critical specialization effect from 5th level is in the text.
+- **Weapon familiarity feats** write a Features row naming the weapons that count as simple (advanced
+  as martial). The rank on those weapons follows the class's own simple and martial rows, and a training
+  row cannot follow another row, so the player reads it from those rows (see engine-issues.md,
+  "A row's rank that follows another row"). The critical specialization effect from 5th level is text.
 - **Dwarf.** Mountain's Stoutness adds the level to maximum Hit Points (its easier recovery check is
   text). Stonewalker and Stonegate give innate spells, and the sheet holds none, so they are text.
-  Stonemason's Eye trains Crafting; for a character already trained the Engine's choice lets the player
-  pick any skill, where the book gives the Specialty Crafting feat, so the player adds that feat by hand.
+  Stonemason's Eye trains Crafting; for a character already trained the sheet gives no
+  extra skill, and the player adds the Specialty Crafting feat for stonemasonry by hand.
 - **Elf.** Nimble Elf adds 5 feet to Speed. Martial Experience adds an "All weapons" training row at
   11th level (a step after the ancestry feat step writes it); its level-as-proficiency part is text.
   Tree Climber gives a climb Speed, and the sheet holds one Speed only, like Quick Climb. Otherworldly
