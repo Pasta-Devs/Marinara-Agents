@@ -494,7 +494,8 @@ function byLevelAndRank(increases) {
 }
 
 // A subclass pick (a bard's muse, a druid's order ...) writes its id to its family's enum field, which a feat's
-// subclass prerequisite reads. A pick may name a class feat of its class (feat: <id>), which it then grants.
+// subclass prerequisite reads. A pick may name a class feat of its class (feat: <id>), which it then grants. A
+// class's doctrines (the cleric's) take theirs from classes.json's doctrineFeats: { <doctrine id>: <class feat id> }.
 const SUBCLASS_FIELDS = {
   muses: "bard_muse",
   orders: "druid_order",
@@ -1049,10 +1050,12 @@ function checkFeat(file, feat, known) {
   if (feat.repeatable !== undefined && !(Number.isInteger(feat.repeatable) && feat.repeatable >= 2))
     throw new Error(`${where}: repeatable is how many copies, 2 or more`);
   if (feat.copyLevels !== undefined) {
+    if (!feat.repeatable) throw new Error(`${where}: copyLevels needs a repeatable feat`);
     if (feat.options || !Array.isArray(feat.copyLevels) || feat.copyLevels.length !== (feat.repeatable ?? 1) - 1)
       throw new Error(`${where}: copyLevels is one level per copy after the first, on a feat without options`);
     if (feat.copyLevels.some((each, at) => !Number.isInteger(each) || each < (feat.copyLevels[at - 1] ?? feat.level)))
       throw new Error(`${where}: copyLevels are whole levels, none below the one before`);
+    if (feat.copyLevels.some((each) => each > 20)) throw new Error(`${where}: copyLevels stop at 20th level`);
   }
   if (feat.options !== undefined) {
     if (!Array.isArray(feat.options) || feat.options.length < 2)
@@ -1489,16 +1492,20 @@ function featParts(sourceFeats, context, definition) {
       owner ??
       (feat.class ? classLabels.get(feat.class) : undefined) ??
       (type === "skill" && skill ? `${skills.get(skill).label} skill` : type);
-    const head = `${ordinal(level)}-level ${kind} feat${traits?.length ? ` (${traits.join(", ")})` : ""}.`;
+    const headAt = (at) => `${ordinal(at)}-level ${kind} feat${traits?.length ? ` (${traits.join(", ")})` : ""}.`;
     const prerequisiteText = needs ? `Prerequisites: ${sentence(needs.text)}` : "";
     const rowText = [prerequisiteText, text.trim()].filter(Boolean).join(" ");
     if (rowText.length > ROW_TEXT_MAX) throw new Error(`feat ${id}'s text is over ${ROW_TEXT_MAX} characters`);
-    // The summary is the head, the prerequisites and as many whole sentences of the text as fit.
-    let summary = [head, prerequisiteText].filter(Boolean).join(" ");
-    for (const part of text.trim().split(/(?<=\.)\s+/u)) {
-      if (summary.length + 1 + part.length > SUMMARY_MAX) break;
-      summary = `${summary} ${part}`;
-    }
+    // The summary is the head (with the level the copy is offered from), the prerequisites and as many whole
+    // sentences of the text as fit.
+    const summaryAt = (at) => {
+      let summary = [headAt(at), prerequisiteText].filter(Boolean).join(" ");
+      for (const part of text.trim().split(/(?<=\.)\s+/u)) {
+        if (summary.length + 1 + part.length > SUMMARY_MAX) break;
+        summary = `${summary} ${part}`;
+      }
+      return summary;
+    };
     // A feat with options (Canny Acumen's save, Armor Proficiency's armor type) is one entry per option, each
     // with its own grants, rows and offer. A feat taken once keeps one option: the options share an exclusive
     // group. A repeatable one is taken once per option copy.
@@ -1512,6 +1519,7 @@ function featParts(sourceFeats, context, definition) {
       // entry be picked again at another slot would replace the copies.
       for (let copy = 1; copy <= (option.repeatable ?? 1); copy += 1) {
         const entryId = copy === 1 ? optionId : `${optionId}-${copy}`;
+        const copyLevel = copy > 1 && feat.copyLevels ? feat.copyLevels[copy - 2] : level;
         const name = copy === 1 ? optionLabel : `${optionLabel} (${copy})`;
         if (copy === 1)
           held.set(entryId, {
@@ -1543,10 +1551,10 @@ function featParts(sourceFeats, context, definition) {
           finish("feats", {
             id: entryId,
             label: name,
-            summary,
+            summary: summaryAt(copyLevel),
             filters: {
               type,
-              level: copy > 1 && feat.copyLevels ? feat.copyLevels[copy - 2] : level,
+              level: copyLevel,
               ...(owner ? { ancestry: owner } : {}),
               ...(skill ? { skill: skills.get(skill).label } : {}),
             },

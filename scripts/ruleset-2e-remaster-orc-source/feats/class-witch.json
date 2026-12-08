@@ -49,7 +49,7 @@
     "type": "class",
     "class": "witch",
     "repeatable": 3,
-    "text": "Your patron's power gives you a natural weapon, so you are never unarmed in earnest. Choose one. Eldritch nails: a nails unarmed attack, 1d6 slashing, brawling group, with the agile trait. Iron teeth: a jaws unarmed attack, 1d8 piercing, brawling group. Living hair: you can grow or shrink your hair, eyebrows or beard by several feet at will and wield it as a weapon (too clumsy for fine work), as a hair unarmed attack, 1d4 bludgeoning, brawling group, with the agile, disarm, finesse and trip traits. Take this feat again for a different attack, up to three times."
+    "text": "Your patron's power gives you a natural weapon, so you are never unarmed in earnest. Choose one. Eldritch nails: a nails unarmed attack, 1d6 slashing, brawling group, with the agile trait. Iron teeth: a jaws unarmed attack, 1d8 piercing, brawling group. Living hair: you can grow or shrink your hair, eyebrows or beard by several feet at will and wield it as a weapon (too clumsy for fine work), as a hair unarmed attack, 1d4 bludgeoning, brawling group, with the agile, disarm, finesse and trip traits. Take this feat again for a different attack; three attacks in all."
   },
   {
     "id": "basic-lesson",
@@ -175,7 +175,7 @@
   },
   {
     "id": "spirit-familiar-witch",
-    "label": "Spirit Familiar (Witch)",
+    "label": "Spirit Familiar",
     "level": 8,
     "type": "class",
     "class": "witch",
@@ -245,7 +245,7 @@
     "type": "class",
     "class": "witch",
     "traits": ["spellshape"],
-    "text": "Once per day, free action. If your next action casts a cantrip, or a spell ranked at least 2 below your highest-rank slot, it costs 1 fewer action (minimum 1)."
+    "text": "Once per day, free action. If your next action casts a cantrip, or a spell ranked at least 2 below your highest-rank slot, it costs 1 fewer action (minimum 1). It works only on a cantrip or spell of the class that gave you this feat."
   },
   {
     "id": "witchs-communion",

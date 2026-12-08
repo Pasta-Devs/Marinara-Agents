@@ -112,7 +112,7 @@
   },
   {
     "id": "dueling-parry-fighter",
-    "label": "Dueling Parry (Fighter)",
+    "label": "Dueling Parry",
     "level": 2,
     "type": "class",
     "class": "fighter",
@@ -292,7 +292,7 @@
     "type": "class",
     "class": "fighter",
     "traits": ["incapacitation", "press"],
-    "text": "1 action. Requirement: you have a creature grabbed. Make a melee Strike against it; the weapon's damage becomes bludgeoning. If it hits, the creature attempts a Fortitude save against your class DC. Critical success: unaffected. Success: stunned 1. Failure: stunned 2. Critical failure: stunned 3."
+    "text": "1 action. Requirement: you have a creature grabbed. Make a melee Strike against it; the weapon's damage becomes bludgeoning. If it hits, the creature attempts a Fortitude save against your class DC, an incapacitation effect. Critical success: unaffected. Success: stunned 1. Failure: stunned 2. Critical failure: stunned 3."
   },
   {
     "id": "disarming-stance",
@@ -324,7 +324,7 @@
   },
   {
     "id": "guardians-deflection-fighter",
-    "label": "Guardian's Deflection (Fighter)",
+    "label": "Guardian's Deflection",
     "level": 6,
     "type": "class",
     "class": "fighter",
@@ -416,7 +416,7 @@
     "type": "class",
     "class": "fighter",
     "prerequisites": {
-      "text": "Dueling Parry (Fighter)",
+      "text": "Dueling Parry",
       "feat": "dueling-parry-fighter"
     },
     "text": "Reaction. Trigger: a creature in your reach rolls a critical failure on a Strike aimed at you. Requirement: Dueling Parry is active. Hit back with a melee Strike, or try to Disarm the creature."
@@ -633,13 +633,13 @@
   },
   {
     "id": "dueling-dance-fighter",
-    "label": "Dueling Dance (Fighter)",
+    "label": "Dueling Dance",
     "level": 12,
     "type": "class",
     "class": "fighter",
     "traits": ["stance"],
     "prerequisites": {
-      "text": "Dueling Parry (Fighter)",
+      "text": "Dueling Parry",
       "feat": "dueling-parry-fighter"
     },
     "text": "1 action. Requirement: you wield a single one-handed melee weapon and hold nothing in your other hand. While you are in this stance, you always have the benefits of Dueling Parry."
@@ -757,7 +757,7 @@
   },
   {
     "id": "opening-stance-fighter",
-    "label": "Opening Stance (Fighter)",
+    "label": "Opening Stance",
     "level": 14,
     "type": "class",
     "class": "fighter",
@@ -813,7 +813,7 @@
     "type": "class",
     "class": "fighter",
     "prerequisites": {
-      "text": "Opening Stance (Fighter)",
+      "text": "Opening Stance",
       "feat": "opening-stance-fighter"
     },
     "text": "Free action. Trigger: your turn begins. Use one action that has the stance trait."
@@ -841,7 +841,7 @@
   },
   {
     "id": "twinned-defense-fighter",
-    "label": "Twinned Defense (Fighter)",
+    "label": "Twinned Defense",
     "level": 16,
     "type": "class",
     "class": "fighter",

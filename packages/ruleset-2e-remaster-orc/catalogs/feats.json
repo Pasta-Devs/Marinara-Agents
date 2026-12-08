@@ -17,7 +17,7 @@
           }
         }
       ],
-      "summary": "8th-level Bard feat (concentrate, manipulate). Reaction. Trigger: an ally 30 feet or less from you Casts a Spell. You lend your performance to their casting."
+      "summary": "8th-level Bard feat. Reaction. Trigger: an ally 30 feet or less from you Casts a Spell. You lend your performance to their casting."
     },
     {
       "filters": { "ancestry": "Changeling", "level": 9, "type": "ancestry" },
@@ -2870,7 +2870,7 @@
           }
         }
       ],
-      "summary": "6th-level Cleric feat (concentrate, spellshape). 1 action. If your next action casts heal or harm to damage a single creature, that creature is knocked prone if the spell damages it at all. On a critical failure on its save, it also takes a -10-foot status penalty to Speed for 1 minute."
+      "summary": "6th-level Cleric feat (spellshape). 1 action. If your next action casts heal or harm to damage a single creature, that creature is knocked prone if the spell damages it at all. On a critical failure on its save, it also takes a -10-foot status penalty to Speed for 1 minute."
     },
     {
       "filters": { "level": 10, "type": "class" },
@@ -3882,11 +3882,11 @@
           "values": {
             "name": "Dazing Blow",
             "source": "class_feat",
-            "text": "1 action. Requirement: you have a creature grabbed. Make a melee Strike against it; the weapon's damage becomes bludgeoning. If it hits, the creature attempts a Fortitude save against your class DC. Critical success: unaffected. Success: stunned 1. Failure: stunned 2. Critical failure: stunned 3."
+            "text": "1 action. Requirement: you have a creature grabbed. Make a melee Strike against it; the weapon's damage becomes bludgeoning. If it hits, the creature attempts a Fortitude save against your class DC, an incapacitation effect. Critical success: unaffected. Success: stunned 1. Failure: stunned 2. Critical failure: stunned 3."
           }
         }
       ],
-      "summary": "6th-level Fighter feat (incapacitation, press). 1 action. Requirement: you have a creature grabbed. Make a melee Strike against it; the weapon's damage becomes bludgeoning. If it hits, the creature attempts a Fortitude save against your class DC. Critical success: unaffected. Success: stunned 1."
+      "summary": "6th-level Fighter feat (incapacitation, press). 1 action. Requirement: you have a creature grabbed. Make a melee Strike against it; the weapon's damage becomes bludgeoning. If it hits, the creature attempts a Fortitude save against your class DC, an incapacitation effect."
     },
     {
       "filters": { "level": 8, "type": "class" },
@@ -4005,7 +4005,7 @@
           }
         }
       ],
-      "summary": "12th-level Cleric feat (concentrate, spellshape). 1 action. If your next action is to cast heal or harm on a single target that regains Hit Points from it, the target's AC and saving throws also rise by a +2 status bonus for 1 round."
+      "summary": "12th-level Cleric feat (spellshape). 1 action. If your next action is to cast heal or harm on a single target that regains Hit Points from it, the target's AC and saving throws also rise by a +2 status bonus for 1 round."
     },
     {
       "filters": { "level": 14, "type": "class" },
@@ -4466,7 +4466,7 @@
           }
         }
       ],
-      "summary": "4th-level Cleric feat (concentrate, spellshape). 1 action. If your next action is to cast heal or harm to restore Hit Points to one creature, that creature's melee weapon and unarmed attacks deal 1d6 extra damage until the end of its next turn: void damage from harm, vitality from heal."
+      "summary": "4th-level Cleric feat (spellshape). 1 action. If your next action is to cast heal or harm to restore Hit Points to one creature, that creature's melee weapon and unarmed attacks deal 1d6 extra damage until the end of its next turn: void damage from harm, vitality from heal."
     },
     {
       "filters": { "level": 6, "type": "class" },
@@ -4733,31 +4733,31 @@
     {
       "filters": { "level": 12, "type": "class" },
       "id": "dueling-dance-fighter",
-      "label": "Dueling Dance (Fighter)",
+      "label": "Dueling Dance",
       "offeredWhen": { "derived": "offer_dueling_riposte" },
       "rows": [
         {
           "list": "features",
           "values": {
-            "name": "Dueling Dance (Fighter)",
+            "name": "Dueling Dance",
             "source": "class_feat",
-            "text": "Prerequisites: Dueling Parry (Fighter). 1 action. Requirement: you wield a single one-handed melee weapon and hold nothing in your other hand. While you are in this stance, you always have the benefits of Dueling Parry."
+            "text": "Prerequisites: Dueling Parry. 1 action. Requirement: you wield a single one-handed melee weapon and hold nothing in your other hand. While you are in this stance, you always have the benefits of Dueling Parry."
           }
         }
       ],
-      "summary": "12th-level Fighter feat (stance). Prerequisites: Dueling Parry (Fighter). 1 action. Requirement: you wield a single one-handed melee weapon and hold nothing in your other hand. While you are in this stance, you always have the benefits of Dueling Parry."
+      "summary": "12th-level Fighter feat (stance). Prerequisites: Dueling Parry. 1 action. Requirement: you wield a single one-handed melee weapon and hold nothing in your other hand. While you are in this stance, you always have the benefits of Dueling Parry."
     },
     {
       "filters": { "level": 2, "type": "class" },
       "grants": { "sets": { "feat_dueling_parry_fighter": 1 } },
       "id": "dueling-parry-fighter",
-      "label": "Dueling Parry (Fighter)",
+      "label": "Dueling Parry",
       "offeredWhen": { "derived": "is_class_fighter" },
       "rows": [
         {
           "list": "features",
           "values": {
-            "name": "Dueling Parry (Fighter)",
+            "name": "Dueling Parry",
             "source": "class_feat",
             "text": "1 action. Requirement: one one-handed melee weapon in hand and nothing in the other. You guard with the weapon: +2 circumstance AC until your next turn starts, provided you keep meeting the requirement."
           }
@@ -4777,11 +4777,11 @@
           "values": {
             "name": "Dueling Riposte",
             "source": "class_feat",
-            "text": "Prerequisites: Dueling Parry (Fighter). Reaction. Trigger: a creature in your reach rolls a critical failure on a Strike aimed at you. Requirement: Dueling Parry is active. Hit back with a melee Strike, or try to Disarm the creature."
+            "text": "Prerequisites: Dueling Parry. Reaction. Trigger: a creature in your reach rolls a critical failure on a Strike aimed at you. Requirement: Dueling Parry is active. Hit back with a melee Strike, or try to Disarm the creature."
           }
         }
       ],
-      "summary": "8th-level Fighter feat. Prerequisites: Dueling Parry (Fighter). Reaction. Trigger: a creature in your reach rolls a critical failure on a Strike aimed at you. Requirement: Dueling Parry is active. Hit back with a melee Strike, or try to Disarm the creature."
+      "summary": "8th-level Fighter feat. Prerequisites: Dueling Parry. Reaction. Trigger: a creature in your reach rolls a critical failure on a Strike aimed at you. Requirement: Dueling Parry is active. Hit back with a melee Strike, or try to Disarm the creature."
     },
     {
       "filters": { "ancestry": "Dwarf", "level": 1, "type": "ancestry" },
@@ -5013,7 +5013,7 @@
           }
         }
       ],
-      "summary": "14th-level Cleric feat (concentrate, spellshape). Prerequisites: Versatile Font. 1 action. If your next action casts a heal or harm that takes 1 or 2 actions, you choose one creature in range for it to harm and a second creature in range for it to heal, and the spell affects both."
+      "summary": "14th-level Cleric feat (spellshape). Prerequisites: Versatile Font. 1 action. If your next action casts a heal or harm that takes 1 or 2 actions, you choose one creature in range for it to harm and a second creature in range for it to heal, and the spell affects both."
     },
     {
       "filters": { "ancestry": "Dwarf", "level": 9, "type": "ancestry" },
@@ -5047,7 +5047,7 @@
           }
         }
       ],
-      "summary": "18th-level Cleric feat (concentrate, spellshape). 1 action. If your next action is to cast a 2-action heal or harm to heal or damage one creature, pick a second creature in range. It is targeted by a 1-action version of the same spell, at the same rank, which uses no further spell slot."
+      "summary": "18th-level Cleric feat (spellshape). 1 action. If your next action is to cast a 2-action heal or harm to heal or damage one creature, pick a second creature in range. It is targeted by a 1-action version of the same spell, at the same rank, which uses no further spell slot."
     },
     {
       "filters": { "level": 12, "type": "class" },
@@ -5099,7 +5099,7 @@
           }
         }
       ],
-      "summary": "6th-level Bard feat (concentrate). Prerequisites: Well-Versed. Reaction. Trigger: an effect that has any of these traits affects an ally benefiting from one of your compositions: auditory, illusion, linguistic, sonic, visual."
+      "summary": "6th-level Bard feat. Prerequisites: Well-Versed. Reaction. Trigger: an effect that has any of these traits affects an ally benefiting from one of your compositions: auditory, illusion, linguistic, sonic, visual."
     },
     {
       "filters": { "level": 16, "type": "class" },
@@ -5116,7 +5116,7 @@
           }
         }
       ],
-      "summary": "16th-level Bard feat (concentrate). Free action. Trigger: your turn begins. You at once get the effect of Sustain, extending one of your active spells. It works only on a cantrip or spell you cast through the spellcasting of the class that gave you this feat."
+      "summary": "16th-level Bard feat. Free action. Trigger: your turn begins. You at once get the effect of Sustain, extending one of your active spells. It works only on a cantrip or spell you cast through the spellcasting of the class that gave you this feat."
     },
     {
       "filters": { "level": 16, "type": "class" },
@@ -5431,7 +5431,7 @@
           }
         }
       ],
-      "summary": "2nd-level Bard feat (concentrate). Reaction. Trigger: an emotion spell makes an enemy you are aware of fail its save. You exploit the sudden shift in its mood: your next attack made before the end of your next turn catches the target off-guard."
+      "summary": "2nd-level Bard feat. Reaction. Trigger: an emotion spell makes an enemy you are aware of fail its save. You exploit the sudden shift in its mood: your next attack made before the end of your next turn catches the target off-guard."
     },
     {
       "filters": { "ancestry": "Gnome", "level": 5, "type": "ancestry" },
@@ -5959,11 +5959,11 @@
           "values": {
             "name": "Favored Terrain",
             "source": "class_feat",
-            "text": "You have studied one kind of terrain until its obstacles are no trouble. Choose desert, arctic, aquatic, plains, sky, swamp, forest, mountain or underground. In that terrain you ignore nonmagical difficult terrain. If you have unimpeded journey, you also get a bonus by choice. Aquatic: a swim Speed equal to your Speed, or +10 feet status to one you have. Arctic or desert: you need a tenth of the usual food and drink, severe and extreme cold (arctic) or heat (desert) don't affect you, and you cross ice and snow (arctic) or sand (desert) at full Speed without Balancing. Forest, mountain or underground: a climb Speed equal to your Speed, or +10 feet status to one you have. Plains: +10 feet status to your land Speed. Sky: +10 feet status to any fly Speed you have. Swamp: you cross bogs at full Speed, even bogs deep enough to count as greater difficult terrain or to force a Swim."
+            "text": "You have studied one kind of terrain until its obstacles are no trouble. Choose desert, arctic, aquatic, plains, sky, swamp, forest, mountain or underground. In that terrain you ignore nonmagical difficult terrain. If you have unimpeded journey, you also get the matching bonus below, but only while you are in your favored terrain. Aquatic: a swim Speed equal to your Speed, or +10 feet status to one you have. Arctic or desert: you need a tenth of the usual food and drink, severe and extreme cold (arctic) or heat (desert) don't affect you, and you cross ice and snow (arctic) or sand (desert) at full Speed without Balancing. Forest, mountain or underground: a climb Speed equal to your Speed, or +10 feet status to one you have. Plains: +10 feet status to your land Speed. Sky: +10 feet status to any fly Speed you have. Swamp: you cross bogs at full Speed, even bogs deep enough to count as greater difficult terrain or to force a Swim."
           }
         }
       ],
-      "summary": "2nd-level Ranger feat. You have studied one kind of terrain until its obstacles are no trouble. Choose desert, arctic, aquatic, plains, sky, swamp, forest, mountain or underground. In that terrain you ignore nonmagical difficult terrain. If you have unimpeded journey, you also get a bonus by choice."
+      "summary": "2nd-level Ranger feat. You have studied one kind of terrain until its obstacles are no trouble. Choose desert, arctic, aquatic, plains, sky, swamp, forest, mountain or underground. In that terrain you ignore nonmagical difficult terrain."
     },
     {
       "filters": { "level": 10, "type": "class" },
@@ -6930,13 +6930,13 @@
     {
       "filters": { "level": 6, "type": "class" },
       "id": "guardians-deflection-fighter",
-      "label": "Guardian's Deflection (Fighter)",
+      "label": "Guardian's Deflection",
       "offeredWhen": { "derived": "is_class_fighter" },
       "rows": [
         {
           "list": "features",
           "values": {
-            "name": "Guardian's Deflection (Fighter)",
+            "name": "Guardian's Deflection",
             "source": "class_feat",
             "text": "Reaction. Trigger: you can see an attack that hits an ally within your melee reach, and +2 circumstance AC for that ally would downgrade a critical hit to a hit or a hit to a miss. Requirement: you wield a single one-handed melee weapon and nothing is in your other hand. Your weapon knocks the blow aside, so the ally has that +2 AC against the triggering attack."
           }
@@ -7400,7 +7400,7 @@
           }
         }
       ],
-      "summary": "10th-level Cleric feat (concentrate, spellshape). Prerequisites: healing divine font. 1 action."
+      "summary": "10th-level Cleric feat (spellshape). Prerequisites: healing divine font. 1 action."
     },
     {
       "filters": { "level": 12, "type": "class" },
@@ -7740,19 +7740,19 @@
     {
       "filters": { "level": 18, "type": "class" },
       "id": "implausible-purchase-rogue",
-      "label": "Implausible Purchase (Rogue)",
+      "label": "Implausible Purchase",
       "offeredWhen": { "derived": "offer_implausible_purchase_rogue" },
       "rows": [
         {
           "list": "features",
           "values": {
-            "name": "Implausible Purchase (Rogue)",
+            "name": "Implausible Purchase",
             "source": "class_feat",
-            "text": "Prerequisites: Predictive Purchase (Rogue). You can use Prescient Planner again even after already using it since buying goods, and drawing the item takes 1 action instead of 2. Five times a day you can also use it to produce a common consumable of up to 6 levels below yours."
+            "text": "Prerequisites: Predictive Purchase. You can use Prescient Planner again even after already using it since buying goods, and drawing the item takes 1 action instead of 2. Five times a day you can also use it to produce a common consumable of up to 6 levels below yours."
           }
         }
       ],
-      "summary": "18th-level Rogue feat. Prerequisites: Predictive Purchase (Rogue). You can use Prescient Planner again even after already using it since buying goods, and drawing the item takes 1 action instead of 2. Five times a day you can also use it to produce a common consumable of up to 6 levels below yours."
+      "summary": "18th-level Rogue feat. Prerequisites: Predictive Purchase. You can use Prescient Planner again even after already using it since buying goods, and drawing the item takes 1 action instead of 2. Five times a day you can also use it to produce a common consumable of up to 6 levels below yours."
     },
     {
       "filters": { "level": 18, "type": "class" },
@@ -8332,11 +8332,11 @@
           "values": {
             "name": "Instant Opening",
             "source": "class_feat",
-            "text": "1 action. A sharp word or rude gesture throws a foe off. Choose a target within 30 feet; it is off-guard to you until your next turn ends. The action has the auditory trait if you speak and the visual trait if you gesture."
+            "text": "1 action. A sharp word or rude gesture throws a foe off. Choose a target within 30 feet; it is off-guard to your attacks until your next turn ends. The action has the auditory trait if you speak and the visual trait if you gesture."
           }
         }
       ],
-      "summary": "14th-level Rogue feat. 1 action. A sharp word or rude gesture throws a foe off. Choose a target within 30 feet; it is off-guard to you until your next turn ends. The action has the auditory trait if you speak and the visual trait if you gesture."
+      "summary": "14th-level Rogue feat. 1 action. A sharp word or rude gesture throws a foe off. Choose a target within 30 feet; it is off-guard to your attacks until your next turn ends. The action has the auditory trait if you speak and the visual trait if you gesture."
     },
     {
       "filters": { "ancestry": "Gnome", "level": 13, "type": "ancestry" },
@@ -8613,13 +8613,13 @@
     {
       "filters": { "level": 8, "type": "class" },
       "id": "knowledge-is-power-wizard",
-      "label": "Knowledge is Power (Wizard)",
+      "label": "Knowledge is Power",
       "offeredWhen": { "derived": "is_class_wizard" },
       "rows": [
         {
           "list": "features",
           "values": {
-            "name": "Knowledge is Power (Wizard)",
+            "name": "Knowledge is Power",
             "source": "class_feat",
             "text": "Your book learning about a creature lets you bend your magic against it. A critical success on a Recall Knowledge check about a creature lets you use what you learned: the creature takes a -1 circumstance penalty to AC and saves, applying either to your next attack against it or to the next spell you cast that it must resist. It suffers the same penalty on its next attack roll against you, or the DC of an effect it makes you save against. Allies you tell share the benefit. Unused, it ends after 1 minute."
           }
@@ -9381,7 +9381,7 @@
           }
         }
       ],
-      "summary": "10th-level Witch feat. Your patron reveals still greater secrets. Pick from the major, greater or basic lessons. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell."
+      "summary": "14th-level Witch feat. Your patron reveals still greater secrets. Pick from the major, greater or basic lessons. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell."
     },
     {
       "filters": { "level": 18, "type": "class" },
@@ -9398,7 +9398,7 @@
           }
         }
       ],
-      "summary": "10th-level Witch feat. Your patron reveals still greater secrets. Pick from the major, greater or basic lessons. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell."
+      "summary": "18th-level Witch feat. Your patron reveals still greater secrets. Pick from the major, greater or basic lessons. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell."
     },
     {
       "filters": { "level": 20, "type": "class" },
@@ -9539,11 +9539,11 @@
           "values": {
             "name": "Master of Many Styles",
             "source": "class_feat",
-            "text": "Prerequisites: Opening Stance (Fighter). Free action. Trigger: your turn begins. Use one action that has the stance trait."
+            "text": "Prerequisites: Opening Stance. Free action. Trigger: your turn begins. Use one action that has the stance trait."
           }
         }
       ],
-      "summary": "16th-level Fighter feat. Prerequisites: Opening Stance (Fighter). Free action. Trigger: your turn begins. Use one action that has the stance trait."
+      "summary": "16th-level Fighter feat. Prerequisites: Opening Stance. Free action. Trigger: your turn begins. Use one action that has the stance trait."
     },
     {
       "filters": { "level": 18, "type": "class" },
@@ -9781,7 +9781,7 @@
           "values": {
             "name": "Monster Hunter",
             "source": "class_feat",
-            "text": "When you Hunt Prey, you can also attempt a Recall Knowledge check about that prey as part of the same action. On a critical success you spot a flaw in the creature's defenses, in addition to whatever Recall Knowledge normally gives. You and any ally you tell get +1 circumstance to your next attack roll against it. You can hand out this bonus only once a day for any one creature."
+            "text": "When you Hunt Prey, you can also attempt a Recall Knowledge check about that prey as part of the same action. On a critical success you spot a flaw in the creature's defenses, in addition to whatever Recall Knowledge normally gives. You and each ally you tell get +1 circumstance to your own next attack roll against it. You can hand out this bonus only once a day for any one creature."
           }
         }
       ],
@@ -10167,11 +10167,11 @@
           "values": {
             "name": "Natural Ambition",
             "source": "ancestry_feat",
-            "text": "You gain a 1st-level class feat of your class, whose prerequisites you meet; you can choose it last in character creation so its prerequisites can use everything else you picked. Class feats ship in 0.3.0, so for now note the feat in your Features."
+            "text": "You gain a 1st-level class feat of your class, whose prerequisites you meet; you can choose it last in character creation so its prerequisites can use everything else you picked. The sheet has no slot for it, so add the feat by hand from the Features list."
           }
         }
       ],
-      "summary": "1st-level Human feat (human). You gain a 1st-level class feat of your class, whose prerequisites you meet; you can choose it last in character creation so its prerequisites can use everything else you picked. Class feats ship in 0.3.0, so for now note the feat in your Features."
+      "summary": "1st-level Human feat (human). You gain a 1st-level class feat of your class, whose prerequisites you meet; you can choose it last in character creation so its prerequisites can use everything else you picked. The sheet has no slot for it, so add the feat by hand from the Features list."
     },
     {
       "filters": { "level": 1, "skill": "Nature", "type": "skill" },
@@ -10607,13 +10607,13 @@
       "filters": { "level": 14, "type": "class" },
       "grants": { "sets": { "feat_opening_stance_fighter": 1 } },
       "id": "opening-stance-fighter",
-      "label": "Opening Stance (Fighter)",
+      "label": "Opening Stance",
       "offeredWhen": { "derived": "is_class_fighter" },
       "rows": [
         {
           "list": "features",
           "values": {
-            "name": "Opening Stance (Fighter)",
+            "name": "Opening Stance",
             "source": "class_feat",
             "text": "Free action. Trigger: you roll initiative. Use one action that has the stance trait."
           }
@@ -11860,19 +11860,19 @@
       "filters": { "level": 8, "type": "class" },
       "grants": { "sets": { "feat_predictive_purchase_rogue": 1 } },
       "id": "predictive-purchase-rogue",
-      "label": "Predictive Purchase (Rogue)",
+      "label": "Predictive Purchase",
       "offeredWhen": { "derived": "is_class_rogue" },
       "rows": [
         {
           "list": "features",
           "values": {
-            "name": "Predictive Purchase (Rogue)",
+            "name": "Predictive Purchase",
             "source": "class_feat",
-            "text": "You always seem to have just what the moment needs. You gain Prescient Planner and Prescient Consumable. When you use Prescient Planner you can pull the item from your pack as a 2-action activity, rather than spending a minute."
+            "text": "You always seem to have just what the moment needs. You gain Prescient Planner and Prescient Consumable; add both by hand from the Features list. When you use Prescient Planner you can pull the item from your pack as a 2-action activity, rather than spending a minute."
           }
         }
       ],
-      "summary": "8th-level Rogue feat. You always seem to have just what the moment needs. You gain Prescient Planner and Prescient Consumable. When you use Prescient Planner you can pull the item from your pack as a 2-action activity, rather than spending a minute."
+      "summary": "8th-level Rogue feat. You always seem to have just what the moment needs. You gain Prescient Planner and Prescient Consumable; add both by hand from the Features list. When you use Prescient Planner you can pull the item from your pack as a 2-action activity, rather than spending a minute."
     },
     {
       "filters": { "level": 1, "type": "class" },
@@ -12313,11 +12313,11 @@
           "values": {
             "name": "Quickened Casting",
             "source": "class_feat",
-            "text": "Once per day, free action. If your next action casts a cantrip, or a spell ranked at least 2 below your highest-rank slot, it costs 1 fewer action (minimum 1)."
+            "text": "Once per day, free action. If your next action casts a cantrip, or a spell ranked at least 2 below your highest-rank slot, it costs 1 fewer action (minimum 1). It works only on a cantrip or spell of the class that gave you this feat."
           }
         }
       ],
-      "summary": "10th-level Bard feat (concentrate, spellshape). Once per day, free action. If your next action casts a cantrip, or a spell ranked at least 2 below your highest-rank slot, it costs 1 fewer action (minimum 1)."
+      "summary": "10th-level Bard feat (spellshape). Once per day, free action. If your next action casts a cantrip, or a spell ranked at least 2 below your highest-rank slot, it costs 1 fewer action (minimum 1). It works only on a cantrip or spell of the class that gave you this feat."
     },
     {
       "filters": { "level": 10, "type": "class" },
@@ -12330,11 +12330,11 @@
           "values": {
             "name": "Quickened Casting",
             "source": "class_feat",
-            "text": "Once per day, free action. If your next action casts a cantrip, or a spell ranked at least 2 below your highest-rank slot, it costs 1 fewer action (minimum 1)."
+            "text": "Once per day, free action. If your next action casts a cantrip, or a spell ranked at least 2 below your highest-rank slot, it costs 1 fewer action (minimum 1). It works only on a cantrip or spell of the class that gave you this feat."
           }
         }
       ],
-      "summary": "10th-level Witch feat (spellshape). Once per day, free action. If your next action casts a cantrip, or a spell ranked at least 2 below your highest-rank slot, it costs 1 fewer action (minimum 1)."
+      "summary": "10th-level Witch feat (spellshape). Once per day, free action. If your next action casts a cantrip, or a spell ranked at least 2 below your highest-rank slot, it costs 1 fewer action (minimum 1). It works only on a cantrip or spell of the class that gave you this feat."
     },
     {
       "filters": { "level": 10, "type": "class" },
@@ -12347,11 +12347,11 @@
           "values": {
             "name": "Quickened Casting",
             "source": "class_feat",
-            "text": "Once per day, free action. If your next action casts a cantrip, or a spell ranked at least 2 below your highest-rank slot, it costs 1 fewer action (minimum 1)."
+            "text": "Once per day, free action. If your next action casts a cantrip, or a spell ranked at least 2 below your highest-rank slot, it costs 1 fewer action (minimum 1). It works only on a cantrip or spell of the class that gave you this feat."
           }
         }
       ],
-      "summary": "10th-level Wizard feat (spellshape). Once per day, free action. If your next action casts a cantrip, or a spell ranked at least 2 below your highest-rank slot, it costs 1 fewer action (minimum 1)."
+      "summary": "10th-level Wizard feat (spellshape). Once per day, free action. If your next action casts a cantrip, or a spell ranked at least 2 below your highest-rank slot, it costs 1 fewer action (minimum 1). It works only on a cantrip or spell of the class that gave you this feat."
     },
     {
       "filters": { "level": 2, "skill": "Stealth", "type": "skill" },
@@ -12812,7 +12812,7 @@
           }
         }
       ],
-      "summary": "8th-level Bard feat (auditory, concentrate). Prerequisites: warrior muse. Reaction. Trigger: a creature in your reach does any of these: uses an auditory effect, uses a manipulate action, uses a move action, makes a ranged attack, or moves out of a square as part of a move action."
+      "summary": "8th-level Bard feat (auditory). Prerequisites: warrior muse. Reaction. Trigger: a creature in your reach does any of these: uses an auditory effect, uses a manipulate action, uses a move action, makes a ranged attack, or moves out of a square as part of a move action."
     },
     {
       "filters": { "level": 6, "type": "class" },
@@ -12864,7 +12864,7 @@
           }
         }
       ],
-      "summary": "16th-level Cleric feat (concentrate, spellshape). Free action, once per hour. Your next action, if it casts a 3-action heal or harm from your divine font, also uses the spell's leftover energy to try to counteract one divine effect in its area."
+      "summary": "16th-level Cleric feat (spellshape). Free action, once per hour. Your next action, if it casts a 3-action heal or harm from your divine font, also uses the spell's leftover energy to try to counteract one divine effect in its area."
     },
     {
       "filters": { "level": 10, "type": "class" },
@@ -12933,7 +12933,7 @@
           }
         }
       ],
-      "summary": "16th-level Bard feat (concentrate). Prerequisites: maestro muse. Reaction. Trigger: sonic damage is about to hit you or an ally who is benefiting from your composition."
+      "summary": "16th-level Bard feat. Prerequisites: maestro muse. Reaction. Trigger: sonic damage is about to hit you or an ally who is benefiting from your composition."
     },
     {
       "filters": { "level": 8, "type": "class" },
@@ -15592,7 +15592,7 @@
           }
         }
       ],
-      "summary": "20th-level Cleric feat (concentrate). Free action. You can use any one spellshape action of yours that normally costs 1 action and can be applied to heal or harm. Used this way, its effects apply only to a heal or harm spell."
+      "summary": "20th-level Cleric feat. Free action. You can use any one spellshape action of yours that normally costs 1 action and can be applied to heal or harm. Used this way, its effects apply only to a heal or harm spell."
     },
     {
       "filters": { "level": 20, "type": "class" },
@@ -15614,13 +15614,13 @@
     {
       "filters": { "level": 8, "type": "class" },
       "id": "spirit-familiar-witch",
-      "label": "Spirit Familiar (Witch)",
+      "label": "Spirit Familiar",
       "offeredWhen": { "derived": "offer_spirit_familiar_witch" },
       "rows": [
         {
           "list": "features",
           "values": {
-            "name": "Spirit Familiar (Witch)",
+            "name": "Spirit Familiar",
             "source": "class_feat",
             "text": "Prerequisites: divine or occult patron. Your familiar can leave its body behind as pure spirit, and gains the Shed Spirit activity. Shed Spirit (2 actions; spirit; once per 10 minutes): the familiar's spirit flies at an enemy within 20 feet to hit for 6d6 spirit damage (basic Will save, your spell DC). If damage was dealt, it goes on to an ally within 30 feet of that enemy and heals them for half the damage. Then the familiar re-forms in the square it started in. The damage goes up by 2d6 at 9th level and every 2 levels after."
           }
@@ -16678,13 +16678,13 @@
     {
       "filters": { "level": 4, "type": "class" },
       "id": "the-harder-they-fall-rogue",
-      "label": "The Harder They Fall (Rogue)",
+      "label": "The Harder They Fall",
       "offeredWhen": { "derived": "is_class_rogue" },
       "rows": [
         {
           "list": "features",
           "values": {
-            "name": "The Harder They Fall (Rogue)",
+            "name": "The Harder They Fall",
             "source": "class_feat",
             "text": "Tripping hurts. When you Trip an off-guard foe successfully, it takes 1d6 bludgeoning damage, and on a critical success that damage is joined by your sneak attack damage."
           }
@@ -16997,13 +16997,13 @@
     {
       "filters": { "level": 1, "type": "class" },
       "id": "tumble-behind-rogue",
-      "label": "Tumble Behind (Rogue)",
+      "label": "Tumble Behind",
       "offeredWhen": { "derived": "is_class_rogue" },
       "rows": [
         {
           "list": "features",
           "values": {
-            "name": "Tumble Behind (Rogue)",
+            "name": "Tumble Behind",
             "source": "class_feat",
             "text": "Slipping under and around a foe leaves it exposed. When a Tumble Through succeeds, the foe you passed through is off-guard to the next attack you make before your turn ends."
           }
@@ -17155,13 +17155,13 @@
     {
       "filters": { "level": 16, "type": "class" },
       "id": "twinned-defense-fighter",
-      "label": "Twinned Defense (Fighter)",
+      "label": "Twinned Defense",
       "offeredWhen": { "derived": "offer_twin_riposte" },
       "rows": [
         {
           "list": "features",
           "values": {
-            "name": "Twinned Defense (Fighter)",
+            "name": "Twinned Defense",
             "source": "class_feat",
             "text": "Prerequisites: Twin Parry. 1 action. Requirement: you wield a melee weapon in each hand. While you are in this stance, you always have the benefits of Twin Parry."
           }
@@ -17507,7 +17507,7 @@
           }
         }
       ],
-      "summary": "10th-level Bard feat (concentrate, manipulate, spellshape). Prerequisites: polymath muse. 1 action. If your next action casts an auditory or visual composition, it can reach any creature that can witness it through any sense, special senses like tremorsense included."
+      "summary": "10th-level Bard feat (spellshape). Prerequisites: polymath muse. 1 action. If your next action casts an auditory or visual composition, it can reach any creature that can witness it through any sense, special senses like tremorsense included. You can leave out any senses you choose."
     },
     {
       "filters": { "level": 2, "skill": "Medicine", "type": "skill" },
@@ -18480,7 +18480,7 @@
           "values": {
             "name": "Witch's Armaments",
             "source": "class_feat",
-            "text": "Your patron's power gives you a natural weapon, so you are never unarmed in earnest. Choose one. Eldritch nails: a nails unarmed attack, 1d6 slashing, brawling group, with the agile trait. Iron teeth: a jaws unarmed attack, 1d8 piercing, brawling group. Living hair: you can grow or shrink your hair, eyebrows or beard by several feet at will and wield it as a weapon (too clumsy for fine work), as a hair unarmed attack, 1d4 bludgeoning, brawling group, with the agile, disarm, finesse and trip traits. Take this feat again for a different attack, up to three times."
+            "text": "Your patron's power gives you a natural weapon, so you are never unarmed in earnest. Choose one. Eldritch nails: a nails unarmed attack, 1d6 slashing, brawling group, with the agile trait. Iron teeth: a jaws unarmed attack, 1d8 piercing, brawling group. Living hair: you can grow or shrink your hair, eyebrows or beard by several feet at will and wield it as a weapon (too clumsy for fine work), as a hair unarmed attack, 1d4 bludgeoning, brawling group, with the agile, disarm, finesse and trip traits. Take this feat again for a different attack; three attacks in all."
           }
         }
       ],
@@ -18498,7 +18498,7 @@
           "values": {
             "name": "Witch's Armaments (2)",
             "source": "class_feat",
-            "text": "Your patron's power gives you a natural weapon, so you are never unarmed in earnest. Choose one. Eldritch nails: a nails unarmed attack, 1d6 slashing, brawling group, with the agile trait. Iron teeth: a jaws unarmed attack, 1d8 piercing, brawling group. Living hair: you can grow or shrink your hair, eyebrows or beard by several feet at will and wield it as a weapon (too clumsy for fine work), as a hair unarmed attack, 1d4 bludgeoning, brawling group, with the agile, disarm, finesse and trip traits. Take this feat again for a different attack, up to three times."
+            "text": "Your patron's power gives you a natural weapon, so you are never unarmed in earnest. Choose one. Eldritch nails: a nails unarmed attack, 1d6 slashing, brawling group, with the agile trait. Iron teeth: a jaws unarmed attack, 1d8 piercing, brawling group. Living hair: you can grow or shrink your hair, eyebrows or beard by several feet at will and wield it as a weapon (too clumsy for fine work), as a hair unarmed attack, 1d4 bludgeoning, brawling group, with the agile, disarm, finesse and trip traits. Take this feat again for a different attack; three attacks in all."
           }
         }
       ],
@@ -18515,7 +18515,7 @@
           "values": {
             "name": "Witch's Armaments (3)",
             "source": "class_feat",
-            "text": "Your patron's power gives you a natural weapon, so you are never unarmed in earnest. Choose one. Eldritch nails: a nails unarmed attack, 1d6 slashing, brawling group, with the agile trait. Iron teeth: a jaws unarmed attack, 1d8 piercing, brawling group. Living hair: you can grow or shrink your hair, eyebrows or beard by several feet at will and wield it as a weapon (too clumsy for fine work), as a hair unarmed attack, 1d4 bludgeoning, brawling group, with the agile, disarm, finesse and trip traits. Take this feat again for a different attack, up to three times."
+            "text": "Your patron's power gives you a natural weapon, so you are never unarmed in earnest. Choose one. Eldritch nails: a nails unarmed attack, 1d6 slashing, brawling group, with the agile trait. Iron teeth: a jaws unarmed attack, 1d8 piercing, brawling group. Living hair: you can grow or shrink your hair, eyebrows or beard by several feet at will and wield it as a weapon (too clumsy for fine work), as a hair unarmed attack, 1d4 bludgeoning, brawling group, with the agile, disarm, finesse and trip traits. Take this feat again for a different attack; three attacks in all."
           }
         }
       ],

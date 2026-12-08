@@ -40,7 +40,7 @@
     "level": 1,
     "type": "class",
     "class": "ranger",
-    "text": "When you Hunt Prey, you can also attempt a Recall Knowledge check about that prey as part of the same action. On a critical success you spot a flaw in the creature's defenses, in addition to whatever Recall Knowledge normally gives. You and any ally you tell get +1 circumstance to your next attack roll against it. You can hand out this bonus only once a day for any one creature."
+    "text": "When you Hunt Prey, you can also attempt a Recall Knowledge check about that prey as part of the same action. On a critical success you spot a flaw in the creature's defenses, in addition to whatever Recall Knowledge normally gives. You and each ally you tell get +1 circumstance to your own next attack roll against it. You can hand out this bonus only once a day for any one creature."
   },
   {
     "id": "twin-takedown",
@@ -65,7 +65,7 @@
     "level": 2,
     "type": "class",
     "class": "ranger",
-    "text": "You have studied one kind of terrain until its obstacles are no trouble. Choose desert, arctic, aquatic, plains, sky, swamp, forest, mountain or underground. In that terrain you ignore nonmagical difficult terrain. If you have unimpeded journey, you also get a bonus by choice. Aquatic: a swim Speed equal to your Speed, or +10 feet status to one you have. Arctic or desert: you need a tenth of the usual food and drink, severe and extreme cold (arctic) or heat (desert) don't affect you, and you cross ice and snow (arctic) or sand (desert) at full Speed without Balancing. Forest, mountain or underground: a climb Speed equal to your Speed, or +10 feet status to one you have. Plains: +10 feet status to your land Speed. Sky: +10 feet status to any fly Speed you have. Swamp: you cross bogs at full Speed, even bogs deep enough to count as greater difficult terrain or to force a Swim."
+    "text": "You have studied one kind of terrain until its obstacles are no trouble. Choose desert, arctic, aquatic, plains, sky, swamp, forest, mountain or underground. In that terrain you ignore nonmagical difficult terrain. If you have unimpeded journey, you also get the matching bonus below, but only while you are in your favored terrain. Aquatic: a swim Speed equal to your Speed, or +10 feet status to one you have. Arctic or desert: you need a tenth of the usual food and drink, severe and extreme cold (arctic) or heat (desert) don't affect you, and you cross ice and snow (arctic) or sand (desert) at full Speed without Balancing. Forest, mountain or underground: a climb Speed equal to your Speed, or +10 feet status to one you have. Plains: +10 feet status to your land Speed. Sky: +10 feet status to any fly Speed you have. Swamp: you cross bogs at full Speed, even bogs deep enough to count as greater difficult terrain or to force a Swim."
   },
   {
     "id": "hunters-aim",

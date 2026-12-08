@@ -1391,7 +1391,7 @@
       },
       {
         "id": "feat_dueling_parry_fighter",
-        "label": "Has Dueling Parry (Fighter)",
+        "label": "Has Dueling Parry",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1787,7 +1787,7 @@
       },
       {
         "id": "feat_opening_stance_fighter",
-        "label": "Has Opening Stance (Fighter)",
+        "label": "Has Opening Stance",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1913,7 +1913,7 @@
       },
       {
         "id": "feat_predictive_purchase_rogue",
-        "label": "Has Predictive Purchase (Rogue)",
+        "label": "Has Predictive Purchase",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -4962,7 +4962,7 @@
       },
       {
         "id": "offer_implausible_purchase_rogue",
-        "label": "Implausible Purchase (Rogue) offered",
+        "label": "Implausible Purchase offered",
         "op": "multiply",
         "of": [{ "derived": "is_class_rogue" }, { "field": "feat_predictive_purchase_rogue" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
@@ -5033,7 +5033,7 @@
       },
       {
         "id": "offer_spirit_familiar_witch",
-        "label": "Spirit Familiar (Witch) offered",
+        "label": "Spirit Familiar offered",
         "op": "multiply",
         "of": [{ "derived": "is_class_witch" }, { "derived": "is_witch_patron_faith_fate_night_spite" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }

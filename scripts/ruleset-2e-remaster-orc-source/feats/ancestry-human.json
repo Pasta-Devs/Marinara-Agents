@@ -46,7 +46,7 @@
     "type": "ancestry",
     "ancestry": "human",
     "traits": ["human"],
-    "text": "You gain a 1st-level class feat of your class, whose prerequisites you meet; you can choose it last in character creation so its prerequisites can use everything else you picked. Class feats ship in 0.3.0, so for now note the feat in your Features."
+    "text": "You gain a 1st-level class feat of your class, whose prerequisites you meet; you can choose it last in character creation so its prerequisites can use everything else you picked. The sheet has no slot for it, so add the feat by hand from the Features list."
   },
   {
     "id": "natural-skill",

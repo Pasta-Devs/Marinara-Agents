@@ -195,7 +195,7 @@
     "level": 4,
     "type": "class",
     "class": "cleric",
-    "traits": ["concentrate", "spellshape"],
+    "traits": ["spellshape"],
     "text": "1 action. If your next action is to cast heal or harm to restore Hit Points to one creature, that creature's melee weapon and unarmed attacks deal 1d6 extra damage until the end of its next turn: void damage from harm, vitality from heal. The extra damage is 2d6 if the spell is 5th rank or higher, and 3d6 if it is 8th rank or higher."
   },
   {
@@ -240,7 +240,7 @@
     "level": 6,
     "type": "class",
     "class": "cleric",
-    "traits": ["concentrate", "spellshape"],
+    "traits": ["spellshape"],
     "text": "1 action. If your next action casts heal or harm to damage a single creature, that creature is knocked prone if the spell damages it at all. On a critical failure on its save, it also takes a -10-foot status penalty to Speed for 1 minute."
   },
   {
@@ -390,7 +390,7 @@
     "level": 10,
     "type": "class",
     "class": "cleric",
-    "traits": ["concentrate", "spellshape"],
+    "traits": ["spellshape"],
     "prerequisites": {
       "text": "healing divine font",
       "font": "heal"
@@ -438,7 +438,7 @@
     "level": 12,
     "type": "class",
     "class": "cleric",
-    "traits": ["concentrate", "spellshape"],
+    "traits": ["spellshape"],
     "text": "1 action. If your next action is to cast heal or harm on a single target that regains Hit Points from it, the target's AC and saving throws also rise by a +2 status bonus for 1 round."
   },
   {
@@ -525,7 +525,7 @@
     "level": 14,
     "type": "class",
     "class": "cleric",
-    "traits": ["concentrate", "spellshape"],
+    "traits": ["spellshape"],
     "prerequisites": {
       "text": "Versatile Font",
       "feat": "versatile-font"
@@ -614,7 +614,7 @@
     "level": 16,
     "type": "class",
     "class": "cleric",
-    "traits": ["concentrate", "spellshape"],
+    "traits": ["spellshape"],
     "text": "Free action, once per hour. Your next action, if it casts a 3-action heal or harm from your divine font, also uses the spell's leftover energy to try to counteract one divine effect in its area."
   },
   {
@@ -639,7 +639,7 @@
     "level": 18,
     "type": "class",
     "class": "cleric",
-    "traits": ["concentrate", "spellshape"],
+    "traits": ["spellshape"],
     "text": "1 action. If your next action is to cast a 2-action heal or harm to heal or damage one creature, pick a second creature in range. It is targeted by a 1-action version of the same spell, at the same rank, which uses no further spell slot."
   },
   {
@@ -720,7 +720,6 @@
     "level": 20,
     "type": "class",
     "class": "cleric",
-    "traits": ["concentrate"],
     "text": "Free action. You can use any one spellshape action of yours that normally costs 1 action and can be applied to heal or harm. Used this way, its effects apply only to a heal or harm spell."
   }
 ]

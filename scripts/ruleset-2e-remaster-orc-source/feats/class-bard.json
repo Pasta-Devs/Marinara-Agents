@@ -118,7 +118,6 @@
     "level": 2,
     "type": "class",
     "class": "bard",
-    "traits": ["concentrate"],
     "text": "Reaction. Trigger: an emotion spell makes an enemy you are aware of fail its save. You exploit the sudden shift in its mood: your next attack made before the end of your next turn catches the target off-guard."
   },
   {
@@ -340,7 +339,6 @@
     "level": 6,
     "type": "class",
     "class": "bard",
-    "traits": ["concentrate"],
     "prerequisites": {
       "text": "Well-Versed",
       "feat": "well-versed"
@@ -385,7 +383,6 @@
     "level": 8,
     "type": "class",
     "class": "bard",
-    "traits": ["concentrate", "manipulate"],
     "text": "Reaction. Trigger: an ally 30 feet or less from you Casts a Spell. You lend your performance to their casting. Make a Performance check at the very high DC for the ally's level, and pay either 1 Focus Point (if the spell is a focus spell) or a spell slot ranked at least 1 above the spell's rank (if not). On a success, the ally does not pay the Focus Point or slot the spell would have cost them."
   },
   {
@@ -454,7 +451,7 @@
     "level": 8,
     "type": "class",
     "class": "bard",
-    "traits": ["auditory", "concentrate"],
+    "traits": ["auditory"],
     "prerequisites": {
       "text": "warrior muse",
       "subclass": {
@@ -520,8 +517,8 @@
     "level": 10,
     "type": "class",
     "class": "bard",
-    "traits": ["concentrate", "spellshape"],
-    "text": "Once per day, free action. If your next action casts a cantrip, or a spell ranked at least 2 below your highest-rank slot, it costs 1 fewer action (minimum 1)."
+    "traits": ["spellshape"],
+    "text": "Once per day, free action. If your next action casts a cantrip, or a spell ranked at least 2 below your highest-rank slot, it costs 1 fewer action (minimum 1). It works only on a cantrip or spell of the class that gave you this feat."
   },
   {
     "id": "symphony-of-the-unfettered-heart",
@@ -538,7 +535,7 @@
     "level": 10,
     "type": "class",
     "class": "bard",
-    "traits": ["concentrate", "manipulate", "spellshape"],
+    "traits": ["spellshape"],
     "prerequisites": {
       "text": "polymath muse",
       "subclass": {
@@ -684,7 +681,6 @@
     "level": 16,
     "type": "class",
     "class": "bard",
-    "traits": ["concentrate"],
     "text": "Free action. Trigger: your turn begins. You at once get the effect of Sustain, extending one of your active spells. It works only on a cantrip or spell you cast through the spellcasting of the class that gave you this feat."
   },
   {
@@ -693,7 +689,6 @@
     "level": 16,
     "type": "class",
     "class": "bard",
-    "traits": ["concentrate"],
     "prerequisites": {
       "text": "maestro muse",
       "subclass": {

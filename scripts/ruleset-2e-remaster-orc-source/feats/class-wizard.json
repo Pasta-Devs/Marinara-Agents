@@ -222,7 +222,7 @@
   },
   {
     "id": "knowledge-is-power-wizard",
-    "label": "Knowledge is Power (Wizard)",
+    "label": "Knowledge is Power",
     "level": 8,
     "type": "class",
     "class": "wizard",
@@ -244,7 +244,7 @@
     "type": "class",
     "class": "wizard",
     "traits": ["spellshape"],
-    "text": "Once per day, free action. If your next action casts a cantrip, or a spell ranked at least 2 below your highest-rank slot, it costs 1 fewer action (minimum 1)."
+    "text": "Once per day, free action. If your next action casts a cantrip, or a spell ranked at least 2 below your highest-rank slot, it costs 1 fewer action (minimum 1). It works only on a cantrip or spell of the class that gave you this feat."
   },
   {
     "id": "scroll-adept",

@@ -400,14 +400,14 @@ Names and levels of every Player Core class feat of the eight core classes, read
 ### class-fighter.json (92)
 
 - Level 1 (8): Combat Assessment, Double Slice, Exacting Strike, Point Blank Stance, Reactive Shield, Snagging Strike, Sudden Charge, Vicious Swing
-- Level 2 (11): Aggressive Block, Assisting Shot, Blade Brake, Brutish Shove, Combat Grab, Dueling Parry (Fighter), Intimidating Strike, Lightning Swap, Lunge, Rebounding Toss, Sleek Reposition
+- Level 2 (11): Aggressive Block, Assisting Shot, Blade Brake, Brutish Shove, Combat Grab, Dueling Parry, Intimidating Strike, Lightning Swap, Lunge, Rebounding Toss, Sleek Reposition
 - Level 4 (10): Barreling Charge, Double Shot, Dual-Handed Assault, Parting Shot, Powerful Shove, Quick Reversal, Shielded Stride, Slam Down, Swipe, Twin Parry
-- Level 6 (12): Advanced Weapon Training, Advantageous Assault, Dazing Blow, Disarming Stance, Furious Focus, Guardian's Deflection (Fighter), Reflexive Shield, Revealing Stab, Ricochet Stance (Fighter), Shatter Defenses, Shield Warden, Triple Shot
+- Level 6 (12): Advanced Weapon Training, Advantageous Assault, Dazing Blow, Disarming Stance, Furious Focus, Guardian's Deflection, Reflexive Shield, Revealing Stab, Ricochet Stance (Fighter), Shatter Defenses, Shield Warden, Triple Shot
 - Level 8 (10): Blind-Fight, Disorienting Opening, Dueling Riposte, Felling Strike, Incredible Aim, Mobile Shot Stance, Positioning Assault, Quick Shield Block, Resounding Bravery, Sudden Leap
 - Level 10 (13): Agile Grace, Certain Strike, Crashing Slam, Cut from the Air, Debilitating Shot, Disarming Twist, Disruptive Stance, Fearsome Brute, Flinging Charge, Mirror Shield, Overpowering Charge, Tactical Reflexes, Twin Riposte
-- Level 12 (8): Brutal Finish, Dashing Strike, Dueling Dance (Fighter), Flinging Shove, Improved Dueling Riposte, Incredible Ricochet, Lunging Stance, Paragon's Guard
-- Level 14 (8): Desperate Finisher, Determination, Guiding Finish, Guiding Riposte, Improved Twin Riposte (Fighter), Opening Stance (Fighter), Two-Weapon Flurry, Whirlwind Strike
-- Level 16 (6): Graceful Poise, Improved Reflexive Shield, Master of Many Styles, Multishot Stance, Overwhelming Blow, Twinned Defense (Fighter)
+- Level 12 (8): Brutal Finish, Dashing Strike, Dueling Dance, Flinging Shove, Improved Dueling Riposte, Incredible Ricochet, Lunging Stance, Paragon's Guard
+- Level 14 (8): Desperate Finisher, Determination, Guiding Finish, Guiding Riposte, Improved Twin Riposte (Fighter), Opening Stance, Two-Weapon Flurry, Whirlwind Strike
+- Level 16 (6): Graceful Poise, Improved Reflexive Shield, Master of Many Styles, Multishot Stance, Overwhelming Blow, Twinned Defense
 - Level 18 (3): Impossible Volley, Savage Critical, Smash from the Air
 - Level 20 (3): Boundless Reprisals, Ultimate Flexibility, Weapon Supremacy
 
@@ -427,16 +427,16 @@ Names and levels of every Player Core class feat of the eight core classes, read
 
 ### class-rogue.json (81)
 
-- Level 1 (7): Nimble Dodge, Overextending Feint, Plant Evidence, Trap Finder, Tumble Behind (Rogue), Twin Feint, You're Next
+- Level 1 (7): Nimble Dodge, Overextending Feint, Plant Evidence, Trap Finder, Tumble Behind, Twin Feint, You're Next
 - Level 2 (8): Brutal Beating, Clever Gambit, Distracting Feint, Mobility, Quick Draw, Strong Arm, Unbalancing Blow, Underhanded Assault
-- Level 4 (11): Dread Striker, Head Stomp, Mug, Poison Weapon, Predictable!, Reactive Pursuit, Sabotage, Scoundrel's Surprise, Scout's Warning, The Harder They Fall (Rogue), Twin Distraction
+- Level 4 (11): Dread Striker, Head Stomp, Mug, Poison Weapon, Predictable!, Reactive Pursuit, Sabotage, Scoundrel's Surprise, Scout's Warning, The Harder They Fall, Twin Distraction
 - Level 6 (10): Analyze Weakness, Anticipate Ambush, Far Throw, Gang Up, Light Step, Shove Down, Skirmish Strike, Sly Disarm, Twist The Knife, Watch Your Back
-- Level 8 (13): Blind-Fight, Bullseye, Delay Trap, Improved Poison Weapon, Inspired Stratagem, Nimble Roll, Opportune Backstab, Predictive Purchase (Rogue), Ricochet Stance (Rogue), Sidestep, Sly Striker, Swipe Souvenir, Tactical Entry
+- Level 8 (13): Blind-Fight, Bullseye, Delay Trap, Improved Poison Weapon, Inspired Stratagem, Nimble Roll, Opportune Backstab, Predictive Purchase, Ricochet Stance (Rogue), Sidestep, Sly Striker, Swipe Souvenir, Tactical Entry
 - Level 10 (6): Methodical Debilitations, Nimble Strike, Precise Debilitations, Sneak Adept, Tactical Debilitations, Vicious Debilitations
 - Level 12 (8): Bloody Debilitation, Critical Debilitation, Fantastic Leap, Felling Shot, Preparation, Reactive Interference, Ricochet Feint, Spring from the Shadows
 - Level 14 (5): Defensive Roll, Instant Opening, Leave An Opening, Sense the Unseen, Stay Down!
 - Level 16 (7): Blank Slate, Cloud Step, Cognitive Loophole, Dispelling Slice, Perfect Distraction, Reconstruct The Scene, Swift Elusion
-- Level 18 (3): Implausible Infiltration, Implausible Purchase (Rogue), Powerful Sneak
+- Level 18 (3): Implausible Infiltration, Implausible Purchase, Powerful Sneak
 - Level 20 (3): Hidden Paragon, Impossible Striker, Reactive Distraction
 
 ### class-witch.json (39)
@@ -445,7 +445,7 @@ Names and levels of every Player Core class feat of the eight core classes, read
 - Level 2 (5): Basic Lesson, Cantrip Expansion, Conceal Spell, Enhanced Familiar, Familiar's Language
 - Level 4 (2): Rites of Convocation, Sympathetic Strike
 - Level 6 (4): Ceremonial Knife, Greater Lesson, Steady Spellcasting, Witch's Charge
-- Level 8 (5): Incredible Familiar, Murksight, Spirit Familiar (Witch), Stitched Familiar, Witch's Bottle
+- Level 8 (5): Incredible Familiar, Murksight, Spirit Familiar, Stitched Familiar, Witch's Bottle
 - Level 10 (4): Double, Double, Major Lesson, Quickened Casting, Witch's Communion
 - Level 12 (3): Coven Spell, Hex Focus, Witch's Broom
 - Level 14 (3): Patron's Presence, Reflect Spell, Rites of Transfiguration
@@ -459,7 +459,7 @@ Names and levels of every Player Core class feat of the eight core classes, read
 - Level 2 (5): Cantrip Expansion, Conceal Spell, Energy Ablation, Enhanced Familiar, Nonlethal Spell
 - Level 4 (4): Bespell Strikes, Call Wizardly Tools, Linked Focus, Spell Protection Array
 - Level 6 (5): Convincing Illusion, Explosive Arrival, Irresistible Magic, Split Slot, Steady Spellcasting
-- Level 8 (4): Advanced School Spell, Bond Conservation, Form Retention, Knowledge is Power (Wizard)
+- Level 8 (4): Advanced School Spell, Bond Conservation, Form Retention, Knowledge is Power
 - Level 10 (3): Overwhelming Energy, Quickened Casting, Scroll Adept
 - Level 12 (4): Clever Counterspell, Forcible Energy, Keen Magical Detection, Magic Sense
 - Level 14 (4): Bonded Focus, Reflect Spell, Secondary Detonation Array, Superior Bond
@@ -633,11 +633,11 @@ A feat that a general, skill or ancestry feat file already holds (Shield Block, 
 - Furious Focus (class-fighter, level 6): feat: Vicious Swing
 - Shield Warden (class-fighter, level 6): feat: Shield Block
 - Triple Shot (class-fighter, level 6): feat: Double Shot
-- Dueling Riposte (class-fighter, level 8): feat: Dueling Parry (Fighter)
+- Dueling Riposte (class-fighter, level 8): feat: Dueling Parry
 - Quick Shield Block (class-fighter, level 8): feat: Shield Block
 - Crashing Slam (class-fighter, level 10): feat: Slam Down
 - Overpowering Charge (class-fighter, level 10): feat: Barreling Charge
-- Dueling Dance (Fighter) (class-fighter, level 12): feat: Dueling Parry (Fighter)
+- Dueling Dance (class-fighter, level 12): feat: Dueling Parry
 - Flinging Shove (class-fighter, level 12): feat: Aggressive Block or Brutish Shove
 - Improved Dueling Riposte (class-fighter, level 12): feat: Dueling Riposte
 - Incredible Ricochet (class-fighter, level 12): feat: Incredible Aim
@@ -646,9 +646,9 @@ A feat that a general, skill or ancestry feat file already holds (Shield Block, 
 - Improved Twin Riposte (Fighter) (class-fighter, level 14): feat: Twin Riposte
 - Graceful Poise (class-fighter, level 16): feat: Double Slice
 - Improved Reflexive Shield (class-fighter, level 16): feat: Reflexive Shield
-- Master of Many Styles (class-fighter, level 16): feat: Opening Stance (Fighter)
+- Master of Many Styles (class-fighter, level 16): feat: Opening Stance
 - Multishot Stance (class-fighter, level 16): feat: Triple Shot
-- Twinned Defense (Fighter) (class-fighter, level 16): feat: Twin Parry
+- Twinned Defense (class-fighter, level 16): feat: Twin Parry
 - Smash from the Air (class-fighter, level 18): feat: Cut from the Air
 - Monster Warden (class-ranger, level 2): feat: Monster Hunter
 - Advanced Warden (class-ranger, level 4): feat: Initiate Warden
@@ -678,7 +678,7 @@ A feat that a general, skill or ancestry feat file already holds (Shield Block, 
 - Nimble Strike (class-rogue, level 10): feat: Nimble Roll
 - Ricochet Feint (class-rogue, level 12): feat: Ricochet Stance (Rogue)
 - Implausible Infiltration (class-rogue, level 18): feat: Quick Squeeze
-- Implausible Purchase (Rogue) (class-rogue, level 18): feat: Predictive Purchase (Rogue)
+- Implausible Purchase (class-rogue, level 18): feat: Predictive Purchase
 - Impossible Striker (class-rogue, level 20): feat: Sly Striker
 - Reactive Distraction (class-rogue, level 20): feat: Perfect Distraction
 - Sympathetic Strike (class-witch, level 4): feat: Witch's Armaments
@@ -748,7 +748,7 @@ Read from an enum field with a words table, no field per subclass.
 - Precise Debilitations (class-rogue, level 10): thief racket
 - Tactical Debilitations (class-rogue, level 10): scoundrel racket
 - Vicious Debilitations (class-rogue, level 10): ruffian racket
-- Spirit Familiar (Witch) (class-witch, level 8): divine or occult patron
+- Spirit Familiar (class-witch, level 8): divine or occult patron
 - Stitched Familiar (class-witch, level 8): arcane or primal patron
 - Plant Shape (class-druid, level 10): leaf order, or feat: Untamed Form
 

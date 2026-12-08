@@ -3382,21 +3382,14 @@ try {
       assert.ok(!/\[/u.test(feat.label + feat.id), `${feat.id} keeps a bracket`);
       assert.ok(entryOf("feats", feat.id), `${feat.id} is in the catalog`);
     }
-    // same-name feats keep (Fighter) and an id ending -fighter; Twin Parry and Twin Riposte are the ranger's too
+    // only the names another class also uses keep (Fighter); every fighter id still ends -fighter; Twin Parry and
+    // Twin Riposte are the ranger's too
     assert.deepEqual(
       fighterSource
         .filter((feat) => /\(Fighter\)/u.test(feat.label))
         .map((feat) => feat.id)
         .sort(),
-      [
-        "dueling-dance-fighter",
-        "dueling-parry-fighter",
-        "guardians-deflection-fighter",
-        "improved-twin-riposte-fighter",
-        "opening-stance-fighter",
-        "ricochet-stance-fighter",
-        "twinned-defense-fighter",
-      ],
+      ["improved-twin-riposte-fighter", "ricochet-stance-fighter"],
     );
     for (const id of ["twin-parry", "twin-riposte", "blind-fight", "impossible-volley"])
       assert.ok(
@@ -3673,8 +3666,24 @@ try {
     assert.ok(!rangerOffer("advanced-warden", {}, {}, 4));
     assert.ok(rangerOffer("masterful-warden", { feat_initiate_warden: 1 }, {}, 6));
     assert.ok(rangerOffer("peerless-warden", { feat_initiate_warden: 1 }, {}, 10));
-    assert.ok(!rangerOffer("initiate-warden-2", {}, {}, 8), "copy 2 needs copy 1");
-    assert.ok(rangerOffer("initiate-warden-2", { feat_initiate_warden: 1 }, {}, 8));
+    // every repeatable ranger feat is a chain of numbered copies: each is offered only after the one before it
+    const flagOf = (id) => `feat_${id.replaceAll("-", "_")}`;
+    for (const feat of rangerSource.filter((each) => each.repeatable)) {
+      const needs = [feat.prerequisites?.feat ?? []].flat().map(flagOf);
+      const base = Object.fromEntries(needs.map((flag) => [flag, 1]));
+      for (let copy = 2; copy <= feat.repeatable; copy += 1) {
+        const id = `${feat.id}-${copy}`;
+        const before = copy === 2 ? feat.id : `${feat.id}-${copy - 1}`;
+        assert.ok(entryOf("feats", id), `${id} exists`);
+        assert.ok(!rangerOffer(id, base, {}, 20), `${id} needs ${before}`);
+        assert.ok(rangerOffer(id, { ...base, [flagOf(before)]: 1 }, {}, 20), `${id} is offered after ${before}`);
+      }
+      assert.equal(
+        entryOf("feats", `${feat.id}-${feat.repeatable + 1}`),
+        undefined,
+        `${feat.id} stops at ${feat.repeatable}`,
+      );
+    }
 
     // the flags the feats read: fifteen feat fields for prerequisites, each declared
     const flagged = [
@@ -3727,20 +3736,21 @@ try {
       assert.equal(feat.mechanics, undefined, feat.id);
       assert.equal(feat.grants, undefined, feat.id);
     }
-    // same-name feats keep (Rogue) and an id ending -rogue
+    // only Ricochet Stance keeps (Rogue), since the fighter has a different feat of that name; the ids end -rogue
     assert.deepEqual(
       rogueSource
         .filter((feat) => /\(Rogue\)/u.test(feat.label))
         .map((feat) => feat.id)
         .sort(),
-      [
-        "implausible-purchase-rogue",
-        "predictive-purchase-rogue",
-        "ricochet-stance-rogue",
-        "the-harder-they-fall-rogue",
-        "tumble-behind-rogue",
-      ],
+      ["ricochet-stance-rogue"],
     );
+    for (const id of [
+      "implausible-purchase-rogue",
+      "predictive-purchase-rogue",
+      "the-harder-they-fall-rogue",
+      "tumble-behind-rogue",
+    ])
+      assert.ok(!rogueSource.find((feat) => feat.id === id).label.includes("("), `${id} has no bracket`);
     // feats the rogue shares with the ranger and the fighter: same label, same text, same level, id ending -rogue
     const rangerFeats = JSON.parse(await readFile(join(sourceDir, "feats", "class-ranger.json"), "utf8"));
     const fighterFeats = JSON.parse(await readFile(join(sourceDir, "feats", "class-fighter.json"), "utf8"));
@@ -3912,11 +3922,9 @@ try {
       witchSource.filter((feat) => feat.grants).map((feat) => feat.id),
       ["patrons-truth"],
     );
-    // the same-name feat keeps (Witch) and an id ending -witch
-    assert.deepEqual(
-      witchSource.filter((feat) => /\(Witch\)/u.test(feat.label)).map((feat) => feat.id),
-      ["spirit-familiar-witch"],
-    );
+    // no other class has a Spirit Familiar, so it carries no bracket; its id still ends -witch
+    assert.equal(witchSource.find((feat) => feat.id === "spirit-familiar-witch").label, "Spirit Familiar");
+    assert.ok(witchSource.every((feat) => !/\(Witch\)/u.test(feat.label)));
     // feats the witch shares with the bard and the druid: same label, text, level, prerequisites, id ending -witch
     const bardFeats = JSON.parse(await readFile(join(sourceDir, "feats", "class-bard.json"), "utf8"));
     const druidFeats = JSON.parse(await readFile(join(sourceDir, "feats", "class-druid.json"), "utf8"));
@@ -3935,11 +3943,7 @@ try {
       assert.equal(copy.text, theirs.text, mine);
       assert.equal(copy.level, theirs.level, mine);
       assert.deepEqual(copy.prerequisites, theirs.prerequisites, mine);
-      assert.deepEqual(
-        copy.traits ?? [],
-        (theirs.traits ?? []).filter((trait) => trait !== "concentrate"),
-        mine,
-      );
+      assert.deepEqual(copy.traits ?? [], theirs.traits ?? [], mine);
     }
 
     const witchAt = (level, picks = {}) =>
@@ -4090,11 +4094,9 @@ try {
         .sort(),
       ["archwizards-might", "spellbook-prodigy"],
     );
-    // the same-name feat keeps (Wizard) and an id ending -wizard
-    assert.deepEqual(
-      wizardSource.filter((feat) => /\(Wizard\)/u.test(feat.label)).map((feat) => feat.id),
-      ["knowledge-is-power-wizard"],
-    );
+    // no other class has Knowledge is Power, so it carries no bracket; its id still ends -wizard
+    assert.equal(wizardSource.find((feat) => feat.id === "knowledge-is-power-wizard").label, "Knowledge is Power");
+    assert.ok(wizardSource.every((feat) => !/\(Wizard\)/u.test(feat.label)));
     // Spell Mastery is common in the remaster, so it carries no uncommon trait or lead
     assert.ok(!(wizardSource.find((feat) => feat.id === "spell-mastery").traits ?? []).includes("uncommon"));
     assert.ok(!/^Uncommon/u.test(wizardSource.find((feat) => feat.id === "spell-mastery").text));
@@ -4130,11 +4132,7 @@ try {
           : theirs.prerequisites,
         mine,
       );
-      assert.deepEqual(
-        copy.traits ?? [],
-        (theirs.traits ?? []).filter((trait) => trait !== "concentrate"),
-        mine,
-      );
+      assert.deepEqual(copy.traits ?? [], theirs.traits ?? [], mine);
     }
 
     const wizardAt = (level, picks = {}) =>
@@ -4256,6 +4254,60 @@ try {
         definition.sheet.fields.some((field) => field.id === `feat_${flag}`),
         `feat_${flag} is a field`,
       );
+  }
+
+  // ── class feats across the eight classes ──
+  {
+    const classIds = ["bard", "cleric", "druid", "fighter", "ranger", "rogue", "witch", "wizard"];
+    const byClass = new Map();
+    for (const id of classIds)
+      byClass.set(id, JSON.parse(await readFile(join(sourceDir, "feats", `class-${id}.json`), "utf8")));
+    // concentrate and manipulate don't matter to play, so no class feat carries them
+    for (const [id, feats] of byClass)
+      for (const feat of feats)
+        assert.ok(
+          !(feat.traits ?? []).some((trait) => trait === "concentrate" || trait === "manipulate"),
+          `${id} feat ${feat.id} keeps a dropped trait`,
+        );
+    // a label keeps its class in brackets only when another class has a feat of the same base name
+    const baseOf = (label) => label.replace(/ \([A-Za-z]+\)$/u, "");
+    for (const [id, feats] of byClass)
+      for (const feat of feats.filter((each) => baseOf(each.label) !== each.label)) {
+        const others = classIds
+          .filter((other) => other !== id)
+          .flatMap((other) => byClass.get(other))
+          .filter((each) => baseOf(each.label) === baseOf(feat.label));
+        assert.ok(others.length > 0, `${feat.label} is bracketed but no other class has that name`);
+      }
+    // a copy of a repeatable feat reads its own level in the summary (Major Lesson: 10th, 14th, 18th)
+    for (const [id, level] of [
+      ["major-lesson", "10th"],
+      ["major-lesson-2", "14th"],
+      ["major-lesson-3", "18th"],
+    ])
+      assert.ok(
+        entryOf("feats", id).summary.startsWith(`${level}-level`),
+        `${id} summary: ${entryOf("feats", id).summary}`,
+      );
+    // copyLevels: no level past 20, and only on a repeatable feat
+    for (const [file, id, change, message] of [
+      ["class-witch.json", "major-lesson", { copyLevels: [14, 21] }, /copyLevels stop at 20th level/u],
+      ["class-rogue.json", "trap-finder", { copyLevels: [12] }, /copyLevels needs a repeatable feat/u],
+    ]) {
+      const badLevels = await mkdtemp(join(temp, "bad-copy-levels-"));
+      await cp(sourceDir, badLevels, { recursive: true });
+      const path = join(badLevels, "feats", file);
+      const feats = JSON.parse(await readFile(path, "utf8"));
+      Object.assign(
+        feats.find((feat) => feat.id === id),
+        change,
+      );
+      await writeFile(path, JSON.stringify(feats));
+      await assert.rejects(
+        () => buildPackage({ sourceDir: badLevels, packageRoot: join(temp, "bad-copy-levels-out") }),
+        message,
+      );
+    }
   }
 
   // ── the battle block ──

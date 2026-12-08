@@ -44,7 +44,7 @@
   },
   {
     "id": "tumble-behind-rogue",
-    "label": "Tumble Behind (Rogue)",
+    "label": "Tumble Behind",
     "level": 1,
     "type": "class",
     "class": "rogue",
@@ -249,7 +249,7 @@
   },
   {
     "id": "the-harder-they-fall-rogue",
-    "label": "The Harder They Fall (Rogue)",
+    "label": "The Harder They Fall",
     "level": 4,
     "type": "class",
     "class": "rogue",
@@ -443,11 +443,11 @@
   },
   {
     "id": "predictive-purchase-rogue",
-    "label": "Predictive Purchase (Rogue)",
+    "label": "Predictive Purchase",
     "level": 8,
     "type": "class",
     "class": "rogue",
-    "text": "You always seem to have just what the moment needs. You gain Prescient Planner and Prescient Consumable. When you use Prescient Planner you can pull the item from your pack as a 2-action activity, rather than spending a minute."
+    "text": "You always seem to have just what the moment needs. You gain Prescient Planner and Prescient Consumable; add both by hand from the Features list. When you use Prescient Planner you can pull the item from your pack as a 2-action activity, rather than spending a minute."
   },
   {
     "id": "ricochet-stance-rogue",
@@ -682,7 +682,7 @@
     "level": 14,
     "type": "class",
     "class": "rogue",
-    "text": "1 action. A sharp word or rude gesture throws a foe off. Choose a target within 30 feet; it is off-guard to you until your next turn ends. The action has the auditory trait if you speak and the visual trait if you gesture."
+    "text": "1 action. A sharp word or rude gesture throws a foe off. Choose a target within 30 feet; it is off-guard to your attacks until your next turn ends. The action has the auditory trait if you speak and the visual trait if you gesture."
   },
   {
     "id": "leave-an-opening",
@@ -818,12 +818,12 @@
   },
   {
     "id": "implausible-purchase-rogue",
-    "label": "Implausible Purchase (Rogue)",
+    "label": "Implausible Purchase",
     "level": 18,
     "type": "class",
     "class": "rogue",
     "prerequisites": {
-      "text": "Predictive Purchase (Rogue)",
+      "text": "Predictive Purchase",
       "feat": "predictive-purchase-rogue"
     },
     "text": "You can use Prescient Planner again even after already using it since buying goods, and drawing the item takes 1 action instead of 2. Five times a day you can also use it to produce a common consumable of up to 6 levels below yours."
