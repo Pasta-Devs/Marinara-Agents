@@ -1264,6 +1264,15 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_counterspell_wizard",
+        "label": "Has Counterspell",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_courageous_advance",
         "label": "Has Courageous Advance",
         "type": "number",
@@ -1932,6 +1941,15 @@
       {
         "id": "feat_prescient_planner",
         "label": "Has Prescient Planner",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_quick_recognition",
+        "label": "Has Quick Recognition",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -5072,6 +5090,76 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "is_class_wizard",
+        "label": "Is Wizard",
+        "op": "enumTable",
+        "from": { "field": "class" },
+        "table": { "wizard": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "rank_arcana",
+        "label": "Arcana rank amount",
+        "op": "sum",
+        "of": [{ "skillMod": "arcana" }, { "derived": "minus_int" }, { "derived": "minus_level" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "arcana_trained",
+        "label": "Arcana trained or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_arcana" },
+        "table": [
+          [1, 0],
+          [2, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_spellbook_prodigy",
+        "label": "Spellbook Prodigy offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_wizard" }, { "derived": "arcana_trained" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "deception_expert",
+        "label": "Deception expert or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_deception" },
+        "table": [
+          [3, 0],
+          [4, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_convincing_illusion",
+        "label": "Convincing Illusion offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_wizard" }, { "derived": "deception_expert" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_clever_counterspell",
+        "label": "Clever Counterspell offered",
+        "op": "multiply",
+        "of": [
+          { "derived": "is_class_wizard" },
+          { "field": "feat_counterspell_wizard" },
+          { "field": "feat_quick_recognition" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_reflect_spell_wizard",
+        "label": "Reflect Spell offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_wizard" }, { "field": "feat_counterspell_wizard" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "rank_perception",
         "label": "Perception rank amount",
         "op": "sum",
@@ -5141,24 +5229,6 @@
         "label": "Crafting trained or better",
         "op": "stepTable",
         "from": { "derived": "rank_crafting" },
-        "table": [
-          [1, 0],
-          [2, 1]
-        ],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "rank_arcana",
-        "label": "Arcana rank amount",
-        "op": "sum",
-        "of": [{ "skillMod": "arcana" }, { "derived": "minus_int" }, { "derived": "minus_level" }],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "arcana_trained",
-        "label": "Arcana trained or better",
-        "op": "stepTable",
-        "from": { "derived": "rank_arcana" },
         "table": [
           [1, 0],
           [2, 1]
@@ -5560,17 +5630,6 @@
         "label": "Automatic Knowledge (Society) offered",
         "op": "multiply",
         "of": [{ "derived": "society_expert" }, { "field": "feat_assurance_society" }],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "deception_expert",
-        "label": "Deception expert or better",
-        "op": "stepTable",
-        "from": { "derived": "rank_deception" },
-        "table": [
-          [3, 0],
-          [4, 1]
-        ],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {

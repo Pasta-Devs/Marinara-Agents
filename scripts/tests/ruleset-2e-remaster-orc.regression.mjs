@@ -4058,6 +4058,206 @@ try {
       );
   }
 
+  // ── wizard class feats ──
+  {
+    const wizardSource = JSON.parse(await readFile(join(sourceDir, "feats", "class-wizard.json"), "utf8"));
+    const inventory = await readFile(join(sourceDir, "feats", "README.md"), "utf8");
+    // the inventory's 44 wizard feats, by level and name; the bracketed class stays on the same-name feat
+    const section = inventory.split("### class-wizard.json")[1].split("\n### ")[0];
+    assert.match(section, /^ \(44\)/u);
+    const listed = [...section.matchAll(/- Level (\d+) \(\d+\): (.*)/gu)]
+      .flatMap(([, level, names]) => names.split(", ").map((name) => `${level} ${name}`))
+      .sort();
+    assert.equal(listed.length, 44);
+    assert.deepEqual(
+      wizardSource.map((feat) => `${feat.level} ${feat.label.replace("’", "'")}`).sort(),
+      listed.map((each) => each.replace("’", "'")),
+      "wizard feat count and names",
+    );
+    for (const feat of wizardSource) {
+      assert.equal(feat.type, "class");
+      assert.equal(feat.class, "wizard");
+      assert.ok(!/\[/u.test(feat.label + feat.id), `${feat.id} keeps a bracket`);
+      assert.ok(!/concentrate|manipulate/u.test((feat.traits ?? []).join()), `${feat.id} keeps a dropped trait`);
+      assert.ok(entryOf("feats", feat.id), `${feat.id} is in the catalog`);
+      assert.equal(feat.mechanics, undefined, feat.id);
+    }
+    // two feats change the sheet or the rows: Archwizard's Might sets the 10th-rank slots, Spellbook Prodigy grants a feat
+    assert.deepEqual(
+      wizardSource
+        .filter((feat) => feat.grants)
+        .map((feat) => feat.id)
+        .sort(),
+      ["archwizards-might", "spellbook-prodigy"],
+    );
+    // the same-name feat keeps (Wizard) and an id ending -wizard
+    assert.deepEqual(
+      wizardSource.filter((feat) => /\(Wizard\)/u.test(feat.label)).map((feat) => feat.id),
+      ["knowledge-is-power-wizard"],
+    );
+    // Spell Mastery is the one uncommon feat
+    assert.ok(wizardSource.find((feat) => feat.id === "spell-mastery").traits.includes("uncommon"));
+    assert.match(wizardSource.find((feat) => feat.id === "spell-mastery").text, /^Uncommon\./u);
+    // no wizard feat adds a Focus Point: Advanced School Spell shares the school spell's pool
+    assert.ok(wizardSource.every((feat) => !feat.focusPoints));
+    // feats the wizard shares with the bard, druid and witch: same label, text and level, an id ending -wizard
+    const bardFeats = JSON.parse(await readFile(join(sourceDir, "feats", "class-bard.json"), "utf8"));
+    const druidFeats = JSON.parse(await readFile(join(sourceDir, "feats", "class-druid.json"), "utf8"));
+    const witchFeats = JSON.parse(await readFile(join(sourceDir, "feats", "class-witch.json"), "utf8"));
+    for (const [from, id, mine] of [
+      [bardFeats, "reach-spell", "reach-spell-wizard"],
+      [druidFeats, "widen-spell", "widen-spell-wizard"],
+      [bardFeats, "cantrip-expansion", "cantrip-expansion-wizard"],
+      [druidFeats, "enhanced-familiar", "enhanced-familiar-wizard"],
+      [bardFeats, "steady-spellcasting", "steady-spellcasting-wizard"],
+      [druidFeats, "overwhelming-energy", "overwhelming-energy-wizard"],
+      [bardFeats, "quickened-casting", "quickened-casting-wizard"],
+      [bardFeats, "effortless-concentration", "effortless-concentration-wizard"],
+      [witchFeats, "counterspell", "counterspell-wizard"],
+      [witchFeats, "conceal-spell", "conceal-spell-wizard"],
+      [witchFeats, "reflect-spell", "reflect-spell-wizard"],
+    ]) {
+      const theirs = from.find((feat) => feat.id === id);
+      const copy = wizardSource.find((feat) => feat.id === mine);
+      assert.equal(copy.label, theirs.label, mine);
+      assert.equal(copy.text, theirs.text, mine);
+      assert.equal(copy.level, theirs.level, mine);
+      // a prerequisite on another feat names the wizard's own copy of it
+      assert.deepEqual(
+        copy.prerequisites,
+        theirs.prerequisites?.feat
+          ? { ...theirs.prerequisites, feat: `${theirs.prerequisites.feat}-wizard` }
+          : theirs.prerequisites,
+        mine,
+      );
+      assert.deepEqual(
+        copy.traits ?? [],
+        (theirs.traits ?? []).filter((trait) => trait !== "concentrate"),
+        mine,
+      );
+    }
+
+    const wizardAt = (level, picks = {}) =>
+      make({ fields: { level }, picks: { ancestry: ["human"], class: ["wizard"], ...picks } });
+    const wizardOffer = (id, fields, ranks = {}, level = 20) => {
+      const rule = entryOf("feats", id).offeredWhen;
+      const build = { level, abilities: {}, ranks, fields: { class: "wizard", level, ...fields } };
+      if (!rule) return true;
+      const derived = evaluateSheet(definition, build).derived;
+      return (rule.derived ? (derived.get(rule.derived) ?? 0) : (build.fields[rule.field] ?? 0)) > 0;
+    };
+
+    // the first wizard feat is at 2nd level; only wizard feats are offered
+    assert.deepEqual(wizardAt(1).offers.class_feats ?? [], []);
+    assert.ok(wizardAt(2).offers.class_feats.includes("energy-ablation"));
+    assert.ok(!wizardAt(2).offers.class_feats.includes("split-slot"), "level 6");
+    assert.ok(!wizardAt(2).offers.class_feats.includes("basic-lesson"), "no other class's feats");
+    assert.ok(
+      wizardAt(2, { class_feats: ["energy-ablation"] }).build.rows.some(
+        (row) => row.values?.name === "Energy Ablation",
+      ),
+    );
+
+    // the thesis grants Familiar once, whether or not the class step picks it, and the step shows it held
+    const heldFeat = (made, id) => {
+      const wanted = entryOf("feats", id).rows ?? [];
+      return wanted.every((row) =>
+        made.build.rows.some((each) => each.list === row.list && each._catalog === `feats/${id}`),
+      );
+    };
+    const featRowCount = (made, name) =>
+      made.build.rows.filter((row) => row.list === "features" && row.values.name === name).length;
+    assert.deepEqual(entryOf("advancement", "wizard-01-thesis-improved-familiar-attunement").grants.entries.add, [
+      { catalog: "feats", ids: ["familiar"] },
+    ]);
+    const attuned = wizardAt(2, { advancement: ["wizard-01-thesis-improved-familiar-attunement"] });
+    assert.equal(attuned.build.fields.wizard_thesis, "improved-familiar-attunement");
+    assert.equal(featRowCount(attuned, "Familiar"), 1, "one row");
+    assert.ok(heldFeat(attuned, "familiar"), "held");
+    assert.equal(
+      featRowCount(
+        wizardAt(2, { advancement: ["wizard-01-thesis-improved-familiar-attunement"], class_feats: ["familiar"] }),
+        "Familiar",
+      ),
+      1,
+      "picked too, one row",
+    );
+    // no other thesis and no school grants a feat; the school and thesis fields are set as before
+    for (const thesis of ["experimental-spellshaping", "spell-blending", "spell-substitution", "staff-nexus"])
+      assert.equal(entryOf("advancement", `wizard-01-thesis-${thesis}`).grants.entries, undefined, thesis);
+    for (const school of [
+      "ars-grammatica",
+      "battle-magic",
+      "boundary",
+      "civic-wizardry",
+      "mentalism",
+      "protean-form",
+      "unified-magical-theory",
+    ])
+      assert.equal(entryOf("advancement", `wizard-01-school-${school}`).grants.entries, undefined, school);
+    // the two grants the Engine can't express (an extra 1st-level slot, a chosen spellshape feat) are text
+    assert.match(
+      entryOf("advancement", "wizard-01-school-unified-magical-theory").rows[0].values.text,
+      /extra 1st-level/u,
+    );
+    assert.match(
+      entryOf("advancement", "wizard-01-thesis-experimental-spellshaping").rows[0].values.text,
+      /spellshape/u,
+    );
+
+    // a skill rank: Convincing Illusion (expert Deception); Spellbook Prodigy asks for trained Arcana
+    assert.ok(wizardOffer("convincing-illusion", {}, { deception: "expert" }, 6));
+    assert.ok(!wizardOffer("convincing-illusion", {}, { deception: "trained" }, 6), "only trained");
+    assert.ok(wizardOffer("spellbook-prodigy", {}, { arcana: "trained" }, 1));
+    assert.ok(!wizardOffer("spellbook-prodigy", {}, {}, 1), "untrained Arcana");
+    // Spellbook Prodigy grants Magical Shorthand without its prerequisites
+    assert.deepEqual(entryOf("feats", "spellbook-prodigy").grants.entries.add, [
+      { catalog: "feats", ids: ["magical-shorthand"] },
+    ]);
+    assert.ok(entryOf("feats", "magical-shorthand"));
+    // another feat: a picked feat sets its flag, and the feat that needs it reads the flag
+    assert.equal(wizardAt(2, { class_feats: ["counterspell-wizard"] }).build.fields.feat_counterspell_wizard, 1);
+    assert.ok(wizardOffer("reflect-spell-wizard", { feat_counterspell_wizard: 1 }, {}, 14));
+    assert.ok(!wizardOffer("reflect-spell-wizard", {}, {}, 14), "without Counterspell");
+    assert.ok(
+      !wizardOffer("reflect-spell-wizard", { feat_counterspell: 1 }, {}, 14),
+      "the witch's flag is not the wizard's",
+    );
+    // Clever Counterspell needs both Counterspell and Quick Recognition
+    assert.ok(wizardOffer("clever-counterspell", { feat_counterspell_wizard: 1, feat_quick_recognition: 1 }, {}, 12));
+    assert.ok(!wizardOffer("clever-counterspell", { feat_counterspell_wizard: 1 }, {}, 12), "needs Quick Recognition");
+    assert.ok(!wizardOffer("clever-counterspell", { feat_quick_recognition: 1 }, {}, 12), "needs Counterspell");
+    // the skill feat sets the flag the wizard feat reads
+    assert.equal(entryOf("feats", "quick-recognition").grants.sets.feat_quick_recognition, 1);
+    // class features every wizard has by then need no key: arcane bond, arcane school, archwizard's spellcraft
+    for (const [id, level] of [
+      ["call-wizardly-tools", 4],
+      ["linked-focus", 4],
+      ["bond-conservation", 8],
+      ["bonded-focus", 14],
+      ["superior-bond", 14],
+      ["archwizards-might", 20],
+    ])
+      assert.ok(wizardOffer(id, {}, {}, level), id);
+
+    // Archwizard's Might: one more 10th-rank slot than a 20th-level wizard has
+    assert.equal(wizardAt(20).build.fields.slots_10_max, 1);
+    assert.equal(wizardAt(20, { class_feats: ["archwizards-might"] }).build.fields.slots_10_max, 2);
+    // Advanced School Spell adds no Focus Point: the pool stays at the school spell's 1
+    const wizardPool = (made) => derivedOf(made).get("focus_pool_max");
+    assert.equal(wizardPool(wizardAt(8)), 1);
+    assert.equal(wizardPool(wizardAt(8, { class_feats: ["advanced-school-spell"] })), 1);
+
+    // no feat of the wizard is repeatable
+    assert.ok(wizardSource.every((feat) => !feat.repeatable));
+    // the flags the feats read: two new feat fields (Quick Recognition's is shared with no earlier feat)
+    for (const flag of ["counterspell_wizard", "quick_recognition"])
+      assert.ok(
+        definition.sheet.fields.some((field) => field.id === `feat_${flag}`),
+        `feat_${flag} is a field`,
+      );
+  }
+
   // ── the battle block ──
   const { battle } = definition;
   assert.deepEqual(battle.health, { pool: "hp" });

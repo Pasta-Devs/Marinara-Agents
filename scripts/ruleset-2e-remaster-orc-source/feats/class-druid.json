@@ -441,7 +441,7 @@
     "type": "class",
     "class": "druid",
     "traits": ["spellshape"],
-    "text": "1 action. If your next action is to Cast a Spell, the spell ignores an amount of the target's resistance to energy damage equal to your level. This applies to all the spell's damage, including persistent damage and damage from an ongoing effect of the spell, such as the wall made by wall of fire. Immunities are not affected."
+    "text": "1 action. Your next action must Cast a Spell. A target's energy resistance counts as lower against that spell by your level. That covers all of the spell's damage, persistent damage and damage from an ongoing effect of the spell included, such as the wall made by wall of fire. Immunities are not affected."
   },
   {
     "id": "plant-shape",

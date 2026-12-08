@@ -800,6 +800,7 @@
         {
           "id": "improved-familiar-attunement",
           "label": "Improved familiar attunement",
+          "feat": "familiar",
           "text": "You get the Familiar feat and your familiar gains extra abilities at 1st, 6th, 12th and 18th level. Your bond stores your magic in the familiar, and you Drain Familiar in place of Drain Bonded Item."
         },
         {

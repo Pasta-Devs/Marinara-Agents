@@ -648,6 +648,23 @@
       "summary": "13th-level Human feat (human). You gain a general feat of 7th level or lower whose prerequisites you meet. The sheet cannot add the extra feat slot, so pick it from the general feats and add it to your Features by hand. You can take this feat more than once, each time for a different general feat."
     },
     {
+      "filters": { "level": 8, "type": "class" },
+      "id": "advanced-school-spell",
+      "label": "Advanced School Spell",
+      "offeredWhen": { "derived": "is_class_wizard" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Advanced School Spell",
+            "source": "class_feat",
+            "text": "Your school's deeper teachings give you its advanced school spell, a focus spell. It draws on the pool you already have, so it adds no Focus Point."
+          }
+        }
+      ],
+      "summary": "8th-level Wizard feat. Your school's deeper teachings give you its advanced school spell, a focus spell. It draws on the pool you already have, so it adds no Focus Point."
+    },
+    {
       "filters": { "level": 4, "type": "class" },
       "grants": { "sets": { "feat_advanced_warden": 1 } },
       "id": "advanced-warden",
@@ -1181,6 +1198,24 @@
         }
       ],
       "summary": "1st-level Arcana skill feat (general, skill). Prerequisites: trained in Arcana. You sense magic by instinct: detect magic is an arcane innate spell for you, usable at will. It is 3rd rank once you are a master in Arcana and 4th rank at legendary."
+    },
+    {
+      "filters": { "level": 20, "type": "class" },
+      "grants": { "sets": { "slots_10_max": 2 } },
+      "id": "archwizards-might",
+      "label": "Archwizard's Might",
+      "offeredWhen": { "derived": "is_class_wizard" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Archwizard's Might",
+            "source": "class_feat",
+            "text": "Prerequisites: archwizard's spellcraft. You have mastered the greatest arcane secrets. You gain one more 10th-rank spell slot, which the sheet adds."
+          }
+        }
+      ],
+      "summary": "20th-level Wizard feat. Prerequisites: archwizard's spellcraft. You have mastered the greatest arcane secrets. You gain one more 10th-rank spell slot, which the sheet adds."
     },
     {
       "filters": { "level": 1, "type": "general" },
@@ -2033,6 +2068,23 @@
       "summary": "1st-level Orc feat (orc). You become trained in Nature, and gain either the Pet general feat or the Train Animal skill feat."
     },
     {
+      "filters": { "level": 4, "type": "class" },
+      "id": "bespell-strikes",
+      "label": "Bespell Strikes",
+      "offeredWhen": { "derived": "is_class_wizard" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Bespell Strikes",
+            "source": "class_feat",
+            "text": "Free action, once per turn. Requirement: your latest action was to cast a spell that isn't a cantrip. Channel the spell's leftover energy into a weapon you wield or an unarmed attack. Until your turn ends, it deals 1d6 extra force damage and gains the arcane trait. Should the spell have dealt another damage type, the Strike deals that type instead (your choice among them if it dealt several)."
+          }
+        }
+      ],
+      "summary": "4th-level Wizard feat. Free action, once per turn. Requirement: your latest action was to cast a spell that isn't a cantrip. Channel the spell's leftover energy into a weapon you wield or an unarmed attack. Until your turn ends, it deals 1d6 extra force damage and gains the arcane trait."
+    },
+    {
       "exclusive": "bestial_manifestation",
       "filters": { "ancestry": "Nephilim", "level": 1, "type": "ancestry" },
       "id": "bestial-manifestation-claw",
@@ -2258,6 +2310,23 @@
       "summary": "12th-level Rogue feat. Prerequisites: Trained in Medicine; Debilitating Strike. Your blows open arteries and veins. Debilitating Strike gains this option: the target takes 3d6 persistent bleed damage."
     },
     {
+      "filters": { "level": 8, "type": "class" },
+      "id": "bond-conservation",
+      "label": "Bond Conservation",
+      "offeredWhen": { "derived": "is_class_wizard" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Bond Conservation",
+            "source": "class_feat",
+            "text": "Prerequisites: arcane bond. 1 action. Requirement: your last action was to Cast a Spell by using Drain Bonded Item. You carefully save part of the bonded item's energy and gain one more use of Drain Bonded Item. It must cast a spell at least 2 ranks lower than the previous one, and you lose it if you haven't used it by the end of your next turn."
+          }
+        }
+      ],
+      "summary": "8th-level Wizard feat (spellshape). Prerequisites: arcane bond. 1 action. Requirement: your last action was to Cast a Spell by using Drain Bonded Item. You carefully save part of the bonded item's energy and gain one more use of Drain Bonded Item."
+    },
+    {
       "filters": { "level": 2, "skill": "Nature", "type": "skill" },
       "id": "bonded-animal",
       "label": "Bonded Animal",
@@ -2273,6 +2342,23 @@
         }
       ],
       "summary": "2nd-level Nature skill feat (downtime, general, skill). Prerequisites: expert in Nature. Spend 7 days of downtime with an ordinary animal (not a companion or other special animal) that is friendly or helpful to you, then roll Nature against its Will DC."
+    },
+    {
+      "filters": { "level": 14, "type": "class" },
+      "id": "bonded-focus",
+      "label": "Bonded Focus",
+      "offeredWhen": { "derived": "is_class_wizard" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Bonded Focus",
+            "source": "class_feat",
+            "text": "Prerequisites: arcane bond. Whenever you Refocus while your bonded item is with you, your focus pool refills completely. Your tie to the item deepens the pool."
+          }
+        }
+      ],
+      "summary": "14th-level Wizard feat. Prerequisites: arcane bond. Whenever you Refocus while your bonded item is with you, your focus pool refills completely. Your tie to the item deepens the pool."
     },
     {
       "filters": { "ancestry": "Dwarf", "level": 5, "type": "ancestry" },
@@ -2531,6 +2617,23 @@
       "summary": "13th-level Leshy feat (leshy). Once per day you can cast plant form as a 5th-rank primal innate spell, calling on nearby nature spirits. From 17th level you can heighten it to 6th rank. The sheet holds no innate spells until spells ship, so track it by hand."
     },
     {
+      "filters": { "level": 4, "type": "class" },
+      "id": "call-wizardly-tools",
+      "label": "Call Wizardly Tools",
+      "offeredWhen": { "derived": "is_class_wizard" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Call Wizardly Tools",
+            "source": "class_feat",
+            "text": "Prerequisites: arcane bond. 1 action. Your bonded item or spellbook is magically tied to you and can always be recalled. It teleports to you, landing in your hand if one is free and at your feet otherwise. It must be within 1 mile and weigh 1 Bulk or less."
+          }
+        }
+      ],
+      "summary": "4th-level Wizard feat (teleportation). Prerequisites: arcane bond. 1 action. Your bonded item or spellbook is magically tied to you and can always be recalled. It teleports to you, landing in your hand if one is free and at your feet otherwise. It must be within 1 mile and weigh 1 Bulk or less."
+    },
+    {
       "filters": { "ancestry": "Changeling", "level": 5, "type": "ancestry" },
       "id": "called",
       "label": "Called",
@@ -2734,6 +2837,23 @@
         }
       ],
       "summary": "2nd-level Witch feat. Study widens your stock of simple spells. A prepared caster (a cleric, say) can prepare two more cantrips each day. A spontaneous caster (a bard, say) adds two more cantrips from their spell list to their repertoire."
+    },
+    {
+      "filters": { "level": 2, "type": "class" },
+      "id": "cantrip-expansion-wizard",
+      "label": "Cantrip Expansion",
+      "offeredWhen": { "derived": "is_class_wizard" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Cantrip Expansion",
+            "source": "class_feat",
+            "text": "Study widens your stock of simple spells. A prepared caster (a cleric, say) can prepare two more cantrips each day. A spontaneous caster (a bard, say) adds two more cantrips from their spell list to their repertoire."
+          }
+        }
+      ],
+      "summary": "2nd-level Wizard feat. Study widens your stock of simple spells. A prepared caster (a cleric, say) can prepare two more cantrips each day. A spontaneous caster (a bard, say) adds two more cantrips from their spell list to their repertoire."
     },
     {
       "filters": { "level": 6, "type": "class" },
@@ -3079,6 +3199,23 @@
       "summary": "1st-level Goblin feat (goblin). You get a +1 circumstance bonus to Subsist, and can use Society or Survival to Subsist in a settlement. When you Subsist in a city you also gather useful junk, so you can Earn Income with Society or Survival in the same time at a +1 circumstance bonus."
     },
     {
+      "filters": { "level": 12, "type": "class" },
+      "id": "clever-counterspell",
+      "label": "Clever Counterspell",
+      "offeredWhen": { "derived": "offer_clever_counterspell" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Clever Counterspell",
+            "source": "class_feat",
+            "text": "Prerequisites: Counterspell, Quick Recognition. You apply your prepared spells inventively to counter a far wider range of magic. Counterspell no longer needs the very spell the foe casts prepared: it is enough that the spell is in your spellbook. You must still expend a prepared spell, and it needs a trait in common with the spell being countered, not counting concentrate, manipulate or its tradition. The GM may also allow an opposed or otherwise fitting spell, such as a cold spell against fireball."
+          }
+        }
+      ],
+      "summary": "12th-level Wizard feat. Prerequisites: Counterspell, Quick Recognition. You apply your prepared spells inventively to counter a far wider range of magic. Counterspell no longer needs the very spell the foe casts prepared: it is enough that the spell is in your spellbook."
+    },
+    {
       "filters": { "level": 2, "type": "class" },
       "id": "clever-gambit",
       "label": "Clever Gambit",
@@ -3338,6 +3475,23 @@
       "summary": "2nd-level Witch feat (spellshape). 1 action. If your next action is to Cast a Spell, that spell gains the subtle trait. The runes, sparks and other signs of casting stay hidden, but only the casting is covered, not the result: onlookers can still see a ray leave you or watch you vanish."
     },
     {
+      "filters": { "level": 2, "type": "class" },
+      "id": "conceal-spell-wizard",
+      "label": "Conceal Spell",
+      "offeredWhen": { "derived": "is_class_wizard" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Conceal Spell",
+            "source": "class_feat",
+            "text": "1 action. If your next action is to Cast a Spell, that spell gains the subtle trait. The runes, sparks and other signs of casting stay hidden, but only the casting is covered, not the result: onlookers can still see a ray leave you or watch you vanish."
+          }
+        }
+      ],
+      "summary": "2nd-level Wizard feat (spellshape). 1 action. If your next action is to Cast a Spell, that spell gains the subtle trait. The runes, sparks and other signs of casting stay hidden, but only the casting is covered, not the result: onlookers can still see a ray leave you or watch you vanish."
+    },
+    {
       "filters": { "level": 2, "skill": "Deception", "type": "skill" },
       "id": "confabulator",
       "label": "Confabulator",
@@ -3370,6 +3524,23 @@
         }
       ],
       "summary": "2nd-level Medicine skill feat (general, skill). Prerequisites: expert in Medicine. You keep close watch on your patient, so the immunity after you Treat Wounds lasts 10 minutes instead of 1 hour. It applies only to your own Treat Wounds, not to treatment from others."
+    },
+    {
+      "filters": { "level": 6, "type": "class" },
+      "id": "convincing-illusion",
+      "label": "Convincing Illusion",
+      "offeredWhen": { "derived": "offer_convincing_illusion" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Convincing Illusion",
+            "source": "class_feat",
+            "text": "Prerequisites: expert in Deception. Reaction. Trigger: an illusion spell you cast is questioned by a creature whose Perception check or Will save to disbelieve gets a plain success, not a critical one. Requirement: you are within 30 feet of that creature and the illusion. Roll Deception against its Perception DC. On a success, it fails to disbelieve."
+          }
+        }
+      ],
+      "summary": "6th-level Wizard feat. Prerequisites: expert in Deception. Reaction. Trigger: an illusion spell you cast is questioned by a creature whose Perception check or Will save to disbelieve gets a plain success, not a critical one. Requirement: you are within 30 feet of that creature and the illusion."
     },
     {
       "filters": { "ancestry": "Human", "level": 1, "type": "ancestry" },
@@ -3422,6 +3593,24 @@
         }
       ],
       "summary": "1st-level Witch feat. Reaction. Trigger: a creature Casts a Spell, and you have that same spell prepared. Seeing its manifestations, you expend your prepared copy (losing the slot just as if you had cast it) and try to counteract the casting."
+    },
+    {
+      "filters": { "level": 1, "type": "class" },
+      "grants": { "sets": { "feat_counterspell_wizard": 1 } },
+      "id": "counterspell-wizard",
+      "label": "Counterspell",
+      "offeredWhen": { "derived": "is_class_wizard" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Counterspell",
+            "source": "class_feat",
+            "text": "Reaction. Trigger: a creature Casts a Spell, and you have that same spell prepared. Seeing its manifestations, you expend your prepared copy (losing the slot just as if you had cast it) and try to counteract the casting. This feat has the trait of your spellcasting tradition (arcane, divine, occult or primal)."
+          }
+        }
+      ],
+      "summary": "1st-level Wizard feat. Reaction. Trigger: a creature Casts a Spell, and you have that same spell prepared. Seeing its manifestations, you expend your prepared copy (losing the slot just as if you had cast it) and try to counteract the casting."
     },
     {
       "filters": { "level": 4, "type": "class" },
@@ -4964,6 +5153,23 @@
       "summary": "16th-level Witch feat. Free action. Trigger: your turn begins. You at once get the effect of Sustain, extending one of your active spells. It works only on a cantrip or spell you cast through the spellcasting of the class that gave you this feat."
     },
     {
+      "filters": { "level": 16, "type": "class" },
+      "id": "effortless-concentration-wizard",
+      "label": "Effortless Concentration",
+      "offeredWhen": { "derived": "is_class_wizard" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Effortless Concentration",
+            "source": "class_feat",
+            "text": "Free action. Trigger: your turn begins. You at once get the effect of Sustain, extending one of your active spells. It works only on a cantrip or spell you cast through the spellcasting of the class that gave you this feat."
+          }
+        }
+      ],
+      "summary": "16th-level Wizard feat. Free action. Trigger: your turn begins. You at once get the effect of Sustain, extending one of your active spells. It works only on a cantrip or spell you cast through the spellcasting of the class that gave you this feat."
+    },
+    {
       "filters": { "level": 10, "type": "class" },
       "grants": { "sets": { "feat_elemental_shape": 1 } },
       "id": "elemental-shape",
@@ -5246,6 +5452,23 @@
     },
     {
       "filters": { "level": 2, "type": "class" },
+      "id": "energy-ablation",
+      "label": "Energy Ablation",
+      "offeredWhen": { "derived": "is_class_wizard" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Energy Ablation",
+            "source": "class_feat",
+            "text": "1 action. Turn part of a destructive spell's force into a barrier around you. Cast a Spell next that deals energy damage (acid, cold, electricity, fire, force, sonic, vitality or void), and you resist one energy type of your choice by an amount equal to the spell's rank, until your next turn ends. The resistance applies even when the spell ends up dealing no damage."
+          }
+        }
+      ],
+      "summary": "2nd-level Wizard feat (spellshape). 1 action. Turn part of a destructive spell's force into a barrier around you."
+    },
+    {
+      "filters": { "level": 2, "type": "class" },
       "id": "enhanced-familiar",
       "label": "Enhanced Familiar",
       "offeredWhen": { "derived": "is_class_druid" },
@@ -5278,6 +5501,23 @@
         }
       ],
       "summary": "2nd-level Witch feat. Prerequisites: a familiar. You infuse your familiar with extra magic. Each day you choose four familiar or master abilities instead of two. A witch adds the bonus abilities witches get to this number."
+    },
+    {
+      "filters": { "level": 2, "type": "class" },
+      "id": "enhanced-familiar-wizard",
+      "label": "Enhanced Familiar",
+      "offeredWhen": { "derived": "is_class_wizard" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Enhanced Familiar",
+            "source": "class_feat",
+            "text": "Prerequisites: a familiar. You infuse your familiar with extra magic. Each day you choose four familiar or master abilities instead of two. A witch adds the bonus abilities witches get to this number. A wizard whose arcane thesis is improved familiar attunement counts four as the base, before that thesis adds its extras."
+          }
+        }
+      ],
+      "summary": "2nd-level Wizard feat. Prerequisites: a familiar. You infuse your familiar with extra magic. Each day you choose four familiar or master abilities instead of two. A witch adds the bonus abilities witches get to this number."
     },
     {
       "filters": { "level": 12, "type": "class" },
@@ -5502,6 +5742,23 @@
       "summary": "9th-level Elf feat (elf). Prerequisites: Ancestral Longevity. When you choose the skill Ancestral Longevity trains, you can also pick a skill you are trained in and become expert in it until that effect ends."
     },
     {
+      "filters": { "level": 6, "type": "class" },
+      "id": "explosive-arrival",
+      "label": "Explosive Arrival",
+      "offeredWhen": { "derived": "is_class_wizard" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Explosive Arrival",
+            "source": "class_feat",
+            "text": "Free action. If a summon spell is your next action, the creature arrives in a burst of runes that deals 1d4 fire damage per spell rank to everything in a 10-foot emanation around it. A summoned creature with the acid, cold, electricity, sonic or spirit trait lets you choose that damage type instead."
+          }
+        }
+      ],
+      "summary": "6th-level Wizard feat (spellshape). Free action. If a summon spell is your next action, the creature arrives in a burst of runes that deals 1d4 fire damage per spell rank to everything in a 10-foot emanation around it."
+    },
+    {
       "filters": { "ancestry": "Nephilim", "level": 5, "type": "ancestry" },
       "id": "extraplanar-supplication",
       "label": "Extraplanar Supplication",
@@ -5517,6 +5774,23 @@
         }
       ],
       "summary": "5th-level Nephilim feat (nephilim). You can call on divine power to favor your allies or hinder your foes. Pick bless or bane, and cast it once per day as a 1st-rank divine innate spell. The sheet holds no innate spells until spells ship, so track them by hand."
+    },
+    {
+      "filters": { "level": 1, "type": "class" },
+      "id": "familiar",
+      "label": "Familiar",
+      "offeredWhen": { "derived": "is_class_wizard" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Familiar",
+            "source": "class_feat",
+            "text": "A creature bound to you by pact serves as your helper in spellcasting. You gain a familiar."
+          }
+        }
+      ],
+      "summary": "1st-level Wizard feat. A creature bound to you by pact serves as your helper in spellcasting. You gain a familiar."
     },
     {
       "filters": { "level": 2, "type": "class" },
@@ -6015,6 +6289,23 @@
       "summary": "1st-level Survival skill feat (general, skill). Prerequisites: trained in Survival. You feed people well off the land. When you Subsist, you never do worse than a success. A success keeps you and 4 others fed at a basic level, and a critical success twice as many others."
     },
     {
+      "filters": { "level": 12, "type": "class" },
+      "id": "forcible-energy",
+      "label": "Forcible Energy",
+      "offeredWhen": { "derived": "is_class_wizard" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Forcible Energy",
+            "source": "class_feat",
+            "text": "1 action. You shape the energy of a spell so that foes stay vulnerable to it. Your next action must Cast a Spell dealing acid, cold, electricity, fire or sonic damage. Choose one creature it damaged: that creature gains weakness 5 to that type until your next turn ends. A spell with several of those types lets you choose which. A creature resistant or immune to the chosen type is unaffected."
+          }
+        }
+      ],
+      "summary": "12th-level Wizard feat (spellshape). 1 action. You shape the energy of a spell so that foes stay vulnerable to it. Your next action must Cast a Spell dealing acid, cold, electricity, fire or sonic damage."
+    },
+    {
       "filters": { "level": 4, "type": "class" },
       "id": "forest-passage",
       "label": "Forest Passage",
@@ -6065,6 +6356,23 @@
         }
       ],
       "summary": "4th-level Druid feat (spellshape). Prerequisites: Untamed Form. 1 action. If your next action is to cast untamed form, cast it 2 ranks lower than normal (minimum 1st rank). In return, you can stay transformed for 1 hour or the form's normal duration, whichever is longer. You can still Dismiss it."
+    },
+    {
+      "filters": { "level": 8, "type": "class" },
+      "id": "form-retention",
+      "label": "Form Retention",
+      "offeredWhen": { "derived": "is_class_wizard" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Form Retention",
+            "source": "class_feat",
+            "text": "A polymorph spell that lasts 1 minute and gives you a battle form can be prepared in a slot 2 ranks higher than usual. It gains none of the benefits of heightening, but lasts up to 10 minutes. For example, animal form prepared in a 4th-rank slot is cast as a 2nd-rank spell lasting up to 10 minutes. If the spell could be Dismissed, it still can."
+          }
+        }
+      ],
+      "summary": "8th-level Wizard feat. A polymorph spell that lasts 1 minute and gives you a battle form can be prepared in a slot 2 ranks higher than usual. It gains none of the benefits of heightening, but lasts up to 10 minutes."
     },
     {
       "filters": { "level": 8, "type": "class" },
@@ -7876,6 +8184,23 @@
       "summary": "1st-level Nephilim feat (lineage, nephilim). Lineage: take it at 1st level, and only one lineage feat. Your blood runs back to the contract-bound fiends of the lower realms, who spot twisted wording as readily as they write it."
     },
     {
+      "filters": { "level": 18, "type": "class" },
+      "id": "infinite-possibilities",
+      "label": "Infinite Possibilities",
+      "offeredWhen": { "derived": "is_class_wizard" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Infinite Possibilities",
+            "source": "class_feat",
+            "text": "Once in daily preparations, you can leave a slot unprepared, holding all its possibilities open. From it you can cast any spell in your spellbook at least 2 ranks below the slot, and that spell acts as a spell of its own rank, 2 lower than the slot. No spell is prepared in the slot until you cast one."
+          }
+        }
+      ],
+      "summary": "18th-level Wizard feat. Once in daily preparations, you can leave a slot unprepared, holding all its possibilities open. From it you can cast any spell in your spellbook at least 2 ranks below the slot, and that spell acts as a spell of its own rank, 2 lower than the slot."
+    },
+    {
       "filters": { "level": 1, "type": "class" },
       "grants": { "sets": { "feat_initiate_warden": 1 } },
       "id": "initiate-warden",
@@ -8184,6 +8509,23 @@
       "summary": "9th-level Halfling feat (halfling). A success on a save against an emotion effect becomes a critical success. As a gutsy halfling, a critical failure against one also improves to a failure."
     },
     {
+      "filters": { "level": 6, "type": "class" },
+      "id": "irresistible-magic",
+      "label": "Irresistible Magic",
+      "offeredWhen": { "derived": "is_class_wizard" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Irresistible Magic",
+            "source": "class_feat",
+            "text": "You have studied how to get past the defenses that dragons, extraplanar beings and similar powerful creatures hold against magic. A creature with a status bonus to saves against magic has that bonus lowered by 1 against your spells."
+          }
+        }
+      ],
+      "summary": "6th-level Wizard feat. You have studied how to get past the defenses that dragons, extraplanar beings and similar powerful creatures hold against magic. A creature with a status bonus to saves against magic has that bonus lowered by 1 against your spells."
+    },
+    {
       "filters": { "ancestry": "Goblin", "level": 1, "type": "ancestry" },
       "id": "junk-tinker",
       "label": "Junk Tinker",
@@ -8199,6 +8541,23 @@
         }
       ],
       "summary": "1st-level Goblin feat (goblin). When you Craft, you can make level 0 items, weapons and armor included, out of junk for a quarter of the Price. They are always shoddy, but you take no penalty from shoddy items you made."
+    },
+    {
+      "filters": { "level": 12, "type": "class" },
+      "id": "keen-magical-detection",
+      "label": "Keen Magical Detection",
+      "offeredWhen": { "derived": "is_class_wizard" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Keen Magical Detection",
+            "source": "class_feat",
+            "text": "Your senses catch magical danger early. When you use the Detect Magic exploration activity, roll initiative twice and take the better result, provided at least one enemy in range of your detect magic has a magical effect or item."
+          }
+        }
+      ],
+      "summary": "12th-level Wizard feat (fortune). Your senses catch magical danger early. When you use the Detect Magic exploration activity, roll initiative twice and take the better result, provided at least one enemy in range of your detect magic has a magical effect or item."
     },
     {
       "filters": { "level": 7, "skill": "Acrobatics", "type": "skill" },
@@ -8250,6 +8609,23 @@
         }
       ],
       "summary": "8th-level Bard feat. Prerequisites: enigma muse. When you succeed at a check to Recall Knowledge you learn extra detail or context. On a critical success you get that, or you can ask one more follow-up question; the GM chooses which."
+    },
+    {
+      "filters": { "level": 8, "type": "class" },
+      "id": "knowledge-is-power-wizard",
+      "label": "Knowledge is Power (Wizard)",
+      "offeredWhen": { "derived": "is_class_wizard" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Knowledge is Power (Wizard)",
+            "source": "class_feat",
+            "text": "Your book learning about a creature lets you bend your magic against it. A critical success on a Recall Knowledge check about a creature lets you use what you learned: the creature takes a -1 circumstance penalty to AC and saves, applying either to your next attack against it or to the next spell you cast that it must resist. It suffers the same penalty on its next attack roll against you, or the DC of an effect it makes you save against. Allies you tell share the benefit. Unused, it ends after 1 minute."
+          }
+        }
+      ],
+      "summary": "8th-level Wizard feat. Your book learning about a creature lets you bend your magic against it."
     },
     {
       "filters": { "level": 14, "type": "class" },
@@ -8785,6 +9161,23 @@
       "summary": "1st-level Bard feat (spellshape). Prerequisites: maestro muse. You learn the lingering composition focus spell. If your next action casts a composition cantrip that lasts 1 round, roll Performance against a standard DC for the level of the cantrip's highest-level target."
     },
     {
+      "filters": { "level": 4, "type": "class" },
+      "id": "linked-focus",
+      "label": "Linked Focus",
+      "offeredWhen": { "derived": "is_class_wizard" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Linked Focus",
+            "source": "class_feat",
+            "text": "Prerequisites: arcane bond, arcane school. Your bonded item is tied to the source of your school spells. Once a day, when Draining Bonded Item for one of your school's curriculum spells, you regain 1 Focus Point as well."
+          }
+        }
+      ],
+      "summary": "4th-level Wizard feat. Prerequisites: arcane bond, arcane school. Your bonded item is tied to the source of your school spells. Once a day, when Draining Bonded Item for one of your school's curriculum spells, you regain 1 Focus Point as well."
+    },
+    {
       "filters": { "level": 2, "type": "class" },
       "id": "loremasters-etude",
       "label": "Loremaster's Etude",
@@ -8903,6 +9296,23 @@
         }
       ],
       "summary": "17th-level Elf feat (elf). When a teleportation spell that moves more than one person targets you, it can carry one more person than its normal limit, chosen by the caster. When a teleport spell targets you, you and the other targets land within 1 mile of the intended spot, however far it sends you."
+    },
+    {
+      "filters": { "level": 12, "type": "class" },
+      "id": "magic-sense",
+      "label": "Magic Sense",
+      "offeredWhen": { "derived": "is_class_wizard" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Magic Sense",
+            "source": "class_feat",
+            "text": "You feel magic around you with a sixth sense. You perceive magic auras in your field of vision as though always using a 1st-rank detect magic. When you Seek, you also gain the effects of a 3rd-rank detect magic on what you see. A free action at the start or end of your turn switches this sense off or on."
+          }
+        }
+      ],
+      "summary": "12th-level Wizard feat (arcane, detection). You feel magic around you with a sixth sense. You perceive magic auras in your field of vision as though always using a 1st-rank detect magic. When you Seek, you also gain the effects of a 3rd-rank detect magic on what you see."
     },
     {
       "filters": { "level": 2, "skill": "Crafting", "type": "skill" },
@@ -10143,6 +10553,23 @@
       "summary": "1st-level Diplomacy skill feat (general, skill, auditory, concentrate, emotion, linguistic, mental). Prerequisites: trained in Diplomacy. 3 actions. Make a Diplomacy check against the Will DC of each frightened creature in a 10-foot emanation around you. Each is then temporarily immune for 1 hour."
     },
     {
+      "filters": { "level": 2, "type": "class" },
+      "id": "nonlethal-spell",
+      "label": "Nonlethal Spell",
+      "offeredWhen": { "derived": "is_class_wizard" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Nonlethal Spell",
+            "source": "class_feat",
+            "text": "1 action. Soften an offensive spell. Your next action must Cast a Spell that does damage and has neither the death nor the void trait; that spell gains the nonlethal trait."
+          }
+        }
+      ],
+      "summary": "2nd-level Wizard feat (spellshape). 1 action. Soften an offensive spell. Your next action must Cast a Spell that does damage and has neither the death nor the void trait; that spell gains the nonlethal trait."
+    },
+    {
       "filters": { "ancestry": "Changeling", "level": 9, "type": "ancestry" },
       "id": "occult-resistance",
       "label": "Occult Resistance",
@@ -10580,11 +11007,28 @@
           "values": {
             "name": "Overwhelming Energy",
             "source": "class_feat",
-            "text": "1 action. If your next action is to Cast a Spell, the spell ignores an amount of the target's resistance to energy damage equal to your level. This applies to all the spell's damage, including persistent damage and damage from an ongoing effect of the spell, such as the wall made by wall of fire. Immunities are not affected."
+            "text": "1 action. Your next action must Cast a Spell. A target's energy resistance counts as lower against that spell by your level. That covers all of the spell's damage, persistent damage and damage from an ongoing effect of the spell included, such as the wall made by wall of fire. Immunities are not affected."
           }
         }
       ],
-      "summary": "10th-level Druid feat (spellshape). 1 action. If your next action is to Cast a Spell, the spell ignores an amount of the target's resistance to energy damage equal to your level."
+      "summary": "10th-level Druid feat (spellshape). 1 action. Your next action must Cast a Spell. A target's energy resistance counts as lower against that spell by your level."
+    },
+    {
+      "filters": { "level": 10, "type": "class" },
+      "id": "overwhelming-energy-wizard",
+      "label": "Overwhelming Energy",
+      "offeredWhen": { "derived": "is_class_wizard" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Overwhelming Energy",
+            "source": "class_feat",
+            "text": "1 action. Your next action must Cast a Spell. A target's energy resistance counts as lower against that spell by your level. That covers all of the spell's damage, persistent damage and damage from an ongoing effect of the spell included, such as the wall made by wall of fire. Immunities are not affected."
+          }
+        }
+      ],
+      "summary": "10th-level Wizard feat (spellshape). 1 action. Your next action must Cast a Spell. A target's energy resistance counts as lower against that spell by your level."
     },
     {
       "filters": { "level": 2, "type": "class" },
@@ -11739,6 +12183,7 @@
     },
     {
       "filters": { "level": 7, "type": "skill" },
+      "grants": { "sets": { "feat_quick_recognition": 1 } },
       "id": "quick-recognition",
       "label": "Quick Recognition",
       "offeredWhen": { "field": "feat_recognize_spell" },
@@ -11890,6 +12335,23 @@
         }
       ],
       "summary": "10th-level Witch feat (spellshape). Once per day, free action. If your next action casts a cantrip, or a spell ranked at least 2 below your highest-rank slot, it costs 1 fewer action (minimum 1)."
+    },
+    {
+      "filters": { "level": 10, "type": "class" },
+      "id": "quickened-casting-wizard",
+      "label": "Quickened Casting",
+      "offeredWhen": { "derived": "is_class_wizard" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Quickened Casting",
+            "source": "class_feat",
+            "text": "Once per day, free action. If your next action casts a cantrip, or a spell ranked at least 2 below your highest-rank slot, it costs 1 fewer action (minimum 1)."
+          }
+        }
+      ],
+      "summary": "10th-level Wizard feat (spellshape). Once per day, free action. If your next action casts a cantrip, or a spell ranked at least 2 below your highest-rank slot, it costs 1 fewer action (minimum 1)."
     },
     {
       "filters": { "level": 2, "skill": "Stealth", "type": "skill" },
@@ -12098,6 +12560,23 @@
       "summary": "1st-level Witch feat (spellshape). 1 action. Should your next action Cast a Spell with a range, that range grows by 30 feet. A spell with a range of touch gets a range of 30 feet."
     },
     {
+      "filters": { "level": 1, "type": "class" },
+      "id": "reach-spell-wizard",
+      "label": "Reach Spell",
+      "offeredWhen": { "derived": "is_class_wizard" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Reach Spell",
+            "source": "class_feat",
+            "text": "1 action. Should your next action Cast a Spell with a range, that range grows by 30 feet. A spell with a range of touch gets a range of 30 feet."
+          }
+        }
+      ],
+      "summary": "1st-level Wizard feat (spellshape). 1 action. Should your next action Cast a Spell with a range, that range grows by 30 feet. A spell with a range of touch gets a range of 30 feet."
+    },
+    {
       "filters": { "level": 20, "type": "class" },
       "id": "reactive-distraction",
       "label": "Reactive Distraction",
@@ -12302,6 +12781,23 @@
       "summary": "14th-level Witch feat. Prerequisites: Counterspell. If your Counterspell succeeds in counteracting a spell with targets or an area, you may turn its effect back on whoever cast it."
     },
     {
+      "filters": { "level": 14, "type": "class" },
+      "id": "reflect-spell-wizard",
+      "label": "Reflect Spell",
+      "offeredWhen": { "derived": "offer_reflect_spell_wizard" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Reflect Spell",
+            "source": "class_feat",
+            "text": "Prerequisites: Counterspell. If your Counterspell succeeds in counteracting a spell with targets or an area, you may turn its effect back on whoever cast it. The reflected spell affects only the original caster, even if it is an area spell or would normally affect several creatures. The caster still gets the usual save, and any other defenses, against the reflected effect."
+          }
+        }
+      ],
+      "summary": "14th-level Wizard feat. Prerequisites: Counterspell. If your Counterspell succeeds in counteracting a spell with targets or an area, you may turn its effect back on whoever cast it."
+    },
+    {
       "filters": { "level": 8, "type": "class" },
       "id": "reflexive-courage",
       "label": "Reflexive Courage",
@@ -12387,6 +12883,23 @@
         }
       ],
       "summary": "10th-level Cleric feat. Prerequisites: expert in your patron's favored weapon. When you damage a creature with a Strike using your patron's favored weapon, you gain temporary Hit Points equal to half your level, or your full level on a critical hit. They last until the start of your next turn."
+    },
+    {
+      "filters": { "level": 18, "type": "class" },
+      "id": "reprepare-spell",
+      "label": "Reprepare Spell",
+      "offeredWhen": { "derived": "is_class_wizard" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Reprepare Spell",
+            "source": "class_feat",
+            "text": "Spend 10 minutes to prepare again a spell you already cast today, getting its slot back. The spell must be 4th rank or lower and have no duration, and you can reprepare the same spell repeatedly in a day. With the spell substitution thesis, you can instead prepare a different durationless spell in a used slot. You can substitute that slot again, but until your next daily preparations it holds only spells with no duration."
+          }
+        }
+      ],
+      "summary": "18th-level Wizard feat. Spend 10 minutes to prepare again a spell you already cast today, getting its slot back. The spell must be 4th rank or lower and have no duration, and you can reprepare the same spell repeatedly in a day."
     },
     {
       "filters": { "level": 8, "type": "class" },
@@ -12868,6 +13381,23 @@
       "summary": "1st-level Occultism skill feat (general, skill). Prerequisites: trained in Occultism. You notice the marks and signs secret societies use among themselves. You can use Occultism in place of Diplomacy to Gather Information about such groups and in place of Deception to Impersonate a member."
     },
     {
+      "filters": { "level": 16, "type": "class" },
+      "id": "scintillating-spell",
+      "label": "Scintillating Spell",
+      "offeredWhen": { "derived": "is_class_wizard" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Scintillating Spell",
+            "source": "class_feat",
+            "text": "1 action. Your magic bursts into dazzling color. Your next action should Cast a Spell that requires a Reflex save, has no duration and lacks the darkness trait; besides its other effects, it erupts in lights. Anyone who fails the save is dazzled for 1 round, and anyone who critically fails is blinded for 1 round."
+          }
+        }
+      ],
+      "summary": "16th-level Wizard feat (light, spellshape). 1 action. Your magic bursts into dazzling color. Your next action should Cast a Spell that requires a Reflex save, has no duration and lacks the darkness trait; besides its other effects, it erupts in lights."
+    },
+    {
       "filters": { "ancestry": "Nephilim", "level": 5, "type": "ancestry" },
       "id": "scion-of-many-planes",
       "label": "Scion of Many Planes",
@@ -12936,6 +13466,23 @@
       "summary": "4th-level Rogue feat. Free action. Trigger: you are about to roll Perception or Survival for initiative. You warn your allies of danger by sight or sound, and each ally gets +1 circumstance to initiative rolls, or +2 if you are using the Scout exploration activity."
     },
     {
+      "filters": { "level": 10, "type": "class" },
+      "id": "scroll-adept",
+      "label": "Scroll Adept",
+      "offeredWhen": { "derived": "is_class_wizard" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Scroll Adept",
+            "source": "class_feat",
+            "text": "In daily preparations, you can write two temporary scrolls of arcane spells from your spellbook. The scrolls must be of different ranks, each at least 2 ranks below your highest-rank spell. They turn non-magical at your next preparations and are worth nothing if sold. Anyone holding one with a free hand can Cast the Spell from it if it is on their list, using their own spell attack and DC. With master spell DC you can make three, and with legendary, four."
+          }
+        }
+      ],
+      "summary": "10th-level Wizard feat. In daily preparations, you can write two temporary scrolls of arcane spells from your spellbook. The scrolls must be of different ranks, each at least 2 ranks below your highest-rank spell. They turn non-magical at your next preparations and are worth nothing if sold."
+    },
+    {
       "filters": { "level": 1, "type": "skill" },
       "id": "seasoned",
       "label": "Seasoned",
@@ -12967,6 +13514,40 @@
         }
       ],
       "summary": "12th-level Ranger feat (press). 1 action. Requirement: you wield a melee weapon in each of two hands. You turn your prey's movements into openings, so that a miss with one weapon sets up a glancing blow from the other. Make a melee Strike against your hunted prey with one of the weapons."
+    },
+    {
+      "filters": { "level": 18, "type": "class" },
+      "id": "second-thoughts",
+      "label": "Second Thoughts",
+      "offeredWhen": { "derived": "is_class_wizard" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Second Thoughts",
+            "source": "class_feat",
+            "text": "Reaction. Trigger: a creature you target alone with a mental spell critically succeeds at its Will save. Try the same deception on someone else. Cast that Spell a second time at a different target, with no extra slot spent. This must happen by the end of your next turn, and the second casting can't be repeated this way."
+          }
+        }
+      ],
+      "summary": "18th-level Wizard feat (mental). Reaction. Trigger: a creature you target alone with a mental spell critically succeeds at its Will save. Try the same deception on someone else. Cast that Spell a second time at a different target, with no extra slot spent."
+    },
+    {
+      "filters": { "level": 14, "type": "class" },
+      "id": "secondary-detonation-array",
+      "label": "Secondary Detonation Array",
+      "offeredWhen": { "derived": "is_class_wizard" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Secondary Detonation Array",
+            "source": "class_feat",
+            "text": "1 action. You divert energy from a spell into an unstable rune array. Next, Cast a Spell that does damage, covers an area and has no duration; a glowing circle then appears in a 5-foot burst inside that area, and at the start of your next turn it detonates. Each creature in it takes 1d6 force damage per spell rank unless a basic Reflex save, set by your spell DC, lessens it. Should the spell have done damage of another type, the circle deals that type instead (your choice if there were several)."
+          }
+        }
+      ],
+      "summary": "14th-level Wizard feat (spellshape). 1 action. You divert energy from a spell into an unstable rune array. Next, Cast a Spell that does damage, covers an area and has no duration; a glowing circle then appears in a 5-foot burst inside that area, and at the start of your next turn it detonates."
     },
     {
       "filters": { "ancestry": "Leshy", "level": 1, "type": "ancestry" },
@@ -14894,6 +15475,23 @@
       "summary": "1st-level Crafting skill feat (general, skill). Prerequisites: trained in Crafting. You trained in one kind of craft."
     },
     {
+      "filters": { "level": 20, "type": "class" },
+      "id": "spell-combination",
+      "label": "Spell Combination",
+      "offeredWhen": { "derived": "is_class_wizard" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Spell Combination",
+            "source": "class_feat",
+            "text": "You can fuse two spells into one casting. One slot of each rank you can cast, except 1st and 2nd (and not cantrips), becomes a combination slot. In daily preparations, a combination slot can hold two spells, each at least 2 ranks below the slot, and each either aimed at one creature or object or able to be. Both must resolve the same way: both need a ranged spell attack, or the same type of save, or both affect automatically. The combined spell hits one target only, even if the parts would hit several, obeys every restriction of either part, and uses the shorter range. Resolve it as one spell with both effects: if the target succeeds at the save, it gets the success result of each, and on a critical failure the critical failure result of both."
+          }
+        }
+      ],
+      "summary": "20th-level Wizard feat. You can fuse two spells into one casting. One slot of each rank you can cast, except 1st and 2nd (and not cantrips), becomes a combination slot."
+    },
+    {
       "filters": { "ancestry": "Orc", "level": 13, "type": "ancestry" },
       "id": "spell-devourer",
       "label": "Spell Devourer",
@@ -14912,6 +15510,75 @@
     },
     {
       "filters": { "level": 20, "type": "class" },
+      "id": "spell-mastery",
+      "label": "Spell Mastery",
+      "offeredWhen": { "derived": "is_class_wizard" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Spell Mastery",
+            "source": "class_feat",
+            "text": "Uncommon. You have mastered four spells so well that you can cast them unprepared. Pick four spells of 9th rank or lower from your spellbook, each of a different rank. They are prepared automatically at daily preparations, and each gets its own extra slot. Spending 1 week of downtime studying your spellbook lets you retrain which four."
+          }
+        }
+      ],
+      "summary": "20th-level Wizard feat (uncommon). Uncommon. You have mastered four spells so well that you can cast them unprepared. Pick four spells of 9th rank or lower from your spellbook, each of a different rank. They are prepared automatically at daily preparations, and each gets its own extra slot."
+    },
+    {
+      "filters": { "level": 4, "type": "class" },
+      "id": "spell-protection-array",
+      "label": "Spell Protection Array",
+      "offeredWhen": { "derived": "is_class_wizard" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Spell Protection Array",
+            "source": "class_feat",
+            "text": "1 action. You draw a glowing circle of runes in a 5-foot burst within 30 feet. Creatures inside get a +1 status bonus on saves against magic. It lasts until your next turn ends; Sustaining it extends this to at most 1 minute."
+          }
+        }
+      ],
+      "summary": "4th-level Wizard feat (arcane). 1 action. You draw a glowing circle of runes in a 5-foot burst within 30 feet. Creatures inside get a +1 status bonus on saves against magic. It lasts until your next turn ends; Sustaining it extends this to at most 1 minute."
+    },
+    {
+      "filters": { "level": 16, "type": "class" },
+      "id": "spell-tinker",
+      "label": "Spell Tinker",
+      "offeredWhen": { "derived": "is_class_wizard" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Spell Tinker",
+            "source": "class_feat",
+            "text": "2 actions. After you cast a spell on only yourself that has several effects to choose from (resist energy, or a polymorph with several forms), you can change the choice you made, such as picking another damage type. You can't if the spell's benefit is already used up, if the first choice would leave any lasting effect after the switch (a consumable item already used, or healing), or if the result would exceed what the base spell offers. The GM decides what it applies to."
+          }
+        }
+      ],
+      "summary": "16th-level Wizard feat. 2 actions. After you cast a spell on only yourself that has several effects to choose from (resist energy, or a polymorph with several forms), you can change the choice you made, such as picking another damage type."
+    },
+    {
+      "filters": { "level": 1, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "feats", "ids": ["magical-shorthand"] }] } },
+      "id": "spellbook-prodigy",
+      "label": "Spellbook Prodigy",
+      "offeredWhen": { "derived": "offer_spellbook_prodigy" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Spellbook Prodigy",
+            "source": "class_feat",
+            "text": "Prerequisites: trained in Arcana. Adding spells to your spellbook comes easily to you. You gain the Magical Shorthand skill feat without meeting its prerequisites, and a critical failure when you Learn a Spell counts as an ordinary failure."
+          }
+        }
+      ],
+      "summary": "1st-level Wizard feat. Prerequisites: trained in Arcana. Adding spells to your spellbook comes easily to you. You gain the Magical Shorthand skill feat without meeting its prerequisites, and a critical failure when you Learn a Spell counts as an ordinary failure."
+    },
+    {
+      "filters": { "level": 20, "type": "class" },
       "id": "spellshape-channel",
       "label": "Spellshape Channel",
       "offeredWhen": { "derived": "is_class_cleric" },
@@ -14926,6 +15593,23 @@
         }
       ],
       "summary": "20th-level Cleric feat (concentrate). Free action. Use a spellshape action you can perform that normally takes 1 action and that can apply to heal or harm. Its effects apply only to a heal or harm spell when used this way."
+    },
+    {
+      "filters": { "level": 20, "type": "class" },
+      "id": "spellshape-mastery",
+      "label": "Spellshape Mastery",
+      "offeredWhen": { "derived": "is_class_wizard" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Spellshape Mastery",
+            "source": "class_feat",
+            "text": "You reshape spells as easily as you cast them. Your spellshape single actions become free actions."
+          }
+        }
+      ],
+      "summary": "20th-level Wizard feat. You reshape spells as easily as you cast them. Your spellshape single actions become free actions."
     },
     {
       "filters": { "level": 8, "type": "class" },
@@ -14960,6 +15644,23 @@
         }
       ],
       "summary": "18th-level Witch feat (spellshape). 1 action. If your next action is to Cast a Spell that is a harmful hex with a single target, lower its rank by 2, so it is 2 ranks below the highest rank you can cast. You can then choose a second target for the hex."
+    },
+    {
+      "filters": { "level": 6, "type": "class" },
+      "id": "split-slot",
+      "label": "Split Slot",
+      "offeredWhen": { "derived": "is_class_wizard" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Split Slot",
+            "source": "class_feat",
+            "text": "In daily preparations, pick one slot at least 1 rank below your highest and prepare two different spells in it. You choose which of the two to cast when you use the slot. Once you pick, the other spell fades as if never prepared, so you can't use it with Drain Bonded Item."
+          }
+        }
+      ],
+      "summary": "6th-level Wizard feat. In daily preparations, pick one slot at least 1 rank below your highest and prepare two different spells in it. You choose which of the two to cast when you use the slot. Once you pick, the other spell fades as if never prepared, so you can't use it with Drain Bonded Item."
     },
     {
       "filters": { "level": 12, "type": "class" },
@@ -15079,6 +15780,23 @@
         }
       ],
       "summary": "6th-level Witch feat. Your spells are hard to knock loose. When a reaction would disrupt a spell you are casting, make a DC 15 flat check. On a success the spell is not disrupted."
+    },
+    {
+      "filters": { "level": 6, "type": "class" },
+      "id": "steady-spellcasting-wizard",
+      "label": "Steady Spellcasting",
+      "offeredWhen": { "derived": "is_class_wizard" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Steady Spellcasting",
+            "source": "class_feat",
+            "text": "Your spells are hard to knock loose. When a reaction would disrupt a spell you are casting, make a DC 15 flat check. On a success the spell is not disrupted."
+          }
+        }
+      ],
+      "summary": "6th-level Wizard feat. Your spells are hard to knock loose. When a reaction would disrupt a spell you are casting, make a DC 15 flat check. On a success the spell is not disrupted."
     },
     {
       "filters": { "level": 14, "type": "class" },
@@ -15410,6 +16128,23 @@
         }
       ],
       "summary": "13th-level Nephilim feat (nephilim). Prerequisites: any nephilim lineage feat. Your link to the outer planes lets you call a divine ally. Pick summon celestial, summon fiend, or another 5th-rank spell that summons an extraplanar creature fitting your lineage."
+    },
+    {
+      "filters": { "level": 14, "type": "class" },
+      "id": "superior-bond",
+      "label": "Superior Bond",
+      "offeredWhen": { "derived": "is_class_wizard" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Superior Bond",
+            "source": "class_feat",
+            "text": "Prerequisites: arcane bond. When you draw on your bonded item, you can leave some energy in it for later. You get one more use of Drain Bonded Item each day, usable only to cast a spell at least 2 ranks below your highest-rank wizard slot."
+          }
+        }
+      ],
+      "summary": "14th-level Wizard feat. Prerequisites: arcane bond. When you draw on your bonded item, you can leave some energy in it for later. You get one more use of Drain Bonded Item each day, usable only to cast a spell at least 2 ranks below your highest-rank wizard slot."
     },
     {
       "filters": { "ancestry": "Elf-Blooded", "level": 5, "type": "ancestry" },
@@ -17697,6 +18432,23 @@
         }
       ],
       "summary": "1st-level Witch feat (spellshape). 1 action. If your next action is to Cast a Spell with a burst, cone or line area and no duration, enlarge its area. A burst with a radius of at least 10 feet gains 5 feet of radius; a smaller burst is unchanged."
+    },
+    {
+      "filters": { "level": 1, "type": "class" },
+      "id": "widen-spell-wizard",
+      "label": "Widen Spell",
+      "offeredWhen": { "derived": "is_class_wizard" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Widen Spell",
+            "source": "class_feat",
+            "text": "1 action. If your next action is to Cast a Spell with a burst, cone or line area and no duration, enlarge its area. A burst with a radius of at least 10 feet gains 5 feet of radius; a smaller burst is unchanged. A cone or line of 15 feet or less gains 5 feet of length, and a longer one gains 10 feet."
+          }
+        }
+      ],
+      "summary": "1st-level Wizard feat (spellshape). 1 action. If your next action is to Cast a Spell with a burst, cone or line area and no duration, enlarge its area. A burst with a radius of at least 10 feet gains 5 feet of radius; a smaller burst is unchanged."
     },
     {
       "filters": { "level": 8, "type": "class" },

@@ -4825,7 +4825,10 @@
     {
       "exclusive": "wizard_thesis",
       "filters": { "class_ids": ["wizard"], "kind": "choice", "level": 1 },
-      "grants": { "sets": { "wizard_thesis": "improved-familiar-attunement" } },
+      "grants": {
+        "entries": { "add": [{ "catalog": "feats", "ids": ["familiar"] }] },
+        "sets": { "wizard_thesis": "improved-familiar-attunement" }
+      },
       "id": "wizard-01-thesis-improved-familiar-attunement",
       "label": "Arcane thesis: Improved familiar attunement",
       "rows": [
