@@ -440,7 +440,12 @@ function rankEntry({ id, label, level, rank, increases, filters, spellcaster }) 
   const sets = {};
   const rows = [];
   const words = [];
-  for (const { targets, note, feature: name } of increases) {
+  for (const { targets, note, text, feature: name } of increases) {
+    // an increase may also carry effects beyond its rank, written as a feature row of their own
+    if (text) {
+      if (note) throw new Error(`advancement ${id}: ${name} cannot have both note and text`);
+      rows.push(feature("class", { name, text }));
+    }
     const weaponsOrArmor = targets.filter((each) => ATTACKS[each] || DEFENSES[each]);
     const others = targets.filter((each) => !ATTACKS[each] && !DEFENSES[each]);
     for (const each of others)
@@ -513,6 +518,8 @@ const wholeSentences = (text, limit = 300) => {
     if (summary.length + part.length + 1 > limit) break;
     summary = summary ? `${summary} ${part}` : part;
   }
+  if (!summary)
+    throw new Error(`the first sentence of "${text.slice(0, 40)}..." is over the ${limit}-character summary limit`);
   return summary;
 };
 function subclassGrants(classId, family, option, classFeats, featFlags = new Set()) {
@@ -525,6 +532,21 @@ function subclassGrants(classId, family, option, classFeats, featFlags = new Set
     throw new Error(
       `${classId} ${family} "${option.id}" names "${option.feat}", which is not a class feat of ${classId}`,
     );
+  // a granted entry brings its rows only: its options, later steps and other grants would be lost
+  const linked =
+    option.feat === undefined
+      ? undefined
+      : (classFeats.get?.(`${classId}:${option.feat}`) ?? classFeats.get?.(`general:${option.feat}`));
+  if (linked) {
+    const own = `feat_${option.feat.replace(/-/gu, "_")}`;
+    const extra =
+      Object.keys(linked.grants ?? {}).some((key) => key !== "sets") ||
+      Object.keys(linked.grants?.sets ?? {}).some((key) => key !== own);
+    if (linked.options || linked.later || extra)
+      throw new Error(
+        `${classId} ${family} "${option.id}" grants "${option.feat}", which has options, later steps or grants beyond its own flag`,
+      );
+  }
   // a granted feat another feat needs sets its feat_<id> flag, as picking it would
   const flag = `feat_${option.feat?.replace(/-/gu, "_")}`;
   return {
@@ -536,7 +558,7 @@ function subclassGrants(classId, family, option, classFeats, featFlags = new Set
   };
 }
 
-function advancementEntries(rules, classes, skillLabels, ancestries, classFeats = new Set(), featFlags = new Set()) {
+function advancementEntries(rules, classes, skillLabels, ancestries, classFeats = new Map(), featFlags = new Set()) {
   const entries = [];
   if (classes.length === 0) return entries;
   // Ancestry boosts: the standard set (taken until the player picks otherwise), or two free boosts and no flaw.
@@ -669,6 +691,7 @@ function advancementEntries(rules, classes, skillLabels, ancestries, classFeats 
       }
     }
     for (const patron of source.patrons ?? []) {
+      if (!patron.familiarText) throw new Error(`witch patron "${patron.id}" needs familiarText`);
       const text = `Hex cantrip: ${patron.hexCantrip}. ${patron.lesson.text} Familiar ability: ${patron.familiarAbility}.`;
       entries.push(
         finish("advancement", {
@@ -1103,6 +1126,9 @@ function checkFeat(file, feat, known) {
   if (feat.options && (feat.rows || feat.later))
     throw new Error(`${where}: rows and later belong to the feat or to its options, not both`);
   for (const later of feat.later ?? []) checkLater(where, feat, later, known);
+  if (feat.focusPoints !== undefined && feat.focusPoints !== 1)
+    throw new Error(`${where}: focusPoints is 1 (a feat adds one point to the pool)`);
+  if (feat.focusPoints && feat.options) throw new Error(`${where}: focusPoints needs a feat without options`);
   const prerequisites = feat.prerequisites;
   if (prerequisites === undefined) return;
   if (typeof prerequisites?.text !== "string" || !prerequisites.text.trim())
@@ -1150,8 +1176,6 @@ function checkFeat(file, feat, known) {
   for (const each of [other ?? []].flat())
     if (!known.feats.has(each) || each === feat.id) throw new Error(`${where} needs unknown feat "${each}"`);
   if (Array.isArray(other) && other.length < 2) throw new Error(`${where}: a list of feats holds 2 or more`);
-  if (feat.focusPoints !== undefined && feat.focusPoints !== 1)
-    throw new Error(`${where}: focusPoints is 1 (a feat adds one point to the pool)`);
   if (ancestry !== undefined && !known.ancestries.has(ancestry) && !known.heritages.has(ancestry))
     throw new Error(`${where} needs unknown ancestry or heritage "${ancestry}"`);
 }
@@ -1848,10 +1872,10 @@ export async function buildPackage({ sourceDir = defaultSourceDir, packageRoot =
     if (name === "backgrounds") context.backgroundSources = listed ?? [];
   }
   const sourceFeats = await readFeats(sourceDir);
-  context.classFeats = new Set(
+  context.classFeats = new Map(
     sourceFeats
       .filter(([, feat]) => feat?.type === "class" || feat?.type === "general")
-      .map(([, feat]) => `${feat.class ?? "general"}:${feat.id}`),
+      .map(([, feat]) => [`${feat.class ?? "general"}:${feat.id}`, feat]),
   );
   context.featParts = featParts(sourceFeats, context, ruleset);
   context.featFlags = context.featParts.flagFields;

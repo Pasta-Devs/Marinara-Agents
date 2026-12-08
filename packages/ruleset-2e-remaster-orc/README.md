@@ -67,7 +67,7 @@ type a class's features row by row. This package ships six:
 | Heritages         | 49      | Features                            | `catalogs/heritages.json`   |
 | Backgrounds       | 40      | Features, Lore                      | `catalogs/backgrounds.json` |
 | Classes           | 8       | Features, Weapon and armor training | `catalogs/classes.json`     |
-| Class advancement | 230     | Features, Weapon and armor training | `catalogs/advancement.json` |
+| Class advancement | 233     | Features, Weapon and armor training | `catalogs/advancement.json` |
 | Feats             | 987     | Features, Languages, skills         | `catalogs/feats.json`       |
 
 - **Ancestries**: the core book's eight, with their boosts and flaw, hit points, size, Speed,
@@ -97,12 +97,12 @@ There are no spells, equipment or creatures yet.
 
 The sheet editor opens on a **Guided** view (beside **All fields**) that makes a character at any
 level from 1 to 20. Its steps are **Ancestry**, **Heritage**, **Ancestry boosts**, **Background**,
-**Class**, **Level**, **Cleric patron** (clerics only), **Class advancement**, **Doctrine**,
+**Class**, **Level**, **Cleric patron** (clerics only), **Class advancement**, **Subclass features**,
 **Attribute boosts**, the feat steps (including **Class feats**) and **Skills**. Each step says how many choices it still waits on, and none of
 them blocks the next.
 
 - **Ancestry boosts** offers the standard boosts and flaw, or two free boosts and no flaw.
-- **Class advancement** and **Doctrine** take every entry for the class up to the level you set:
+- **Class advancement** and **Subclass features** (a cleric's doctrine table, a ruffian rogue's armor training) take every entry for the class up to the level you set:
   Perception, save, class DC and spellcasting ranks, weapon and armor ranks, and spell slots. It
   also holds the class's subclass pick: a bard's muse, a druid's order, a ranger's hunter's edge,
   a rogue's racket, a witch's patron, and a wizard's school and thesis.
@@ -118,7 +118,7 @@ them blocks the next.
 ### Feat steps
 
 The feat steps are **Background feat**, **Ancestry feats**, **Class feats**, **Skill feats** and
-**General feats**, with a **by level** step for each of the others. You choose every feat, at any level, in the four feat steps. A
+**General feats**, with a **by level** step for each of the others. You choose every feat, at any level, in the five feat steps. A
 **by level** step has nothing to pick: it applies the later benefits of your feats that the sheet
 can hold, such as Canny Acumen's master rank at 17th level. A later benefit it can't hold, such as
 Call of the Wild Spirits's stronger spell from 17th level, stays in the feat's text for you to track.

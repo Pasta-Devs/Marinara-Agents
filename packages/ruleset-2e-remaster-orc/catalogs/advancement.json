@@ -1220,6 +1220,14 @@
           "values": {
             "name": "Masterful hunter",
             "source": "class",
+            "text": "You ignore the range penalty against your prey at the second and third increments of a ranged weapon you are master with. With master Perception you get a +4 circumstance bonus to Seek your prey, and with master Survival the same bonus to Track it."
+          }
+        },
+        {
+          "list": "features",
+          "values": {
+            "name": "Masterful hunter",
+            "source": "class",
             "text": "Master in spell attacks and DCs, if you have warden spells."
           }
         }
@@ -1569,11 +1577,11 @@
           "values": {
             "name": "Racket: Scoundrel",
             "source": "class",
-            "text": "You talk your way past people. When you Feint successfully, the target is off-guard to your melee attacks until the end of your next turn, or to everyone's melee attacks on a critical success. If you Feint with an agile or finesse melee weapon, you can Step as a free action right afterwards. Trained in Deception and Diplomacy."
+            "text": "You talk your way past people. A successful Feint leaves the target off-guard against your melee attacks until your next turn ends, or against everyone's melee attacks on a critical success. If you Feint with an agile or finesse melee weapon, you can Step as a free action right afterwards. Trained in Deception and Diplomacy."
           }
         }
       ],
-      "summary": "You talk your way past people. When you Feint successfully, the target is off-guard to your melee attacks until the end of your next turn, or to everyone's melee attacks on a critical success. Key attribute: Charisma."
+      "summary": "You talk your way past people. A successful Feint leaves the target off-guard against your melee attacks until your next turn ends, or against everyone's melee attacks on a critical success. Key attribute: Charisma."
     },
     {
       "exclusive": "rogue_racket",
@@ -1645,11 +1653,11 @@
           "values": {
             "name": "Racket: Scoundrel",
             "source": "class",
-            "text": "You talk your way past people. When you Feint successfully, the target is off-guard to your melee attacks until the end of your next turn, or to everyone's melee attacks on a critical success. If you Feint with an agile or finesse melee weapon, you can Step as a free action right afterwards. Trained in Deception and Diplomacy."
+            "text": "You talk your way past people. A successful Feint leaves the target off-guard against your melee attacks until your next turn ends, or against everyone's melee attacks on a critical success. If you Feint with an agile or finesse melee weapon, you can Step as a free action right afterwards. Trained in Deception and Diplomacy."
           }
         }
       ],
-      "summary": "You talk your way past people. When you Feint successfully, the target is off-guard to your melee attacks until the end of your next turn, or to everyone's melee attacks on a critical success. Key attribute: Dexterity."
+      "summary": "You talk your way past people. A successful Feint leaves the target off-guard against your melee attacks until your next turn ends, or against everyone's melee attacks on a critical success. Key attribute: Dexterity."
     },
     {
       "exclusive": "rogue_racket",

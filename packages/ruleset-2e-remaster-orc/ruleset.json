@@ -6413,7 +6413,7 @@
       ]
     },
     "builder": {
-      "$comment": "The guided builder: ancestry, heritage, background and class, the character's level, a cleric's patron, then what the class gives up to that level (taken without asking, with the key attribute, rogue racket, witch patron, druid order, cleric doctrine and skill increases picked there), the cleric doctrine's own table, the attribute boosts and the skills. Every attribute starts at +0 and only boosts move it. A skill choice trains to the rank its pick names.",
+      "$comment": "The guided builder: ancestry, heritage, background and class, the character's level, a cleric's patron, then what the class gives up to that level (taken without asking, with the key attribute, rogue racket, witch patron, druid order, cleric doctrine and skill increases picked there), the subclass table (cleric doctrine or ruffian racket), the attribute boosts and the skills. Every attribute starts at +0 and only boosts move it. A skill choice trains to the rank its pick names.",
       "tier": "trained",
       "steps": [
         { "id": "ancestry", "label": "Ancestry", "kind": "catalog", "catalog": "ancestries" },
@@ -6463,9 +6463,9 @@
           "upTo": { "filter": "level", "value": { "field": "level" } }
         },
         {
-          "$comment": "The chosen cleric doctrine's table up to the character's level.",
+          "$comment": "The chosen subclass table (a cleric's doctrine, a ruffian's armor training) up to the character's level.",
           "id": "doctrine",
-          "label": "Doctrine",
+          "label": "Subclass features",
           "kind": "catalog",
           "catalog": "advancement",
           "takesAll": true,

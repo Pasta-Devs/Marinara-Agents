@@ -4356,6 +4356,72 @@ try {
     }
   }
 
+  // generator checks: bad subclass links, focus points on options, empty summaries and a patron without familiar text
+  {
+    const badInputs = [
+      [
+        "feats/class-bard.json",
+        (feats) => {
+          const feat = feats.find((each) => each.id === "bardic-lore");
+          delete feat.rows;
+          feat.later = [{ level: 17, grants: { trained: { saves: ["will"], tier: "master" } } }];
+        },
+        /which has options, later steps or grants/u,
+      ],
+      [
+        "feats/class-bard.json",
+        (feats) => {
+          const feat = feats.find((each) => each.id === "bardic-lore");
+          delete feat.rows;
+          feat.options = [
+            { id: "one", label: "One" },
+            { id: "two", label: "Two" },
+          ];
+        },
+        /which has options, later steps or grants/u,
+      ],
+      [
+        "feats/class-witch.json",
+        (feats) => {
+          const feat = feats.find((each) => each.focusPoints);
+          feat.options = [
+            { id: "one", label: "One" },
+            { id: "two", label: "Two" },
+          ];
+        },
+        /focusPoints needs a feat without options/u,
+      ],
+      [
+        "classes.json",
+        (source) => {
+          const witch = source.entries.find((each) => each.id === "witch");
+          for (const patron of witch.patrons ?? []) delete patron.familiarText;
+        },
+        /needs familiarText/u,
+      ],
+      [
+        "classes.json",
+        (source) => {
+          const bard = source.entries.find((each) => each.id === "bard");
+          bard.muses[0].text = `${"A long first sentence ".repeat(30)}.`;
+        },
+        /over the 300-character summary limit/u,
+      ],
+    ];
+    for (const [file, change, message] of badInputs) {
+      const badSource = await mkdtemp(join(temp, "bad-generator-input-"));
+      await cp(sourceDir, badSource, { recursive: true });
+      const path = join(badSource, file);
+      const parsed = JSON.parse(await readFile(path, "utf8"));
+      change(parsed);
+      await writeFile(path, JSON.stringify(parsed));
+      await assert.rejects(
+        () => buildPackage({ sourceDir: badSource, packageRoot: join(temp, "bad-generator-input-out") }),
+        message,
+      );
+    }
+  }
+
   // ── the battle block ──
   const { battle } = definition;
   assert.deepEqual(battle.health, { pool: "hp" });
