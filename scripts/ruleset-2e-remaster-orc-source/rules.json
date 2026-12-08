@@ -880,6 +880,15 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_eclectic_skill",
+        "label": "Has Eclectic Skill",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_armor_proficiency_light",
         "label": "Has Armor Proficiency (light armor)",
         "type": "number",
@@ -1132,10 +1141,25 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "id": "untrained_improvisation",
-        "label": "Untrained skill bonus",
+        "id": "improvisation_from_feat",
+        "label": "Untrained Improvisation's bonus",
         "op": "multiply",
         "of": [{ "field": "feat_untrained_improvisation" }, { "derived": "improvisation_bonus" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "eclectic_skill_bonus",
+        "label": "Eclectic Skill's bonus",
+        "op": "multiply",
+        "of": [{ "field": "feat_eclectic_skill" }, { "field": "level" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "$comment": "Untrained Improvisation scales with the level (level less 2, less 1, then the whole level); Eclectic Skill gives the whole level. A character holding both takes the better.",
+        "id": "untrained_improvisation",
+        "label": "Untrained skill bonus",
+        "op": "max",
+        "of": [{ "derived": "improvisation_from_feat" }, { "derived": "eclectic_skill_bonus" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {

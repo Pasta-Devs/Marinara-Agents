@@ -868,6 +868,15 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_eclectic_skill",
+        "label": "Has Eclectic Skill",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_armor_proficiency_light",
         "label": "Has Armor Proficiency (light armor)",
         "type": "number",
@@ -1102,8 +1111,26 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_assured_knowledge",
+        "label": "Has Assured Knowledge",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_cat_fall",
         "label": "Has Cat Fall",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_courageous_assault",
+        "label": "Has Courageous Assault",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1131,6 +1158,15 @@
       {
         "id": "feat_divine_wings",
         "label": "Has Divine Wings",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_esoteric_polymath",
+        "label": "Has Esoteric Polymath",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1219,6 +1255,15 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_harmonize",
+        "label": "Has Harmonize",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_infernal_spawn",
         "label": "Has Infernal Spawn",
         "type": "number",
@@ -1239,6 +1284,24 @@
       {
         "id": "feat_leshy_superstition",
         "label": "Has Leshy Superstition",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_multifarious_muse",
+        "label": "Has Multifarious Muse",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_multifarious_muse_2",
+        "label": "Has multifarious-muse-2",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1329,6 +1392,15 @@
       {
         "id": "feat_prescient_planner",
         "label": "Has Prescient Planner",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_rallying_anthem",
+        "label": "Has Rallying Anthem",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1568,6 +1640,15 @@
         "max": 1,
         "default": 0,
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_well_versed",
+        "label": "Has Well-Versed",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       }
     ],
     "derived": [
@@ -1795,10 +1876,25 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "id": "untrained_improvisation",
-        "label": "Untrained skill bonus",
+        "id": "improvisation_from_feat",
+        "label": "Untrained Improvisation's bonus",
         "op": "multiply",
         "of": [{ "field": "feat_untrained_improvisation" }, { "derived": "improvisation_bonus" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "eclectic_skill_bonus",
+        "label": "Eclectic Skill's bonus",
+        "op": "multiply",
+        "of": [{ "field": "feat_eclectic_skill" }, { "field": "level" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "$comment": "Untrained Improvisation scales with the level (level less 2, less 1, then the whole level); Eclectic Skill gives the whole level. A character holding both takes the better.",
+        "id": "untrained_improvisation",
+        "label": "Untrained skill bonus",
+        "op": "max",
+        "of": [{ "derived": "improvisation_from_feat" }, { "derived": "eclectic_skill_bonus" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
@@ -2532,6 +2628,208 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "is_class_bard",
+        "label": "Is Bard",
+        "op": "enumTable",
+        "from": { "field": "class" },
+        "table": { "bard": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_bard_muse_enigma",
+        "label": "Bard muse is enigma",
+        "op": "enumTable",
+        "from": { "field": "bard_muse" },
+        "table": { "enigma": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_bardic_lore",
+        "label": "Bardic Lore offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_bard" }, { "derived": "is_bard_muse_enigma" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_bard_muse_maestro",
+        "label": "Bard muse is maestro",
+        "op": "enumTable",
+        "from": { "field": "bard_muse" },
+        "table": { "maestro": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_lingering_composition",
+        "label": "Lingering Composition offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_bard" }, { "derived": "is_bard_muse_maestro" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_bard_muse_warrior",
+        "label": "Bard muse is warrior",
+        "op": "enumTable",
+        "from": { "field": "bard_muse" },
+        "table": { "warrior": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_martial_performance",
+        "label": "Martial Performance offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_bard" }, { "derived": "is_bard_muse_warrior" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_bard_muse_polymath",
+        "label": "Bard muse is polymath",
+        "op": "enumTable",
+        "from": { "field": "bard_muse" },
+        "table": { "polymath": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_versatile_performance",
+        "label": "Versatile Performance offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_bard" }, { "derived": "is_bard_muse_polymath" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_multifarious_muse_2",
+        "label": "Multifarious Muse (2) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_bard" }, { "field": "feat_multifarious_muse" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_multifarious_muse_3",
+        "label": "Multifarious Muse (3) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_bard" }, { "field": "feat_multifarious_muse_2" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "rank_occultism",
+        "label": "Occultism rank amount",
+        "op": "sum",
+        "of": [{ "skillMod": "occultism" }, { "derived": "minus_int" }, { "derived": "minus_level" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "occultism_expert",
+        "label": "Occultism expert or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_occultism" },
+        "table": [
+          [3, 0],
+          [4, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_ritual_researcher",
+        "label": "Ritual Researcher offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_bard" }, { "derived": "occultism_expert" }, { "derived": "is_bard_muse_enigma" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_defensive_coordination",
+        "label": "Defensive Coordination offered",
+        "op": "multiply",
+        "of": [
+          { "derived": "is_class_bard" },
+          { "field": "feat_rallying_anthem" },
+          { "derived": "is_bard_muse_warrior" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_educate_allies",
+        "label": "Educate Allies offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_bard" }, { "field": "feat_well_versed" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "occultism_master",
+        "label": "Occultism master or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_occultism" },
+        "table": [
+          [5, 0],
+          [6, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_eclectic_skill",
+        "label": "Eclectic Skill offered",
+        "op": "multiply",
+        "of": [
+          { "derived": "is_class_bard" },
+          { "derived": "occultism_master" },
+          { "derived": "is_bard_muse_polymath" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_eclectic_polymath",
+        "label": "Eclectic Polymath offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_bard" }, { "field": "feat_esoteric_polymath" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_enigmas_knowledge",
+        "label": "Enigma's Knowledge offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_bard" }, { "field": "feat_assured_knowledge" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_shared_assault",
+        "label": "Shared Assault offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_bard" }, { "field": "feat_courageous_assault" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "occultism_legendary",
+        "label": "Occultism legendary or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_occultism" },
+        "table": [
+          [7, 0],
+          [8, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_studious_capacity",
+        "label": "Studious Capacity offered",
+        "op": "multiply",
+        "of": [
+          { "derived": "is_class_bard" },
+          { "derived": "occultism_legendary" },
+          { "derived": "is_bard_muse_enigma" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_symphony_of_the_muse",
+        "label": "Symphony of the Muse offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_bard" }, { "field": "feat_harmonize" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "minus_wis",
         "label": "Minus Wisdom",
         "op": "scale",
@@ -2773,13 +3071,6 @@
           [1, 0],
           [2, 1]
         ],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "rank_occultism",
-        "label": "Occultism rank amount",
-        "op": "sum",
-        "of": [{ "skillMod": "occultism" }, { "derived": "minus_int" }, { "derived": "minus_level" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
@@ -3115,17 +3406,6 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "id": "occultism_expert",
-        "label": "Occultism expert or better",
-        "op": "stepTable",
-        "from": { "derived": "rank_occultism" },
-        "table": [
-          [3, 0],
-          [4, 1]
-        ],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
         "id": "offer_automatic_knowledge_occultism",
         "label": "Automatic Knowledge (Occultism) offered",
         "op": "multiply",
@@ -3279,17 +3559,6 @@
         "label": "Intimidation master or better",
         "op": "stepTable",
         "from": { "derived": "rank_intimidation" },
-        "table": [
-          [5, 0],
-          [6, 1]
-        ],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "occultism_master",
-        "label": "Occultism master or better",
-        "op": "stepTable",
-        "from": { "derived": "rank_occultism" },
         "table": [
           [5, 0],
           [6, 1]

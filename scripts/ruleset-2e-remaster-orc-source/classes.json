@@ -36,21 +36,25 @@
         {
           "id": "enigma",
           "label": "Enigma",
+          "feat": "bardic-lore",
           "text": "A muse of hidden truths and unanswered questions. Your 1st-level bard feat is Bardic Lore, and sure strike joins your repertoire."
         },
         {
           "id": "maestro",
           "label": "Maestro",
+          "feat": "lingering-composition",
           "text": "A muse of craft, teachers and rivals, urging you to outdo the great composers. Your 1st-level bard feat is Lingering Composition, and soothe joins your repertoire."
         },
         {
           "id": "polymath",
           "label": "Polymath",
+          "feat": "versatile-performance",
           "text": "A muse of many interests that keeps you moving between pursuits. Your 1st-level bard feat is Versatile Performance, and phantasmal minion joins your repertoire."
         },
         {
           "id": "warrior",
           "label": "Warrior",
+          "feat": "martial-performance",
           "text": "A muse that has seen many battles and makes the battlefield your stage. Your 1st-level bard feat is Martial Performance, and fear joins your repertoire."
         }
       ],

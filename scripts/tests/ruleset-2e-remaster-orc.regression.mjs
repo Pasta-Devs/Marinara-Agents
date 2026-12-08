@@ -1252,6 +1252,13 @@ try {
   const fixtureBackgrounds = JSON.parse(await readFile(backgroundsFile, "utf8"));
   for (const background of fixtureBackgrounds.entries) background.feat = "fx-skill-again";
   await writeFile(backgroundsFile, JSON.stringify(fixtureBackgrounds));
+  // likewise a muse or other subclass names a real class feat the fixtures leave out: drop the links
+  const classesFile = join(fixtureSource, "classes.json");
+  const fixtureClasses = JSON.parse(await readFile(classesFile, "utf8"));
+  for (const each of fixtureClasses.entries)
+    for (const options of Object.values(each))
+      if (Array.isArray(options)) for (const option of options) if (option?.feat !== undefined) delete option.feat;
+  await writeFile(classesFile, JSON.stringify(fixtureClasses, null, 2));
   const fx = await buildPackage({ sourceDir: fixtureSource, packageRoot: join(temp, "feats-out") });
   const entryOfIn = (pkg, catalog, id) => pkg.catalogs[catalog].entries.find((each) => each.id === id);
   const fxCatalogs = Object.fromEntries(Object.entries(fx.catalogs).map(([id, document]) => [id, document.entries]));
@@ -2789,6 +2796,160 @@ try {
       }).build.fields.feat_specialty_crafting,
       1,
     );
+  }
+
+  // ── bard class feats ──
+  {
+    const bardSource = JSON.parse(await readFile(join(sourceDir, "feats", "class-bard.json"), "utf8"));
+    const inventory = await readFile(join(sourceDir, "feats", "README.md"), "utf8");
+    // the inventory's 69 bard feats, by level and name; two names carry Reserved Material and are renamed
+    const renamed = { "Ode to Ouroboros": "Deathward Ode", "Pied Piping": "Enrapturing Refrain" };
+    const section = inventory.split("### class-bard.json")[1].split("\n### ")[0];
+    assert.match(section, /^ \(69\)/u);
+    const listed = [...section.matchAll(/- Level (\d+) \(\d+\): (.*)/gu)]
+      .flatMap(([, level, names]) => names.split(", ").map((name) => `${level} ${renamed[name] ?? name}`))
+      .sort();
+    assert.equal(listed.length, 69);
+    assert.deepEqual(
+      bardSource.map((feat) => `${feat.level} ${feat.label}`).sort(),
+      listed,
+      "bard feat count and names",
+    );
+    for (const feat of bardSource) {
+      assert.equal(feat.type, "class");
+      assert.equal(feat.class, "bard");
+      assert.ok(!/ouroboros|pied|\[/iu.test(feat.label + feat.id), `${feat.id} keeps a reserved name or a bracket`);
+      assert.ok(!/ouroboros|pied pip/iu.test(feat.text), `${feat.id} text`);
+    }
+    // the catalog holds each one, plus two more copies of the repeatable Multifarious Muse
+    const bardEntries = entriesOf("feats").filter((entry) => entry.filters.type === "class");
+    assert.equal(bardEntries.length, 69 + 2);
+
+    // a bard sheet as the builder leaves it, and one built straight from fields for the prerequisite checks
+    const bardAt = (level, muse, picks = {}) =>
+      make({
+        fields: { level },
+        picks: {
+          ancestry: ["human"],
+          class: ["bard"],
+          advancement: muse ? [`bard-01-muse-${muse}`] : [],
+          ...picks,
+        },
+      });
+    const offeredBy = (build, id) => {
+      const rule = entryOf("feats", id).offeredWhen;
+      if (!rule) return true;
+      const derived = evaluateSheet(definition, build).derived;
+      return (rule.derived ? (derived.get(rule.derived) ?? 0) : (build.fields[rule.field] ?? 0)) > 0;
+    };
+    const sheetOf = (fields, ranks = {}) => ({ level: 1, abilities: {}, ranks, fields: { class: "bard", ...fields } });
+
+    // a subclass prerequisite: the muse alone opens the feats that name it
+    const warrior2 = bardAt(2, "warrior").offers.class_feats;
+    assert.ok(warrior2.includes("song-of-strength"));
+    for (const id of ["uplifting-overture", "loremasters-etude", "esoteric-polymath"])
+      assert.ok(!warrior2.includes(id), `${id} is not a warrior feat`);
+    assert.ok(warrior2.includes("well-versed") && warrior2.includes("cantrip-expansion"), "an open feat");
+    assert.ok(bardAt(2, "maestro").offers.class_feats.includes("uplifting-overture"));
+    assert.ok(!bardAt(2).offers.class_feats.includes("song-of-strength"), "no muse chosen");
+    // a skill rank (with the muse): Studious Capacity wants an enigma bard legendary in Occultism
+    const enigma = { level: 16, abilities: {}, fields: { class: "bard", bard_muse: "enigma", level: 16 } };
+    assert.ok(offeredBy({ ...enigma, ranks: { occultism: "legendary" } }, "studious-capacity"));
+    assert.ok(!offeredBy({ ...enigma, ranks: { occultism: "master" } }, "studious-capacity"), "master Occultism");
+    assert.ok(
+      !offeredBy(
+        { ...enigma, fields: { ...enigma.fields, bard_muse: "maestro" }, ranks: { occultism: "legendary" } },
+        "studious-capacity",
+      ),
+      "wrong muse",
+    );
+    assert.ok(offeredBy({ ...enigma, ranks: { occultism: "expert" } }, "ritual-researcher"));
+    assert.ok(!offeredBy({ ...enigma, ranks: { occultism: "trained" } }, "ritual-researcher"), "trained Occultism");
+    // another feat: Defensive Coordination wants Rallying Anthem too, and the picked feat sets the flag
+    assert.ok(!bardAt(6, "warrior").offers.class_feats.includes("defensive-coordination"));
+    const anthem = bardAt(6, "warrior", { class_feats: ["rallying-anthem"] });
+    assert.equal(anthem.build.fields.feat_rallying_anthem, 1);
+    assert.ok(anthem.offers.class_feats.includes("defensive-coordination"));
+    assert.ok(
+      !bardAt(6, "maestro", { class_feats: ["rallying-anthem"] }).offers.class_feats.includes("defensive-coordination"),
+    );
+    // a feat only: Educate Allies needs Well-Versed, whatever the muse
+    assert.ok(!bardAt(6, "enigma").offers.class_feats.includes("educate-allies"));
+    assert.ok(bardAt(6, "enigma", { class_feats: ["well-versed"] }).offers.class_feats.includes("educate-allies"));
+    // the feats a feat names each have a flag; Courageous Onslaught checks Courageous Assault
+    const onslaught = (fields) =>
+      offeredBy({ ...enigma, fields: { ...enigma.fields, ...fields } }, "courageous-onslaught");
+    assert.ok(!onslaught({}) && onslaught({ feat_courageous_assault: 1 }));
+    // no bard feat reads an attribute, and the Engine would refuse a prerequisite on the wrong class
+    assert.ok(
+      !bardSource.some((feat) => feat.prerequisites?.attribute),
+      "no attribute prerequisite among the bard feats",
+    );
+    assert.ok(!offeredBy({ level: 2, abilities: {}, ranks: {}, fields: { class: "wizard" } }, "well-versed"));
+
+    // the muse grants its 1st-level feat once, whether or not the class step picks it, and the step shows it held
+    const heldFeat = (made, id) => {
+      const wanted = entryOf("feats", id).rows;
+      return wanted.every((row) =>
+        made.build.rows.some((each) => each.list === row.list && each._catalog === `feats/${id}`),
+      );
+    };
+    const featRowCount = (made, name) =>
+      made.build.rows.filter((row) => row.list === "features" && row.values.name === name).length;
+    for (const [muse, feat, label] of [
+      ["enigma", "bardic-lore", "Bardic Lore"],
+      ["maestro", "lingering-composition", "Lingering Composition"],
+      ["polymath", "versatile-performance", "Versatile Performance"],
+      ["warrior", "martial-performance", "Martial Performance"],
+    ]) {
+      assert.equal(entryOf("advancement", `bard-01-muse-${muse}`).grants.entries.add[0].ids[0], feat);
+      const given = bardAt(2, muse);
+      assert.equal(featRowCount(given, label), 1, `${muse}: one row`);
+      assert.ok(heldFeat(given, feat), `${muse}: held`);
+      assert.ok(given.visible.includes("class_feats"));
+      assert.ok(given.offers.class_feats.includes(feat), `${muse}: offered at the class step`);
+      assert.equal(
+        featRowCount(bardAt(2, muse, { class_feats: [feat] }), label),
+        1,
+        `${muse}: picked too, still one row`,
+      );
+    }
+    // Bardic Lore writes its Lore row
+    assert.ok(
+      bardAt(1, "enigma").build.rows.some(
+        (row) => row.list === "lore" && row.values.subject === "Bardic Lore" && row.values.rank === "trained",
+      ),
+    );
+
+    // Eclectic Skill: the untrained bonus is the level, not twice it beside Untrained Improvisation
+    const untrainedAt = (fields) =>
+      evaluateSheet(definition, {
+        level: 8,
+        abilities: {},
+        ranks: {},
+        fields: { class: "bard", level: 8, ...fields },
+      }).checks.get("athletics");
+    const plain = untrainedAt({});
+    assert.equal(untrainedAt({ feat_eclectic_skill: 1 }) - plain, 8);
+    assert.equal(untrainedAt({ feat_untrained_improvisation: 1 }) - plain, 8);
+    assert.equal(untrainedAt({ feat_eclectic_skill: 1, feat_untrained_improvisation: 1 }) - plain, 8);
+    assert.equal(
+      bardAt(8, "polymath", { class_feats: ["eclectic-skill"] }).build.fields.feat_eclectic_skill,
+      undefined,
+      "Eclectic Skill needs master Occultism, which a fresh sheet lacks",
+    );
+    // Perfect Encore: one more 10th-rank slot than the 1 a 19th-level bard has
+    assert.equal(bardAt(20, "enigma").build.fields.slots_10_max, 1);
+    const encore = bardAt(20, "enigma", { class_feats: ["perfect-encore"] });
+    assert.equal(encore.build.fields.slots_10_max, 2);
+
+    // Multifarious Muse is taken once per muse type other than the bard's own: 3 copies, one after the other
+    const muses = (made) => made.offers.class_feats.filter((id) => id.startsWith("multifarious-muse"));
+    assert.deepEqual(muses(bardAt(2, "enigma")), ["multifarious-muse"]);
+    assert.deepEqual(muses(bardAt(4, "enigma", { class_feats: ["multifarious-muse"] })), [
+      "multifarious-muse",
+      "multifarious-muse-2",
+    ]);
   }
 
   // ── the battle block ──

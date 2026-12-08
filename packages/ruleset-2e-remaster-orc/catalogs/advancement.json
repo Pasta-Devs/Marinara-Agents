@@ -12,7 +12,10 @@
     {
       "exclusive": "bard_muse",
       "filters": { "class_ids": ["bard"], "kind": "choice", "level": 1 },
-      "grants": { "sets": { "bard_muse": "enigma" } },
+      "grants": {
+        "entries": { "add": [{ "catalog": "feats", "ids": ["bardic-lore"] }] },
+        "sets": { "bard_muse": "enigma" }
+      },
       "id": "bard-01-muse-enigma",
       "label": "Muse: Enigma",
       "rows": [
@@ -30,7 +33,10 @@
     {
       "exclusive": "bard_muse",
       "filters": { "class_ids": ["bard"], "kind": "choice", "level": 1 },
-      "grants": { "sets": { "bard_muse": "maestro" } },
+      "grants": {
+        "entries": { "add": [{ "catalog": "feats", "ids": ["lingering-composition"] }] },
+        "sets": { "bard_muse": "maestro" }
+      },
       "id": "bard-01-muse-maestro",
       "label": "Muse: Maestro",
       "rows": [
@@ -48,7 +54,10 @@
     {
       "exclusive": "bard_muse",
       "filters": { "class_ids": ["bard"], "kind": "choice", "level": 1 },
-      "grants": { "sets": { "bard_muse": "polymath" } },
+      "grants": {
+        "entries": { "add": [{ "catalog": "feats", "ids": ["versatile-performance"] }] },
+        "sets": { "bard_muse": "polymath" }
+      },
       "id": "bard-01-muse-polymath",
       "label": "Muse: Polymath",
       "rows": [
@@ -66,7 +75,10 @@
     {
       "exclusive": "bard_muse",
       "filters": { "class_ids": ["bard"], "kind": "choice", "level": 1 },
-      "grants": { "sets": { "bard_muse": "warrior" } },
+      "grants": {
+        "entries": { "add": [{ "catalog": "feats", "ids": ["martial-performance"] }] },
+        "sets": { "bard_muse": "warrior" }
+      },
       "id": "bard-01-muse-warrior",
       "label": "Muse: Warrior",
       "rows": [
