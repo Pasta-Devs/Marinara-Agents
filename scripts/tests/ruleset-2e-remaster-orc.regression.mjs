@@ -1351,7 +1351,7 @@ try {
       const adoptedSource = await mkdtemp(join(temp, "adopted-src-"));
       await cp(sourceDir, adoptedSource, { recursive: true });
       // the real ancestry feats would be offered too; only the fixture elf feat should be
-      for (const ancestry of ["dwarf", "elf", "gnome", "goblin"])
+      for (const ancestry of ["dwarf", "elf", "gnome", "goblin", "halfling", "human", "leshy", "orc"])
         await writeFile(join(adoptedSource, "feats", `ancestry-${ancestry}.json`), "[]");
       await writeFile(
         join(adoptedSource, "feats", "ancestry-elf.json"),
@@ -1561,7 +1561,7 @@ try {
     assert.ok(!knowing(["assurance-athletics"]).includes("automatic-knowledge-society"));
   }
 
-  // ── ancestry feats: dwarf, elf, gnome, goblin ──
+  // ── ancestry feats: dwarf, elf, gnome, goblin, halfling, human, leshy, orc ──
   {
     const inventory = await readFile(join(sourceDir, "feats", "README.md"), "utf8");
     // feats that take neutral names: the plane some name is a setting place, and a bracket is dropped
@@ -1570,7 +1570,7 @@ try {
       ["First World Adept", "Fey-Realm Adept"],
       ["Reckless Abandon (Goblin)", "Reckless Abandon"],
     ]);
-    const counts = { dwarf: 18, elf: 17, gnome: 16, goblin: 17 };
+    const counts = { dwarf: 18, elf: 17, gnome: 16, goblin: 17, halfling: 19 };
     for (const [ancestry, count] of Object.entries(counts)) {
       const source = JSON.parse(await readFile(join(sourceDir, "feats", `ancestry-${ancestry}.json`), "utf8"));
       const listed = [
@@ -1701,6 +1701,23 @@ try {
     assert.ok(!offeredAt("goblin", 9).includes("skittering-scuttle"), "needs Goblin Scuttle");
     assert.equal(withFeat("goblin", 5, "very-sneaky").build.fields.feat_very_sneaky, 1);
     assert.ok(entryOf("feats", "reckless-abandon-goblin"));
+
+    // halfling
+    loreFeat("halfling", "halfling-lore", "Halfling Lore", ["acrobatics", "stealth"]);
+    familiar("halfling", "halfling-weapon-familiarity", /^Halfling weapons count as simple/u);
+    assert.match(entryOf("feats", "halfling-luck").summary, /fortune, halfling/u);
+    // Prairie Rider: a skill of your choice if already trained in Nature
+    const rider = entryOf("feats", "prairie-rider").grants.trained.choose[0];
+    assert.deepEqual(rider.from, ["nature"]);
+    assert.ok(rider.onDuplicate === "replace" && rider.replacementFrom.length === 16);
+    // feat and skill prerequisites gate the offer
+    assert.ok(!offeredAt("halfling", 9).includes("dance-underfoot"), "needs Step Lively");
+    assert.ok(!offeredAt("halfling", 9).includes("guiding-luck"), "needs Halfling Luck");
+    assert.ok(!offeredAt("halfling", 13).includes("ceaseless-shadows"), "needs Distracting Shadows");
+    assert.ok(!offeredAt("halfling", 13).includes("toppling-dance"), "needs Dance Underfoot");
+    assert.ok(!offeredAt("halfling", 17).includes("shadow-self"), "Stealth is untrained");
+    assert.equal(withFeat("halfling", 5, "step-lively").build.fields.feat_step_lively, 1);
+    assert.equal(withFeat("halfling", 1, "halfling-luck").build.fields.feat_halfling_luck, 1);
   }
 
   // ── the battle block ──

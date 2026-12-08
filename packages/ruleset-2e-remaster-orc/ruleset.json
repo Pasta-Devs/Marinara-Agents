@@ -846,6 +846,24 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_dance_underfoot",
+        "label": "Has Dance Underfoot",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_distracting_shadows",
+        "label": "Has Distracting Shadows",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_expert_longevity",
         "label": "Has Expert Longevity",
         "type": "number",
@@ -866,6 +884,15 @@
       {
         "id": "feat_goblin_song",
         "label": "Has Goblin Song",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_halfling_luck",
+        "label": "Has Halfling Luck",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1073,6 +1100,15 @@
       {
         "id": "feat_specialty_crafting",
         "label": "Has Specialty Crafting",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_step_lively",
+        "label": "Has Step Lively",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1810,6 +1846,90 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "is_halfling_by_ancestry",
+        "label": "Is Halfling by ancestry",
+        "op": "wordsTable",
+        "from": { "field": "ancestry" },
+        "table": { "Halfling": 1 },
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_halfling_by_adoption",
+        "label": "Takes Halfling feats by adoption",
+        "op": "wordsTable",
+        "from": { "field": "adopted_ancestry" },
+        "table": { "Halfling": 1 },
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_halfling",
+        "label": "Takes Halfling feats",
+        "op": "max",
+        "of": [{ "derived": "is_halfling_by_ancestry" }, { "derived": "is_halfling_by_adoption" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_dance_underfoot",
+        "label": "Dance Underfoot offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_halfling" }, { "field": "feat_step_lively" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_guiding_luck",
+        "label": "Guiding Luck offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_halfling" }, { "field": "feat_halfling_luck" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_ceaseless_shadows",
+        "label": "Ceaseless Shadows offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_halfling" }, { "field": "feat_distracting_shadows" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_toppling_dance",
+        "label": "Toppling Dance offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_halfling" }, { "field": "feat_dance_underfoot" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "minus_dex",
+        "label": "Minus Dexterity",
+        "op": "scale",
+        "of": { "abilityMod": "dex" },
+        "multiplier": -1,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "rank_stealth",
+        "label": "Stealth rank amount",
+        "op": "sum",
+        "of": [{ "skillMod": "stealth" }, { "derived": "minus_dex" }, { "derived": "minus_level" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "stealth_legendary",
+        "label": "Stealth legendary or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_stealth" },
+        "table": [
+          [7, 0],
+          [8, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_shadow_self",
+        "label": "Shadow Self offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_halfling" }, { "derived": "stealth_legendary" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "minus_wis",
         "label": "Minus Wisdom",
         "op": "scale",
@@ -1909,14 +2029,6 @@
           [1, 0],
           [2, 1]
         ],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "minus_dex",
-        "label": "Minus Dexterity",
-        "op": "scale",
-        "of": { "abilityMod": "dex" },
-        "multiplier": -1,
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
@@ -2131,13 +2243,6 @@
           [1, 0],
           [2, 1]
         ],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "rank_stealth",
-        "label": "Stealth rank amount",
-        "op": "sum",
-        "of": [{ "skillMod": "stealth" }, { "derived": "minus_dex" }, { "derived": "minus_level" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
@@ -2762,17 +2867,6 @@
         "label": "Legendary Performer offered",
         "op": "multiply",
         "of": [{ "derived": "performance_legendary" }, { "field": "feat_virtuosic_performer" }],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "stealth_legendary",
-        "label": "Stealth legendary or better",
-        "op": "stepTable",
-        "from": { "derived": "rank_stealth" },
-        "table": [
-          [7, 0],
-          [8, 1]
-        ],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {

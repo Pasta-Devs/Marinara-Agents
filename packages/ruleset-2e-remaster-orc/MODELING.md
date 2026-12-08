@@ -185,3 +185,8 @@ Ancestry feats are text on the feat's row, except where the sheet holds the effe
 - **Goblin.** Cave Climber gives a climb Speed, which the sheet cannot hold beside one Speed. Rough Rider
   grants the Ride feat's row, but not the Ride feat's flag, and no other feat reads it. Junk Tinker,
   City Scavenger and Vandal change downtime and checks only in certain cases, so they are text.
+- **Halfling.** Halfling Lore and Prairie Rider train their skills (another skill of the player's choice
+  where the character was already trained); Halfling Lore also writes its Lore row. Cultural Adaptability
+  gives Adopted Ancestry and an extra 1st-level ancestry feat; the sheet cannot add the feat slot (the
+  same gap as Ancestral Paragon), so the player adds the second feat by hand. Unhampered Passage gives an
+  innate spell, and the sheet holds none. The luck, cover and escape feats are situational text.
