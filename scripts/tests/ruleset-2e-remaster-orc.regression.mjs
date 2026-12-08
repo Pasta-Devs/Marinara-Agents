@@ -1821,6 +1821,103 @@ try {
     assert.match(entryOf("feats", "orc-superstition").summary, /concentrate, orc/u);
   }
 
+  // ── versatile heritage feats: changeling, nephilim, elf-blooded, orc-blooded ──
+  {
+    const inventory = await readFile(join(sourceDir, "feats", "README.md"), "utf8");
+    // a name that holds a plane's name (Hell) takes a neutral one
+    const renamed = new Map([["Hellspawn", "Infernal Spawn"]]);
+    const counts = { changeling: 12 };
+    for (const [heritage, count] of Object.entries(counts)) {
+      const source = JSON.parse(await readFile(join(sourceDir, "feats", `versatile-${heritage}.json`), "utf8"));
+      const listed = [
+        ...inventory
+          .split(`## versatile-${heritage}.json`)[1]
+          .split("\n## ")[0]
+          .matchAll(/- Level (\d+) \(\d+\): (.*)/gu),
+      ]
+        .flatMap(([, level, names]) => names.split(", ").map((name) => `${level} ${renamed.get(name) ?? name}`))
+        .sort();
+      assert.equal(listed.length, count, `${heritage} inventory`);
+      assert.deepEqual(source.map((feat) => `${feat.level} ${feat.label}`).sort(), listed, `${heritage} feats`);
+    }
+
+    const heroOf = (ancestry, heritage, { level = 9, picks = {}, trained = {}, boosts = {} } = {}) =>
+      make({
+        fields: { level },
+        picks: { ancestry: [ancestry], ...(heritage ? { heritage: [heritage] } : {}), class: ["fighter"], ...picks },
+        abilityChoices: boosts,
+        trainedChoices: trained,
+      });
+    const rows = (made, list) => made.build.rows.filter((row) => row.list === list);
+    const featNames = (made) => rows(made, "features").map((row) => row.values.name);
+    const offeredAt = (ancestry, heritage, level = 17) => heroOf(ancestry, heritage, { level }).offers.ancestry_feats;
+    const ownerOf = (id) => entryOf("feats", id).filters.ancestry;
+    const owners = (ids) => [...new Set(ids.map(ownerOf))].sort();
+    const sourceOf = async (heritage) =>
+      JSON.parse(await readFile(join(sourceDir, "feats", `versatile-${heritage}.json`), "utf8"));
+    const gated = (feat) => feat.prerequisites?.feat || feat.prerequisites?.skill || feat.prerequisites?.anyOf;
+
+    // a heritage is offered its own feats beside the ancestry's, never another heritage's
+    assert.deepEqual(owners(offeredAt("dwarf", "changeling")), ["Changeling", "Dwarf"]);
+    assert.deepEqual(owners(offeredAt("elf", "changeling")), ["Changeling", "Elf"]);
+    assert.deepEqual(owners(offeredAt("dwarf", "dwarf-rock")), ["Dwarf"], "a dwarf without a versatile heritage");
+    assert.deepEqual(owners(offeredAt("elf", "elf-woodland")), ["Elf"], "an elf without a versatile heritage");
+    assert.deepEqual(owners(offeredAt("elf", undefined)), ["Elf"], "an elf with no heritage picked");
+
+    // changeling: every feat whose prerequisites the sheet can't read is offered to a changeling
+    const changeling = await sourceOf("changeling");
+    assert.deepEqual(
+      offeredAt("human", "changeling").filter((id) => ownerOf(id) === "Changeling"),
+      changeling
+        .filter((feat) => !gated(feat))
+        .map((feat) => feat.id)
+        .sort(),
+    );
+    // Changeling Lore: Deception and Occultism, another skill in place of one already trained, and Hag Lore
+    assert.deepEqual(
+      entryOf("feats", "changeling-lore").grants.trained.choose.map((choice) => [
+        choice.from[0],
+        choice.onDuplicate,
+        choice.replacementFrom.length,
+      ]),
+      [
+        ["deception", "replace", 16],
+        ["occultism", "replace", 16],
+      ],
+    );
+    const withLore = heroOf("dwarf", "changeling", { level: 1, picks: { ancestry_feats: ["changeling-lore"] } });
+    assert.ok(rows(withLore, "lore").some((row) => row.values.subject === "Hag Lore"));
+    // Callow May grants the Charming Liar row
+    assert.deepEqual(entryOf("feats", "callow-may").grants.entries.add, [{ catalog: "feats", ids: ["charming-liar"] }]);
+    // (the Engine writes the Charming Liar row from that grant; this restatement does not model entries.add)
+    // Dream May: twice the night's rest healing, and Fast Recovery's doubling does not stack with it
+    const hardy = {
+      "ancestry_boosts/human-boosts-standard/human_free": ["con", "str"],
+      "advancement/boosts-01/boosts_01": ["con", "str", "dex", "wis"],
+    };
+    const rest = (picks) => derivedOf(heroOf("human", "changeling", { level: 3, boosts: hardy, picks })).get("rest_hp");
+    const plainRest = rest({});
+    assert.equal(rest({ ancestry_feats: ["dream-may"] }), 2 * plainRest);
+    assert.equal(rest({ general_feats: ["fast-recovery"] }), 2 * plainRest);
+    assert.equal(rest({ ancestry_feats: ["dream-may"], general_feats: ["fast-recovery"] }), 2 * plainRest);
+    const dreamer = heroOf("human", "changeling", { level: 3, picks: { ancestry_feats: ["dream-may"] } });
+    assert.equal(dreamer.build.fields.feat_dream_may, 1);
+    // Occult Resistance needs expert Occultism: Changeling Lore trains it, a 3rd-level increase makes it expert
+    const occultist = (picks) =>
+      heroOf("dwarf", "changeling", {
+        level: 9,
+        picks: { ancestry_feats: ["changeling-lore"], ...picks },
+        trained: {
+          "ancestry_feats/changeling-lore/changeling_lore_occultism": ["occultism"],
+          "advancement/skill-increase-03-expert/skill_increase_03_expert": ["occultism"],
+        },
+      });
+    assert.ok(!occultist({}).offers.ancestry_feats.includes("occult-resistance"), "Occultism is only trained");
+    assert.ok(
+      occultist({ advancement: ["skill-increase-03-expert"] }).offers.ancestry_feats.includes("occult-resistance"),
+    );
+  }
+
   // ── the battle block ──
   const { battle } = definition;
   assert.deepEqual(battle.health, { pool: "hp" });

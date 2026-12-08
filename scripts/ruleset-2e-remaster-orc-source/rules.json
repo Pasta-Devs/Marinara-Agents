@@ -732,6 +732,15 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_dream_may",
+        "label": "Has Dream May",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_untrained_improvisation",
         "label": "Has Untrained Improvisation",
         "type": "number",
@@ -902,11 +911,18 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "$comment": "Fast Recovery doubles a night's rest healing.",
+        "$comment": "Fast Recovery and Dream May each double a night's rest healing, and the two do not stack.",
+        "id": "rest_doubled",
+        "label": "Rest healing doubled",
+        "op": "max",
+        "of": [{ "field": "feat_fast_recovery" }, { "field": "feat_dream_may" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "rest_multiplier",
         "label": "Rest healing multiplier",
         "op": "sum",
-        "of": [{ "const": 1 }, { "field": "feat_fast_recovery" }],
+        "of": [{ "const": 1 }, { "derived": "rest_doubled" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {

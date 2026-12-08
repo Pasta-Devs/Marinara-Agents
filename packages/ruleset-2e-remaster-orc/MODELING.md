@@ -212,3 +212,17 @@ Ancestry feats are text on the feat's row, except where the sheet holds the effe
   Undying Ferocity and the rest are reactions, recovery checks and temporary Hit Points the sheet does
   not track, so they are text. Ferocious Beasts enforces Orc Ferocity only: "Bonded Animal, Pet or animal
   companion" is text, because an animal companion is not on the sheet.
+
+Versatile heritage feats follow the same rules. A character whose heritage is a versatile one is offered that
+heritage's feats beside the ancestry's own (the `heritage` field is read, as the ancestry field is for an
+ancestry's feats).
+
+- **Changeling.** Changeling Lore trains Deception and Occultism (another skill of the player's choice where
+  already trained) and writes the Hag Lore row. Callow May grants the Charming Liar row. Dream May doubles the
+  night's rest healing the sheet works out; Fast Recovery doubles it too, so the two do not stack. Occult
+  Resistance needs expert Occultism, which the sheet checks. Hag Magic gives an innate spell, and the sheet
+  holds none. Slag May, Hag Claws and Accursed Claws change unarmed attacks, and the sheet holds no attack list,
+  so Accursed Claws' "claw unarmed attack" prerequisite is text. The saves, off-guard and flat-check parts of
+  Brine May, Callow May, Dream May, Called and Mist Child are situational, so they are text. The rule that a
+  character has one lineage feat, and takes it at 1st level, is not enforced: an offer can set the lowest level
+  of a feat but not the highest (see engine-issues.md, "Offer an entry only in a step's first slot").
