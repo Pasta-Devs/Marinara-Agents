@@ -3178,6 +3178,188 @@ try {
     assert.ok(!entryOf("feats", "deitys-protection") && !entryOf("feats", "void-siphon-cleric"));
   }
 
+  // ── druid class feats ──
+  {
+    const druidSource = JSON.parse(await readFile(join(sourceDir, "feats", "class-druid.json"), "utf8"));
+    const inventory = await readFile(join(sourceDir, "feats", "README.md"), "utf8");
+    // the inventory's 63 druid feats, by level and name; no name needs a rewrite (the bracketed class stays)
+    const section = inventory.split("### class-druid.json")[1].split("\n### ")[0];
+    assert.match(section, /^ \(63\)/u);
+    const listed = [...section.matchAll(/- Level (\d+) \(\d+\): (.*)/gu)]
+      .flatMap(([, level, names]) => names.split(", ").map((name) => `${level} ${name}`))
+      .sort();
+    assert.equal(listed.length, 63);
+    assert.deepEqual(
+      druidSource.map((feat) => `${feat.level} ${feat.label.replace("’", "'")}`).sort(),
+      listed.map((each) => each.replace("’", "'")),
+      "druid feat count and names",
+    );
+    for (const feat of druidSource) {
+      assert.equal(feat.type, "class");
+      assert.equal(feat.class, "druid");
+      assert.ok(!/\[/u.test(feat.label + feat.id), `${feat.id} keeps a bracket`);
+    }
+    // same-name feats keep (Druid) and an id ending -druid; Animal Companion is the one shared with the ranger
+    for (const id of [
+      "animal-empathy-druid",
+      "mature-animal-companion-druid",
+      "incredible-companion-druid",
+      "side-by-side-druid",
+      "specialized-companion-druid",
+      "reach-spell-druid",
+      "steady-spellcasting-druid",
+      "effortless-concentration-druid",
+    ])
+      assert.ok(
+        druidSource.some((feat) => feat.id === id),
+        id,
+      );
+    assert.ok(druidSource.some((feat) => feat.id === "animal-companion" && feat.label === "Animal Companion"));
+    for (const feat of druidSource.filter((each) => /\(Druid\)/u.test(each.label)))
+      assert.ok(feat.id.endsWith("-druid"), feat.id);
+    // the catalog holds each one, plus the extra copies of the three repeatable feats
+    for (const feat of druidSource) assert.ok(entryOf("feats", feat.id), `${feat.id} is in the catalog`);
+    assert.deepEqual(
+      druidSource.filter((feat) => feat.repeatable).map((feat) => [feat.id, feat.repeatable]),
+      [
+        ["order-explorer", 3],
+        ["order-magic", 3],
+        ["specialized-companion-druid", 3],
+      ],
+    );
+    for (const id of ["order-explorer", "order-magic", "specialized-companion-druid"])
+      assert.ok(entryOf("feats", `${id}-3`) && !entryOf("feats", `${id}-4`), id);
+
+    const druidAt = (level, order, picks = {}) =>
+      make({
+        fields: { level },
+        picks: {
+          ancestry: ["human"],
+          class: ["druid"],
+          advancement: order ? [`druid-01-order-${order}`] : [],
+          ...picks,
+        },
+      });
+    const druidOffer = (id, fields, ranks = {}, level = 20, abilities = {}) => {
+      const rule = entryOf("feats", id).offeredWhen;
+      const build = { level, abilities, ranks, fields: { class: "druid", level, ...fields } };
+      if (!rule) return true;
+      const derived = evaluateSheet(definition, build).derived;
+      return (rule.derived ? (derived.get(rule.derived) ?? 0) : (build.fields[rule.field] ?? 0)) > 0;
+    };
+    const offeredNow = (made) => made.offers.class_feats;
+
+    // a subclass: leaf and storm feats only for that order
+    assert.ok(offeredNow(druidAt(4, "leaf")).includes("forest-passage"));
+    assert.ok(!offeredNow(druidAt(4, "storm")).includes("forest-passage"));
+    assert.ok(!offeredNow(druidAt(4)).includes("forest-passage"), "no order");
+    assert.ok(offeredNow(druidAt(4, "storm")).includes("snowdrift-spell"));
+    assert.ok(!offeredNow(druidAt(4, "leaf")).includes("snowdrift-spell"));
+    assert.ok(offeredNow(druidAt(2)).includes("poison-resistance"), "an open feat");
+    // a skill rank: Deimatic Display (trained Intimidation) and Wandering Oasis (master Survival)
+    assert.ok(druidOffer("deimatic-display", {}, { intimidation: "trained" }));
+    assert.ok(!druidOffer("deimatic-display", {}, {}), "untrained");
+    assert.ok(druidOffer("wandering-oasis", {}, { survival: "master" }));
+    assert.ok(!druidOffer("wandering-oasis", {}, { survival: "expert" }), "expert Survival");
+    // an attribute and a feat together: Perfect Form Control wants Strength +4 and Form Control
+    const control = (fields, strength) => druidOffer("perfect-form-control", fields, {}, 18, { str: strength });
+    assert.ok(control({ feat_form_control: 1 }, 4));
+    assert.ok(!control({ feat_form_control: 1 }, 3), "Strength +3");
+    assert.ok(!control({}, 4), "no Form Control");
+    // another feat: the shapes need Untamed Form, and a picked feat sets the flag
+    assert.ok(!offeredNow(druidAt(4, "leaf")).includes("anthropomorphic-shape"));
+    assert.ok(offeredNow(druidAt(4, "untamed")).includes("anthropomorphic-shape"));
+    assert.equal(druidAt(6, "leaf", { class_feats: ["verdant-weapon"] }).build.fields.feat_verdant_weapon, 1);
+    assert.ok(druidOffer("pristine-weapon", { feat_verdant_weapon: 1 }, {}, 10));
+    assert.ok(!druidOffer("pristine-weapon", {}, {}, 10));
+    // Plant Shape: the leaf order or Untamed Form
+    assert.ok(druidOffer("plant-shape", { druid_order: "leaf" }, {}, 10));
+    assert.ok(druidOffer("plant-shape", { feat_untamed_form: 1 }, {}, 10));
+    assert.ok(!druidOffer("plant-shape", { druid_order: "storm" }, {}, 10));
+    // Reactive Transformation: Untamed Form and any one of four shapes
+    assert.ok(druidOffer("reactive-transformation", { feat_untamed_form: 1, feat_plant_shape: 1 }, {}, 14));
+    assert.ok(druidOffer("reactive-transformation", { feat_untamed_form: 1, feat_soaring_shape: 1 }, {}, 14));
+    assert.ok(!druidOffer("reactive-transformation", { feat_untamed_form: 1 }, {}, 14), "no shape");
+    assert.ok(!druidOffer("reactive-transformation", { feat_plant_shape: 1 }, {}, 14), "no Untamed Form");
+    // the companion line: Animal Companion, Mature, Incredible, then Specialized and Primal Howl
+    assert.ok(druidOffer("mature-animal-companion-druid", { feat_animal_companion: 1 }, {}, 4));
+    assert.ok(!druidOffer("mature-animal-companion-druid", {}, {}, 4));
+    assert.ok(druidOffer("incredible-companion-druid", { feat_mature_animal_companion_druid: 1 }, {}, 8));
+    assert.ok(druidOffer("specialized-companion-druid", { feat_incredible_companion_druid: 1 }, {}, 14));
+    assert.ok(druidOffer("primal-howl", { feat_incredible_companion_druid: 1 }, {}, 10));
+    // True Shapeshifter needs both Dragon Shape and Untamed Form
+    assert.ok(druidOffer("true-shapeshifter", { feat_dragon_shape: 1, feat_untamed_form: 1 }, {}, 20));
+    assert.ok(!druidOffer("true-shapeshifter", { feat_dragon_shape: 1 }, {}, 20));
+    // Order Magic follows Order Explorer, and Order Explorer's copies chain
+    assert.ok(druidOffer("order-magic", { feat_order_explorer: 1 }, {}, 4));
+    assert.ok(!druidOffer("order-magic", {}, {}, 4));
+    const explorers = (made) => offeredNow(made).filter((id) => id.startsWith("order-explorer"));
+    assert.deepEqual(explorers(druidAt(2, "leaf")), ["order-explorer"]);
+    assert.deepEqual(explorers(druidAt(4, "leaf", { class_feats: ["order-explorer"] })), [
+      "order-explorer",
+      "order-explorer-2",
+    ]);
+
+    // the order grants its 1st-level feat once, whether or not the class step picks it, and the step shows it held
+    const heldFeat = (made, id) => {
+      const wanted = entryOf("feats", id).rows ?? [];
+      return wanted.every((row) =>
+        made.build.rows.some((each) => each.list === row.list && each._catalog === `feats/${id}`),
+      );
+    };
+    const featRowCount = (made, name) =>
+      made.build.rows.filter((row) => row.list === "features" && row.values.name === name).length;
+    for (const [order, feat, label] of [
+      ["animal", "animal-companion", "Animal Companion"],
+      ["leaf", "leshy-familiar", "Leshy Familiar"],
+      ["storm", "storm-born", "Storm Born"],
+      ["untamed", "untamed-form", "Untamed Form"],
+    ]) {
+      assert.deepEqual(entryOf("advancement", `druid-01-order-${order}`).grants.entries.add, [
+        { catalog: "feats", ids: [feat] },
+      ]);
+      const given = druidAt(2, order);
+      assert.equal(featRowCount(given, label), 1, `${order}: one row`);
+      assert.ok(heldFeat(given, feat), `${order}: held`);
+      assert.ok(offeredNow(given).includes(feat), `${order}: offered at the class step`);
+      assert.equal(featRowCount(druidAt(2, order, { class_feats: [feat] }), label), 1, `${order}: picked too, one row`);
+    }
+    // the two a later feat names set their flags when the order grants them
+    assert.equal(druidAt(2, "untamed").build.fields.feat_untamed_form, 1);
+    assert.equal(druidAt(2, "animal").build.fields.feat_animal_companion, 1);
+    assert.ok(offeredNow(druidAt(4, "untamed")).includes("form-control"));
+    assert.ok(offeredNow(druidAt(4, "animal")).includes("mature-animal-companion-druid"));
+    assert.ok(!offeredNow(druidAt(4, "leaf")).includes("mature-animal-companion-druid"));
+    assert.ok(offeredNow(druidAt(10, "leaf")).includes("plant-shape"));
+
+    // Hierophant's Power: one more 10th-rank slot than the 1 a 19th-level druid has; no other druid feat has a grant
+    assert.equal(druidAt(20, "leaf").build.fields.slots_10_max, 1);
+    assert.equal(druidAt(20, "leaf", { class_feats: ["hierophants-power"] }).build.fields.slots_10_max, 2);
+    assert.deepEqual(
+      druidSource.filter((feat) => feat.grants).map((feat) => feat.id),
+      ["hierophants-power"],
+    );
+
+    // the focus pool: a feat that gives an order spell adds a point (Order Magic copies too), at most 3
+    const poolMax = (made) => derivedOf(made).get("focus_pool_max");
+    assert.deepEqual(
+      druidSource
+        .filter((feat) => feat.focusPoints)
+        .map((feat) => feat.id)
+        .sort(),
+      ["impaling-briars", "invoke-disaster", "order-magic", "primal-summons", "wind-caller"],
+    );
+    assert.equal(poolMax(druidAt(2, "storm")), 1, "the order's own point");
+    assert.equal(poolMax(druidAt(8, "storm", { class_feats: ["wind-caller"] })), 2);
+    assert.equal(
+      poolMax(
+        druidAt(18, "storm", { class_feats: ["wind-caller", "invoke-disaster", "primal-summons", "call-of-the-wild"] }),
+      ),
+      3,
+      "capped at 3",
+    );
+  }
+
   // ── the battle block ──
   const { battle } = definition;
   assert.deepEqual(battle.health, { pool: "hp" });

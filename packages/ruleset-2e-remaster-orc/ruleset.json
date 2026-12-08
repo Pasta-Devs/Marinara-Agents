@@ -1039,6 +1039,15 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_animal_companion",
+        "label": "Has Animal Companion",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_assurance_arcana",
         "label": "Has assurance-arcana",
         "type": "number",
@@ -1138,6 +1147,15 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_call_of_the_wild",
+        "label": "Has Call of the Wild",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_cat_fall",
         "label": "Has Cat Fall",
         "type": "number",
@@ -1219,6 +1237,24 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_dragon_shape",
+        "label": "Has Dragon Shape",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_elemental_shape",
+        "label": "Has Elemental Shape",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_emblazon_armament",
         "label": "Has Emblazon Armament",
         "type": "number",
@@ -1239,6 +1275,15 @@
       {
         "id": "feat_expert_longevity",
         "label": "Has Expert Longevity",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_form_control",
+        "label": "Has Form Control",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1336,6 +1381,15 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_incredible_companion_druid",
+        "label": "Has Incredible Companion (Druid)",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_infernal_spawn",
         "label": "Has Infernal Spawn",
         "type": "number",
@@ -1356,6 +1410,15 @@
       {
         "id": "feat_leshy_superstition",
         "label": "Has Leshy Superstition",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_mature_animal_companion_druid",
+        "label": "Has Mature Animal Companion (Druid)",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1435,6 +1498,42 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_order_explorer",
+        "label": "Has Order Explorer",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_order_explorer_2",
+        "label": "Has order-explorer-2",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_order_magic",
+        "label": "Has Order Magic",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_order_magic_2",
+        "label": "Has order-magic-2",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_pervasive_superstition",
         "label": "Has Pervasive Superstition",
         "type": "number",
@@ -1455,6 +1554,15 @@
       {
         "id": "feat_pitborn",
         "label": "Has Pitborn",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_plant_shape",
+        "label": "Has Plant Shape",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1696,6 +1804,33 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_soaring_shape",
+        "label": "Has Soaring Shape",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_specialized_companion_druid",
+        "label": "Has Specialized Companion (Druid)",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_specialized_companion_druid_2",
+        "label": "Has specialized-companion-druid-2",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_specialty_crafting",
         "label": "Has Specialty Crafting",
         "type": "number",
@@ -1734,6 +1869,24 @@
       {
         "id": "feat_swift_sneak",
         "label": "Has Swift Sneak",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_untamed_form",
+        "label": "Has Untamed Form",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_verdant_weapon",
+        "label": "Has Verdant Weapon",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1788,6 +1941,15 @@
       {
         "id": "feat_well_versed",
         "label": "Has Well-Versed",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_wind_caller",
+        "label": "Has Wind Caller",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -3210,11 +3372,310 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "is_class_druid",
+        "label": "Is Druid",
+        "op": "enumTable",
+        "from": { "field": "class" },
+        "table": { "druid": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_druid_order_animal",
+        "label": "Druid order is animal",
+        "op": "enumTable",
+        "from": { "field": "druid_order" },
+        "table": { "animal": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_animal_companion",
+        "label": "Animal Companion offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_druid" }, { "derived": "is_druid_order_animal" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_druid_order_leaf",
+        "label": "Druid order is leaf",
+        "op": "enumTable",
+        "from": { "field": "druid_order" },
+        "table": { "leaf": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_leshy_familiar",
+        "label": "Leshy Familiar offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_druid" }, { "derived": "is_druid_order_leaf" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_druid_order_storm",
+        "label": "Druid order is storm",
+        "op": "enumTable",
+        "from": { "field": "druid_order" },
+        "table": { "storm": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_storm_born",
+        "label": "Storm Born offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_druid" }, { "derived": "is_druid_order_storm" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_druid_order_untamed",
+        "label": "Druid order is untamed",
+        "op": "enumTable",
+        "from": { "field": "druid_order" },
+        "table": { "untamed": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_untamed_form",
+        "label": "Untamed Form offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_druid" }, { "derived": "is_druid_order_untamed" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_order_explorer_2",
+        "label": "Order Explorer (2) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_druid" }, { "field": "feat_order_explorer" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_order_explorer_3",
+        "label": "Order Explorer (3) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_druid" }, { "field": "feat_order_explorer_2" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_anthropomorphic_shape",
+        "label": "Anthropomorphic Shape offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_druid" }, { "field": "feat_untamed_form" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_mature_animal_companion_druid",
+        "label": "Mature Animal Companion (Druid) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_druid" }, { "field": "feat_animal_companion" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_order_magic_2",
+        "label": "Order Magic (2) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_druid" }, { "field": "feat_order_explorer" }, { "field": "feat_order_magic" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_order_magic_3",
+        "label": "Order Magic (3) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_druid" }, { "field": "feat_order_explorer" }, { "field": "feat_order_magic_2" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "minus_cha",
+        "label": "Minus Charisma",
+        "op": "scale",
+        "of": { "abilityMod": "cha" },
+        "multiplier": -1,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "rank_intimidation",
+        "label": "Intimidation rank amount",
+        "op": "sum",
+        "of": [{ "skillMod": "intimidation" }, { "derived": "minus_cha" }, { "derived": "minus_level" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "intimidation_trained",
+        "label": "Intimidation trained or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_intimidation" },
+        "table": [
+          [1, 0],
+          [2, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_deimatic_display",
+        "label": "Deimatic Display offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_druid" }, { "derived": "intimidation_trained" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_incredible_companion_druid",
+        "label": "Incredible Companion (Druid) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_druid" }, { "field": "feat_mature_animal_companion_druid" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "either_untamed_form_or_druid_order",
+        "label": "Has Untamed Form or the subclass",
+        "op": "max",
+        "of": [{ "field": "feat_untamed_form" }, { "derived": "is_druid_order_leaf" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_plant_shape",
+        "label": "Plant Shape offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_druid" }, { "derived": "either_untamed_form_or_druid_order" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_primal_howl",
+        "label": "Primal Howl offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_druid" }, { "field": "feat_incredible_companion_druid" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_pristine_weapon",
+        "label": "Pristine Weapon offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_druid" }, { "field": "feat_verdant_weapon" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_dragon_shape",
+        "label": "Dragon Shape offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_druid" }, { "field": "feat_soaring_shape" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_primal_summons",
+        "label": "Primal Summons offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_druid" }, { "field": "feat_call_of_the_wild" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "minus_wis",
         "label": "Minus Wisdom",
         "op": "scale",
         "of": { "abilityMod": "wis" },
         "multiplier": -1,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "rank_survival",
+        "label": "Survival rank amount",
+        "op": "sum",
+        "of": [{ "skillMod": "survival" }, { "derived": "minus_wis" }, { "derived": "minus_level" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "survival_master",
+        "label": "Survival master or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_survival" },
+        "table": [
+          [5, 0],
+          [6, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_wandering_oasis",
+        "label": "Wandering Oasis offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_druid" }, { "derived": "survival_master" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "any_dragon_shape_or_3_more",
+        "label": "Has Dragon Shape or 3 more",
+        "op": "max",
+        "of": [
+          { "field": "feat_dragon_shape" },
+          { "field": "feat_elemental_shape" },
+          { "field": "feat_plant_shape" },
+          { "field": "feat_soaring_shape" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_reactive_transformation",
+        "label": "Reactive Transformation offered",
+        "op": "multiply",
+        "of": [
+          { "derived": "is_class_druid" },
+          { "field": "feat_untamed_form" },
+          { "derived": "any_dragon_shape_or_3_more" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_specialized_companion_druid_2",
+        "label": "Specialized Companion (Druid) (2) offered",
+        "op": "multiply",
+        "of": [
+          { "derived": "is_class_druid" },
+          { "field": "feat_incredible_companion_druid" },
+          { "field": "feat_specialized_companion_druid" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_specialized_companion_druid_3",
+        "label": "Specialized Companion (Druid) (3) offered",
+        "op": "multiply",
+        "of": [
+          { "derived": "is_class_druid" },
+          { "field": "feat_incredible_companion_druid" },
+          { "field": "feat_specialized_companion_druid_2" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_invoke_disaster",
+        "label": "Invoke Disaster offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_druid" }, { "field": "feat_wind_caller" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "str_at_least_4",
+        "label": "Strength +4 or more",
+        "op": "stepTable",
+        "from": { "abilityMod": "str" },
+        "table": [
+          [3, 0],
+          [4, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_perfect_form_control",
+        "label": "Perfect Form Control offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_druid" }, { "derived": "str_at_least_4" }, { "field": "feat_form_control" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_true_shapeshifter",
+        "label": "True Shapeshifter offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_druid" }, { "field": "feat_dragon_shape" }, { "field": "feat_untamed_form" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
@@ -3356,14 +3817,6 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "id": "minus_cha",
-        "label": "Minus Charisma",
-        "op": "scale",
-        "of": { "abilityMod": "cha" },
-        "multiplier": -1,
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
         "id": "rank_deception",
         "label": "Deception rank amount",
         "op": "sum",
@@ -3393,24 +3846,6 @@
         "label": "Diplomacy trained or better",
         "op": "stepTable",
         "from": { "derived": "rank_diplomacy" },
-        "table": [
-          [1, 0],
-          [2, 1]
-        ],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "rank_intimidation",
-        "label": "Intimidation rank amount",
-        "op": "sum",
-        "of": [{ "skillMod": "intimidation" }, { "derived": "minus_cha" }, { "derived": "minus_level" }],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "intimidation_trained",
-        "label": "Intimidation trained or better",
-        "op": "stepTable",
-        "from": { "derived": "rank_intimidation" },
         "table": [
           [1, 0],
           [2, 1]
@@ -3527,13 +3962,6 @@
           [1, 0],
           [2, 1]
         ],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "rank_survival",
-        "label": "Survival rank amount",
-        "op": "sum",
-        "of": [{ "skillMod": "survival" }, { "derived": "minus_wis" }, { "derived": "minus_level" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
@@ -3986,17 +4414,6 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "id": "survival_master",
-        "label": "Survival master or better",
-        "op": "stepTable",
-        "from": { "derived": "rank_survival" },
-        "table": [
-          [5, 0],
-          [6, 1]
-        ],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
         "id": "athletics_master",
         "label": "Athletics master or better",
         "op": "stepTable",
@@ -4358,6 +4775,23 @@
               "count": true,
               "where": { "column": "name", "equals": "Advanced Domain (2)" }
             }
+          },
+          { "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Order Magic" } } },
+          {
+            "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Order Magic (2)" } }
+          },
+          {
+            "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Order Magic (3)" } }
+          },
+          { "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Wind Caller" } } },
+          {
+            "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Primal Summons" } }
+          },
+          {
+            "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Impaling Briars" } }
+          },
+          {
+            "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Invoke Disaster" } }
           }
         ],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }

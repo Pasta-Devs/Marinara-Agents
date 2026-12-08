@@ -685,7 +685,7 @@
     "type": "class",
     "class": "bard",
     "traits": ["concentrate"],
-    "text": "Free action. Trigger: your turn begins. You at once get the effect of Sustain, extending one of your active spells. It works only on a spell you cast through your bard spellcasting."
+    "text": "Free action. Trigger: your turn begins. You at once get the effect of Sustain, extending one of your active spells. It works only on a cantrip or spell you cast through the spellcasting of the class that gave you this feat."
   },
   {
     "id": "resounding-finale",

@@ -854,6 +854,24 @@
       "summary": "1st-level Gnome feat (gnome). You gain a familiar of your choice. Most gnomes pick an animal that burrows."
     },
     {
+      "filters": { "level": 1, "type": "class" },
+      "grants": { "sets": { "feat_animal_companion": 1 } },
+      "id": "animal-companion",
+      "label": "Animal Companion",
+      "offeredWhen": { "derived": "offer_animal_companion" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Animal Companion",
+            "source": "class_feat",
+            "text": "Prerequisites: animal order. You gain a young animal companion that travels with you and obeys any simple command as well as it is able. A ranger's companion also shares the benefit of Hunt Prey, together with your hunter's edge if you have one."
+          }
+        }
+      ],
+      "summary": "1st-level Druid feat. Prerequisites: animal order. You gain a young animal companion that travels with you and obeys any simple command as well as it is able. A ranger's companion also shares the benefit of Hunt Prey, together with your hunter's edge if you have one."
+    },
+    {
       "filters": { "ancestry": "Gnome", "level": 1, "type": "ancestry" },
       "id": "animal-elocutionist",
       "label": "Animal Elocutionist",
@@ -871,6 +889,23 @@
       "summary": "1st-level Gnome feat (gnome). You hear animal sounds as speech and can answer in kind: you can ask animals questions, understand their answers and use Diplomacy on them. Wild animals usually hear you out. You get a +1 circumstance bonus to Make an Impression on animals."
     },
     {
+      "filters": { "level": 1, "type": "class" },
+      "id": "animal-empathy-druid",
+      "label": "Animal Empathy (Druid)",
+      "offeredWhen": { "derived": "is_class_druid" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Animal Empathy (Druid)",
+            "source": "class_feat",
+            "text": "You can sense and speak with animals at a basic level: you can ask them questions, hear their answers and use Diplomacy on them. A wild animal will usually give you time to make your case."
+          }
+        }
+      ],
+      "summary": "1st-level Druid feat. You can sense and speak with animals at a basic level: you can ask them questions, hear their answers and use Diplomacy on them. A wild animal will usually give you time to make your case."
+    },
+    {
       "filters": { "level": 10, "type": "class" },
       "id": "annotate-composition",
       "label": "Annotate Composition",
@@ -886,6 +921,23 @@
         }
       ],
       "summary": "10th-level Bard feat (exploration, linguistic). Spend 10 minutes and 1 Focus Point to write down a one-action composition on a special scroll. If it needs a Performance check, the GM rolls that in secret."
+    },
+    {
+      "filters": { "level": 4, "type": "class" },
+      "id": "anthropomorphic-shape",
+      "label": "Anthropomorphic Shape",
+      "offeredWhen": { "derived": "offer_anthropomorphic_shape" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Anthropomorphic Shape",
+            "source": "class_feat",
+            "text": "Prerequisites: Untamed Form. Taking a humanoid shape just takes practice. You add the shapes listed under humanoid form to your untamed form list."
+          }
+        }
+      ],
+      "summary": "4th-level Druid feat. Prerequisites: Untamed Form. Taking a humanoid shape just takes practice. You add the shapes listed under humanoid form to your untamed form list."
     },
     {
       "filters": { "level": 1, "skill": "Arcana", "type": "skill" },
@@ -1961,6 +2013,24 @@
       "summary": "8th-level Bard feat (auditory, spellshape). 1 action. If your next action casts a composition cantrip that lasts 1 round, it becomes a call. One ally it affects can answer as a single action with the auditory and concentrate traits, which extends the spell by 1 round."
     },
     {
+      "filters": { "level": 2, "type": "class" },
+      "grants": { "sets": { "feat_call_of_the_wild": 1 } },
+      "id": "call-of-the-wild",
+      "label": "Call of the Wild",
+      "offeredWhen": { "derived": "is_class_druid" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Call of the Wild",
+            "source": "class_feat",
+            "text": "Spend 10 minutes in tune with nature to swap a spell you prepared in one of your druid slots for a summon animal or summon plant or fungus spell of the same rank."
+          }
+        }
+      ],
+      "summary": "2nd-level Druid feat. Spend 10 minutes in tune with nature to swap a spell you prepared in one of your druid slots for a summon animal or summon plant or fungus spell of the same rank."
+    },
+    {
       "filters": { "ancestry": "Leshy", "level": 13, "type": "ancestry" },
       "id": "call-of-the-wild-spirits",
       "label": "Call of the Wild Spirits",
@@ -2768,6 +2838,23 @@
       "summary": "5th-level Halfling feat (halfling). You gain the Adopted Ancestry general feat and one 1st-level ancestry feat from the ancestry you adopt."
     },
     {
+      "filters": { "level": 6, "type": "class" },
+      "id": "current-spell",
+      "label": "Current Spell",
+      "offeredWhen": { "derived": "is_class_druid" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Current Spell",
+            "source": "class_feat",
+            "text": "1 action. If your next action is to Cast a Spell with the air or water trait, you gain a +1 circumstance bonus to AC until the start of your next turn, or +2 against ranged attacks, and a +1 circumstance bonus to saves against effects with the air or water trait. The effect has the air or water trait or both, as the spell does, and your save bonus applies to effects with whichever of those traits the spell has."
+          }
+        }
+      ],
+      "summary": "6th-level Druid feat (spellshape). 1 action. If your next action is to Cast a Spell with the air or water trait, you gain a +1 circumstance bonus to AC until the start of your next turn, or +2 against ranged attacks, and a +1 circumstance bonus to saves against effects with the air or water trait."
+    },
+    {
       "filters": { "ancestry": "Halfling", "level": 9, "type": "ancestry" },
       "grants": { "sets": { "feat_dance_underfoot": 1 } },
       "id": "dance-underfoot",
@@ -2903,6 +2990,23 @@
         }
       ],
       "summary": "5th-level Dwarf feat (dwarf). Prerequisites: darkvision. Your darkvision becomes greater darkvision and sees through magical darkness that blocks ordinary darkvision, such as that of a 4th-rank darkness spell."
+    },
+    {
+      "filters": { "level": 8, "type": "class" },
+      "id": "deimatic-display",
+      "label": "Deimatic Display",
+      "offeredWhen": { "derived": "offer_deimatic_display" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Deimatic Display",
+            "source": "class_feat",
+            "text": "Prerequisites: trained in Intimidation. 1 action. Copying the warning displays of animals, you make yourself look bigger and more dangerous. Make one Intimidation check to Demoralize every enemy within 30 feet, rolling once and comparing it to each target's Will DC. The check is visual, not auditory, and you take no penalty when a target doesn't understand your language. It gets a +2 circumstance bonus against animal, fungus and plant creatures and a -2 circumstance penalty against everything else. Each target is then temporarily immune for 1 minute."
+          }
+        }
+      ],
+      "summary": "8th-level Druid feat. Prerequisites: trained in Intimidation. 1 action. Copying the warning displays of animals, you make yourself look bigger and more dangerous. Make one Intimidation check to Demoralize every enemy within 30 feet, rolling once and comparing it to each target's Will DC."
     },
     {
       "filters": { "level": 1, "type": "general" },
@@ -3212,6 +3316,24 @@
         }
       ],
       "summary": "1st-level Cleric feat. Pick one of your patron's two domains. You learn its initial domain spell, a focus spell that only domain-holders get. Casting a focus spell costs 1 Focus Point, and Refocus (10 minutes in prayer or service to your patron) restores 1."
+    },
+    {
+      "filters": { "level": 12, "type": "class" },
+      "grants": { "sets": { "feat_dragon_shape": 1 } },
+      "id": "dragon-shape",
+      "label": "Dragon Shape",
+      "offeredWhen": { "derived": "offer_dragon_shape" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Dragon Shape",
+            "source": "class_feat",
+            "text": "Prerequisites: Soaring Shape. You can take the form of some of the most fearsome creatures there are. You add the shapes listed under dragon form to your untamed form list. While you are polymorphed by untamed form, you have resistance 5 to bludgeoning or poison, your choice."
+          }
+        }
+      ],
+      "summary": "12th-level Druid feat. Prerequisites: Soaring Shape. You can take the form of some of the most fearsome creatures there are. You add the shapes listed under dragon form to your untamed form list. While you are polymorphed by untamed form, you have resistance 5 to bludgeoning or poison, your choice."
     },
     {
       "exclusive": "lineage",
@@ -3577,11 +3699,63 @@
           "values": {
             "name": "Effortless Concentration",
             "source": "class_feat",
-            "text": "Free action. Trigger: your turn begins. You at once get the effect of Sustain, extending one of your active spells. It works only on a spell you cast through your bard spellcasting."
+            "text": "Free action. Trigger: your turn begins. You at once get the effect of Sustain, extending one of your active spells. It works only on a cantrip or spell you cast through the spellcasting of the class that gave you this feat."
           }
         }
       ],
-      "summary": "16th-level Bard feat (concentrate). Free action. Trigger: your turn begins. You at once get the effect of Sustain, extending one of your active spells. It works only on a spell you cast through your bard spellcasting."
+      "summary": "16th-level Bard feat (concentrate). Free action. Trigger: your turn begins. You at once get the effect of Sustain, extending one of your active spells. It works only on a cantrip or spell you cast through the spellcasting of the class that gave you this feat."
+    },
+    {
+      "filters": { "level": 16, "type": "class" },
+      "id": "effortless-concentration-druid",
+      "label": "Effortless Concentration",
+      "offeredWhen": { "derived": "is_class_druid" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Effortless Concentration",
+            "source": "class_feat",
+            "text": "Free action. Trigger: your turn begins. You at once get the effect of Sustain, extending one of your active spells. It works only on a cantrip or spell you cast through the spellcasting of the class that gave you this feat."
+          }
+        }
+      ],
+      "summary": "16th-level Druid feat (concentrate). Free action. Trigger: your turn begins. You at once get the effect of Sustain, extending one of your active spells. It works only on a cantrip or spell you cast through the spellcasting of the class that gave you this feat."
+    },
+    {
+      "filters": { "level": 10, "type": "class" },
+      "grants": { "sets": { "feat_elemental_shape": 1 } },
+      "id": "elemental-shape",
+      "label": "Elemental Shape",
+      "offeredWhen": { "derived": "offer_anthropomorphic_shape" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Elemental Shape",
+            "source": "class_feat",
+            "text": "Prerequisites: Untamed Form. You know the basic elements well enough to take on a living embodiment of one. You add the shapes listed under elemental form to your untamed form list. While you are polymorphed by untamed form, you have fire resistance 5."
+          }
+        }
+      ],
+      "summary": "10th-level Druid feat. Prerequisites: Untamed Form. You know the basic elements well enough to take on a living embodiment of one. You add the shapes listed under elemental form to your untamed form list. While you are polymorphed by untamed form, you have fire resistance 5."
+    },
+    {
+      "filters": { "level": 4, "type": "class" },
+      "id": "elemental-summons",
+      "label": "Elemental Summons",
+      "offeredWhen": { "derived": "is_class_druid" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Elemental Summons",
+            "source": "class_feat",
+            "text": "Spend 10 minutes in tune with nature to swap a spell you prepared in one of your druid slots for a summon elemental spell of the same rank."
+          }
+        }
+      ],
+      "summary": "4th-level Druid feat. Spend 10 minutes in tune with nature to swap a spell you prepared in one of your druid slots for a summon elemental spell of the same rank."
     },
     {
       "filters": { "ancestry": "Elf-Blooded", "level": 1, "type": "ancestry" },
@@ -3828,6 +4002,23 @@
         }
       ],
       "summary": "5th-level Gnome feat (gnome). Prerequisites: a focus pool, and an innate spell from a gnome heritage or ancestry feat that shares a tradition with one of your focus spells. 1 action, once per day. You regain 1 Focus Point, up to your maximum."
+    },
+    {
+      "filters": { "level": 2, "type": "class" },
+      "id": "enhanced-familiar",
+      "label": "Enhanced Familiar",
+      "offeredWhen": { "derived": "is_class_druid" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Enhanced Familiar",
+            "source": "class_feat",
+            "text": "Prerequisites: a familiar. You infuse your familiar with extra magic. Each day you choose four familiar or master abilities instead of two. A witch adds the bonus abilities witches get to this number. A wizard whose arcane thesis is improved familiar attunement counts four as the base, before that thesis adds its extras."
+          }
+        }
+      ],
+      "summary": "2nd-level Druid feat. Prerequisites: a familiar. You infuse your familiar with extra magic. Each day you choose four familiar or master abilities instead of two. A witch adds the bonus abilities witches get to this number."
     },
     {
       "filters": { "level": 12, "type": "class" },
@@ -4155,6 +4346,40 @@
       "summary": "13th-level Orc feat (orc). Prerequisites: Bonded Animal, Pet or an animal companion; Orc Ferocity. Your animal companions, pets, familiars and bonded animals all gain Orc Ferocity, along with one reaction per round usable only for it."
     },
     {
+      "filters": { "level": 8, "type": "class" },
+      "id": "ferocious-shape",
+      "label": "Ferocious Shape",
+      "offeredWhen": { "derived": "offer_anthropomorphic_shape" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Ferocious Shape",
+            "source": "class_feat",
+            "text": "Prerequisites: Untamed Form. You have mastered the shapes of dinosaurs. You add the shapes listed under dinosaur form to your untamed form list. When an untamed form shape gives you a set Athletics modifier, you also get a +1 status bonus to Athletics checks."
+          }
+        }
+      ],
+      "summary": "8th-level Druid feat. Prerequisites: Untamed Form. You have mastered the shapes of dinosaurs. You add the shapes listed under dinosaur form to your untamed form list. When an untamed form shape gives you a set Athletics modifier, you also get a +1 status bonus to Athletics checks."
+    },
+    {
+      "filters": { "level": 8, "type": "class" },
+      "id": "fey-caller",
+      "label": "Fey Caller",
+      "offeredWhen": { "derived": "is_class_druid" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Fey Caller",
+            "source": "class_feat",
+            "text": "You learn some of the tricks the fey use to bend primal magic toward illusion. Illusory disguise, illusory object and illusory scene join your spell list, and you cast them as primal spells."
+          }
+        }
+      ],
+      "summary": "8th-level Druid feat. You learn some of the tricks the fey use to bend primal magic toward illusion. Illusory disguise, illusory object and illusory scene join your spell list, and you cast them as primal spells."
+    },
+    {
       "filters": { "ancestry": "Gnome", "level": 1, "type": "ancestry" },
       "id": "fey-fellowship",
       "label": "Fey Fellowship",
@@ -4240,6 +4465,23 @@
       "summary": "1st-level general feat (general). You are quick on foot. Your Speed is 5 feet higher."
     },
     {
+      "filters": { "level": 8, "type": "class" },
+      "id": "floral-restoration",
+      "label": "Floral Restoration",
+      "offeredWhen": { "derived": "offer_leshy_familiar" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Floral Restoration",
+            "source": "class_feat",
+            "text": "Prerequisites: leaf order. 1 action, once per day. You ask the plants around you to share their vitality, and you regain 1 Focus Point and 4d8 Hit Points. You must stand in a space of healthy plant life at least 15 feet by 15 feet; grass, lichen or seaweed will do. The plants are not harmed, but that patch can't feed another use of this feat for 24 hours. The healing grows by 1d8 at 9th level and every 2 levels after."
+          }
+        }
+      ],
+      "summary": "8th-level Druid feat (healing, vitality). Prerequisites: leaf order. 1 action, once per day. You ask the plants around you to share their vitality, and you regain 1 Focus Point and 4d8 Hit Points."
+    },
+    {
       "filters": { "ancestry": "Leshy", "level": 17, "type": "ancestry" },
       "id": "flourish-and-ruin",
       "label": "Flourish and Ruin",
@@ -4308,6 +4550,23 @@
       "summary": "1st-level Survival skill feat (general, skill). Prerequisites: trained in Survival. You feed people well off the land. When you Subsist, you never do worse than a success. A success keeps you and 4 others fed at a basic level, and a critical success twice as many others."
     },
     {
+      "filters": { "level": 4, "type": "class" },
+      "id": "forest-passage",
+      "label": "Forest Passage",
+      "offeredWhen": { "derived": "offer_leshy_familiar" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Forest Passage",
+            "source": "class_feat",
+            "text": "Prerequisites: leaf order. Foliage seems to part for you. You ignore difficult terrain made by plants and fungi, such as brush, vines and undergrowth."
+          }
+        }
+      ],
+      "summary": "4th-level Druid feat. Prerequisites: leaf order. Foliage seems to part for you. You ignore difficult terrain made by plants and fungi, such as brush, vines and undergrowth."
+    },
+    {
       "filters": { "ancestry": "Elf", "level": 1, "type": "ancestry" },
       "id": "forlorn",
       "label": "Forlorn",
@@ -4323,6 +4582,24 @@
         }
       ],
       "summary": "1st-level Elf feat (elf). You get a +1 circumstance bonus to saving throws against emotion effects, and a success on such a save becomes a critical success."
+    },
+    {
+      "filters": { "level": 4, "type": "class" },
+      "grants": { "sets": { "feat_form_control": 1 } },
+      "id": "form-control",
+      "label": "Form Control",
+      "offeredWhen": { "derived": "offer_anthropomorphic_shape" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Form Control",
+            "source": "class_feat",
+            "text": "Prerequisites: Untamed Form. 1 action. If your next action is to cast untamed form, cast it 2 ranks lower than normal (minimum 1st rank). In return, you can stay transformed for 1 hour or the form's normal duration, whichever is longer. You can still Dismiss it."
+          }
+        }
+      ],
+      "summary": "4th-level Druid feat (spellshape). Prerequisites: Untamed Form. 1 action. If your next action is to cast untamed form, cast it 2 ranks lower than normal (minimum 1st rank). In return, you can stay transformed for 1 hour or the form's normal duration, whichever is longer. You can still Dismiss it."
     },
     {
       "filters": { "level": 8, "type": "class" },
@@ -4357,6 +4634,23 @@
         }
       ],
       "summary": "12th-level Cleric feat (fortune). When you cast a healing spell that tries to counteract an effect, you can roll the counteract check twice and keep the higher result."
+    },
+    {
+      "filters": { "level": 12, "type": "class" },
+      "id": "garland-spell",
+      "label": "Garland Spell",
+      "offeredWhen": { "derived": "offer_leshy_familiar" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Garland Spell",
+            "source": "class_feat",
+            "text": "Prerequisites: leaf order. 1 action. If your next action is to Cast a Spell with the fungus or plant trait, a garland of plants grows in a 10-foot burst within the spell's range. You choose thorns or poisonous vines. The garland is difficult terrain and hazardous terrain: a creature that moves into a square of it or ends its turn there takes 2d6 piercing damage (thorns) or poison damage (vines), once per turn. You and your familiar are immune. It lasts 1 minute or until you cast another Garland Spell. The damage becomes 3d6 at 16th level and 4d6 at 20th."
+          }
+        }
+      ],
+      "summary": "12th-level Druid feat (spellshape). Prerequisites: leaf order. 1 action. If your next action is to Cast a Spell with the fungus or plant trait, a garland of plants grows in a 10-foot burst within the spell's range. You choose thorns or poisonous vines."
     },
     {
       "filters": { "ancestry": "Human", "level": 1, "type": "ancestry" },
@@ -4759,6 +5053,23 @@
       "summary": "1st-level Diplomacy skill feat (general, skill). Prerequisites: trained in Diplomacy. When you Make an Impression, you can compare one Diplomacy result to the Will DCs of up to 10 creatures you conversed with, with no penalty. The limit is 20 as an expert, 50 as a master and 100 as legendary."
     },
     {
+      "filters": { "level": 6, "type": "class" },
+      "id": "grown-of-oak",
+      "label": "Grown of Oak",
+      "offeredWhen": { "derived": "offer_leshy_familiar" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Grown of Oak",
+            "source": "class_feat",
+            "text": "Prerequisites: leaf order. Your skin can take on the woody toughness of an ancient tree, and your familiar's can too. You can cast oaken resilience at will as an innate primal spell, one rank below the highest rank of spell you can cast. It affects you and also your leshy familiar if it is within 30 feet."
+          }
+        }
+      ],
+      "summary": "6th-level Druid feat. Prerequisites: leaf order. Your skin can take on the woody toughness of an ancient tree, and your familiar's can too. You can cast oaken resilience at will as an innate primal spell, one rank below the highest rank of spell you can cast."
+    },
+    {
       "filters": { "ancestry": "Halfling", "level": 9, "type": "ancestry" },
       "id": "guiding-luck",
       "label": "Guiding Luck",
@@ -5081,6 +5392,23 @@
       "summary": "1st-level Cleric feat. Prerequisites: healing divine font. Your vitality restores more: when you cast heal, roll d10s in place of d8s."
     },
     {
+      "filters": { "level": 10, "type": "class" },
+      "id": "healing-transformation",
+      "label": "Healing Transformation",
+      "offeredWhen": { "derived": "is_class_druid" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Healing Transformation",
+            "source": "class_feat",
+            "text": "1 action. Shapechanging magic can close wounds. If your next action is to cast a non-cantrip polymorph spell that targets only one creature, the spell also restores 1d6 Hit Points per spell rank to that creature. This is a healing effect."
+          }
+        }
+      ],
+      "summary": "10th-level Druid feat (spellshape). 1 action. Shapechanging magic can close wounds. If your next action is to cast a non-cantrip polymorph spell that targets only one creature, the spell also restores 1d6 Hit Points per spell rank to that creature. This is a healing effect."
+    },
+    {
       "filters": { "level": 1, "skill": "Athletics", "type": "skill" },
       "id": "hefty-hauler",
       "label": "Hefty Hauler",
@@ -5130,6 +5458,24 @@
         }
       ],
       "summary": "10th-level Cleric feat (concentrate, spellshape). Prerequisites: healing divine font. 1 action."
+    },
+    {
+      "filters": { "level": 20, "type": "class" },
+      "grants": { "sets": { "slots_10_max": 2 } },
+      "id": "hierophants-power",
+      "label": "Hierophant's Power",
+      "offeredWhen": { "derived": "is_class_druid" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Hierophant's Power",
+            "source": "class_feat",
+            "text": "You are bound up with the natural world, and its full power flows through you. You gain one more 10th-rank spell slot, which the sheet adds."
+          }
+        }
+      ],
+      "summary": "20th-level Druid feat. You are bound up with the natural world, and its full power flows through you. You gain one more 10th-rank spell slot, which the sheet adds."
     },
     {
       "filters": { "level": 1, "skill": "Diplomacy", "type": "skill" },
@@ -5313,6 +5659,23 @@
       "summary": "1st-level Gnome feat (gnome). You get a +1 circumstance bonus to Perception checks and Will saves against illusions. Within 10 feet of an illusion that can be disbelieved, the GM secretly rolls for you to disbelieve it, even if you didn't Interact with it."
     },
     {
+      "filters": { "level": 16, "type": "class" },
+      "id": "impaling-briars",
+      "label": "Impaling Briars",
+      "offeredWhen": { "derived": "offer_leshy_familiar" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Impaling Briars",
+            "source": "class_feat",
+            "text": "Prerequisites: leaf order. You can fill an area with lethal briars. You learn the impaling briars order spell."
+          }
+        }
+      ],
+      "summary": "16th-level Druid feat. Prerequisites: leaf order. You can fill an area with lethal briars. You learn the impaling briars order spell."
+    },
+    {
       "filters": { "level": 7, "skill": "Crafting", "type": "skill" },
       "id": "impeccable-crafting",
       "label": "Impeccable Crafting",
@@ -5396,6 +5759,24 @@
         }
       ],
       "summary": "4th-level Bard feat (spellshape). Prerequisites: maestro muse. 1 action. If your next action casts a composition with an emanation area, the emanation spreads from a willing ally within 60 feet instead of from you. With Directed Audience, the cone can start from that ally too."
+    },
+    {
+      "filters": { "level": 8, "type": "class" },
+      "grants": { "sets": { "feat_incredible_companion_druid": 1 } },
+      "id": "incredible-companion-druid",
+      "label": "Incredible Companion (Druid)",
+      "offeredWhen": { "derived": "offer_incredible_companion_druid" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Incredible Companion (Druid)",
+            "source": "class_feat",
+            "text": "Prerequisites: Mature Animal Companion (Druid). Your companion keeps growing and becomes either a nimble or a savage animal companion, with extra capabilities that depend on which."
+          }
+        }
+      ],
+      "summary": "8th-level Druid feat. Prerequisites: Mature Animal Companion (Druid). Your companion keeps growing and becomes either a nimble or a savage animal companion, with extra capabilities that depend on which."
     },
     {
       "filters": { "ancestry": "Orc", "level": 13, "type": "ancestry" },
@@ -5518,6 +5899,23 @@
       "summary": "1st-level Nephilim feat (lineage, nephilim). Lineage: take it at 1st level, and only one lineage feat. Your blood runs back to the contract-bound fiends of the lower realms, who spot twisted wording as readily as they write it."
     },
     {
+      "filters": { "level": 6, "type": "class" },
+      "id": "insect-shape",
+      "label": "Insect Shape",
+      "offeredWhen": { "derived": "offer_anthropomorphic_shape" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Insect Shape",
+            "source": "class_feat",
+            "text": "Prerequisites: Untamed Form. You add the shapes listed under insect form to your untamed form list. When you take one of the non-flying insect shapes from pest form, it lasts 24 hours instead of 10 minutes."
+          }
+        }
+      ],
+      "summary": "6th-level Druid feat. Prerequisites: Untamed Form. You add the shapes listed under insect form to your untamed form list. When you take one of the non-flying insect shapes from pest form, it lasts 24 hours instead of 10 minutes."
+    },
+    {
       "filters": { "level": 12, "type": "class" },
       "id": "inspirational-focus",
       "label": "Inspirational Focus",
@@ -5567,6 +5965,23 @@
         }
       ],
       "summary": "13th-level Gnome feat (gnome, illusion, visual). Prerequisites: an arcane or occult innate spell from a gnome heritage or ancestry feat. Reaction, once per hour. Trigger: a foe is about to attack you and hasn't rolled yet. An illusory double of you briefly appears in your space."
+    },
+    {
+      "filters": { "level": 6, "type": "class" },
+      "id": "instinctive-support",
+      "label": "Instinctive Support",
+      "offeredWhen": { "derived": "offer_mature_animal_companion_druid" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Instinctive Support",
+            "source": "class_feat",
+            "text": "Prerequisites: Animal Companion. Free action. Trigger: you Cast a non-cantrip spell that targets only your animal companion. Once the spell takes effect, your companion gets its actions for the turn as if you had Commanded it, and one of them must be Support. If it has already used other actions this turn, it can't Support, as normal."
+          }
+        }
+      ],
+      "summary": "6th-level Druid feat. Prerequisites: Animal Companion. Free action. Trigger: you Cast a non-cantrip spell that targets only your animal companion. Once the spell takes effect, your companion gets its actions for the turn as if you had Commanded it, and one of them must be Support."
     },
     {
       "filters": { "level": 1, "skill": "Intimidation", "type": "skill" },
@@ -5635,6 +6050,23 @@
         }
       ],
       "summary": "18th-level Cleric feat. Your patron punishes those who hurt you. Each time a creature hits you with an attack, it takes 3d6 spirit damage. If you are holy or unholy, the damage can carry that trait."
+    },
+    {
+      "filters": { "level": 18, "type": "class" },
+      "id": "invoke-disaster",
+      "label": "Invoke Disaster",
+      "offeredWhen": { "derived": "offer_invoke_disaster" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Invoke Disaster",
+            "source": "class_feat",
+            "text": "Prerequisites: Wind Caller. You can call down nature's fury on your foes. You learn the storm lord order spell."
+          }
+        }
+      ],
+      "summary": "18th-level Druid feat. Prerequisites: Wind Caller. You can call down nature's fury on your foes. You learn the storm lord order spell."
     },
     {
       "filters": { "ancestry": "Orc", "level": 1, "type": "ancestry" },
@@ -5961,6 +6393,40 @@
       "summary": "1st-level Deception skill feat (general, skill). Prerequisites: trained in Deception. When you critically succeed to Create a Diversion, you stay hidden after your turn ends, for a time the GM sets from the diversion and the situation (at least 1 more round)."
     },
     {
+      "filters": { "level": 1, "type": "class" },
+      "id": "leshy-familiar",
+      "label": "Leshy Familiar",
+      "offeredWhen": { "derived": "offer_leshy_familiar" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Leshy Familiar",
+            "source": "class_feat",
+            "text": "Prerequisites: leaf order. A minor nature spirit takes up a plant body and becomes your leshy companion. You gain a familiar with your choice of the plant or fungus familiar ability, and that ability does not count against your limit of familiar abilities (usually 2). The spirit's hold on its body is looser than a full leshy's, so the familiar is Tiny like any other."
+          }
+        }
+      ],
+      "summary": "1st-level Druid feat. Prerequisites: leaf order. A minor nature spirit takes up a plant body and becomes your leshy companion. You gain a familiar with your choice of the plant or fungus familiar ability, and that ability does not count against your limit of familiar abilities (usually 2)."
+    },
+    {
+      "filters": { "level": 4, "type": "class" },
+      "id": "leshy-familiar-secrets",
+      "label": "Leshy Familiar Secrets",
+      "offeredWhen": { "derived": "offer_leshy_familiar" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Leshy Familiar Secrets",
+            "source": "class_feat",
+            "text": "Prerequisites: leaf order. The leaf order's secrets let your familiar use its leshy shape. You select one extra familiar ability each day, which must be one of these, and only one of them at a time. Grasping Tendrils: its reach becomes 15 feet. Purify Air: it recycles air, enough for one Medium creature in stale or sealed air, and creatures within 15 feet of it get a +2 circumstance bonus to saves against inhaled poison, scent-based and other breath-dependent effects, as the GM decides. Verdant Burst: when it dies, it casts the 3-action heal one rank below your highest spell slot, and plants regain extra Hit Points equal to twice the spell's rank. You need 2nd-rank spell slots for this one."
+          }
+        }
+      ],
+      "summary": "4th-level Druid feat. Prerequisites: leaf order. The leaf order's secrets let your familiar use its leshy shape. You select one extra familiar ability each day, which must be one of these, and only one of them at a time. Grasping Tendrils: its reach becomes 15 feet."
+    },
+    {
       "filters": { "ancestry": "Leshy", "level": 5, "type": "ancestry" },
       "id": "leshy-glide",
       "label": "Leshy Glide",
@@ -6083,6 +6549,23 @@
         }
       ],
       "summary": "1st-level Leshy feat (leshy). Reaction. Trigger: you are about to roll a save against a spell or magical effect. You get a +1 circumstance bonus to that save by focusing on a lucky object."
+    },
+    {
+      "filters": { "level": 20, "type": "class" },
+      "id": "ley-line-conduit",
+      "label": "Ley Line Conduit",
+      "offeredWhen": { "derived": "is_class_druid" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Ley Line Conduit",
+            "source": "class_feat",
+            "text": "1 action, once per minute. You draw magic from the world's ley lines. If your next action is to Cast a Spell of 5th rank or lower that has no duration, the prepared spell is not expended."
+          }
+        }
+      ],
+      "summary": "20th-level Druid feat (spellshape). 1 action, once per minute. You draw magic from the world's ley lines. If your next action is to Cast a Spell of 5th rank or lower that has no duration, the prepared spell is not expended."
     },
     {
       "filters": { "level": 1, "skill": "Deception", "type": "skill" },
@@ -6348,6 +6831,24 @@
     },
     {
       "filters": { "level": 4, "type": "class" },
+      "grants": { "sets": { "feat_mature_animal_companion_druid": 1 } },
+      "id": "mature-animal-companion-druid",
+      "label": "Mature Animal Companion (Druid)",
+      "offeredWhen": { "derived": "offer_mature_animal_companion_druid" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Mature Animal Companion (Druid)",
+            "source": "class_feat",
+            "text": "Prerequisites: Animal Companion. Your companion has grown up on your adventures and becomes a mature animal companion with new abilities. It is also more independent: in an encounter, even if you don't Command an Animal, it can use 1 action on your turn to Strike or Stride (or Burrow, Climb, Fly or Swim if it has that Speed). It can do this at any point in your turn while you are between actions. If it does, that is all its actions for the round, and you can't Command it afterward."
+          }
+        }
+      ],
+      "summary": "4th-level Druid feat. Prerequisites: Animal Companion. Your companion has grown up on your adventures and becomes a mature animal companion with new abilities."
+    },
+    {
+      "filters": { "level": 4, "type": "class" },
       "id": "melodious-spell",
       "label": "Melodious Spell",
       "offeredWhen": { "derived": "is_class_bard" },
@@ -6413,6 +6914,23 @@
         }
       ],
       "summary": "7th-level Survival skill feat (general, skill). Prerequisites: master in Survival. You can Craft using a monster's body, rolling Survival in place of Crafting. Valuable parts count toward the item's raw material cost; the GM decides if the monster's entry lists none."
+    },
+    {
+      "filters": { "level": 16, "type": "class" },
+      "id": "monstrosity-shape",
+      "label": "Monstrosity Shape",
+      "offeredWhen": { "derived": "offer_anthropomorphic_shape" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Monstrosity Shape",
+            "source": "class_feat",
+            "text": "Prerequisites: Untamed Form. You can become a powerful magical creature. You add the cave worm and sea serpent shapes listed under monstrosity form to your untamed form list, and the phoenix as well if you have Soaring Shape."
+          }
+        }
+      ],
+      "summary": "16th-level Druid feat. Prerequisites: Untamed Form. You can become a powerful magical creature. You add the cave worm and sea serpent shapes listed under monstrosity form to your untamed form list, and the phoenix as well if you have Soaring Shape."
     },
     {
       "filters": { "ancestry": "Orc-Blooded", "level": 1, "type": "ancestry" },
@@ -7243,6 +7761,112 @@
       "summary": "1st-level Orc feat (orc). You can use uncommon weapons with the orc trait, and the falchion and greataxe count as familiar too. For proficiency each of them counts as one step simpler: martial as simple, advanced as martial."
     },
     {
+      "filters": { "level": 2, "type": "class" },
+      "grants": { "sets": { "feat_order_explorer": 1 } },
+      "id": "order-explorer",
+      "label": "Order Explorer",
+      "offeredWhen": { "derived": "is_class_druid" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Order Explorer",
+            "source": "class_feat",
+            "text": "You pass the rites of another druidic order. Choose an order other than your own. You gain one 1st-level feat that names that order as a prerequisite, and you count as a member of it when meeting feat prerequisites. If you commit acts anathema to it, you lose every feat and ability that needs it but keep your other druid feats. You get none of its other benefits. Take this feat again for a different order each time. The sheet reads only your own order, so add the new order's feats by hand."
+          }
+        }
+      ],
+      "summary": "2nd-level Druid feat. You pass the rites of another druidic order. Choose an order other than your own. You gain one 1st-level feat that names that order as a prerequisite, and you count as a member of it when meeting feat prerequisites."
+    },
+    {
+      "filters": { "level": 2, "type": "class" },
+      "grants": { "sets": { "feat_order_explorer_2": 1 } },
+      "id": "order-explorer-2",
+      "label": "Order Explorer (2)",
+      "offeredWhen": { "derived": "offer_order_explorer_2" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Order Explorer (2)",
+            "source": "class_feat",
+            "text": "You pass the rites of another druidic order. Choose an order other than your own. You gain one 1st-level feat that names that order as a prerequisite, and you count as a member of it when meeting feat prerequisites. If you commit acts anathema to it, you lose every feat and ability that needs it but keep your other druid feats. You get none of its other benefits. Take this feat again for a different order each time. The sheet reads only your own order, so add the new order's feats by hand."
+          }
+        }
+      ],
+      "summary": "2nd-level Druid feat. You pass the rites of another druidic order. Choose an order other than your own. You gain one 1st-level feat that names that order as a prerequisite, and you count as a member of it when meeting feat prerequisites."
+    },
+    {
+      "filters": { "level": 2, "type": "class" },
+      "id": "order-explorer-3",
+      "label": "Order Explorer (3)",
+      "offeredWhen": { "derived": "offer_order_explorer_3" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Order Explorer (3)",
+            "source": "class_feat",
+            "text": "You pass the rites of another druidic order. Choose an order other than your own. You gain one 1st-level feat that names that order as a prerequisite, and you count as a member of it when meeting feat prerequisites. If you commit acts anathema to it, you lose every feat and ability that needs it but keep your other druid feats. You get none of its other benefits. Take this feat again for a different order each time. The sheet reads only your own order, so add the new order's feats by hand."
+          }
+        }
+      ],
+      "summary": "2nd-level Druid feat. You pass the rites of another druidic order. Choose an order other than your own. You gain one 1st-level feat that names that order as a prerequisite, and you count as a member of it when meeting feat prerequisites."
+    },
+    {
+      "filters": { "level": 4, "type": "class" },
+      "grants": { "sets": { "feat_order_magic": 1 } },
+      "id": "order-magic",
+      "label": "Order Magic",
+      "offeredWhen": { "derived": "offer_order_explorer_2" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Order Magic",
+            "source": "class_feat",
+            "text": "Prerequisites: Order Explorer. You delve deeper into the teaching of an order you joined and win one of its order spells. Choose an order you took with Order Explorer and learn that order's initial order spell. Take this feat again for a different Order Explorer order each time. Each order spell you learn adds a point to your focus pool, up to 3."
+          }
+        }
+      ],
+      "summary": "4th-level Druid feat. Prerequisites: Order Explorer. You delve deeper into the teaching of an order you joined and win one of its order spells. Choose an order you took with Order Explorer and learn that order's initial order spell."
+    },
+    {
+      "filters": { "level": 4, "type": "class" },
+      "grants": { "sets": { "feat_order_magic_2": 1 } },
+      "id": "order-magic-2",
+      "label": "Order Magic (2)",
+      "offeredWhen": { "derived": "offer_order_magic_2" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Order Magic (2)",
+            "source": "class_feat",
+            "text": "Prerequisites: Order Explorer. You delve deeper into the teaching of an order you joined and win one of its order spells. Choose an order you took with Order Explorer and learn that order's initial order spell. Take this feat again for a different Order Explorer order each time. Each order spell you learn adds a point to your focus pool, up to 3."
+          }
+        }
+      ],
+      "summary": "4th-level Druid feat. Prerequisites: Order Explorer. You delve deeper into the teaching of an order you joined and win one of its order spells. Choose an order you took with Order Explorer and learn that order's initial order spell."
+    },
+    {
+      "filters": { "level": 4, "type": "class" },
+      "id": "order-magic-3",
+      "label": "Order Magic (3)",
+      "offeredWhen": { "derived": "offer_order_magic_3" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Order Magic (3)",
+            "source": "class_feat",
+            "text": "Prerequisites: Order Explorer. You delve deeper into the teaching of an order you joined and win one of its order spells. Choose an order you took with Order Explorer and learn that order's initial order spell. Take this feat again for a different Order Explorer order each time. Each order spell you learn adds a point to your focus pool, up to 3."
+          }
+        }
+      ],
+      "summary": "4th-level Druid feat. Prerequisites: Order Explorer. You delve deeper into the teaching of an order you joined and win one of its order spells. Choose an order you took with Order Explorer and learn that order's initial order spell."
+    },
+    {
       "filters": { "ancestry": "Elf", "level": 9, "type": "ancestry" },
       "id": "otherworldly-acumen",
       "label": "Otherworldly Acumen",
@@ -7275,6 +7899,23 @@
         }
       ],
       "summary": "1st-level Elf feat (elf). Choose one cantrip from the arcane list. You cast it at will as an arcane innate spell, heightened to half your level rounded up, even without magical training. (Spells come to the sheet later; note the cantrip here.)"
+    },
+    {
+      "filters": { "level": 10, "type": "class" },
+      "id": "overwhelming-energy",
+      "label": "Overwhelming Energy",
+      "offeredWhen": { "derived": "is_class_druid" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Overwhelming Energy",
+            "source": "class_feat",
+            "text": "1 action. If your next action is to Cast a Spell, the spell ignores an amount of the target's resistance to energy damage equal to your level. This applies to all the spell's damage, including persistent damage and damage from an ongoing effect of the spell, such as the wall made by wall of fire. Immunities are not affected."
+          }
+        }
+      ],
+      "summary": "10th-level Druid feat (spellshape). 1 action. If your next action is to Cast a Spell, the spell ignores an amount of the target's resistance to energy damage equal to your level."
     },
     {
       "filters": { "level": 2, "type": "class" },
@@ -7327,6 +7968,23 @@
         }
       ],
       "summary": "20th-level Bard feat. Prerequisites: magnum opus. You gain one more 10th-rank spell slot, which the sheet adds."
+    },
+    {
+      "filters": { "level": 18, "type": "class" },
+      "id": "perfect-form-control",
+      "label": "Perfect Form Control",
+      "offeredWhen": { "derived": "offer_perfect_form_control" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Perfect Form Control",
+            "source": "class_feat",
+            "text": "Prerequisites: Form Control; Strength +4. Magic and muscle memory let you hold your alternate shapes indefinitely. When you use Form Control, untamed form has no time limit instead of lasting 1 hour. You can still Dismiss it."
+          }
+        }
+      ],
+      "summary": "18th-level Druid feat. Prerequisites: Form Control; Strength +4. Magic and muscle memory let you hold your alternate shapes indefinitely. When you use Form Control, untamed form has no time limit instead of lasting 1 hour. You can still Dismiss it."
     },
     {
       "filters": { "ancestry": "Orc", "level": 9, "type": "ancestry" },
@@ -7658,6 +8316,58 @@
       "summary": "7th-level Survival skill feat (general, skill). Prerequisites: master in Survival. You can Subsist with Survival on other planes, even where the resources you normally need are missing. For example, you forage without penalty where no food could sustain you."
     },
     {
+      "filters": { "level": 1, "type": "class" },
+      "id": "plant-empathy",
+      "label": "Plant Empathy",
+      "offeredWhen": { "derived": "is_class_druid" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Plant Empathy",
+            "source": "class_feat",
+            "text": "You can sense and speak with plants and fungi at a basic level: you can ask them questions, hear their answers and use Diplomacy on them. Everyday plants know little beyond their own surroundings."
+          }
+        }
+      ],
+      "summary": "1st-level Druid feat. You can sense and speak with plants and fungi at a basic level: you can ask them questions, hear their answers and use Diplomacy on them. Everyday plants know little beyond their own surroundings."
+    },
+    {
+      "filters": { "level": 10, "type": "class" },
+      "grants": { "sets": { "feat_plant_shape": 1 } },
+      "id": "plant-shape",
+      "label": "Plant Shape",
+      "offeredWhen": { "derived": "offer_plant_shape" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Plant Shape",
+            "source": "class_feat",
+            "text": "Prerequisites: leaf order or Untamed Form. You can take the shape of a plant creature. If you don't have untamed form, you can cast plant form once per day, at the rank of your highest druid spell slot. If you do, you instead add the shapes listed under plant form to your untamed form list, and while you are polymorphed by untamed form you have poison resistance 5."
+          }
+        }
+      ],
+      "summary": "10th-level Druid feat. Prerequisites: leaf order or Untamed Form. You can take the shape of a plant creature. If you don't have untamed form, you can cast plant form once per day, at the rank of your highest druid spell slot."
+    },
+    {
+      "filters": { "level": 2, "type": "class" },
+      "id": "poison-resistance",
+      "label": "Poison Resistance",
+      "offeredWhen": { "derived": "is_class_druid" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Poison Resistance",
+            "source": "class_feat",
+            "text": "Your affinity with the natural world shields you from some of its dangers. You have poison resistance equal to half your level and a +1 status bonus to saves against poison."
+          }
+        }
+      ],
+      "summary": "2nd-level Druid feat. Your affinity with the natural world shields you from some of its dangers. You have poison resistance equal to half your level and a +1 status bonus to saves against poison."
+    },
+    {
       "filters": { "level": 2, "skill": "Athletics", "type": "skill" },
       "id": "powerful-leap",
       "label": "Powerful Leap",
@@ -7792,6 +8502,91 @@
         }
       ],
       "summary": "3rd-level general feat (general). You always seem to have packed the right thing. Once between chances to shop, spend 1 minute unpacking to bring out a piece of adventuring gear you never said you bought, and pay its price now."
+    },
+    {
+      "filters": { "level": 18, "type": "class" },
+      "id": "primal-aegis",
+      "label": "Primal Aegis",
+      "offeredWhen": { "derived": "is_class_druid" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Primal Aegis",
+            "source": "class_feat",
+            "text": "A thick field of protective primal energy surrounds you. You and allies within 30 feet gain resistance equal to your Wisdom modifier to acid, cold, electricity, fire, vitality and void damage."
+          }
+        }
+      ],
+      "summary": "18th-level Druid feat. A thick field of protective primal energy surrounds you. You and allies within 30 feet gain resistance equal to your Wisdom modifier to acid, cold, electricity, fire, vitality and void damage."
+    },
+    {
+      "filters": { "level": 12, "type": "class" },
+      "id": "primal-focus",
+      "label": "Primal Focus",
+      "offeredWhen": { "derived": "is_class_druid" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Primal Focus",
+            "source": "class_feat",
+            "text": "Your tie to nature is so strong that its spirits gather to restore your focus. Whenever you Refocus, your focus pool refills completely."
+          }
+        }
+      ],
+      "summary": "12th-level Druid feat. Your tie to nature is so strong that its spirits gather to restore your focus. Whenever you Refocus, your focus pool refills completely."
+    },
+    {
+      "filters": { "level": 10, "type": "class" },
+      "id": "primal-howl",
+      "label": "Primal Howl",
+      "offeredWhen": { "derived": "offer_primal_howl" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Primal Howl",
+            "source": "class_feat",
+            "text": "Prerequisites: Incredible Companion (Druid). Your companion learns one more advanced maneuver, Primal Howl (2 actions; primal, sonic; once per hour). It screeches and howls with natural magic in a 30-foot cone. Creatures there take 1d6 sonic damage per 2 levels of your companion, with a basic Fortitude save against your spell DC. A creature that fails is frightened 1, and one that critically fails is frightened 2. The fear is an emotion, fear and mental effect."
+          }
+        }
+      ],
+      "summary": "10th-level Druid feat. Prerequisites: Incredible Companion (Druid). Your companion learns one more advanced maneuver, Primal Howl (2 actions; primal, sonic; once per hour). It screeches and howls with natural magic in a 30-foot cone."
+    },
+    {
+      "filters": { "level": 12, "type": "class" },
+      "id": "primal-summons",
+      "label": "Primal Summons",
+      "offeredWhen": { "derived": "offer_primal_summons" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Primal Summons",
+            "source": "class_feat",
+            "text": "Prerequisites: Call of the Wild. When you summon an ally, you can empower it with the power of air, earth, fire or water. You learn the primal summons order spell."
+          }
+        }
+      ],
+      "summary": "12th-level Druid feat. Prerequisites: Call of the Wild. When you summon an ally, you can empower it with the power of air, earth, fire or water. You learn the primal summons order spell."
+    },
+    {
+      "filters": { "level": 10, "type": "class" },
+      "id": "pristine-weapon",
+      "label": "Pristine Weapon",
+      "offeredWhen": { "derived": "offer_pristine_weapon" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Pristine Weapon",
+            "source": "class_feat",
+            "text": "Prerequisites: Verdant Weapon. Your verdant weapon can get through the resistances of magical creatures. It counts as cold iron and silver. When you critically hit a creature that is weak to cold iron or silver, it takes 1d6 persistent bleed damage as the primal energy in the weapon slows its natural healing."
+          }
+        }
+      ],
+      "summary": "10th-level Druid feat. Prerequisites: Verdant Weapon. Your verdant weapon can get through the resistances of magical creatures. It counts as cold iron and silver."
     },
     {
       "filters": { "ancestry": "Gnome", "level": 5, "type": "ancestry" },
@@ -8014,6 +8809,23 @@
       "summary": "2nd-level Stealth skill feat (general, skill). Prerequisites: expert in Stealth. When you Avoid Notice and your allies Follow the Expert, you and those allies can make one shared Stealth check at the lowest modifier among you instead of rolling separately. This doesn't apply to initiative."
     },
     {
+      "filters": { "level": 8, "type": "class" },
+      "id": "raise-menhir",
+      "label": "Raise Menhir",
+      "offeredWhen": { "derived": "is_class_druid" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Raise Menhir",
+            "source": "class_feat",
+            "text": "2 actions, once per hour. You raise a druidic monument, such as a standing stone or a warding tree, from the ground into an empty square within 30 feet. The square becomes difficult terrain. Choose arcane, divine or occult: every creature within 15 feet of the monument gets a +2 status bonus to saves against effects with that trait. The monument lasts 1 round before it crumbles or withers, but you can Sustain it for up to 1 minute."
+          }
+        }
+      ],
+      "summary": "8th-level Druid feat. 2 actions, once per hour. You raise a druidic monument, such as a standing stone or a warding tree, from the ground into an empty square within 30 feet. The square becomes difficult terrain."
+    },
+    {
       "filters": { "level": 4, "type": "class" },
       "grants": { "sets": { "feat_raise_symbol": 1 } },
       "id": "raise-symbol",
@@ -8150,6 +8962,40 @@
         }
       ],
       "summary": "1st-level Cleric feat (spellshape). 1 action. If your next action is to Cast a Spell that has a range, extend that range by 30 feet. A spell with a range of touch gets a range of 30 feet."
+    },
+    {
+      "filters": { "level": 1, "type": "class" },
+      "id": "reach-spell-druid",
+      "label": "Reach Spell",
+      "offeredWhen": { "derived": "is_class_druid" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Reach Spell",
+            "source": "class_feat",
+            "text": "1 action. If your next action is to Cast a Spell that has a range, extend that range by 30 feet. A spell with a range of touch gets a range of 30 feet."
+          }
+        }
+      ],
+      "summary": "1st-level Druid feat (spellshape). 1 action. If your next action is to Cast a Spell that has a range, extend that range by 30 feet. A spell with a range of touch gets a range of 30 feet."
+    },
+    {
+      "filters": { "level": 14, "type": "class" },
+      "id": "reactive-transformation",
+      "label": "Reactive Transformation",
+      "offeredWhen": { "derived": "offer_reactive_transformation" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Reactive Transformation",
+            "source": "class_feat",
+            "text": "Prerequisites: Untamed Form; Dragon Shape, Elemental Shape, Plant Shape or Soaring Shape. Reaction. Trigger: varies, as below. You change shape on reflex when in danger, casting untamed form into one shape from a prerequisite feat you have, according to the trigger. The shape's resistances and weaknesses apply to the damage that triggered it. You fall 10 feet or more: pick a shape from aerial form. You take bludgeoning or poison damage: pick a primal dragon shape from dragon form that resists that damage. You take fire damage: pick a fire elemental shape from elemental form. You take poison damage: pick a shape from plant form."
+          }
+        }
+      ],
+      "summary": "14th-level Druid feat. Prerequisites: Untamed Form; Dragon Shape, Elemental Shape, Plant Shape or Soaring Shape. Reaction. Trigger: varies, as below. You change shape on reflex when in danger, casting untamed form into one shape from a prerequisite feat you have, according to the trigger."
     },
     {
       "filters": { "level": 1, "skill": "Society", "type": "skill" },
@@ -8833,6 +9679,23 @@
         }
       ],
       "summary": "10th-level Cleric feat. Prerequisites: Domain Initiate. When you spend a Focus Point to cast a domain spell, you gain a +1 status bonus to AC until the start of your next turn."
+    },
+    {
+      "filters": { "level": 10, "type": "class" },
+      "id": "side-by-side-druid",
+      "label": "Side by Side (Druid)",
+      "offeredWhen": { "derived": "offer_mature_animal_companion_druid" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Side by Side (Druid)",
+            "source": "class_feat",
+            "text": "Prerequisites: Animal Companion. You and your companion fight in tandem and keep foes off balance. When you are both adjacent to the same foe, each of you counts as flanking it with the other, wherever you actually stand."
+          }
+        }
+      ],
+      "summary": "10th-level Druid feat. Prerequisites: Animal Companion. You and your companion fight in tandem and keep foes off balance. When you are both adjacent to the same foe, each of you counts as flanking it with the other, wherever you actually stand."
     },
     {
       "filters": { "level": 1, "skill": "Society", "type": "skill" },
@@ -9690,6 +10553,41 @@
       "summary": "7th-level Deception skill feat (general, skill). Prerequisites: master in Deception. When a spell or magical effect tries to read your mind, tell whether you are lying, or reveal your identity, you can roll Deception against its DC. On a success it reveals nothing."
     },
     {
+      "filters": { "level": 4, "type": "class" },
+      "id": "snowdrift-spell",
+      "label": "Snowdrift Spell",
+      "offeredWhen": { "derived": "offer_storm_born" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Snowdrift Spell",
+            "source": "class_feat",
+            "text": "Prerequisites: storm order. 1 action. If your next action is to Cast a Spell with the air, water or cold trait and without the fire trait, pick one creature it affects that is on the ground. Each square under or next to that creature fills with ankle-deep snow, which is difficult terrain until the start of your next turn. A creature can Interact to clear a square, and fire melts the snow in any square it reaches."
+          }
+        }
+      ],
+      "summary": "4th-level Druid feat (spellshape). Prerequisites: storm order. 1 action. If your next action is to Cast a Spell with the air, water or cold trait and without the fire trait, pick one creature it affects that is on the ground."
+    },
+    {
+      "filters": { "level": 8, "type": "class" },
+      "grants": { "sets": { "feat_soaring_shape": 1 } },
+      "id": "soaring-shape",
+      "label": "Soaring Shape",
+      "offeredWhen": { "derived": "offer_anthropomorphic_shape" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Soaring Shape",
+            "source": "class_feat",
+            "text": "Prerequisites: Untamed Form. Wings free you from the ground. You add the bat and bird shapes listed under aerial form to your untamed form list, plus the wasp if you have Insect Shape and the pterosaur if you have Ferocious Shape. When an untamed form shape gives you a set Acrobatics modifier, you also get a +1 status bonus to Acrobatics checks."
+          }
+        }
+      ],
+      "summary": "8th-level Druid feat. Prerequisites: Untamed Form. Wings free you from the ground. You add the bat and bird shapes listed under aerial form to your untamed form list, plus the wasp if you have Insect Shape and the pterosaur if you have Ferocious Shape."
+    },
+    {
       "filters": { "ancestry": "Leshy", "level": 9, "type": "ancestry" },
       "id": "solar-rejuvenation",
       "label": "Solar Rejuvenation",
@@ -9775,6 +10673,23 @@
       "summary": "8th-level Bard feat. You gain spiritsense, an imprecise sense with a range of 60 feet. It picks up the spirits of living creatures, most undead that have minds, and haunts, including spirits projected by spells such as project image."
     },
     {
+      "filters": { "level": 14, "type": "class" },
+      "id": "sow-spell",
+      "label": "Sow Spell",
+      "offeredWhen": { "derived": "is_class_druid" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Sow Spell",
+            "source": "class_feat",
+            "text": "1 action. You fold a spell into a seed. If your next action is to Cast a Spell that takes 1 or 2 actions, the spell is planted in an adjacent square instead, and you make every choice about it now. For the next 10 minutes you can make it sprout and take effect as a reaction, triggered when a creature enters its square or a square next to it. You can have only one sown spell, and if it is not triggered within 10 minutes it fades and is lost. A creature can spot it with a Perception check against your spell DC."
+          }
+        }
+      ],
+      "summary": "14th-level Druid feat (spellshape). 1 action. You fold a spell into a seed. If your next action is to Cast a Spell that takes 1 or 2 actions, the spell is planted in an adjacent square instead, and you make every choice about it now."
+    },
+    {
       "filters": { "ancestry": "Leshy", "level": 5, "type": "ancestry" },
       "id": "speak-with-kindred",
       "label": "Speak with Kindred",
@@ -9790,6 +10705,59 @@
         }
       ],
       "summary": "5th-level Leshy feat (leshy). You can talk with plants and fungi, hear their answers, and use Diplomacy on them."
+    },
+    {
+      "filters": { "level": 14, "type": "class" },
+      "grants": { "sets": { "feat_specialized_companion_druid": 1 } },
+      "id": "specialized-companion-druid",
+      "label": "Specialized Companion (Druid)",
+      "offeredWhen": { "derived": "offer_primal_howl" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Specialized Companion (Druid)",
+            "source": "class_feat",
+            "text": "Prerequisites: Incredible Companion (Druid). Your companion grows further in power and gains one specialization of your choice. You can take this feat up to three times, adding a different specialization each time."
+          }
+        }
+      ],
+      "summary": "14th-level Druid feat. Prerequisites: Incredible Companion (Druid). Your companion grows further in power and gains one specialization of your choice. You can take this feat up to three times, adding a different specialization each time."
+    },
+    {
+      "filters": { "level": 14, "type": "class" },
+      "grants": { "sets": { "feat_specialized_companion_druid_2": 1 } },
+      "id": "specialized-companion-druid-2",
+      "label": "Specialized Companion (Druid) (2)",
+      "offeredWhen": { "derived": "offer_specialized_companion_druid_2" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Specialized Companion (Druid) (2)",
+            "source": "class_feat",
+            "text": "Prerequisites: Incredible Companion (Druid). Your companion grows further in power and gains one specialization of your choice. You can take this feat up to three times, adding a different specialization each time."
+          }
+        }
+      ],
+      "summary": "14th-level Druid feat. Prerequisites: Incredible Companion (Druid). Your companion grows further in power and gains one specialization of your choice. You can take this feat up to three times, adding a different specialization each time."
+    },
+    {
+      "filters": { "level": 14, "type": "class" },
+      "id": "specialized-companion-druid-3",
+      "label": "Specialized Companion (Druid) (3)",
+      "offeredWhen": { "derived": "offer_specialized_companion_druid_3" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Specialized Companion (Druid) (3)",
+            "source": "class_feat",
+            "text": "Prerequisites: Incredible Companion (Druid). Your companion grows further in power and gains one specialization of your choice. You can take this feat up to three times, adding a different specialization each time."
+          }
+        }
+      ],
+      "summary": "14th-level Druid feat. Prerequisites: Incredible Companion (Druid). Your companion grows further in power and gains one specialization of your choice. You can take this feat up to three times, adding a different specialization each time."
     },
     {
       "exclusive": "specialty_crafting",
@@ -10105,6 +11073,23 @@
       "summary": "6th-level Cleric feat. Your spells are hard to knock loose. When a reaction would disrupt a spell you are casting, make a DC 15 flat check. On a success the spell is not disrupted."
     },
     {
+      "filters": { "level": 6, "type": "class" },
+      "id": "steady-spellcasting-druid",
+      "label": "Steady Spellcasting",
+      "offeredWhen": { "derived": "is_class_druid" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Steady Spellcasting",
+            "source": "class_feat",
+            "text": "Your spells are hard to knock loose. When a reaction would disrupt a spell you are casting, make a DC 15 flat check. On a success the spell is not disrupted."
+          }
+        }
+      ],
+      "summary": "6th-level Druid feat. Your spells are hard to knock loose. When a reaction would disrupt a spell you are casting, make a DC 15 flat check. On a success the spell is not disrupted."
+    },
+    {
       "filters": { "ancestry": "Halfling", "level": 5, "type": "ancestry" },
       "grants": { "sets": { "feat_step_lively": 1 } },
       "id": "step-lively",
@@ -10213,6 +11198,40 @@
         }
       ],
       "summary": "17th-level Dwarf feat (dwarf, earth, polymorph). Reaction, once per day. Trigger: an enemy's effect or a hazard hits you, or you fail a Fortitude save against one."
+    },
+    {
+      "filters": { "level": 1, "type": "class" },
+      "id": "storm-born",
+      "label": "Storm Born",
+      "offeredWhen": { "derived": "offer_storm_born" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Storm Born",
+            "source": "class_feat",
+            "text": "Prerequisites: storm order. Weather does not hamper you. You take no circumstance penalty to ranged spell attacks or Perception checks from the weather, and a spell you aim at a creature concealed only by weather, such as fog, needs no flat check."
+          }
+        }
+      ],
+      "summary": "1st-level Druid feat. Prerequisites: storm order. Weather does not hamper you. You take no circumstance penalty to ranged spell attacks or Perception checks from the weather, and a spell you aim at a creature concealed only by weather, such as fog, needs no flat check."
+    },
+    {
+      "filters": { "level": 6, "type": "class" },
+      "id": "storm-retribution",
+      "label": "Storm Retribution",
+      "offeredWhen": { "derived": "offer_storm_born" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Storm Retribution",
+            "source": "class_feat",
+            "text": "Prerequisites: storm order; the tempest surge order spell. Reaction. Trigger: an opponent adjacent to you critically hits you with a melee weapon or melee unarmed attack. You need at least 1 Focus Point. You cast tempest surge on that opponent, and it is pushed 5 feet away from you on a failed Reflex save or 10 feet on a critical failure. The push is forced movement."
+          }
+        }
+      ],
+      "summary": "6th-level Druid feat. Prerequisites: storm order; the tempest surge order spell. Reaction. Trigger: an opponent adjacent to you critically hits you with a melee weapon or melee unarmed attack. You need at least 1 Focus Point."
     },
     {
       "filters": { "level": 1, "skill": "Society", "type": "skill" },
@@ -10710,6 +11729,40 @@
       "summary": "9th-level Leshy feat (leshy). Prerequisites: Seedpod. When a seedpod Strike of yours is a critical hit, thorny vines also deal 1d4 persistent piercing damage."
     },
     {
+      "filters": { "level": 10, "type": "class" },
+      "id": "thunderclap-spell",
+      "label": "Thunderclap Spell",
+      "offeredWhen": { "derived": "offer_storm_born" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Thunderclap Spell",
+            "source": "class_feat",
+            "text": "Prerequisites: storm order. 1 action. If your next action is to Cast a Spell that has the electricity trait or deals electricity damage, has no duration, and calls for a saving throw, its lightning also sets off a thunderclap. Each creature that fails its Reflex save against the spell is deafened for 1 round, and each that critically fails is also knocked prone."
+          }
+        }
+      ],
+      "summary": "10th-level Druid feat (sonic, spellshape). Prerequisites: storm order. 1 action. If your next action is to Cast a Spell that has the electricity trait or deals electricity damage, has no duration, and calls for a saving throw, its lightning also sets off a thunderclap."
+    },
+    {
+      "filters": { "level": 14, "type": "class" },
+      "id": "timeless-nature",
+      "label": "Timeless Nature",
+      "offeredWhen": { "derived": "is_class_druid" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Timeless Nature",
+            "source": "class_feat",
+            "text": "Primal magic sustains you and you stop aging. The energy that overflows from it gives you a +2 status bonus to saves against diseases and primal magic."
+          }
+        }
+      ],
+      "summary": "14th-level Druid feat. Primal magic sustains you and you stop aging. The energy that overflows from it gives you a +2 status bonus to saves against diseases and primal magic."
+    },
+    {
       "filters": { "ancestry": "Halfling", "level": 1, "type": "ancestry" },
       "id": "titan-slinger",
       "label": "Titan Slinger",
@@ -10873,6 +11926,23 @@
         }
       ],
       "summary": "14th-level Bard feat. Prerequisites: enigma muse. 1 action. You use up to five Recall Knowledge actions at once. Abilities or free actions that trigger when you Recall Knowledge don't apply to these."
+    },
+    {
+      "filters": { "level": 20, "type": "class" },
+      "id": "true-shapeshifter",
+      "label": "True Shapeshifter",
+      "offeredWhen": { "derived": "offer_true_shapeshifter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "True Shapeshifter",
+            "source": "class_feat",
+            "text": "Prerequisites: Dragon Shape; Untamed Form. You rise above the limits of form. Once per day you can cast nature incarnate without having it prepared, to become a vast monster; with Plant Shape you can become a towering plant guardian instead. You also gain True Shapeshift (2 actions, concentrate). Requirements: you are under untamed form. Effect: you change into any other shape on your untamed form list. If that shape's duration differs from the one you were in, use the shorter of the two for your time remaining."
+          }
+        }
+      ],
+      "summary": "20th-level Druid feat (concentrate). Prerequisites: Dragon Shape; Untamed Form. You rise above the limits of form. Once per day you can cast nature incarnate without having it prepared, to become a vast monster; with Plant Shape you can become a towering plant guardian instead."
     },
     {
       "filters": { "ancestry": "Orc", "level": 1, "type": "ancestry" },
@@ -11078,6 +12148,24 @@
       "summary": "2nd-level skill feat (general, skill). Prerequisites: expert in Lore. When you Recall Knowledge with a Lore you are trained in, a critical failure becomes a failure. In a Lore where you are a master, a critical success gives extra information or context."
     },
     {
+      "filters": { "level": 1, "type": "class" },
+      "grants": { "sets": { "feat_untamed_form": 1 } },
+      "id": "untamed-form",
+      "label": "Untamed Form",
+      "offeredWhen": { "derived": "offer_untamed_form" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Untamed Form",
+            "source": "class_feat",
+            "text": "Prerequisites: untamed order. You learn the untamed form order spell, a focus spell that turns you into a range of beasts and other shapes. Further druid feats add shapes to its list."
+          }
+        }
+      ],
+      "summary": "1st-level Druid feat. Prerequisites: untamed order. You learn the untamed form order spell, a focus spell that turns you into a range of beasts and other shapes. Further druid feats add shapes to its list."
+    },
+    {
       "filters": { "level": 3, "type": "general" },
       "grants": { "sets": { "feat_untrained_improvisation": 1 } },
       "id": "untrained-improvisation",
@@ -11163,6 +12251,23 @@
       "summary": "2nd-level Bard feat. Prerequisites: maestro muse. You learn the uplifting overture composition cantrip (1 action, range 60 feet, one ally, 1 round). It counts as readying to Aid that ally on a skill check you name."
     },
     {
+      "filters": { "level": 16, "type": "class" },
+      "id": "uplifting-winds",
+      "label": "Uplifting Winds",
+      "offeredWhen": { "derived": "offer_storm_born" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Uplifting Winds",
+            "source": "class_feat",
+            "text": "Prerequisites: storm order. The winds are eager to keep you aloft. When you are flying and Cast a Spell that has the air or electricity trait, you gain a +10 status bonus to your fly Speed and can at once Fly up to half your Speed."
+          }
+        }
+      ],
+      "summary": "16th-level Druid feat. Prerequisites: storm order. The winds are eager to keep you aloft. When you are flying and Cast a Spell that has the air or electricity trait, you gain a +10 status bonus to your fly Speed and can at once Fly up to half your Speed."
+    },
+    {
       "filters": { "ancestry": "Goblin", "level": 5, "type": "ancestry" },
       "grants": {
         "trained": {
@@ -11210,6 +12315,41 @@
         }
       ],
       "summary": "5th-level Goblin feat (goblin). You become trained in Thievery, or in a skill of your choice if you already were. When you hit a trap or an unattended object with a Strike, you ignore its first 5 points of Hardness."
+    },
+    {
+      "filters": { "level": 14, "type": "class" },
+      "id": "verdant-metamorphosis",
+      "label": "Verdant Metamorphosis",
+      "offeredWhen": { "derived": "offer_leshy_familiar" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Verdant Metamorphosis",
+            "source": "class_feat",
+            "text": "Prerequisites: leaf order. You have become a plant version of yourself: you gain the plant trait and lose traits that no longer fit, usually humanoid. You also gain Verdant Rest (1 action, concentrate): you turn into a tree or other non-creature plant, as with one with plants but with AC 30, and you can Dismiss it to change back. Resting 10 minutes in this form in natural sunlight restores half your maximum Hit Points. Taking your daily rest in it restores you to maximum Hit Points and removes all non-permanent drained, enfeebled, clumsy and stupefied conditions and every poison and disease of 19th level or lower."
+          }
+        }
+      ],
+      "summary": "14th-level Druid feat. Prerequisites: leaf order. You have become a plant version of yourself: you gain the plant trait and lose traits that no longer fit, usually humanoid."
+    },
+    {
+      "filters": { "level": 1, "type": "class" },
+      "grants": { "sets": { "feat_verdant_weapon": 1 } },
+      "id": "verdant-weapon",
+      "label": "Verdant Weapon",
+      "offeredWhen": { "derived": "is_class_druid" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Verdant Weapon",
+            "source": "class_feat",
+            "text": "10 minutes. You pour primal energy into a seed and fix in it one level 0 weapon you are trained with that has no moving parts or metal. While you hold the seed, an Interact action makes it grow into that weapon, and another Interact turns it back. Runes and talismans can be put on the weapon as usual and are suppressed while it is a seed. You can have only one verdant seed: preparing a second turns the first into an ordinary seed, its runes move to the new one at no cost, and any that don't fit are suppressed."
+          }
+        }
+      ],
+      "summary": "1st-level Druid feat (exploration). 10 minutes. You pour primal energy into a seed and fix in it one level 0 weapon you are trained with that has no moving parts or metal. While you hold the seed, an Interact action makes it grow into that weapon, and another Interact turns it back."
     },
     {
       "filters": { "level": 2, "type": "class" },
@@ -11538,6 +12678,23 @@
       "summary": "7th-level Athletics skill feat (general, skill). Prerequisites: master in Athletics. If a jump (High Jump, Long Jump or Leap) ends next to a wall, you don't fall as long as your next action is another jump. The momentum lets that High Jump or Long Jump cost 1 action, without the Stride."
     },
     {
+      "filters": { "level": 12, "type": "class" },
+      "id": "wandering-oasis",
+      "label": "Wandering Oasis",
+      "offeredWhen": { "derived": "offer_wandering_oasis" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Wandering Oasis",
+            "source": "class_feat",
+            "text": "Prerequisites: master in Survival. Soothing energy surrounds you. You and allies within 60 feet are protected from severe environmental heat and cold. If you are legendary in Survival, you and those allies are also protected from extreme heat and cold."
+          }
+        }
+      ],
+      "summary": "12th-level Druid feat. Prerequisites: master in Survival. Soothing energy surrounds you. You and allies within 60 feet are protected from severe environmental heat and cold. If you are legendary in Survival, you and those allies are also protected from extreme heat and cold."
+    },
+    {
       "filters": { "level": 2, "skill": "Medicine", "type": "skill" },
       "id": "ward-medic",
       "label": "Ward Medic",
@@ -11759,6 +12916,41 @@
         }
       ],
       "summary": "1st-level Bard feat. You get a +1 circumstance bonus to saves against effects with the auditory, illusion, linguistic, sonic or visual trait."
+    },
+    {
+      "filters": { "level": 1, "type": "class" },
+      "id": "widen-spell",
+      "label": "Widen Spell",
+      "offeredWhen": { "derived": "is_class_druid" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Widen Spell",
+            "source": "class_feat",
+            "text": "1 action. If your next action is to Cast a Spell with a burst, cone or line area and no duration, enlarge its area. A burst with a radius of at least 10 feet gains 5 feet of radius; a smaller burst is unchanged. A cone or line of 15 feet or less gains 5 feet of length, and a longer one gains 10 feet."
+          }
+        }
+      ],
+      "summary": "1st-level Druid feat (spellshape). 1 action. If your next action is to Cast a Spell with a burst, cone or line area and no duration, enlarge its area. A burst with a radius of at least 10 feet gains 5 feet of radius; a smaller burst is unchanged."
+    },
+    {
+      "filters": { "level": 8, "type": "class" },
+      "grants": { "sets": { "feat_wind_caller": 1 } },
+      "id": "wind-caller",
+      "label": "Wind Caller",
+      "offeredWhen": { "derived": "offer_storm_born" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Wind Caller",
+            "source": "class_feat",
+            "text": "Prerequisites: storm order. You ask the winds to carry you through the air and past the strongest headwinds. You learn the stormwind flight order spell."
+          }
+        }
+      ],
+      "summary": "8th-level Druid feat. Prerequisites: storm order. You ask the winds to carry you through the air and past the strongest headwinds. You learn the stormwind flight order spell."
     },
     {
       "filters": { "level": 8, "type": "class" },

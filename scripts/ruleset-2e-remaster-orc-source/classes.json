@@ -260,24 +260,28 @@
           "id": "animal",
           "label": "Animal",
           "skill": "athletics",
+          "feat": "animal-companion",
           "text": "An animal companion fights beside you, and your order spell heals it."
         },
         {
           "id": "leaf",
           "label": "Leaf",
           "skill": "diplomacy",
+          "feat": "leshy-familiar",
           "text": "A leshy familiar keeps you company, and your order spell grows healing fruit."
         },
         {
           "id": "storm",
           "label": "Storm",
           "skill": "acrobatics",
+          "feat": "storm-born",
           "text": "Wind and rain do not hinder you (Storm Born), and your order spell calls lightning."
         },
         {
           "id": "untamed",
           "label": "Untamed",
           "skill": "intimidation",
+          "feat": "untamed-form",
           "text": "You can take the shape of a beast (Untamed Form), and your order spell is that shapeshifting."
         }
       ],

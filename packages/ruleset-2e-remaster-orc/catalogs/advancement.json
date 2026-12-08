@@ -473,7 +473,8 @@
       "exclusive": "druid_order",
       "filters": { "class_ids": ["druid"], "kind": "choice", "level": 1 },
       "grants": {
-        "sets": { "druid_order": "animal" },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["animal-companion"] }] },
+        "sets": { "druid_order": "animal", "feat_animal_companion": 1 },
         "trained": {
           "choose": [
             {
@@ -523,6 +524,7 @@
       "exclusive": "druid_order",
       "filters": { "class_ids": ["druid"], "kind": "choice", "level": 1 },
       "grants": {
+        "entries": { "add": [{ "catalog": "feats", "ids": ["leshy-familiar"] }] },
         "sets": { "druid_order": "leaf" },
         "trained": {
           "choose": [
@@ -573,6 +575,7 @@
       "exclusive": "druid_order",
       "filters": { "class_ids": ["druid"], "kind": "choice", "level": 1 },
       "grants": {
+        "entries": { "add": [{ "catalog": "feats", "ids": ["storm-born"] }] },
         "sets": { "druid_order": "storm" },
         "trained": {
           "choose": [
@@ -623,7 +626,8 @@
       "exclusive": "druid_order",
       "filters": { "class_ids": ["druid"], "kind": "choice", "level": 1 },
       "grants": {
-        "sets": { "druid_order": "untamed" },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["untamed-form"] }] },
+        "sets": { "druid_order": "untamed", "feat_untamed_form": 1 },
         "trained": {
           "choose": [
             {
