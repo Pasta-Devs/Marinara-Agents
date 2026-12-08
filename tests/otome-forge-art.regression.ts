@@ -2,6 +2,14 @@
 // image client that counts paid calls; the CG's loopback request is checked against the real client.
 import assert from "node:assert/strict";
 import { FACES } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/faces.ts";
+import {
+  BASE_LOOK,
+  standardLookTarget,
+  standardRepaint,
+  type LookView,
+  type WardrobeOwner,
+  type WardrobeView,
+} from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/wardrobe.ts";
 import test from "node:test";
 import { inflateSync } from "node:zlib";
 import { queueScenePaints } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/cg.ts";
@@ -45,6 +53,7 @@ import {
 import { registerArtRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/art.ts";
 import { registerSetupRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/setup.ts";
 import { registerRunRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/runs.ts";
+import { registerWardrobeRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/wardrobe.ts";
 import { normalizePlayer } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/player.ts";
 import { normalizeState } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/state.ts";
 import {
@@ -1580,6 +1589,59 @@ test("Repaint answers with its pending record and paints on without the request;
   const landed = await t.viewOf();
   assert.deepEqual([landed.art.state, landed.portrait], ["ready", unit.portrait]);
   assert.equal(t.paid.length, 1);
+});
+
+test("#2677: the Wardrobe offers a base look's Repaint once painted, on Your cast's routes, and keeps the old portrait", async (context) => {
+  const t = await castWorld("r-wardbase-aaaaaa", 1);
+  context.after(() => (t.release(), t.art.dispose()));
+  const wardrobe = routesOf(registerWardrobeRoutes, t.deps, "r-wardbase-aaaaaa");
+  const base = async (owner: WardrobeOwner): Promise<LookView> => {
+    const view = (await wardrobe("GET", "/runs/:run/wardrobe")).body as WardrobeView;
+    return (owner === "me" ? view.me : view.him[owner]!)[0]!;
+  };
+  const kai = await base(KAI);
+  assert.deepEqual([kai.id, standardRepaint(kai, true), standardRepaint(kai, false)], [BASE_LOOK, "repaint", null]);
+  assert.equal(standardRepaint(await base("me"), true), null, "no portrait yet: her first paint is Your cast's");
+
+  // Reviewed: the prompt from Your cast's prompt route, sent back edited to its paint route.
+  const prompt = await t.setup("POST", "/runs/:run/art/prompt", { target: standardLookTarget(KAI) });
+  assert.equal(prompt.status, 200, JSON.stringify(prompt.body));
+  const started = await t.setup("POST", "/runs/:run/art/paint", { target: standardLookTarget(KAI), ...prompt.body });
+  assert.deepEqual([started.status, started.body.paint.state], [200, "pending"], JSON.stringify(started.body));
+  await until(() => t.paid.length === 1, "the paid look");
+  const painting = await base(KAI);
+  assert.equal(painting.art?.state, "pending");
+  assert.ok(painting.url?.startsWith(t.look), "his old portrait stays while it paints");
+  assert.equal(standardRepaint(painting, true), null, "Painting…, with no second Repaint meanwhile");
+  assert.equal((await t.viewOf()).art.state, "pending", "Your cast says it paints too");
+  t.release();
+  await paintSettled(t.runId, `li:${KAI}`);
+  const portrait = (await t.kai()).portrait!;
+  const landed = await base(KAI);
+  assert.ok(portrait !== t.look && landed.url?.startsWith(portrait), "the new portrait is his base look");
+  assert.equal(standardRepaint(landed, true), "repaint");
+
+  // Me: once her portrait is there, the same Repaint paints the protagonist's look, unreviewed.
+  const mine = "/api/global-gallery/file/ines-look.png";
+  await t.store.updateDoc(runDocTarget("player", playerId(t.runId)), normalizePlayer, (player) => ({
+    ...player,
+    portrait: mine,
+    art: { state: "ready", at: "2026-10-28T09:00:00.000Z", url: mine },
+  }));
+  assert.equal(standardRepaint(await base("me"), true), "repaint");
+  const hers = await t.setup("POST", "/runs/:run/art/paint", { target: standardLookTarget("me") });
+  assert.deepEqual([hers.status, hers.body.paint.state], [200, "pending"], JSON.stringify(hers.body));
+  await paintSettled(t.runId, "player");
+  const me = await base("me");
+  assert.ok(me.art?.state === "ready" && !me.url?.startsWith(mine), "her new portrait is her base look");
+
+  // A repaint that does not finish keeps the portrait it had, and the card offers Repaint again with the reason.
+  t.failNext();
+  assert.equal((await t.setup("POST", "/runs/:run/art/paint", { target: standardLookTarget(KAI) })).status, 200);
+  await paintSettled(t.runId, `li:${KAI}`);
+  const failed = await base(KAI);
+  assert.deepEqual([failed.art?.state, standardRepaint(failed, true)], ["failed", "retry"]);
+  assert.ok(failed.url?.startsWith(portrait), "the portrait it had stays");
 });
 
 test("Repaint expressions answers pending and its faces paint on; the run view says painting, then failed or nothing", async (context) => {
