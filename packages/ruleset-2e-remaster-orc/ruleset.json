@@ -1021,6 +1021,15 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_aggressive_block",
+        "label": "Has Aggressive Block",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_ancestral_longevity",
         "label": "Has Ancestral Longevity",
         "type": "number",
@@ -1147,6 +1156,24 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_barreling_charge",
+        "label": "Has Barreling Charge",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_brutish_shove",
+        "label": "Has Brutish Shove",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_call_of_the_wild",
         "label": "Has Call of the Wild",
         "type": "number",
@@ -1185,6 +1212,15 @@
       {
         "id": "feat_courageous_assault",
         "label": "Has Courageous Assault",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_cut_from_the_air",
+        "label": "Has Cut from the Air",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1237,8 +1273,44 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_double_shot",
+        "label": "Has Double Shot",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_double_slice",
+        "label": "Has Double Slice",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_dragon_shape",
         "label": "Has Dragon Shape",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_dueling_parry_fighter",
+        "label": "Has Dueling Parry (Fighter)",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_dueling_riposte",
+        "label": "Has Dueling Riposte",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1381,6 +1453,15 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_incredible_aim",
+        "label": "Has Incredible Aim",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_incredible_companion_druid",
         "label": "Has Incredible Companion (Druid)",
         "type": "number",
@@ -1410,6 +1491,15 @@
       {
         "id": "feat_leshy_superstition",
         "label": "Has Leshy Superstition",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_lunge",
+        "label": "Has Lunge",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1473,6 +1563,15 @@
       {
         "id": "feat_musetouched",
         "label": "Has Musetouched",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_opening_stance_fighter",
+        "label": "Has Opening Stance (Fighter)",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1617,6 +1716,15 @@
       {
         "id": "feat_recognize_spell",
         "label": "Has Recognize Spell",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_reflexive_shield",
+        "label": "Has Reflexive Shield",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1804,6 +1912,15 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_slam_down",
+        "label": "Has Slam Down",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_soaring_shape",
         "label": "Has Soaring Shape",
         "type": "number",
@@ -1876,6 +1993,33 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_triple_shot",
+        "label": "Has Triple Shot",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_twin_parry",
+        "label": "Has Twin Parry",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_twin_riposte",
+        "label": "Has Twin Riposte",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_untamed_form",
         "label": "Has Untamed Form",
         "type": "number",
@@ -1905,6 +2049,15 @@
       {
         "id": "feat_very_sneaky",
         "label": "Has Very Sneaky",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_vicious_swing",
+        "label": "Has Vicious Swing",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -3679,6 +3832,167 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "is_class_fighter",
+        "label": "Is Fighter",
+        "op": "enumTable",
+        "from": { "field": "class" },
+        "table": { "fighter": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "minus_str",
+        "label": "Minus Strength",
+        "op": "scale",
+        "of": { "abilityMod": "str" },
+        "multiplier": -1,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "rank_athletics",
+        "label": "Athletics rank amount",
+        "op": "sum",
+        "of": [{ "skillMod": "athletics" }, { "derived": "minus_str" }, { "derived": "minus_level" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "athletics_trained",
+        "label": "Athletics trained or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_athletics" },
+        "table": [
+          [1, 0],
+          [2, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_barreling_charge",
+        "label": "Barreling Charge offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_fighter" }, { "derived": "athletics_trained" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "any_aggressive_block_or_1_more",
+        "label": "Has Aggressive Block or 1 more",
+        "op": "max",
+        "of": [{ "field": "feat_aggressive_block" }, { "field": "feat_brutish_shove" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_powerful_shove",
+        "label": "Powerful Shove offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_fighter" }, { "derived": "any_aggressive_block_or_1_more" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_furious_focus",
+        "label": "Furious Focus offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_fighter" }, { "field": "feat_vicious_swing" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_triple_shot",
+        "label": "Triple Shot offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_fighter" }, { "field": "feat_double_shot" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_dueling_riposte",
+        "label": "Dueling Riposte offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_fighter" }, { "field": "feat_dueling_parry_fighter" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_crashing_slam",
+        "label": "Crashing Slam offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_fighter" }, { "field": "feat_slam_down" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_overpowering_charge",
+        "label": "Overpowering Charge offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_fighter" }, { "field": "feat_barreling_charge" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_twin_riposte",
+        "label": "Twin Riposte offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_fighter" }, { "field": "feat_twin_parry" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_improved_dueling_riposte",
+        "label": "Improved Dueling Riposte offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_fighter" }, { "field": "feat_dueling_riposte" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_incredible_ricochet",
+        "label": "Incredible Ricochet offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_fighter" }, { "field": "feat_incredible_aim" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_lunging_stance",
+        "label": "Lunging Stance offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_fighter" }, { "field": "feat_lunge" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_improved_twin_riposte_fighter",
+        "label": "Improved Twin Riposte (Fighter) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_fighter" }, { "field": "feat_twin_riposte" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_graceful_poise",
+        "label": "Graceful Poise offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_fighter" }, { "field": "feat_double_slice" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_improved_reflexive_shield",
+        "label": "Improved Reflexive Shield offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_fighter" }, { "field": "feat_reflexive_shield" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_master_of_many_styles",
+        "label": "Master of Many Styles offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_fighter" }, { "field": "feat_opening_stance_fighter" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_multishot_stance",
+        "label": "Multishot Stance offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_fighter" }, { "field": "feat_triple_shot" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_smash_from_the_air",
+        "label": "Smash from the Air offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_fighter" }, { "field": "feat_cut_from_the_air" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "rank_perception",
         "label": "Perception rank amount",
         "op": "sum",
@@ -3784,32 +4098,6 @@
         "label": "Acrobatics trained or better",
         "op": "stepTable",
         "from": { "derived": "rank_acrobatics" },
-        "table": [
-          [1, 0],
-          [2, 1]
-        ],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "minus_str",
-        "label": "Minus Strength",
-        "op": "scale",
-        "of": { "abilityMod": "str" },
-        "multiplier": -1,
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "rank_athletics",
-        "label": "Athletics rank amount",
-        "op": "sum",
-        "of": [{ "skillMod": "athletics" }, { "derived": "minus_str" }, { "derived": "minus_level" }],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "athletics_trained",
-        "label": "Athletics trained or better",
-        "op": "stepTable",
-        "from": { "derived": "rank_athletics" },
         "table": [
           [1, 0],
           [2, 1]

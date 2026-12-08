@@ -631,6 +631,40 @@
       "summary": "13th-level Human feat (human). You gain a general feat of 7th level or lower whose prerequisites you meet. The sheet cannot add the extra feat slot, so pick it from the general feats and add it to your Features by hand. You can take this feat more than once, each time for a different general feat."
     },
     {
+      "filters": { "level": 6, "type": "class" },
+      "id": "advanced-weapon-training",
+      "label": "Advanced Weapon Training",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Advanced Weapon Training",
+            "source": "class_feat",
+            "text": "Choose a weapon group. Your proficiency with every advanced weapon in that group equals your proficiency with martial weapons of the same group."
+          }
+        }
+      ],
+      "summary": "6th-level Fighter feat. Choose a weapon group. Your proficiency with every advanced weapon in that group equals your proficiency with martial weapons of the same group."
+    },
+    {
+      "filters": { "level": 6, "type": "class" },
+      "id": "advantageous-assault",
+      "label": "Advantageous Assault",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Advantageous Assault",
+            "source": "class_feat",
+            "text": "1 action. Make a Strike against a creature that is grabbed, prone or restrained. It gets a circumstance bonus to damage equal to the number of weapon damage dice, plus 2 if you wield the weapon in two hands. If you miss, you still deal that same amount of damage, of the weapon's damage type."
+          }
+        }
+      ],
+      "summary": "6th-level Fighter feat (press). 1 action. Make a Strike against a creature that is grabbed, prone or restrained. It gets a circumstance bonus to damage equal to the number of weapon damage dice, plus 2 if you wield the weapon in two hands."
+    },
+    {
       "filters": { "ancestry": "Elf", "level": 5, "type": "ancestry" },
       "id": "ageless-patience",
       "label": "Ageless Patience",
@@ -646,6 +680,41 @@
         }
       ],
       "summary": "5th-level Elf feat (elf). You can spend twice the normal time on a Perception or skill check that takes 1 action or longer (twice as long exploring, or in downtime)."
+    },
+    {
+      "filters": { "level": 2, "type": "class" },
+      "grants": { "sets": { "feat_aggressive_block": 1 } },
+      "id": "aggressive-block",
+      "label": "Aggressive Block",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Aggressive Block",
+            "source": "class_feat",
+            "text": "Free action. Trigger: you use Shield Block against a creature that is adjacent to you and your size or smaller. You shove with your shield: the creature either is pushed 5 feet, in a direction you choose, or becomes off-guard until the start of your next turn, and it picks which. If the push would drive it into a solid object, difficult terrain or another creature's space, it becomes off-guard instead."
+          }
+        }
+      ],
+      "summary": "2nd-level Fighter feat. Free action. Trigger: you use Shield Block against a creature that is adjacent to you and your size or smaller."
+    },
+    {
+      "filters": { "level": 10, "type": "class" },
+      "id": "agile-grace",
+      "label": "Agile Grace",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Agile Grace",
+            "source": "class_feat",
+            "text": "With agile weapons and agile unarmed attacks, your multiple attack penalty is -3 on the second attack and -6 on later ones, instead of -4 and -8."
+          }
+        }
+      ],
+      "summary": "10th-level Fighter feat. With agile weapons and agile unarmed attacks, your multiple attack penalty is -3 on the second attack and -6 on later ones, instead of -4 and -8."
     },
     {
       "filters": { "level": 1, "skill": "Crafting", "type": "skill" },
@@ -1047,6 +1116,23 @@
         }
       ],
       "summary": "1st-level general feat (general). You gain training in the lightest armor type you lack: light armor first, then medium, then heavy. You can take this feat again for the next type. From 13th level you are an expert in each armor type this feat gave you."
+    },
+    {
+      "filters": { "level": 2, "type": "class" },
+      "id": "assisting-shot",
+      "label": "Assisting Shot",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Assisting Shot",
+            "source": "class_feat",
+            "text": "1 action. Requirement: you wield a ranged weapon. Make a ranged Strike. If it hits, the next creature other than you to attack that target before the start of your next turn gets a +1 circumstance bonus to its attack roll, or +2 if your Strike was a critical hit."
+          }
+        }
+      ],
+      "summary": "2nd-level Fighter feat (press). 1 action. Requirement: you wield a ranged weapon. Make a ranged Strike. If it hits, the next creature other than you to attack that target before the start of your next turn gets a +1 circumstance bonus to its attack roll, or +2 if your Strike was a critical hit."
     },
     {
       "filters": { "backgrounds": ["raised-by-belief"], "level": 1, "type": "skill" },
@@ -1671,6 +1757,24 @@
       "summary": "9th-level Leshy feat (leshy). Once per day each, you can cast entangling flora and oaken resilience as 2nd-rank primal innate spells. The sheet holds no innate spells until spells ship, so track them by hand."
     },
     {
+      "filters": { "level": 4, "type": "class" },
+      "grants": { "sets": { "feat_barreling_charge": 1 } },
+      "id": "barreling-charge",
+      "label": "Barreling Charge",
+      "offeredWhen": { "derived": "offer_barreling_charge" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Barreling Charge",
+            "source": "class_feat",
+            "text": "Prerequisites: trained in Athletics. 2 actions. Stride, trying to push through enemies' spaces. Make an Athletics check against the Fortitude DC of each creature whose space you enter: on a success you pass through it, on a failure your movement stops before its space. Afterward you can Strike, however the Stride ended. If you have a burrow, climb, fly or swim Speed, you can use it in place of Stride."
+          }
+        }
+      ],
+      "summary": "4th-level Fighter feat (flourish). Prerequisites: trained in Athletics. 2 actions. Stride, trying to push through enemies' spaces."
+    },
+    {
       "filters": { "level": 7, "skill": "Intimidation", "type": "skill" },
       "id": "battle-cry",
       "label": "Battle Cry",
@@ -1844,6 +1948,23 @@
       "summary": "7th-level Occultism skill feat (general, skill). Prerequisites: master in Occultism. Your spellcasting has odd twists, whatever your tradition. The DCs for others to Recognize your spells, and to Identify Magic you use, rise by 5."
     },
     {
+      "filters": { "level": 2, "type": "class" },
+      "id": "blade-brake",
+      "label": "Blade Brake",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Blade Brake",
+            "source": "class_feat",
+            "text": "Reaction. Trigger: a forced movement effect would move you. Requirement: you wield a melee weapon and are within reach of a hard surface. You drive the weapon into the surface and hold fast. A forced move of 20 feet or more shifts you only 5 feet; a shorter one doesn't move you at all."
+          }
+        }
+      ],
+      "summary": "2nd-level Fighter feat. Reaction. Trigger: a forced movement effect would move you. Requirement: you wield a melee weapon and are within reach of a hard surface. You drive the weapon into the surface and hold fast."
+    },
+    {
       "filters": { "ancestry": "Nephilim", "level": 5, "type": "ancestry" },
       "id": "blessed-blood",
       "label": "Blessed Blood",
@@ -1859,6 +1980,23 @@
         }
       ],
       "summary": "5th-level Nephilim feat (nephilim). Your blood is hallowed and acts like holy water. A fiend, an undead or a creature weak to holy that drinks it, or that bites you with jaws, fangs or a similar attack dealing piercing or slashing damage, takes 1d6 spirit damage with the holy trait."
+    },
+    {
+      "filters": { "level": 8, "type": "class" },
+      "id": "blind-fight",
+      "label": "Blind-Fight",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Blind-Fight",
+            "source": "class_feat",
+            "text": "Prerequisites: master in Perception. Your battle instincts cover foes you can't see well. You need no flat check to target a concealed creature. You aren't off-guard to creatures hidden from you (unless something else makes you off-guard to them), and you need only a DC 5 flat check to target a hidden creature. An undetected creature of your level or lower that is adjacent to you counts only as hidden to you."
+          }
+        }
+      ],
+      "summary": "8th-level Fighter feat. Prerequisites: master in Perception. Your battle instincts cover foes you can't see well. You need no flat check to target a concealed creature."
     },
     {
       "filters": { "ancestry": "Orc", "level": 5, "type": "ancestry" },
@@ -1929,6 +2067,23 @@
       "summary": "13th-level Human feat (human). Free action, once per day. Trigger: you lose the dying condition. Your wounded condition does not go up because of it."
     },
     {
+      "filters": { "level": 20, "type": "class" },
+      "id": "boundless-reprisals",
+      "label": "Boundless Reprisals",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Boundless Reprisals",
+            "source": "class_feat",
+            "text": "At the start of each enemy's turn, you get a reaction that you can use only during that turn, for a reaction from a class feat or class feature of the class that gave you this feat."
+          }
+        }
+      ],
+      "summary": "20th-level Fighter feat. At the start of each enemy's turn, you get a reaction that you can use only during that turn, for a reaction from a class feat or class feature of the class that gave you this feat."
+    },
+    {
       "filters": { "level": 7, "type": "skill" },
       "id": "break-curse",
       "label": "Break Curse",
@@ -1977,6 +2132,41 @@
         }
       ],
       "summary": "1st-level Changeling feat (changeling, lineage). Lineage: take it at 1st level, and only one lineage feat. A sea hag bore you, and one of your eyes is sea green or blue. Water is a second home: a success on an Athletics check to Swim becomes a critical success."
+    },
+    {
+      "filters": { "level": 12, "type": "class" },
+      "id": "brutal-finish",
+      "label": "Brutal Finish",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Brutal Finish",
+            "source": "class_feat",
+            "text": "1 action. Requirement: you wield a melee weapon in two hands. Make a Strike with it; your turn ends after the Strike. A hit deals one extra weapon damage die, or two from 18th level. If you miss, you still deal one die of the weapon's damage, or two dice from 18th level."
+          }
+        }
+      ],
+      "summary": "12th-level Fighter feat (press). 1 action. Requirement: you wield a melee weapon in two hands. Make a Strike with it; your turn ends after the Strike. A hit deals one extra weapon damage die, or two from 18th level."
+    },
+    {
+      "filters": { "level": 2, "type": "class" },
+      "grants": { "sets": { "feat_brutish_shove": 1 } },
+      "id": "brutish-shove",
+      "label": "Brutish Shove",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Brutish Shove",
+            "source": "class_feat",
+            "text": "1 action. Requirement: you wield a two-handed melee weapon. Make a Strike with it. If you hit a target your size or smaller, it is off-guard until the end of your turn and you automatically Shove it, with everything the Shove action gives (including its critical success effect if your Strike was a critical hit). If you follow the target, your movement doesn't trigger reactions. If you miss, the target is still off-guard until the end of your turn."
+          }
+        }
+      ],
+      "summary": "2nd-level Fighter feat (press). 1 action. Requirement: you wield a two-handed melee weapon. Make a Strike with it."
     },
     {
       "filters": { "ancestry": "Goblin", "level": 1, "type": "ancestry" },
@@ -2351,6 +2541,23 @@
       "summary": "13th-level Nephilim feat (nephilim). Prerequisites: Angelkin, Lawbringer, Musetouched, or another lineage feat tied to celestials. Your celestial power lifts lesser afflictions. You can cast cleanse affliction twice per day as a 4th-rank divine innate spell."
     },
     {
+      "filters": { "level": 10, "type": "class" },
+      "id": "certain-strike",
+      "label": "Certain Strike",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Certain Strike",
+            "source": "class_feat",
+            "text": "1 action. Make a melee Strike. If it misses, you still deal the damage a hit would, but without any damage dice: weapon dice and the dice from runes, spells and special abilities are all dropped."
+          }
+        }
+      ],
+      "summary": "10th-level Fighter feat (press). 1 action. Make a melee Strike. If it misses, you still deal the damage a hit would, but without any damage dice: weapon dice and the dice from runes, spells and special abilities are all dropped."
+    },
+    {
       "filters": { "ancestry": "Changeling", "level": 1, "type": "ancestry" },
       "grants": {
         "trained": {
@@ -2581,6 +2788,23 @@
       "summary": "15th-level Athletics skill feat (general, skill). Prerequisites: legendary in Athletics. A successful Long Jump goes three times as far (90 feet on a result of 30). A High Jump uses the Long Jump's distance and limit, without the tripling."
     },
     {
+      "filters": { "level": 1, "type": "class" },
+      "id": "combat-assessment",
+      "label": "Combat Assessment",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Combat Assessment",
+            "source": "class_feat",
+            "text": "1 action. Make a melee Strike. If it hits, you can immediately attempt a Recall Knowledge check about the target, with a +2 circumstance bonus if the Strike was a critical hit. The target can't be the subject of Combat Assessment again for 1 day."
+          }
+        }
+      ],
+      "summary": "1st-level Fighter feat. 1 action. Make a melee Strike. If it hits, you can immediately attempt a Recall Knowledge check about the target, with a +2 circumstance bonus if the Strike was a critical hit. The target can't be the subject of Combat Assessment again for 1 day."
+    },
+    {
       "filters": { "level": 1, "skill": "Athletics", "type": "skill" },
       "id": "combat-climber",
       "label": "Combat Climber",
@@ -2596,6 +2820,23 @@
         }
       ],
       "summary": "1st-level Athletics skill feat (general, skill). Prerequisites: trained in Athletics. Climbing doesn't leave you off-guard, and you can Climb with a hand full. You still need one free hand and both legs."
+    },
+    {
+      "filters": { "level": 2, "type": "class" },
+      "id": "combat-grab",
+      "label": "Combat Grab",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Combat Grab",
+            "source": "class_feat",
+            "text": "1 action. Requirement: you have a hand free and the target is within reach of that hand. Make a melee Strike while keeping the hand free. If it hits, you grab the target with that hand. It stays grabbed until the end of your next turn or until it Escapes, whichever comes first."
+          }
+        }
+      ],
+      "summary": "2nd-level Fighter feat (press). 1 action. Requirement: you have a hand free and the target is within reach of that hand. Make a melee Strike while keeping the hand free. If it hits, you grab the target with that hand."
     },
     {
       "filters": { "level": 4, "type": "class" },
@@ -2804,6 +3045,23 @@
       "summary": "15th-level Crafting skill feat (general, skill). Prerequisites: legendary in Crafting. You find a way to craft almost anything."
     },
     {
+      "filters": { "level": 10, "type": "class" },
+      "id": "crashing-slam",
+      "label": "Crashing Slam",
+      "offeredWhen": { "derived": "offer_crashing_slam" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Crashing Slam",
+            "source": "class_feat",
+            "text": "Prerequisites: Slam Down. When you use Slam Down, you can make just the Strike. If it hits, the Trip succeeds automatically as a critical success, with no check. Both still count toward your multiple attack penalty. If the Strike used a two-handed melee weapon, the damage from the critical Trip uses that weapon's damage die size instead of the standard one."
+          }
+        }
+      ],
+      "summary": "10th-level Fighter feat. Prerequisites: Slam Down. When you use Slam Down, you can make just the Strike. If it hits, the Trip succeeds automatically as a critical success, with no check. Both still count toward your multiple attack penalty."
+    },
+    {
       "filters": { "level": 8, "type": "class" },
       "id": "cremate-undead",
       "label": "Cremate Undead",
@@ -2855,6 +3113,24 @@
       "summary": "6th-level Druid feat (spellshape). 1 action. If your next action is to Cast a Spell with the air or water trait, you gain a +1 circumstance bonus to AC until the start of your next turn, or +2 against ranged attacks, and a +1 circumstance bonus to saves against effects with the air or water trait."
     },
     {
+      "filters": { "level": 10, "type": "class" },
+      "grants": { "sets": { "feat_cut_from_the_air": 1 } },
+      "id": "cut-from-the-air",
+      "label": "Cut from the Air",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Cut from the Air",
+            "source": "class_feat",
+            "text": "Reaction. Trigger: you are the target of a physical ranged Strike. Requirement: you are aware of the attack and not off-guard against it, and you have a hand free or wield a melee weapon. You get a +4 circumstance bonus to AC against the triggering attack. If it misses, you knocked it or cut it out of the air."
+          }
+        }
+      ],
+      "summary": "10th-level Fighter feat. Reaction. Trigger: you are the target of a physical ranged Strike. Requirement: you are aware of the attack and not off-guard against it, and you have a hand free or wield a melee weapon. You get a +4 circumstance bonus to AC against the triggering attack."
+    },
+    {
       "filters": { "ancestry": "Halfling", "level": 9, "type": "ancestry" },
       "grants": { "sets": { "feat_dance_underfoot": 1 } },
       "id": "dance-underfoot",
@@ -2871,6 +3147,40 @@
         }
       ],
       "summary": "9th-level Halfling feat (halfling). Prerequisites: Step Lively. A successful Tumble Through can end in a Large or larger enemy's space, and Step Lively can Step you into the triggering enemy's space. The GM decides whether the enemy leaves room: a giant or dragon does, an ooze doesn't."
+    },
+    {
+      "filters": { "level": 12, "type": "class" },
+      "id": "dashing-strike",
+      "label": "Dashing Strike",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Dashing Strike",
+            "source": "class_feat",
+            "text": "1 action. Requirement: you are adjacent to an enemy. Stride up to your Speed, ending within melee reach of a different enemy, then make a melee Strike against an enemy now in reach. If you have a burrow, climb, fly or swim Speed, you can use it in place of Stride."
+          }
+        }
+      ],
+      "summary": "12th-level Fighter feat (press). 1 action. Requirement: you are adjacent to an enemy. Stride up to your Speed, ending within melee reach of a different enemy, then make a melee Strike against an enemy now in reach. If you have a burrow, climb, fly or swim Speed, you can use it in place of Stride."
+    },
+    {
+      "filters": { "level": 6, "type": "class" },
+      "id": "dazing-blow",
+      "label": "Dazing Blow",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Dazing Blow",
+            "source": "class_feat",
+            "text": "1 action. Requirement: you have a creature grabbed. Make a melee Strike against it; the weapon's damage becomes bludgeoning. If it hits, the creature attempts a Fortitude save against your class DC. Critical success: unaffected. Success: stunned 1. Failure: stunned 2. Critical failure: stunned 3."
+          }
+        }
+      ],
+      "summary": "6th-level Fighter feat (incapacitation, press). 1 action. Requirement: you have a creature grabbed. Make a melee Strike against it; the weapon's damage becomes bludgeoning. If it hits, the creature attempts a Fortitude save against your class DC. Critical success: unaffected. Success: stunned 1."
     },
     {
       "filters": { "level": 1, "type": "class" },
@@ -2905,6 +3215,23 @@
         }
       ],
       "summary": "10th-level Bard feat. You learn a composition focus spell that holds off death (reaction, range 60 feet). Trigger: a creature's dying value would reach the number at which it dies. Its dying value stays 1 below that number instead."
+    },
+    {
+      "filters": { "level": 10, "type": "class" },
+      "id": "debilitating-shot",
+      "label": "Debilitating Shot",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Debilitating Shot",
+            "source": "class_feat",
+            "text": "2 actions. Aim at a weak point and make a ranged Strike. If it hits and deals damage, the target is slowed 1 until the end of its next turn."
+          }
+        }
+      ],
+      "summary": "10th-level Fighter feat (flourish). 2 actions. Aim at a weak point and make a ranged Strike. If it hits and deals damage, the target is slowed 1 until the end of its next turn."
     },
     {
       "filters": { "level": 18, "type": "class" },
@@ -3009,6 +3336,40 @@
       "summary": "8th-level Druid feat. Prerequisites: trained in Intimidation. 1 action. Puff yourself up like an animal warning off a rival. Roll one Intimidation check to Demoralize every enemy within 30 feet, and compare the result to each one's Will DC."
     },
     {
+      "filters": { "level": 14, "type": "class" },
+      "id": "desperate-finisher",
+      "label": "Desperate Finisher",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Desperate Finisher",
+            "source": "class_feat",
+            "text": "Reaction. Trigger: you finish the last action of your turn, and your turn has not yet ended. Use one action you know that has the press trait. You can't use reactions until the start of your next turn. The press uses your multiple attack penalty as usual."
+          }
+        }
+      ],
+      "summary": "14th-level Fighter feat (press). Reaction. Trigger: you finish the last action of your turn, and your turn has not yet ended. Use one action you know that has the press trait. You can't use reactions until the start of your next turn. The press uses your multiple attack penalty as usual."
+    },
+    {
+      "filters": { "level": 14, "type": "class" },
+      "id": "determination",
+      "label": "Determination",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Determination",
+            "source": "class_feat",
+            "text": "1 action. Once per day. Pick one nonpermanent condition, spell or magical effect affecting you. A condition simply ends. For a spell or other magical effect, attempt to counteract it, with a counteract rank of half your level (rounded up) and a Will save as the counteract check. This heals no Hit Point damage already taken, and ends the effect on you only, not on others or the surroundings. It can't end an ongoing affliction or stop one from later giving you conditions, and it can't remove conditions your situation or position causes automatically, such as prone or flanked."
+          }
+        }
+      ],
+      "summary": "14th-level Fighter feat. 1 action. Once per day. Pick one nonpermanent condition, spell or magical effect affecting you. A condition simply ends."
+    },
+    {
       "filters": { "level": 1, "type": "general" },
       "id": "diehard",
       "label": "Diehard",
@@ -3076,6 +3437,40 @@
       "summary": "6th-level Bard feat. You learn the dirge of doom composition cantrip (1 action, 30-foot emanation, 1 round). Enemies in the area are frightened 1, and while they stay in it they can't drop below frightened 1."
     },
     {
+      "filters": { "level": 6, "type": "class" },
+      "id": "disarming-stance",
+      "label": "Disarming Stance",
+      "offeredWhen": { "derived": "offer_barreling_charge" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Disarming Stance",
+            "source": "class_feat",
+            "text": "Prerequisites: trained in Athletics. 1 action. Requirement: you wield a single one-handed melee weapon and hold nothing in your other hand. While you are in this stance, you get a +1 circumstance bonus to Athletics checks to Disarm and a +2 circumstance bonus to your Reflex DC against attempts to Disarm you, and you can Disarm creatures up to two sizes larger than you."
+          }
+        }
+      ],
+      "summary": "6th-level Fighter feat (stance). Prerequisites: trained in Athletics. 1 action. Requirement: you wield a single one-handed melee weapon and hold nothing in your other hand."
+    },
+    {
+      "filters": { "level": 10, "type": "class" },
+      "id": "disarming-twist",
+      "label": "Disarming Twist",
+      "offeredWhen": { "derived": "offer_barreling_charge" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Disarming Twist",
+            "source": "class_feat",
+            "text": "Prerequisites: trained in Athletics. 1 action. Requirement: you wield a single one-handed melee weapon and hold nothing in your other hand. Make a melee Strike with that weapon. It also has the success and critical success effects of the Disarm action. If you miss, the target is off-guard until the end of your turn. Special: while you are in Disarming Stance, you get a +1 circumstance bonus to the attack roll."
+          }
+        }
+      ],
+      "summary": "10th-level Fighter feat (press). Prerequisites: trained in Athletics. 1 action. Requirement: you wield a single one-handed melee weapon and hold nothing in your other hand. Make a melee Strike with that weapon. It also has the success and critical success effects of the Disarm action."
+    },
+    {
       "filters": { "level": 18, "type": "class" },
       "id": "discordant-voice",
       "label": "Discordant Voice",
@@ -3091,6 +3486,40 @@
         }
       ],
       "summary": "18th-level Bard feat (sonic). Prerequisites: courageous anthem. Your courageous anthem turns to a harsh shriek that charges your allies' blows. While they are affected by it, their weapon Strikes and unarmed attacks deal an extra 1d6 sonic damage."
+    },
+    {
+      "filters": { "level": 8, "type": "class" },
+      "id": "disorienting-opening",
+      "label": "Disorienting Opening",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Disorienting Opening",
+            "source": "class_feat",
+            "text": "Prerequisites: Reactive Strike. When your Reactive Strike hits a creature, it is off-guard until the start of your next turn."
+          }
+        }
+      ],
+      "summary": "8th-level Fighter feat. Prerequisites: Reactive Strike. When your Reactive Strike hits a creature, it is off-guard until the start of your next turn."
+    },
+    {
+      "filters": { "level": 10, "type": "class" },
+      "id": "disruptive-stance",
+      "label": "Disruptive Stance",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Disruptive Stance",
+            "source": "class_feat",
+            "text": "1 action. While you are in this stance, Reactive Strike also works when a creature within your reach uses a concentrate action, as well as manipulate and move actions. You disrupt a concentrate or manipulate action with any hit, not just a critical hit."
+          }
+        }
+      ],
+      "summary": "10th-level Fighter feat (stance). 1 action. While you are in this stance, Reactive Strike also works when a creature within your reach uses a concentrate action, as well as manipulate and move actions. You disrupt a concentrate or manipulate action with any hit, not just a critical hit."
     },
     {
       "filters": { "ancestry": "Halfling", "level": 1, "type": "ancestry" },
@@ -3318,6 +3747,42 @@
       "summary": "1st-level Cleric feat. Pick one of your patron's two domains. You learn its initial domain spell, a focus spell that only domain-holders get. Casting a focus spell costs 1 Focus Point, and Refocus (10 minutes in prayer or service to your patron) restores 1."
     },
     {
+      "filters": { "level": 4, "type": "class" },
+      "grants": { "sets": { "feat_double_shot": 1 } },
+      "id": "double-shot",
+      "label": "Double Shot",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Double Shot",
+            "source": "class_feat",
+            "text": "2 actions. Requirement: you wield a ranged weapon with reload 0. Make two ranged Strikes, each at a -2 penalty and each against a different target. Both count toward your multiple attack penalty, but it only grows after the second."
+          }
+        }
+      ],
+      "summary": "4th-level Fighter feat (flourish). 2 actions. Requirement: you wield a ranged weapon with reload 0. Make two ranged Strikes, each at a -2 penalty and each against a different target. Both count toward your multiple attack penalty, but it only grows after the second."
+    },
+    {
+      "filters": { "level": 1, "type": "class" },
+      "grants": { "sets": { "feat_double_slice": 1 } },
+      "id": "double-slice",
+      "label": "Double Slice",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Double Slice",
+            "source": "class_feat",
+            "text": "2 actions. Requirement: you hold a melee weapon in each hand. Strike the same target once with each weapon, each at your current multiple attack penalty; a second weapon without the agile trait takes a -2 penalty. If both Strikes hit, total their damage into one amount, apply resistances and weaknesses to it once, and use the extra effects of both weapons. Precision damage is added once, to the weapon you choose. The pair counts as two attacks for your multiple attack penalty."
+          }
+        }
+      ],
+      "summary": "1st-level Fighter feat. 2 actions. Requirement: you hold a melee weapon in each hand. Strike the same target once with each weapon, each at your current multiple attack penalty; a second weapon without the agile trait takes a -2 penalty."
+    },
+    {
       "filters": { "level": 12, "type": "class" },
       "grants": { "sets": { "feat_dragon_shape": 1 } },
       "id": "dragon-shape",
@@ -3355,6 +3820,23 @@
       "summary": "1st-level Changeling feat (changeling, lineage). Lineage: take it at 1st level, and only one lineage feat. A cuckoo hag is your mother, and one of your eyes is violet or black. You get a +2 circumstance bonus to saves against sleep effects and against effects that cause or change dreams."
     },
     {
+      "filters": { "level": 4, "type": "class" },
+      "id": "dual-handed-assault",
+      "label": "Dual-Handed Assault",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Dual-Handed Assault",
+            "source": "class_feat",
+            "text": "1 action. Requirement: you wield a one-handed melee weapon and have a hand free. Make a Strike with that weapon, gripping it in both hands for the attack. A weapon without the two-hand trait has its damage die raised one step for this Strike. A weapon with the trait gives you its two-hand benefit and also a circumstance bonus to damage equal to its number of damage dice. Afterward you go back to one hand, and this does not end a stance or fighter feat effect that needs a free hand."
+          }
+        }
+      ],
+      "summary": "4th-level Fighter feat (flourish). 1 action. Requirement: you wield a one-handed melee weapon and have a hand free. Make a Strike with that weapon, gripping it in both hands for the attack. A weapon without the two-hand trait has its damage die raised one step for this Strike."
+    },
+    {
       "filters": { "level": 1, "type": "skill" },
       "id": "dubious-knowledge",
       "label": "Dubious Knowledge",
@@ -3369,6 +3851,59 @@
         }
       ],
       "summary": "1st-level skill feat (general, skill). Prerequisites: trained in a skill that has the Recall Knowledge action. You know a lot, not all of it reliable."
+    },
+    {
+      "filters": { "level": 12, "type": "class" },
+      "id": "dueling-dance-fighter",
+      "label": "Dueling Dance (Fighter)",
+      "offeredWhen": { "derived": "offer_dueling_riposte" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Dueling Dance (Fighter)",
+            "source": "class_feat",
+            "text": "Prerequisites: Dueling Parry (Fighter). 1 action. Requirement: you wield a single one-handed melee weapon and hold nothing in your other hand. While you are in this stance, you always have the benefits of Dueling Parry."
+          }
+        }
+      ],
+      "summary": "12th-level Fighter feat (stance). Prerequisites: Dueling Parry (Fighter). 1 action. Requirement: you wield a single one-handed melee weapon and hold nothing in your other hand. While you are in this stance, you always have the benefits of Dueling Parry."
+    },
+    {
+      "filters": { "level": 2, "type": "class" },
+      "grants": { "sets": { "feat_dueling_parry_fighter": 1 } },
+      "id": "dueling-parry-fighter",
+      "label": "Dueling Parry (Fighter)",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Dueling Parry (Fighter)",
+            "source": "class_feat",
+            "text": "1 action. Requirement: you wield a single one-handed melee weapon and hold nothing in your other hand. You parry with the weapon, gaining a +2 circumstance bonus to AC until the start of your next turn for as long as you keep meeting the requirement."
+          }
+        }
+      ],
+      "summary": "2nd-level Fighter feat. 1 action. Requirement: you wield a single one-handed melee weapon and hold nothing in your other hand. You parry with the weapon, gaining a +2 circumstance bonus to AC until the start of your next turn for as long as you keep meeting the requirement."
+    },
+    {
+      "filters": { "level": 8, "type": "class" },
+      "grants": { "sets": { "feat_dueling_riposte": 1 } },
+      "id": "dueling-riposte",
+      "label": "Dueling Riposte",
+      "offeredWhen": { "derived": "offer_dueling_riposte" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Dueling Riposte",
+            "source": "class_feat",
+            "text": "Prerequisites: Dueling Parry (Fighter). Reaction. Trigger: a creature within your reach critically fails a Strike against you. Requirement: you benefit from Dueling Parry. Make a melee Strike against the creature, or attempt to Disarm it."
+          }
+        }
+      ],
+      "summary": "8th-level Fighter feat. Prerequisites: Dueling Parry (Fighter). Reaction. Trigger: a creature within your reach critically fails a Strike against you. Requirement: you benefit from Dueling Parry. Make a melee Strike against the creature, or attempt to Disarm it."
     },
     {
       "filters": { "ancestry": "Dwarf", "level": 1, "type": "ancestry" },
@@ -4141,6 +4676,23 @@
       "summary": "17th-level Nephilim feat (nephilim). Prerequisites: Divine Wings. Your wings become part of you for good. You have the benefits of Divine Wings at all times, with no daily limit and no 10-minute end."
     },
     {
+      "filters": { "level": 1, "type": "class" },
+      "id": "exacting-strike",
+      "label": "Exacting Strike",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Exacting Strike",
+            "source": "class_feat",
+            "text": "1 action. Make a Strike. If it misses, it doesn't count toward your multiple attack penalty."
+          }
+        }
+      ],
+      "summary": "1st-level Fighter feat (press). 1 action. Make a Strike. If it misses, it doesn't count toward your multiple attack penalty."
+    },
+    {
       "filters": { "level": 7, "type": "general" },
       "id": "expeditious-search",
       "label": "Expeditious Search",
@@ -4312,6 +4864,23 @@
       "summary": "20th-level Bard feat. You learn the fatal aria composition, a focus spell (1 action, range 30 feet, one creature, which is then immune for 1 minute). Target of 16th level or lower: it dies."
     },
     {
+      "filters": { "level": 10, "type": "class" },
+      "id": "fearsome-brute",
+      "label": "Fearsome Brute",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Fearsome Brute",
+            "source": "class_feat",
+            "text": "Your Strikes against frightened creatures get a circumstance bonus to damage equal to double the target's frightened value, or triple if you are a master in Intimidation."
+          }
+        }
+      ],
+      "summary": "10th-level Fighter feat. Your Strikes against frightened creatures get a circumstance bonus to damage equal to double the target's frightened value, or triple if you are a master in Intimidation."
+    },
+    {
       "filters": { "level": 1, "type": "general" },
       "id": "feather-step",
       "label": "Feather Step",
@@ -4327,6 +4896,23 @@
         }
       ],
       "summary": "1st-level general feat (general). Prerequisites: Dexterity +2. You are light on your feet: you can Step into difficult terrain."
+    },
+    {
+      "filters": { "level": 8, "type": "class" },
+      "id": "felling-strike",
+      "label": "Felling Strike",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Felling Strike",
+            "source": "class_feat",
+            "text": "2 actions. Make a Strike. If it hits and deals damage to a flying target, the target falls up to 120 feet. The fall is gradual enough that it takes no damage if it reaches the ground. On a critical hit the target also can't Fly, Leap, levitate or otherwise leave the ground until the end of your next turn."
+          }
+        }
+      ],
+      "summary": "8th-level Fighter feat. 2 actions. Make a Strike. If it hits and deals damage to a flying target, the target falls up to 120 feet. The fall is gradual enough that it takes no damage if it reaches the ground."
     },
     {
       "filters": { "ancestry": "Orc", "level": 13, "type": "ancestry" },
@@ -4463,6 +5049,40 @@
         }
       ],
       "summary": "1st-level general feat (general). You are quick on foot. Your Speed is 5 feet higher."
+    },
+    {
+      "filters": { "level": 10, "type": "class" },
+      "id": "flinging-charge",
+      "label": "Flinging Charge",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Flinging Charge",
+            "source": "class_feat",
+            "text": "2 actions. Stride twice. At any point along the way you can make a ranged Strike with a thrown weapon. If it hits, the target is off-guard against the next melee attack you make against it before the end of your turn."
+          }
+        }
+      ],
+      "summary": "10th-level Fighter feat (flourish). 2 actions. Stride twice. At any point along the way you can make a ranged Strike with a thrown weapon. If it hits, the target is off-guard against the next melee attack you make against it before the end of your turn."
+    },
+    {
+      "filters": { "level": 12, "type": "class" },
+      "id": "flinging-shove",
+      "label": "Flinging Shove",
+      "offeredWhen": { "derived": "offer_powerful_shove" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Flinging Shove",
+            "source": "class_feat",
+            "text": "Prerequisites: Aggressive Block or Brutish Shove. Shoves from Aggressive Block and Brutish Shove move the target 10 feet on a success and 20 feet on a critical success. When you use Aggressive Block, you choose whether the target is pushed or off-guard. A Brutish Shove that misses still pushes the target 5 feet."
+          }
+        }
+      ],
+      "summary": "12th-level Fighter feat. Prerequisites: Aggressive Block or Brutish Shove. Shoves from Aggressive Block and Brutish Shove move the target 10 feet on a success and 20 feet on a critical success. When you use Aggressive Block, you choose whether the target is pushed or off-guard."
     },
     {
       "filters": { "level": 8, "type": "class" },
@@ -4634,6 +5254,23 @@
         }
       ],
       "summary": "12th-level Cleric feat (fortune). When you cast a healing spell that tries to counteract an effect, you can roll the counteract check twice and keep the higher result."
+    },
+    {
+      "filters": { "level": 6, "type": "class" },
+      "id": "furious-focus",
+      "label": "Furious Focus",
+      "offeredWhen": { "derived": "offer_furious_focus" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Furious Focus",
+            "source": "class_feat",
+            "text": "Prerequisites: Vicious Swing. A Vicious Swing made with a melee weapon held in two hands counts as one attack for your multiple attack penalty, not two."
+          }
+        }
+      ],
+      "summary": "6th-level Fighter feat. Prerequisites: Vicious Swing. A Vicious Swing made with a melee weapon held in two hands counts as one attack for your multiple attack penalty, not two."
     },
     {
       "filters": { "level": 12, "type": "class" },
@@ -4966,6 +5603,23 @@
       "summary": "1st-level Goblin feat (goblin). You can use uncommon weapons with the goblin trait. For proficiency, goblin weapons count as one step simpler: martial ones as simple, advanced ones as martial. From 5th level a critical hit with one also applies its critical specialization effect."
     },
     {
+      "filters": { "level": 16, "type": "class" },
+      "id": "graceful-poise",
+      "label": "Graceful Poise",
+      "offeredWhen": { "derived": "offer_graceful_poise" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Graceful Poise",
+            "source": "class_feat",
+            "text": "Prerequisites: Double Slice. 1 action. While you are in this stance, if the second Strike of your Double Slice is made with an agile weapon, Double Slice counts as one attack for your multiple attack penalty."
+          }
+        }
+      ],
+      "summary": "16th-level Fighter feat (stance). Prerequisites: Double Slice. 1 action. While you are in this stance, if the second Strike of your Double Slice is made with an agile weapon, Double Slice counts as one attack for your multiple attack penalty."
+    },
+    {
       "filters": { "ancestry": "Leshy", "level": 1, "type": "ancestry" },
       "id": "grasping-reach",
       "label": "Grasping Reach",
@@ -5070,6 +5724,40 @@
       "summary": "6th-level Druid feat. Prerequisites: leaf order. Your skin can take on the woody toughness of an ancient tree, and your familiar's can too. You can cast oaken resilience at will as an innate primal spell, one rank below the highest rank of spell you can cast."
     },
     {
+      "filters": { "level": 6, "type": "class" },
+      "id": "guardians-deflection-fighter",
+      "label": "Guardian's Deflection (Fighter)",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Guardian's Deflection (Fighter)",
+            "source": "class_feat",
+            "text": "Reaction. Trigger: an ally within your melee reach is hit by an attack you can see coming, and a +2 circumstance bonus to the ally's AC would turn a critical hit into a hit or a hit into a miss. Requirement: you wield a single one-handed melee weapon and hold nothing in your other hand. You deflect the blow with your weapon, giving the ally that +2 bonus against the triggering attack."
+          }
+        }
+      ],
+      "summary": "6th-level Fighter feat. Reaction. Trigger: an ally within your melee reach is hit by an attack you can see coming, and a +2 circumstance bonus to the ally's AC would turn a critical hit into a hit or a hit into a miss."
+    },
+    {
+      "filters": { "level": 14, "type": "class" },
+      "id": "guiding-finish",
+      "label": "Guiding Finish",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Guiding Finish",
+            "source": "class_feat",
+            "text": "1 action. Requirement: you wield a single one-handed melee weapon and hold nothing in your other hand. Make a Strike with that weapon. If it hits, you can Reposition the target up to 10 feet, including through your space. If you miss, you can still Reposition it, but only 5 feet."
+          }
+        }
+      ],
+      "summary": "14th-level Fighter feat (press). 1 action. Requirement: you wield a single one-handed melee weapon and hold nothing in your other hand. Make a Strike with that weapon. If it hits, you can Reposition the target up to 10 feet, including through your space."
+    },
+    {
       "filters": { "ancestry": "Halfling", "level": 9, "type": "ancestry" },
       "id": "guiding-luck",
       "label": "Guiding Luck",
@@ -5085,6 +5773,23 @@
         }
       ],
       "summary": "9th-level Halfling feat (halfling). Prerequisites: Halfling Luck. You can use Halfling Luck twice per day: once on its usual trigger, and once when you fail a Perception check or attack roll."
+    },
+    {
+      "filters": { "level": 14, "type": "class" },
+      "id": "guiding-riposte",
+      "label": "Guiding Riposte",
+      "offeredWhen": { "derived": "offer_improved_dueling_riposte" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Guiding Riposte",
+            "source": "class_feat",
+            "text": "Prerequisites: Dueling Riposte. When your Dueling Riposte Strike hits, you can Reposition the target up to 10 feet."
+          }
+        }
+      ],
+      "summary": "14th-level Fighter feat. Prerequisites: Dueling Riposte. When your Dueling Riposte Strike hits, you can Reposition the target up to 10 feet."
     },
     {
       "filters": { "ancestry": "Changeling", "level": 1, "type": "ancestry" },
@@ -5710,6 +6415,23 @@
       "summary": "18th-level Bard feat. Prerequisites: trained in Arcana, Nature or Religion; Esoteric Polymath. While you are trained in Arcana you can add arcane spells to your Esoteric Polymath book, with Nature primal spells, and with Religion divine spells."
     },
     {
+      "filters": { "level": 18, "type": "class" },
+      "id": "impossible-volley",
+      "label": "Impossible Volley",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Impossible Volley",
+            "source": "class_feat",
+            "text": "3 actions. Requirement: you wield a ranged weapon with the volley trait and reload 0. Fire a volley at every enemy in a 10-foot-radius burst centered at or beyond your weapon's volley range, making one Strike at a -2 penalty against each. Roll damage once for all targets. Each Strike counts toward your multiple attack penalty, which only grows after all of them."
+          }
+        }
+      ],
+      "summary": "18th-level Fighter feat (flourish). 3 actions. Requirement: you wield a ranged weapon with the volley trait and reload 0. Fire a volley at every enemy in a 10-foot-radius burst centered at or beyond your weapon's volley range, making one Strike at a -2 penalty against each."
+    },
+    {
       "filters": { "level": 1, "skill": "Performance", "type": "skill" },
       "id": "impressive-performance",
       "label": "Impressive Performance",
@@ -5725,6 +6447,40 @@
         }
       ],
       "summary": "1st-level Performance skill feat (general, skill). Prerequisites: trained in Performance. Your performances win admirers. You can Make an Impression with Performance in place of Diplomacy."
+    },
+    {
+      "filters": { "level": 12, "type": "class" },
+      "id": "improved-dueling-riposte",
+      "label": "Improved Dueling Riposte",
+      "offeredWhen": { "derived": "offer_improved_dueling_riposte" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Improved Dueling Riposte",
+            "source": "class_feat",
+            "text": "Prerequisites: Dueling Riposte. You can use Dueling Riposte without benefiting from Dueling Parry, as long as you wield a single one-handed weapon and nothing else. At the start of each of your turns, you get an extra reaction that you can use only for Dueling Riposte."
+          }
+        }
+      ],
+      "summary": "12th-level Fighter feat. Prerequisites: Dueling Riposte. You can use Dueling Riposte without benefiting from Dueling Parry, as long as you wield a single one-handed weapon and nothing else. At the start of each of your turns, you get an extra reaction that you can use only for Dueling Riposte."
+    },
+    {
+      "filters": { "level": 16, "type": "class" },
+      "id": "improved-reflexive-shield",
+      "label": "Improved Reflexive Shield",
+      "offeredWhen": { "derived": "offer_improved_reflexive_shield" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Improved Reflexive Shield",
+            "source": "class_feat",
+            "text": "Prerequisites: Reflexive Shield. When you Shield Block damage from a Reflex save, adjacent allies who take damage from Reflex saves against the same effect get the same damage reduction."
+          }
+        }
+      ],
+      "summary": "16th-level Fighter feat. Prerequisites: Reflexive Shield. When you Shield Block damage from a Reflex save, adjacent allies who take damage from Reflex saves against the same effect get the same damage reduction."
     },
     {
       "filters": { "level": 18, "type": "class" },
@@ -5744,6 +6500,23 @@
       "summary": "18th-level Cleric feat. Prerequisites: Swift Banishment. You can use Swift Banishment without having banishment prepared, by giving up a prepared spell of 5th rank or higher."
     },
     {
+      "filters": { "level": 14, "type": "class" },
+      "id": "improved-twin-riposte-fighter",
+      "label": "Improved Twin Riposte (Fighter)",
+      "offeredWhen": { "derived": "offer_improved_twin_riposte_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Improved Twin Riposte (Fighter)",
+            "source": "class_feat",
+            "text": "Prerequisites: Twin Riposte. You can use Twin Riposte without benefiting from Twin Parry, as long as you wield two melee weapons, one in each hand. At the start of each of your turns, you get an extra reaction that you can use only for Twin Riposte."
+          }
+        }
+      ],
+      "summary": "14th-level Fighter feat. Prerequisites: Twin Riposte. You can use Twin Riposte without benefiting from Twin Parry, as long as you wield two melee weapons, one in each hand. At the start of each of your turns, you get an extra reaction that you can use only for Twin Riposte."
+    },
+    {
       "filters": { "level": 4, "type": "class" },
       "id": "in-tune",
       "label": "In Tune",
@@ -5759,6 +6532,24 @@
         }
       ],
       "summary": "4th-level Bard feat (spellshape). Prerequisites: maestro muse. 1 action. If your next action casts a composition with an emanation area, the emanation spreads from a willing ally within 60 feet instead of from you. With Directed Audience, the cone can start from that ally too."
+    },
+    {
+      "filters": { "level": 8, "type": "class" },
+      "grants": { "sets": { "feat_incredible_aim": 1 } },
+      "id": "incredible-aim",
+      "label": "Incredible Aim",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Incredible Aim",
+            "source": "class_feat",
+            "text": "2 actions. Make a ranged Strike with a +2 circumstance bonus to the attack roll. It ignores the target's concealed condition."
+          }
+        }
+      ],
+      "summary": "8th-level Fighter feat. 2 actions. Make a ranged Strike with a +2 circumstance bonus to the attack roll. It ignores the target's concealed condition."
     },
     {
       "filters": { "level": 8, "type": "class" },
@@ -5844,6 +6635,23 @@
         }
       ],
       "summary": "11th-level general feat (general). Prerequisites: Charisma +3. You can hold the magic of more items at once. Your limit on invested items is 12, not 10."
+    },
+    {
+      "filters": { "level": 12, "type": "class" },
+      "id": "incredible-ricochet",
+      "label": "Incredible Ricochet",
+      "offeredWhen": { "derived": "offer_incredible_ricochet" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Incredible Ricochet",
+            "source": "class_feat",
+            "text": "Prerequisites: Incredible Aim. 1 action. Make a ranged Strike against a creature you already attacked this turn. You ignore its concealed condition and all cover."
+          }
+        }
+      ],
+      "summary": "12th-level Fighter feat (press). Prerequisites: Incredible Aim. 1 action. Make a ranged Strike against a creature you already attacked this turn. You ignore its concealed condition and all cover."
     },
     {
       "exclusive": "lineage",
@@ -6016,6 +6824,23 @@
         }
       ],
       "summary": "2nd-level Intimidation skill feat (general, skill). Prerequisites: Strength +3; expert in Intimidation. When you can menace the target with your body while you Coerce or Demoralize, you get a +1 circumstance bonus to the Intimidation check and ignore the penalty for not sharing a language."
+    },
+    {
+      "filters": { "level": 2, "type": "class" },
+      "id": "intimidating-strike",
+      "label": "Intimidating Strike",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Intimidating Strike",
+            "source": "class_feat",
+            "text": "2 actions. Make a melee Strike. If it hits and deals damage, the target is frightened 1, or frightened 2 on a critical hit."
+          }
+        }
+      ],
+      "summary": "2nd-level Fighter feat (emotion, fear, mental). 2 actions. Make a melee Strike. If it hits and deals damage, the target is frightened 1, or frightened 2 on a critical hit."
     },
     {
       "filters": { "level": 2, "skill": "Crafting", "type": "skill" },
@@ -6602,6 +7427,23 @@
       "summary": "9th-level Gnome feat (gnome, move, teleportation). 1 action. Requirement: you are adjacent to a living creature."
     },
     {
+      "filters": { "level": 2, "type": "class" },
+      "id": "lightning-swap",
+      "label": "Lightning Swap",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Lightning Swap",
+            "source": "class_feat",
+            "text": "1 action. Interact to stow whatever you hold, then draw up to two weapons, or a shield and a weapon."
+          }
+        }
+      ],
+      "summary": "2nd-level Fighter feat (flourish). 1 action. Interact to stow whatever you hold, then draw up to two weapons, or a shield and a weapon."
+    },
+    {
       "filters": { "level": 1, "type": "class" },
       "id": "lingering-composition",
       "label": "Lingering Composition",
@@ -6668,6 +7510,41 @@
         }
       ],
       "summary": "9th-level Leshy feat (leshy). Prerequisites: Leshy Superstition. Choose a keepsake: you get a +1 circumstance bonus to saves against spells and magical effects at all times, not only when you use Leshy Superstition."
+    },
+    {
+      "filters": { "level": 2, "type": "class" },
+      "grants": { "sets": { "feat_lunge": 1 } },
+      "id": "lunge",
+      "label": "Lunge",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Lunge",
+            "source": "class_feat",
+            "text": "1 action. Requirement: you wield a melee weapon. Make a melee Strike with 5 feet of extra reach for that Strike. If the weapon has the disarm, shove or trip trait, you can use the matching action instead of Striking."
+          }
+        }
+      ],
+      "summary": "2nd-level Fighter feat. 1 action. Requirement: you wield a melee weapon. Make a melee Strike with 5 feet of extra reach for that Strike. If the weapon has the disarm, shove or trip trait, you can use the matching action instead of Striking."
+    },
+    {
+      "filters": { "level": 12, "type": "class" },
+      "id": "lunging-stance",
+      "label": "Lunging Stance",
+      "offeredWhen": { "derived": "offer_lunging_stance" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Lunging Stance",
+            "source": "class_feat",
+            "text": "Prerequisites: Reactive Strike; Lunge. 1 action. Requirement: you wield a melee weapon. While you are in this stance, you can use Reactive Strike against a creature that is outside your reach but within the reach a Lunge would give you, and the Strike gets 5 feet of extra reach."
+          }
+        }
+      ],
+      "summary": "12th-level Fighter feat (stance). Prerequisites: Reactive Strike; Lunge. 1 action. Requirement: you wield a melee weapon."
     },
     {
       "filters": { "level": 6, "type": "class" },
@@ -6830,6 +7707,23 @@
       "summary": "8th-level Cleric feat (spellshape). 1 action. If your next action is to cast heal or harm to restore Hit Points to a single ally, you can add your own life force."
     },
     {
+      "filters": { "level": 16, "type": "class" },
+      "id": "master-of-many-styles",
+      "label": "Master of Many Styles",
+      "offeredWhen": { "derived": "offer_master_of_many_styles" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Master of Many Styles",
+            "source": "class_feat",
+            "text": "Prerequisites: Opening Stance (Fighter). Free action. Trigger: your turn begins. Use one action that has the stance trait."
+          }
+        }
+      ],
+      "summary": "16th-level Fighter feat. Prerequisites: Opening Stance (Fighter). Free action. Trigger: your turn begins. Use one action that has the stance trait."
+    },
+    {
       "filters": { "level": 4, "type": "class" },
       "grants": { "sets": { "feat_mature_animal_companion_druid": 1 } },
       "id": "mature-animal-companion-druid",
@@ -6882,6 +7776,23 @@
       "summary": "18th-level Cleric feat. Once during your daily preparations, you can hold a spell slot open as sheer potential in place of preparing a spell in it. You can cast any divine spell you know from it, if the spell is at least 2 ranks lower than the slot, and it works as a spell of that lower rank."
     },
     {
+      "filters": { "level": 10, "type": "class" },
+      "id": "mirror-shield",
+      "label": "Mirror Shield",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Mirror Shield",
+            "source": "class_feat",
+            "text": "Reaction. Trigger: an opponent casts a spell that targets you and critically fails its spell attack roll against your AC. Requirement: your shield is raised. Turn the spell back on its caster by making a ranged attack against it with your best ranged weapon proficiency; if you cast spells, you can make a spell attack roll instead. On a success, the caster suffers the effects of a successful spell attack roll for its own spell, or of a critical success if your roll was a critical success."
+          }
+        }
+      ],
+      "summary": "10th-level Fighter feat. Reaction. Trigger: an opponent casts a spell that targets you and critically fails its spell attack roll against your AC. Requirement: your shield is raised."
+    },
+    {
       "filters": { "ancestry": "Changeling", "level": 5, "type": "ancestry" },
       "id": "mist-child",
       "label": "Mist Child",
@@ -6897,6 +7808,23 @@
         }
       ],
       "summary": "5th-level Changeling feat (changeling). You slip out of notice like mist. Foes who try to target you must pass a flat check of DC 6 while you are concealed and DC 12 while you are hidden, instead of DC 5 and DC 11."
+    },
+    {
+      "filters": { "level": 8, "type": "class" },
+      "id": "mobile-shot-stance",
+      "label": "Mobile Shot Stance",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Mobile Shot Stance",
+            "source": "class_feat",
+            "text": "1 action. While you are in this stance, your ranged Strikes don't trigger Reactive Strike or other reactions set off by a ranged attack. If you have Reactive Strike, you can also use it with a loaded ranged weapon you wield, against a creature within 5 feet of you."
+          }
+        }
+      ],
+      "summary": "8th-level Fighter feat (stance). 1 action. While you are in this stance, your ranged Strikes don't trigger Reactive Strike or other reactions set off by a ranged attack. If you have Reactive Strike, you can also use it with a loaded ranged weapon you wield, against a creature within 5 feet of you."
     },
     {
       "filters": { "level": 7, "skill": "Survival", "type": "skill" },
@@ -7179,6 +8107,23 @@
       "offeredWhen": { "derived": "society_master" },
       "rows": [{ "list": "languages", "values": { "name": "A new language (name it)" } }],
       "summary": "What Multilingual gives from 7th level."
+    },
+    {
+      "filters": { "level": 16, "type": "class" },
+      "id": "multishot-stance",
+      "label": "Multishot Stance",
+      "offeredWhen": { "derived": "offer_multishot_stance" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Multishot Stance",
+            "source": "class_feat",
+            "text": "Prerequisites: Triple Shot. 1 action. Requirement: you wield a ranged weapon with reload 0. While you are in this stance, the penalty on Double Shot is only -1. Moving from your position ends the stance. Special: if you have Triple Shot and use Double Shot for three Strikes, the penalty is -2."
+          }
+        }
+      ],
+      "summary": "16th-level Fighter feat (stance). Prerequisites: Triple Shot. 1 action. Requirement: you wield a ranged weapon with reload 0. While you are in this stance, the penalty on Double Shot is only -1. Moving from your position ends the stance."
     },
     {
       "filters": { "ancestry": "Human", "level": 9, "type": "ancestry" },
@@ -7594,6 +8539,24 @@
       "summary": "1st-level Occultism skill feat (general, skill). Prerequisites: trained in Occultism."
     },
     {
+      "filters": { "level": 14, "type": "class" },
+      "grants": { "sets": { "feat_opening_stance_fighter": 1 } },
+      "id": "opening-stance-fighter",
+      "label": "Opening Stance (Fighter)",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Opening Stance (Fighter)",
+            "source": "class_feat",
+            "text": "Free action. Trigger: you roll initiative. Use one action that has the stance trait."
+          }
+        }
+      ],
+      "summary": "14th-level Fighter feat. Free action. Trigger: you roll initiative. Use one action that has the stance trait."
+    },
+    {
       "filters": { "ancestry": "Orc", "level": 1, "type": "ancestry" },
       "grants": { "sets": { "feat_orc_ferocity": 1 } },
       "id": "orc-ferocity",
@@ -7902,6 +8865,40 @@
     },
     {
       "filters": { "level": 10, "type": "class" },
+      "id": "overpowering-charge",
+      "label": "Overpowering Charge",
+      "offeredWhen": { "derived": "offer_overpowering_charge" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Overpowering Charge",
+            "source": "class_feat",
+            "text": "Prerequisites: Barreling Charge. When Barreling Charge takes you through a creature's space, that creature takes bludgeoning damage equal to your Strength modifier. If you critically succeeded on the Athletics check, it takes double that damage and is off-guard until the end of your next turn."
+          }
+        }
+      ],
+      "summary": "10th-level Fighter feat. Prerequisites: Barreling Charge. When Barreling Charge takes you through a creature's space, that creature takes bludgeoning damage equal to your Strength modifier."
+    },
+    {
+      "filters": { "level": 16, "type": "class" },
+      "id": "overwhelming-blow",
+      "label": "Overwhelming Blow",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Overwhelming Blow",
+            "source": "class_feat",
+            "text": "3 actions. Make a melee Strike that counts as three attacks for your multiple attack penalty. A hit becomes a critical hit. If you roll a critical hit on the attack roll, the weapon or unarmed attack also gets the deadly d12 trait for this Strike, replacing any deadly trait it has. Hit or miss, you are stunned 1 and off-guard until the start of your next turn."
+          }
+        }
+      ],
+      "summary": "16th-level Fighter feat. 3 actions. Make a melee Strike that counts as three attacks for your multiple attack penalty. A hit becomes a critical hit."
+    },
+    {
+      "filters": { "level": 10, "type": "class" },
       "id": "overwhelming-energy",
       "label": "Overwhelming Energy",
       "offeredWhen": { "derived": "is_class_druid" },
@@ -7933,6 +8930,40 @@
         }
       ],
       "summary": "2nd-level Cleric feat (emotion, fear, mental). When you use heal to damage undead, each undead that fails its save is also frightened 1. On a critical failure it is also fleeing until the start of your next turn. Mindless undead are not immune to this fear."
+    },
+    {
+      "filters": { "level": 12, "type": "class" },
+      "id": "paragons-guard",
+      "label": "Paragon's Guard",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Paragon's Guard",
+            "source": "class_feat",
+            "text": "1 action. Requirement: you wield a shield. While you are in this stance, your shield is always raised, as though you had used Raise a Shield."
+          }
+        }
+      ],
+      "summary": "12th-level Fighter feat (stance). 1 action. Requirement: you wield a shield. While you are in this stance, your shield is always raised, as though you had used Raise a Shield."
+    },
+    {
+      "filters": { "level": 4, "type": "class" },
+      "id": "parting-shot",
+      "label": "Parting Shot",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Parting Shot",
+            "source": "class_feat",
+            "text": "2 actions. Requirement: you wield a loaded ranged weapon, or one with reload 0. Step, then make a ranged Strike with it. The target is off-guard against that Strike."
+          }
+        }
+      ],
+      "summary": "4th-level Fighter feat. 2 actions. Requirement: you wield a loaded ranged weapon, or one with reload 0. Step, then make a ranged Strike with it. The target is off-guard against that Strike."
     },
     {
       "filters": { "level": 14, "type": "class" },
@@ -8351,6 +9382,23 @@
       "summary": "10th-level Druid feat. Prerequisites: leaf order or Untamed Form. You can take the shape of a plant creature. If you don't have untamed form, you can cast plant form once per day, at the rank of your highest druid spell slot."
     },
     {
+      "filters": { "level": 1, "type": "class" },
+      "id": "point-blank-stance",
+      "label": "Point Blank Stance",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Point Blank Stance",
+            "source": "class_feat",
+            "text": "1 action. Requirement: you wield a ranged weapon. While you are in this stance, a ranged volley weapon no longer gives you the volley attack penalty, and any other ranged weapon gets a +2 circumstance bonus to damage against targets within its first range increment."
+          }
+        }
+      ],
+      "summary": "1st-level Fighter feat (stance). 1 action. Requirement: you wield a ranged weapon. While you are in this stance, a ranged volley weapon no longer gives you the volley attack penalty, and any other ranged weapon gets a +2 circumstance bonus to damage against targets within its first range increment."
+    },
+    {
       "filters": { "level": 2, "type": "class" },
       "id": "poison-resistance",
       "label": "Poison Resistance",
@@ -8368,6 +9416,23 @@
       "summary": "2nd-level Druid feat. Your affinity with the natural world shields you from some of its dangers. You have poison resistance equal to half your level and a +1 status bonus to saves against poison."
     },
     {
+      "filters": { "level": 8, "type": "class" },
+      "id": "positioning-assault",
+      "label": "Positioning Assault",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Positioning Assault",
+            "source": "class_feat",
+            "text": "2 actions. Requirement: you wield a two-handed melee weapon and the target is within your reach. Make a Strike with it. If you hit, you Reposition the target 5 feet."
+          }
+        }
+      ],
+      "summary": "8th-level Fighter feat (flourish). 2 actions. Requirement: you wield a two-handed melee weapon and the target is within your reach. Make a Strike with it. If you hit, you Reposition the target 5 feet."
+    },
+    {
       "filters": { "level": 2, "skill": "Athletics", "type": "skill" },
       "id": "powerful-leap",
       "label": "Powerful Leap",
@@ -8383,6 +9448,23 @@
         }
       ],
       "summary": "2nd-level Athletics skill feat (general, skill). Prerequisites: expert in Athletics. You can Leap 5 feet straight up without making a High Jump. Every horizontal Leap, including those in a High Jump or Long Jump, goes 5 feet farther."
+    },
+    {
+      "filters": { "level": 4, "type": "class" },
+      "id": "powerful-shove",
+      "label": "Powerful Shove",
+      "offeredWhen": { "derived": "offer_powerful_shove" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Powerful Shove",
+            "source": "class_feat",
+            "text": "Prerequisites: Aggressive Block or Brutish Shove. Aggressive Block and Brutish Shove work on creatures up to two sizes larger than you. Also, when a creature you Shove or knock back with the critical specialization of a shield, polearm or club has to stop because it would hit an object, it takes damage equal to your Strength modifier (minimum 1)."
+          }
+        }
+      ],
+      "summary": "4th-level Fighter feat. Prerequisites: Aggressive Block or Brutish Shove. Aggressive Block and Brutish Shove work on creatures up to two sizes larger than you."
     },
     {
       "filters": { "ancestry": "Halfling", "level": 1, "type": "ancestry" },
@@ -8724,6 +9806,40 @@
       "summary": "1st-level Crafting skill feat (general, skill). Prerequisites: trained in Crafting. Repair loses the exploration trait for you and takes 1 minute instead of 10. A master does it as a 3-action activity, and a legendary Crafter in 1 action."
     },
     {
+      "filters": { "level": 4, "type": "class" },
+      "id": "quick-reversal",
+      "label": "Quick Reversal",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Quick Reversal",
+            "source": "class_feat",
+            "text": "1 action. Requirement: at least two enemies are flanking you. Make a melee Strike against one flanking enemy, then a second Strike with the same weapon or unarmed attack against another enemy that is flanking you. The second Strike uses the same multiple attack penalty as the first and doesn't count toward your penalty."
+          }
+        }
+      ],
+      "summary": "4th-level Fighter feat (flourish, press). 1 action. Requirement: at least two enemies are flanking you. Make a melee Strike against one flanking enemy, then a second Strike with the same weapon or unarmed attack against another enemy that is flanking you."
+    },
+    {
+      "filters": { "level": 8, "type": "class" },
+      "id": "quick-shield-block",
+      "label": "Quick Shield Block",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Quick Shield Block",
+            "source": "class_feat",
+            "text": "Prerequisites: Shield Block. At the start of each of your turns, you get an extra reaction that you can use only for Shield Block."
+          }
+        }
+      ],
+      "summary": "8th-level Fighter feat. Prerequisites: Shield Block. At the start of each of your turns, you get an extra reaction that you can use only for Shield Block."
+    },
+    {
       "filters": { "level": 1, "skill": "Acrobatics", "type": "skill" },
       "id": "quick-squeeze",
       "label": "Quick Squeeze",
@@ -8981,6 +10097,23 @@
       "summary": "1st-level Druid feat (spellshape). 1 action. If your next action is to Cast a Spell that has a range, extend that range by 30 feet. A spell with a range of touch gets a range of 30 feet."
     },
     {
+      "filters": { "level": 1, "type": "class" },
+      "id": "reactive-shield",
+      "label": "Reactive Shield",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Reactive Shield",
+            "source": "class_feat",
+            "text": "Reaction. Trigger: an enemy hits you with a melee Strike. Requirement: you wield a shield. You throw up your shield at the last moment, using Raise a Shield right away. Its circumstance bonus to AC counts against the triggering attack, so the hit may become a miss."
+          }
+        }
+      ],
+      "summary": "1st-level Fighter feat. Reaction. Trigger: an enemy hits you with a melee Strike. Requirement: you wield a shield. You throw up your shield at the last moment, using Raise a Shield right away. Its circumstance bonus to AC counts against the triggering attack, so the hit may become a miss."
+    },
+    {
       "filters": { "level": 14, "type": "class" },
       "id": "reactive-transformation",
       "label": "Reactive Transformation",
@@ -9030,6 +10163,23 @@
         }
       ],
       "summary": "16th-level Cleric feat. Prerequisites: Channel Smite. Reaction. Trigger: you miss with the Strike of Channel Smite. The energy carries on to a new target: cast the 1-action version of the heal or harm you expended at a creature other than the one you struck."
+    },
+    {
+      "filters": { "level": 2, "type": "class" },
+      "id": "rebounding-toss",
+      "label": "Rebounding Toss",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Rebounding Toss",
+            "source": "class_feat",
+            "text": "2 actions. Requirement: you wield a thrown weapon. Make a ranged Strike with it. If it hits, the weapon glances off toward an enemy within 10 feet of the first target, and you make a second Strike against that enemy. Both Strikes count toward your multiple attack penalty, but the penalty only grows after the second one."
+          }
+        }
+      ],
+      "summary": "2nd-level Fighter feat (flourish). 2 actions. Requirement: you wield a thrown weapon. Make a ranged Strike with it. If it hits, the weapon glances off toward an enemy within 10 feet of the first target, and you make a second Strike against that enemy."
     },
     {
       "filters": { "ancestry": "Goblin", "level": 17, "type": "ancestry" },
@@ -9083,6 +10233,24 @@
       "summary": "8th-level Bard feat (auditory, concentrate). Prerequisites: warrior muse. Reaction. Trigger: a creature within your reach uses an auditory effect, a manipulate action or a move action, makes a ranged attack, or leaves a square during a move action. Requirement: you are affected by courageous anthem."
     },
     {
+      "filters": { "level": 6, "type": "class" },
+      "grants": { "sets": { "feat_reflexive_shield": 1 } },
+      "id": "reflexive-shield",
+      "label": "Reflexive Shield",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Reflexive Shield",
+            "source": "class_feat",
+            "text": "When you Raise a Shield, you also add its circumstance bonus to your Reflex saves. If you have Shield Block, damage from a Reflex save can trigger it even when that damage isn't physical."
+          }
+        }
+      ],
+      "summary": "6th-level Fighter feat. When you Raise a Shield, you also add its circumstance bonus to your Reflex saves. If you have Shield Block, damage from a Reflex save can trigger it even when that damage isn't physical."
+    },
+    {
       "filters": { "ancestry": "Leshy", "level": 17, "type": "ancestry" },
       "id": "regrowth",
       "label": "Regrowth",
@@ -9133,6 +10301,23 @@
         }
       ],
       "summary": "10th-level Cleric feat. Prerequisites: expert in your patron's favored weapon. When you damage a creature with a Strike using your patron's favored weapon, you gain temporary Hit Points equal to half your level, or your full level on a critical hit. They last until the start of your next turn."
+    },
+    {
+      "filters": { "level": 8, "type": "class" },
+      "id": "resounding-bravery",
+      "label": "Resounding Bravery",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Resounding Bravery",
+            "source": "class_feat",
+            "text": "Prerequisites: bravery. When you critically succeed at a Will save against a foe's ability, you gain a +1 status bonus to saves and temporary Hit Points equal to half your level, for 1 minute. Both are doubled if the effect was a fear effect."
+          }
+        }
+      ],
+      "summary": "8th-level Fighter feat. Prerequisites: bravery. When you critically succeed at a Will save against a foe's ability, you gain a +1 status bonus to saves and temporary Hit Points equal to half your level, for 1 minute. Both are doubled if the effect was a fear effect."
     },
     {
       "filters": { "level": 16, "type": "class" },
@@ -9203,6 +10388,23 @@
       "summary": "16th-level Cleric feat. When you restore Hit Points to a dying creature, or return a dead one to life and restore Hit Points to it, it gains fast healing 5 for 1 minute. The fast healing ends if the creature is knocked unconscious."
     },
     {
+      "filters": { "level": 6, "type": "class" },
+      "id": "revealing-stab",
+      "label": "Revealing Stab",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Revealing Stab",
+            "source": "class_feat",
+            "text": "2 actions. Requirement: you wield a melee weapon that can deal piercing damage. Make a Strike with it. Against a concealed target you need no flat check, and against a hidden one the flat check is DC 5. If you hit and deal damage to a corporeal target, you can leave the weapon lodged in it by Releasing the weapon. While it stays there, observers who can see the weapon need no flat check to target the creature if it is concealed, need only DC 5 if it is hidden, and can't lose track of it as undetected; an invisible target still shows the weapon. It stays until removed, which an adjacent creature or the target can do with two Interact actions."
+          }
+        }
+      ],
+      "summary": "6th-level Fighter feat. 2 actions. Requirement: you wield a melee weapon that can deal piercing damage. Make a Strike with it. Against a concealed target you need no flat check, and against a hidden one the flat check is DC 5."
+    },
+    {
       "filters": { "level": 12, "type": "class" },
       "id": "reverberate",
       "label": "Reverberate",
@@ -9218,6 +10420,23 @@
         }
       ],
       "summary": "12th-level Bard feat. Reaction. Trigger: a creature or hazard would deal sonic damage to you. You bend the sound back along its path. Roll Performance against the creature's Will DC or the hazard's Fortitude DC (a spell's caster uses the spell DC if that is lower)."
+    },
+    {
+      "filters": { "level": 6, "type": "class" },
+      "id": "ricochet-stance-fighter",
+      "label": "Ricochet Stance (Fighter)",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Ricochet Stance (Fighter)",
+            "source": "class_feat",
+            "text": "1 action. While you are in this stance, a thrown weapon you use in a ranged Strike that deals bludgeoning or slashing damage flies straight back to your hand, ready for more Strikes. You must be within the weapon's range increment and have a hand free to catch it. A throw beyond the range increment instead sends the weapon back only that many feet toward you before it drops to the ground."
+          }
+        }
+      ],
+      "summary": "6th-level Fighter feat (stance). 1 action. While you are in this stance, a thrown weapon you use in a ranged Strike that deals bludgeoning or slashing damage flies straight back to your hand, ready for more Strikes. You must be within the weapon's range increment and have a hand free to catch it."
     },
     {
       "filters": { "level": 1, "type": "general" },
@@ -9390,6 +10609,23 @@
         }
       ],
       "summary": "12th-level Cleric feat (divine). Prerequisites: Raise Symbol. Reaction. Trigger: you have your symbol raised and you are about to take damage from a melee attack. Your symbol flares and saps the attacker."
+    },
+    {
+      "filters": { "level": 18, "type": "class" },
+      "id": "savage-critical",
+      "label": "Savage Critical",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Savage Critical",
+            "source": "class_feat",
+            "text": "When you Strike with a weapon or unarmed attack you are legendary with, a natural 19 is a critical success if it would otherwise be a success. A 19 that would be a failure stays a failure."
+          }
+        }
+      ],
+      "summary": "18th-level Fighter feat. When you Strike with a weapon or unarmed attack you are legendary with, a natural 19 is a critical success if it would otherwise be a success. A 19 that would be a failure stays a failure."
     },
     {
       "filters": { "ancestry": "Orc", "level": 5, "type": "ancestry" },
@@ -9647,6 +10883,23 @@
       "summary": "12th-level Cleric feat. Prerequisites: Replenishment of War. You can give the temporary Hit Points from Replenishment of War to an ally within 10 feet in place of taking them yourself. The ally can be different each time, so several allies can get them in one turn."
     },
     {
+      "filters": { "level": 6, "type": "class" },
+      "id": "shatter-defenses",
+      "label": "Shatter Defenses",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Shatter Defenses",
+            "source": "class_feat",
+            "text": "1 action. Requirement: a frightened creature is within your melee reach. Make a melee Strike against a frightened creature. If you hit and deal damage, it is off-guard until its frightened condition ends. If it was already off-guard to you when you damaged it, it also can't lower its frightened value below 1 until the start of your next turn."
+          }
+        }
+      ],
+      "summary": "6th-level Fighter feat (press). 1 action. Requirement: a frightened creature is within your melee reach. Make a melee Strike against a frightened creature. If you hit and deal damage, it is off-guard until its frightened condition ends."
+    },
+    {
       "filters": { "level": 1, "type": "general" },
       "grants": { "sets": { "feat_shield_block": 1 } },
       "id": "shield-block",
@@ -9679,6 +10932,40 @@
         }
       ],
       "summary": "10th-level Cleric feat. Prerequisites: Domain Initiate. When you spend a Focus Point to cast a domain spell, you gain a +1 status bonus to AC until the start of your next turn."
+    },
+    {
+      "filters": { "level": 6, "type": "class" },
+      "id": "shield-warden",
+      "label": "Shield Warden",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Shield Warden",
+            "source": "class_feat",
+            "text": "Prerequisites: Shield Block. While your shield is raised, you can use Shield Block when an attack targets an ally adjacent to you. The shield then absorbs the damage for that ally instead of for you, following the normal Shield Block rules."
+          }
+        }
+      ],
+      "summary": "6th-level Fighter feat. Prerequisites: Shield Block. While your shield is raised, you can use Shield Block when an attack targets an ally adjacent to you. The shield then absorbs the damage for that ally instead of for you, following the normal Shield Block rules."
+    },
+    {
+      "filters": { "level": 4, "type": "class" },
+      "id": "shielded-stride",
+      "label": "Shielded Stride",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Shielded Stride",
+            "source": "class_feat",
+            "text": "While you have your shield raised, you can Stride half your Speed without triggering reactions set off by your movement, such as Reactive Strike. If you have a fly or swim Speed, you can use it in place of Stride."
+          }
+        }
+      ],
+      "summary": "4th-level Fighter feat. While you have your shield raised, you can Stride half your Speed without triggering reactions set off by your movement, such as Reactive Strike. If you have a fly or swim Speed, you can use it in place of Stride."
     },
     {
       "filters": { "level": 10, "type": "class" },
@@ -10519,6 +11806,41 @@
       "summary": "1st-level Changeling feat (changeling, lineage). Lineage: take it at 1st level, and only one lineage feat. Your mother was an iron hag, and one eye of yours is violet or steel gray."
     },
     {
+      "filters": { "level": 4, "type": "class" },
+      "grants": { "sets": { "feat_slam_down": 1 } },
+      "id": "slam-down",
+      "label": "Slam Down",
+      "offeredWhen": { "derived": "offer_barreling_charge" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Slam Down",
+            "source": "class_feat",
+            "text": "Prerequisites: trained in Athletics. 2 actions. Make a melee Strike. If it hits and deals damage, attempt an Athletics check to Trip the creature you hit; with a two-handed melee weapon you can ignore Trip's requirement of a free hand. Both count toward your multiple attack penalty, but it only grows after the Trip."
+          }
+        }
+      ],
+      "summary": "4th-level Fighter feat (flourish). Prerequisites: trained in Athletics. 2 actions. Make a melee Strike. If it hits and deals damage, attempt an Athletics check to Trip the creature you hit; with a two-handed melee weapon you can ignore Trip's requirement of a free hand."
+    },
+    {
+      "filters": { "level": 2, "type": "class" },
+      "id": "sleek-reposition",
+      "label": "Sleek Reposition",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Sleek Reposition",
+            "source": "class_feat",
+            "text": "1 action. Requirement: you wield a finesse weapon or a polearm. Make a melee Strike with it. If you hit a target your size or smaller, you can Reposition it automatically, with everything the Reposition action gives (including its critical success effect if your Strike was a critical hit); a weapon with reach sets the reach for that Reposition. If you miss, the target is off-guard until the end of your turn."
+          }
+        }
+      ],
+      "summary": "2nd-level Fighter feat (press). 1 action. Requirement: you wield a finesse weapon or a polearm. Make a melee Strike with it."
+    },
+    {
       "filters": { "ancestry": "Nephilim", "level": 13, "type": "ancestry" },
       "id": "slip-sideways",
       "label": "Slip Sideways",
@@ -10551,6 +11873,40 @@
         }
       ],
       "summary": "7th-level Deception skill feat (general, skill). Prerequisites: master in Deception. When a spell or magical effect tries to read your mind, tell whether you are lying, or reveal your identity, you can roll Deception against its DC. On a success it reveals nothing."
+    },
+    {
+      "filters": { "level": 18, "type": "class" },
+      "id": "smash-from-the-air",
+      "label": "Smash from the Air",
+      "offeredWhen": { "derived": "offer_smash_from_the_air" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Smash from the Air",
+            "source": "class_feat",
+            "text": "Prerequisites: Cut from the Air. You can use Cut from the Air against ranged spell attacks."
+          }
+        }
+      ],
+      "summary": "18th-level Fighter feat. Prerequisites: Cut from the Air. You can use Cut from the Air against ranged spell attacks."
+    },
+    {
+      "filters": { "level": 1, "type": "class" },
+      "id": "snagging-strike",
+      "label": "Snagging Strike",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Snagging Strike",
+            "source": "class_feat",
+            "text": "1 action. Requirement: you have a hand free and the target is within reach of that hand. Make a Strike while keeping the hand free. If it hits, the target is off-guard until the start of your next turn, or until it leaves the reach of your free hand, whichever happens first."
+          }
+        }
+      ],
+      "summary": "1st-level Fighter feat. 1 action. Requirement: you have a hand free and the target is within reach of that hand. Make a Strike while keeping the hand free. If it hits, the target is off-guard until the start of your next turn, or until it leaves the reach of your free hand, whichever happens first."
     },
     {
       "filters": { "level": 4, "type": "class" },
@@ -11319,6 +12675,40 @@
       "summary": "1st-level Thievery skill feat (general, skill). Prerequisites: trained in Thievery. When you successfully Steal, observers other than the victim take a –2 circumstance penalty to the Perception DCs to notice it."
     },
     {
+      "filters": { "level": 1, "type": "class" },
+      "id": "sudden-charge",
+      "label": "Sudden Charge",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Sudden Charge",
+            "source": "class_feat",
+            "text": "2 actions. Stride twice. If you finish within melee reach of an enemy, make a melee Strike against it. If you have a burrow, climb, fly or swim Speed, you can use it for these Strides in place of Stride."
+          }
+        }
+      ],
+      "summary": "1st-level Fighter feat (flourish). 2 actions. Stride twice. If you finish within melee reach of an enemy, make a melee Strike against it. If you have a burrow, climb, fly or swim Speed, you can use it for these Strides in place of Stride."
+    },
+    {
+      "filters": { "level": 8, "type": "class" },
+      "id": "sudden-leap",
+      "label": "Sudden Leap",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Sudden Leap",
+            "source": "class_feat",
+            "text": "2 actions. Make a Leap, High Jump or Long Jump, and at any point during it make one melee Strike. As soon as the Strike is done you drop to the ground if you are airborne, even short of the jump's full distance. If the drop is no greater than the height of the jump, you take no damage and land on your feet. For a High Jump or Long Jump made this way, use the Long Jump rules for distance, with a maximum of double your Speed. If you have Felling Strike, you can use it in place of the Strike; the action cost stays the same."
+          }
+        }
+      ],
+      "summary": "8th-level Fighter feat. 2 actions. Make a Leap, High Jump or Long Jump, and at any point during it make one melee Strike. As soon as the Strike is done you drop to the ground if you are airborne, even short of the jump's full distance."
+    },
+    {
       "filters": { "ancestry": "Nephilim", "level": 13, "type": "ancestry" },
       "id": "summon-nephilim-kin",
       "label": "Summon Nephilim Kin",
@@ -11440,6 +12830,23 @@
       "summary": "7th-level Stealth skill feat (general, skill). Prerequisites: master in Stealth. You can Sneak at your full Speed. While Burrowing, Climbing, Flying or Swimming you can use this in place of Striding, if you have that movement type."
     },
     {
+      "filters": { "level": 4, "type": "class" },
+      "id": "swipe",
+      "label": "Swipe",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Swipe",
+            "source": "class_feat",
+            "text": "2 actions. Make a single melee Strike roll and compare it to the AC of up to two foes that are within your reach and adjacent to each other. Roll damage once and apply it to each creature you hit. The Swipe counts as two attacks for your multiple attack penalty. A weapon's sweep bonus applies to every attack of the Swipe."
+          }
+        }
+      ],
+      "summary": "4th-level Fighter feat (flourish). 2 actions. Make a single melee Strike roll and compare it to the AC of up to two foes that are within your reach and adjacent to each other. Roll damage once and apply it to each creature you hit. The Swipe counts as two attacks for your multiple attack penalty."
+    },
+    {
       "filters": { "level": 20, "type": "class" },
       "id": "symphony-of-the-muse",
       "label": "Symphony of the Muse",
@@ -11472,6 +12879,23 @@
         }
       ],
       "summary": "10th-level Bard feat. You learn the symphony of the unfettered heart composition, a focus spell (2 actions, range 30 feet, you or an ally)."
+    },
+    {
+      "filters": { "level": 10, "type": "class" },
+      "id": "tactical-reflexes",
+      "label": "Tactical Reflexes",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Tactical Reflexes",
+            "source": "class_feat",
+            "text": "At the start of each of your turns, when you regain your actions, you get an extra reaction that you can use only for Reactive Strike."
+          }
+        }
+      ],
+      "summary": "10th-level Fighter feat. At the start of each of your turns, when you regain your actions, you get an extra reaction that you can use only for Reactive Strike."
     },
     {
       "filters": { "ancestry": "Dwarf", "level": 13, "type": "ancestry" },
@@ -11877,6 +13301,24 @@
       "summary": "1st-level skill feat (general, skill, manipulate). Prerequisites: trained in Arcana, Nature, Occultism or Religion. 1 action. You try to fool a magic item you couldn't normally use into working for a moment, such as a fighter casting from a wand or a wizard casting a non-arcane spell from a scroll."
     },
     {
+      "filters": { "level": 6, "type": "class" },
+      "grants": { "sets": { "feat_triple_shot": 1 } },
+      "id": "triple-shot",
+      "label": "Triple Shot",
+      "offeredWhen": { "derived": "offer_triple_shot" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Triple Shot",
+            "source": "class_feat",
+            "text": "Prerequisites: Double Shot. Double Shot can aim both Strikes at the same target. You can also give it a third action to make three ranged Strikes in place of two, each at a -4 penalty. All the Strikes count toward your multiple attack penalty, which only grows after the last one."
+          }
+        }
+      ],
+      "summary": "6th-level Fighter feat. Prerequisites: Double Shot. Double Shot can aim both Strikes at the same target. You can also give it a third action to make three ranged Strikes in place of two, each at a -4 penalty."
+    },
+    {
       "filters": { "level": 4, "type": "class" },
       "id": "triple-time",
       "label": "Triple Time",
@@ -11960,6 +13402,93 @@
         }
       ],
       "summary": "1st-level Orc feat (orc). You have a tusk unarmed attack that deals 1d6 piercing damage, in the brawling group, with the finesse and unarmed traits. Take this feat only at 1st level; you can't retrain into it, and retraining out takes something drastic like breaking or filing the tusks."
+    },
+    {
+      "filters": { "level": 4, "type": "class" },
+      "grants": { "sets": { "feat_twin_parry": 1 } },
+      "id": "twin-parry",
+      "label": "Twin Parry",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Twin Parry",
+            "source": "class_feat",
+            "text": "1 action. Requirement: you wield a melee weapon in each hand. You parry with both, gaining a +1 circumstance bonus to AC until the start of your next turn, or +2 if either weapon has the parry trait. You lose the bonus if you stop meeting the requirement."
+          }
+        }
+      ],
+      "summary": "4th-level Fighter feat. 1 action. Requirement: you wield a melee weapon in each hand. You parry with both, gaining a +1 circumstance bonus to AC until the start of your next turn, or +2 if either weapon has the parry trait. You lose the bonus if you stop meeting the requirement."
+    },
+    {
+      "filters": { "level": 10, "type": "class" },
+      "grants": { "sets": { "feat_twin_riposte": 1 } },
+      "id": "twin-riposte",
+      "label": "Twin Riposte",
+      "offeredWhen": { "derived": "offer_twin_riposte" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Twin Riposte",
+            "source": "class_feat",
+            "text": "Prerequisites: Twin Parry. Reaction. Trigger: a creature within your reach critically fails a Strike against you. Requirement: you benefit from Twin Parry. Make a melee Strike against the creature, or attempt to Disarm it."
+          }
+        }
+      ],
+      "summary": "10th-level Fighter feat. Prerequisites: Twin Parry. Reaction. Trigger: a creature within your reach critically fails a Strike against you. Requirement: you benefit from Twin Parry. Make a melee Strike against the creature, or attempt to Disarm it."
+    },
+    {
+      "filters": { "level": 16, "type": "class" },
+      "id": "twinned-defense-fighter",
+      "label": "Twinned Defense (Fighter)",
+      "offeredWhen": { "derived": "offer_twin_riposte" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Twinned Defense (Fighter)",
+            "source": "class_feat",
+            "text": "Prerequisites: Twin Parry. 1 action. Requirement: you wield a melee weapon in each hand. While you are in this stance, you always have the benefits of Twin Parry."
+          }
+        }
+      ],
+      "summary": "16th-level Fighter feat (stance). Prerequisites: Twin Parry. 1 action. Requirement: you wield a melee weapon in each hand. While you are in this stance, you always have the benefits of Twin Parry."
+    },
+    {
+      "filters": { "level": 14, "type": "class" },
+      "id": "two-weapon-flurry",
+      "label": "Two-Weapon Flurry",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Two-Weapon Flurry",
+            "source": "class_feat",
+            "text": "1 action. Requirement: you wield a weapon in each hand. Make one Strike with each weapon."
+          }
+        }
+      ],
+      "summary": "14th-level Fighter feat (flourish, press). 1 action. Requirement: you wield a weapon in each hand. Make one Strike with each weapon."
+    },
+    {
+      "filters": { "level": 20, "type": "class" },
+      "id": "ultimate-flexibility",
+      "label": "Ultimate Flexibility",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Ultimate Flexibility",
+            "source": "class_feat",
+            "text": "Prerequisites: improved flexibility. When you choose fighter feats with combat flexibility, you choose three instead of two: the first of 8th level or lower, the second of 14th level or lower and the third of 18th level or lower. The first can meet the prerequisites of the second and third, and the second those of the third; every other prerequisite must still be met. You can also spend 1 hour training to reselect the feats you chose with combat flexibility, as though you had made your daily preparations, except that limited-use abilities you have already used, such as Determination, stay used."
+          }
+        }
+      ],
+      "summary": "20th-level Fighter feat (uncommon). Prerequisites: improved flexibility. When you choose fighter feats with combat flexibility, you choose three instead of two: the first of 8th level or lower, the second of 14th level or lower and the third of 18th level or lower."
     },
     {
       "filters": { "level": 20, "type": "class" },
@@ -12439,6 +13968,24 @@
       "summary": "13th-level Goblin feat (goblin). Prerequisites: Very Sneaky. When you Sneak you can move up to your full Speed, and you no longer need cover, greater cover or concealment to Hide or Sneak."
     },
     {
+      "filters": { "level": 1, "type": "class" },
+      "grants": { "sets": { "feat_vicious_swing": 1 } },
+      "id": "vicious-swing",
+      "label": "Vicious Swing",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Vicious Swing",
+            "source": "class_feat",
+            "text": "2 actions. Make a melee Strike that counts as two attacks for your multiple attack penalty. A hit deals one extra weapon damage die, two from 10th level and three from 18th level."
+          }
+        }
+      ],
+      "summary": "1st-level Fighter feat (flourish). 2 actions. Make a melee Strike that counts as two attacks for your multiple attack penalty. A hit deals one extra weapon damage die, two from 10th level and three from 18th level."
+    },
+    {
       "filters": { "level": 14, "type": "class" },
       "id": "vigorous-anthem",
       "label": "Vigorous Anthem",
@@ -12900,6 +14447,23 @@
       "summary": "1st-level general feat (general). You become trained in all martial weapons, or, if you already are, in one advanced weapon you choose. You can take this feat again for another advanced weapon. From 11th level you are an expert in the weapons this feat gave you."
     },
     {
+      "filters": { "level": 20, "type": "class" },
+      "id": "weapon-supremacy",
+      "label": "Weapon Supremacy",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Weapon Supremacy",
+            "source": "class_feat",
+            "text": "You are permanently quickened, and can use the extra action only to Strike."
+          }
+        }
+      ],
+      "summary": "20th-level Fighter feat. You are permanently quickened, and can use the extra action only to Strike."
+    },
+    {
       "filters": { "level": 1, "type": "class" },
       "grants": { "sets": { "feat_well_versed": 1 } },
       "id": "well-versed",
@@ -12916,6 +14480,23 @@
         }
       ],
       "summary": "1st-level Bard feat. You get a +1 circumstance bonus to saves against effects with the auditory, illusion, linguistic, sonic or visual trait."
+    },
+    {
+      "filters": { "level": 14, "type": "class" },
+      "id": "whirlwind-strike",
+      "label": "Whirlwind Strike",
+      "offeredWhen": { "derived": "is_class_fighter" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Whirlwind Strike",
+            "source": "class_feat",
+            "text": "3 actions. Make a melee Strike against every enemy within your reach. Each Strike counts toward your multiple attack penalty, which only grows once all of them are made."
+          }
+        }
+      ],
+      "summary": "14th-level Fighter feat (flourish). 3 actions. Make a melee Strike against every enemy within your reach. Each Strike counts toward your multiple attack penalty, which only grows once all of them are made."
     },
     {
       "filters": { "level": 1, "type": "class" },

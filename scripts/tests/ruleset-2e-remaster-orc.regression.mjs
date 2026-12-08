@@ -3360,6 +3360,137 @@ try {
     );
   }
 
+  // ── fighter class feats ──
+  {
+    const fighterSource = JSON.parse(await readFile(join(sourceDir, "feats", "class-fighter.json"), "utf8"));
+    const inventory = await readFile(join(sourceDir, "feats", "README.md"), "utf8");
+    // the inventory's 92 fighter feats, by level and name; the bracketed class stays on the seven same-name feats
+    const section = inventory.split("### class-fighter.json")[1].split("\n### ")[0];
+    assert.match(section, /^ \(92\)/u);
+    const listed = [...section.matchAll(/- Level (\d+) \(\d+\): (.*)/gu)]
+      .flatMap(([, level, names]) => names.split(", ").map((name) => `${level} ${name}`))
+      .sort();
+    assert.equal(listed.length, 92);
+    assert.deepEqual(
+      fighterSource.map((feat) => `${feat.level} ${feat.label}`).sort(),
+      listed,
+      "fighter feat count and names",
+    );
+    for (const feat of fighterSource) {
+      assert.equal(feat.type, "class");
+      assert.equal(feat.class, "fighter");
+      assert.ok(!/\[/u.test(feat.label + feat.id), `${feat.id} keeps a bracket`);
+      assert.ok(entryOf("feats", feat.id), `${feat.id} is in the catalog`);
+    }
+    // same-name feats keep (Fighter) and an id ending -fighter; Twin Parry and Twin Riposte are the ranger's too
+    assert.deepEqual(
+      fighterSource
+        .filter((feat) => /\(Fighter\)/u.test(feat.label))
+        .map((feat) => feat.id)
+        .sort(),
+      [
+        "dueling-dance-fighter",
+        "dueling-parry-fighter",
+        "guardians-deflection-fighter",
+        "improved-twin-riposte-fighter",
+        "opening-stance-fighter",
+        "ricochet-stance-fighter",
+        "twinned-defense-fighter",
+      ],
+    );
+    for (const id of ["twin-parry", "twin-riposte", "blind-fight", "impossible-volley"])
+      assert.ok(
+        fighterSource.some((feat) => feat.id === id),
+        `${id} keeps the bare id`,
+      );
+    // no fighter feat repeats, and the sheet holds none of their effects: no mechanics, no grants
+    for (const feat of fighterSource) {
+      assert.equal(feat.repeatable, undefined, feat.id);
+      assert.equal(feat.mechanics, undefined, feat.id);
+      assert.equal(feat.grants, undefined, feat.id);
+      assert.equal(feat.focusPoints, undefined, feat.id);
+    }
+
+    const fighterAt = (level, picks = {}) =>
+      make({ fields: { level }, picks: { ancestry: ["human"], class: ["fighter"], ...picks } });
+    const fighterOffer = (id, fields, ranks = {}, level = 20) => {
+      const rule = entryOf("feats", id).offeredWhen;
+      const build = { level, abilities: {}, ranks, fields: { class: "fighter", level, ...fields } };
+      if (!rule) return true;
+      const derived = evaluateSheet(definition, build).derived;
+      return (rule.derived ? (derived.get(rule.derived) ?? 0) : (build.fields[rule.field] ?? 0)) > 0;
+    };
+
+    // the 1st-level class feat slot: a level 1 fighter is offered the eight 1st-level fighter feats and no other
+    assert.deepEqual(
+      [...fighterAt(1).offers.class_feats].sort(),
+      fighterSource
+        .filter((feat) => feat.level === 1)
+        .map((feat) => feat.id)
+        .sort(),
+    );
+    assert.equal(fighterSource.filter((feat) => feat.level === 1).length, 8);
+    assert.ok(!fighterAt(1).offers.class_feats.includes("reach-spell"), "no other class's feats");
+    assert.ok(fighterAt(2).offers.class_feats.includes("lunge"));
+    assert.ok(!fighterAt(2).offers.class_feats.includes("barreling-charge"), "level 4");
+    // a class feat row says it is a class feat
+    assert.ok(
+      fighterAt(1, { class_feats: ["double-slice"] }).build.rows.some((row) => row.values?.name === "Double Slice"),
+    );
+
+    // a skill rank: the Athletics feats need trained Athletics
+    for (const id of ["barreling-charge", "slam-down", "disarming-stance", "disarming-twist"]) {
+      assert.ok(fighterOffer(id, {}, { athletics: "trained" }, 10), `${id} trained`);
+      assert.ok(!fighterOffer(id, {}, {}, 10), `${id} untrained`);
+    }
+    // another feat: a picked feat sets its flag, and the feat that needs it reads the flag
+    assert.equal(fighterAt(2, { class_feats: ["lunge"] }).build.fields.feat_lunge, 1);
+    assert.ok(fighterOffer("lunging-stance", { feat_lunge: 1 }, {}, 12));
+    assert.ok(!fighterOffer("lunging-stance", {}, {}, 12));
+    assert.ok(fighterOffer("triple-shot", { feat_double_shot: 1 }, {}, 6));
+    assert.ok(!fighterOffer("triple-shot", {}, {}, 6));
+    assert.ok(fighterOffer("multishot-stance", { feat_triple_shot: 1 }, {}, 16));
+    assert.ok(fighterOffer("improved-dueling-riposte", { feat_dueling_riposte: 1 }, {}, 12));
+    assert.ok(!fighterOffer("improved-dueling-riposte", { feat_dueling_parry_fighter: 1 }, {}, 12));
+    assert.ok(fighterOffer("twin-riposte", { feat_twin_parry: 1 }, {}, 10));
+    assert.ok(fighterOffer("master-of-many-styles", { feat_opening_stance_fighter: 1 }, {}, 16));
+    assert.ok(!fighterOffer("master-of-many-styles", {}, {}, 16));
+    // either of two feats is enough
+    for (const id of ["powerful-shove", "flinging-shove"]) {
+      assert.ok(fighterOffer(id, { feat_aggressive_block: 1 }, {}, 12), `${id} with Aggressive Block`);
+      assert.ok(fighterOffer(id, { feat_brutish_shove: 1 }, {}, 12), `${id} with Brutish Shove`);
+      assert.ok(!fighterOffer(id, {}, {}, 12), `${id} with neither`);
+    }
+    // a fighter always has Shield Block, Reactive Strike and bravery, so the feats that name them carry no key
+    for (const id of ["shield-warden", "quick-shield-block", "disorienting-opening", "resounding-bravery"])
+      assert.deepEqual(entryOf("feats", id).offeredWhen, { derived: "is_class_fighter" }, id);
+    // the flags the feats read: seventeen fields, each declared
+    const flagged = [
+      "aggressive_block",
+      "brutish_shove",
+      "vicious_swing",
+      "double_shot",
+      "dueling_parry_fighter",
+      "slam_down",
+      "barreling_charge",
+      "dueling_riposte",
+      "incredible_aim",
+      "lunge",
+      "twin_riposte",
+      "double_slice",
+      "reflexive_shield",
+      "opening_stance_fighter",
+      "triple_shot",
+      "twin_parry",
+      "cut_from_the_air",
+    ];
+    for (const flag of flagged)
+      assert.ok(
+        definition.sheet.fields.some((field) => field.id === `feat_${flag}`),
+        `feat_${flag} is a field`,
+      );
+  }
+
   // ── the battle block ──
   const { battle } = definition;
   assert.deepEqual(battle.health, { pool: "hp" });
