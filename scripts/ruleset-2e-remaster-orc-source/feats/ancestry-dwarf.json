@@ -24,50 +24,14 @@
             "what": "skills",
             "count": 1,
             "from": ["crafting"],
-            "onDuplicate": "replace",
-            "replacementFrom": [
-              "acrobatics",
-              "arcana",
-              "athletics",
-              "crafting",
-              "deception",
-              "diplomacy",
-              "intimidation",
-              "medicine",
-              "nature",
-              "occultism",
-              "performance",
-              "religion",
-              "society",
-              "stealth",
-              "survival",
-              "thievery"
-            ]
+            "onDuplicate": "replace"
           },
           {
             "id": "dwarven_lore_religion",
             "what": "skills",
             "count": 1,
             "from": ["religion"],
-            "onDuplicate": "replace",
-            "replacementFrom": [
-              "acrobatics",
-              "arcana",
-              "athletics",
-              "crafting",
-              "deception",
-              "diplomacy",
-              "intimidation",
-              "medicine",
-              "nature",
-              "occultism",
-              "performance",
-              "religion",
-              "society",
-              "stealth",
-              "survival",
-              "thievery"
-            ]
+            "onDuplicate": "replace"
           }
         ]
       }

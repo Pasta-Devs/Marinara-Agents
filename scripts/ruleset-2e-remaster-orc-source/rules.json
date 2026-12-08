@@ -1137,6 +1137,7 @@
               "class",
               "feat",
               "ancestry_feat",
+              "class_feat",
               "skill_feat",
               "general_feat",
               "other"
@@ -1148,6 +1149,7 @@
               "class": "Class",
               "feat": "Feat",
               "ancestry_feat": "Ancestry feat",
+              "class_feat": "Class feat",
               "skill_feat": "Skill feat",
               "general_feat": "General feat",
               "other": "Other"

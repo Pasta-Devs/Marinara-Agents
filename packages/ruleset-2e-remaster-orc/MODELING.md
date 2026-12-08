@@ -156,6 +156,12 @@ block ships.
   skill feat. The guided builder adds both. The README tells the player to add the feat from the
   Feats catalog.
 
+- **By-level entries in the manual Feats picker.** What a feat gives at a later level (Canny Acumen's
+  master rank at 17th level) is an entry in the Feats catalog with type "advancement". The guided
+  builder takes it on its own, but the Features list's manual picker lists it among the feats, since
+  the Engine hides catalog entries only through game layers and an entry has no builder-only flag. The
+  type filter narrows the picker to real feats.
+
 ### Feats the Engine can't apply yet
 
 These general feats change something the sheet or the builder would need a new Engine feature to

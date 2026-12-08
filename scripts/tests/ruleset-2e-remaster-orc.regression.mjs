@@ -944,6 +944,36 @@ try {
         text: "A changeling feat.",
       },
     ],
+    "class-fighter.json": [
+      {
+        id: "fx-fighter-one",
+        label: "Fighter One",
+        level: 1,
+        type: "class",
+        class: "fighter",
+        text: "A fighter feat.",
+      },
+      { id: "fx-fighter-two", label: "Fighter Two", level: 2, type: "class", class: "fighter", text: "Second." },
+      { id: "fx-fighter-six", label: "Fighter Six", level: 6, type: "class", class: "fighter", text: "Later." },
+      {
+        id: "fx-fighter-skilled",
+        label: "Fighter Skilled",
+        level: 1,
+        type: "class",
+        class: "fighter",
+        text: "Trains a skill.",
+        grants: {
+          trained: {
+            choose: [
+              { id: "fx_fighter_skilled_arcana", what: "skills", count: 1, from: ["arcana"], onDuplicate: "replace" },
+            ],
+          },
+        },
+      },
+    ],
+    "class-rogue.json": [
+      { id: "fx-rogue-one", label: "Rogue One", level: 1, type: "class", class: "rogue", text: "A rogue feat." },
+    ],
     "general.json": [
       { id: "fx-general-one", label: "General One", level: 1, type: "general", text: "A general feat." },
       {
@@ -1032,6 +1062,19 @@ try {
     await writeFile(general, JSON.stringify([{ id: "x", label: "X", level: 1, type: "skill", text: "x" }]));
     await assert.rejects(() => buildPackage({ sourceDir: badFeats, packageRoot: out }), /not this file's/u);
     await writeFile(general, "[]");
+    // a class feat sits in its own class's file, and has no ancestry
+    const wrongClass = join(badFeats, "feats", "class-fighter.json");
+    const classFeat = { id: "x", label: "X", level: 1, type: "class", class: "rogue", text: "x" };
+    await writeFile(wrongClass, JSON.stringify([classFeat]));
+    await assert.rejects(() => buildPackage({ sourceDir: badFeats, packageRoot: out }), /not this file's/u);
+    await writeFile(wrongClass, JSON.stringify([{ ...classFeat, class: "fighter", ancestry: "dwarf" }]));
+    await assert.rejects(() => buildPackage({ sourceDir: badFeats, packageRoot: out }), /not this file's/u);
+    await writeFile(wrongClass, JSON.stringify([{ ...classFeat, class: undefined }]));
+    await assert.rejects(() => buildPackage({ sourceDir: badFeats, packageRoot: out }), /not this file's/u);
+    await writeFile(wrongClass, "[]");
+    await writeFile(general, JSON.stringify([{ ...classFeat, type: "general", class: "fighter" }]));
+    await assert.rejects(() => buildPackage({ sourceDir: badFeats, packageRoot: out }), /not this file's/u);
+    await writeFile(general, "[]");
     const heritagesPath = join(badFeats, "heritages.json");
     const heritagesText = await readFile(heritagesPath, "utf8");
     await writeFile(heritagesPath, heritagesText.replace('"featsOf": ["elf"]', '"featsOf": ["elves"]'));
@@ -1060,13 +1103,49 @@ try {
   assert.equal(slots(1, "rogue")[2], 1);
   const level1 = featHero({});
   assert.ok(level1.visible.includes("ancestry_feats"));
-  for (const id of ["class_feats", "skill_feats", "general_feats"]) assert.ok(!level1.visible.includes(id), id);
-  assert.ok(!featHero({ level: 10 }).visible.includes("class_feats"));
+  for (const id of ["skill_feats", "general_feats"]) assert.ok(!level1.visible.includes(id), id);
+  // class step shown: sized by slots_class_feats (a 1st-level fighter has one, a wizard none until 2nd level)
+  assert.ok(level1.visible.includes("class_feats"), "fighter at 1st level");
+  assert.ok(featHero({ level: 2 }).visible.includes("class_feats"));
+  assert.ok(!featHero({ cls: "wizard" }).visible.includes("class_feats"), "wizard at 1st level");
+  assert.ok(featHero({ cls: "wizard", level: 2 }).visible.includes("class_feats"));
+  assert.ok(!featHero({ cls: "other", level: 10 }).visible.includes("class_feats"), "class Other");
   const featSteps = new Map(fx.ruleset.sheet.builder.steps.map((step) => [step.id, step]));
-  assert.deepEqual(featSteps.get("class_feats").when, { const: 0 });
+  assert.deepEqual(featSteps.get("class_feats").when, { derived: "slots_class_feats" });
+  assert.deepEqual(featSteps.get("class_feats").countFrom, { derived: "slots_class_feats" });
   assert.deepEqual(
     ["ancestry_feats", "class_feats", "skill_feats", "general_feats"].map((id) => featSteps.get(id).max),
     [5, 11, 20, 5],
+  );
+
+  // class step offers only the class's feats, none above the level
+  assert.deepEqual(featHero({ level: 4 }).offers.class_feats, [
+    "fx-fighter-one",
+    "fx-fighter-skilled",
+    "fx-fighter-two",
+  ]);
+  assert.deepEqual(featHero({ level: 4, cls: "rogue" }).offers.class_feats, ["fx-rogue-one"]);
+  assert.ok(featHero({ level: 6 }).offers.class_feats.includes("fx-fighter-six"));
+  assert.deepEqual(featHero({ level: 4, cls: "wizard" }).offers.class_feats, []);
+  assert.equal(fxDerived({ level: 4, class: "fighter" }).get("is_class_fighter"), 1);
+  assert.equal(fxDerived({ level: 4, class: "rogue" }).get("is_class_fighter"), 0);
+  assert.ok(!fx.ruleset.sheet.derived.some((each) => each.id === "is_class_wizard"), "only classes with feats");
+  // class feat rows: source "Class feat", and the row's text opens with the level and class
+  const classPicked = featHero({ level: 2, picks: { class_feats: ["fx-fighter-two"] } });
+  const classRow = classPicked.build.rows.find((row) => row.values.name === "Fighter Two");
+  assert.equal(classRow.values.source, "class_feat");
+  const sourceColumn0 = fx.ruleset.sheet.lists
+    .find((list) => list.id === "features")
+    .columns.find((column) => column.id === "source");
+  assert.equal(sourceColumn0.valueLabels.class_feat, "Class feat");
+  assert.match(entryOfIn(fx, "feats", "fx-fighter-two").summary, /^2nd-level Fighter feat\./u);
+  assert.deepEqual(entryOfIn(fx, "feats", "fx-fighter-two").filters, { type: "class", level: 2 });
+  // replacementFrom default: a trained grant that replaces a duplicate gets the skill list from the generator
+  const skilledChoice = entryOfIn(fx, "feats", "fx-fighter-skilled").grants.trained.choose[0];
+  assert.equal(skilledChoice.onDuplicate, "replace");
+  assert.deepEqual(
+    skilledChoice.replacementFrom,
+    fx.ruleset.sheet.skills.map((each) => each.id).filter((id) => id !== "perception"),
   );
 
   // upTo level: a 4th-level dwarf isn't offered a 5th-level feat, a 5th-level one is

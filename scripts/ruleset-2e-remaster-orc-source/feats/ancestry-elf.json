@@ -27,50 +27,14 @@
             "what": "skills",
             "count": 1,
             "from": ["arcana"],
-            "onDuplicate": "replace",
-            "replacementFrom": [
-              "acrobatics",
-              "arcana",
-              "athletics",
-              "crafting",
-              "deception",
-              "diplomacy",
-              "intimidation",
-              "medicine",
-              "nature",
-              "occultism",
-              "performance",
-              "religion",
-              "society",
-              "stealth",
-              "survival",
-              "thievery"
-            ]
+            "onDuplicate": "replace"
           },
           {
             "id": "elven_lore_nature",
             "what": "skills",
             "count": 1,
             "from": ["nature"],
-            "onDuplicate": "replace",
-            "replacementFrom": [
-              "acrobatics",
-              "arcana",
-              "athletics",
-              "crafting",
-              "deception",
-              "diplomacy",
-              "intimidation",
-              "medicine",
-              "nature",
-              "occultism",
-              "performance",
-              "religion",
-              "society",
-              "stealth",
-              "survival",
-              "thievery"
-            ]
+            "onDuplicate": "replace"
           }
         ]
       }

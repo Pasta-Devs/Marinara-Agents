@@ -173,50 +173,14 @@
             "what": "skills",
             "count": 1,
             "from": ["athletics"],
-            "onDuplicate": "replace",
-            "replacementFrom": [
-              "acrobatics",
-              "arcana",
-              "athletics",
-              "crafting",
-              "deception",
-              "diplomacy",
-              "intimidation",
-              "medicine",
-              "nature",
-              "occultism",
-              "performance",
-              "religion",
-              "society",
-              "stealth",
-              "survival",
-              "thievery"
-            ]
+            "onDuplicate": "replace"
           },
           {
             "id": "orc_lore_survival",
             "what": "skills",
             "count": 1,
             "from": ["survival"],
-            "onDuplicate": "replace",
-            "replacementFrom": [
-              "acrobatics",
-              "arcana",
-              "athletics",
-              "crafting",
-              "deception",
-              "diplomacy",
-              "intimidation",
-              "medicine",
-              "nature",
-              "occultism",
-              "performance",
-              "religion",
-              "society",
-              "stealth",
-              "survival",
-              "thievery"
-            ]
+            "onDuplicate": "replace"
           }
         ]
       }
