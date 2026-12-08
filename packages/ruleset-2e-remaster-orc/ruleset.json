@@ -3280,6 +3280,14 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "is_elf_blooded",
+        "label": "Is Elf-Blooded",
+        "op": "wordsTable",
+        "from": { "field": "heritage" },
+        "table": { "Elf-Blooded": 1 },
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "is_nephilim",
         "label": "Is Nephilim",
         "op": "wordsTable",

@@ -1829,7 +1829,7 @@ try {
       ["Hellspawn", "Infernal Spawn"],
       ["Blessed Blood (Nephilim)", "Blessed Blood"],
     ]);
-    const counts = { changeling: 12, nephilim: 25 };
+    const counts = { changeling: 12, nephilim: 25, "elf-blooded": 4 };
     for (const [heritage, count] of Object.entries(counts)) {
       const source = JSON.parse(await readFile(join(sourceDir, "feats", `versatile-${heritage}.json`), "utf8"));
       const listed = [
@@ -2017,6 +2017,34 @@ try {
       );
     }
     assert.ok(!entriesOf("feats").some((entry) => /hellspawn/u.test(entry.id)));
+
+    // elf-blooded and orc-blooded: the heritage's own feats beside the ancestry's, and its parent ancestry's
+    assert.deepEqual(owners(offeredAt("human", "elf-blooded")), ["Elf", "Elf-Blooded", "Human"]);
+    assert.deepEqual(owners(offeredAt("dwarf", "elf-blooded")), ["Dwarf", "Elf", "Elf-Blooded"]);
+    // the other heritages and a plain ancestry are offered neither
+    assert.deepEqual(owners(offeredAt("human", "changeling")), ["Changeling", "Human"]);
+    assert.deepEqual(owners(offeredAt("human", "human-versatile")), ["Human"]);
+    assert.deepEqual(owners(offeredAt("orc", undefined)), ["Orc"]);
+    // an elf-blooded character is not offered the orc-blooded feats, nor the reverse
+    for (const [heritage, ids] of [
+      ["elf-blooded", ["earned-glory", "elf-atavism", "inspire-imitation", "supernatural-charm"]],
+    ])
+      assert.deepEqual(
+        offeredAt("human", heritage)
+          .filter((id) => ownerOf(id) === (heritage === "elf-blooded" ? "Elf-Blooded" : "Orc-Blooded"))
+          .sort(),
+        ids,
+      );
+    // Earned Glory: Performance (another skill if already trained) and the Impressive Performance row
+    const glory = entryOf("feats", "earned-glory");
+    assert.deepEqual(glory.grants.entries.add, [{ catalog: "feats", ids: ["impressive-performance"] }]);
+    assert.deepEqual(
+      glory.grants.trained.choose.map((choice) => [choice.from, choice.onDuplicate]),
+      [[["performance"], "replace"]],
+    );
+    // the words "Aiuvarin" and "Dromaar" are the book's heritage names; the package says elf-blooded and orc-blooded
+    for (const entry of entriesOf("feats").filter((each) => /-Blooded$/u.test(each.filters.ancestry ?? "")))
+      assert.doesNotMatch(JSON.stringify(entry), /aiuvarin|dromaar/iu, entry.id);
   }
 
   // ── the battle block ──

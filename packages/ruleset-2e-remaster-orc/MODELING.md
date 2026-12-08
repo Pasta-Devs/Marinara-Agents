@@ -244,3 +244,9 @@ ancestry's feats).
   for Ancestral Paragon in engine-issues.md); the player adds it by hand. Halo, Divine Wings, Blessed Blood,
   Skillful Tail and the save bonuses of Lawbringer, Musetouched and Divine Countermeasures are situational
   or temporary, so they are text, and so is Nephilim Eyes' darkvision.
+- **Elf-blooded.** The book calls the heritage Aiuvarin. An elf-blooded character is offered the elf feats and the
+  four elf-blooded feats. Earned Glory trains Performance (another skill of the player's choice where already
+  trained) and grants the Impressive Performance row. Elf Atavism gives the benefit of an elf heritage, and
+  the sheet does not write it: a heritage entry sets the `heritage` field, which the elf-blooded feats' offers
+  read, so granting one would take the character's elf-blooded feats away. The player adds the heritage's row
+  by hand. Supernatural Charm gives an innate spell, and Inspire Imitation is a reaction, both text.

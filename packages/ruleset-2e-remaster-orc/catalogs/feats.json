@@ -2388,6 +2388,56 @@
       "summary": "1st-level Dwarf feat (dwarf). You can use uncommon weapons with the dwarf trait. For proficiency, dwarf weapons, battle axes, picks and warhammers count as one step simpler: martial ones as simple, advanced ones as martial."
     },
     {
+      "filters": { "ancestry": "Elf-Blooded", "level": 1, "type": "ancestry" },
+      "grants": {
+        "entries": { "add": [{ "catalog": "feats", "ids": ["impressive-performance"] }] },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["performance"],
+              "id": "earned_glory_performance",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "earned-glory",
+      "label": "Earned Glory",
+      "offeredWhen": { "derived": "is_elf_blooded" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Earned Glory",
+            "source": "ancestry_feat",
+            "text": "Elves often underrate those of mixed blood, so you have learned to tell of your deeds in a way that wins their respect. You become trained in Performance, or in a skill of your choice if you already were, and you gain the Impressive Performance feat. When you roll Performance to Make an Impression on an elf, a critical failure counts as a failure."
+          }
+        }
+      ],
+      "summary": "1st-level Elf-Blooded feat (elf-blooded). Elves often underrate those of mixed blood, so you have learned to tell of your deeds in a way that wins their respect. You become trained in Performance, or in a skill of your choice if you already were, and you gain the Impressive Performance feat."
+    },
+    {
       "filters": { "ancestry": "Dwarf", "level": 9, "type": "ancestry" },
       "id": "echoes-in-stone",
       "label": "Echoes in Stone",
@@ -2403,6 +2453,23 @@
         }
       ],
       "summary": "9th-level Dwarf feat (concentrate, dwarf). 1 action. Requirement: you stand on stone or earth. Until the start of your next turn you have imprecise tremorsense out to 20 feet."
+    },
+    {
+      "filters": { "ancestry": "Elf-Blooded", "level": 1, "type": "ancestry" },
+      "id": "elf-atavism",
+      "label": "Elf Atavism",
+      "offeredWhen": { "derived": "is_elf_blooded" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Elf Atavism",
+            "source": "ancestry_feat",
+            "text": "Your elf blood is unusually strong, or you grew up among elves and absorbed their ways. You gain the benefit of one elf heritage from your elf side. A heritage that relies on an elf trait you lack is closed to you: Ancient Elf, for example, needs a lifespan of several centuries. The Game Master may give a different benefit in its place. Take this feat only at 1st level; it cannot be retrained. The sheet doesn't write the heritage, so add its row to the Features list yourself."
+          }
+        }
+      ],
+      "summary": "1st-level Elf-Blooded feat (elf-blooded). Your elf blood is unusually strong, or you grew up among elves and absorbed their ways. You gain the benefit of one elf heritage from your elf side."
     },
     {
       "filters": { "ancestry": "Elf", "level": 9, "type": "ancestry" },
@@ -3920,6 +3987,23 @@
         }
       ],
       "summary": "1st-level Nephilim feat (lineage, nephilim). Lineage: take it at 1st level, and only one lineage feat. Your blood runs back to the contract-bound fiends of the lower realms, who spot twisted wording as readily as they write it."
+    },
+    {
+      "filters": { "ancestry": "Elf-Blooded", "level": 5, "type": "ancestry" },
+      "id": "inspire-imitation",
+      "label": "Inspire Imitation",
+      "offeredWhen": { "derived": "is_elf_blooded" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Inspire Imitation",
+            "source": "ancestry_feat",
+            "text": "Your example spurs your allies on. Each time you critically succeed at a skill check, you can use the Aid reaction to help an ally with the same skill without first spending an action to prepare."
+          }
+        }
+      ],
+      "summary": "5th-level Elf-Blooded feat (elf-blooded). Your example spurs your allies on. Each time you critically succeed at a skill check, you can use the Aid reaction to help an ally with the same skill without first spending an action to prepare."
     },
     {
       "filters": { "ancestry": "Gnome", "level": 13, "type": "ancestry" },
@@ -7729,6 +7813,23 @@
         }
       ],
       "summary": "13th-level Nephilim feat (nephilim). Prerequisites: any nephilim lineage feat. Your link to the outer planes lets you call a divine ally. Pick summon celestial, summon fiend, or another 5th-rank spell that summons an extraplanar creature fitting your lineage."
+    },
+    {
+      "filters": { "ancestry": "Elf-Blooded", "level": 5, "type": "ancestry" },
+      "id": "supernatural-charm",
+      "label": "Supernatural Charm",
+      "offeredWhen": { "derived": "is_elf_blooded" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Supernatural Charm",
+            "source": "ancestry_feat",
+            "text": "Elven magic in your blood makes you more alluring. You can cast charm once per day as a 1st-rank arcane innate spell. The sheet holds no innate spells until spells ship, so track it by hand."
+          }
+        }
+      ],
+      "summary": "5th-level Elf-Blooded feat (elf-blooded). Elven magic in your blood makes you more alluring. You can cast charm once per day as a 1st-rank arcane innate spell. The sheet holds no innate spells until spells ship, so track it by hand."
     },
     {
       "filters": { "ancestry": "Halfling", "level": 1, "type": "ancestry" },
