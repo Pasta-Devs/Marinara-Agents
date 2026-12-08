@@ -36,6 +36,10 @@ export function evaluateSheet(definition, build) {
       const chosen = fieldValue(ref.abilityModFromField);
       return sheet.abilities.some((ability) => ability.id === chosen) ? abilityMod(chosen) : 0;
     }
+    if (ref.skillMod !== undefined) {
+      const skill = sheet.skills.find((each) => each.id === ref.skillMod);
+      return skill ? check(skill) : 0;
+    }
     return fail(`the evaluator cannot compute the sheet value ${JSON.stringify(ref)}`);
   }
 
@@ -66,6 +70,27 @@ export function evaluateSheet(definition, build) {
     else if (entry.op === "min") derived.set(entry.id, Math.min(...entry.of.map(value)));
     else if (entry.op === "enumTable" && entry.from.field !== undefined) {
       derived.set(entry.id, entry.table[fieldValue(entry.from.field)] ?? entry.default ?? 0);
+    } else if (entry.op === "stepTable") {
+      // The value of the highest threshold at or below the input; below the first, the first value.
+      const at = value(entry.from);
+      let stepped = entry.table[0][1];
+      for (const [threshold, step] of entry.table) if (at >= threshold) stepped = step;
+      derived.set(entry.id, stepped);
+    } else if (entry.op === "scale" && (entry.round ?? "down") === "down") {
+      derived.set(entry.id, Math.floor(value(entry.of) * entry.multiplier));
+    } else if (entry.op === "wordsTable") {
+      // The first word or phrase of the table the field names, whole words ignoring case, as the Engine reads it.
+      const text = fieldValue(entry.from.field);
+      const names = (phrase) =>
+        new RegExp(
+          `(^|[^\\p{L}])${phrase
+            .trim()
+            .replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")
+            .replace(/\s+/gu, "\\s+")}($|[^\\p{L}])`,
+          "iu",
+        ).test(text);
+      const key = typeof text === "string" ? Object.keys(entry.table).find(names) : undefined;
+      derived.set(entry.id, key !== undefined ? entry.table[key] : (entry.default ?? 0));
     } else fail(`the evaluator cannot compute the derived value "${entry.op}"`);
   }
 
@@ -76,8 +101,9 @@ export function evaluateSheet(definition, build) {
 
 /**
  * What the guided builder makes of a set of choices, restated for the parts of the Engine's builder this
- * package uses (docs/extending/ruleset-character-builder.md): catalog steps with `within`, `upTo`, `when`
- * and `takesAll` (one pick per `exclusive` group), grants' `add`, `sets`, outright training and rows, and
+ * package uses (docs/extending/ruleset-character-builder.md): catalog steps with `within`, `upTo`, `when`,
+ * `countFrom`, entries' `offeredWhen` and `takesAll` (one pick per `exclusive` group), grants' `add`, `sets`,
+ * outright training and rows, and
  * choices of attributes (`from`, `except`, `excludeChoices`, `upTo`, `partialFrom`) and of skills (`tier`,
  * `held`, `countFrom`, `onDuplicate: "replace"`), and `exclusiveDefault`. Choices are keyed `step/entry/choiceId` as the Engine keys them; a trained step's
  * own choices `step//choiceId`. Anything else it refuses.
@@ -134,6 +160,8 @@ export function applyBuilder(definition, catalogs, state) {
         const at = step.upTo ? entry.filters?.[step.upTo.filter] : undefined;
         if (typeof at === "number" && at > limit) return false;
         if (parents && ![entry.filters?.[step.within.filter]].flat().some((id) => parents.includes(id))) return false;
+        // Offered only while the sheet as it stands reads above 0.
+        if (entry.offeredWhen && !(read(entry.offeredWhen) > 0)) return false;
         return true;
       });
       offers[step.id] = offered.map((entry) => entry.id);
@@ -153,7 +181,10 @@ export function applyBuilder(definition, catalogs, state) {
         );
       } else {
         const taken = stored.map((id) => offered.find((each) => each.id === id)).filter(Boolean);
-        picks.set(step.id, taken.slice(0, step.max ?? 1));
+        const count = step.countFrom
+          ? Math.min(Math.max(Math.floor(read(step.countFrom)), 0), step.max ?? 1)
+          : (step.max ?? 1);
+        picks.set(step.id, taken.slice(0, count));
       }
     }
     const granting = steps.flatMap((step) => (picks.get(step.id) ?? []).map((entry) => ({ step, entry })));

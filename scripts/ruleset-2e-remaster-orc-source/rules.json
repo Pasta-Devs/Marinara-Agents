@@ -743,13 +743,26 @@
             "id": "source",
             "label": "From",
             "type": "enum",
-            "values": ["ancestry", "heritage", "background", "class", "feat", "other"],
+            "values": [
+              "ancestry",
+              "heritage",
+              "background",
+              "class",
+              "feat",
+              "ancestry_feat",
+              "skill_feat",
+              "general_feat",
+              "other"
+            ],
             "valueLabels": {
               "ancestry": "Ancestry",
               "heritage": "Heritage",
               "background": "Background",
               "class": "Class",
               "feat": "Feat",
+              "ancestry_feat": "Ancestry feat",
+              "skill_feat": "Skill feat",
+              "general_feat": "General feat",
               "other": "Other"
             },
             "default": "other"

@@ -695,6 +695,202 @@
         "table": { "cleric": 1 },
         "default": 0,
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "slots_ancestry_feats",
+        "label": "Ancestry feats slots",
+        "op": "stepTable",
+        "from": { "field": "level" },
+        "table": [
+          [1, 1],
+          [5, 2],
+          [9, 3],
+          [13, 4],
+          [17, 5]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "slots_class_feats_1_levels",
+        "label": "Class feats slots, schedule 1",
+        "op": "stepTable",
+        "from": { "field": "level" },
+        "table": [
+          [1, 0],
+          [2, 1],
+          [4, 2],
+          [6, 3],
+          [8, 4],
+          [10, 5],
+          [12, 6],
+          [14, 7],
+          [16, 8],
+          [18, 9],
+          [20, 10]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "slots_class_feats_1_classes",
+        "label": "Class feats slots, schedule 1 classes",
+        "op": "enumTable",
+        "from": { "field": "class" },
+        "table": { "bard": 1, "cleric": 1, "druid": 1, "witch": 1, "wizard": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "slots_class_feats_1",
+        "label": "Class feats slots, schedule 1 count",
+        "op": "multiply",
+        "of": [{ "derived": "slots_class_feats_1_levels" }, { "derived": "slots_class_feats_1_classes" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "slots_class_feats_2_levels",
+        "label": "Class feats slots, schedule 2",
+        "op": "stepTable",
+        "from": { "field": "level" },
+        "table": [
+          [1, 1],
+          [2, 2],
+          [4, 3],
+          [6, 4],
+          [8, 5],
+          [10, 6],
+          [12, 7],
+          [14, 8],
+          [16, 9],
+          [18, 10],
+          [20, 11]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "slots_class_feats_2_classes",
+        "label": "Class feats slots, schedule 2 classes",
+        "op": "enumTable",
+        "from": { "field": "class" },
+        "table": { "fighter": 1, "ranger": 1, "rogue": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "slots_class_feats_2",
+        "label": "Class feats slots, schedule 2 count",
+        "op": "multiply",
+        "of": [{ "derived": "slots_class_feats_2_levels" }, { "derived": "slots_class_feats_2_classes" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "slots_class_feats",
+        "label": "Class feats slots",
+        "op": "max",
+        "of": [{ "derived": "slots_class_feats_1" }, { "derived": "slots_class_feats_2" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "slots_skill_feats_1_levels",
+        "label": "Skill feats slots, schedule 1",
+        "op": "stepTable",
+        "from": { "field": "level" },
+        "table": [
+          [1, 0],
+          [2, 1],
+          [4, 2],
+          [6, 3],
+          [8, 4],
+          [10, 5],
+          [12, 6],
+          [14, 7],
+          [16, 8],
+          [18, 9],
+          [20, 10]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "slots_skill_feats_1_classes",
+        "label": "Skill feats slots, schedule 1 classes",
+        "op": "enumTable",
+        "from": { "field": "class" },
+        "table": { "bard": 1, "cleric": 1, "druid": 1, "fighter": 1, "ranger": 1, "witch": 1, "wizard": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "slots_skill_feats_1",
+        "label": "Skill feats slots, schedule 1 count",
+        "op": "multiply",
+        "of": [{ "derived": "slots_skill_feats_1_levels" }, { "derived": "slots_skill_feats_1_classes" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "slots_skill_feats_2_levels",
+        "label": "Skill feats slots, schedule 2",
+        "op": "stepTable",
+        "from": { "field": "level" },
+        "table": [
+          [1, 1],
+          [2, 2],
+          [3, 3],
+          [4, 4],
+          [5, 5],
+          [6, 6],
+          [7, 7],
+          [8, 8],
+          [9, 9],
+          [10, 10],
+          [11, 11],
+          [12, 12],
+          [13, 13],
+          [14, 14],
+          [15, 15],
+          [16, 16],
+          [17, 17],
+          [18, 18],
+          [19, 19],
+          [20, 20]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "slots_skill_feats_2_classes",
+        "label": "Skill feats slots, schedule 2 classes",
+        "op": "enumTable",
+        "from": { "field": "class" },
+        "table": { "rogue": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "slots_skill_feats_2",
+        "label": "Skill feats slots, schedule 2 count",
+        "op": "multiply",
+        "of": [{ "derived": "slots_skill_feats_2_levels" }, { "derived": "slots_skill_feats_2_classes" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "slots_skill_feats",
+        "label": "Skill feats slots",
+        "op": "max",
+        "of": [{ "derived": "slots_skill_feats_1" }, { "derived": "slots_skill_feats_2" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "slots_general_feats",
+        "label": "General feats slots",
+        "op": "stepTable",
+        "from": { "field": "level" },
+        "table": [
+          [1, 0],
+          [3, 1],
+          [7, 2],
+          [11, 3],
+          [15, 4],
+          [19, 5]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       }
     ],
     "lists": [
@@ -728,13 +924,26 @@
             "id": "source",
             "label": "From",
             "type": "enum",
-            "values": ["ancestry", "heritage", "background", "class", "feat", "other"],
+            "values": [
+              "ancestry",
+              "heritage",
+              "background",
+              "class",
+              "feat",
+              "ancestry_feat",
+              "skill_feat",
+              "general_feat",
+              "other"
+            ],
             "valueLabels": {
               "ancestry": "Ancestry",
               "heritage": "Heritage",
               "background": "Background",
               "class": "Class",
               "feat": "Feat",
+              "ancestry_feat": "Ancestry feat",
+              "skill_feat": "Skill feat",
+              "general_feat": "General feat",
               "other": "Other"
             },
             "default": "other"
@@ -919,6 +1128,51 @@
           "methods": { "manual": { "min": 0, "max": 0 } }
         },
         {
+          "$comment": "The feat steps: one per feat type, each as many picks as the class's schedule gives at the character's level, offering feats up to that level. An ancestry feat is offered to its ancestry or versatile heritage, and a feat with a prerequisite the sheet can check only once the sheet meets it. The general step offers skill feats too.",
+          "id": "ancestry_feats",
+          "label": "Ancestry feats",
+          "kind": "catalog",
+          "catalog": "feats",
+          "filters": { "type": "ancestry" },
+          "max": 5,
+          "countFrom": { "derived": "slots_ancestry_feats" },
+          "upTo": { "filter": "level", "value": { "field": "level" } },
+          "when": { "derived": "slots_ancestry_feats" }
+        },
+        {
+          "id": "class_feats",
+          "label": "Class feats",
+          "kind": "catalog",
+          "catalog": "feats",
+          "filters": { "type": "class" },
+          "max": 11,
+          "countFrom": { "derived": "slots_class_feats" },
+          "upTo": { "filter": "level", "value": { "field": "level" } },
+          "when": { "const": 0 }
+        },
+        {
+          "id": "skill_feats",
+          "label": "Skill feats",
+          "kind": "catalog",
+          "catalog": "feats",
+          "filters": { "type": "skill" },
+          "max": 20,
+          "countFrom": { "derived": "slots_skill_feats" },
+          "upTo": { "filter": "level", "value": { "field": "level" } },
+          "when": { "derived": "slots_skill_feats" }
+        },
+        {
+          "id": "general_feats",
+          "label": "General feats",
+          "kind": "catalog",
+          "catalog": "feats",
+          "filters": { "type": ["general", "skill"] },
+          "max": 5,
+          "countFrom": { "derived": "slots_general_feats" },
+          "upTo": { "filter": "level", "value": { "field": "level" } },
+          "when": { "derived": "slots_general_feats" }
+        },
+        {
           "$comment": "The skills the picks train or let the player choose, and one more trained skill per point of Intelligence modifier as the character finally stands. A skill a class, background, racket, patron or order names is a one-skill choice: picking one the character already has opens a choice of another, as the rules give.",
           "id": "skills",
           "label": "Skills",
@@ -1059,6 +1313,19 @@
         { "id": "level", "label": "Level", "type": "number" }
       ],
       "asset": "catalogs/advancement.json"
+    },
+    {
+      "$comment": "The ancestry, general and skill feats of the core player book (class feats follow). The guided builder's four feat steps offer them up to the character's level, an ancestry feat only to its ancestry or versatile heritage, and a feat with a skill rank, attribute or feat prerequisite only once the sheet meets it. A pick writes the feat on the Features list. Generated by scripts/build-2e-remaster-orc-catalogs.mjs from scripts/ruleset-2e-remaster-orc-source/feats/.",
+      "id": "feats",
+      "label": "Feats",
+      "feeds": ["features"],
+      "filters": [
+        { "id": "type", "label": "Feat type", "type": "text" },
+        { "id": "level", "label": "Level", "type": "number" },
+        { "id": "ancestry", "label": "Ancestry or heritage", "type": "text" },
+        { "id": "skill", "label": "Skill", "type": "text" }
+      ],
+      "asset": "catalogs/feats.json"
     }
   ]
 }

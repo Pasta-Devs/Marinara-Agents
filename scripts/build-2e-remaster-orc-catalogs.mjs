@@ -6,7 +6,7 @@
 //
 // The manifest, artifact and catalog entry are not written here: `npm run build:rulesets` derives
 // them from these files. The build is deterministic, so a rebuild leaves the tree byte-identical.
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import prettier from "prettier";
@@ -20,8 +20,10 @@ const MAX_CATALOGS = 12;
 const MAX_RULESET_BYTES = 524288;
 
 // Source files that become catalogs, in the order the ruleset lists them.
-// advancement.json holds only its catalog and the level rules: its entries come from classes.json.
-const CATALOG_SOURCES = ["ancestries", "heritages", "backgrounds", "classes", "advancement"];
+// advancement.json holds only its catalog and the level rules: its entries come from classes.json. feats.json
+// holds only its catalog: its entries come from feats/*.json, and the feats catalog is written even when empty,
+// because the feat steps read it.
+const CATALOG_SOURCES = ["ancestries", "heritages", "backgrounds", "classes", "advancement", "feats"];
 
 // Names that are Paizo Reserved Material (or the publisher's own setting words) and may not appear in
 // anything this package ships: the setting, its capital, and the core deities. Whole words, any case.
@@ -745,6 +747,357 @@ function advancementEntries(rules, classes, skillLabels, ancestries) {
   return entries;
 }
 
+// ── Feats: the catalog, the slot counts, the prerequisites and the four feat steps ──
+//
+// A source feat, in feats/<file>.json (each file an array):
+//   { id, label, level, type: "ancestry" | "general" | "skill", ancestry?: <ancestry or versatile heritage id>,
+//     skill?: <skill id>, traits?: [string], prerequisites?: { text, skill?: { id, rank }, attribute?: { id, min },
+//     feat?: <feat id>, ancestry?: <ancestry or heritage id> }, repeatable?: <copies>, text, grants? }
+// general.json holds general feats, skill.json skill feats, ancestry-<id>.json and versatile-<id>.json the feats
+// of that ancestry or versatile heritage. prerequisites.text is always written on the row; the other keys are
+// the parts the sheet can check, and each one gates the offer. A prerequisite naming several skills ("trained
+// in Arcana, Nature, Occultism or Religion") or anything else stays in the text only.
+//
+// A skill rank: the Engine has no value reference for a skill's proficiency rank (sheet-math.ts resolves const,
+// field, derived, ability scores and modifiers, skillMod, saveMod, live reads, listSum and itemStat; the 5e
+// package has none either). So the rank is worked out: a skill's modifier less its attribute modifier and the
+// level is the rank's flat amount, 2, 4, 6 or 8 from trained to legendary, and minus the level untrained (an
+// untrained check adds no level). A step table on that reads 1 from the rank asked for. Its ceiling: a bonus
+// written by hand on the sheet's skill counts toward the rank (a +2 there reads an untrained skill as trained);
+// the guided builder writes none, and nothing else in this package adds to a skill.
+//
+// Another feat: a feat another one names sets a hidden number field, feat_<id>, to 1 when picked, and the feat
+// that needs it reads the field. The features list can't be read for it: a feat's own row goes there, and the
+// Engine refuses an offeredWhen that reads a list its entry writes to.
+//
+// An ancestry feat's offer reads a flag per ancestry, is_<id>: a words table on the ancestry field (the label
+// the ancestry pick writes, "Dwarf"), or on the heritage field for a versatile heritage ("Changeling"). A
+// versatile heritage whose source lists featsOf (elf-blooded, orc-blooded) also opens that ancestry's feats.
+// Every condition an entry has is ANDed by multiply into one value its offeredWhen reads.
+
+const FEAT_TYPES = ["ancestry", "general", "skill"];
+const FEAT_ROW_SOURCES = { ancestry: "ancestry_feat", general: "general_feat", skill: "skill_feat" };
+const FEAT_KEYS = new Set([
+  "id",
+  "label",
+  "level",
+  "type",
+  "ancestry",
+  "skill",
+  "traits",
+  "prerequisites",
+  "repeatable",
+  "text",
+  "grants",
+]);
+const PREREQUISITE_KEYS = new Set(["text", "skill", "attribute", "feat", "ancestry"]);
+const ROW_TEXT_MAX = 1000;
+// Never shown: key_ability always holds one of the six attributes. The 0.1.0 helpers hide the same way.
+const HIDDEN = { field: "key_ability", in: Object.keys(ATTRIBUTE_NAMES) };
+const snake = (id) => id.replace(/-/gu, "_");
+const sentence = (text) => `${text.trim().replace(/\.$/u, "")}.`;
+// The four feat steps, just before the skills step: one per feat type, sized by the class's schedule for it.
+const FEAT_STEPS = [
+  { id: "ancestry_feats", label: "Ancestry feats", schedule: "ancestryFeats", slots: "slots_ancestry_feats" },
+  { id: "class_feats", label: "Class feats", schedule: "classFeats", slots: "slots_class_feats" },
+  { id: "skill_feats", label: "Skill feats", schedule: "skillFeats", slots: "slots_skill_feats" },
+  { id: "general_feats", label: "General feats", schedule: "generalFeats", slots: "slots_general_feats" },
+];
+
+/** The file a feat must sit in: its type, and for an ancestry feat the ancestry or versatile heritage. */
+function featFileOwner(file) {
+  const stem = file.replace(/\.json$/u, "");
+  if (stem === "general" || stem === "skill") return { type: stem };
+  const match = /^(?:ancestry|versatile)-(.+)$/u.exec(stem);
+  if (!match) throw new Error(`feats/${file} is not a feat file name (general, skill, ancestry-<id>, versatile-<id>)`);
+  return { type: "ancestry", ancestry: match[1] };
+}
+
+function checkFeat(file, feat, known) {
+  const where = `feats/${file} entry ${feat?.id}`;
+  if (typeof feat?.id !== "string" || !/^[a-z0-9]+(-[a-z0-9]+)*$/u.test(feat.id))
+    throw new Error(`${where}: an id is lowercase letters, digits and single hyphens`);
+  for (const key of Object.keys(feat)) if (!FEAT_KEYS.has(key)) throw new Error(`${where} has an unknown key "${key}"`);
+  if (typeof feat.label !== "string" || !feat.label.trim()) throw new Error(`${where} needs a label`);
+  if (typeof feat.text !== "string" || !feat.text.trim()) throw new Error(`${where} needs its text`);
+  if (!Number.isInteger(feat.level) || feat.level < 1 || feat.level > 20)
+    throw new Error(`${where} needs a level from 1 to 20`);
+  if (!FEAT_TYPES.includes(feat.type)) throw new Error(`${where} has an unknown type "${feat.type}"`);
+  const owner = featFileOwner(file);
+  if (feat.type !== owner.type || feat.ancestry !== owner.ancestry)
+    throw new Error(`${where} is a ${feat.type} feat${feat.ancestry ? ` of ${feat.ancestry}` : ""}, not this file's`);
+  if (owner.ancestry && !known.ancestries.has(owner.ancestry) && !known.versatile.has(owner.ancestry))
+    throw new Error(`${where} names unknown ancestry or versatile heritage "${owner.ancestry}"`);
+  if (feat.skill !== undefined && !known.skills.has(feat.skill))
+    throw new Error(`${where} names unknown skill "${feat.skill}"`);
+  if (
+    feat.traits !== undefined &&
+    !(Array.isArray(feat.traits) && feat.traits.every((each) => typeof each === "string"))
+  )
+    throw new Error(`${where}: traits are a list of words`);
+  if (feat.repeatable !== undefined && !(Number.isInteger(feat.repeatable) && feat.repeatable >= 2))
+    throw new Error(`${where}: repeatable is how many copies, 2 or more`);
+  const prerequisites = feat.prerequisites;
+  if (prerequisites === undefined) return;
+  if (typeof prerequisites?.text !== "string" || !prerequisites.text.trim())
+    throw new Error(`${where}: prerequisites need their text`);
+  for (const key of Object.keys(prerequisites))
+    if (!PREREQUISITE_KEYS.has(key)) throw new Error(`${where} has an unknown prerequisite "${key}"`);
+  const { skill, attribute: needs, feat: other, ancestry } = prerequisites;
+  if (skill && (!known.skills.has(skill.id) || !RANKS.slice(1).includes(skill.rank)))
+    throw new Error(`${where}: a skill prerequisite is a skill and a rank from trained to legendary`);
+  if (needs && (!ATTRIBUTE_NAMES[needs.id] || !Number.isInteger(needs.min) || needs.min < 1))
+    throw new Error(`${where}: an attribute prerequisite is an attribute and a minimum of +1 or more`);
+  if (other !== undefined && (!known.feats.has(other) || other === feat.id))
+    throw new Error(`${where} needs unknown feat "${other}"`);
+  if (ancestry !== undefined && !known.ancestries.has(ancestry) && !known.heritages.has(ancestry))
+    throw new Error(`${where} needs unknown ancestry or heritage "${ancestry}"`);
+}
+
+/**
+ * The derived values, steps, fields and catalog entries the feats need: the slot counts from the class
+ * schedules, a flag per ancestry and versatile heritage that has feats, one value per distinct prerequisite,
+ * and one per entry that has more than one condition.
+ */
+function featParts(sourceFeats, context, definition) {
+  const { sheet, resolution } = definition;
+  const ancestries = new Map(context.ancestrySources.map((each) => [each.id, each]));
+  const heritages = new Map(context.heritageSources.map((each) => [each.id, each]));
+  const skills = new Map(sheet.skills.map((each) => [each.id, each]));
+  const known = {
+    ancestries,
+    heritages,
+    versatile: new Set(context.heritageSources.filter((each) => each.versatile).map((each) => each.id)),
+    skills,
+    feats: new Set(sourceFeats.map(([, feat]) => feat?.id)),
+  };
+  for (const [file, feat] of sourceFeats) checkFeat(file, feat, known);
+  const derived = [];
+  const add = (entry) => {
+    derived.push({ ...entry, hideWhen: HIDDEN });
+    return { derived: entry.id };
+  };
+  const memo = new Map();
+  const once = (key, make) => {
+    if (!memo.has(key)) memo.set(key, make());
+    return memo.get(key);
+  };
+
+  // Slot counts: one step table on the level per distinct schedule; where classes differ, each schedule is
+  // counted only for its own classes (an enum table on the class), and the slot count is the largest.
+  const steps = [];
+  for (const { id, label, schedule, slots } of FEAT_STEPS) {
+    const groups = new Map();
+    for (const each of context.classSources) {
+      const levels = each.progression[schedule].filter((level) => level <= 20);
+      const key = levels.join(",");
+      if (!groups.has(key)) groups.set(key, { levels, classes: [] });
+      groups.get(key).classes.push(each.id);
+    }
+    const tables = [...groups.values()].map(({ levels, classes }, index) => {
+      const table = levels.map((level, at) => [level, at + 1]);
+      // Below the first threshold a step table reads the first value, so a schedule starting past 1st level
+      // needs its 0 first.
+      if (levels[0] !== 1) table.unshift([1, 0]);
+      return { table, classes, index, most: levels.length };
+    });
+    const slotsLabel = `${label} slots`;
+    if (tables.length === 1) {
+      add({ id: slots, label: slotsLabel, op: "stepTable", from: { field: "level" }, table: tables[0].table });
+    } else {
+      const parts = tables.map(({ table, classes, index }) => {
+        const by = `${slots}_${index + 1}`;
+        const named = `${slotsLabel}, schedule ${index + 1}`;
+        add({ id: `${by}_levels`, label: named, op: "stepTable", from: { field: "level" }, table });
+        add({
+          id: `${by}_classes`,
+          label: `${named} classes`,
+          op: "enumTable",
+          from: { field: "class" },
+          table: Object.fromEntries(classes.map((each) => [each, 1])),
+          default: 0,
+        });
+        return add({
+          id: by,
+          label: `${named} count`,
+          op: "multiply",
+          of: [{ derived: `${by}_levels` }, { derived: `${by}_classes` }],
+        });
+      });
+      add({ id: slots, label: slotsLabel, op: "max", of: parts });
+    }
+    steps.push({
+      id,
+      label,
+      kind: "catalog",
+      catalog: "feats",
+      filters: { type: id === "general_feats" ? ["general", "skill"] : id.replace(/_feats$/u, "") },
+      max: Math.max(...tables.map((each) => each.most)),
+      countFrom: { derived: slots },
+      upTo: { filter: "level", value: { field: "level" } },
+      // The class step offers nothing until the class feats come (0.3.0), so it stays hidden until then.
+      when: id === "class_feats" ? { const: 0 } : { derived: slots },
+    });
+  }
+  steps[0] = {
+    $comment:
+      "The feat steps: one per feat type, each as many picks as the class's schedule gives at the character's level, offering feats up to that level. An ancestry feat is offered to its ancestry or versatile heritage, and a feat with a prerequisite the sheet can check only once the sheet meets it. The general step offers skill feats too.",
+    ...steps[0],
+  };
+
+  // A skill's rank amount assumes every rank past untrained adds the level once and untrained adds nothing.
+  const [untrained, ...ranked] = resolution.proficiencyTiers;
+  if (
+    resolution.proficiency?.bonus?.field !== "level" ||
+    (untrained.multiplier ?? 0) !== 0 ||
+    ranked.some((tier) => tier.multiplier !== 1)
+  )
+    throw new Error("skill rank prerequisites need the level as the proficiency bonus, added once from trained");
+  const tierFlats = new Map(resolution.proficiencyTiers.map((tier) => [tier.id, tier.flat ?? 0]));
+
+  // Prerequisite values, each emitted once.
+  const isAncestry = (id) =>
+    once(`is:${id}`, () => {
+      const flag = `is_${snake(id)}`;
+      const words = (field, labels) =>
+        add({
+          id: flag,
+          label: `Is ${labels[0]}`,
+          op: "wordsTable",
+          from: { field },
+          table: Object.fromEntries(labels.map((each) => [each, 1])),
+        });
+      if (heritages.has(id)) return words("heritage", [heritages.get(id).label]);
+      const { label } = ancestries.get(id);
+      const openers = context.heritageSources.filter((each) => each.featsOf?.includes(id));
+      if (!openers.length) return words("ancestry", [label]);
+      const own = add({
+        id: `${flag}_by_ancestry`,
+        label: `Is ${label} by ancestry`,
+        op: "wordsTable",
+        from: { field: "ancestry" },
+        table: { [label]: 1 },
+      });
+      const opened = add({
+        id: `${flag}_by_heritage`,
+        label: `Takes ${label} feats by heritage`,
+        op: "wordsTable",
+        from: { field: "heritage" },
+        table: Object.fromEntries(openers.map((each) => [each.label, 1])),
+      });
+      return add({ id: flag, label: `Takes ${label} feats`, op: "max", of: [own, opened] });
+    });
+  const minus = (key, label, of) =>
+    once(`minus:${key}`, () => add({ id: `minus_${key}`, label: `Minus ${label}`, op: "scale", of, multiplier: -1 }));
+  const skillAtLeast = ({ id, rank }) =>
+    once(`skill:${id}:${rank}`, () => {
+      const { label, ability } = skills.get(id);
+      const amount = once(`rank:${id}`, () =>
+        add({
+          id: `rank_${id}`,
+          label: `${label} rank amount`,
+          op: "sum",
+          of: [
+            { skillMod: id },
+            ...(ability ? [minus(ability, attribute(ability), { abilityMod: ability })] : []),
+            minus("level", "the level", { field: "level" }),
+          ],
+        }),
+      );
+      const flat = tierFlats.get(rank);
+      return add({
+        id: `${id}_${rank}`,
+        label: `${label} ${rank} or better`,
+        op: "stepTable",
+        from: amount,
+        table: [
+          [flat - 1, 0],
+          [flat, 1],
+        ],
+      });
+    });
+  const attributeAtLeast = ({ id, min }) =>
+    once(`attribute:${id}:${min}`, () =>
+      add({
+        id: `${id}_at_least_${min}`,
+        label: `${attribute(id)} +${min} or more`,
+        op: "stepTable",
+        from: { abilityMod: id },
+        table: [
+          [min - 1, 0],
+          [min, 1],
+        ],
+      }),
+    );
+  const featField = (id) => `feat_${snake(id)}`;
+  const labels = new Map(sourceFeats.map(([, feat]) => [feat.id, feat.label]));
+  const neededFeats = [...new Set(sourceFeats.map(([, feat]) => feat.prerequisites?.feat).filter(Boolean))].sort();
+  const fields = neededFeats.map((id) => ({
+    id: featField(id),
+    label: `Has ${labels.get(id)}`,
+    type: "number",
+    min: 0,
+    max: 1,
+    default: 0,
+    hideWhen: HIDDEN,
+  }));
+
+  const entries = [];
+  for (const [, feat] of sourceFeats) {
+    const { id, label, level, type, skill, traits, prerequisites: needs, repeatable = 1, text, grants } = feat;
+    const conditions = [
+      ...(feat.ancestry ? [isAncestry(feat.ancestry)] : []),
+      ...(needs?.skill ? [skillAtLeast(needs.skill)] : []),
+      ...(needs?.attribute ? [attributeAtLeast(needs.attribute)] : []),
+      ...(needs?.feat ? [{ field: featField(needs.feat) }] : []),
+      ...(needs?.ancestry ? [isAncestry(needs.ancestry)] : []),
+    ];
+    const offeredWhen =
+      conditions.length > 1
+        ? once(`offer:${JSON.stringify(conditions)}`, () =>
+            add({ id: `offer_${snake(id)}`, label: `${label} offered`, op: "multiply", of: conditions }),
+          )
+        : conditions[0];
+    const owner = feat.ancestry ? (ancestries.get(feat.ancestry) ?? heritages.get(feat.ancestry)).label : undefined;
+    const kind = owner ?? (type === "skill" && skill ? `${skills.get(skill).label} skill` : type);
+    const head = `${ordinal(level)}-level ${kind} feat${traits?.length ? ` (${traits.join(", ")})` : ""}.`;
+    const prerequisiteText = needs ? `Prerequisites: ${sentence(needs.text)}` : "";
+    const rowText = [prerequisiteText, text.trim()].filter(Boolean).join(" ");
+    if (rowText.length > ROW_TEXT_MAX) throw new Error(`feat ${id}'s text is over ${ROW_TEXT_MAX} characters`);
+    // The summary is the head, the prerequisites and as many whole sentences of the text as fit.
+    let summary = [head, prerequisiteText].filter(Boolean).join(" ");
+    for (const part of text.trim().split(/(?<=\.)\s+/u)) {
+      if (summary.length + 1 + part.length > SUMMARY_MAX) break;
+      summary = `${summary} ${part}`;
+    }
+    const sets = neededFeats.includes(id) ? { ...grants?.sets, [featField(id)]: 1 } : grants?.sets;
+    const allGrants = grants || sets ? { ...grants, ...(sets ? { sets } : {}) } : undefined;
+    // ponytail: a repeatable feat is a fixed number of numbered copies (its id, then <id>-2, <id>-3 ...), so it
+    // can be taken at most `repeatable` times. Upgrade path: an Engine flag letting one catalog entry be picked
+    // again at another slot would replace the copies.
+    for (let copy = 1; copy <= repeatable; copy += 1) {
+      const name = copy === 1 ? label : `${label} (${copy})`;
+      entries.push(
+        finish("feats", {
+          id: copy === 1 ? id : `${id}-${copy}`,
+          label: name,
+          summary,
+          filters: {
+            type,
+            level,
+            ...(owner ? { ancestry: owner } : {}),
+            ...(skill ? { skill: skills.get(skill).label } : {}),
+          },
+          ...(offeredWhen ? { offeredWhen } : {}),
+          ...(allGrants ? { grants: allGrants } : {}),
+          rows: [{ list: "features", values: { name, source: FEAT_ROW_SOURCES[type], text: rowText } }],
+        }),
+      );
+    }
+  }
+  return { entries, derived, fields, steps };
+}
+
 /** The catalog entries one source file builds, with what each transform needs from the others. */
 function catalogEntries(name, entries, context) {
   switch (name) {
@@ -786,6 +1139,19 @@ const prettierOptions = await prettier.resolveConfig(join(defaultPackageRoot, "r
 
 async function format(value) {
   return prettier.format(JSON.stringify(value), { ...prettierOptions, parser: "json" });
+}
+
+/** Every feat file under feats/, in file-name order, as [file, feat] pairs. */
+async function readFeats(sourceDir) {
+  const files = (await readdir(join(sourceDir, "feats"))).filter((file) => file.endsWith(".json")).sort();
+  const feats = [];
+  for (const file of files) {
+    const list = JSON.parse(await readFile(join(sourceDir, "feats", file), "utf8"));
+    if (!Array.isArray(list)) throw new Error(`feats/${file} must be an array of feats`);
+    assertStringsClean(list, `feats/${file}`);
+    for (const feat of list) feats.push([file, feat]);
+  }
+  return feats;
 }
 
 async function readSource(sourceDir, name) {
@@ -831,6 +1197,7 @@ export async function buildPackage({ sourceDir = defaultSourceDir, packageRoot =
   const context = {
     skillLabels: new Map(body.sheet.skills.map((skill) => [skill.id, skill.label])),
     ancestrySources: [],
+    heritageSources: [],
     classSources: [],
     ancestryLabels: new Map(),
   };
@@ -840,15 +1207,29 @@ export async function buildPackage({ sourceDir = defaultSourceDir, packageRoot =
     if (name === "ancestries") for (const each of listed ?? []) context.ancestryLabels.set(each.id, each.label);
     if (name === "classes") context.classSources = listed ?? [];
     if (name === "ancestries") context.ancestrySources = listed ?? [];
+    if (name === "heritages") context.heritageSources = listed ?? [];
     let sourceEntries = listed;
     if (name === "advancement") {
       context.advancementRules = rules;
       sourceEntries = [];
     }
-    const entries = Array.isArray(sourceEntries) ? catalogEntries(name, sourceEntries, context) : sourceEntries;
+    let entries;
+    if (name === "feats") {
+      const feats = featParts(await readFeats(sourceDir), context, ruleset);
+      ruleset.sheet.derived.push(...feats.derived);
+      ruleset.sheet.fields.push(...feats.fields);
+      // Before the skills step, not after it: the Engine refuses a choice count (the skills step's Intelligence
+      // count) followed by a catalog step whose entries are in a separate file ("A choice count cannot depend
+      // on unread later catalog files").
+      const steps = ruleset.sheet.builder.steps;
+      const skillsAt = steps.findIndex((step) => step.id === "skills");
+      if (skillsAt < 0) throw new Error("rules.json's builder needs its skills step");
+      steps.splice(skillsAt, 0, ...feats.steps);
+      entries = feats.entries;
+    } else entries = Array.isArray(sourceEntries) ? catalogEntries(name, sourceEntries, context) : sourceEntries;
     if (!catalog?.id || !Array.isArray(entries))
       throw new Error(`${name}.json needs a "catalog" with an id and an "entries" array`);
-    if (entries.length === 0) continue;
+    if (entries.length === 0 && name !== "feats") continue;
     const ids = new Set();
     for (const entry of entries) {
       if (typeof entry?.id !== "string") throw new Error(`${name}.json has an entry with no id`);

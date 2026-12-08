@@ -28,6 +28,7 @@
         "catalogs/ancestries.json",
         "catalogs/backgrounds.json",
         "catalogs/classes.json",
+        "catalogs/feats.json",
         "catalogs/heritages.json"
       ]
     }
@@ -35,8 +36,8 @@
   "files": [
     {
       "path": "ruleset.json",
-      "sha256": "2345ce039a4847c4f5fe2c0a6394f8c8906d95b8ca7e3689dee8596c29755b61",
-      "bytes": 46939
+      "sha256": "03d02ce9ce6db21791371c253631e61c3a8bb32a69ff1b52f5e7800947256951",
+      "bytes": 56547
     },
     {
       "path": "catalogs/advancement.json",
@@ -57,6 +58,11 @@
       "path": "catalogs/classes.json",
       "sha256": "1140eb66f4c5e6f7515d744db69096c7bb34ac203693f7a0d4868f8468680170",
       "bytes": 28393
+    },
+    {
+      "path": "catalogs/feats.json",
+      "sha256": "2b59f0d986d7c01d81ccccfdb01f09ccccaad89d2d1cfb1086887537cabe4cff",
+      "bytes": 58
     },
     {
       "path": "catalogs/heritages.json",

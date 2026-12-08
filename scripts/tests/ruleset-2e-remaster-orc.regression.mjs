@@ -233,11 +233,11 @@ try {
       evaluateSheet(
         {
           ...definition,
-          sheet: { ...sheet, derived: [{ id: "x", label: "X", op: "wordsTable", from: { field: "level" } }] },
+          sheet: { ...sheet, derived: [{ id: "x", label: "X", op: "sum", of: [{ livePool: "hp" }] }] },
         },
         { level: 1, abilities: {}, ranks: {}, fields: {} },
       ),
-    /wordsTable/u,
+    /livePool/u,
   );
   assert.throws(
     () => evaluateSheet({ ...definition, resolution: { ...resolution, abilityModifier: { op: "stepTable" } } }, {}),
@@ -568,6 +568,10 @@ try {
       "advancement",
       "doctrine",
       "attributes",
+      "ancestry_feats",
+      "class_feats",
+      "skill_feats",
+      "general_feats",
       "skills",
     ],
   );
@@ -894,6 +898,249 @@ try {
   // a cloistered cleric's domain spell comes with a 1-point focus pool
   assert.equal(clericAt(1, "cloistered").build.fields.focus_max, 1);
   assert.equal(clericAt(1, "warpriest").build.fields.focus_max ?? 0, 0);
+
+  // ── feats: slot counts, the four feat steps, offers and rows, on fixture feats ──
+  // The real feat files fill in later; these fixtures go into a copy of the source and build there.
+  const fixtureFeats = {
+    "ancestry-dwarf.json": [
+      { id: "fx-dwarf-one", label: "Dwarf One", level: 1, type: "ancestry", ancestry: "dwarf", text: "A dwarf feat." },
+      { id: "fx-dwarf-five", label: "Dwarf Five", level: 5, type: "ancestry", ancestry: "dwarf", text: "Later." },
+      {
+        id: "fx-dwarf-follow",
+        label: "Dwarf Follow",
+        level: 1,
+        type: "ancestry",
+        ancestry: "dwarf",
+        prerequisites: { text: "Dwarf One", feat: "fx-dwarf-one" },
+        text: "Needs Dwarf One.",
+      },
+    ],
+    "ancestry-elf.json": [
+      { id: "fx-elf-one", label: "Elf One", level: 1, type: "ancestry", ancestry: "elf", text: "An elf feat." },
+    ],
+    "ancestry-leshy.json": [
+      {
+        id: "fx-leaf-only",
+        label: "Leaf Only",
+        level: 1,
+        type: "ancestry",
+        ancestry: "leshy",
+        prerequisites: { text: "Leaf Leshy heritage", ancestry: "leshy-leaf" },
+        text: "Leaf leshies only.",
+      },
+    ],
+    "versatile-changeling.json": [
+      {
+        id: "fx-changeling-one",
+        label: "Changeling One",
+        level: 1,
+        type: "ancestry",
+        ancestry: "changeling",
+        text: "A changeling feat.",
+      },
+    ],
+    "general.json": [
+      { id: "fx-general-one", label: "General One", level: 1, type: "general", text: "A general feat." },
+      {
+        id: "fx-general-tough",
+        label: "General Tough",
+        level: 1,
+        type: "general",
+        prerequisites: { text: "Constitution +2", attribute: { id: "con", min: 2 } },
+        text: "Needs Constitution +2.",
+      },
+      {
+        id: "fx-general-follow",
+        label: "General Follow",
+        level: 1,
+        type: "general",
+        prerequisites: { text: "General One", feat: "fx-general-one" },
+        text: "Needs General One.",
+      },
+    ],
+    "skill.json": [
+      {
+        id: "fx-skill-trained",
+        label: "Skill Trained",
+        level: 1,
+        type: "skill",
+        skill: "athletics",
+        traits: ["general", "skill"],
+        prerequisites: { text: "trained in Athletics", skill: { id: "athletics", rank: "trained" } },
+        text: "Needs trained Athletics.",
+      },
+      {
+        id: "fx-skill-expert",
+        label: "Skill Expert",
+        level: 2,
+        type: "skill",
+        skill: "athletics",
+        prerequisites: { text: "expert in Athletics", skill: { id: "athletics", rank: "expert" } },
+        text: "Needs expert Athletics.",
+      },
+      { id: "fx-skill-again", label: "Skill Again", level: 1, type: "skill", repeatable: 3, text: "Take it again." },
+    ],
+  };
+  const fixtureSource = await mkdtemp(join(temp, "feats-src-"));
+  await cp(sourceDir, fixtureSource, { recursive: true });
+  for (const [file, feats] of Object.entries(fixtureFeats)) {
+    await writeFile(join(fixtureSource, "feats", file), JSON.stringify(feats));
+  }
+  const fx = await buildPackage({ sourceDir: fixtureSource, packageRoot: join(temp, "feats-out") });
+  const entryOfIn = (pkg, catalog, id) => pkg.catalogs[catalog].entries.find((each) => each.id === id);
+  const fxCatalogs = Object.fromEntries(Object.entries(fx.catalogs).map(([id, document]) => [id, document.entries]));
+  const fxMake = (state) => applyBuilder(fx.ruleset, fxCatalogs, state);
+  const fxDerived = (fields, extra = {}) =>
+    evaluateSheet(fx.ruleset, { level: fields.level ?? 1, abilities: {}, ranks: {}, fields, ...extra }).derived;
+  const featHero = ({ level = 1, ancestry = "dwarf", heritage, cls = "fighter", picks = {}, trained, boosts }) =>
+    fxMake({
+      fields: { level },
+      picks: { ancestry: [ancestry], ...(heritage ? { heritage: [heritage] } : {}), class: [cls], ...picks },
+      abilityChoices: boosts ?? {},
+      trainedChoices: trained ?? {},
+    });
+
+  // the real feat files are still empty, and the empty set builds the catalog the four steps read
+  assert.deepEqual(entriesOf("feats"), []);
+  assert.ok(built.ruleset.catalogs.some((catalog) => catalog.id === "feats"));
+  // a feat file is checked like the others: reserved names, and a feat in the wrong file
+  {
+    const badFeats = await mkdtemp(join(temp, "bad-feats-"));
+    await cp(fixtureSource, badFeats, { recursive: true });
+    const general = join(badFeats, "feats", "general.json");
+    const out = join(temp, "bad-feats-out");
+    await writeFile(
+      general,
+      JSON.stringify([{ id: "x", label: "Pathfinder Pal", level: 1, type: "general", text: "x" }]),
+    );
+    await assert.rejects(
+      () => buildPackage({ sourceDir: badFeats, packageRoot: out }),
+      /Reserved name .* feats\/general/u,
+    );
+    await writeFile(general, JSON.stringify([{ id: "x", label: "X", level: 1, type: "skill", text: "x" }]));
+    await assert.rejects(() => buildPackage({ sourceDir: badFeats, packageRoot: out }), /not this file's/u);
+  }
+
+  // slot counts, from the class schedules
+  const slots = (level, cls) => {
+    const derived = fxDerived({ level, class: cls });
+    return ["ancestry", "class", "skill", "general"].map((type) => derived.get(`slots_${type}_feats`));
+  };
+  assert.deepEqual(slots(10, "fighter"), [3, 6, 5, 2]);
+  assert.equal(slots(10, "wizard")[1], 5);
+  assert.deepEqual(slots(10, "rogue").slice(1, 3), [6, 10]);
+  for (const cls of ["bard", "fighter", "rogue", "wizard"]) {
+    const at20 = slots(20, cls);
+    assert.deepEqual([at20[0], at20[3]], [5, 5], `${cls} at 20`);
+  }
+  // level 1 slots: the general and skill steps stay hidden at 0, the class step at every level
+  assert.deepEqual(slots(1, "fighter"), [1, 1, 0, 0]);
+  assert.equal(slots(1, "rogue")[2], 1);
+  const level1 = featHero({});
+  assert.ok(level1.visible.includes("ancestry_feats"));
+  for (const id of ["class_feats", "skill_feats", "general_feats"]) assert.ok(!level1.visible.includes(id), id);
+  assert.ok(!featHero({ level: 10 }).visible.includes("class_feats"));
+  const featSteps = new Map(fx.ruleset.sheet.builder.steps.map((step) => [step.id, step]));
+  assert.deepEqual(featSteps.get("class_feats").when, { const: 0 });
+  assert.deepEqual(
+    ["ancestry_feats", "class_feats", "skill_feats", "general_feats"].map((id) => featSteps.get(id).max),
+    [5, 11, 20, 5],
+  );
+
+  // upTo level: a 4th-level dwarf isn't offered a 5th-level feat, a 5th-level one is
+  assert.ok(!featHero({ level: 4 }).offers.ancestry_feats.includes("fx-dwarf-five"));
+  assert.ok(featHero({ level: 5 }).offers.ancestry_feats.includes("fx-dwarf-five"));
+
+  // ancestry feats: a dwarf is offered dwarf feats only
+  assert.deepEqual(featHero({ heritage: "dwarf-rock" }).offers.ancestry_feats, ["fx-dwarf-one"]);
+  // versatile heritage feats: a changeling dwarf gets both sets, an elf with its own heritage no changeling feats
+  assert.deepEqual(featHero({ heritage: "changeling" }).offers.ancestry_feats, ["fx-changeling-one", "fx-dwarf-one"]);
+  assert.deepEqual(featHero({ ancestry: "elf", heritage: "elf-woodland" }).offers.ancestry_feats, ["fx-elf-one"]);
+  // an elf-blooded human may take elf feats
+  assert.deepEqual(featHero({ ancestry: "human", heritage: "elf-blooded" }).offers.ancestry_feats, ["fx-elf-one"]);
+  // a heritage prerequisite: only a leaf leshy
+  assert.deepEqual(featHero({ ancestry: "leshy", heritage: "leshy-leaf" }).offers.ancestry_feats, ["fx-leaf-only"]);
+  assert.deepEqual(featHero({ ancestry: "leshy", heritage: "leshy-root" }).offers.ancestry_feats, []);
+
+  // the general step offers general and skill feats, the skill step only skill feats
+  const athlete = { "class/fighter/fighter_skill": ["athletics"] };
+  const fighter3 = featHero({ level: 3, trained: athlete });
+  assert.deepEqual(fighter3.offers.general_feats, [
+    "fx-general-one",
+    "fx-skill-again",
+    "fx-skill-again-2",
+    "fx-skill-again-3",
+    "fx-skill-trained",
+  ]);
+  assert.deepEqual(fighter3.offers.skill_feats, [
+    "fx-skill-again",
+    "fx-skill-again-2",
+    "fx-skill-again-3",
+    "fx-skill-trained",
+  ]);
+
+  // prerequisites gate the offer: a skill rank, an attribute, another feat
+  assert.ok(!featHero({ level: 2 }).offers.skill_feats.includes("fx-skill-trained"), "untrained Athletics");
+  assert.ok(featHero({ level: 2, trained: athlete }).offers.skill_feats.includes("fx-skill-trained"));
+  assert.ok(!fighter3.offers.skill_feats.includes("fx-skill-expert"), "trained is not expert");
+  const expertAthlete = featHero({
+    level: 3,
+    picks: { advancement: ["skill-increase-03-expert"] },
+    trained: { ...athlete, "advancement/skill-increase-03-expert/skill_increase_03_expert": ["athletics"] },
+  });
+  assert.equal(expertAthlete.build.ranks.athletics, "expert");
+  assert.ok(expertAthlete.offers.skill_feats.includes("fx-skill-expert"));
+  assert.ok(!fighter3.offers.general_feats.includes("fx-general-tough"), "Constitution +1");
+  const toughDwarf = featHero({ level: 3, boosts: { "advancement/boosts-01/boosts_01": ["con"] } });
+  assert.equal(toughDwarf.build.abilities.con, 2);
+  assert.ok(toughDwarf.offers.general_feats.includes("fx-general-tough"));
+  const generalFirst = featHero({ level: 3, picks: { general_feats: ["fx-general-one"] } });
+  assert.ok(generalFirst.offers.general_feats.includes("fx-general-follow"));
+  assert.ok(!featHero({ level: 3 }).offers.general_feats.includes("fx-general-follow"), "General One not taken");
+  // an ancestry feat with a feat prerequisite needs both
+  assert.ok(!featHero({}).offers.ancestry_feats.includes("fx-dwarf-follow"));
+  const dwarfFollow = featHero({ level: 5, picks: { ancestry_feats: ["fx-dwarf-one", "fx-dwarf-follow"] } });
+  assert.ok(dwarfFollow.offers.ancestry_feats.includes("fx-dwarf-follow"));
+  assert.ok(dwarfFollow.build.rows.some((row) => row.values.name === "Dwarf Follow"));
+  const followWhen = entryOfIn(fx, "feats", "fx-dwarf-follow").offeredWhen;
+  const offerFor = (fields) => fxDerived({ ancestry: "Elf", ...fields }).get(followWhen.derived);
+  assert.equal(offerFor({ feat_fx_dwarf_one: 1 }), 0, "an elf holding Dwarf One");
+  assert.equal(offerFor({ ancestry: "Dwarf" }), 0, "a dwarf without Dwarf One");
+  assert.equal(offerFor({ ancestry: "Dwarf", feat_fx_dwarf_one: 1 }), 1);
+
+  // repeatable feats: numbered copies the builder can pick together, their rows numbered too
+  const again = featHero({
+    level: 6,
+    picks: { skill_feats: ["fx-skill-again", "fx-skill-again-2", "fx-skill-again-3"] },
+  });
+  assert.deepEqual(
+    again.build.rows
+      .filter((row) => row.list === "features" && /^Skill Again/u.test(row.values.name))
+      .map((row) => row.values.name),
+    ["Skill Again", "Skill Again (2)", "Skill Again (3)"],
+  );
+
+  // feat rows: name, source and text
+  const featRow = (made, name) => made.build.rows.find((row) => row.list === "features" && row.values.name === name);
+  assert.deepEqual(featRow(featHero({ picks: { ancestry_feats: ["fx-dwarf-one"] } }), "Dwarf One").values, {
+    name: "Dwarf One",
+    source: "ancestry_feat",
+    text: "A dwarf feat.",
+  });
+  assert.equal(featRow(generalFirst, "General One").values.source, "general_feat");
+  assert.equal(featRow(again, "Skill Again").values.source, "skill_feat");
+  const sourceColumn = fx.ruleset.sheet.lists
+    .find((list) => list.id === "features")
+    .columns.find((column) => column.id === "source");
+  assert.deepEqual(
+    ["ancestry_feat", "skill_feat", "general_feat"].map((id) => sourceColumn.valueLabels[id]),
+    ["Ancestry feat", "Skill feat", "General feat"],
+  );
+  // the prerequisites are written in the text too, enforced or not
+  assert.match(
+    entryOfIn(fx, "feats", "fx-skill-expert").rows[0].values.text,
+    /^Prerequisites: expert in Athletics\. /u,
+  );
 
   // ── the battle block ──
   const { battle } = definition;
