@@ -261,6 +261,23 @@
       "summary": "7th-level Medicine skill feat (general, healing, manipulate, skill). Prerequisites: master in Medicine. When you Administer First Aid you can, instead of stabilizing or stopping bleeding, lower an ally's frightened or sickened condition by 2, or remove it on a critical success."
     },
     {
+      "filters": { "ancestry": "Elf", "level": 5, "type": "ancestry" },
+      "id": "ageless-patience",
+      "label": "Ageless Patience",
+      "offeredWhen": { "derived": "is_elf" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Ageless Patience",
+            "source": "ancestry_feat",
+            "text": "You can spend twice the normal time on a Perception or skill check that takes 1 action or longer (twice as long exploring, or in downtime). Doing so gives a +2 circumstance bonus, and a natural 1 no longer lowers the degree of success: you get a critical failure only by missing the DC by 10. The GM can refuse when delay defeats the purpose, such as with an impatient negotiator."
+          }
+        }
+      ],
+      "summary": "5th-level Elf feat (elf). You can spend twice the normal time on a Perception or skill check that takes 1 action or longer (twice as long exploring, or in downtime)."
+    },
+    {
       "filters": { "level": 1, "skill": "Crafting", "type": "skill" },
       "id": "alchemical-crafting",
       "label": "Alchemical Crafting",
@@ -278,6 +295,24 @@
       "summary": "1st-level Crafting skill feat (general, skill). Prerequisites: trained in Crafting. You can use Craft to make alchemical items. When you take this feat, add four common 1st-level alchemical formulas to your formula book."
     },
     {
+      "filters": { "ancestry": "Elf", "level": 1, "type": "ancestry" },
+      "grants": { "sets": { "feat_ancestral_longevity": 1 } },
+      "id": "ancestral-longevity",
+      "label": "Ancestral Longevity",
+      "offeredWhen": { "derived": "is_elf" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Ancestral Longevity",
+            "source": "ancestry_feat",
+            "text": "Prerequisites: at least 100 years old. Each time you make your daily preparations you can recall a lifetime of experience and become trained in one skill of your choice until you next prepare. The training is temporary, so it can't meet a prerequisite for a skill increase or a permanent option such as a feat."
+          }
+        }
+      ],
+      "summary": "1st-level Elf feat (elf). Prerequisites: at least 100 years old. Each time you make your daily preparations you can recall a lifetime of experience and become trained in one skill of your choice until you next prepare."
+    },
+    {
       "filters": { "level": 3, "type": "general" },
       "id": "ancestral-paragon",
       "label": "Ancestral Paragon",
@@ -292,6 +327,23 @@
         }
       ],
       "summary": "3rd-level general feat (general). Your bond with your people runs deep. You take one more 1st-level ancestry feat."
+    },
+    {
+      "filters": { "ancestry": "Elf", "level": 5, "type": "ancestry" },
+      "id": "ancestral-suspicion",
+      "label": "Ancestral Suspicion",
+      "offeredWhen": { "derived": "is_elf" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Ancestral Suspicion",
+            "source": "ancestry_feat",
+            "text": "You get a +2 circumstance bonus to saving throws against effects that would put you under another's control (such as dominate), and to Sense Motive Perception checks to tell whether a creature is under such an effect. A success on such a save becomes a critical success."
+          }
+        }
+      ],
+      "summary": "5th-level Elf feat (elf). You get a +2 circumstance bonus to saving throws against effects that would put you under another's control (such as dominate), and to Sense Motive Perception checks to tell whether a creature is under such an effect. A success on such a save becomes a critical success."
     },
     {
       "filters": { "level": 1, "skill": "Arcana", "type": "skill" },
@@ -815,6 +867,23 @@
         }
       ],
       "summary": "2nd-level skill feat (general, skill). Prerequisites: expert in a skill with Recall Knowledge; Assurance in that skill. You answer from memory. Pick a skill you are an expert in that has Recall Knowledge and for which you have Assurance."
+    },
+    {
+      "filters": { "ancestry": "Elf", "level": 13, "type": "ancestry" },
+      "id": "avenge-ally",
+      "label": "Avenge Ally",
+      "offeredWhen": { "derived": "is_elf" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Avenge Ally",
+            "source": "ancestry_feat",
+            "text": "1 action, once every 10 minutes. Requirement: an ally with the dying condition is within 30 feet. Make a Strike, rolling the attack twice and using the higher result."
+          }
+        }
+      ],
+      "summary": "13th-level Elf feat (elf, fortune). 1 action, once every 10 minutes. Requirement: an ally with the dying condition is within 30 feet. Make a Strike, rolling the attack twice and using the higher result."
     },
     {
       "filters": { "level": 1, "skill": "Diplomacy", "type": "skill" },
@@ -1431,6 +1500,129 @@
       "summary": "9th-level Dwarf feat (concentrate, dwarf). 1 action. Requirement: you stand on stone or earth. Until the start of your next turn you have imprecise tremorsense out to 20 feet."
     },
     {
+      "filters": { "ancestry": "Elf", "level": 9, "type": "ancestry" },
+      "id": "elf-step",
+      "label": "Elf Step",
+      "offeredWhen": { "derived": "is_elf" },
+      "rows": [
+        {
+          "list": "features",
+          "values": { "name": "Elf Step", "source": "ancestry_feat", "text": "1 action. Step 5 feet twice." }
+        }
+      ],
+      "summary": "9th-level Elf feat (elf). 1 action. Step 5 feet twice."
+    },
+    {
+      "filters": { "ancestry": "Elf", "level": 1, "type": "ancestry" },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["arcana"],
+              "id": "elven_lore_arcana",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            },
+            {
+              "count": 1,
+              "from": ["nature"],
+              "id": "elven_lore_nature",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "elven-lore",
+      "label": "Elven Lore",
+      "offeredWhen": { "derived": "is_elf" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Elven Lore",
+            "source": "ancestry_feat",
+            "text": "You become trained in Arcana and Nature, picking another skill in place of any you were already trained in. You also gain a Lore skill, Elf Lore, as the Additional Lore feat gives."
+          }
+        },
+        {
+          "list": "lore",
+          "scaled": {
+            "rank": {
+              "from": { "field": "level" },
+              "texts": [
+                [1, "trained"],
+                [3, "expert"],
+                [7, "master"],
+                [15, "legendary"]
+              ]
+            }
+          },
+          "values": { "rank": "trained", "subject": "Elf Lore" }
+        }
+      ],
+      "summary": "1st-level Elf feat (elf). You become trained in Arcana and Nature, picking another skill in place of any you were already trained in. You also gain a Lore skill, Elf Lore, as the Additional Lore feat gives."
+    },
+    {
+      "filters": { "ancestry": "Elf", "level": 1, "type": "ancestry" },
+      "id": "elven-weapon-familiarity",
+      "label": "Elven Weapon Familiarity",
+      "offeredWhen": { "derived": "is_elf" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Elven Weapon Familiarity",
+            "source": "ancestry_feat",
+            "text": "You can use uncommon weapons with the elf trait. For proficiency, elf weapons, longbows, composite longbows, rapiers, shortbows and composite shortbows count as one step simpler: martial ones as simple, advanced ones as martial. From 5th level a critical hit with any of them also applies its critical specialization effect."
+          }
+        },
+        {
+          "list": "training",
+          "values": { "name": "Elf weapons, longbows, rapier, shortbows (as simple or martial)", "rank": "trained" }
+        }
+      ],
+      "summary": "1st-level Elf feat (elf). You can use uncommon weapons with the elf trait. For proficiency, elf weapons, longbows, composite longbows, rapiers, shortbows and composite shortbows count as one step simpler: martial ones as simple, advanced ones as martial."
+    },
+    {
       "filters": { "level": 7, "type": "general" },
       "id": "expeditious-search",
       "label": "Expeditious Search",
@@ -1496,6 +1688,24 @@
         }
       ],
       "summary": "1st-level Survival skill feat (general, skill). Prerequisites: trained in Survival. You can Track at your full Speed by taking a –5 penalty to the Survival check; a master takes no penalty. At legendary you no longer roll every hour while tracking, only when the trail changes significantly."
+    },
+    {
+      "filters": { "ancestry": "Elf", "level": 9, "type": "ancestry" },
+      "grants": { "sets": { "feat_expert_longevity": 1 } },
+      "id": "expert-longevity",
+      "label": "Expert Longevity",
+      "offeredWhen": { "derived": "offer_expert_longevity" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Expert Longevity",
+            "source": "ancestry_feat",
+            "text": "Prerequisites: Ancestral Longevity. When you choose the skill Ancestral Longevity trains, you can also pick a skill you are trained in and become expert in it until that effect ends. When Ancestral Longevity and this feat expire, you can retrain one skill increase, which must make you trained in the first skill or expert in the second."
+          }
+        }
+      ],
+      "summary": "9th-level Elf feat (elf). Prerequisites: Ancestral Longevity. When you choose the skill Ancestral Longevity trains, you can also pick a skill you are trained in and become expert in it until that effect ends."
     },
     {
       "filters": { "level": 1, "skill": "Performance", "type": "skill" },
@@ -1599,6 +1809,23 @@
         }
       ],
       "summary": "1st-level Survival skill feat (general, skill). Prerequisites: trained in Survival. You feed people well off the land. When you Subsist, you never do worse than a success. A success keeps you and 4 others fed at a basic level, and a critical success twice as many others."
+    },
+    {
+      "filters": { "ancestry": "Elf", "level": 1, "type": "ancestry" },
+      "id": "forlorn",
+      "label": "Forlorn",
+      "offeredWhen": { "derived": "is_elf" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Forlorn",
+            "source": "ancestry_feat",
+            "text": "You get a +1 circumstance bonus to saving throws against emotion effects, and a success on such a save becomes a critical success."
+          }
+        }
+      ],
+      "summary": "1st-level Elf feat (elf). You get a +1 circumstance bonus to saving throws against emotion effects, and a success on such a save becomes a critical success."
     },
     {
       "filters": { "level": 2, "skill": "Diplomacy", "type": "skill" },
@@ -2024,6 +2251,23 @@
       "summary": "1st-level Deception skill feat (general, skill). Prerequisites: trained in Deception. You lay verbal traps for liars. When you are in a back-and-forth conversation with someone trying to Lie to you, your Deception DC replaces your Perception DC against their attempt if it is higher."
     },
     {
+      "filters": { "ancestry": "Elf", "level": 17, "type": "ancestry" },
+      "id": "magic-rider",
+      "label": "Magic Rider",
+      "offeredWhen": { "derived": "is_elf" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Magic Rider",
+            "source": "ancestry_feat",
+            "text": "A teleportation spell that targets you can carry one more creature than its normal limit, chosen by the caster. When a teleport spell targets you, you and the other targets land within 1 mile of the intended spot, however far it sends you."
+          }
+        }
+      ],
+      "summary": "17th-level Elf feat (elf). A teleportation spell that targets you can carry one more creature than its normal limit, chosen by the caster. When a teleport spell targets you, you and the other targets land within 1 mile of the intended spot, however far it sends you."
+    },
+    {
       "filters": { "level": 2, "skill": "Crafting", "type": "skill" },
       "id": "magical-crafting",
       "label": "Magical Crafting",
@@ -2072,6 +2316,30 @@
         }
       ],
       "summary": "13th-level Dwarf feat (dwarf). 2 actions. For this activity you have a 15-foot burrow Speed (if you have none better), then Stride twice or Burrow twice. One willing ally adjacent to you at the start can move with you, ending one square behind you."
+    },
+    {
+      "filters": { "ancestry": "Elf", "level": 5, "type": "ancestry" },
+      "id": "martial-experience",
+      "label": "Martial Experience",
+      "offeredWhen": { "derived": "is_elf" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Martial Experience",
+            "source": "ancestry_feat",
+            "text": "When you wield a weapon you aren't proficient with, your level is your proficiency bonus. From 11th level you are trained in all weapons."
+          }
+        }
+      ],
+      "summary": "5th-level Elf feat (elf). When you wield a weapon you aren't proficient with, your level is your proficiency bonus. From 11th level you are trained in all weapons."
+    },
+    {
+      "filters": { "feat_ids": ["martial-experience"], "level": 11, "type": "advancement" },
+      "id": "martial-experience-at-11",
+      "label": "Martial Experience at 11th level",
+      "rows": [{ "list": "training", "values": { "name": "All weapons", "rank": "trained" } }],
+      "summary": "What Martial Experience gives from 11th level."
     },
     {
       "filters": { "level": 7, "skill": "Survival", "type": "skill" },
@@ -2303,6 +2571,20 @@
       "summary": "2nd-level Acrobatics skill feat (general, skill). Prerequisites: expert in Acrobatics. You Crawl up to half your Speed instead of 5 feet. As a master in Acrobatics you Crawl at your full Speed, and as a legendary you aren't off-guard while prone."
     },
     {
+      "filters": { "ancestry": "Elf", "level": 1, "type": "ancestry" },
+      "grants": { "sets": { "feat_nimble_elf": 1 } },
+      "id": "nimble-elf",
+      "label": "Nimble Elf",
+      "offeredWhen": { "derived": "is_elf" },
+      "rows": [
+        {
+          "list": "features",
+          "values": { "name": "Nimble Elf", "source": "ancestry_feat", "text": "Your Speed rises by 5 feet." }
+        }
+      ],
+      "summary": "1st-level Elf feat (elf). Your Speed rises by 5 feet."
+    },
+    {
       "filters": { "level": 1, "skill": "Diplomacy", "type": "skill" },
       "id": "no-cause-for-alarm",
       "label": "No Cause for Alarm",
@@ -2335,6 +2617,40 @@
         }
       ],
       "summary": "1st-level Occultism skill feat (general, skill). Prerequisites: trained in Occultism."
+    },
+    {
+      "filters": { "ancestry": "Elf", "level": 9, "type": "ancestry" },
+      "id": "otherworldly-acumen",
+      "label": "Otherworldly Acumen",
+      "offeredWhen": { "derived": "is_elf" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Otherworldly Acumen",
+            "source": "ancestry_feat",
+            "text": "Prerequisites: at least one innate spell from an elf ancestry feat. Choose a common 2nd-rank spell from the same tradition as an innate spell an elf ancestry feat gave you (arcane if you have Otherworldly Magic). You cast it once per day as an innate spell of that tradition. By spending 1 day of downtime you can change it to another common 2nd-rank spell of that tradition."
+          }
+        }
+      ],
+      "summary": "9th-level Elf feat (elf). Prerequisites: at least one innate spell from an elf ancestry feat. Choose a common 2nd-rank spell from the same tradition as an innate spell an elf ancestry feat gave you (arcane if you have Otherworldly Magic)."
+    },
+    {
+      "filters": { "ancestry": "Elf", "level": 1, "type": "ancestry" },
+      "id": "otherworldly-magic",
+      "label": "Otherworldly Magic",
+      "offeredWhen": { "derived": "is_elf" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Otherworldly Magic",
+            "source": "ancestry_feat",
+            "text": "Choose one cantrip from the arcane list. You cast it at will as an arcane innate spell, heightened to half your level rounded up, even without magical training. (Spells come to the sheet later; note the cantrip here.)"
+          }
+        }
+      ],
+      "summary": "1st-level Elf feat (elf). Choose one cantrip from the arcane list. You cast it at will as an arcane innate spell, heightened to half your level rounded up, even without magical training. (Spells come to the sheet later; note the cantrip here.)"
     },
     {
       "filters": { "level": 1, "type": "general" },
@@ -4334,6 +4650,19 @@
       "summary": "1st-level Nature skill feat (general, skill, downtime, manipulate). Prerequisites: trained in Nature. You spend time teaching an animal a basic action, either one it already does (such as those in Command an Animal) or a new one. The GM sets the DC and the time, usually a week or more."
     },
     {
+      "filters": { "ancestry": "Elf", "level": 9, "type": "ancestry" },
+      "id": "tree-climber",
+      "label": "Tree Climber",
+      "offeredWhen": { "derived": "is_elf" },
+      "rows": [
+        {
+          "list": "features",
+          "values": { "name": "Tree Climber", "source": "ancestry_feat", "text": "You gain a climb Speed of 10 feet." }
+        }
+      ],
+      "summary": "9th-level Elf feat (elf). You gain a climb Speed of 10 feet."
+    },
+    {
       "filters": { "level": 1, "type": "skill" },
       "id": "trick-magic-item",
       "label": "Trick Magic Item",
@@ -4401,6 +4730,23 @@
       "summary": "15th-level Arcana skill feat (general, skill). Prerequisites: legendary in Arcana. You see the shared roots of the magical traditions."
     },
     {
+      "filters": { "ancestry": "Elf", "level": 13, "type": "ancestry" },
+      "id": "universal-longevity",
+      "label": "Universal Longevity",
+      "offeredWhen": { "derived": "offer_universal_longevity" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Universal Longevity",
+            "source": "ancestry_feat",
+            "text": "Prerequisites: Expert Longevity. 1 action, once per day. You reflect on your life and change the skill you chose with Ancestral Longevity, and the one you chose with Expert Longevity if you have that feat."
+          }
+        }
+      ],
+      "summary": "13th-level Elf feat (elf). Prerequisites: Expert Longevity. 1 action, once per day. You reflect on your life and change the skill you chose with Ancestral Longevity, and the one you chose with Expert Longevity if you have that feat."
+    },
+    {
       "filters": { "level": 2, "type": "skill" },
       "id": "unmistakable-lore",
       "label": "Unmistakable Lore",
@@ -4449,6 +4795,23 @@
         }
       ],
       "summary": "2nd-level Medicine skill feat (general, skill). Prerequisites: expert in Medicine. When you succeed at Treat Wounds against DC 20, you can also lower one clumsy, enfeebled or stupefied condition on the patient by 1."
+    },
+    {
+      "filters": { "ancestry": "Elf", "level": 1, "type": "ancestry" },
+      "id": "unwavering-mien",
+      "label": "Unwavering Mien",
+      "offeredWhen": { "derived": "is_elf" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Unwavering Mien",
+            "source": "ancestry_feat",
+            "text": "When a mental effect lasting at least 2 rounds affects you, its duration is 1 round shorter. You still sleep naturally, but saves against effects that put you to sleep are one degree of success better (sleep only, not other forms of unconsciousness)."
+          }
+        }
+      ],
+      "summary": "1st-level Elf feat (elf). When a mental effect lasting at least 2 rounds affects you, its duration is 1 round shorter. You still sleep naturally, but saves against effects that put you to sleep are one degree of success better (sleep only, not other forms of unconsciousness)."
     },
     {
       "exclusive": "virtuosic_performer",

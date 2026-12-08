@@ -173,3 +173,7 @@ Ancestry feats are text on the feat's row, except where the sheet holds the effe
   text). Stonewalker and Stonegate give innate spells, and the sheet holds none, so they are text.
   Stonemason's Eye trains Crafting; for a character already trained the Engine's choice lets the player
   pick any skill, where the book gives the Specialty Crafting feat, so the player adds that feat by hand.
+- **Elf.** Nimble Elf adds 5 feet to Speed. Martial Experience adds an "All weapons" training row at
+  11th level (a step after the ancestry feat step writes it); its level-as-proficiency part is text.
+  Tree Climber gives a climb Speed, and the sheet holds one Speed only, like Quick Climb. Otherworldly
+  Magic and Otherworldly Acumen give innate spells, and the sheet holds none.

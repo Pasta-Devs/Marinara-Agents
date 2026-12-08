@@ -696,6 +696,15 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_nimble_elf",
+        "label": "Has Nimble Elf",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_mountains_stoutness",
         "label": "Has Mountain's Stoutness",
         "type": "number",
@@ -927,10 +936,18 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "$comment": "Nimble Elf: 5 feet more Speed.",
+        "id": "nimble_elf_speed",
+        "label": "Speed from Nimble Elf",
+        "op": "multiply",
+        "of": [{ "field": "feat_nimble_elf" }, { "const": 5 }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "speed_total",
         "label": "Speed (feet)",
         "op": "sum",
-        "of": [{ "field": "speed" }, { "derived": "fleet_speed" }],
+        "of": [{ "field": "speed" }, { "derived": "fleet_speed" }, { "derived": "nimble_elf_speed" }],
         "section": "about"
       },
       {

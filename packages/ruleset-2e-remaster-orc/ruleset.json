@@ -684,6 +684,15 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_nimble_elf",
+        "label": "Has Nimble Elf",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_mountains_stoutness",
         "label": "Has Mountain's Stoutness",
         "type": "number",
@@ -765,6 +774,15 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_ancestral_longevity",
+        "label": "Has Ancestral Longevity",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_assurance_arcana",
         "label": "Has assurance-arcana",
         "type": "number",
@@ -821,6 +839,15 @@
       {
         "id": "feat_assurance_society",
         "label": "Has assurance-society",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_expert_longevity",
+        "label": "Has Expert Longevity",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1248,10 +1275,18 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "$comment": "Nimble Elf: 5 feet more Speed.",
+        "id": "nimble_elf_speed",
+        "label": "Speed from Nimble Elf",
+        "op": "multiply",
+        "of": [{ "field": "feat_nimble_elf" }, { "const": 5 }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "speed_total",
         "label": "Speed (feet)",
         "op": "sum",
-        "of": [{ "field": "speed" }, { "derived": "fleet_speed" }],
+        "of": [{ "field": "speed" }, { "derived": "fleet_speed" }, { "derived": "nimble_elf_speed" }],
         "section": "about"
       },
       {
@@ -1629,6 +1664,55 @@
         "label": "Stonegate offered",
         "op": "multiply",
         "of": [{ "derived": "is_dwarf" }, { "field": "feat_stonewalker" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_elf_by_ancestry",
+        "label": "Is Elf by ancestry",
+        "op": "wordsTable",
+        "from": { "field": "ancestry" },
+        "table": { "Elf": 1 },
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_elf_by_heritage",
+        "label": "Takes Elf feats by heritage",
+        "op": "wordsTable",
+        "from": { "field": "heritage" },
+        "table": { "Elf-Blooded": 1 },
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_elf_by_adoption",
+        "label": "Takes Elf feats by adoption",
+        "op": "wordsTable",
+        "from": { "field": "adopted_ancestry" },
+        "table": { "Elf": 1 },
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_elf",
+        "label": "Takes Elf feats",
+        "op": "max",
+        "of": [
+          { "derived": "is_elf_by_ancestry" },
+          { "derived": "is_elf_by_heritage" },
+          { "derived": "is_elf_by_adoption" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_expert_longevity",
+        "label": "Expert Longevity offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_elf" }, { "field": "feat_ancestral_longevity" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_universal_longevity",
+        "label": "Universal Longevity offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_elf" }, { "field": "feat_expert_longevity" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
@@ -2937,6 +3021,16 @@
         },
         {
           "$comment": "What a feat picked at the step before gives from a later level, taken without asking: Canny Acumen's master rank at 17th level, Armor Proficiency's expert armor at 13th.",
+          "id": "ancestry_feats_by_level",
+          "label": "Ancestry feats by level",
+          "kind": "catalog",
+          "catalog": "feats",
+          "filters": { "type": "advancement" },
+          "takesAll": true,
+          "within": { "step": "ancestry_feats", "filter": "feat_ids" },
+          "upTo": { "filter": "level", "value": { "field": "level" } }
+        },
+        {
           "id": "skill_feats_by_level",
           "label": "Skill feats by level",
           "kind": "catalog",

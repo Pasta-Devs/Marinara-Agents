@@ -572,6 +572,7 @@ try {
       "class_feats",
       "skill_feats",
       "general_feats",
+      "ancestry_feats_by_level",
       "skill_feats_by_level",
       "general_feats_by_level",
       "skills",
@@ -1560,12 +1561,12 @@ try {
     assert.ok(!knowing(["assurance-athletics"]).includes("automatic-knowledge-society"));
   }
 
-  // ── ancestry feats: dwarf ──
+  // ── ancestry feats: dwarf, elf ──
   {
     const inventory = await readFile(join(sourceDir, "feats", "README.md"), "utf8");
     // feats that take neutral names: the plane some name is a setting place, and a bracket is dropped
     const renamed = new Map([]);
-    const counts = { dwarf: 18 };
+    const counts = { dwarf: 18, elf: 17 };
     for (const [ancestry, count] of Object.entries(counts)) {
       const source = JSON.parse(await readFile(join(sourceDir, "feats", `ancestry-${ancestry}.json`), "utf8"));
       const listed = [
@@ -1640,6 +1641,18 @@ try {
       entryOf("feats", "stonemasons-eye").grants.trained.choose.map((choice) => choice.from),
       [["crafting"]],
     );
+
+    // elf
+    loreFeat("elf", "elven-lore", "Elf Lore", ["arcana", "nature"]);
+    familiar("elf", "elven-weapon-familiarity", /^Elf weapons/u);
+    // Nimble Elf: Speed 5 feet faster
+    assert.equal(derivedOf(heroOf("elf", { level: 1 })).get("speed_total"), 30);
+    assert.equal(derivedOf(withFeat("elf", 1, "nimble-elf")).get("speed_total"), 35);
+    // Martial Experience: "All weapons" training arrives at 11th level, not before
+    assert.ok(!trainingNames(withFeat("elf", 10, "martial-experience")).includes("All weapons"));
+    assert.ok(trainingNames(withFeat("elf", 11, "martial-experience")).includes("All weapons"));
+    assert.ok(!offeredAt("elf", 9).includes("universal-longevity"), "needs Expert Longevity");
+    assert.ok(!offeredAt("elf", 9).includes("expert-longevity"), "needs Ancestral Longevity");
   }
 
   // ── the battle block ──
