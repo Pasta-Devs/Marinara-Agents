@@ -181,3 +181,6 @@ Ancestry feats are text on the feat's row, except where the sheet holds the effe
   its Lore row (rank rising as Additional Lore does); the matching Assurance is the player's to note.
   Fey-Realm Magic, Fey-Realm Adept, Cautious Curiosity and Homeward Bound give innate spells, and the
   sheet holds none. Energized Font regains a Focus Point, so it is an action on the player's own count.
+- **Goblin.** Cave Climber gives a climb Speed, which the sheet cannot hold beside one Speed. Rough Rider
+  grants the Ride feat's row, but not the Ride feat's flag, and no other feat reads it. Junk Tinker,
+  City Scavenger and Vandal change downtime and checks only in certain cases, so they are text.

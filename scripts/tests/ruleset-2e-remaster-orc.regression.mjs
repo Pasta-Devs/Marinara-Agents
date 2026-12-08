@@ -1561,15 +1561,16 @@ try {
     assert.ok(!knowing(["assurance-athletics"]).includes("automatic-knowledge-society"));
   }
 
-  // ── ancestry feats: dwarf, elf, gnome ──
+  // ── ancestry feats: dwarf, elf, gnome, goblin ──
   {
     const inventory = await readFile(join(sourceDir, "feats", "README.md"), "utf8");
     // feats that take neutral names: the plane some name is a setting place, and a bracket is dropped
     const renamed = new Map([
       ["First World Magic", "Fey-Realm Magic"],
       ["First World Adept", "Fey-Realm Adept"],
+      ["Reckless Abandon (Goblin)", "Reckless Abandon"],
     ]);
-    const counts = { dwarf: 18, elf: 17, gnome: 16 };
+    const counts = { dwarf: 18, elf: 17, gnome: 16, goblin: 17 };
     for (const [ancestry, count] of Object.entries(counts)) {
       const source = JSON.parse(await readFile(join(sourceDir, "feats", `ancestry-${ancestry}.json`), "utf8"));
       const listed = [
@@ -1578,7 +1579,13 @@ try {
           .split("\n## ")[0]
           .matchAll(/- Level (\d+) \(\d+\): (.*)/gu),
       ]
-        .flatMap(([, level, names]) => names.split(", ").map((name) => `${level} ${renamed.get(name) ?? name}`))
+        .flatMap(([, level, names]) =>
+          names
+            .replace("Very, Very", "Very~ Very")
+            .split(", ")
+            .map((name) => name.replace("~", ","))
+            .map((name) => `${level} ${renamed.get(name) ?? name}`),
+        )
         .sort();
       assert.equal(listed.length, count, `${ancestry} inventory`);
       assert.deepEqual(source.map((feat) => `${feat.level} ${feat.label}`).sort(), listed, `${ancestry} feats`);
@@ -1665,6 +1672,16 @@ try {
       assert.doesNotMatch(JSON.stringify(entryOf("feats", id)), /First World/u, id);
     }
     assert.ok(!entriesOf("feats").some((entry) => /first-world/u.test(entry.id)));
+
+    // goblin
+    loreFeat("goblin", "goblin-lore", "Goblin Lore", ["nature", "stealth"]);
+    familiar("goblin", "goblin-weapon-familiarity", /^Goblin weapons/u);
+    assert.deepEqual(entryOf("feats", "rough-rider").grants.entries.add, [{ catalog: "feats", ids: ["ride"] }]);
+    // (the Engine writes the Ride row from that grant; the restatement does not model entries.add)
+    assert.ok(!offeredAt("goblin", 5).includes("loud-singer"), "needs Goblin Song");
+    assert.ok(!offeredAt("goblin", 9).includes("skittering-scuttle"), "needs Goblin Scuttle");
+    assert.equal(withFeat("goblin", 5, "very-sneaky").build.fields.feat_very_sneaky, 1);
+    assert.ok(entryOf("feats", "reckless-abandon-goblin"));
   }
 
   // ── the battle block ──

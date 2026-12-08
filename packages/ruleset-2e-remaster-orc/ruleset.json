@@ -855,6 +855,24 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_goblin_scuttle",
+        "label": "Has Goblin Scuttle",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_goblin_song",
+        "label": "Has Goblin Song",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_multilingual",
         "label": "Has Multilingual",
         "type": "number",
@@ -1073,6 +1091,15 @@
       {
         "id": "feat_swift_sneak",
         "label": "Has Swift Sneak",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_very_sneaky",
+        "label": "Has Very Sneaky",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1736,6 +1763,50 @@
         "label": "Takes Gnome feats",
         "op": "max",
         "of": [{ "derived": "is_gnome_by_ancestry" }, { "derived": "is_gnome_by_adoption" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_goblin_by_ancestry",
+        "label": "Is Goblin by ancestry",
+        "op": "wordsTable",
+        "from": { "field": "ancestry" },
+        "table": { "Goblin": 1 },
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_goblin_by_adoption",
+        "label": "Takes Goblin feats by adoption",
+        "op": "wordsTable",
+        "from": { "field": "adopted_ancestry" },
+        "table": { "Goblin": 1 },
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_goblin",
+        "label": "Takes Goblin feats",
+        "op": "max",
+        "of": [{ "derived": "is_goblin_by_ancestry" }, { "derived": "is_goblin_by_adoption" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_loud_singer",
+        "label": "Loud Singer offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_goblin" }, { "field": "feat_goblin_song" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_skittering_scuttle",
+        "label": "Skittering Scuttle offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_goblin" }, { "field": "feat_goblin_scuttle" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_very_very_sneaky",
+        "label": "Very, Very Sneaky offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_goblin" }, { "field": "feat_very_sneaky" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {

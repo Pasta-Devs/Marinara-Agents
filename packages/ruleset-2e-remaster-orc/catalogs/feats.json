@@ -1054,6 +1054,23 @@
       "summary": "1st-level general feat (general). Thin or foul air troubles you less. You can go 25 times as long as normal without breathing before you start to suffocate. Saves against inhaled threats, such as inhaled poisons, get a +1 circumstance bonus, and a success on one counts as a critical success."
     },
     {
+      "filters": { "ancestry": "Goblin", "level": 1, "type": "ancestry" },
+      "id": "burn-it",
+      "label": "Burn It!",
+      "offeredWhen": { "derived": "is_goblin" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Burn It!",
+            "source": "ancestry_feat",
+            "text": "Your spells and alchemical items that deal fire damage get a status bonus to that damage: half the spell's rank, or a quarter of the item's level, at least +1. You also get a +1 status bonus to persistent fire damage you deal."
+          }
+        }
+      ],
+      "summary": "1st-level Goblin feat (goblin). Your spells and alchemical items that deal fire damage get a status bonus to that damage: half the spell's rank, or a quarter of the item's level, at least +1. You also get a +1 status bonus to persistent fire damage you deal."
+    },
+    {
       "exclusive": "canny_acumen",
       "filters": { "level": 1, "type": "general" },
       "grants": { "trained": { "saves": ["fortitude"], "tier": "expert" } },
@@ -1188,6 +1205,19 @@
       "summary": "9th-level Gnome feat (gnome). Prerequisites: an arcane or occult innate spell from a gnome heritage or ancestry feat. You gain disguise magic and silence as 2nd-rank innate spells, each castable once per day and only on yourself. Their tradition (arcane or occult) matches your other gnome options."
     },
     {
+      "filters": { "ancestry": "Goblin", "level": 9, "type": "ancestry" },
+      "id": "cave-climber",
+      "label": "Cave Climber",
+      "offeredWhen": { "derived": "is_goblin" },
+      "rows": [
+        {
+          "list": "features",
+          "values": { "name": "Cave Climber", "source": "ancestry_feat", "text": "You gain a climb Speed of 10 feet." }
+        }
+      ],
+      "summary": "9th-level Goblin feat (goblin). You gain a climb Speed of 10 feet."
+    },
+    {
       "filters": { "level": 1, "skill": "Deception", "type": "skill" },
       "id": "charming-liar",
       "label": "Charming Liar",
@@ -1203,6 +1233,40 @@
         }
       ],
       "summary": "1st-level Deception skill feat (general, skill). Prerequisites: trained in Deception. A critical success when you Lie also improves the target's attitude by one step, as if you had Made an Impression."
+    },
+    {
+      "filters": { "ancestry": "Goblin", "level": 1, "type": "ancestry" },
+      "id": "city-scavenger",
+      "label": "City Scavenger",
+      "offeredWhen": { "derived": "is_goblin" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "City Scavenger",
+            "source": "ancestry_feat",
+            "text": "You get a +1 circumstance bonus to Subsist, and can use Society or Survival to Subsist in a settlement. When you Subsist in a city you also gather useful junk, so you can Earn Income with Society or Survival in the same time at a +1 circumstance bonus. Irongut goblins get +2 for both bonuses."
+          }
+        }
+      ],
+      "summary": "1st-level Goblin feat (goblin). You get a +1 circumstance bonus to Subsist, and can use Society or Survival to Subsist in a settlement. When you Subsist in a city you also gather useful junk, so you can Earn Income with Society or Survival in the same time at a +1 circumstance bonus."
+    },
+    {
+      "filters": { "ancestry": "Goblin", "level": 9, "type": "ancestry" },
+      "id": "cling",
+      "label": "Cling",
+      "offeredWhen": { "derived": "is_goblin" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Cling",
+            "source": "ancestry_feat",
+            "text": "1 action. Requirement: your last action was a successful Strike and you have a free hand. You hang on to the target and can move with it when it moves. You let go by choice, at the start of your next turn, or when it Escapes (against your Acrobatics DC; the Escape ends only the Cling). If your Strike used jaws or a similar attack you could hang on with, you need no free hand; the GM decides which attacks qualify, and you can't use that attack while you hang on."
+          }
+        }
+      ],
+      "summary": "9th-level Goblin feat (goblin). 1 action. Requirement: your last action was a successful Strike and you have a free hand. You hang on to the target and can move with it when it moves."
     },
     {
       "filters": { "level": 15, "skill": "Athletics", "type": "skill" },
@@ -2017,6 +2081,149 @@
       "summary": "1st-level Gnome feat (gnome). You can use kukris and uncommon weapons with the gnome trait. For proficiency, gnome weapons, glaives and kukris count as one step simpler: martial ones as simple, advanced ones as martial."
     },
     {
+      "filters": { "ancestry": "Goblin", "level": 1, "type": "ancestry" },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["nature"],
+              "id": "goblin_lore_nature",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            },
+            {
+              "count": 1,
+              "from": ["stealth"],
+              "id": "goblin_lore_stealth",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "goblin-lore",
+      "label": "Goblin Lore",
+      "offeredWhen": { "derived": "is_goblin" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Goblin Lore",
+            "source": "ancestry_feat",
+            "text": "You become trained in Nature and Stealth, picking another skill in place of any you were already trained in. You also gain a Lore skill, Goblin Lore, as the Additional Lore feat gives."
+          }
+        },
+        {
+          "list": "lore",
+          "scaled": {
+            "rank": {
+              "from": { "field": "level" },
+              "texts": [
+                [1, "trained"],
+                [3, "expert"],
+                [7, "master"],
+                [15, "legendary"]
+              ]
+            }
+          },
+          "values": { "rank": "trained", "subject": "Goblin Lore" }
+        }
+      ],
+      "summary": "1st-level Goblin feat (goblin). You become trained in Nature and Stealth, picking another skill in place of any you were already trained in. You also gain a Lore skill, Goblin Lore, as the Additional Lore feat gives."
+    },
+    {
+      "filters": { "ancestry": "Goblin", "level": 1, "type": "ancestry" },
+      "grants": { "sets": { "feat_goblin_scuttle": 1 } },
+      "id": "goblin-scuttle",
+      "label": "Goblin Scuttle",
+      "offeredWhen": { "derived": "is_goblin" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Goblin Scuttle",
+            "source": "ancestry_feat",
+            "text": "Reaction. Trigger: an ally ends a move action adjacent to you. You Step."
+          }
+        }
+      ],
+      "summary": "1st-level Goblin feat (goblin). Reaction. Trigger: an ally ends a move action adjacent to you. You Step."
+    },
+    {
+      "filters": { "ancestry": "Goblin", "level": 1, "type": "ancestry" },
+      "grants": { "sets": { "feat_goblin_song": 1 } },
+      "id": "goblin-song",
+      "label": "Goblin Song",
+      "offeredWhen": { "derived": "is_goblin" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Goblin Song",
+            "source": "ancestry_feat",
+            "text": "1 action. Attempt a Performance check (singing rules apply) against the Will DC of one enemy within 30 feet. You can target 2 enemies at expert Performance, 4 at master and 8 at legendary. Critical success: the target takes a –1 status penalty to Perception checks and Will saves for 1 minute. Success: the same for 1 round. Critical failure: the target is immune to your Goblin Song for 1 hour."
+          }
+        }
+      ],
+      "summary": "1st-level Goblin feat (goblin). 1 action. Attempt a Performance check (singing rules apply) against the Will DC of one enemy within 30 feet. You can target 2 enemies at expert Performance, 4 at master and 8 at legendary."
+    },
+    {
+      "filters": { "ancestry": "Goblin", "level": 1, "type": "ancestry" },
+      "id": "goblin-weapon-familiarity",
+      "label": "Goblin Weapon Familiarity",
+      "offeredWhen": { "derived": "is_goblin" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Goblin Weapon Familiarity",
+            "source": "ancestry_feat",
+            "text": "You can use uncommon weapons with the goblin trait. For proficiency, goblin weapons count as one step simpler: martial ones as simple, advanced ones as martial. From 5th level a critical hit with one also applies its critical specialization effect."
+          }
+        },
+        { "list": "training", "values": { "name": "Goblin weapons (as simple or martial)", "rank": "trained" } }
+      ],
+      "summary": "1st-level Goblin feat (goblin). You can use uncommon weapons with the goblin trait. For proficiency, goblin weapons count as one step simpler: martial ones as simple, advanced ones as martial. From 5th level a critical hit with one also applies its critical specialization effect."
+    },
+    {
       "filters": { "level": 1, "skill": "Intimidation", "type": "skill" },
       "id": "group-coercion",
       "label": "Group Coercion",
@@ -2254,6 +2461,23 @@
       "summary": "2nd-level Crafting skill feat (downtime, general, skill). Prerequisites: expert in Crafting. In downtime you can invent a common formula you don't know."
     },
     {
+      "filters": { "ancestry": "Goblin", "level": 1, "type": "ancestry" },
+      "id": "junk-tinker",
+      "label": "Junk Tinker",
+      "offeredWhen": { "derived": "is_goblin" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Junk Tinker",
+            "source": "ancestry_feat",
+            "text": "When you Craft, you can make level 0 items, weapons and armor included, out of junk for a quarter of the Price. They are always shoddy, but you take no penalty from shoddy items you made. You can also work junk into any item you Craft for a discount equal to 1 extra day of work; it looks like junk, which the GM may weigh against resale value."
+          }
+        }
+      ],
+      "summary": "1st-level Goblin feat (goblin). When you Craft, you can make level 0 items, weapons and armor included, out of junk for a quarter of the Price. They are always shoddy, but you take no penalty from shoddy items you made."
+    },
+    {
       "filters": { "level": 7, "skill": "Acrobatics", "type": "skill" },
       "id": "kip-up",
       "label": "Kip Up",
@@ -2269,6 +2493,23 @@
         }
       ],
       "summary": "7th-level Acrobatics skill feat (general, skill). Prerequisites: master in Acrobatics. Free action. You stand up, and this movement doesn't trigger reactions."
+    },
+    {
+      "filters": { "ancestry": "Goblin", "level": 5, "type": "ancestry" },
+      "id": "kneecap",
+      "label": "Kneecap",
+      "offeredWhen": { "derived": "is_goblin" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Kneecap",
+            "source": "ancestry_feat",
+            "text": "1 action. Make a melee Strike that deals no damage. On a hit the target takes a –10-foot status penalty to Speed for 1 round (–15 feet on a critical hit). It applies only to a target that has a land Speed and uses legs or other targetable limbs for it, and can't take Speed below 5 feet."
+          }
+        }
+      ],
+      "summary": "5th-level Goblin feat (goblin). 1 action. Make a melee Strike that deals no damage. On a hit the target takes a –10-foot status penalty to Speed for 1 round (–15 feet on a critical hit)."
     },
     {
       "filters": { "level": 2, "skill": "Intimidation", "type": "skill" },
@@ -2489,6 +2730,23 @@
         }
       ],
       "summary": "9th-level Gnome feat (gnome, move, teleportation). 1 action. Requirement: you are adjacent to a living creature."
+    },
+    {
+      "filters": { "ancestry": "Goblin", "level": 5, "type": "ancestry" },
+      "id": "loud-singer",
+      "label": "Loud Singer",
+      "offeredWhen": { "derived": "offer_loud_singer" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Loud Singer",
+            "source": "ancestry_feat",
+            "text": "Prerequisites: Goblin Song. Goblin Song reaches 60 feet and can affect one more enemy."
+          }
+        }
+      ],
+      "summary": "5th-level Goblin feat (goblin). Prerequisites: Goblin Song. Goblin Song reaches 60 feet and can affect one more enemy."
     },
     {
       "filters": { "ancestry": "Elf", "level": 17, "type": "ancestry" },
@@ -3249,6 +3507,23 @@
       "summary": "1st-level Society skill feat (general, skill). Prerequisites: trained in Society. You can read the lips of nearby creatures you can see clearly, in any language you know. At your leisure this happens on its own."
     },
     {
+      "filters": { "ancestry": "Goblin", "level": 17, "type": "ancestry" },
+      "id": "reckless-abandon-goblin",
+      "label": "Reckless Abandon",
+      "offeredWhen": { "derived": "is_goblin" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Reckless Abandon",
+            "source": "ancestry_feat",
+            "text": "Free action, once per day. Until the end of your turn, a failure or critical failure on a saving throw against a harmful effect becomes a success, and damage you would take from an enemy or hazard is the minimum possible. This covers only harm that arises wholly during that turn. Persistent damage and conditions applied earlier continue as normal, and when your turn ends you face the full consequences of any danger still around you."
+          }
+        }
+      ],
+      "summary": "17th-level Goblin feat (fortune, goblin). Free action, once per day. Until the end of your turn, a failure or critical failure on a saving throw against a harmful effect becomes a success, and damage you would take from an enemy or hazard is the minimum possible."
+    },
+    {
       "filters": { "level": 1, "type": "skill" },
       "grants": { "sets": { "feat_recognize_spell": 1 } },
       "id": "recognize-spell",
@@ -3315,6 +3590,24 @@
         }
       ],
       "summary": "1st-level Dwarf feat (dwarf). Difficult terrain from stone, rubble or gravel and uneven ground of stone or earth doesn't slow you. When you Balance with Acrobatics on narrow or uneven stone or earth, you aren't off-guard, and a success becomes a critical success."
+    },
+    {
+      "filters": { "ancestry": "Goblin", "level": 1, "type": "ancestry" },
+      "grants": { "entries": { "add": [{ "catalog": "feats", "ids": ["ride"] }] } },
+      "id": "rough-rider",
+      "label": "Rough Rider",
+      "offeredWhen": { "derived": "is_goblin" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Rough Rider",
+            "source": "ancestry_feat",
+            "text": "You gain the Ride feat even if you don't meet its prerequisites, and a +1 circumstance bonus to Nature checks to Command an Animal that is a goblin dog or wolf mount. A wolf that becomes your animal companion gains the mount ability."
+          }
+        }
+      ],
+      "summary": "1st-level Goblin feat (goblin). You gain the Ride feat even if you don't meet its prerequisites, and a +1 circumstance bonus to Nature checks to Command an Animal that is a goblin dog or wolf mount. A wolf that becomes your animal companion gains the mount ability."
     },
     {
       "filters": { "level": 15, "skill": "Intimidation", "type": "skill" },
@@ -4167,6 +4460,23 @@
         }
       ],
       "summary": "1st-level skill feat (general, skill). Prerequisites: Intelligence +1. You become trained in a skill of your choice. You can take this feat again for a different skill."
+    },
+    {
+      "filters": { "ancestry": "Goblin", "level": 9, "type": "ancestry" },
+      "id": "skittering-scuttle",
+      "label": "Skittering Scuttle",
+      "offeredWhen": { "derived": "offer_skittering_scuttle" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Skittering Scuttle",
+            "source": "ancestry_feat",
+            "text": "Prerequisites: Goblin Scuttle. When you use Goblin Scuttle you can Stride up to half your Speed instead of Stepping."
+          }
+        }
+      ],
+      "summary": "9th-level Goblin feat (goblin). Prerequisites: Goblin Scuttle. When you use Goblin Scuttle you can Stride up to half your Speed instead of Stepping."
     },
     {
       "filters": { "level": 7, "skill": "Deception", "type": "skill" },
@@ -5086,6 +5396,90 @@
         }
       ],
       "summary": "1st-level Elf feat (elf). When a mental effect lasting at least 2 rounds affects you, its duration is 1 round shorter. You still sleep naturally, but saves against effects that put you to sleep are one degree of success better (sleep only, not other forms of unconsciousness)."
+    },
+    {
+      "filters": { "ancestry": "Goblin", "level": 5, "type": "ancestry" },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["thievery"],
+              "id": "vandal_thievery",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "vandal",
+      "label": "Vandal",
+      "offeredWhen": { "derived": "is_goblin" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Vandal",
+            "source": "ancestry_feat",
+            "text": "You become trained in Thievery, or in a skill of your choice if you already were. When you hit a trap or an unattended object with a Strike, you ignore its first 5 points of Hardness."
+          }
+        }
+      ],
+      "summary": "5th-level Goblin feat (goblin). You become trained in Thievery, or in a skill of your choice if you already were. When you hit a trap or an unattended object with a Strike, you ignore its first 5 points of Hardness."
+    },
+    {
+      "filters": { "ancestry": "Goblin", "level": 1, "type": "ancestry" },
+      "grants": { "sets": { "feat_very_sneaky": 1 } },
+      "id": "very-sneaky",
+      "label": "Very Sneaky",
+      "offeredWhen": { "derived": "is_goblin" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Very Sneaky",
+            "source": "ancestry_feat",
+            "text": "You can move 5 feet farther when you Sneak, up to your Speed. While you keep Sneaking and succeed at Stealth, you aren't observed at the end of a Sneak without cover or concealment, provided you have cover, greater cover or concealment by the end of your turn."
+          }
+        }
+      ],
+      "summary": "1st-level Goblin feat (goblin). You can move 5 feet farther when you Sneak, up to your Speed. While you keep Sneaking and succeed at Stealth, you aren't observed at the end of a Sneak without cover or concealment, provided you have cover, greater cover or concealment by the end of your turn."
+    },
+    {
+      "filters": { "ancestry": "Goblin", "level": 13, "type": "ancestry" },
+      "id": "very-very-sneaky",
+      "label": "Very, Very Sneaky",
+      "offeredWhen": { "derived": "offer_very_very_sneaky" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Very, Very Sneaky",
+            "source": "ancestry_feat",
+            "text": "Prerequisites: Very Sneaky. When you Sneak you can move up to your full Speed, and you no longer need cover, greater cover or concealment to Hide or Sneak."
+          }
+        }
+      ],
+      "summary": "13th-level Goblin feat (goblin). Prerequisites: Very Sneaky. When you Sneak you can move up to your full Speed, and you no longer need cover, greater cover or concealment to Hide or Sneak."
     },
     {
       "exclusive": "virtuosic_performer",
