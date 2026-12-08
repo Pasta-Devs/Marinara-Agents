@@ -125,6 +125,17 @@
 //   main chapter) for any other. Each piece's answer is saved before the next piece is asked (recordPromises) in
 //   `ledgers.promises` (S/schemas/state.ts); one made in his own chapter is his alone, as its ledger lines are
 //   (S/prompts.ts knownRows). A chat source has no summary call, so Messages never record one.
+// - #2675 (the maintainer's, 2026-12-08), the player's own words: Settings → Connections saves a summary the player
+//   edited (`edit`, S/memory/timeline.ts editedSummary), no pinning. A record is never summarized again and the kit's
+//   keepFirstCanon keeps its fingerprint, which the edit leaves alone, so the edit stands through every upkeep, Retry and
+//   rebuild of the timeline (a rebuild folds the records as saved); Otome never replaces a completed chapter's record.
+//   It is refused (`busy`) while the run's upkeep job runs or a rebuild is under way, since either writes back a
+//   timeline it read before the edit; a job that only waits in the queue has read nothing yet. The check comes after
+//   the edit reads the document, and its write is revision-checked: a job that starts in between writes its pending
+//   status before it reads what it folds, so either that write lands first and the edit's fails (read again, it finds
+//   the job running), or the edit lands first and the job reads it. A saved edit asks the recall index to index again
+//   (`afterUpkeep`), which re-embeds the summary whose text changed. A chapter in progress keeps the story context its
+//   plan saved, as for any memory change.
 import { estimateTextTokens } from "@forge-kit/shared-token-estimator.mjs";
 import {
   createForgeStoryMemory,
@@ -188,6 +199,7 @@ import { readMemorySources } from "./sources.js";
 import {
   OVERVIEW_STYLE,
   cleanSummary,
+  editedSummary,
   foldedPart,
   headTokens,
   keptCount,
@@ -354,7 +366,10 @@ export interface OtomeMemoryDeps {
   background?: BackgroundQueue;
   /** Every canonical source of a run; S/memory/sources.ts by default, kept until the store writes (tests pass their own). */
   readSources?: (runId: string) => Promise<ForgeMemorySource[]>;
-  /** Called once each upkeep job ends, so new summaries are indexed for long-term recall (S/memory/recall-index.ts). */
+  /**
+   * Called once each upkeep job ends, and #2675 after the player edits a summary, so new and changed summaries are
+   * indexed for long-term recall (S/memory/recall-index.ts).
+   */
   afterUpkeep?: (runId: string) => void;
   /** #2430: long-term recall's index, which chooses older small memories by meaning (see the header). */
   recall?: Pick<RecallIndex, "choose">;
@@ -404,6 +419,12 @@ export interface OtomeMemory {
    * whose upkeep only waits for background admission, which stays the failure (see the header).
    */
   status(runId: string): Promise<OtomeMemoryStatus>;
+  /**
+   * #2675: saves the player's `text` (trimmed, not empty) for the saved summary `key` (S/memory/timeline.ts
+   * editedSummary): "saved", then indexed again; "missing" when the memory holds no such summary; "busy" while the run's
+   * upkeep job runs or a rebuild is under way (see the header).
+   */
+  edit(runId: string, key: string, text: string): Promise<"saved" | "missing" | "busy">;
   /** Stops the run's maintenance and drops what it was doing (a deleted run). */
   invalidate(runId: string): void;
   dispose(): void;
@@ -1290,6 +1311,21 @@ export function createOtomeMemory({
       if (!queue.has(key) || (status.phase === "error" && queue.waiting(key))) return { ...status, ...counts };
       const { message: _earlier, ...rest } = status as OtomeMemoryStatus;
       return { ...rest, phase: "pending", retryable: false, ...counts };
+    },
+
+    async edit(runId, key, text) {
+      // A write that lost to another (a job that started meanwhile) reads again, and finds that job running.
+      for (let attempt = 0; attempt < 4; attempt += 1) {
+        const document = await documents.getById(OTOME_FORGE_PACKAGE_ID, memoryId(runId));
+        if (running.has(runId) || savedStory(document?.data).rebuilding) return "busy";
+        const data = document ? editedSummary(document.data, key, text) : null;
+        if (!document || !data) return "missing";
+        if (await saveMemory(runId, { expectedRevision: document.revision, data })) {
+          afterUpkeep?.(runId);
+          return "saved";
+        }
+      }
+      return "busy";
     },
 
     invalidate(runId) {

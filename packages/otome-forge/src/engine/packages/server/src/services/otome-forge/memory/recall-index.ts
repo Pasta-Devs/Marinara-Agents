@@ -46,11 +46,11 @@ import { forgeRecallQuery, type ForgeMemorySource } from "@forge-kit/story-memor
 import type { CapabilityEmbeddingHost, CapabilityRuntimeHost } from "@marinara-engine/shared";
 import type { RecallIndexStatus } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import type { BackgroundQueue } from "../background-queue.js";
-import { isItemStoryKey, memoryId, recallId, runDocTarget, worldId } from "../ids.js";
+import { memoryId, recallId, runDocTarget, worldId } from "../ids.js";
 import { isRecord } from "../schemas/common.js";
 import { normalizeWorld } from "../schemas/world.js";
 import type { OtomeStore } from "../store.js";
-import { savedStory } from "./timeline.js";
+import { inTimeline, savedStory } from "./timeline.js";
 
 /** The words in a piece the index embeds: the built-in MiniLM reads about 256 tokens, some 190 words. */
 export const RECALL_CHUNK_WORDS = 180;
@@ -247,16 +247,6 @@ export function normalizeRecallIndex(data: unknown): RecallIndexDoc {
     chapters,
     ...(typeof raw.failure === "string" && raw.failure ? { failure: raw.failure } : {}),
   };
-}
-
-/** Whether a source key (JSON [kind, id]) is a timeline chapter's: a storyline chapter or his side, or a Character Story. */
-function inTimeline(key: string): boolean {
-  try {
-    const [kind, id] = JSON.parse(key) as unknown[];
-    return kind === "chapter" || (kind === "character-story" && typeof id === "string" && isItemStoryKey(id));
-  } catch {
-    return false;
-  }
 }
 
 /** The summaries the index holds (see the header), by source key, from the saved memory document's data. */

@@ -55,6 +55,11 @@
 // and plans made in it and which listed open ones it keeps or breaks. It lists only those its source may close (all of
 // its own love interest's, only the shared ones for a main chapter), saves each one made once by name, ignores unknown
 // names and unlisted ids, and dates it by the main chapter finished before it.
+// 2026-12-08 (#2675, the maintainer's): Settings → Connections lists the saved summaries (the condensed head, then each
+// chapter's in story order, never a small memory) and saves the player's text for one, no pinning: a whole entry's
+// summary and its timeline entry, a condensed one's summary alone, the head as its own; each save asks the recall
+// index to index again, and the edits stand through the next upkeep with nothing summarized again. An edit is refused
+// while the upkeep job runs or a rebuild is under way.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { estimateTextTokens } from "@forge-kit/shared-token-estimator.mjs";
@@ -62,6 +67,7 @@ import { forgeKnowledgeBoundary } from "@forge-kit/story-memory-integration.mjs"
 import type { ForgeMemorySource } from "@forge-kit/story-memory.mjs";
 import {
   MEMORY_TOKENS_DEFAULT,
+  SUMMARY_HEAD_KEY,
   isMemoryTokens,
   memoryBudget,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/memory.ts";
@@ -133,6 +139,7 @@ import {
   renderTimeline,
   savedMeasure,
   savedStory,
+  savedSummaries,
   serializeTimeline,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/memory/timeline.ts";
 import { recalledLine as noteRecalledLine } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/home/note.ts";
@@ -235,6 +242,8 @@ async function setup(
     sources?: ForgeMemorySource[];
     /** #2571: the story's memory size; none saved is the default. */
     memoryTokens?: number;
+    /** #2675: what the memory calls once an upkeep job ends or a summary is edited (the recall index's ensure). */
+    afterUpkeep?: (runId: string) => void;
   } = {},
 ) {
   const fake = createFakeDocuments();
@@ -260,12 +269,18 @@ async function setup(
     ...state,
     lis: { [KAI]: defaultLiState(), [MIR]: defaultLiState() },
   }));
-  // `failReads` makes the next reads of the wrapper fail while later ones (the kit's own) succeed.
-  const reads = { fail: 0 };
+  // `failReads` makes the next reads of the wrapper fail while later ones (the kit's own) succeed; #2675: `hold` keeps
+  // every read waiting until it settles, and `held` says one waits.
+  const reads: { fail: number; hold?: Promise<void>; held?: boolean } = { fail: 0 };
   const memory = createOtomeMemory({
     runtime: runtime.runtime,
     store,
+    ...(options.afterUpkeep ? { afterUpkeep: options.afterUpkeep } : {}),
     readSources: async () => {
+      if (reads.hold) {
+        reads.held = true;
+        await reads.hold;
+      }
       if (reads.fail > 0) {
         reads.fail -= 1;
         throw new Error("the sources could not be read");
@@ -1954,6 +1969,173 @@ test("the memory routes report the memory, queue a Retry and give the overview a
     status: { noConnection: boolean; unsummarized: number };
   };
   assert.deepEqual([ready.status.noConnection, ready.status.unsummarized], [false, 0]);
+});
+
+test("#2675: an edited summary changes its record, its timeline entry while whole, or the head, and is indexed again", async () => {
+  // The timeline of the six long chapters above: Nights 1–4 condensed into the head, Nights 5 and 6 whole after it.
+  const long = (n: number) => filler(`CHAPTER-${n}`, 1400);
+  const indexed: string[] = [];
+  const { memory, calls, fake } = await setup(undefined, {
+    maxContext: 131_072,
+    maxOutputTokens: null,
+    sources: mainChapters(6),
+    afterUpkeep: (runId) => indexed.push(runId),
+    replies: Array.from({ length: 12 }, () => (messages: Array<{ content: string }>) => {
+      const input = JSON.parse(messages.at(-1)!.content);
+      if (input.source) return JSON.stringify({ summary: long(Number(input.source.id.slice(5))) });
+      return JSON.stringify({ summary: "CONDENSED-1" });
+    }),
+  });
+  assert.equal(await memory.maintain({ runId: RUN }), true);
+  assert.equal((await settle(memory)).phase, "ready");
+  const data = () => fake.rows.get(memoryId(RUN))!.data;
+  const timeline = () => parseTimeline((data() as { overview: { content: string } }).overview.content);
+  const key = (n: number) => JSON.stringify(["chapter", `main-${n}`]);
+  assert.deepEqual(
+    savedSummaries(data()).map((summary) => [summary.key, summary.condensed === true]),
+    [[SUMMARY_HEAD_KEY, false], ...[1, 2, 3, 4].map((n) => [key(n), true]), [key(5), false], [key(6), false]],
+    "the head first, then every chapter in story order, those in the head marked condensed",
+  );
+  const summarized = calls.length;
+  indexed.length = 0;
+
+  // A whole entry: its summary, which recall and every prompt read, and its entry in the story so far.
+  assert.equal(await memory.edit(RUN, key(6), "  Ava rang the bell at last.  "), "saved");
+  assert.equal(savedStory(data()).summaries.get(key(6)), "Ava rang the bell at last.");
+  assert.equal(timeline().entries.at(-1)!.text, "Ava rang the bell at last.");
+  // A condensed one: its own summary alone; the condensed text stays as it was.
+  assert.equal(await memory.edit(RUN, key(2), "Kai found the second key."), "saved");
+  assert.equal(savedStory(data()).summaries.get(key(2)), "Kai found the second key.");
+  assert.equal(timeline().head, "CONDENSED-1");
+  assert.ok(!renderTimeline(timeline()).includes("second key"));
+  // The head, as its own entry: the entries after it stay.
+  assert.equal(await memory.edit(RUN, SUMMARY_HEAD_KEY, "# The bells\nEverything before the fifth night."), "saved");
+  assert.equal(timeline().head, "The bells\nEverything before the fifth night.");
+  assert.deepEqual(
+    timeline().entries.map((entry) => entry.key),
+    [key(5), key(6)],
+  );
+  assert.deepEqual(indexed, [RUN, RUN, RUN], "each save asks the recall index to index again");
+  // A small memory is no summary, and a chapter with none has nothing to edit.
+  assert.equal(await memory.edit(RUN, JSON.stringify(["chat", "date-1"]), "Not a summary."), "missing");
+  assert.equal(await memory.edit(RUN, key(9), "No such chapter."), "missing");
+
+  // Retry: nothing is summarized again, and every edit stands.
+  assert.equal(await memory.maintain({ runId: RUN, retry: true }), true);
+  assert.equal((await settle(memory)).phase, "ready");
+  assert.equal(calls.length, summarized, "no summary or condensing call");
+  assert.equal(savedStory(data()).summaries.get(key(2)), "Kai found the second key.");
+  assert.equal(timeline().entries.at(-1)!.text, "Ava rang the bell at last.");
+  assert.equal(timeline().head, "The bells\nEverything before the fifth night.");
+});
+
+test("#2675: an edit is refused while the upkeep job runs or the story so far is being rebuilt", async () => {
+  const indexed: string[] = [];
+  const { memory, reads, store } = await setup(undefined, { afterUpkeep: (runId) => indexed.push(runId) });
+  assert.equal(await memory.maintain({ runId: RUN }), true);
+  assert.equal((await settle(memory)).phase, "ready");
+  const key = JSON.stringify(["chapter", "main-1"]);
+  // The next job waits while it reads the sources: it runs, and would write the timeline it read.
+  let release!: () => void;
+  reads.hold = new Promise<void>((resolve) => (release = resolve));
+  assert.equal(await memory.maintain({ runId: RUN }), true);
+  for (let turn = 0; turn < 2000 && !reads.held; turn += 1) await new Promise((resolve) => setImmediate(resolve));
+  assert.ok(reads.held, "the job runs");
+  indexed.length = 0;
+  assert.equal(await memory.edit(RUN, key, "Ava met Kai."), "busy");
+  reads.hold = undefined;
+  release();
+  assert.equal((await settle(memory)).phase, "ready");
+  assert.equal(await memory.edit(RUN, key, "Ava met Kai."), "saved");
+  assert.deepEqual(indexed, [RUN, RUN], "the job's end, then the save");
+  // An overview of an earlier form waits for its rebuild, which folds the records again.
+  await store.mutateDoc(
+    runDocTarget("memory", memoryId(RUN)),
+    (data) => data as Record<string, unknown>,
+    (data) => ({ ...data, overviewStyle: 4 }),
+  );
+  assert.equal(await memory.edit(RUN, key, "Ava met Kai at dawn."), "busy");
+});
+
+test("#2675: the memory routes list the saved summaries with their chapters, and save the player's text", async () => {
+  const { store, memory, runtime } = await setup();
+  assert.equal(await memory.maintain({ runId: RUN }), true);
+  assert.equal((await settle(memory)).phase, "ready");
+  const chapter = (key: string, changes: Partial<Chapter>): Chapter => ({
+    key,
+    kind: "main",
+    lead: KAI,
+    title: key,
+    tags: [],
+    summary: "",
+    nodes: [{ i: 0, kind: "beat", guide: "The scene.", cast: [KAI] }],
+    ledger: { relationship: [], conflict: [], offscreen: [] },
+    plannedAt: "2026-01-01T00:00:00.000Z",
+    connectionId: "conn-story",
+    ...changes,
+  });
+  for (const saved of [
+    chapter("main-1", { number: 1, title: "The Observatory" }),
+    chapter("route-li-mireille-cd34-2", { kind: "route", li: MIR, lead: MIR, title: "Mireille's Ledger" }),
+  ]) {
+    await store.mutateDoc(runDocTarget("chapter", chapterId(RUN, saved.key)), normalizeChapter, () => saved);
+  }
+  const routes = new Map<string, RouteHandler>();
+  registerMemoryRoutes(
+    {
+      get: (path, handler) => routes.set(`GET ${path}`, handler),
+      post: (path, handler) => routes.set(`POST ${path}`, handler),
+    },
+    { store, handle: createHandle(runtime.logger), memory },
+  );
+  const call = async (method: "GET" | "POST", path: string, body?: object) => {
+    let status = 200;
+    let payload: unknown;
+    const reply: OtomeReply = {
+      status(code) {
+        status = code;
+        return reply;
+      },
+      send(value) {
+        payload = value;
+        return reply;
+      },
+    };
+    const result = await routes.get(`${method} ${path}`)!({ params: { run: "r-memory-abcdef" }, body }, reply);
+    return { status, payload: (payload ?? result) as Record<string, unknown> };
+  };
+  const main = JSON.stringify(["chapter", "main-1"]);
+  const side = JSON.stringify(["character-story", "route-li-mireille-cd34-2"]);
+  const listed = await call("GET", "/runs/:run/memory/summaries");
+  assert.deepEqual(listed.payload, {
+    summaries: [
+      {
+        key: main,
+        chapter: { key: "main-1", kind: "main", title: "The Observatory", number: 1 },
+        text: "The Observatory: Ava met Kai and Mireille at the observatory. The great telescope had been sabotaged.",
+      },
+      {
+        key: side,
+        chapter: { key: "route-li-mireille-cd34-2", kind: "route", title: "Mireille's Ledger", li: MIR },
+        text: "Mireille's Ledger: Mireille showed Ava the forged ledger hidden in the archive.",
+      },
+    ],
+  });
+
+  const empty = await call("POST", "/runs/:run/memory/summaries", { key: main, text: "   " });
+  assert.deepEqual([empty.status, empty.payload.code], [400, "bad-request"]);
+  const chat = await call("POST", "/runs/:run/memory/summaries", {
+    key: JSON.stringify(["chat", "date-1"]),
+    text: "x",
+  });
+  assert.deepEqual([chat.status, chat.payload.code], [404, "not-found"]);
+  const saved = await call("POST", "/runs/:run/memory/summaries", { key: main, text: "Ava met Kai at the pier." });
+  assert.equal(saved.status, 200);
+  assert.equal((saved.payload.summaries as Array<{ text: string }>)[0]!.text, "Ava met Kai at the pier.");
+  // What happened so far… reads the edited entry.
+  assert.deepEqual((await call("GET", "/runs/:run/memory/overview")).payload, {
+    paragraphs: ["Ava met Kai at the pier."],
+  });
 });
 
 test("a summary the provider refuses as too long is status error with its own message, and Retry writes it", async () => {

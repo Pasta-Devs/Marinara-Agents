@@ -2073,6 +2073,20 @@ export interface RecallIndexStatus {
   choosable: boolean;
 }
 
+/**
+ * #2675: GET /runs/:run/memory/summaries, and POST the same path {key, text} → {summaries}: every saved summary the
+ * story's prompts may send, the condensed story so far first (`key` SH/memory.ts SUMMARY_HEAD_KEY), then each chapter's
+ * in story order with the chapter as the Story screen names it (none for a chapter no longer saved).
+ */
+export interface SavedSummaryView {
+  /** The memory's source key for it (JSON [kind, chapter key]), or SUMMARY_HEAD_KEY. */
+  key: string;
+  chapter?: Pick<StoryChapterEntry, "key" | "kind" | "title" | "li" | "friendStory" | "ending"> & { number?: number };
+  text: string;
+  /** Its chapter is condensed into the story so far, whose text an edit of this one leaves as it is. */
+  condensed?: true;
+}
+
 // ── Wire shapes ──
 
 /** The world as the client sees it: no mystery truth or pieces, no web secrets, no music briefs, no message quotas. */
