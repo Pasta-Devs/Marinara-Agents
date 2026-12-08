@@ -6403,11 +6403,11 @@
           "values": {
             "name": "Leshy Familiar",
             "source": "class_feat",
-            "text": "Prerequisites: leaf order. Your familiar is a small nature spirit living in a plant body. It has the plant or fungus familiar ability, your choice, and that one is free: it doesn't use up any of your familiar abilities (usually 2). The spirit is less firmly tied to its body than a true leshy, so it is Tiny, as familiars are."
+            "text": "Prerequisites: leaf order. You gain a familiar, a small nature spirit living in a plant body. It has the plant or fungus familiar ability, your choice, and that one is free: it doesn't use up any of your familiar abilities (usually 2). The spirit is less firmly tied to its body than a true leshy, so it is Tiny, as familiars are."
           }
         }
       ],
-      "summary": "1st-level Druid feat. Prerequisites: leaf order. Your familiar is a small nature spirit living in a plant body. It has the plant or fungus familiar ability, your choice, and that one is free: it doesn't use up any of your familiar abilities (usually 2)."
+      "summary": "1st-level Druid feat. Prerequisites: leaf order. You gain a familiar, a small nature spirit living in a plant body. It has the plant or fungus familiar ability, your choice, and that one is free: it doesn't use up any of your familiar abilities (usually 2)."
     },
     {
       "filters": { "level": 4, "type": "class" },
@@ -8514,11 +8514,11 @@
           "values": {
             "name": "Primal Aegis",
             "source": "class_feat",
-            "text": "Primal energy wraps around you and your allies. Anyone within 30 feet of you has resistance to acid, cold, electricity, fire, vitality and void damage, equal to your Wisdom modifier."
+            "text": "Primal energy wraps around you and your allies. You and allies within 30 feet of you have resistance to acid, cold, electricity, fire, vitality and void damage, equal to your Wisdom modifier."
           }
         }
       ],
-      "summary": "18th-level Druid feat. Primal energy wraps around you and your allies. Anyone within 30 feet of you has resistance to acid, cold, electricity, fire, vitality and void damage, equal to your Wisdom modifier."
+      "summary": "18th-level Druid feat. Primal energy wraps around you and your allies. You and allies within 30 feet of you have resistance to acid, cold, electricity, fire, vitality and void damage, equal to your Wisdom modifier."
     },
     {
       "filters": { "level": 12, "type": "class" },
@@ -12688,11 +12688,11 @@
           "values": {
             "name": "Wandering Oasis",
             "source": "class_feat",
-            "text": "Prerequisites: master in Survival. You and your allies within 60 feet are shielded from severe heat and cold in the environment. At legendary Survival, you are shielded from extreme heat and cold too."
+            "text": "Prerequisites: master in Survival. You and your allies within 60 feet are shielded from severe heat and cold in the environment. At legendary Survival, you and those allies are shielded from extreme heat and cold too."
           }
         }
       ],
-      "summary": "12th-level Druid feat. Prerequisites: master in Survival. You and your allies within 60 feet are shielded from severe heat and cold in the environment. At legendary Survival, you are shielded from extreme heat and cold too."
+      "summary": "12th-level Druid feat. Prerequisites: master in Survival. You and your allies within 60 feet are shielded from severe heat and cold in the environment. At legendary Survival, you and those allies are shielded from extreme heat and cold too."
     },
     {
       "filters": { "level": 2, "skill": "Medicine", "type": "skill" },
