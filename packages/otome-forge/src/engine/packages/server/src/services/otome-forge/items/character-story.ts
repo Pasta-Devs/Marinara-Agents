@@ -28,7 +28,9 @@
 // #2615: P21 chooses the earlier chapters closest in meaning (long-term recall, S/story/canon.ts), by the item's title
 // and premise, him, and how the previous chapter ended, among those every scene of it may know (shared, or his own),
 // and saves them (`recalled`) for its scenes. A Moment or a first-wear scene, written with no planning call, chooses
-// them in its first scene (S/story/beats.ts); a figurine, birthday, clear-the-air or home scene chooses none.
+// them in its first scene (S/story/beats.ts); a figurine, birthday, clear-the-air or home scene chooses none. #2676
+// (the maintainer's, 2026-12-08): once P21 names its places, one the story has been to chooses them again, and that
+// list is saved when it differs (S/story/canon.ts recallAtPlaces).
 import type {
   Chapter,
   ChapterNode,
@@ -53,7 +55,7 @@ import { chapterId, itemId, itemStoryKey, runDocTarget } from "../ids.js";
 import { readRun } from "../schemas/state.js";
 import { normalizeChapter } from "../schemas/story.js";
 import { normalizeItem } from "../schemas/wish.js";
-import { recallText } from "../story/canon.js";
+import { recallAtPlaces, recallText, type RecallTextOptions } from "../story/canon.js";
 import { clean, planLedger, planNodes, planTags, type ChapterDeps, type PlannedChapter } from "../story/chapters.js";
 import { clearAirText, storyPlanMessages } from "../prompts.js";
 import {
@@ -390,7 +392,7 @@ export async function ensureItemStory(
     signal?.throwIfAborted();
     // Read again in the queue: the state the story is written against is the one of this moment.
     const now = (await readRun(deps.store, runId)) ?? run;
-    const memory = await recallText(deps, runId, {
+    const recallOptions: RecallTextOptions = {
       job: "narration",
       cast: [li],
       // #2643: continues his own character chapters (his previous Character Story or route/repair chapter in full,
@@ -404,7 +406,8 @@ export async function ensureItemStory(
       chooseBy: [item.title, item.premise ?? "", unit.name],
       signal,
       debugMode,
-    });
+    };
+    const memory = await recallText(deps, runId, recallOptions);
     const context: StoryPlanContext = { units: now.units, state: now.state, world: now.world, li, key };
     const { value, connectionId } = await generateJson(deps, {
       runId,
@@ -431,6 +434,14 @@ export async function ensureItemStory(
     });
     signal?.throwIfAborted();
     const plan = normalizeStoryPlan(value, context) as Exclude<ReturnType<typeof normalizeStoryPlan>, string>;
+    // #2676: its scenes recall by its places too (S/story/canon.ts recallAtPlaces).
+    const placed = await recallAtPlaces(
+      deps,
+      runId,
+      recallOptions,
+      memory,
+      plan.nodes.map((node) => node.place),
+    );
     return saveStory(deps, runId, item.id, {
       key,
       kind: "story",
@@ -441,7 +452,7 @@ export async function ensureItemStory(
       title: item.title || plan.title,
       plannedAt: new Date().toISOString(),
       connectionId,
-      ...(memory.recalled ? { recalled: memory.recalled } : {}),
+      ...(placed.recalled ? { recalled: placed.recalled } : {}),
     });
   });
 }

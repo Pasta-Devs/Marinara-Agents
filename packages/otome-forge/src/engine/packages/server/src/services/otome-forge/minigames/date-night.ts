@@ -24,7 +24,10 @@
 //   their own; its chapter still counts as read once its last scene is.
 // - #2615: P26 chooses the earlier chapters closest in meaning (long-term recall, S/story/canon.ts), by the date's
 //   title, premise, place, invitation and company, among those every scene of it may know (shared, or his own), and
-//   saves them on the chapter (`recalled`), so each of its scenes sends exactly those.
+//   saves them on the chapter (`recalled`), so each of its scenes sends exactly those. #2676 (the maintainer's,
+//   2026-12-08): an earlier chapter set at the date's place, when the story has been there, comes first (S/story/canon.ts
+//   `places`): a pulled date's place goes to that choice, and a date whose plan picks its place chooses again with it
+//   and saves that list when it differs (recallAtPlaces).
 // - A gift (#2128): the protagonist may bring one gift bought in the Shop (SH/shop.ts) that she still owns, the
 //   aphrodisiac only under NSFW Heat. It is refused before anything is worn or planned (checkPulledDate: 409
 //   `conflict` with none left, 409 `locked` for the aphrodisiac under SFW), so a refusal costs nothing, and spent by the same write
@@ -134,7 +137,14 @@ import { grant } from "../state/rewards.js";
 import type { OtomeStore } from "../store.js";
 import { canonPicks, type BeatDeps } from "../story/beats.js";
 import { itemView, readItem } from "../items/open.js";
-import { canonicalSegments, readBeat, readChapter, recallText } from "../story/canon.js";
+import {
+  canonicalSegments,
+  readBeat,
+  readChapter,
+  recallAtPlaces,
+  recallText,
+  type RecallTextOptions,
+} from "../story/canon.js";
 import { ME, chapterEndLooks, dressed, lookOf } from "../story/scene-looks.js";
 import { ANGST_TYPES, CHAPTER_TAGS } from "../story/replies.js";
 import { withPersonaStoryAbout } from "../setup/cast.js";
@@ -551,7 +561,7 @@ export async function planDate(
   const key = nextDateKey(await dateChapters(deps.store, runId));
   const job: ForgeMemoryJob = "narration";
   const names = units.map((unit) => unit.name);
-  const memory = await recallText(deps, runId, {
+  const recallOptions: RecallTextOptions = {
     job,
     cast: input.cast,
     query: {
@@ -563,9 +573,12 @@ export async function planDate(
     // it may know (shared, or his own), saved below for its scenes.
     recallFor: { li: lead.id },
     chooseBy: [item?.title ?? "", item?.premise ?? "", placeName, invited?.text ?? "", names.join(", ")],
+    // #2676: a pulled date's place is known before its plan.
+    ...(placeName ? { places: [placeName] } : {}),
     signal,
     debugMode,
-  });
+  };
+  const memory = await recallText(deps, runId, recallOptions);
   const context = { world: run.world, liState, beats: scenes, ...(placeName ? { placeName } : {}) };
   const place = item ? PULLED_PLACE : PARTNER_CHOICE;
   const { value, connectionId } = await generateJson(deps, {
@@ -610,6 +623,8 @@ export async function planDate(
   });
   signal?.throwIfAborted();
   const plan = normalizeDatePlanReply(value, context) as PlannedDate;
+  // #2676: or the place its plan picked.
+  const placed = await recallAtPlaces(deps, runId, recallOptions, memory, [plan.placeName]);
   const date: DatePlan = {
     li: lead.id,
     place,
@@ -652,7 +667,7 @@ export async function planDate(
     plannedAt: new Date().toISOString(),
     connectionId,
     date,
-    ...(memory.recalled ? { recalled: memory.recalled } : {}),
+    ...(placed.recalled ? { recalled: placed.recalled } : {}),
   };
   const saved = await deps.store.mutateDoc(
     runDocTarget("chapter", chapterId(runId, key)),

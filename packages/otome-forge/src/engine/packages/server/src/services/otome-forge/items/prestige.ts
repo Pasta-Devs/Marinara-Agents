@@ -13,7 +13,9 @@
 // reads the chapter again first, and with nothing new unlocked the latest one is returned, so two taps write one story.
 // #2615: its plan chooses the earlier chapters closest in meaning (long-term recall, S/story/canon.ts), by what he
 // wants, him, and how the previous chapter ended, among those every scene of it may know (shared, or his own), and
-// saves them (`recalled`), so each of its scenes sends exactly those.
+// saves them (`recalled`), so each of its scenes sends exactly those. #2676 (the maintainer's, 2026-12-08): once the
+// plan names its places, one the story has been to chooses them again, and that list is saved when it differs
+// (S/story/canon.ts recallAtPlaces).
 import type { Chapter, LiId } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { LAST_STAGE } from "../../../../../client/src/features/otome-forge/shared/arcs.js";
 import { bondStoriesPlayed } from "../../../../../client/src/features/otome-forge/shared/bond.js";
@@ -30,7 +32,7 @@ import { chapterId, prestigeKey, runDocTarget } from "../ids.js";
 import { readRun } from "../schemas/state.js";
 import { normalizeChapter } from "../schemas/story.js";
 import type { OtomeStore } from "../store.js";
-import { recallText } from "../story/canon.js";
+import { recallAtPlaces, recallText, type RecallTextOptions } from "../story/canon.js";
 import { clean, type ChapterDeps, type PlannedChapter } from "../story/chapters.js";
 import { sideStoryNodes, type StoryPlanContext } from "./character-story.js";
 import { prestigePlanMessages } from "../prompts.js";
@@ -116,7 +118,7 @@ export async function ensurePrestigeStory(
     if (!stillLast || prestigeOf(nowState?.points ?? 0, true).unlocked < n) {
       throw locked(`No extra story with ${unit.name} is unlocked yet.`);
     }
-    const memory = await recallText(deps, runId, {
+    const recallOptions: RecallTextOptions = {
       job: "narration",
       cast: [li],
       query: { plan: unit.bible?.want ?? "", speakers: [unit.name] },
@@ -126,7 +128,8 @@ export async function ensurePrestigeStory(
       chooseBy: [unit.bible?.want ?? "", unit.name],
       signal,
       debugMode,
-    });
+    };
+    const memory = await recallText(deps, runId, recallOptions);
     const context = { units: now.units, state: now.state, world: now.world, li };
     const { value, connectionId } = await generateJson(deps, {
       runId,
@@ -158,6 +161,14 @@ export async function ensurePrestigeStory(
     });
     signal?.throwIfAborted();
     const plan = normalizePrestigePlan(value, context) as Exclude<ReturnType<typeof normalizePrestigePlan>, string>;
+    // #2676: its scenes recall by its places too (S/story/canon.ts recallAtPlaces).
+    const placed = await recallAtPlaces(
+      deps,
+      runId,
+      recallOptions,
+      memory,
+      plan.nodes.map((node) => node.place),
+    );
     const chapter: Chapter = {
       key,
       kind: "story",
@@ -166,7 +177,7 @@ export async function ensurePrestigeStory(
       ...plan,
       plannedAt: new Date().toISOString(),
       connectionId,
-      ...(memory.recalled ? { recalled: memory.recalled } : {}),
+      ...(placed.recalled ? { recalled: placed.recalled } : {}),
     };
     // One another request saved first wins.
     return (
