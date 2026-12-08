@@ -1136,7 +1136,16 @@ export interface Ledgers {
    */
   conflicts: Array<{ id: string; li: LiId; type: string; status: ConflictStatus; chapter: number; key?: string }>;
   offscreen: Array<{ key: string; li: LiId; line: string }>;
+  /**
+   * #2673: the promises and plans between a love interest and the protagonist that chapter summaries recorded
+   * (S/memory/memory.ts): `id` p1, p2, … given by code and never reused, `key` the chapter it was made in and
+   * `chapter` the main chapter number "since chapter N" names, as a conflict's. A state saved before it reads [].
+   */
+  promises: Array<{ id: string; li: LiId; line: string; key: string; chapter: number; status: PromiseStatus }>;
 }
+
+/** #2673: a recorded promise or plan, open until a later chapter's summary says it was kept or broken. */
+export type PromiseStatus = "open" | "kept" | "broken";
 
 export interface TimelineEntry {
   at: string;

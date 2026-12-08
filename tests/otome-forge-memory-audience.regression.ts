@@ -51,6 +51,10 @@
 // 2026-12-03 (#2614, the maintainer's, strict 65%): a condensing keeps the newest three summaries whole only where a
 // head at its longest and they fit the story so far's part, else two, one or none, so the long summaries below keep
 // fewer.
+// 2026-12-08 (#2673, the maintainer's): a chapter summary also reports, right after the romantic firsts, the promises
+// and plans made in it and which listed open ones it keeps or breaks. It lists only those its source may close (all of
+// its own love interest's, only the shared ones for a main chapter), saves each one made once by name, ignores unknown
+// names and unlisted ids, and dates it by the main chapter finished before it.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { estimateTextTokens } from "@forge-kit/shared-token-estimator.mjs";
@@ -146,6 +150,7 @@ import {
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/memory.ts";
 import { normalizePlayer } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/player.ts";
 import {
+  STATE_LIMITS,
   defaultLiState,
   normalizeState,
   readRun,
@@ -380,6 +385,121 @@ test("a chapter summary records each romantic first once, never asks again for o
     [old.lis[KAI]!.firstKiss, old.lis[KAI]!.firstTime, old.lis[KAI]!.firstConfession],
     [null, null, null],
   );
+});
+
+test("#2673: a chapter summary records promises made, kept and broken, shown only the open ones it may close", async () => {
+  // The maintainer's (2026-12-08): in the romantic firsts' call, right after their ask, in the approved wording.
+  const ASK =
+    'Also return "promises", shaped exactly like {"made": [{"li": "<love interest\'s name>", "line": "..."}], "kept": ["<id>"], "broken": ["<id>"]}. In "made", put ONE sentence for each promise or plan for later made in the supplied source between a love interest and the protagonist and not yet kept by its end: who promised or planned what. In "kept" and "broken", put the ids of the open promises listed here that the supplied source keeps or breaks; leave a list empty when nothing fits.';
+  const PRIVATE_ROUTE = `route-${MIR}-2`;
+  const asked = new Map<string, string>();
+  const replies: Record<string, object> = {
+    // The unlisted p1 (Mireille's own) and the unknown p99 are ignored; Kai's duplicate and Nobody are not saved.
+    "main-1": {
+      made: [
+        { li: "Kai", line: "Kai promised to show Ava the lighthouse." },
+        { li: "kai", line: "Kai promised to show Ava the lighthouse." },
+        { li: "Nobody", line: "Who?" },
+        { li: "Mireille", line: "Mireille planned a trip to the archive with Ava." },
+      ],
+      kept: ["p1"],
+      broken: ["p99"],
+    },
+    // Kai's own date sees only his own: p3 is Mireille's, so it stays open.
+    "date-2": { made: [{ li: "Kai", line: "Kai planned a picnic on the cliffs." }], kept: ["p2", "p3"], broken: [] },
+    "main-2": { made: [], kept: [], broken: ["p3", "p4"] },
+  };
+  const summarize = (messages: Array<{ content: string }>) => {
+    const input = JSON.parse(messages.at(-1)!.content);
+    if (!input.source) return JSON.stringify({ summary: "CONDENSED" });
+    asked.set(input.source.id, messages[0]!.content);
+    return JSON.stringify({ summary: `S ${input.source.id}`, promises: replies[input.source.id] });
+  };
+  const { store, memory } = await setup(undefined, {
+    replies: Array.from({ length: 12 }, () => summarize),
+    sources: [
+      SOURCES[0]!,
+      { id: "date-2", kind: "character-story", title: "Kai's date", content: "A walk.", order: 15000, audience: [KAI] },
+      { id: "main-2", kind: "chapter", title: "The Ledger", content: "Later that night.", order: 20000 },
+    ],
+  });
+  await store.updateDoc(runDocTarget("state", stateId(RUN)), normalizeState, (state) => ({
+    ...state,
+    chapters: {
+      "main-1": { beatsRead: 3, completed: "2026-02-14T19:00:00.000Z", applied: [] },
+      "date-2": { beatsRead: 2, completed: "2026-02-15T19:00:00.000Z", applied: [] },
+      "main-2": { beatsRead: 3, completed: "2026-02-16T19:00:00.000Z", applied: [] },
+    },
+    ledgers: {
+      ...state.ledgers,
+      promises: [
+        {
+          id: "p1",
+          li: MIR,
+          line: "MIR-PRIVATE: Mireille swore to burn the ledger.",
+          key: PRIVATE_ROUTE,
+          chapter: 0,
+          status: "open",
+        },
+      ],
+    },
+  }));
+  assert.equal(await memory.maintain({ runId: RUN, debugMode: false }), true);
+  assert.equal((await settle(memory)).phase, "ready");
+
+  // Each chapter summary carries the ask after the firsts' ask; a main chapter lists only promises made in one.
+  const main1 = asked.get("main-1")!;
+  assert.ok(main1.endsWith(`love the other).\n${ASK}`), "right after the firsts' ask; nothing listed, no list");
+  assert.doesNotMatch(main1, /MIR-PRIVATE/u);
+  assert.ok(
+    asked.get("date-2")!.endsWith(`${ASK} Open promises: p2 (Kai): Kai promised to show Ava the lighthouse.`),
+    "his own date lists all of his open ones and no one else's",
+  );
+  assert.ok(
+    asked
+      .get("main-2")!
+      .endsWith(`${ASK} Open promises: p3 (Mireille): Mireille planned a trip to the archive with Ava.`),
+    "a main chapter never lists a private one: neither Mireille's route's nor Kai's date's",
+  );
+
+  const { promises } = (await store.readDoc(stateId(RUN), normalizeState))!.ledgers;
+  assert.deepEqual(promises, [
+    {
+      id: "p1",
+      li: MIR,
+      line: "MIR-PRIVATE: Mireille swore to burn the ledger.",
+      key: PRIVATE_ROUTE,
+      chapter: 0,
+      status: "open",
+    },
+    { id: "p2", li: KAI, line: "Kai promised to show Ava the lighthouse.", key: "main-1", chapter: 1, status: "kept" },
+    {
+      id: "p3",
+      li: MIR,
+      line: "Mireille planned a trip to the archive with Ava.",
+      key: "main-1",
+      chapter: 1,
+      status: "broken",
+    },
+    // Since chapter 1, the main chapter finished before the date was, not the newest.
+    { id: "p4", li: KAI, line: "Kai planned a picnic on the cliffs.", key: "date-2", chapter: 1, status: "open" },
+  ]);
+
+  // A story saved before them reads none; over the bound, the oldest closed one goes before any open one.
+  assert.deepEqual(normalizeState({ ledgers: { relationship: [] } }).ledgers.promises, []);
+  const row = (n: number, status: "open" | "kept") => ({
+    id: `p${n}`,
+    li: KAI,
+    line: `L${n}`,
+    key: "main-1",
+    chapter: 1,
+    status,
+  });
+  const full = Array.from({ length: STATE_LIMITS.ledger + 1 }, (_, i) => row(i + 1, i === 1 ? "kept" : "open"));
+  const kept = normalizeState({ ledgers: { promises: full } }).ledgers.promises;
+  assert.deepEqual([kept.length, kept[0]!.id, kept[1]!.id], [STATE_LIMITS.ledger, "p1", "p3"]);
+  const allOpen = normalizeState({ ledgers: { promises: full.map((item) => ({ ...item, status: "open" })) } });
+  assert.deepEqual(allOpen.ledgers.promises[0]!.id, "p2");
 });
 
 test("a Character Story joins the timeline in story order, private to its love interest; a date never does", async () => {

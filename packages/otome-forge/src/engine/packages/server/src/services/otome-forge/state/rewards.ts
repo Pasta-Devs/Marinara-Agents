@@ -166,11 +166,14 @@ const LEAD_BY_ENDING: Readonly<Record<ClimaxEnding, number>> = {
 /** A date's beats are part of the date, which is paid as an activity. The prologue pays its beat, and no affection. */
 const PAYS_BEATS: ReadonlySet<ChapterKind> = new Set<ChapterKind>(["prologue", "main", "route", "repair", "story"]);
 
-/** The newest main chapter number the state has finished, or 0 (a conflict planted outside a main chapter). */
-function latestMain(state: RunState): number {
+/**
+ * The newest main chapter number the state has finished, or 0 (a conflict planted outside a main chapter); #2673 with
+ * `by`, the newest finished by then (a promise's chapter, S/memory/memory.ts, whose summary may run later).
+ */
+export function latestMain(state: Pick<RunState, "chapters">, by?: string): number {
   let latest = 0;
   for (const [key, progress] of Object.entries(state.chapters)) {
-    const number = progress.completed ? mainChapterNumber(key) : null;
+    const number = progress.completed && (!by || progress.completed <= by) ? mainChapterNumber(key) : null;
     if (number && number > latest) latest = number;
   }
   return latest;
@@ -197,6 +200,7 @@ function saveLedger(state: RunState, chapter: ReadChapter): RunState {
     ...state,
     lis,
     ledgers: {
+      ...state.ledgers,
       relationship: keepNewest([...state.ledgers.relationship, ...lines(ledger.relationship)], STATE_LIMITS.ledger),
       conflicts: keepNewest(conflicts, STATE_LIMITS.ledger),
       offscreen: keepNewest([...state.ledgers.offscreen, ...lines(ledger.offscreen)], STATE_LIMITS.ledger),

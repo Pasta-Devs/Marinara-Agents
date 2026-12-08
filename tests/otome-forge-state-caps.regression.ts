@@ -6,7 +6,8 @@
 // pick (#2046) gains uncapped and loses only above that floor, once; the daily caps follow the player's own
 // midnight in each zone; a date's affection (#2608) is never capped and never counts toward the day's; and Your
 // thoughts… (#2127) survive a save, while a damaged or too long one reads as none. Pinball (0.65.0) pays by her score,
-// once per game, and keeps the best scores every love interest knows.
+// once per game, and keeps the best scores every love interest knows. #2673: a chapter's ledger saved on its last read
+// keeps the promises the chapter summaries recorded.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { forgeTimeZoneRoutes } from "@forge-kit/time-zone-server.mjs";
@@ -387,7 +388,16 @@ const chapter = (changes: Partial<ReadChapter> = {}): ReadChapter => ({
 test("reading pays each beat once and the chapter once, saves its ledger and records the Lead", () => {
   const read = (state: RunState, i: number, of = chapter()) =>
     readBeatToEnd(saved(state), of, i, { at: AT, dayKey: DAY });
-  let outcome = read(fresh(), 0);
+  // #2673: a promise a chapter summary recorded stays when a chapter's ledger is saved.
+  const promise = {
+    id: "p1",
+    li: KAI,
+    line: "He promised her the bell.",
+    key: "main-1",
+    chapter: 1,
+    status: "open",
+  } as const;
+  let outcome = read({ ...fresh(), ledgers: { ...fresh().ledgers, promises: [promise] } }, 0);
   assert.deepEqual(outcome.grants, [{ source: "beat", starlight: 30 }]);
   assert.equal(outcome.state.wallet.starlight, 2030);
   // Read again, or out of order: nothing.
@@ -416,6 +426,7 @@ test("reading pays each beat once and the chapter once, saves its ledger and rec
     relationship: [{ key: "main-1", li: KAI, line: "He let her hold the lantern." }],
     conflicts: [{ id: "c1-1", li: KAI, type: "pride", status: "open", chapter: 1, key: "main-1" }],
     offscreen: [{ key: "main-1", li: MIR, line: "Mireille audits the vault." }],
+    promises: [promise],
   });
   assert.equal(read(done, 2).chapterDone, true);
   assert.deepEqual(read(done, 2).grants, []);
