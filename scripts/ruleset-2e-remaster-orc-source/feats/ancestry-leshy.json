@@ -168,7 +168,7 @@
         ]
       }
     },
-    "text": "You gain the Steady Balance skill feat even if you aren't trained in Acrobatics, and the Anchor action. Anchor (1 action; requirement: you are on solid ground): roots dig in. Until you move, you get a +2 circumstance bonus to your Fortitude or Reflex DC against Reposition, Shove and Trip (+4 for a root leshy), and to saves against effects that move you or knock you prone. Forced movement carries you only half as far."
+    "text": "You gain the Steady Balance skill feat even if you aren't trained in Acrobatics, and the Anchor action. Anchor (1 action; you must be on solid ground): you root yourself in place. Until you next move, anyone trying to Reposition, Shove or Trip you has to beat a Fortitude or Reflex DC that is 2 higher (4 higher for a root leshy), and the same circumstance bonus applies to your saves against effects that push you or knock you prone. If a force moves you anyway, you go only half as far, because pulling free of the roots eats the rest."
   },
   {
     "id": "leshy-glide",
@@ -178,9 +178,13 @@
     "ancestry": "leshy",
     "traits": ["leshy"],
     "prerequisites": {
-      "text": "Cat Fall or Leaf Leshy heritage"
+      "text": "Cat Fall or Leaf Leshy heritage",
+      "anyOf": {
+        "feat": "cat-fall",
+        "ancestry": "leshy-leaf"
+      }
     },
-    "text": "1 action. You drift down, 5 feet lower and up to 25 feet forward. If you glide with at least 1 action each round and haven't landed, you stay in the air at the end of your turn. You need to be a leaf leshy or have the Cat Fall feat."
+    "text": "1 action. You drift down, 5 feet lower and up to 25 feet forward. If you glide with at least 1 action each round and haven't landed, you stay in the air at the end of your turn."
   },
   {
     "id": "ritual-reversion",

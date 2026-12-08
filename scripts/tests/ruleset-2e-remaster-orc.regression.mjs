@@ -1609,7 +1609,9 @@ try {
       const offered = offeredAt(ancestry, 17);
       // feats with an enforced feat or skill prerequisite are not offered to a new character
       const source = JSON.parse(await readFile(join(sourceDir, "feats", `ancestry-${ancestry}.json`), "utf8"));
-      const gated = source.filter((feat) => feat.prerequisites?.feat || feat.prerequisites?.skill).length;
+      const gated = source.filter(
+        (feat) => feat.prerequisites?.feat || feat.prerequisites?.skill || feat.prerequisites?.anyOf,
+      ).length;
       // a feat with options is offered once per option
       const options = source.reduce((sum, feat) => sum + Math.max(0, (feat.options?.length ?? 1) - 1), 0);
       assert.equal(offered.length, count - gated + options, `${ancestry} offers at 17th level`);
@@ -1736,7 +1738,7 @@ try {
     // the two general-feat feats are repeatable, one copy at a time
     for (const [id, copies] of [
       ["general-training", 5],
-      ["advanced-general-training", 3],
+      ["advanced-general-training", 2],
     ]) {
       assert.ok(entryOf("feats", id));
       for (let copy = 2; copy <= copies; copy += 1) assert.ok(entryOf("feats", `${id}-${copy}`), `${id} copy ${copy}`);
@@ -1764,8 +1766,17 @@ try {
     assert.ok(entryOf("feats", "call-of-the-wild-spirits"));
     assert.ok(!entriesOf("feats").some((entry) => /green-man/u.test(entry.id)));
     assert.doesNotMatch(JSON.stringify(entryOf("feats", "call-of-the-wild-spirits")), /Green Man/u);
-    // Leshy Glide's "Cat Fall or Leaf Leshy" is an either-or the shape cannot read: text, offered to all leshies
-    assert.ok(offeredAt("leshy", 5).includes("leshy-glide"));
+    // Leshy Glide needs Cat Fall or the Leaf Leshy heritage: neither, either one
+    // (an acrobat background trains Acrobatics, which Cat Fall needs)
+    const glide = (picks) =>
+      heroOf("leshy", {
+        level: 5,
+        picks: { background: ["acrobat"], ...picks },
+        trained: { "background/acrobat/acrobat_acrobatics": ["acrobatics"] },
+      }).offers.ancestry_feats.includes("leshy-glide");
+    assert.ok(!glide({ heritage: ["leshy-fungus"] }), "a fungus leshy without Cat Fall");
+    assert.ok(glide({ heritage: ["leshy-leaf"] }), "a leaf leshy");
+    assert.ok(glide({ heritage: ["leshy-fungus"], skill_feats: ["cat-fall"] }), "Cat Fall");
     assert.match(entryOf("feats", "leshy-glide").summary, /Cat Fall or Leaf Leshy/u);
     assert.ok(!offeredAt("leshy", 9).includes("lucky-keepsake"), "needs Leshy Superstition");
     assert.ok(!offeredAt("leshy", 9).includes("thorned-seedpod"), "needs Seedpod");

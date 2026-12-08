@@ -769,7 +769,7 @@ function advancementEntries(rules, classes, skillLabels, ancestries) {
 // A source feat, in feats/<file>.json (each file an array):
 //   { id, label, level, type: "ancestry" | "general" | "skill", ancestry?: <ancestry or versatile heritage id>,
 //     skill?: <skill id>, traits?: [string], prerequisites?: { text, skill?: { id, rank }, attribute?: { id, min },
-//     feat?: <feat id>, ancestry?: <ancestry or heritage id> }, repeatable?: <copies>, text, grants?,
+//     feat?: <feat id>, ancestry?: <ancestry or heritage id>, anyOf?: { feat, ancestry } (either one) }, repeatable?: <copies>, text, grants?,
 //     rows?, later?: [{ level, grants?, rows?, skill?: { id, rank } }],
 //     options?: [{ id, label, skill?, grants?, rows?, offeredWhen?, repeatable?, later?: [{ level, grants?, rows?, skill? }] }] }
 // general.json holds general feats, skill.json skill feats, ancestry-<id>.json and versatile-<id>.json the feats
@@ -839,7 +839,7 @@ const OPTION_KEYS = new Set([
   "feat",
 ]);
 const LATER_KEYS = new Set(["level", "grants", "rows", "skill"]);
-const PREREQUISITE_KEYS = new Set(["text", "skill", "attribute", "feat", "ancestry"]);
+const PREREQUISITE_KEYS = new Set(["text", "skill", "attribute", "feat", "ancestry", "anyOf"]);
 const ROW_TEXT_MAX = 1000;
 // Never shown: key_ability always holds one of the six attributes. The 0.1.0 helpers hide the same way.
 const HIDDEN = { field: "key_ability", in: Object.keys(ATTRIBUTE_NAMES) };
@@ -947,7 +947,13 @@ function checkFeat(file, feat, known) {
     throw new Error(`${where}: prerequisites need their text`);
   for (const key of Object.keys(prerequisites))
     if (!PREREQUISITE_KEYS.has(key)) throw new Error(`${where} has an unknown prerequisite "${key}"`);
-  const { skill, attribute: needs, feat: other, ancestry } = prerequisites;
+  const { skill, attribute: needs, feat: other, ancestry, anyOf } = prerequisites;
+  // anyOf: an either-or of one feat and one ancestry or heritage ("Cat Fall or Leaf Leshy heritage")
+  if (anyOf !== undefined) {
+    if (!known.feats.has(anyOf.feat) || anyOf.feat === feat.id) throw new Error(`${where}: anyOf needs a known feat`);
+    if (!known.ancestries.has(anyOf.ancestry) && !known.heritages.has(anyOf.ancestry))
+      throw new Error(`${where}: anyOf needs a known ancestry or heritage`);
+  }
   if (skill && (!known.skills.has(skill.id) || !RANKS.slice(1).includes(skill.rank)))
     throw new Error(`${where}: a skill prerequisite is a skill and a rank from trained to legendary`);
   if (needs && (!ATTRIBUTE_NAMES[needs.id] || !Number.isInteger(needs.min) || needs.min < 1))
@@ -1165,6 +1171,7 @@ function featParts(sourceFeats, context, definition) {
   const neededFeats = [
     ...new Set([
       ...sourceFeats.map(([, feat]) => feat.prerequisites?.feat),
+      ...sourceFeats.map(([, feat]) => feat.prerequisites?.anyOf?.feat),
       ...sourceFeats.flatMap(([, feat]) => (feat.options ?? []).map((option) => option.feat)),
     ]),
   ]
@@ -1207,6 +1214,18 @@ function featParts(sourceFeats, context, definition) {
       ...(needs?.attribute ? [attributeAtLeast(needs.attribute)] : []),
       ...(needs?.feat ? [{ field: featField(needs.feat) }] : []),
       ...(needs?.ancestry ? [isAncestry(needs.ancestry)] : []),
+      ...(needs?.anyOf
+        ? [
+            once(`either:${needs.anyOf.feat}:${needs.anyOf.ancestry}`, () =>
+              add({
+                id: `either_${snake(needs.anyOf.feat)}_or_${snake(needs.anyOf.ancestry)}`,
+                label: `Has ${labels.get(needs.anyOf.feat) ?? needs.anyOf.feat} or is ${(heritages.get(needs.anyOf.ancestry) ?? ancestries.get(needs.anyOf.ancestry)).label}`,
+                op: "max",
+                of: [{ field: featField(needs.anyOf.feat) }, isAncestry(needs.anyOf.ancestry)],
+              }),
+            ),
+          ]
+        : []),
     ];
     const offeredWhenOf = (entryId, entryLabel, more) => {
       const all = [...conditions, ...more];

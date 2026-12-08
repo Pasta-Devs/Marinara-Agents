@@ -107,7 +107,7 @@
       "text": "Adapted Cantrip; can cast 3rd-rank spells",
       "feat": "adapted-cantrip"
     },
-    "text": "Pick a cantrip or 1st-rank spell from the same tradition as your Adapted Cantrip. You add it to your spell options like that cantrip and cast it as a spell of your class's tradition. A 1st-rank spell comes without its heightened versions, so you can't prepare it higher, learn it higher or make it a signature spell. You need to be able to cast 3rd-rank spells."
+    "text": "Pick a cantrip or 1st-rank spell from the same tradition as your Adapted Cantrip. You add it to your spell options like that cantrip and cast it as a spell of your class's tradition. A 1st-rank spell comes without its heightened versions, so you can't prepare it higher, learn it higher or make it a signature spell."
   },
   {
     "id": "clever-improviser",
@@ -192,7 +192,7 @@
     "type": "ancestry",
     "ancestry": "human",
     "traits": ["human"],
-    "repeatable": 3,
+    "repeatable": 2,
     "text": "You gain a general feat of 7th level or lower whose prerequisites you meet. The sheet cannot add the extra feat slot, so pick it from the general feats and add it to your Features by hand. You can take this feat more than once, each time for a different general feat."
   },
   {

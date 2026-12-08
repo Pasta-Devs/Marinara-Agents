@@ -187,8 +187,10 @@ Ancestry feats are text on the feat's row, except where the sheet holds the effe
   City Scavenger and Vandal change downtime and checks only in certain cases, so they are text.
 - **Halfling.** Halfling Lore and Prairie Rider train their skills (another skill of the player's choice
   where the character was already trained); Halfling Lore also writes its Lore row. Cultural Adaptability
-  gives Adopted Ancestry and an extra 1st-level ancestry feat; the sheet cannot add the feat slot (the
-  same gap as Ancestral Paragon), so the player adds the second feat by hand. Unhampered Passage gives an
+  gives Adopted Ancestry and an extra 1st-level ancestry feat. Neither is written: Adopted Ancestry would set
+  `adopted_ancestry`, which the ancestry flags read, and the Engine refuses an entry whose `sets` write a field
+  its own offer reads (and a halfling who already holds Adopted Ancestry would write it twice). The player
+  notes the adopted ancestry and adds the extra feat by hand (see engine-issues.md). Unhampered Passage gives an
   innate spell, and the sheet holds none. The luck, cover and escape feats are situational text.
 - **Human.** Natural Skill trains two skills of the player's choice. Clever Improviser grants the Untrained
   Improvisation row and turns on its bonus. General Training and Advanced General Training, Natural
@@ -199,8 +201,8 @@ Ancestry feats are text on the feat's row, except where the sheet holds the effe
   Hardy Traveler's Bulk and overland Speed have no place on the sheet.
 - **Leshy.** Leshy Lore trains its two skills and writes its Lore row. Harmlessly Cute and Anchoring Roots
   grant the Shameless Request and Steady Balance skill feat rows. Leshy Glide's "Cat Fall or Leaf Leshy"
-  is an either-or the prerequisite shape cannot read, so it is offered to every leshy and the player
-  checks it. Seedpod is an unarmed attack, and the sheet holds no attack list. Bark and Tendril, Call of
+  is enforced as an either-or (`anyOf` in the source, a `max` of the Cat Fall flag and the Leaf Leshy
+  heritage). Seedpod is an unarmed attack, and the sheet holds no attack list. Bark and Tendril, Call of
   the Wild Spirits, Flourish and Ruin and Regrowth give innate spells, and the sheet holds none. Solar
   Rejuvenation's healing is rest time, which the sheet does not track.
 - **Orc.** Orc Lore trains its two skills and writes its Lore row. Beast Trainer trains Nature and grants
@@ -208,4 +210,5 @@ Ancestry feats are text on the feat's row, except where the sheet holds the effe
   training its skill; the +1 status bonus to saves against that tradition's spells is text. Tusks and
   Iron Fists change unarmed attacks, and the sheet holds no attack list. Orc Ferocity, Defy Death,
   Undying Ferocity and the rest are reactions, recovery checks and temporary Hit Points the sheet does
-  not track, so they are text.
+  not track, so they are text. Ferocious Beasts enforces Orc Ferocity only: "Bonded Animal, Pet or animal
+  companion" is text, because an animal companion is not on the sheet.

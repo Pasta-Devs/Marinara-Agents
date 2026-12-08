@@ -31,7 +31,7 @@
           "values": {
             "name": "Adaptive Adept",
             "source": "ancestry_feat",
-            "text": "Prerequisites: Adapted Cantrip; can cast 3rd-rank spells. Pick a cantrip or 1st-rank spell from the same tradition as your Adapted Cantrip. You add it to your spell options like that cantrip and cast it as a spell of your class's tradition. A 1st-rank spell comes without its heightened versions, so you can't prepare it higher, learn it higher or make it a signature spell. You need to be able to cast 3rd-rank spells."
+            "text": "Prerequisites: Adapted Cantrip; can cast 3rd-rank spells. Pick a cantrip or 1st-rank spell from the same tradition as your Adapted Cantrip. You add it to your spell options like that cantrip and cast it as a spell of your class's tradition. A 1st-rank spell comes without its heightened versions, so you can't prepare it higher, learn it higher or make it a signature spell."
           }
         }
       ],
@@ -315,7 +315,6 @@
     },
     {
       "filters": { "ancestry": "Human", "level": 13, "type": "ancestry" },
-      "grants": { "sets": { "feat_advanced_general_training_2": 1 } },
       "id": "advanced-general-training-2",
       "label": "Advanced General Training (2)",
       "offeredWhen": { "derived": "offer_advanced_general_training_2" },
@@ -324,23 +323,6 @@
           "list": "features",
           "values": {
             "name": "Advanced General Training (2)",
-            "source": "ancestry_feat",
-            "text": "You gain a general feat of 7th level or lower whose prerequisites you meet. The sheet cannot add the extra feat slot, so pick it from the general feats and add it to your Features by hand. You can take this feat more than once, each time for a different general feat."
-          }
-        }
-      ],
-      "summary": "13th-level Human feat (human). You gain a general feat of 7th level or lower whose prerequisites you meet. The sheet cannot add the extra feat slot, so pick it from the general feats and add it to your Features by hand. You can take this feat more than once, each time for a different general feat."
-    },
-    {
-      "filters": { "ancestry": "Human", "level": 13, "type": "ancestry" },
-      "id": "advanced-general-training-3",
-      "label": "Advanced General Training (3)",
-      "offeredWhen": { "derived": "offer_advanced_general_training_3" },
-      "rows": [
-        {
-          "list": "features",
-          "values": {
-            "name": "Advanced General Training (3)",
             "source": "ancestry_feat",
             "text": "You gain a general feat of 7th level or lower whose prerequisites you meet. The sheet cannot add the extra feat slot, so pick it from the general feats and add it to your Features by hand. You can take this feat more than once, each time for a different general feat."
           }
@@ -445,11 +427,11 @@
           "values": {
             "name": "Anchoring Roots",
             "source": "ancestry_feat",
-            "text": "You gain the Steady Balance skill feat even if you aren't trained in Acrobatics, and the Anchor action. Anchor (1 action; requirement: you are on solid ground): roots dig in. Until you move, you get a +2 circumstance bonus to your Fortitude or Reflex DC against Reposition, Shove and Trip (+4 for a root leshy), and to saves against effects that move you or knock you prone. Forced movement carries you only half as far."
+            "text": "You gain the Steady Balance skill feat even if you aren't trained in Acrobatics, and the Anchor action. Anchor (1 action; you must be on solid ground): you root yourself in place. Until you next move, anyone trying to Reposition, Shove or Trip you has to beat a Fortitude or Reflex DC that is 2 higher (4 higher for a root leshy), and the same circumstance bonus applies to your saves against effects that push you or knock you prone. If a force moves you anyway, you go only half as far, because pulling free of the roots eats the rest."
           }
         }
       ],
-      "summary": "5th-level Leshy feat (leshy). You gain the Steady Balance skill feat even if you aren't trained in Acrobatics, and the Anchor action. Anchor (1 action; requirement: you are on solid ground): roots dig in."
+      "summary": "5th-level Leshy feat (leshy). You gain the Steady Balance skill feat even if you aren't trained in Acrobatics, and the Anchor action. Anchor (1 action; you must be on solid ground): you root yourself in place."
     },
     {
       "filters": { "ancestry": "Gnome", "level": 1, "type": "ancestry" },
@@ -1413,6 +1395,7 @@
     },
     {
       "filters": { "level": 1, "skill": "Acrobatics", "type": "skill" },
+      "grants": { "sets": { "feat_cat_fall": 1 } },
       "id": "cat-fall",
       "label": "Cat Fall",
       "offeredWhen": { "derived": "acrobatics_trained" },
@@ -1728,11 +1711,11 @@
           "values": {
             "name": "Cultural Adaptability",
             "source": "ancestry_feat",
-            "text": "You gain the Adopted Ancestry general feat and one 1st-level ancestry feat from the ancestry you adopt. The sheet cannot add the extra ancestry feat: pick it from that ancestry's list and add it to your Features by hand."
+            "text": "You gain the Adopted Ancestry general feat and one 1st-level ancestry feat from the ancestry you adopt. The sheet cannot record either: write the adopted ancestry in your Features by hand (it does not open that ancestry's feats in the builder), and pick the extra feat from that ancestry's list and add it there too."
           }
         }
       ],
-      "summary": "5th-level Halfling feat (halfling). You gain the Adopted Ancestry general feat and one 1st-level ancestry feat from the ancestry you adopt. The sheet cannot add the extra ancestry feat: pick it from that ancestry's list and add it to your Features by hand."
+      "summary": "5th-level Halfling feat (halfling). You gain the Adopted Ancestry general feat and one 1st-level ancestry feat from the ancestry you adopt."
     },
     {
       "filters": { "ancestry": "Halfling", "level": 9, "type": "ancestry" },
@@ -2310,7 +2293,7 @@
           "values": {
             "name": "Ferocious Beasts",
             "source": "ancestry_feat",
-            "text": "Prerequisites: Bonded Animal, Pet or an animal companion; Orc Ferocity. Your animal companions, pets, familiars and bonded animals all gain Orc Ferocity, along with one reaction per round usable only for it. If you have Undying Ferocity, they also get its temporary Hit Points when they use it. You need Bonded Animal, a Pet or an animal companion."
+            "text": "Prerequisites: Bonded Animal, Pet or an animal companion; Orc Ferocity. Your animal companions, pets, familiars and bonded animals all gain Orc Ferocity, along with one reaction per round usable only for it. If you have Undying Ferocity, they also get its temporary Hit Points when they use it."
           }
         }
       ],
@@ -3676,14 +3659,14 @@
       "filters": { "ancestry": "Leshy", "level": 5, "type": "ancestry" },
       "id": "leshy-glide",
       "label": "Leshy Glide",
-      "offeredWhen": { "derived": "is_leshy" },
+      "offeredWhen": { "derived": "offer_leshy_glide" },
       "rows": [
         {
           "list": "features",
           "values": {
             "name": "Leshy Glide",
             "source": "ancestry_feat",
-            "text": "Prerequisites: Cat Fall or Leaf Leshy heritage. 1 action. You drift down, 5 feet lower and up to 25 feet forward. If you glide with at least 1 action each round and haven't landed, you stay in the air at the end of your turn. You need to be a leaf leshy or have the Cat Fall feat."
+            "text": "Prerequisites: Cat Fall or Leaf Leshy heritage. 1 action. You drift down, 5 feet lower and up to 25 feet forward. If you glide with at least 1 action each round and haven't landed, you stay in the air at the end of your turn."
           }
         }
       ],
