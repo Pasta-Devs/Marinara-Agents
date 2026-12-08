@@ -7,6 +7,10 @@
 - Settings → Connections lists what Memory has written under Saved summaries. Edit one to correct it: later prompts read your words, and a chapter's summary keeps them through Retry and later updates (the condensed story so far is rewritten the next time it is condensed).
 - A chapter that goes back to a place the story has been before brings back the earlier chapters set there more readily.
 
+## 0.69.0 — 2026-12-08
+
+- A love interest from a character card whose portrait fails to paint now stands in that card's sprites, with the faces they have, instead of showing no picture, as he would in a story with no image connection. His portrait counts as done in Your cast, and Repaint still paints him. A card with only an avatar keeps the failure for you to try again.
+
 ## 0.68.0 — 2026-12-08
 
 - In the Wardrobe, each love interest's everyday look and yours now have Repaint (1 image), like the other looks. It shows when the story has an image connection and the look already has a portrait, and it works like Repaint in Your cast, so prompt review comes first when it is on. The card says Painting… until the new portrait is saved. The old portrait stays until then, and stays if the repaint fails.
