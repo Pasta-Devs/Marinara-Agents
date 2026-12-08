@@ -58,6 +58,21 @@ See the [README](README.md) for what the package holds and how to install it.
 - A witch's patron skill, a druid's order skill and a cleric's divine skill.
 - Spell slots by level for every caster.
 
+### Feats
+
+- **Feats with mechanics.** Some feats change the sheet: 108 entries set a flag a
+  derived value reads (Fleet's Speed, Toughness's hit points), 50 train a skill, save or Perception, and
+  16 add the entries a feat's later steps write (Multilingual's languages, Canny Acumen's master rank).
+  The rest are text on the feat's row, and the Game Master applies them. The lists under "Feats the
+  Engine can't apply yet" name the ones whose effect the sheet cannot hold.
+- **Enforced prerequisites.** A feat is offered only when the sheet meets what it can read: a skill
+  rank, an attribute modifier, another feat, an ancestry or heritage, or an either-or of feats. A
+  prerequisite naming several skills, a Lore, a sense, a spell or a class feature stays in the text.
+  Quick Recognition is half enforced: the Recognize Spell gate is enforced, but "master in one of four
+  skills" is text.
+- **Repeatable feats.** A feat that can be taken more than once is a set of numbered copies, offered one
+  at a time: copy 2 once copy 1 is held. A repeatable feat's options stack.
+
 ## Game Master text for now
 
 The Engine's sheet, rest and check formats cannot hold these rules yet. Each is written as Game
@@ -115,6 +130,10 @@ Each will be an Engine issue with worked rolls, and then its own Engine change, 
 block ships.
 
 ### Known gaps in the guided builder
+
+- **The slot's level.** A feat slot has a level, and the builder offers feats of any level up to the
+  character's. Fill each slot with a feat of that slot's level or lower; the builder doesn't check this.
+  The step's offer can set the lowest level of a feat but not the highest.
 
 - **A negative Intelligence modifier.** It should cost the character a trained skill. The builder's
   count of extra skills has a floor of 0.
@@ -276,7 +295,8 @@ the skill feat step treats it as held. All forty of the book's backgrounds name 
   applies its own flag, so a Scholar's Assurance (Arcana) unlocks Automatic Knowledge and a Martial Disciple's Cat
   Fall counts for Leshy Glide.
 - **The pick is not tied to the skill chosen at the background.** The book gives a Scholar Assurance in the skill
-  they chose, but the sheet only knows a skill is trained from any source, so a Scholar trained in two of the four
-  skills is offered Assurance in either. The same goes for Raised by Belief and the patron's skill, and the player
-  keeps to the book's skill. Listing the four skills for Scholar and offering only a skill the character trains
+  they chose, and a Martial Disciple the feat that matches the skill they chose. The sheet only knows a skill
+  is trained from any source, so a Scholar trained in two of the four skills is offered Assurance in either, and a
+  Martial Disciple trained in both Acrobatics and Athletics is offered both feats. The same goes for Raised by Belief
+  and the patron's skill, and the player keeps to the book's skill. Listing the four skills for Scholar and offering only a skill the character trains
   narrows it, but no further.

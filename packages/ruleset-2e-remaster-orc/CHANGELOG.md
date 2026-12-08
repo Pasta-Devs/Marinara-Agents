@@ -1,5 +1,13 @@
 # 2e Remaster (ORC)
 
+## 0.2.0 - 2026-12-08
+
+- The builder gains feat steps for background, ancestry, skill and general feats, each with a by-level step for later picks. The class step stays hidden until 0.3.0, when class feats arrive.
+- A feats catalog of 206 ancestry, 177 skill and 35 general entries. The 40 backgrounds now grant their skill feat from it.
+- A feat is offered only when the sheet meets its prerequisites. Repeatable feats appear as numbered copies.
+- Base Speed (feet) is the field you set. The Speed shown in play adds feats such as Fleet.
+- A wizard's curriculum slots now stop at rank 9. Languages holds up to 32 rows. Weapon familiarity feats write a text row on Features.
+
 ## 0.1.0 - 2026-12-05
 
 - First release, staging only: d20 checks with proficiency ranks against a DC, read as four degrees of success; a character sheet with saves, Perception, the sixteen skills, Lore, class and spell DCs, hit points, hero and focus points, spell slots and the dying, wounded and doomed tracks; the 8-hour rest and Refocus; and a DC-by-level table for the Game Master.
