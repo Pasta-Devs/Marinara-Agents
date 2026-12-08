@@ -2,11 +2,11 @@
 
 ## 0.3.0 - 2026-12-08
 
-- The Class feats step covers all eight classes: 518 feats (69 bard, 69 cleric, 63 druid, 92 fighter, 61 ranger, 81 rogue, 39 witch, 44 wizard), offered to your class up to your level.
-- New subclass picks: a bard's muse, a ranger's hunter's edge, a wizard's school and thesis. A cleric's doctrine, druid's order and rogue's racket are now recorded too, so feats can read them.
+- The Class feats step covers all eight classes: 518 feats (69 bard, 69 cleric, 63 druid, 92 fighter, 61 ranger, 81 rogue, 39 witch, 44 wizard).
+- New subclass picks: a bard's muse, a ranger's hunter's edge, a wizard's school and thesis. Doctrine, order and racket are now recorded too.
 - The builder checks prerequisites on another feat, a subclass, a divine font, a sanctification, a skill rank and an attribute.
 - A muse, order, doctrine or the familiar thesis grants its feat, shown as held. Feats that give a Focus Point raise the pool, up to 3. Hierophant's Power, Patron's Truth and Archwizard's Might set 10th-rank slots to 2. Major Lesson's later copies have their own minimum levels.
-- A chat moving to version 3 keeps its built rows. Running the builder again asks for the new muse, hunter's edge, school or thesis pick.
+- A chat moving to version 3 keeps its built rows. The builder asks for the new muse, hunter's edge, school or thesis pick under Class advancement. A cleric, druid or rogue built before 0.3.0 removes its doctrine, order or racket there and picks it again, which records it and grants its feat.
 
 ## 0.2.0 - 2026-12-08
 

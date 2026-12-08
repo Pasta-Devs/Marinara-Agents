@@ -177,7 +177,13 @@ Each needs an Engine feature first. MODELING.md has the full list.
 ## Sheets made before 0.3.0
 
 A chat moving to version 3 keeps its built rows. Running the builder again asks for the new muse,
-hunter's edge, school or thesis pick. Until it is made, feats that need that pick are not offered.
+hunter's edge, school or thesis pick under **Class advancement**. Until it is made, feats that need
+that pick are not offered.
+
+A cleric, druid or rogue built before 0.3.0 keeps its doctrine, order or racket row, so the builder
+asks for nothing, but the sheet's Cleric doctrine, Druid order or Rogue racket stays "Not chosen". Under
+**Class advancement**, remove the doctrine, order or racket and pick it again. That records it and
+grants its feat.
 
 ## When something goes wrong
 
