@@ -1078,19 +1078,9 @@ try {
   // the general step offers general and skill feats, the skill step only skill feats
   const athlete = { "class/fighter/fighter_skill": ["athletics"] };
   const fighter3 = featHero({ level: 3, trained: athlete });
-  assert.deepEqual(fighter3.offers.general_feats, [
-    "fx-general-one",
-    "fx-skill-again",
-    "fx-skill-again-2",
-    "fx-skill-again-3",
-    "fx-skill-trained",
-  ]);
-  assert.deepEqual(fighter3.offers.skill_feats, [
-    "fx-skill-again",
-    "fx-skill-again-2",
-    "fx-skill-again-3",
-    "fx-skill-trained",
-  ]);
+  // (a repeatable feat shows its first copy only until that one is held)
+  assert.deepEqual(fighter3.offers.general_feats, ["fx-general-one", "fx-skill-again", "fx-skill-trained"]);
+  assert.deepEqual(fighter3.offers.skill_feats, ["fx-skill-again", "fx-skill-trained"]);
 
   // prerequisites gate the offer: a skill rank, an attribute, another feat
   assert.ok(!featHero({ level: 2 }).offers.skill_feats.includes("fx-skill-trained"), "untrained Athletics");
@@ -1150,6 +1140,25 @@ try {
       .filter((row) => row.list === "features" && /^Skill Again/u.test(row.values.name))
       .map((row) => row.values.name),
     ["Skill Again", "Skill Again (2)", "Skill Again (3)"],
+  );
+
+  // each copy is offered once the one before is held
+  const againCopies = (made) => made.offers.skill_feats.filter((id) => id.startsWith("fx-skill-again"));
+  assert.deepEqual(againCopies(again), ["fx-skill-again", "fx-skill-again-2", "fx-skill-again-3"]);
+  assert.deepEqual(
+    againCopies(featHero({ level: 6, picks: { skill_feats: ["fx-skill-again", "fx-skill-again-2"] } })),
+    ["fx-skill-again", "fx-skill-again-2", "fx-skill-again-3"],
+  );
+  assert.deepEqual(againCopies(featHero({ level: 6, picks: { skill_feats: ["fx-skill-again"] } })), [
+    "fx-skill-again",
+    "fx-skill-again-2",
+  ]);
+  // a copy picked without the one before it writes no row
+  assert.deepEqual(
+    featHero({ level: 6, picks: { skill_feats: ["fx-skill-again-3"] } }).build.rows.filter((row) =>
+      /^Skill Again/u.test(row.values.name),
+    ),
+    [],
   );
 
   // feat rows: name, source and text
@@ -1262,6 +1271,11 @@ try {
       },
     });
     assert.deepEqual([twice.build.ranks.arcana, twice.build.ranks.nature], ["trained", "trained"]);
+    // the picker shows one copy at a time: the first, then the next once that one is held
+    const copiesOf = (made) => made.offers.skill_feats.filter((id) => id.startsWith("skill-training"));
+    assert.deepEqual(copiesOf(hero({ level: 4, boosts: clever })), ["skill-training"]);
+    assert.deepEqual(copiesOf(schooled), ["skill-training", "skill-training-2"]);
+    assert.deepEqual(copiesOf(twice), ["skill-training", "skill-training-2", "skill-training-3"]);
 
     // Armor Proficiency: the next armor type the character lacks, and expert in it from 13th level
     assert.deepEqual(offered(general(3, "wizard", []), "armor-proficiency"), ["armor-proficiency-light"]);
@@ -1291,8 +1305,10 @@ try {
     const martialWizard = general(7, "wizard", ["weapon-proficiency-martial"]);
     assert.ok(hasRow(martialWizard, "Martial weapons", "trained"));
     const advanced = ["weapon-proficiency-advanced", "weapon-proficiency-advanced-2", "weapon-proficiency-advanced-3"];
-    assert.deepEqual(offered(martialWizard, "weapon-proficiency"), [...advanced, "weapon-proficiency-martial"]);
-    assert.deepEqual(offered(hero({ cls: "rogue" }), "weapon-proficiency"), advanced);
+    assert.deepEqual(offered(martialWizard, "weapon-proficiency"), [advanced[0], "weapon-proficiency-martial"]);
+    assert.deepEqual(offered(hero({ cls: "rogue" }), "weapon-proficiency"), [advanced[0]]);
+    // the next advanced weapon once the one before is held
+    assert.deepEqual(offered(general(7, "rogue", [advanced[0]]), "weapon-proficiency"), advanced.slice(0, 2));
     assert.ok(hasRow(general(11, "wizard", ["weapon-proficiency-martial"]), "Martial weapons", "expert"));
 
     // Canny Acumen: the chosen save or Perception is expert, and master from 17th level
@@ -1307,6 +1323,31 @@ try {
     // Adopted Ancestry: one ancestry, written where the ancestry feats read it
     assert.equal(general(3, "fighter", ["adopted-ancestry-elf"]).build.fields.adopted_ancestry, "Elf");
     assert.equal(entryOf("feats", "adopted-ancestry-elf").exclusive, "adopted_ancestry");
+    // ... and the ancestry-feat step then offers that ancestry's feats (elf fixtures: the real file may be empty)
+    {
+      const adoptedSource = await mkdtemp(join(temp, "adopted-src-"));
+      await cp(sourceDir, adoptedSource, { recursive: true });
+      await writeFile(
+        join(adoptedSource, "feats", "ancestry-elf.json"),
+        JSON.stringify([
+          { id: "fx-adopt-elf", label: "Adopt Elf", level: 1, type: "ancestry", ancestry: "elf", text: "An elf feat." },
+        ]),
+      );
+      const adopted = await buildPackage({ sourceDir: adoptedSource, packageRoot: join(temp, "adopted-out") });
+      const adoptedCatalogs = Object.fromEntries(
+        Object.entries(adopted.catalogs).map(([id, document]) => [id, document.entries]),
+      );
+      const adoptedHero = (general) =>
+        applyBuilder(adopted.ruleset, adoptedCatalogs, {
+          fields: { level: 3 },
+          picks: { ancestry: ["human"], class: ["fighter"], general_feats: general },
+          abilityChoices: {},
+          trainedChoices: {},
+        });
+      assert.deepEqual(adoptedHero([]).offers.ancestry_feats, []);
+      assert.deepEqual(adoptedHero(["adopted-ancestry-elf"]).offers.ancestry_feats, ["fx-adopt-elf"]);
+      assert.deepEqual(adoptedHero(["adopted-ancestry-dwarf"]).offers.ancestry_feats, []);
+    }
 
     // text only: no grants
     for (const id of ["ancestral-paragon", "diehard", "incredible-initiative", "shield-block", "pet"]) {

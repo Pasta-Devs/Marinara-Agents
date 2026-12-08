@@ -745,6 +745,159 @@
         "max": 1,
         "default": 0,
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_skill_training",
+        "label": "Has Skill Training",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_skill_training_10",
+        "label": "Has skill-training-10",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_skill_training_11",
+        "label": "Has skill-training-11",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_skill_training_12",
+        "label": "Has skill-training-12",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_skill_training_13",
+        "label": "Has skill-training-13",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_skill_training_14",
+        "label": "Has skill-training-14",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_skill_training_15",
+        "label": "Has skill-training-15",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_skill_training_2",
+        "label": "Has skill-training-2",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_skill_training_3",
+        "label": "Has skill-training-3",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_skill_training_4",
+        "label": "Has skill-training-4",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_skill_training_5",
+        "label": "Has skill-training-5",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_skill_training_6",
+        "label": "Has skill-training-6",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_skill_training_7",
+        "label": "Has skill-training-7",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_skill_training_8",
+        "label": "Has skill-training-8",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_skill_training_9",
+        "label": "Has skill-training-9",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_weapon_proficiency_advanced",
+        "label": "Has weapon-proficiency-advanced",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_weapon_proficiency_advanced_2",
+        "label": "Has weapon-proficiency-advanced-2",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       }
     ],
     "derived": [
@@ -1275,6 +1428,20 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "offer_weapon_proficiency_advanced_2",
+        "label": "Weapon Proficiency (an advanced weapon) (2) offered",
+        "op": "multiply",
+        "of": [{ "derived": "weapon_advanced_open" }, { "field": "feat_weapon_proficiency_advanced" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_weapon_proficiency_advanced_3",
+        "label": "Weapon Proficiency (an advanced weapon) (3) offered",
+        "op": "multiply",
+        "of": [{ "derived": "weapon_advanced_open" }, { "field": "feat_weapon_proficiency_advanced_2" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "int_at_least_1",
         "label": "Intelligence +1 or more",
         "op": "stepTable",
@@ -1283,6 +1450,111 @@
           [0, 0],
           [1, 1]
         ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_skill_training_2",
+        "label": "Skill Training (2) offered",
+        "op": "multiply",
+        "of": [{ "derived": "int_at_least_1" }, { "field": "feat_skill_training" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_skill_training_3",
+        "label": "Skill Training (3) offered",
+        "op": "multiply",
+        "of": [{ "derived": "int_at_least_1" }, { "field": "feat_skill_training_2" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_skill_training_4",
+        "label": "Skill Training (4) offered",
+        "op": "multiply",
+        "of": [{ "derived": "int_at_least_1" }, { "field": "feat_skill_training_3" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_skill_training_5",
+        "label": "Skill Training (5) offered",
+        "op": "multiply",
+        "of": [{ "derived": "int_at_least_1" }, { "field": "feat_skill_training_4" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_skill_training_6",
+        "label": "Skill Training (6) offered",
+        "op": "multiply",
+        "of": [{ "derived": "int_at_least_1" }, { "field": "feat_skill_training_5" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_skill_training_7",
+        "label": "Skill Training (7) offered",
+        "op": "multiply",
+        "of": [{ "derived": "int_at_least_1" }, { "field": "feat_skill_training_6" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_skill_training_8",
+        "label": "Skill Training (8) offered",
+        "op": "multiply",
+        "of": [{ "derived": "int_at_least_1" }, { "field": "feat_skill_training_7" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_skill_training_9",
+        "label": "Skill Training (9) offered",
+        "op": "multiply",
+        "of": [{ "derived": "int_at_least_1" }, { "field": "feat_skill_training_8" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_skill_training_10",
+        "label": "Skill Training (10) offered",
+        "op": "multiply",
+        "of": [{ "derived": "int_at_least_1" }, { "field": "feat_skill_training_9" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_skill_training_11",
+        "label": "Skill Training (11) offered",
+        "op": "multiply",
+        "of": [{ "derived": "int_at_least_1" }, { "field": "feat_skill_training_10" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_skill_training_12",
+        "label": "Skill Training (12) offered",
+        "op": "multiply",
+        "of": [{ "derived": "int_at_least_1" }, { "field": "feat_skill_training_11" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_skill_training_13",
+        "label": "Skill Training (13) offered",
+        "op": "multiply",
+        "of": [{ "derived": "int_at_least_1" }, { "field": "feat_skill_training_12" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_skill_training_14",
+        "label": "Skill Training (14) offered",
+        "op": "multiply",
+        "of": [{ "derived": "int_at_least_1" }, { "field": "feat_skill_training_13" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_skill_training_15",
+        "label": "Skill Training (15) offered",
+        "op": "multiply",
+        "of": [{ "derived": "int_at_least_1" }, { "field": "feat_skill_training_14" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_skill_training_16",
+        "label": "Skill Training (16) offered",
+        "op": "multiply",
+        "of": [{ "derived": "int_at_least_1" }, { "field": "feat_skill_training_15" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       }
     ],

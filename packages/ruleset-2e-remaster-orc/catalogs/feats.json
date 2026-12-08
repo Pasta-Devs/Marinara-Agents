@@ -14,11 +14,11 @@
           "values": {
             "name": "Adopted Ancestry (Dwarf)",
             "source": "general_feat",
-            "text": "You were raised in, initiated into or bound by love to another people's ways. Pick a common ancestry. You may take its ancestry feats as well as your own, apart from any that need a body part or sense you don't have (the GM decides)."
+            "text": "Choose a common ancestry. For picking ancestry feats you count as a member of it as well as your own, so its feats are open to you too. The GM can still rule out a feat that depends on a physical trait you lack."
           }
         }
       ],
-      "summary": "1st-level general feat (general). You were raised in, initiated into or bound by love to another people's ways. Pick a common ancestry. You may take its ancestry feats as well as your own, apart from any that need a body part or sense you don't have (the GM decides)."
+      "summary": "1st-level general feat (general). Choose a common ancestry. For picking ancestry feats you count as a member of it as well as your own, so its feats are open to you too. The GM can still rule out a feat that depends on a physical trait you lack."
     },
     {
       "exclusive": "adopted_ancestry",
@@ -32,11 +32,11 @@
           "values": {
             "name": "Adopted Ancestry (Elf)",
             "source": "general_feat",
-            "text": "You were raised in, initiated into or bound by love to another people's ways. Pick a common ancestry. You may take its ancestry feats as well as your own, apart from any that need a body part or sense you don't have (the GM decides)."
+            "text": "Choose a common ancestry. For picking ancestry feats you count as a member of it as well as your own, so its feats are open to you too. The GM can still rule out a feat that depends on a physical trait you lack."
           }
         }
       ],
-      "summary": "1st-level general feat (general). You were raised in, initiated into or bound by love to another people's ways. Pick a common ancestry. You may take its ancestry feats as well as your own, apart from any that need a body part or sense you don't have (the GM decides)."
+      "summary": "1st-level general feat (general). Choose a common ancestry. For picking ancestry feats you count as a member of it as well as your own, so its feats are open to you too. The GM can still rule out a feat that depends on a physical trait you lack."
     },
     {
       "exclusive": "adopted_ancestry",
@@ -50,11 +50,11 @@
           "values": {
             "name": "Adopted Ancestry (Gnome)",
             "source": "general_feat",
-            "text": "You were raised in, initiated into or bound by love to another people's ways. Pick a common ancestry. You may take its ancestry feats as well as your own, apart from any that need a body part or sense you don't have (the GM decides)."
+            "text": "Choose a common ancestry. For picking ancestry feats you count as a member of it as well as your own, so its feats are open to you too. The GM can still rule out a feat that depends on a physical trait you lack."
           }
         }
       ],
-      "summary": "1st-level general feat (general). You were raised in, initiated into or bound by love to another people's ways. Pick a common ancestry. You may take its ancestry feats as well as your own, apart from any that need a body part or sense you don't have (the GM decides)."
+      "summary": "1st-level general feat (general). Choose a common ancestry. For picking ancestry feats you count as a member of it as well as your own, so its feats are open to you too. The GM can still rule out a feat that depends on a physical trait you lack."
     },
     {
       "exclusive": "adopted_ancestry",
@@ -68,11 +68,11 @@
           "values": {
             "name": "Adopted Ancestry (Goblin)",
             "source": "general_feat",
-            "text": "You were raised in, initiated into or bound by love to another people's ways. Pick a common ancestry. You may take its ancestry feats as well as your own, apart from any that need a body part or sense you don't have (the GM decides)."
+            "text": "Choose a common ancestry. For picking ancestry feats you count as a member of it as well as your own, so its feats are open to you too. The GM can still rule out a feat that depends on a physical trait you lack."
           }
         }
       ],
-      "summary": "1st-level general feat (general). You were raised in, initiated into or bound by love to another people's ways. Pick a common ancestry. You may take its ancestry feats as well as your own, apart from any that need a body part or sense you don't have (the GM decides)."
+      "summary": "1st-level general feat (general). Choose a common ancestry. For picking ancestry feats you count as a member of it as well as your own, so its feats are open to you too. The GM can still rule out a feat that depends on a physical trait you lack."
     },
     {
       "exclusive": "adopted_ancestry",
@@ -86,11 +86,11 @@
           "values": {
             "name": "Adopted Ancestry (Halfling)",
             "source": "general_feat",
-            "text": "You were raised in, initiated into or bound by love to another people's ways. Pick a common ancestry. You may take its ancestry feats as well as your own, apart from any that need a body part or sense you don't have (the GM decides)."
+            "text": "Choose a common ancestry. For picking ancestry feats you count as a member of it as well as your own, so its feats are open to you too. The GM can still rule out a feat that depends on a physical trait you lack."
           }
         }
       ],
-      "summary": "1st-level general feat (general). You were raised in, initiated into or bound by love to another people's ways. Pick a common ancestry. You may take its ancestry feats as well as your own, apart from any that need a body part or sense you don't have (the GM decides)."
+      "summary": "1st-level general feat (general). Choose a common ancestry. For picking ancestry feats you count as a member of it as well as your own, so its feats are open to you too. The GM can still rule out a feat that depends on a physical trait you lack."
     },
     {
       "exclusive": "adopted_ancestry",
@@ -104,11 +104,11 @@
           "values": {
             "name": "Adopted Ancestry (Human)",
             "source": "general_feat",
-            "text": "You were raised in, initiated into or bound by love to another people's ways. Pick a common ancestry. You may take its ancestry feats as well as your own, apart from any that need a body part or sense you don't have (the GM decides)."
+            "text": "Choose a common ancestry. For picking ancestry feats you count as a member of it as well as your own, so its feats are open to you too. The GM can still rule out a feat that depends on a physical trait you lack."
           }
         }
       ],
-      "summary": "1st-level general feat (general). You were raised in, initiated into or bound by love to another people's ways. Pick a common ancestry. You may take its ancestry feats as well as your own, apart from any that need a body part or sense you don't have (the GM decides)."
+      "summary": "1st-level general feat (general). Choose a common ancestry. For picking ancestry feats you count as a member of it as well as your own, so its feats are open to you too. The GM can still rule out a feat that depends on a physical trait you lack."
     },
     {
       "exclusive": "adopted_ancestry",
@@ -122,11 +122,11 @@
           "values": {
             "name": "Adopted Ancestry (Leshy)",
             "source": "general_feat",
-            "text": "You were raised in, initiated into or bound by love to another people's ways. Pick a common ancestry. You may take its ancestry feats as well as your own, apart from any that need a body part or sense you don't have (the GM decides)."
+            "text": "Choose a common ancestry. For picking ancestry feats you count as a member of it as well as your own, so its feats are open to you too. The GM can still rule out a feat that depends on a physical trait you lack."
           }
         }
       ],
-      "summary": "1st-level general feat (general). You were raised in, initiated into or bound by love to another people's ways. Pick a common ancestry. You may take its ancestry feats as well as your own, apart from any that need a body part or sense you don't have (the GM decides)."
+      "summary": "1st-level general feat (general). Choose a common ancestry. For picking ancestry feats you count as a member of it as well as your own, so its feats are open to you too. The GM can still rule out a feat that depends on a physical trait you lack."
     },
     {
       "exclusive": "adopted_ancestry",
@@ -140,11 +140,11 @@
           "values": {
             "name": "Adopted Ancestry (Orc)",
             "source": "general_feat",
-            "text": "You were raised in, initiated into or bound by love to another people's ways. Pick a common ancestry. You may take its ancestry feats as well as your own, apart from any that need a body part or sense you don't have (the GM decides)."
+            "text": "Choose a common ancestry. For picking ancestry feats you count as a member of it as well as your own, so its feats are open to you too. The GM can still rule out a feat that depends on a physical trait you lack."
           }
         }
       ],
-      "summary": "1st-level general feat (general). You were raised in, initiated into or bound by love to another people's ways. Pick a common ancestry. You may take its ancestry feats as well as your own, apart from any that need a body part or sense you don't have (the GM decides)."
+      "summary": "1st-level general feat (general). Choose a common ancestry. For picking ancestry feats you count as a member of it as well as your own, so its feats are open to you too. The GM can still rule out a feat that depends on a physical trait you lack."
     },
     {
       "filters": { "level": 3, "type": "general" },
@@ -483,11 +483,11 @@
           "values": {
             "name": "Pet",
             "source": "general_feat",
-            "text": "You keep a Tiny animal you choose, such as a cat, bird or rat. It is a minion: Command an Animal on it needs no Nature check and gives it 2 actions on your turn, and its only attacks are Escape and Force Open. Its level is yours, and its saves and AC are yours before circumstance and status modifiers. Its Perception, Acrobatics and Stealth modifiers are your level + 3, its other skills your level. It has no attribute modifiers, no item bonuses, 5 Hit Points per level, low-light vision and a 25-foot Speed (an aquatic pet swims 25 feet instead and has no land Speed). Choose two pet abilities, including any the animal has by nature: amphibious, burrower (5 feet), climber (25 feet), darkvision, echolocation (20 feet), fast movement (one Speed to 40 feet), flier (25 feet), manual dexterity (two limbs as hands), scent (30 feet) or tough (+2 Hit Points per level). A week of downtime replaces it."
+            "text": "A Tiny animal of a kind you pick (a cat, songbird or rat, say) settles in as your companion. It is a minion: Command an Animal on it needs no Nature check and gives it 2 actions on your turn, and its only attacks are Escape and Force Open. Its level is yours, and its saves and AC are yours before circumstance and status modifiers. Its Perception, Acrobatics and Stealth modifiers are your level + 3, its other skills your level. It has no attribute modifiers, no item bonuses, 5 Hit Points per level, low-light vision and a 25-foot Speed (an aquatic pet swims 25 feet instead and has no land Speed). Choose two pet abilities, including any the animal has by nature: amphibious, burrower (5 feet), climber (25 feet), darkvision, echolocation (20 feet), fast movement (one Speed to 40 feet), flier (25 feet), manual dexterity (two limbs as hands), scent (30 feet) or tough (+2 Hit Points per level). A week of downtime replaces it."
           }
         }
       ],
-      "summary": "1st-level general feat (general). You keep a Tiny animal you choose, such as a cat, bird or rat. It is a minion: Command an Animal on it needs no Nature check and gives it 2 actions on your turn, and its only attacks are Escape and Force Open."
+      "summary": "1st-level general feat (general). A Tiny animal of a kind you pick (a cat, songbird or rat, say) settles in as your companion. It is a minion: Command an Animal on it needs no Nature check and gives it 2 actions on your turn, and its only attacks are Escape and Force Open."
     },
     {
       "filters": { "level": 7, "type": "general" },
@@ -558,6 +558,7 @@
     {
       "filters": { "level": 1, "type": "skill" },
       "grants": {
+        "sets": { "feat_skill_training": 1 },
         "trained": {
           "choose": [
             {
@@ -604,6 +605,7 @@
     {
       "filters": { "level": 1, "type": "skill" },
       "grants": {
+        "sets": { "feat_skill_training_10": 1 },
         "trained": {
           "choose": [
             {
@@ -634,7 +636,7 @@
       },
       "id": "skill-training-10",
       "label": "Skill Training (10)",
-      "offeredWhen": { "derived": "int_at_least_1" },
+      "offeredWhen": { "derived": "offer_skill_training_10" },
       "rows": [
         {
           "list": "features",
@@ -650,6 +652,7 @@
     {
       "filters": { "level": 1, "type": "skill" },
       "grants": {
+        "sets": { "feat_skill_training_11": 1 },
         "trained": {
           "choose": [
             {
@@ -680,7 +683,7 @@
       },
       "id": "skill-training-11",
       "label": "Skill Training (11)",
-      "offeredWhen": { "derived": "int_at_least_1" },
+      "offeredWhen": { "derived": "offer_skill_training_11" },
       "rows": [
         {
           "list": "features",
@@ -696,6 +699,7 @@
     {
       "filters": { "level": 1, "type": "skill" },
       "grants": {
+        "sets": { "feat_skill_training_12": 1 },
         "trained": {
           "choose": [
             {
@@ -726,7 +730,7 @@
       },
       "id": "skill-training-12",
       "label": "Skill Training (12)",
-      "offeredWhen": { "derived": "int_at_least_1" },
+      "offeredWhen": { "derived": "offer_skill_training_12" },
       "rows": [
         {
           "list": "features",
@@ -742,6 +746,7 @@
     {
       "filters": { "level": 1, "type": "skill" },
       "grants": {
+        "sets": { "feat_skill_training_13": 1 },
         "trained": {
           "choose": [
             {
@@ -772,7 +777,7 @@
       },
       "id": "skill-training-13",
       "label": "Skill Training (13)",
-      "offeredWhen": { "derived": "int_at_least_1" },
+      "offeredWhen": { "derived": "offer_skill_training_13" },
       "rows": [
         {
           "list": "features",
@@ -788,6 +793,7 @@
     {
       "filters": { "level": 1, "type": "skill" },
       "grants": {
+        "sets": { "feat_skill_training_14": 1 },
         "trained": {
           "choose": [
             {
@@ -818,7 +824,7 @@
       },
       "id": "skill-training-14",
       "label": "Skill Training (14)",
-      "offeredWhen": { "derived": "int_at_least_1" },
+      "offeredWhen": { "derived": "offer_skill_training_14" },
       "rows": [
         {
           "list": "features",
@@ -834,6 +840,7 @@
     {
       "filters": { "level": 1, "type": "skill" },
       "grants": {
+        "sets": { "feat_skill_training_15": 1 },
         "trained": {
           "choose": [
             {
@@ -864,7 +871,7 @@
       },
       "id": "skill-training-15",
       "label": "Skill Training (15)",
-      "offeredWhen": { "derived": "int_at_least_1" },
+      "offeredWhen": { "derived": "offer_skill_training_15" },
       "rows": [
         {
           "list": "features",
@@ -910,7 +917,7 @@
       },
       "id": "skill-training-16",
       "label": "Skill Training (16)",
-      "offeredWhen": { "derived": "int_at_least_1" },
+      "offeredWhen": { "derived": "offer_skill_training_16" },
       "rows": [
         {
           "list": "features",
@@ -926,6 +933,7 @@
     {
       "filters": { "level": 1, "type": "skill" },
       "grants": {
+        "sets": { "feat_skill_training_2": 1 },
         "trained": {
           "choose": [
             {
@@ -956,7 +964,7 @@
       },
       "id": "skill-training-2",
       "label": "Skill Training (2)",
-      "offeredWhen": { "derived": "int_at_least_1" },
+      "offeredWhen": { "derived": "offer_skill_training_2" },
       "rows": [
         {
           "list": "features",
@@ -972,6 +980,7 @@
     {
       "filters": { "level": 1, "type": "skill" },
       "grants": {
+        "sets": { "feat_skill_training_3": 1 },
         "trained": {
           "choose": [
             {
@@ -1002,7 +1011,7 @@
       },
       "id": "skill-training-3",
       "label": "Skill Training (3)",
-      "offeredWhen": { "derived": "int_at_least_1" },
+      "offeredWhen": { "derived": "offer_skill_training_3" },
       "rows": [
         {
           "list": "features",
@@ -1018,6 +1027,7 @@
     {
       "filters": { "level": 1, "type": "skill" },
       "grants": {
+        "sets": { "feat_skill_training_4": 1 },
         "trained": {
           "choose": [
             {
@@ -1048,7 +1058,7 @@
       },
       "id": "skill-training-4",
       "label": "Skill Training (4)",
-      "offeredWhen": { "derived": "int_at_least_1" },
+      "offeredWhen": { "derived": "offer_skill_training_4" },
       "rows": [
         {
           "list": "features",
@@ -1064,6 +1074,7 @@
     {
       "filters": { "level": 1, "type": "skill" },
       "grants": {
+        "sets": { "feat_skill_training_5": 1 },
         "trained": {
           "choose": [
             {
@@ -1094,7 +1105,7 @@
       },
       "id": "skill-training-5",
       "label": "Skill Training (5)",
-      "offeredWhen": { "derived": "int_at_least_1" },
+      "offeredWhen": { "derived": "offer_skill_training_5" },
       "rows": [
         {
           "list": "features",
@@ -1110,6 +1121,7 @@
     {
       "filters": { "level": 1, "type": "skill" },
       "grants": {
+        "sets": { "feat_skill_training_6": 1 },
         "trained": {
           "choose": [
             {
@@ -1140,7 +1152,7 @@
       },
       "id": "skill-training-6",
       "label": "Skill Training (6)",
-      "offeredWhen": { "derived": "int_at_least_1" },
+      "offeredWhen": { "derived": "offer_skill_training_6" },
       "rows": [
         {
           "list": "features",
@@ -1156,6 +1168,7 @@
     {
       "filters": { "level": 1, "type": "skill" },
       "grants": {
+        "sets": { "feat_skill_training_7": 1 },
         "trained": {
           "choose": [
             {
@@ -1186,7 +1199,7 @@
       },
       "id": "skill-training-7",
       "label": "Skill Training (7)",
-      "offeredWhen": { "derived": "int_at_least_1" },
+      "offeredWhen": { "derived": "offer_skill_training_7" },
       "rows": [
         {
           "list": "features",
@@ -1202,6 +1215,7 @@
     {
       "filters": { "level": 1, "type": "skill" },
       "grants": {
+        "sets": { "feat_skill_training_8": 1 },
         "trained": {
           "choose": [
             {
@@ -1232,7 +1246,7 @@
       },
       "id": "skill-training-8",
       "label": "Skill Training (8)",
-      "offeredWhen": { "derived": "int_at_least_1" },
+      "offeredWhen": { "derived": "offer_skill_training_8" },
       "rows": [
         {
           "list": "features",
@@ -1248,6 +1262,7 @@
     {
       "filters": { "level": 1, "type": "skill" },
       "grants": {
+        "sets": { "feat_skill_training_9": 1 },
         "trained": {
           "choose": [
             {
@@ -1278,7 +1293,7 @@
       },
       "id": "skill-training-9",
       "label": "Skill Training (9)",
-      "offeredWhen": { "derived": "int_at_least_1" },
+      "offeredWhen": { "derived": "offer_skill_training_9" },
       "rows": [
         {
           "list": "features",
@@ -1319,14 +1334,15 @@
           "values": {
             "name": "Untrained Improvisation",
             "source": "general_feat",
-            "text": "You get by when you are out of your depth. On a skill check you are untrained in, your proficiency bonus is your level − 2, your level − 1 from 5th level, and your full level from 7th. You still can't use the skill's trained actions."
+            "text": "Untrained skill checks no longer add nothing. Add your level − 2 to them, your level − 1 from 5th level and your whole level from 7th. Actions that require training in the skill stay closed to you."
           }
         }
       ],
-      "summary": "3rd-level general feat (general). You get by when you are out of your depth. On a skill check you are untrained in, your proficiency bonus is your level − 2, your level − 1 from 5th level, and your full level from 7th. You still can't use the skill's trained actions."
+      "summary": "3rd-level general feat (general). Untrained skill checks no longer add nothing. Add your level − 2 to them, your level − 1 from 5th level and your whole level from 7th. Actions that require training in the skill stay closed to you."
     },
     {
       "filters": { "level": 1, "type": "general" },
+      "grants": { "sets": { "feat_weapon_proficiency_advanced": 1 } },
       "id": "weapon-proficiency-advanced",
       "label": "Weapon Proficiency (an advanced weapon)",
       "offeredWhen": { "derived": "weapon_advanced_open" },
@@ -1345,9 +1361,10 @@
     },
     {
       "filters": { "level": 1, "type": "general" },
+      "grants": { "sets": { "feat_weapon_proficiency_advanced_2": 1 } },
       "id": "weapon-proficiency-advanced-2",
       "label": "Weapon Proficiency (an advanced weapon) (2)",
-      "offeredWhen": { "derived": "weapon_advanced_open" },
+      "offeredWhen": { "derived": "offer_weapon_proficiency_advanced_2" },
       "rows": [
         {
           "list": "features",
@@ -1372,7 +1389,7 @@
       "filters": { "level": 1, "type": "general" },
       "id": "weapon-proficiency-advanced-3",
       "label": "Weapon Proficiency (an advanced weapon) (3)",
-      "offeredWhen": { "derived": "weapon_advanced_open" },
+      "offeredWhen": { "derived": "offer_weapon_proficiency_advanced_3" },
       "rows": [
         {
           "list": "features",

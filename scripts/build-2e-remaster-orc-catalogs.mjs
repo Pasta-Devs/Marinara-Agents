@@ -1130,18 +1130,29 @@ function featParts(sourceFeats, context, definition) {
   // rules.json may declare a feat_<id> field a sheet number reads (Fleet's Speed, Toughness's hit points); the
   // entry with that id sets it as a prerequisite's field is set
   const declared = new Set(sheet.fields.map((each) => each.id).filter((each) => each.startsWith("feat_")));
-  const fields = neededFeats
+  // A repeatable feat or option is offered one copy at a time: copy n once copy n-1 is held, which the copy
+  // before it records in its own feat_<id> field.
+  const copiesOf = (option) => option.repeatable ?? 1;
+  const chained = new Set();
+  for (const [, feat] of sourceFeats)
+    for (const option of feat.options ?? [{ repeatable: feat.repeatable }]) {
+      const optionId = option.id ? `${feat.id}-${option.id}` : feat.id;
+      for (let copy = 1; copy < copiesOf(option); copy += 1) chained.add(copy === 1 ? optionId : `${optionId}-${copy}`);
+    }
+  const fields = [...new Set([...neededFeats, ...chained])]
+    .sort()
     .filter((id) => !declared.has(featField(id)))
     .map((id) => ({
       id: featField(id),
-      label: `Has ${labels.get(id)}`,
+      label: `Has ${labels.get(id) ?? id}`,
       type: "number",
       min: 0,
       max: 1,
       default: 0,
       hideWhen: HIDDEN,
     }));
-  const flagged = (entryId) => neededFeats.includes(entryId) || declared.has(featField(entryId));
+  const flagged = (entryId) =>
+    neededFeats.includes(entryId) || declared.has(featField(entryId)) || chained.has(entryId);
 
   const entries = [];
   const laterTypes = new Set();
@@ -1155,7 +1166,7 @@ function featParts(sourceFeats, context, definition) {
       ...(needs?.ancestry ? [isAncestry(needs.ancestry)] : []),
     ];
     const offeredWhenOf = (entryId, entryLabel, more) => {
-      const all = [...conditions, ...(more ? [more] : [])];
+      const all = [...conditions, ...more];
       return all.length > 1
         ? once(`offer:${JSON.stringify(all)}`, () =>
             add({ id: `offer_${snake(entryId)}`, label: `${entryLabel} offered`, op: "multiply", of: all }),
@@ -1181,13 +1192,17 @@ function featParts(sourceFeats, context, definition) {
     for (const option of choices) {
       const optionId = option.id ? `${id}-${option.id}` : id;
       const optionLabel = option.label ? `${label} (${option.label})` : label;
-      const offeredWhen = offeredWhenOf(optionId, optionLabel, option.offeredWhen);
       // ponytail: a repeatable feat or option is a fixed number of numbered copies (its id, then <id>-2,
-      // <id>-3 ...), so it can be taken at most that many times. Upgrade path: an Engine flag letting one
-      // catalog entry be picked again at another slot would replace the copies.
+      // <id>-3 ...), each offered once the one before is held, so it can be taken at most that many times.
+      // Upgrade path: an Engine flag letting one catalog
+      // entry be picked again at another slot would replace the copies.
       for (let copy = 1; copy <= (option.repeatable ?? 1); copy += 1) {
         const entryId = copy === 1 ? optionId : `${optionId}-${copy}`;
         const name = copy === 1 ? optionLabel : `${optionLabel} (${copy})`;
+        const offeredWhen = offeredWhenOf(entryId, name, [
+          ...(option.offeredWhen ? [option.offeredWhen] : []),
+          ...(copy > 1 ? [{ field: featField(copy === 2 ? optionId : `${optionId}-${copy - 1}`) }] : []),
+        ]);
         const sets = {
           ...grants?.sets,
           ...option.grants?.sets,

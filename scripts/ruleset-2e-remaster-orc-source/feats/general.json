@@ -5,7 +5,7 @@
     "level": 1,
     "type": "general",
     "traits": ["general"],
-    "text": "You were raised in, initiated into or bound by love to another people's ways. Pick a common ancestry. You may take its ancestry feats as well as your own, apart from any that need a body part or sense you don't have (the GM decides).",
+    "text": "Choose a common ancestry. For picking ancestry feats you count as a member of it as well as your own, so its feats are open to you too. The GM can still rule out a feat that depends on a physical trait you lack.",
     "options": [
       { "id": "dwarf", "label": "Dwarf", "grants": { "sets": { "adopted_ancestry": "Dwarf" } } },
       { "id": "elf", "label": "Elf", "grants": { "sets": { "adopted_ancestry": "Elf" } } },
@@ -171,7 +171,7 @@
     "level": 1,
     "type": "general",
     "traits": ["general"],
-    "text": "You keep a Tiny animal you choose, such as a cat, bird or rat. It is a minion: Command an Animal on it needs no Nature check and gives it 2 actions on your turn, and its only attacks are Escape and Force Open. Its level is yours, and its saves and AC are yours before circumstance and status modifiers. Its Perception, Acrobatics and Stealth modifiers are your level + 3, its other skills your level. It has no attribute modifiers, no item bonuses, 5 Hit Points per level, low-light vision and a 25-foot Speed (an aquatic pet swims 25 feet instead and has no land Speed). Choose two pet abilities, including any the animal has by nature: amphibious, burrower (5 feet), climber (25 feet), darkvision, echolocation (20 feet), fast movement (one Speed to 40 feet), flier (25 feet), manual dexterity (two limbs as hands), scent (30 feet) or tough (+2 Hit Points per level). A week of downtime replaces it."
+    "text": "A Tiny animal of a kind you pick (a cat, songbird or rat, say) settles in as your companion. It is a minion: Command an Animal on it needs no Nature check and gives it 2 actions on your turn, and its only attacks are Escape and Force Open. Its level is yours, and its saves and AC are yours before circumstance and status modifiers. Its Perception, Acrobatics and Stealth modifiers are your level + 3, its other skills your level. It has no attribute modifiers, no item bonuses, 5 Hit Points per level, low-light vision and a 25-foot Speed (an aquatic pet swims 25 feet instead and has no land Speed). Choose two pet abilities, including any the animal has by nature: amphibious, burrower (5 feet), climber (25 feet), darkvision, echolocation (20 feet), fast movement (one Speed to 40 feet), flier (25 feet), manual dexterity (two limbs as hands), scent (30 feet) or tough (+2 Hit Points per level). A week of downtime replaces it."
   },
   {
     "id": "prescient-consumable",
@@ -220,7 +220,7 @@
     "level": 3,
     "type": "general",
     "traits": ["general"],
-    "text": "You get by when you are out of your depth. On a skill check you are untrained in, your proficiency bonus is your level − 2, your level − 1 from 5th level, and your full level from 7th. You still can't use the skill's trained actions."
+    "text": "Untrained skill checks no longer add nothing. Add your level − 2 to them, your level − 1 from 5th level and your whole level from 7th. Actions that require training in the skill stay closed to you."
   },
   {
     "id": "weapon-proficiency",
