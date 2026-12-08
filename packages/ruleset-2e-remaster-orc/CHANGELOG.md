@@ -1,5 +1,9 @@
 # 2e Remaster (ORC)
 
+## 0.3.0 - 2026-12-08
+
+- Class feats for the eight core classes are on the way; this entry is filled in when they land.
+
 ## 0.2.0 - 2026-12-08
 
 - The builder gains feat steps for background, ancestry, skill and general feats, each with a by-level step that applies the later benefits the sheet can hold, such as Canny Acumen's master rank. Others, such as a feat's spell at a higher level, stay in the feat's text. The class step stays hidden until 0.3.0, when class feats arrive.
