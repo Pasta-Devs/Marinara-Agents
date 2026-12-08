@@ -244,6 +244,23 @@
       "summary": "1st-level general feat (general). Choose a common ancestry. For picking ancestry feats you count as a member of it as well as your own, so its feats are open to you too. The GM can still rule out a feat that depends on a physical trait you lack."
     },
     {
+      "filters": { "level": 7, "skill": "Medicine", "type": "skill" },
+      "id": "advanced-first-aid",
+      "label": "Advanced First Aid",
+      "offeredWhen": { "derived": "medicine_master" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Advanced First Aid",
+            "source": "skill_feat",
+            "text": "Prerequisites: master in Medicine. When you Administer First Aid you can, instead of stabilizing or stopping bleeding, lower an ally's frightened or sickened condition by 2, or remove it on a critical success. One condition at a time. The DC is usually that of the effect that caused the condition."
+          }
+        }
+      ],
+      "summary": "7th-level Medicine skill feat (general, healing, manipulate, skill). Prerequisites: master in Medicine. When you Administer First Aid you can, instead of stabilizing or stopping bleeding, lower an ally's frightened or sickened condition by 2, or remove it on a critical success."
+    },
+    {
       "filters": { "level": 1, "skill": "Crafting", "type": "skill" },
       "id": "alchemical-crafting",
       "label": "Alchemical Crafting",
@@ -404,6 +421,7 @@
     },
     {
       "filters": { "level": 1, "type": "skill" },
+      "grants": { "sets": { "feat_assurance_arcana": 1 } },
       "id": "assurance-arcana",
       "label": "Assurance (Arcana)",
       "offeredWhen": { "derived": "arcana_trained" },
@@ -438,6 +456,7 @@
     },
     {
       "filters": { "level": 1, "type": "skill" },
+      "grants": { "sets": { "feat_assurance_crafting": 1 } },
       "id": "assurance-crafting",
       "label": "Assurance (Crafting)",
       "offeredWhen": { "derived": "crafting_trained" },
@@ -506,6 +525,7 @@
     },
     {
       "filters": { "level": 1, "type": "skill" },
+      "grants": { "sets": { "feat_assurance_medicine": 1 } },
       "id": "assurance-medicine",
       "label": "Assurance (Medicine)",
       "offeredWhen": { "derived": "medicine_trained" },
@@ -523,6 +543,7 @@
     },
     {
       "filters": { "level": 1, "type": "skill" },
+      "grants": { "sets": { "feat_assurance_nature": 1 } },
       "id": "assurance-nature",
       "label": "Assurance (Nature)",
       "offeredWhen": { "derived": "nature_trained" },
@@ -540,6 +561,7 @@
     },
     {
       "filters": { "level": 1, "type": "skill" },
+      "grants": { "sets": { "feat_assurance_occultism": 1 } },
       "id": "assurance-occultism",
       "label": "Assurance (Occultism)",
       "offeredWhen": { "derived": "occultism_trained" },
@@ -574,6 +596,7 @@
     },
     {
       "filters": { "level": 1, "type": "skill" },
+      "grants": { "sets": { "feat_assurance_religion": 1 } },
       "id": "assurance-religion",
       "label": "Assurance (Religion)",
       "offeredWhen": { "derived": "religion_trained" },
@@ -591,6 +614,7 @@
     },
     {
       "filters": { "level": 1, "type": "skill" },
+      "grants": { "sets": { "feat_assurance_society": 1 } },
       "id": "assurance-society",
       "label": "Assurance (Society)",
       "offeredWhen": { "derived": "society_trained" },
@@ -658,6 +682,141 @@
       "summary": "1st-level skill feat (general, skill, fortune). Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers."
     },
     {
+      "filters": { "level": 2, "type": "skill" },
+      "id": "automatic-knowledge-arcana",
+      "label": "Automatic Knowledge (Arcana)",
+      "offeredWhen": { "derived": "offer_automatic_knowledge_arcana" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Automatic Knowledge (Arcana)",
+            "source": "skill_feat",
+            "text": "Prerequisites: expert in a skill with Recall Knowledge; Assurance in that skill. You answer from memory. Pick a skill you are an expert in that has Recall Knowledge and for which you have Assurance. Once per round you can Recall Knowledge with it as a free action, but you must use Assurance on that check. Take the feat again for another skill; the once-per-round limit covers all your picks."
+          }
+        }
+      ],
+      "summary": "2nd-level skill feat (general, skill). Prerequisites: expert in a skill with Recall Knowledge; Assurance in that skill. You answer from memory. Pick a skill you are an expert in that has Recall Knowledge and for which you have Assurance."
+    },
+    {
+      "filters": { "level": 2, "type": "skill" },
+      "id": "automatic-knowledge-crafting",
+      "label": "Automatic Knowledge (Crafting)",
+      "offeredWhen": { "derived": "offer_automatic_knowledge_crafting" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Automatic Knowledge (Crafting)",
+            "source": "skill_feat",
+            "text": "Prerequisites: expert in a skill with Recall Knowledge; Assurance in that skill. You answer from memory. Pick a skill you are an expert in that has Recall Knowledge and for which you have Assurance. Once per round you can Recall Knowledge with it as a free action, but you must use Assurance on that check. Take the feat again for another skill; the once-per-round limit covers all your picks."
+          }
+        }
+      ],
+      "summary": "2nd-level skill feat (general, skill). Prerequisites: expert in a skill with Recall Knowledge; Assurance in that skill. You answer from memory. Pick a skill you are an expert in that has Recall Knowledge and for which you have Assurance."
+    },
+    {
+      "filters": { "level": 2, "type": "skill" },
+      "id": "automatic-knowledge-lore",
+      "label": "Automatic Knowledge (A Lore skill)",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Automatic Knowledge (A Lore skill)",
+            "source": "skill_feat",
+            "text": "Prerequisites: expert in a skill with Recall Knowledge; Assurance in that skill. You answer from memory. Pick a skill you are an expert in that has Recall Knowledge and for which you have Assurance. Once per round you can Recall Knowledge with it as a free action, but you must use Assurance on that check. Take the feat again for another skill; the once-per-round limit covers all your picks."
+          }
+        }
+      ],
+      "summary": "2nd-level skill feat (general, skill). Prerequisites: expert in a skill with Recall Knowledge; Assurance in that skill. You answer from memory. Pick a skill you are an expert in that has Recall Knowledge and for which you have Assurance."
+    },
+    {
+      "filters": { "level": 2, "type": "skill" },
+      "id": "automatic-knowledge-medicine",
+      "label": "Automatic Knowledge (Medicine)",
+      "offeredWhen": { "derived": "offer_automatic_knowledge_medicine" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Automatic Knowledge (Medicine)",
+            "source": "skill_feat",
+            "text": "Prerequisites: expert in a skill with Recall Knowledge; Assurance in that skill. You answer from memory. Pick a skill you are an expert in that has Recall Knowledge and for which you have Assurance. Once per round you can Recall Knowledge with it as a free action, but you must use Assurance on that check. Take the feat again for another skill; the once-per-round limit covers all your picks."
+          }
+        }
+      ],
+      "summary": "2nd-level skill feat (general, skill). Prerequisites: expert in a skill with Recall Knowledge; Assurance in that skill. You answer from memory. Pick a skill you are an expert in that has Recall Knowledge and for which you have Assurance."
+    },
+    {
+      "filters": { "level": 2, "type": "skill" },
+      "id": "automatic-knowledge-nature",
+      "label": "Automatic Knowledge (Nature)",
+      "offeredWhen": { "derived": "offer_automatic_knowledge_nature" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Automatic Knowledge (Nature)",
+            "source": "skill_feat",
+            "text": "Prerequisites: expert in a skill with Recall Knowledge; Assurance in that skill. You answer from memory. Pick a skill you are an expert in that has Recall Knowledge and for which you have Assurance. Once per round you can Recall Knowledge with it as a free action, but you must use Assurance on that check. Take the feat again for another skill; the once-per-round limit covers all your picks."
+          }
+        }
+      ],
+      "summary": "2nd-level skill feat (general, skill). Prerequisites: expert in a skill with Recall Knowledge; Assurance in that skill. You answer from memory. Pick a skill you are an expert in that has Recall Knowledge and for which you have Assurance."
+    },
+    {
+      "filters": { "level": 2, "type": "skill" },
+      "id": "automatic-knowledge-occultism",
+      "label": "Automatic Knowledge (Occultism)",
+      "offeredWhen": { "derived": "offer_automatic_knowledge_occultism" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Automatic Knowledge (Occultism)",
+            "source": "skill_feat",
+            "text": "Prerequisites: expert in a skill with Recall Knowledge; Assurance in that skill. You answer from memory. Pick a skill you are an expert in that has Recall Knowledge and for which you have Assurance. Once per round you can Recall Knowledge with it as a free action, but you must use Assurance on that check. Take the feat again for another skill; the once-per-round limit covers all your picks."
+          }
+        }
+      ],
+      "summary": "2nd-level skill feat (general, skill). Prerequisites: expert in a skill with Recall Knowledge; Assurance in that skill. You answer from memory. Pick a skill you are an expert in that has Recall Knowledge and for which you have Assurance."
+    },
+    {
+      "filters": { "level": 2, "type": "skill" },
+      "id": "automatic-knowledge-religion",
+      "label": "Automatic Knowledge (Religion)",
+      "offeredWhen": { "derived": "offer_automatic_knowledge_religion" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Automatic Knowledge (Religion)",
+            "source": "skill_feat",
+            "text": "Prerequisites: expert in a skill with Recall Knowledge; Assurance in that skill. You answer from memory. Pick a skill you are an expert in that has Recall Knowledge and for which you have Assurance. Once per round you can Recall Knowledge with it as a free action, but you must use Assurance on that check. Take the feat again for another skill; the once-per-round limit covers all your picks."
+          }
+        }
+      ],
+      "summary": "2nd-level skill feat (general, skill). Prerequisites: expert in a skill with Recall Knowledge; Assurance in that skill. You answer from memory. Pick a skill you are an expert in that has Recall Knowledge and for which you have Assurance."
+    },
+    {
+      "filters": { "level": 2, "type": "skill" },
+      "id": "automatic-knowledge-society",
+      "label": "Automatic Knowledge (Society)",
+      "offeredWhen": { "derived": "offer_automatic_knowledge_society" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Automatic Knowledge (Society)",
+            "source": "skill_feat",
+            "text": "Prerequisites: expert in a skill with Recall Knowledge; Assurance in that skill. You answer from memory. Pick a skill you are an expert in that has Recall Knowledge and for which you have Assurance. Once per round you can Recall Knowledge with it as a free action, but you must use Assurance on that check. Take the feat again for another skill; the once-per-round limit covers all your picks."
+          }
+        }
+      ],
+      "summary": "2nd-level skill feat (general, skill). Prerequisites: expert in a skill with Recall Knowledge; Assurance in that skill. You answer from memory. Pick a skill you are an expert in that has Recall Knowledge and for which you have Assurance."
+    },
+    {
       "filters": { "level": 1, "skill": "Diplomacy", "type": "skill" },
       "id": "bargain-hunter",
       "label": "Bargain Hunter",
@@ -675,6 +834,23 @@
       "summary": "1st-level Diplomacy skill feat (general, skill). Prerequisites: trained in Diplomacy. You can Earn Income with Diplomacy by haggling and reselling."
     },
     {
+      "filters": { "level": 7, "skill": "Intimidation", "type": "skill" },
+      "id": "battle-cry",
+      "label": "Battle Cry",
+      "offeredWhen": { "derived": "intimidation_master" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Battle Cry",
+            "source": "skill_feat",
+            "text": "Prerequisites: master in Intimidation. When you roll initiative you can let out a battle cry and Demoralize a foe you can see as a free action. If you are legendary in Intimidation, you can also use a reaction to Demoralize a foe when you critically succeed on an attack roll against it."
+          }
+        }
+      ],
+      "summary": "7th-level Intimidation skill feat (general, skill). Prerequisites: master in Intimidation. When you roll initiative you can let out a battle cry and Demoralize a foe you can see as a free action."
+    },
+    {
       "filters": { "level": 1, "skill": "Medicine", "type": "skill" },
       "id": "battle-medicine",
       "label": "Battle Medicine",
@@ -690,6 +866,56 @@
         }
       ],
       "summary": "1st-level Medicine skill feat (general, skill, healing, manipulate). Prerequisites: trained in Medicine. 1 action. Requirement: a healer's toolkit, held or worn."
+    },
+    {
+      "filters": { "level": 7, "skill": "Occultism", "type": "skill" },
+      "id": "bizarre-magic",
+      "label": "Bizarre Magic",
+      "offeredWhen": { "derived": "occultism_master" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Bizarre Magic",
+            "source": "skill_feat",
+            "text": "Prerequisites: master in Occultism. Your spellcasting has odd twists, whatever your tradition. The DCs for others to Recognize your spells, and to Identify Magic you use, rise by 5."
+          }
+        }
+      ],
+      "summary": "7th-level Occultism skill feat (general, skill). Prerequisites: master in Occultism. Your spellcasting has odd twists, whatever your tradition. The DCs for others to Recognize your spells, and to Identify Magic you use, rise by 5."
+    },
+    {
+      "filters": { "level": 2, "skill": "Nature", "type": "skill" },
+      "id": "bonded-animal",
+      "label": "Bonded Animal",
+      "offeredWhen": { "derived": "nature_expert" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Bonded Animal",
+            "source": "skill_feat",
+            "text": "Prerequisites: expert in Nature. Spend 7 days of downtime with an ordinary animal (not a companion or other special animal) that is friendly or helpful to you, then roll Nature against its Will DC. On a success it is bonded to you until you bond with another animal or badly betray it. A bonded animal of level -1 gains the minion trait. The highest level of animal that can be your minion is 3 as a master in Nature and 11 as legendary. You can't have both a bonded animal and an animal companion, though a pet or familiar is fine."
+          }
+        }
+      ],
+      "summary": "2nd-level Nature skill feat (downtime, general, skill). Prerequisites: expert in Nature. Spend 7 days of downtime with an ordinary animal (not a companion or other special animal) that is friendly or helpful to you, then roll Nature against its Will DC."
+    },
+    {
+      "filters": { "level": 7, "type": "skill" },
+      "id": "break-curse",
+      "label": "Break Curse",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Break Curse",
+            "source": "skill_feat",
+            "text": "Prerequisites: master in Occultism or Religion. Spend 8 hours praying or performing rites over a cursed creature to try to counteract the curse. Use Occultism or Religion for the counteract check, and half your level, rounded up, as the counteract rank. If you are legendary in the skill you use, it takes 10 minutes."
+          }
+        }
+      ],
+      "summary": "7th-level skill feat (concentrate, exploration, general, healing, skill). Prerequisites: master in Occultism or Religion. Spend 8 hours praying or performing rites over a cursed creature to try to counteract the curse."
     },
     {
       "filters": { "level": 1, "type": "general" },
@@ -842,6 +1068,23 @@
       "summary": "1st-level Deception skill feat (general, skill). Prerequisites: trained in Deception. A critical success when you Lie also improves the target's attitude by one step, as if you had Made an Impression."
     },
     {
+      "filters": { "level": 15, "skill": "Athletics", "type": "skill" },
+      "id": "cloud-jump",
+      "label": "Cloud Jump",
+      "offeredWhen": { "derived": "athletics_legendary" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Cloud Jump",
+            "source": "skill_feat",
+            "text": "Prerequisites: legendary in Athletics. A successful Long Jump goes three times as far (90 feet on a result of 30). A High Jump uses the Long Jump's distance and limit, without the tripling. You can jump past your Speed by spending extra actions on a Long Jump or High Jump: each adds your Speed to the limit."
+          }
+        }
+      ],
+      "summary": "15th-level Athletics skill feat (general, skill). Prerequisites: legendary in Athletics. A successful Long Jump goes three times as far (90 feet on a result of 30). A High Jump uses the Long Jump's distance and limit, without the tripling."
+    },
+    {
       "filters": { "level": 1, "skill": "Athletics", "type": "skill" },
       "id": "combat-climber",
       "label": "Combat Climber",
@@ -857,6 +1100,57 @@
         }
       ],
       "summary": "1st-level Athletics skill feat (general, skill). Prerequisites: trained in Athletics. Climbing doesn't leave you off-guard, and you can Climb with a hand full. You still need one free hand and both legs."
+    },
+    {
+      "filters": { "level": 2, "skill": "Crafting", "type": "skill" },
+      "id": "communal-crafting",
+      "label": "Communal Crafting",
+      "offeredWhen": { "derived": "crafting_expert" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Communal Crafting",
+            "source": "skill_feat",
+            "text": "Prerequisites: expert in Crafting. Other player characters can help you Craft an item under your direction. A helper rolls a skill they are trained in that suits the item (Crafting, or another skill the GM allows). Your roll alone decides whether the item is made, but each helper's result also cuts the raw-material cost as an Earn Income roll would, using their rank and their level minus 1. Helpers must stay with you through the whole activity, so they can't do other downtime, and the GM may limit how many can help. You can help when someone else crafts, if they accept."
+          }
+        }
+      ],
+      "summary": "2nd-level Crafting skill feat (general, skill). Prerequisites: expert in Crafting. Other player characters can help you Craft an item under your direction. A helper rolls a skill they are trained in that suits the item (Crafting, or another skill the GM allows)."
+    },
+    {
+      "filters": { "level": 2, "skill": "Deception", "type": "skill" },
+      "id": "confabulator",
+      "label": "Confabulator",
+      "offeredWhen": { "derived": "deception_expert" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Confabulator",
+            "source": "skill_feat",
+            "text": "Prerequisites: expert in Deception. Your earlier lies leave little suspicion behind. The circumstance bonus a target gets against your later attempts to Create a Diversion or Lie to it is +2 instead of +4. As a master in Deception it is +1, and as a legendary it is none."
+          }
+        }
+      ],
+      "summary": "2nd-level Deception skill feat (general, skill). Prerequisites: expert in Deception. Your earlier lies leave little suspicion behind. The circumstance bonus a target gets against your later attempts to Create a Diversion or Lie to it is +2 instead of +4."
+    },
+    {
+      "filters": { "level": 2, "skill": "Medicine", "type": "skill" },
+      "id": "continual-recovery",
+      "label": "Continual Recovery",
+      "offeredWhen": { "derived": "medicine_expert" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Continual Recovery",
+            "source": "skill_feat",
+            "text": "Prerequisites: expert in Medicine. You keep close watch on your patient, so the immunity after you Treat Wounds lasts 10 minutes instead of 1 hour. It applies only to your own Treat Wounds, not to treatment from others."
+          }
+        }
+      ],
+      "summary": "2nd-level Medicine skill feat (general, skill). Prerequisites: expert in Medicine. You keep close watch on your patient, so the immunity after you Treat Wounds lasts 10 minutes instead of 1 hour. It applies only to your own Treat Wounds, not to treatment from others."
     },
     {
       "filters": { "level": 1, "skill": "Society", "type": "skill" },
@@ -876,6 +1170,23 @@
       "summary": "1st-level Society skill feat (general, skill). Prerequisites: trained in Society. You carry yourself like nobility. Unless you act otherwise, people take you for a noble or a noble's close associate."
     },
     {
+      "filters": { "level": 15, "skill": "Crafting", "type": "skill" },
+      "id": "craft-anything",
+      "label": "Craft Anything",
+      "offeredWhen": { "derived": "crafting_legendary" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Craft Anything",
+            "source": "skill_feat",
+            "text": "Prerequisites: legendary in Crafting. You find a way to craft almost anything. If you have the matching Crafting skill feat (such as Magical Crafting for magic items) and meet the item's level and proficiency needs, you ignore its other requirements, such as a particular ancestry or supplied spells. Costs those requirements add must still be paid. Artifacts and items with exclusive means of making can't be bypassed, and the GM has the last word."
+          }
+        }
+      ],
+      "summary": "15th-level Crafting skill feat (general, skill). Prerequisites: legendary in Crafting. You find a way to craft almost anything."
+    },
+    {
       "filters": { "level": 1, "type": "general" },
       "id": "diehard",
       "label": "Diehard",
@@ -890,6 +1201,23 @@
         }
       ],
       "summary": "1st-level general feat (general). You are hard to kill. The dying condition kills you at dying 5, not dying 4."
+    },
+    {
+      "filters": { "level": 15, "skill": "Religion", "type": "skill" },
+      "id": "divine-guidance",
+      "label": "Divine Guidance",
+      "offeredWhen": { "derived": "religion_legendary" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Divine Guidance",
+            "source": "skill_feat",
+            "text": "Prerequisites: legendary in Religion. Spend 10 minutes Deciphering Writing on your faith's scriptures while you hold a problem in mind, then roll Religion (the GM sets the DC). On a success you find a passage, parable or saying that helps you move forward or rethink the problem."
+          }
+        }
+      ],
+      "summary": "15th-level Religion skill feat (general, skill). Prerequisites: legendary in Religion. Spend 10 minutes Deciphering Writing on your faith's scriptures while you hold a problem in mind, then roll Religion (the GM sets the DC)."
     },
     {
       "filters": { "level": 1, "type": "skill" },
@@ -1044,6 +1372,23 @@
       "summary": "1st-level general feat (general). You are quick on foot. Your Speed is 5 feet higher."
     },
     {
+      "filters": { "level": 7, "skill": "Stealth", "type": "skill" },
+      "id": "foil-senses",
+      "label": "Foil Senses",
+      "offeredWhen": { "derived": "stealth_master" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Foil Senses",
+            "source": "skill_feat",
+            "text": "Prerequisites: master in Stealth. Whenever you Avoid Notice, Hide or Sneak, you count as taking precautions against special senses."
+          }
+        }
+      ],
+      "summary": "7th-level Stealth skill feat (general, skill). Prerequisites: master in Stealth. Whenever you Avoid Notice, Hide or Sneak, you count as taking precautions against special senses."
+    },
+    {
       "filters": { "level": 1, "skill": "Survival", "type": "skill" },
       "id": "forager",
       "label": "Forager",
@@ -1059,6 +1404,23 @@
         }
       ],
       "summary": "1st-level Survival skill feat (general, skill). Prerequisites: trained in Survival. You feed people well off the land. When you Subsist, you never do worse than a success. A success keeps you and 4 others fed at a basic level, and a critical success twice as many others."
+    },
+    {
+      "filters": { "level": 2, "skill": "Diplomacy", "type": "skill" },
+      "id": "glad-hand",
+      "label": "Glad-Hand",
+      "offeredWhen": { "derived": "diplomacy_expert" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Glad-Hand",
+            "source": "skill_feat",
+            "text": "Prerequisites: expert in Diplomacy. When you meet someone in a casual or social setting, you can Make an Impression at once, without the minute of conversation. If you fail, you can talk for 1 minute and roll again at the end instead of keeping the failure or critical failure."
+          }
+        }
+      ],
+      "summary": "2nd-level Diplomacy skill feat (general, skill). Prerequisites: expert in Diplomacy. When you meet someone in a casual or social setting, you can Make an Impression at once, without the minute of conversation."
     },
     {
       "filters": { "level": 1, "skill": "Intimidation", "type": "skill" },
@@ -1129,6 +1491,23 @@
       "summary": "1st-level Diplomacy skill feat (general, skill). Prerequisites: trained in Diplomacy. Gather Information takes you half the normal time, usually 1 hour. If you are a master in Diplomacy, a critical failure on it becomes a failure. Rumors you pick up may still be wrong."
     },
     {
+      "filters": { "level": 7, "skill": "Crafting", "type": "skill" },
+      "id": "impeccable-crafting",
+      "label": "Impeccable Crafting",
+      "offeredWhen": { "derived": "offer_impeccable_crafting" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Impeccable Crafting",
+            "source": "skill_feat",
+            "text": "Prerequisites: master in Crafting; Specialty Crafting. A success on a Crafting check to make an item of your Specialty Crafting kind becomes a critical success."
+          }
+        }
+      ],
+      "summary": "7th-level Crafting skill feat (general, skill). Prerequisites: master in Crafting; Specialty Crafting. A success on a Crafting check to make an item of your Specialty Crafting kind becomes a critical success."
+    },
+    {
       "filters": { "level": 1, "skill": "Performance", "type": "skill" },
       "id": "impressive-performance",
       "label": "Impressive Performance",
@@ -1196,6 +1575,226 @@
       "summary": "1st-level Intimidation skill feat (general, skill). Prerequisites: trained in Intimidation. A look is enough to Demoralize. Demoralize loses the auditory trait and gains the visual trait for you, and you take no penalty when the target doesn't understand your language."
     },
     {
+      "filters": { "level": 2, "skill": "Intimidation", "type": "skill" },
+      "id": "intimidating-prowess",
+      "label": "Intimidating Prowess",
+      "offeredWhen": { "derived": "offer_intimidating_prowess" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Intimidating Prowess",
+            "source": "skill_feat",
+            "text": "Prerequisites: Strength +3; expert in Intimidation. When you can menace the target with your body while you Coerce or Demoralize, you get a +1 circumstance bonus to the Intimidation check and ignore the penalty for not sharing a language. With a Strength modifier of +5 or more and master Intimidation, the bonus is +2."
+          }
+        }
+      ],
+      "summary": "2nd-level Intimidation skill feat (general, skill). Prerequisites: Strength +3; expert in Intimidation. When you can menace the target with your body while you Coerce or Demoralize, you get a +1 circumstance bonus to the Intimidation check and ignore the penalty for not sharing a language."
+    },
+    {
+      "filters": { "level": 2, "skill": "Crafting", "type": "skill" },
+      "id": "inventor",
+      "label": "Inventor",
+      "offeredWhen": { "derived": "crafting_expert" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Inventor",
+            "source": "skill_feat",
+            "text": "Prerequisites: expert in Crafting. In downtime you can invent a common formula you don't know. It works like the Craft activity: pay half the formula's Price up front and roll Crafting; on a success you either pay the rest to finish it or keep working to lower the Price. The time goes into research and design, not into making an item. The new formula goes in your formula book. The GM may allow uncommon or rare formulas, usually at a higher DC. Alchemical formulas need Alchemical Crafting and magical ones need Magical Crafting."
+          }
+        }
+      ],
+      "summary": "2nd-level Crafting skill feat (downtime, general, skill). Prerequisites: expert in Crafting. In downtime you can invent a common formula you don't know."
+    },
+    {
+      "filters": { "level": 7, "skill": "Acrobatics", "type": "skill" },
+      "id": "kip-up",
+      "label": "Kip Up",
+      "offeredWhen": { "derived": "acrobatics_master" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Kip Up",
+            "source": "skill_feat",
+            "text": "Prerequisites: master in Acrobatics. Free action. You stand up, and this movement doesn't trigger reactions."
+          }
+        }
+      ],
+      "summary": "7th-level Acrobatics skill feat (general, skill). Prerequisites: master in Acrobatics. Free action. You stand up, and this movement doesn't trigger reactions."
+    },
+    {
+      "filters": { "level": 2, "skill": "Intimidation", "type": "skill" },
+      "id": "lasting-coercion",
+      "label": "Lasting Coercion",
+      "offeredWhen": { "derived": "intimidation_expert" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Lasting Coercion",
+            "source": "skill_feat",
+            "text": "Prerequisites: expert in Intimidation. A creature you successfully Coerce can stay compliant for up to a week, as the GM decides. If you are legendary in Intimidation, up to a month."
+          }
+        }
+      ],
+      "summary": "2nd-level Intimidation skill feat (general, skill). Prerequisites: expert in Intimidation. A creature you successfully Coerce can stay compliant for up to a week, as the GM decides. If you are legendary in Intimidation, up to a month."
+    },
+    {
+      "filters": { "level": 15, "skill": "Society", "type": "skill" },
+      "id": "legendary-codebreaker",
+      "label": "Legendary Codebreaker",
+      "offeredWhen": { "derived": "society_legendary" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Legendary Codebreaker",
+            "source": "skill_feat",
+            "text": "Prerequisites: legendary in Society. You can Decipher Writing with Society as fast as you can read. If you spend the full usual time and succeed, you get a critical success instead. A critical success at the fast pace gives you a nearly word-for-word grasp of the document."
+          }
+        }
+      ],
+      "summary": "15th-level Society skill feat (general, skill). Prerequisites: legendary in Society. You can Decipher Writing with Society as fast as you can read. If you spend the full usual time and succeed, you get a critical success instead."
+    },
+    {
+      "filters": { "level": 15, "skill": "Society", "type": "skill" },
+      "id": "legendary-linguist",
+      "label": "Legendary Linguist",
+      "offeredWhen": { "derived": "offer_legendary_linguist" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Legendary Linguist",
+            "source": "skill_feat",
+            "text": "Prerequisites: legendary in Society; Multilingual. You can always talk to a creature that has a language, even one you don't know, by improvising a pidgin of simple terms and basic ideas. You first need to know what medium it uses (speech, sign language and so on)."
+          }
+        }
+      ],
+      "summary": "15th-level Society skill feat (general, skill). Prerequisites: legendary in Society; Multilingual. You can always talk to a creature that has a language, even one you don't know, by improvising a pidgin of simple terms and basic ideas."
+    },
+    {
+      "filters": { "level": 15, "skill": "Medicine", "type": "skill" },
+      "id": "legendary-medic",
+      "label": "Legendary Medic",
+      "offeredWhen": { "derived": "medicine_legendary" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Legendary Medic",
+            "source": "skill_feat",
+            "text": "Prerequisites: legendary in Medicine. Once per day for each target, you can spend 1 hour treating them and roll Medicine to remove a disease or the blinded, deafened, doomed or drained condition. Use the DC of the disease, or of the spell or effect behind the condition, plus 10 if the source is an artifact, above 20th level or similarly powerful."
+          }
+        }
+      ],
+      "summary": "15th-level Medicine skill feat (general, skill). Prerequisites: legendary in Medicine. Once per day for each target, you can spend 1 hour treating them and roll Medicine to remove a disease or the blinded, deafened, doomed or drained condition."
+    },
+    {
+      "filters": { "level": 15, "skill": "Diplomacy", "type": "skill" },
+      "id": "legendary-negotiation",
+      "label": "Legendary Negotiation",
+      "offeredWhen": { "derived": "diplomacy_legendary" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Legendary Negotiation",
+            "source": "skill_feat",
+            "text": "Prerequisites: legendary in Diplomacy. 3 actions. You Make an Impression and then Request that a foe stop what it is doing and talk, rolling Diplomacy once at a -5 penalty, normally against its Will DC (the GM may adjust). Some creatures can't stop whatever they want, and a parley can still end in violence."
+          }
+        }
+      ],
+      "summary": "15th-level Diplomacy skill feat (general, skill). Prerequisites: legendary in Diplomacy. 3 actions. You Make an Impression and then Request that a foe stop what it is doing and talk, rolling Diplomacy once at a -5 penalty, normally against its Will DC (the GM may adjust)."
+    },
+    {
+      "filters": { "level": 15, "skill": "Performance", "type": "skill" },
+      "id": "legendary-performer",
+      "label": "Legendary Performer",
+      "offeredWhen": { "derived": "offer_legendary_performer" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Legendary Performer",
+            "source": "skill_feat",
+            "text": "Prerequisites: legendary in Performance; Virtuosic Performer. Your fame has spread. Creatures with any skill in Society have heard of you and usually treat you one attitude step better than they would, shaped by your reputation (a cruel one may bring fear instead). When you Earn Income with Performance, you draw audiences of higher level than the place would allow: your level, or two above the place's, whichever is higher."
+          }
+        }
+      ],
+      "summary": "15th-level Performance skill feat (general, skill). Prerequisites: legendary in Performance; Virtuosic Performer. Your fame has spread."
+    },
+    {
+      "filters": { "level": 15, "type": "skill" },
+      "id": "legendary-professional",
+      "label": "Legendary Professional",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Legendary Professional",
+            "source": "skill_feat",
+            "text": "Prerequisites: legendary in Lore. Your fame in your field of Lore has spread. It works like Legendary Performer, except that Earning Income with Lore brings you higher-level jobs."
+          }
+        }
+      ],
+      "summary": "15th-level skill feat (general, skill). Prerequisites: legendary in Lore. Your fame in your field of Lore has spread. It works like Legendary Performer, except that Earning Income with Lore brings you higher-level jobs."
+    },
+    {
+      "filters": { "level": 15, "skill": "Stealth", "type": "skill" },
+      "id": "legendary-sneak",
+      "label": "Legendary Sneak",
+      "offeredWhen": { "derived": "offer_legendary_sneak" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Legendary Sneak",
+            "source": "skill_feat",
+            "text": "Prerequisites: legendary in Stealth; Swift Sneak. You are always sneaking unless you choose to be seen. You can Hide and Sneak with no cover or concealment. When you use an exploration tactic other than Avoiding Notice, you also get the benefits of Avoiding Notice unless you choose not to."
+          }
+        }
+      ],
+      "summary": "15th-level Stealth skill feat (general, skill). Prerequisites: legendary in Stealth; Swift Sneak. You are always sneaking unless you choose to be seen. You can Hide and Sneak with no cover or concealment."
+    },
+    {
+      "filters": { "level": 15, "skill": "Survival", "type": "skill" },
+      "id": "legendary-survivalist",
+      "label": "Legendary Survivalist",
+      "offeredWhen": { "derived": "survival_legendary" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Legendary Survivalist",
+            "source": "skill_feat",
+            "text": "Prerequisites: legendary in Survival. You can go without food or water indefinitely, and you take no damage from severe, extreme or incredible cold or heat."
+          }
+        }
+      ],
+      "summary": "15th-level Survival skill feat (general, skill). Prerequisites: legendary in Survival. You can go without food or water indefinitely, and you take no damage from severe, extreme or incredible cold or heat."
+    },
+    {
+      "filters": { "level": 15, "skill": "Thievery", "type": "skill" },
+      "id": "legendary-thief",
+      "label": "Legendary Thief",
+      "offeredWhen": { "derived": "offer_legendary_thief" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Legendary Thief",
+            "source": "skill_feat",
+            "text": "Prerequisites: legendary in Thievery; Pickpocket. You can Steal an item that is actively wielded, or very noticeable or slow to remove (worn shoes or armor). You must go slowly, at least 1 minute and far longer for items that take a while to remove, and you need some way to stay hidden, such as darkness or a crowd. A very prominent item, such as full plate, is soon missed by onlookers even if you succeed."
+          }
+        }
+      ],
+      "summary": "15th-level Thievery skill feat (general, skill). Prerequisites: legendary in Thievery; Pickpocket. You can Steal an item that is actively wielded, or very noticeable or slow to remove (worn shoes or armor)."
+    },
+    {
       "filters": { "level": 1, "skill": "Deception", "type": "skill" },
       "id": "lengthy-diversion",
       "label": "Lengthy Diversion",
@@ -1228,6 +1827,56 @@
         }
       ],
       "summary": "1st-level Deception skill feat (general, skill). Prerequisites: trained in Deception. You lay verbal traps for liars. When you are in a back-and-forth conversation with someone trying to Lie to you, your Deception DC replaces your Perception DC against their attempt if it is higher."
+    },
+    {
+      "filters": { "level": 2, "skill": "Crafting", "type": "skill" },
+      "id": "magical-crafting",
+      "label": "Magical Crafting",
+      "offeredWhen": { "derived": "crafting_expert" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Magical Crafting",
+            "source": "skill_feat",
+            "text": "Prerequisites: expert in Crafting. You can Craft magic items, though some have extra requirements. When you take this feat you gain formulas for four common magic items of 2nd level or lower."
+          }
+        }
+      ],
+      "summary": "2nd-level Crafting skill feat (general, skill). Prerequisites: expert in Crafting. You can Craft magic items, though some have extra requirements. When you take this feat you gain formulas for four common magic items of 2nd level or lower."
+    },
+    {
+      "filters": { "level": 2, "type": "skill" },
+      "id": "magical-shorthand",
+      "label": "Magical Shorthand",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Magical Shorthand",
+            "source": "skill_feat",
+            "text": "Prerequisites: expert in Arcana, Nature, Occultism or Religion. Learning a spell takes you 10 minutes whatever its rank, and a success on the check becomes a critical success. After a failure you can try again in a week or when you gain a level, whichever comes first. In downtime you can learn and inscribe spells as if you were Earning Income with the tradition's skill: the result is a discount on the spell's cost, and the spell is free if the result covers the whole cost."
+          }
+        }
+      ],
+      "summary": "2nd-level skill feat (general, skill). Prerequisites: expert in Arcana, Nature, Occultism or Religion. Learning a spell takes you 10 minutes whatever its rank, and a success on the check becomes a critical success."
+    },
+    {
+      "filters": { "level": 7, "skill": "Survival", "type": "skill" },
+      "id": "monster-crafting",
+      "label": "Monster Crafting",
+      "offeredWhen": { "derived": "survival_master" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Monster Crafting",
+            "source": "skill_feat",
+            "text": "Prerequisites: master in Survival. You can Craft using a monster's body, rolling Survival in place of Crafting. Valuable parts count toward the item's raw material cost; the GM decides if the monster's entry lists none. If you spend extra days to lower the Price, use the monster's level instead of yours. Some items call for particular creatures."
+          }
+        }
+      ],
+      "summary": "7th-level Survival skill feat (general, skill). Prerequisites: master in Survival. You can Craft using a monster's body, rolling Survival in place of Crafting. Valuable parts count toward the item's raw material cost; the GM decides if the monster's entry lists none."
     },
     {
       "filters": { "level": 1, "skill": "Society", "type": "skill" },
@@ -1390,6 +2039,23 @@
       "summary": "1st-level Nature skill feat (general, skill). Prerequisites: trained in Nature. You heal with natural remedies. You can use Nature in place of Medicine to Treat Wounds, and higher Nature ranks let you try harder DCs. It doesn't replace Medicine for anything else, or for feat prerequisites."
     },
     {
+      "filters": { "level": 2, "skill": "Acrobatics", "type": "skill" },
+      "id": "nimble-crawl",
+      "label": "Nimble Crawl",
+      "offeredWhen": { "derived": "acrobatics_expert" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Nimble Crawl",
+            "source": "skill_feat",
+            "text": "Prerequisites: expert in Acrobatics. You Crawl up to half your Speed instead of 5 feet. As a master in Acrobatics you Crawl at your full Speed, and as a legendary you aren't off-guard while prone."
+          }
+        }
+      ],
+      "summary": "2nd-level Acrobatics skill feat (general, skill). Prerequisites: expert in Acrobatics. You Crawl up to half your Speed instead of 5 feet. As a master in Acrobatics you Crawl at your full Speed, and as a legendary you aren't off-guard while prone."
+    },
+    {
       "filters": { "level": 1, "skill": "Diplomacy", "type": "skill" },
       "id": "no-cause-for-alarm",
       "label": "No Cause for Alarm",
@@ -1441,6 +2107,7 @@
     },
     {
       "filters": { "level": 1, "skill": "Thievery", "type": "skill" },
+      "grants": { "sets": { "feat_pickpocket": 1 } },
       "id": "pickpocket",
       "label": "Pickpocket",
       "offeredWhen": { "derived": "thievery_trained" },
@@ -1455,6 +2122,40 @@
         }
       ],
       "summary": "1st-level Thievery skill feat (general, skill). Prerequisites: trained in Thievery. You can Steal or Palm an Object that is closely guarded, such as in a pocket, without the –5 penalty."
+    },
+    {
+      "filters": { "level": 7, "skill": "Survival", "type": "skill" },
+      "id": "planar-survival",
+      "label": "Planar Survival",
+      "offeredWhen": { "derived": "survival_master" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Planar Survival",
+            "source": "skill_feat",
+            "text": "Prerequisites: master in Survival. You can Subsist with Survival on other planes, even where the resources you normally need are missing. For example, you forage without penalty where no food could sustain you. A successful Subsist also stops the plane's general conditions from damaging you and anyone you support; individual hazards still hurt."
+          }
+        }
+      ],
+      "summary": "7th-level Survival skill feat (general, skill). Prerequisites: master in Survival. You can Subsist with Survival on other planes, even where the resources you normally need are missing. For example, you forage without penalty where no food could sustain you."
+    },
+    {
+      "filters": { "level": 2, "skill": "Athletics", "type": "skill" },
+      "id": "powerful-leap",
+      "label": "Powerful Leap",
+      "offeredWhen": { "derived": "athletics_expert" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Powerful Leap",
+            "source": "skill_feat",
+            "text": "Prerequisites: expert in Athletics. You can Leap 5 feet straight up without making a High Jump. Every horizontal Leap, including those in a High Jump or Long Jump, goes 5 feet farther."
+          }
+        }
+      ],
+      "summary": "2nd-level Athletics skill feat (general, skill). Prerequisites: expert in Athletics. You can Leap 5 feet straight up without making a High Jump. Every horizontal Leap, including those in a High Jump or Long Jump, goes 5 feet farther."
     },
     {
       "filters": { "level": 7, "type": "general" },
@@ -1491,6 +2192,23 @@
       "summary": "3rd-level general feat (general). You always seem to have packed the right thing. Once between chances to shop, spend 1 minute unpacking to bring out a piece of adventuring gear you never said you bought, and pay its price now."
     },
     {
+      "filters": { "level": 7, "skill": "Athletics", "type": "skill" },
+      "id": "quick-climb",
+      "label": "Quick Climb",
+      "offeredWhen": { "derived": "athletics_master" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Quick Climb",
+            "source": "skill_feat",
+            "text": "Prerequisites: master in Athletics. When you Climb you move 5 feet farther on a success and 10 feet farther on a critical success, up to your Speed. If you are legendary in Athletics you get a climb Speed equal to your Speed."
+          }
+        }
+      ],
+      "summary": "7th-level Athletics skill feat (general, skill). Prerequisites: master in Athletics. When you Climb you move 5 feet farther on a success and 10 feet farther on a critical success, up to your Speed. If you are legendary in Athletics you get a climb Speed equal to your Speed."
+    },
+    {
       "filters": { "level": 1, "skill": "Intimidation", "type": "skill" },
       "id": "quick-coercion",
       "label": "Quick Coercion",
@@ -1506,6 +2224,23 @@
         }
       ],
       "summary": "1st-level Intimidation skill feat (general, skill). Prerequisites: trained in Intimidation. You can Coerce after 1 round of conversation instead of 1 minute. You still can't Coerce in the middle of combat or without talking."
+    },
+    {
+      "filters": { "level": 2, "skill": "Deception", "type": "skill" },
+      "id": "quick-disguise",
+      "label": "Quick Disguise",
+      "offeredWhen": { "derived": "deception_expert" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Quick Disguise",
+            "source": "skill_feat",
+            "text": "Prerequisites: expert in Deception. Putting on a disguise takes a tenth of the usual time, generally 1 minute. As a master in Deception you can make a full disguise and Impersonate in a 3-action activity, and as a legendary in a single action."
+          }
+        }
+      ],
+      "summary": "2nd-level Deception skill feat (general, skill). Prerequisites: expert in Deception. Putting on a disguise takes a tenth of the usual time, generally 1 minute. As a master in Deception you can make a full disguise and Impersonate in a 3-action activity, and as a legendary in a single action."
     },
     {
       "filters": { "level": 1, "type": "skill" },
@@ -1539,6 +2274,23 @@
         }
       ],
       "summary": "1st-level Athletics skill feat (general, skill). Prerequisites: trained in Athletics. High Jump and Long Jump cost you 1 action, not 2, and you skip the Stride they normally begin with (and don't fail for not Striding 10 feet)."
+    },
+    {
+      "filters": { "level": 7, "type": "skill" },
+      "id": "quick-recognition",
+      "label": "Quick Recognition",
+      "offeredWhen": { "field": "feat_recognize_spell" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Quick Recognition",
+            "source": "skill_feat",
+            "text": "Prerequisites: master in Arcana, Nature, Occultism or Religion; Recognize Spell. Once per round you can Recognize a Spell as a free action, using a skill in which you are a master."
+          }
+        }
+      ],
+      "summary": "7th-level skill feat (general, skill). Prerequisites: master in Arcana, Nature, Occultism or Religion; Recognize Spell. Once per round you can Recognize a Spell as a free action, using a skill in which you are a master."
     },
     {
       "filters": { "level": 1, "skill": "Crafting", "type": "skill" },
@@ -1575,6 +2327,74 @@
       "summary": "1st-level Acrobatics skill feat (general, skill). Prerequisites: trained in Acrobatics. You Squeeze 5 feet per round, or 10 feet on a critical success. At legendary you Squeeze at full Speed."
     },
     {
+      "filters": { "level": 7, "skill": "Athletics", "type": "skill" },
+      "id": "quick-swim",
+      "label": "Quick Swim",
+      "offeredWhen": { "derived": "athletics_master" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Quick Swim",
+            "source": "skill_feat",
+            "text": "Prerequisites: master in Athletics. When you Swim you move 5 feet farther on a success and 10 feet farther on a critical success, up to your Speed. If you are legendary in Athletics you get a swim Speed equal to your Speed."
+          }
+        }
+      ],
+      "summary": "7th-level Athletics skill feat (general, skill). Prerequisites: master in Athletics. When you Swim you move 5 feet farther on a success and 10 feet farther on a critical success, up to your Speed. If you are legendary in Athletics you get a swim Speed equal to your Speed."
+    },
+    {
+      "filters": { "level": 7, "skill": "Thievery", "type": "skill" },
+      "id": "quick-unlock",
+      "label": "Quick Unlock",
+      "offeredWhen": { "derived": "thievery_master" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Quick Unlock",
+            "source": "skill_feat",
+            "text": "Prerequisites: master in Thievery. You Pick a Lock with 1 action instead of 2."
+          }
+        }
+      ],
+      "summary": "7th-level Thievery skill feat (general, skill). Prerequisites: master in Thievery. You Pick a Lock with 1 action instead of 2."
+    },
+    {
+      "filters": { "level": 2, "skill": "Stealth", "type": "skill" },
+      "id": "quiet-allies",
+      "label": "Quiet Allies",
+      "offeredWhen": { "derived": "stealth_expert" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Quiet Allies",
+            "source": "skill_feat",
+            "text": "Prerequisites: expert in Stealth. When you Avoid Notice and your allies Follow the Expert, you and those allies can make one shared Stealth check at the lowest modifier among you instead of rolling separately. This doesn't apply to initiative."
+          }
+        }
+      ],
+      "summary": "2nd-level Stealth skill feat (general, skill). Prerequisites: expert in Stealth. When you Avoid Notice and your allies Follow the Expert, you and those allies can make one shared Stealth check at the lowest modifier among you instead of rolling separately. This doesn't apply to initiative."
+    },
+    {
+      "filters": { "level": 2, "skill": "Athletics", "type": "skill" },
+      "id": "rapid-mantel",
+      "label": "Rapid Mantel",
+      "offeredWhen": { "derived": "athletics_expert" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Rapid Mantel",
+            "source": "skill_feat",
+            "text": "Prerequisites: expert in Athletics. When you Grab an Edge you can haul yourself up onto the surface and stand, and you can use Athletics instead of a Reflex save to do so. If a Climb or Leap ends within 5 feet below the top of an edge, you pull yourself up and stand as part of that action."
+          }
+        }
+      ],
+      "summary": "2nd-level Athletics skill feat (general, skill). Prerequisites: expert in Athletics. When you Grab an Edge you can haul yourself up onto the surface and stand, and you can use Athletics instead of a Reflex save to do so."
+    },
+    {
       "filters": { "level": 1, "skill": "Society", "type": "skill" },
       "id": "read-lips",
       "label": "Read Lips",
@@ -1593,6 +2413,7 @@
     },
     {
       "filters": { "level": 1, "type": "skill" },
+      "grants": { "sets": { "feat_recognize_spell": 1 } },
       "id": "recognize-spell",
       "label": "Recognize Spell",
       "rows": [
@@ -1622,6 +2443,40 @@
         }
       ],
       "summary": "1st-level general feat (general). Commanding the animal you ride to take a move action, such as Stride, succeeds without a check. Your mount acts on your turn, as a minion; if you Mount it during an encounter, it skips its next turn and then acts on yours."
+    },
+    {
+      "filters": { "level": 2, "skill": "Medicine", "type": "skill" },
+      "id": "robust-recovery",
+      "label": "Robust Recovery",
+      "offeredWhen": { "derived": "medicine_expert" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Robust Recovery",
+            "source": "skill_feat",
+            "text": "Prerequisites: expert in Medicine. When you Treat a Disease or a Poison, or someone does so for you, the circumstance bonus on a success is +4, and a patient whose save is a success gets a critical success instead."
+          }
+        }
+      ],
+      "summary": "2nd-level Medicine skill feat (general, skill). Prerequisites: expert in Medicine. When you Treat a Disease or a Poison, or someone does so for you, the circumstance bonus on a success is +4, and a patient whose save is a success gets a critical success instead."
+    },
+    {
+      "filters": { "level": 15, "skill": "Intimidation", "type": "skill" },
+      "id": "scare-to-death",
+      "label": "Scare to Death",
+      "offeredWhen": { "derived": "intimidation_legendary" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Scare to Death",
+            "source": "skill_feat",
+            "text": "Prerequisites: legendary in Intimidation. 1 action. Roll Intimidation against the Will DC of a living creature within 30 feet that you sense and that senses you, at a -4 circumstance penalty if it can't hear you or doesn't understand your language. It is then immune for 1 minute. Critical success: it makes a Fortitude save against your Intimidation DC; on a critical failure it dies (a death effect), otherwise it is frightened 2 and flees for 1 round. Success: frightened 2. Failure: frightened 1. Critical failure: no effect."
+          }
+        }
+      ],
+      "summary": "15th-level Intimidation skill feat (emotion, fear, general, incapacitation, skill). Prerequisites: legendary in Intimidation. 1 action."
     },
     {
       "filters": { "level": 1, "skill": "Occultism", "type": "skill" },
@@ -1655,6 +2510,23 @@
         }
       ],
       "summary": "1st-level skill feat (general, skill). Prerequisites: trained in Crafting, Alcohol Lore or Cooking Lore. You prepare food and drink well. You get a +1 circumstance bonus to Craft food and drink, including elixirs if you have Alchemical Crafting and potions if you have Magical Crafting."
+    },
+    {
+      "filters": { "level": 7, "skill": "Diplomacy", "type": "skill" },
+      "id": "shameless-request",
+      "label": "Shameless Request",
+      "offeredWhen": { "derived": "diplomacy_master" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Shameless Request",
+            "source": "skill_feat",
+            "text": "Prerequisites: master in Diplomacy. When you Request something outrageous, the DC rises by 2 less, and a critical failure is a failure instead. A Request can then never lower the target's attitude toward you, though a friendly target eventually tires of them."
+          }
+        }
+      ],
+      "summary": "7th-level Diplomacy skill feat (general, skill). Prerequisites: master in Diplomacy. When you Request something outrageous, the DC rises by 2 less, and a critical failure is a failure instead."
     },
     {
       "filters": { "level": 1, "type": "general" },
@@ -2442,8 +3314,26 @@
       "summary": "1st-level skill feat (general, skill). Prerequisites: Intelligence +1. You become trained in a skill of your choice. You can take this feat again for a different skill."
     },
     {
+      "filters": { "level": 7, "skill": "Deception", "type": "skill" },
+      "id": "slippery-secrets",
+      "label": "Slippery Secrets",
+      "offeredWhen": { "derived": "deception_master" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Slippery Secrets",
+            "source": "skill_feat",
+            "text": "Prerequisites: master in Deception. When a spell or magical effect tries to read your mind, tell whether you are lying, or reveal your identity, you can roll Deception against its DC. On a success it reveals nothing."
+          }
+        }
+      ],
+      "summary": "7th-level Deception skill feat (general, skill). Prerequisites: master in Deception. When a spell or magical effect tries to read your mind, tell whether you are lying, or reveal your identity, you can roll Deception against its DC. On a success it reveals nothing."
+    },
+    {
       "exclusive": "specialty_crafting",
       "filters": { "level": 1, "skill": "Crafting", "type": "skill" },
+      "grants": { "sets": { "feat_specialty_crafting": 1 } },
       "id": "specialty-crafting-alchemy",
       "label": "Specialty Crafting (Alchemy)",
       "offeredWhen": { "derived": "crafting_trained" },
@@ -2462,6 +3352,7 @@
     {
       "exclusive": "specialty_crafting",
       "filters": { "level": 1, "skill": "Crafting", "type": "skill" },
+      "grants": { "sets": { "feat_specialty_crafting": 1 } },
       "id": "specialty-crafting-artistry",
       "label": "Specialty Crafting (Artistry)",
       "offeredWhen": { "derived": "crafting_trained" },
@@ -2480,6 +3371,7 @@
     {
       "exclusive": "specialty_crafting",
       "filters": { "level": 1, "skill": "Crafting", "type": "skill" },
+      "grants": { "sets": { "feat_specialty_crafting": 1 } },
       "id": "specialty-crafting-blacksmithing",
       "label": "Specialty Crafting (Blacksmithing)",
       "offeredWhen": { "derived": "crafting_trained" },
@@ -2498,6 +3390,7 @@
     {
       "exclusive": "specialty_crafting",
       "filters": { "level": 1, "skill": "Crafting", "type": "skill" },
+      "grants": { "sets": { "feat_specialty_crafting": 1 } },
       "id": "specialty-crafting-bookmaking",
       "label": "Specialty Crafting (Bookmaking)",
       "offeredWhen": { "derived": "crafting_trained" },
@@ -2516,6 +3409,7 @@
     {
       "exclusive": "specialty_crafting",
       "filters": { "level": 1, "skill": "Crafting", "type": "skill" },
+      "grants": { "sets": { "feat_specialty_crafting": 1 } },
       "id": "specialty-crafting-glassmaking",
       "label": "Specialty Crafting (Glassmaking)",
       "offeredWhen": { "derived": "crafting_trained" },
@@ -2534,6 +3428,7 @@
     {
       "exclusive": "specialty_crafting",
       "filters": { "level": 1, "skill": "Crafting", "type": "skill" },
+      "grants": { "sets": { "feat_specialty_crafting": 1 } },
       "id": "specialty-crafting-leatherworking",
       "label": "Specialty Crafting (Leatherworking)",
       "offeredWhen": { "derived": "crafting_trained" },
@@ -2552,6 +3447,7 @@
     {
       "exclusive": "specialty_crafting",
       "filters": { "level": 1, "skill": "Crafting", "type": "skill" },
+      "grants": { "sets": { "feat_specialty_crafting": 1 } },
       "id": "specialty-crafting-pottery",
       "label": "Specialty Crafting (Pottery)",
       "offeredWhen": { "derived": "crafting_trained" },
@@ -2570,6 +3466,7 @@
     {
       "exclusive": "specialty_crafting",
       "filters": { "level": 1, "skill": "Crafting", "type": "skill" },
+      "grants": { "sets": { "feat_specialty_crafting": 1 } },
       "id": "specialty-crafting-shipbuilding",
       "label": "Specialty Crafting (Shipbuilding)",
       "offeredWhen": { "derived": "crafting_trained" },
@@ -2588,6 +3485,7 @@
     {
       "exclusive": "specialty_crafting",
       "filters": { "level": 1, "skill": "Crafting", "type": "skill" },
+      "grants": { "sets": { "feat_specialty_crafting": 1 } },
       "id": "specialty-crafting-stonemasonry",
       "label": "Specialty Crafting (Stonemasonry)",
       "offeredWhen": { "derived": "crafting_trained" },
@@ -2606,6 +3504,7 @@
     {
       "exclusive": "specialty_crafting",
       "filters": { "level": 1, "skill": "Crafting", "type": "skill" },
+      "grants": { "sets": { "feat_specialty_crafting": 1 } },
       "id": "specialty-crafting-tailoring",
       "label": "Specialty Crafting (Tailoring)",
       "offeredWhen": { "derived": "crafting_trained" },
@@ -2624,6 +3523,7 @@
     {
       "exclusive": "specialty_crafting",
       "filters": { "level": 1, "skill": "Crafting", "type": "skill" },
+      "grants": { "sets": { "feat_specialty_crafting": 1 } },
       "id": "specialty-crafting-weaving",
       "label": "Specialty Crafting (Weaving)",
       "offeredWhen": { "derived": "crafting_trained" },
@@ -2642,6 +3542,7 @@
     {
       "exclusive": "specialty_crafting",
       "filters": { "level": 1, "skill": "Crafting", "type": "skill" },
+      "grants": { "sets": { "feat_specialty_crafting": 1 } },
       "id": "specialty-crafting-woodworking",
       "label": "Specialty Crafting (Woodworking)",
       "offeredWhen": { "derived": "crafting_trained" },
@@ -2741,6 +3642,24 @@
         }
       ],
       "summary": "1st-level Survival skill feat (general, skill). Prerequisites: trained in Survival. Spend 10 minutes studying the area for nests, scat and marks on plants to learn what creatures are near. Make a Survival check against a GM-set DC based on how clear the signs are."
+    },
+    {
+      "filters": { "level": 7, "skill": "Stealth", "type": "skill" },
+      "grants": { "sets": { "feat_swift_sneak": 1 } },
+      "id": "swift-sneak",
+      "label": "Swift Sneak",
+      "offeredWhen": { "derived": "stealth_master" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Swift Sneak",
+            "source": "skill_feat",
+            "text": "Prerequisites: master in Stealth. You can Sneak at your full Speed. While Burrowing, Climbing, Flying or Swimming you can use this in place of Striding, if you have that movement type."
+          }
+        }
+      ],
+      "summary": "7th-level Stealth skill feat (general, skill). Prerequisites: master in Stealth. You can Sneak at your full Speed. While Burrowing, Climbing, Flying or Swimming you can use this in place of Striding, if you have that movement type."
     },
     {
       "filters": { "level": 1, "skill": "Survival", "type": "skill" },
@@ -2947,6 +3866,23 @@
       "summary": "1st-level Stealth skill feat (general, skill). Prerequisites: trained in Stealth. Pick rubble, snow or underbrush. While you are undetected by every non-ally in that kind of difficult terrain, you can Sneak without a Stealth check if you move no more than 5 feet and stay 10 feet from enemies."
     },
     {
+      "filters": { "level": 7, "skill": "Intimidation", "type": "skill" },
+      "id": "terrified-retreat",
+      "label": "Terrified Retreat",
+      "offeredWhen": { "derived": "intimidation_master" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Terrified Retreat",
+            "source": "skill_feat",
+            "text": "Prerequisites: master in Intimidation. When you critically succeed at Demoralize against a target of lower level than yours, it flees for 1 round."
+          }
+        }
+      ],
+      "summary": "7th-level Intimidation skill feat (general, skill). Prerequisites: master in Intimidation. When you critically succeed at Demoralize against a target of lower level than yours, it flees for 1 round."
+    },
+    {
       "filters": { "level": 1, "skill": "Athletics", "type": "skill" },
       "id": "titan-wrestler",
       "label": "Titan Wrestler",
@@ -3031,6 +3967,39 @@
       "summary": "1st-level Athletics skill feat (general, skill). Prerequisites: trained in Athletics. You fight well in water. You aren't off-guard in it, and bludgeoning and slashing melee weapons suffer no usual penalties there."
     },
     {
+      "filters": { "level": 15, "skill": "Arcana", "type": "skill" },
+      "id": "unified-theory",
+      "label": "Unified Theory",
+      "offeredWhen": { "derived": "arcana_legendary" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Unified Theory",
+            "source": "skill_feat",
+            "text": "Prerequisites: legendary in Arcana. You see the shared roots of the magical traditions. When a skill action or skill feat calls for Nature, Occultism or Religion according to the tradition, you can use Arcana instead, and you lose any penalty or higher DC Arcana would have on other magic (as when you Identify Magic)."
+          }
+        }
+      ],
+      "summary": "15th-level Arcana skill feat (general, skill). Prerequisites: legendary in Arcana. You see the shared roots of the magical traditions."
+    },
+    {
+      "filters": { "level": 2, "type": "skill" },
+      "id": "unmistakable-lore",
+      "label": "Unmistakable Lore",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Unmistakable Lore",
+            "source": "skill_feat",
+            "text": "Prerequisites: expert in Lore. When you Recall Knowledge with a Lore you are trained in, a critical failure becomes a failure. In a Lore where you are a master, a critical success gives extra information or context."
+          }
+        }
+      ],
+      "summary": "2nd-level skill feat (general, skill). Prerequisites: expert in Lore. When you Recall Knowledge with a Lore you are trained in, a critical failure becomes a failure. In a Lore where you are a master, a critical success gives extra information or context."
+    },
+    {
       "filters": { "level": 3, "type": "general" },
       "grants": { "sets": { "feat_untrained_improvisation": 1 } },
       "id": "untrained-improvisation",
@@ -3048,8 +4017,26 @@
       "summary": "3rd-level general feat (general). Untrained skill checks no longer add nothing. Add your level − 2 to them, your level − 1 from 5th level and your whole level from 7th. Actions that require training in the skill stay closed to you."
     },
     {
+      "filters": { "level": 2, "skill": "Medicine", "type": "skill" },
+      "id": "unusual-treatment",
+      "label": "Unusual Treatment",
+      "offeredWhen": { "derived": "medicine_expert" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Unusual Treatment",
+            "source": "skill_feat",
+            "text": "Prerequisites: expert in Medicine. When you succeed at Treat Wounds against DC 20, you can also lower one clumsy, enfeebled or stupefied condition on the patient by 1. If you treat several creatures, only one gets this, and a creature can benefit once per day. An affliction isn't cured; the lowered condition lasts only while the affliction stays at that stage. As a master in Medicine you can also lower drained, on a success against DC 30. As a legendary you lower the chosen condition by 2."
+          }
+        }
+      ],
+      "summary": "2nd-level Medicine skill feat (general, skill). Prerequisites: expert in Medicine. When you succeed at Treat Wounds against DC 20, you can also lower one clumsy, enfeebled or stupefied condition on the patient by 1."
+    },
+    {
       "exclusive": "virtuosic_performer",
       "filters": { "level": 1, "skill": "Performance", "type": "skill" },
+      "grants": { "sets": { "feat_virtuosic_performer": 1 } },
       "id": "virtuosic-performer-acting",
       "label": "Virtuosic Performer (Acting)",
       "offeredWhen": { "derived": "performance_trained" },
@@ -3068,6 +4055,7 @@
     {
       "exclusive": "virtuosic_performer",
       "filters": { "level": 1, "skill": "Performance", "type": "skill" },
+      "grants": { "sets": { "feat_virtuosic_performer": 1 } },
       "id": "virtuosic-performer-comedy",
       "label": "Virtuosic Performer (Comedy)",
       "offeredWhen": { "derived": "performance_trained" },
@@ -3086,6 +4074,7 @@
     {
       "exclusive": "virtuosic_performer",
       "filters": { "level": 1, "skill": "Performance", "type": "skill" },
+      "grants": { "sets": { "feat_virtuosic_performer": 1 } },
       "id": "virtuosic-performer-dance",
       "label": "Virtuosic Performer (Dance)",
       "offeredWhen": { "derived": "performance_trained" },
@@ -3104,6 +4093,7 @@
     {
       "exclusive": "virtuosic_performer",
       "filters": { "level": 1, "skill": "Performance", "type": "skill" },
+      "grants": { "sets": { "feat_virtuosic_performer": 1 } },
       "id": "virtuosic-performer-keyboards",
       "label": "Virtuosic Performer (Keyboards)",
       "offeredWhen": { "derived": "performance_trained" },
@@ -3122,6 +4112,7 @@
     {
       "exclusive": "virtuosic_performer",
       "filters": { "level": 1, "skill": "Performance", "type": "skill" },
+      "grants": { "sets": { "feat_virtuosic_performer": 1 } },
       "id": "virtuosic-performer-oratory",
       "label": "Virtuosic Performer (Oratory)",
       "offeredWhen": { "derived": "performance_trained" },
@@ -3140,6 +4131,7 @@
     {
       "exclusive": "virtuosic_performer",
       "filters": { "level": 1, "skill": "Performance", "type": "skill" },
+      "grants": { "sets": { "feat_virtuosic_performer": 1 } },
       "id": "virtuosic-performer-percussion",
       "label": "Virtuosic Performer (Percussion)",
       "offeredWhen": { "derived": "performance_trained" },
@@ -3158,6 +4150,7 @@
     {
       "exclusive": "virtuosic_performer",
       "filters": { "level": 1, "skill": "Performance", "type": "skill" },
+      "grants": { "sets": { "feat_virtuosic_performer": 1 } },
       "id": "virtuosic-performer-singing",
       "label": "Virtuosic Performer (Singing)",
       "offeredWhen": { "derived": "performance_trained" },
@@ -3176,6 +4169,7 @@
     {
       "exclusive": "virtuosic_performer",
       "filters": { "level": 1, "skill": "Performance", "type": "skill" },
+      "grants": { "sets": { "feat_virtuosic_performer": 1 } },
       "id": "virtuosic-performer-strings",
       "label": "Virtuosic Performer (Strings)",
       "offeredWhen": { "derived": "performance_trained" },
@@ -3194,6 +4188,7 @@
     {
       "exclusive": "virtuosic_performer",
       "filters": { "level": 1, "skill": "Performance", "type": "skill" },
+      "grants": { "sets": { "feat_virtuosic_performer": 1 } },
       "id": "virtuosic-performer-winds",
       "label": "Virtuosic Performer (Winds)",
       "offeredWhen": { "derived": "performance_trained" },
@@ -3208,6 +4203,57 @@
         }
       ],
       "summary": "1st-level Performance skill feat (general, skill). Prerequisites: trained in Performance. You excel at one kind of performance. Pick acting, comedy, dance, keyboards, oratory, percussion, singing, strings or winds: you get a +1 circumstance bonus to Performance checks of that kind, +2 as a master."
+    },
+    {
+      "filters": { "level": 7, "skill": "Athletics", "type": "skill" },
+      "id": "wall-jump",
+      "label": "Wall Jump",
+      "offeredWhen": { "derived": "athletics_master" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Wall Jump",
+            "source": "skill_feat",
+            "text": "Prerequisites: master in Athletics. If a jump (High Jump, Long Jump or Leap) ends next to a wall, you don't fall as long as your next action is another jump. The momentum lets that High Jump or Long Jump cost 1 action, without the Stride. You can do this once per turn; if you are legendary in Athletics, as often as you have consecutive jump actions."
+          }
+        }
+      ],
+      "summary": "7th-level Athletics skill feat (general, skill). Prerequisites: master in Athletics. If a jump (High Jump, Long Jump or Leap) ends next to a wall, you don't fall as long as your next action is another jump. The momentum lets that High Jump or Long Jump cost 1 action, without the Stride."
+    },
+    {
+      "filters": { "level": 2, "skill": "Medicine", "type": "skill" },
+      "id": "ward-medic",
+      "label": "Ward Medic",
+      "offeredWhen": { "derived": "medicine_expert" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Ward Medic",
+            "source": "skill_feat",
+            "text": "Prerequisites: expert in Medicine. Treat Disease and Treat Wounds can each cover up to 2 targets. As a master in Medicine, up to 4; as a legendary, up to 8."
+          }
+        }
+      ],
+      "summary": "2nd-level Medicine skill feat (general, skill). Prerequisites: expert in Medicine. Treat Disease and Treat Wounds can each cover up to 2 targets. As a master in Medicine, up to 4; as a legendary, up to 8."
+    },
+    {
+      "filters": { "level": 2, "skill": "Thievery", "type": "skill" },
+      "id": "wary-disarmament",
+      "label": "Wary Disarmament",
+      "offeredWhen": { "derived": "thievery_expert" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Wary Disarmament",
+            "source": "skill_feat",
+            "text": "Prerequisites: expert in Thievery. If you set off a device or trap while disarming it, you get a +2 circumstance bonus to AC or saves against what that failed attempt triggers. It doesn't cover later effects, such as further attacks from a complex trap."
+          }
+        }
+      ],
+      "summary": "2nd-level Thievery skill feat (general, skill). Prerequisites: expert in Thievery. If you set off a device or trap while disarming it, you get a +2 circumstance bonus to AC or saves against what that failed attempt triggers."
     },
     {
       "filters": { "level": 1, "type": "general" },

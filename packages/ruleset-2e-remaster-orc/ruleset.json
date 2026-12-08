@@ -756,6 +756,69 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_assurance_arcana",
+        "label": "Has assurance-arcana",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_assurance_crafting",
+        "label": "Has assurance-crafting",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_assurance_medicine",
+        "label": "Has assurance-medicine",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_assurance_nature",
+        "label": "Has assurance-nature",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_assurance_occultism",
+        "label": "Has assurance-occultism",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_assurance_religion",
+        "label": "Has assurance-religion",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_assurance_society",
+        "label": "Has assurance-society",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_multilingual",
         "label": "Has Multilingual",
         "type": "number",
@@ -783,8 +846,26 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_pickpocket",
+        "label": "Has Pickpocket",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_prescient_planner",
         "label": "Has Prescient Planner",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_recognize_spell",
+        "label": "Has Recognize Spell",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -920,6 +1001,33 @@
       {
         "id": "feat_skill_training_9",
         "label": "Has skill-training-9",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_specialty_crafting",
+        "label": "Has Specialty Crafting",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_swift_sneak",
+        "label": "Has Swift Sneak",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_virtuosic_performer",
+        "label": "Has Virtuosic Performer",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1963,6 +2071,504 @@
         "label": "Skill Training (16) offered",
         "op": "multiply",
         "of": [{ "derived": "int_at_least_1" }, { "field": "feat_skill_training_15" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "arcana_expert",
+        "label": "Arcana expert or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_arcana" },
+        "table": [
+          [3, 0],
+          [4, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_automatic_knowledge_arcana",
+        "label": "Automatic Knowledge (Arcana) offered",
+        "op": "multiply",
+        "of": [{ "derived": "arcana_expert" }, { "field": "feat_assurance_arcana" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "crafting_expert",
+        "label": "Crafting expert or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_crafting" },
+        "table": [
+          [3, 0],
+          [4, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_automatic_knowledge_crafting",
+        "label": "Automatic Knowledge (Crafting) offered",
+        "op": "multiply",
+        "of": [{ "derived": "crafting_expert" }, { "field": "feat_assurance_crafting" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "medicine_expert",
+        "label": "Medicine expert or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_medicine" },
+        "table": [
+          [3, 0],
+          [4, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_automatic_knowledge_medicine",
+        "label": "Automatic Knowledge (Medicine) offered",
+        "op": "multiply",
+        "of": [{ "derived": "medicine_expert" }, { "field": "feat_assurance_medicine" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "nature_expert",
+        "label": "Nature expert or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_nature" },
+        "table": [
+          [3, 0],
+          [4, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_automatic_knowledge_nature",
+        "label": "Automatic Knowledge (Nature) offered",
+        "op": "multiply",
+        "of": [{ "derived": "nature_expert" }, { "field": "feat_assurance_nature" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "occultism_expert",
+        "label": "Occultism expert or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_occultism" },
+        "table": [
+          [3, 0],
+          [4, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_automatic_knowledge_occultism",
+        "label": "Automatic Knowledge (Occultism) offered",
+        "op": "multiply",
+        "of": [{ "derived": "occultism_expert" }, { "field": "feat_assurance_occultism" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "religion_expert",
+        "label": "Religion expert or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_religion" },
+        "table": [
+          [3, 0],
+          [4, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_automatic_knowledge_religion",
+        "label": "Automatic Knowledge (Religion) offered",
+        "op": "multiply",
+        "of": [{ "derived": "religion_expert" }, { "field": "feat_assurance_religion" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "society_expert",
+        "label": "Society expert or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_society" },
+        "table": [
+          [3, 0],
+          [4, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_automatic_knowledge_society",
+        "label": "Automatic Knowledge (Society) offered",
+        "op": "multiply",
+        "of": [{ "derived": "society_expert" }, { "field": "feat_assurance_society" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "deception_expert",
+        "label": "Deception expert or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_deception" },
+        "table": [
+          [3, 0],
+          [4, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "diplomacy_expert",
+        "label": "Diplomacy expert or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_diplomacy" },
+        "table": [
+          [3, 0],
+          [4, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "intimidation_expert",
+        "label": "Intimidation expert or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_intimidation" },
+        "table": [
+          [3, 0],
+          [4, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "str_at_least_3",
+        "label": "Strength +3 or more",
+        "op": "stepTable",
+        "from": { "abilityMod": "str" },
+        "table": [
+          [2, 0],
+          [3, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_intimidating_prowess",
+        "label": "Intimidating Prowess offered",
+        "op": "multiply",
+        "of": [{ "derived": "intimidation_expert" }, { "derived": "str_at_least_3" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "acrobatics_expert",
+        "label": "Acrobatics expert or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_acrobatics" },
+        "table": [
+          [3, 0],
+          [4, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "athletics_expert",
+        "label": "Athletics expert or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_athletics" },
+        "table": [
+          [3, 0],
+          [4, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "stealth_expert",
+        "label": "Stealth expert or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_stealth" },
+        "table": [
+          [3, 0],
+          [4, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "thievery_expert",
+        "label": "Thievery expert or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_thievery" },
+        "table": [
+          [3, 0],
+          [4, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "medicine_master",
+        "label": "Medicine master or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_medicine" },
+        "table": [
+          [5, 0],
+          [6, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "intimidation_master",
+        "label": "Intimidation master or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_intimidation" },
+        "table": [
+          [5, 0],
+          [6, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "occultism_master",
+        "label": "Occultism master or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_occultism" },
+        "table": [
+          [5, 0],
+          [6, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "stealth_master",
+        "label": "Stealth master or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_stealth" },
+        "table": [
+          [5, 0],
+          [6, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "crafting_master",
+        "label": "Crafting master or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_crafting" },
+        "table": [
+          [5, 0],
+          [6, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_impeccable_crafting",
+        "label": "Impeccable Crafting offered",
+        "op": "multiply",
+        "of": [{ "derived": "crafting_master" }, { "field": "feat_specialty_crafting" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "acrobatics_master",
+        "label": "Acrobatics master or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_acrobatics" },
+        "table": [
+          [5, 0],
+          [6, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "survival_master",
+        "label": "Survival master or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_survival" },
+        "table": [
+          [5, 0],
+          [6, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "athletics_master",
+        "label": "Athletics master or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_athletics" },
+        "table": [
+          [5, 0],
+          [6, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "thievery_master",
+        "label": "Thievery master or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_thievery" },
+        "table": [
+          [5, 0],
+          [6, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "diplomacy_master",
+        "label": "Diplomacy master or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_diplomacy" },
+        "table": [
+          [5, 0],
+          [6, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "deception_master",
+        "label": "Deception master or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_deception" },
+        "table": [
+          [5, 0],
+          [6, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "athletics_legendary",
+        "label": "Athletics legendary or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_athletics" },
+        "table": [
+          [7, 0],
+          [8, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "crafting_legendary",
+        "label": "Crafting legendary or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_crafting" },
+        "table": [
+          [7, 0],
+          [8, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "religion_legendary",
+        "label": "Religion legendary or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_religion" },
+        "table": [
+          [7, 0],
+          [8, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_legendary_linguist",
+        "label": "Legendary Linguist offered",
+        "op": "multiply",
+        "of": [{ "derived": "society_legendary" }, { "field": "feat_multilingual" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "medicine_legendary",
+        "label": "Medicine legendary or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_medicine" },
+        "table": [
+          [7, 0],
+          [8, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "diplomacy_legendary",
+        "label": "Diplomacy legendary or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_diplomacy" },
+        "table": [
+          [7, 0],
+          [8, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "performance_legendary",
+        "label": "Performance legendary or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_performance" },
+        "table": [
+          [7, 0],
+          [8, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_legendary_performer",
+        "label": "Legendary Performer offered",
+        "op": "multiply",
+        "of": [{ "derived": "performance_legendary" }, { "field": "feat_virtuosic_performer" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "stealth_legendary",
+        "label": "Stealth legendary or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_stealth" },
+        "table": [
+          [7, 0],
+          [8, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_legendary_sneak",
+        "label": "Legendary Sneak offered",
+        "op": "multiply",
+        "of": [{ "derived": "stealth_legendary" }, { "field": "feat_swift_sneak" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "survival_legendary",
+        "label": "Survival legendary or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_survival" },
+        "table": [
+          [7, 0],
+          [8, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "thievery_legendary",
+        "label": "Thievery legendary or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_thievery" },
+        "table": [
+          [7, 0],
+          [8, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_legendary_thief",
+        "label": "Legendary Thief offered",
+        "op": "multiply",
+        "of": [{ "derived": "thievery_legendary" }, { "field": "feat_pickpocket" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "intimidation_legendary",
+        "label": "Intimidation legendary or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_intimidation" },
+        "table": [
+          [7, 0],
+          [8, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "arcana_legendary",
+        "label": "Arcana legendary or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_arcana" },
+        "table": [
+          [7, 0],
+          [8, 1]
+        ],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       }
     ],

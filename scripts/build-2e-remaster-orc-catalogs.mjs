@@ -826,7 +826,18 @@ const FEAT_KEYS = new Set([
   "later",
   "options",
 ]);
-const OPTION_KEYS = new Set(["id", "label", "grants", "rows", "offeredWhen", "repeatable", "later", "skill"]);
+const OPTION_KEYS = new Set([
+  "id",
+  "label",
+  "grants",
+  "rows",
+  "offeredWhen",
+  "repeatable",
+  "later",
+  "skill",
+  "rank",
+  "feat",
+]);
 const LATER_KEYS = new Set(["level", "grants", "rows", "skill"]);
 const PREREQUISITE_KEYS = new Set(["text", "skill", "attribute", "feat", "ancestry"]);
 const ROW_TEXT_MAX = 1000;
@@ -915,6 +926,10 @@ function checkFeat(file, feat, known) {
         throw new Error(`${at}: repeatable is how many copies, 2 or more`);
       if (option.skill !== undefined && !known.skills.has(option.skill))
         throw new Error(`${at} names unknown skill "${option.skill}"`);
+      if (option.rank !== undefined && (option.skill === undefined || !RANKS.slice(1).includes(option.rank)))
+        throw new Error(`${at}: rank is trained to legendary and goes with a skill`);
+      if (option.feat !== undefined && !known.entryIds.has(option.feat))
+        throw new Error(`${at} needs unknown feat entry "${option.feat}"`);
       for (const later of option.later ?? []) checkLater(at, feat, later, known);
     }
     // A repeatable feat with options is taken once per option copy; one without takes one option.
@@ -959,6 +974,12 @@ function featParts(sourceFeats, context, definition) {
     versatile: new Set(context.heritageSources.filter((each) => each.versatile).map((each) => each.id)),
     skills,
     feats: new Set(sourceFeats.map(([, feat]) => feat?.id)),
+    // every catalog entry id a feat's options write (an option needs the entry of another feat's option)
+    entryIds: new Set(
+      sourceFeats.flatMap(([, feat]) =>
+        (feat?.options ?? [{}]).map((option) => (option.id ? `${feat.id}-${option.id}` : feat?.id)),
+      ),
+    ),
   };
   for (const heritage of context.heritageSources)
     for (const id of heritage.featsOf ?? [])
@@ -1141,7 +1162,14 @@ function featParts(sourceFeats, context, definition) {
     );
   const featField = (id) => `feat_${snake(id)}`;
   const labels = new Map(sourceFeats.map(([, feat]) => [feat.id, feat.label]));
-  const neededFeats = [...new Set(sourceFeats.map(([, feat]) => feat.prerequisites?.feat).filter(Boolean))].sort();
+  const neededFeats = [
+    ...new Set([
+      ...sourceFeats.map(([, feat]) => feat.prerequisites?.feat),
+      ...sourceFeats.flatMap(([, feat]) => (feat.options ?? []).map((option) => option.feat)),
+    ]),
+  ]
+    .filter(Boolean)
+    .sort();
   // rules.json may declare a feat_<id> field a sheet number reads (Fleet's Speed, Toughness's hit points); the
   // entry with that id sets it as a prerequisite's field is set
   const declared = new Set(sheet.fields.map((each) => each.id).filter((each) => each.startsWith("feat_")));
@@ -1216,8 +1244,10 @@ function featParts(sourceFeats, context, definition) {
         const name = copy === 1 ? optionLabel : `${optionLabel} (${copy})`;
         const offeredWhen = offeredWhenOf(entryId, name, [
           ...(option.offeredWhen ? [option.offeredWhen] : []),
-          // an option for a skill is offered only while the character is trained in it
-          ...(option.skill ? [skillAtLeast({ id: option.skill, rank: "trained" })] : []),
+          // an option for a skill is offered only while the character holds the rank in it (trained unless
+          // the option says more), and while it holds the feat entry the option names
+          ...(option.skill ? [skillAtLeast({ id: option.skill, rank: option.rank ?? "trained" })] : []),
+          ...(option.feat ? [{ field: featField(option.feat) }] : []),
           ...(copy > 1 ? [{ field: featField(copy === 2 ? optionId : `${optionId}-${copy - 1}`) }] : []),
         ]);
         const sets = {

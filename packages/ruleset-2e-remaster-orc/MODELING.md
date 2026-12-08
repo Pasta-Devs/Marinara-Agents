@@ -150,3 +150,16 @@ Level 1 skill feats whose effect is text only, because the sheet holds nothing f
   the character is trained in that skill, and the other four list their choices as options too.
 - **Skill-rank scaling (Cat Fall, Group Coercion and the like).** Numbers that grow with a skill rank
   are in the text. Only Multilingual's extra languages are enforced by rank.
+
+Skill feats of 2nd level and up are text on the feat's row. None changes a number or list the sheet
+holds, so none grants anything. The ones worth naming:
+
+- **Quick Climb and Quick Swim at legendary.** They give a climb or swim Speed equal to Speed, and the
+  sheet holds one Speed only.
+- **Magical Crafting and Inventor.** The formulas they give have no list to land in (the same gap as
+  Alchemical Crafting).
+- **Ward Medic, Nimble Crawl, Unusual Treatment, Confabulator and the other rank-scaled ones.** The
+  numbers that grow with Medicine, Acrobatics or Deception rank are in the text.
+- **Automatic Knowledge** is one option per skill that has Recall Knowledge and that the sheet can name,
+  offered only with expert rank and the Assurance option for that skill. A Lore option is offered to
+  anyone, and the player checks the rank.

@@ -1381,21 +1381,35 @@ try {
   {
     const skillSource = JSON.parse(await readFile(join(sourceDir, "feats", "skill.json"), "utf8"));
     const inventory = await readFile(join(sourceDir, "feats", "README.md"), "utf8");
-    // (the level 2 and later skill feats are the next task's: only level 1 is compared here)
-    const listed = inventory
-      .split("## skill.json")[1]
-      .split("\n## ")[0]
-      .match(/- Level 1 \(\d+\): (.*)/u)[1]
-      .split(", ")
-      .sort();
-    assert.equal(listed.length, 53);
-    assert.deepEqual(
-      skillSource
-        .filter((feat) => feat.level === 1)
-        .map((feat) => feat.label)
-        .sort(),
-      listed,
+    // every skill feat of the inventory is written, by name and level: 53 + 21 + 18 + 14 = 106
+    const listedByLevel = Object.fromEntries(
+      [
+        ...inventory
+          .split("## skill.json")[1]
+          .split("\n## ")[0]
+          .matchAll(/- Level (\d+) \((\d+)\): (.*)/gu),
+      ].map(([, level, count, names]) => [Number(level), { count: Number(count), names: names.split(", ").sort() }]),
     );
+    assert.deepEqual(
+      Object.entries(listedByLevel).map(([level, { count }]) => [Number(level), count]),
+      [
+        [1, 53],
+        [2, 21],
+        [7, 18],
+        [15, 14],
+      ],
+    );
+    for (const [level, { names }] of Object.entries(listedByLevel)) {
+      assert.deepEqual(
+        skillSource
+          .filter((feat) => feat.level === Number(level))
+          .map((feat) => feat.label)
+          .sort(),
+        names,
+        `level ${level} skill feats`,
+      );
+    }
+    assert.equal(skillSource.length, 106);
 
     const hero = ({ level = 3, picks = {}, trained = {} }) =>
       make({
@@ -1504,6 +1518,43 @@ try {
       ["assurance-athletics", "assurance-society", "assurance-stealth", "assurance-survival"],
     );
     assert.equal(entryOf("feats", "assurance-athletics").exclusive, undefined);
+
+    // level 2 and up: a single-skill rank prerequisite gates the offer at that rank
+    const raised = ["skill-increase-03-expert"];
+    const raisedTwice = ["skill-increase-03-expert", "skill-increase-07-master"];
+    const raiseAthletics = {
+      "advancement/skill-increase-03-expert/skill_increase_03_expert": ["athletics"],
+      "advancement/skill-increase-07-master/skill_increase_07_master": ["athletics"],
+    };
+    const athleteAt = (level, advancement) =>
+      hero({ level, trained: { ...athlete, ...raiseAthletics }, picks: { advancement } });
+    assert.ok(!offeredSkill(hero({ level: 3, trained: athlete }), "powerful-leap").length, "trained is not expert");
+    assert.deepEqual(offeredSkill(athleteAt(3, raised), "powerful-leap"), ["powerful-leap"]);
+    assert.ok(!offeredSkill(athleteAt(7, raised), "quick-climb").length, "expert is not master");
+    assert.deepEqual(offeredSkill(athleteAt(7, raisedTwice), "quick-climb"), ["quick-climb"]);
+    assert.ok(!offeredSkill(athleteAt(7, raisedTwice), "cloud-jump").length, "master is not legendary");
+    // a prerequisite naming several skills, or a Lore, is text only: offered to anyone
+    for (const id of ["magical-shorthand", "break-curse", "unmistakable-lore", "legendary-professional"]) {
+      assert.deepEqual(offeredSkill(hero({ level: 15 }), id), [id], id);
+    }
+    // a feat prerequisite is read from the feat's own record
+    assert.ok(entryOf("feats", "legendary-sneak").offeredWhen, "Legendary Sneak is gated");
+    assert.deepEqual(Object.keys(entryOf("feats", "swift-sneak").grants.sets), ["feat_swift_sneak"]);
+    // Automatic Knowledge: one option per skill with Recall Knowledge, expert and Assurance in that skill
+    const knowledge = skillSource.find((feat) => feat.id === "automatic-knowledge");
+    assert.equal(knowledge.repeatable, knowledge.options.length);
+    const expertSociety = {
+      ...society,
+      "advancement/skill-increase-03-expert/skill_increase_03_expert": ["society"],
+    };
+    const knowing = (skillFeats) =>
+      offeredSkill(
+        hero({ level: 3, trained: expertSociety, picks: { advancement: raised, skill_feats: skillFeats } }),
+        "automatic-knowledge",
+      );
+    assert.deepEqual(knowing([]), ["automatic-knowledge-lore"], "expert in Society but no Assurance");
+    assert.deepEqual(knowing(["assurance-society"]), ["automatic-knowledge-lore", "automatic-knowledge-society"]);
+    assert.ok(!knowing(["assurance-athletics"]).includes("automatic-knowledge-society"));
   }
 
   // ── the battle block ──
