@@ -1716,6 +1716,29 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "is_gnome_by_ancestry",
+        "label": "Is Gnome by ancestry",
+        "op": "wordsTable",
+        "from": { "field": "ancestry" },
+        "table": { "Gnome": 1 },
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_gnome_by_adoption",
+        "label": "Takes Gnome feats by adoption",
+        "op": "wordsTable",
+        "from": { "field": "adopted_ancestry" },
+        "table": { "Gnome": 1 },
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_gnome",
+        "label": "Takes Gnome feats",
+        "op": "max",
+        "of": [{ "derived": "is_gnome_by_ancestry" }, { "derived": "is_gnome_by_adoption" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "minus_wis",
         "label": "Minus Wisdom",
         "op": "scale",

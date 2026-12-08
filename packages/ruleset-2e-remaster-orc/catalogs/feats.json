@@ -346,6 +346,40 @@
       "summary": "5th-level Elf feat (elf). You get a +2 circumstance bonus to saving throws against effects that would put you under another's control (such as dominate), and to Sense Motive Perception checks to tell whether a creature is under such an effect. A success on such a save becomes a critical success."
     },
     {
+      "filters": { "ancestry": "Gnome", "level": 1, "type": "ancestry" },
+      "id": "animal-accomplice",
+      "label": "Animal Accomplice",
+      "offeredWhen": { "derived": "is_gnome" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Animal Accomplice",
+            "source": "ancestry_feat",
+            "text": "You gain a familiar of your choice. Most gnomes pick an animal that burrows."
+          }
+        }
+      ],
+      "summary": "1st-level Gnome feat (gnome). You gain a familiar of your choice. Most gnomes pick an animal that burrows."
+    },
+    {
+      "filters": { "ancestry": "Gnome", "level": 1, "type": "ancestry" },
+      "id": "animal-elocutionist",
+      "label": "Animal Elocutionist",
+      "offeredWhen": { "derived": "is_gnome" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Animal Elocutionist",
+            "source": "ancestry_feat",
+            "text": "You hear animal sounds as speech and can answer in kind: you can ask animals questions, understand their answers and use Diplomacy on them. Wild animals usually hear you out. You get a +1 circumstance bonus to Make an Impression on animals."
+          }
+        }
+      ],
+      "summary": "1st-level Gnome feat (gnome). You hear animal sounds as speech and can answer in kind: you can ask animals questions, understand their answers and use Diplomacy on them. Wild animals usually hear you out. You get a +1 circumstance bonus to Make an Impression on animals."
+    },
+    {
       "filters": { "level": 1, "skill": "Arcana", "type": "skill" },
       "id": "arcane-sense",
       "label": "Arcane Sense",
@@ -1137,6 +1171,23 @@
       "summary": "1st-level Acrobatics skill feat (general, skill). Prerequisites: trained in Acrobatics. Long drops hurt you less. Subtract 10 feet from any fall, 25 as an expert in Acrobatics and 50 as a master. A legendary acrobat lands on their feet from any height and takes no damage."
     },
     {
+      "filters": { "ancestry": "Gnome", "level": 9, "type": "ancestry" },
+      "id": "cautious-curiosity",
+      "label": "Cautious Curiosity",
+      "offeredWhen": { "derived": "is_gnome" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Cautious Curiosity",
+            "source": "ancestry_feat",
+            "text": "Prerequisites: an arcane or occult innate spell from a gnome heritage or ancestry feat. You gain disguise magic and silence as 2nd-rank innate spells, each castable once per day and only on yourself. Their tradition (arcane or occult) matches your other gnome options."
+          }
+        }
+      ],
+      "summary": "9th-level Gnome feat (gnome). Prerequisites: an arcane or occult innate spell from a gnome heritage or ancestry feat. You gain disguise magic and silence as 2nd-rank innate spells, each castable once per day and only on yourself. Their tradition (arcane or occult) matches your other gnome options."
+    },
+    {
       "filters": { "level": 1, "skill": "Deception", "type": "skill" },
       "id": "charming-liar",
       "label": "Charming Liar",
@@ -1623,6 +1674,23 @@
       "summary": "1st-level Elf feat (elf). You can use uncommon weapons with the elf trait. For proficiency, elf weapons, longbows, composite longbows, rapiers, shortbows and composite shortbows count as one step simpler: martial ones as simple, advanced ones as martial."
     },
     {
+      "filters": { "ancestry": "Gnome", "level": 5, "type": "ancestry" },
+      "id": "energized-font",
+      "label": "Energized Font",
+      "offeredWhen": { "derived": "is_gnome" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Energized Font",
+            "source": "ancestry_feat",
+            "text": "Prerequisites: a focus pool, and an innate spell from a gnome heritage or ancestry feat that shares a tradition with one of your focus spells. 1 action, once per day. You regain 1 Focus Point, up to your maximum."
+          }
+        }
+      ],
+      "summary": "5th-level Gnome feat (gnome). Prerequisites: a focus pool, and an innate spell from a gnome heritage or ancestry feat that shares a tradition with one of your focus spells. 1 action, once per day. You regain 1 Focus Point, up to your maximum."
+    },
+    {
       "filters": { "level": 7, "type": "general" },
       "id": "expeditious-search",
       "label": "Expeditious Search",
@@ -1760,6 +1828,57 @@
       "summary": "1st-level general feat (general). Prerequisites: Dexterity +2. You are light on your feet: you can Step into difficult terrain."
     },
     {
+      "filters": { "ancestry": "Gnome", "level": 1, "type": "ancestry" },
+      "id": "fey-fellowship",
+      "label": "Fey Fellowship",
+      "offeredWhen": { "derived": "is_gnome" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Fey Fellowship",
+            "source": "ancestry_feat",
+            "text": "You get a +2 circumstance bonus to Perception checks and saving throws against fey. When you meet a fey in a social situation you can Make an Impression at once, at a –5 penalty, instead of conversing for 1 minute. On a failure you can still talk for 1 minute and roll again at the end."
+          }
+        }
+      ],
+      "summary": "1st-level Gnome feat (gnome). You get a +2 circumstance bonus to Perception checks and saving throws against fey. When you meet a fey in a social situation you can Make an Impression at once, at a –5 penalty, instead of conversing for 1 minute."
+    },
+    {
+      "filters": { "ancestry": "Gnome", "level": 9, "type": "ancestry" },
+      "id": "fey-realm-adept",
+      "label": "Fey-Realm Adept",
+      "offeredWhen": { "derived": "is_gnome" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Fey-Realm Adept",
+            "source": "ancestry_feat",
+            "text": "Prerequisites: at least one primal innate spell. You gain invisibility and revealing light as 2nd-rank primal innate spells, each castable once per day."
+          }
+        }
+      ],
+      "summary": "9th-level Gnome feat (gnome). Prerequisites: at least one primal innate spell. You gain invisibility and revealing light as 2nd-rank primal innate spells, each castable once per day."
+    },
+    {
+      "filters": { "ancestry": "Gnome", "level": 1, "type": "ancestry" },
+      "id": "fey-realm-magic",
+      "label": "Fey-Realm Magic",
+      "offeredWhen": { "derived": "is_gnome" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Fey-Realm Magic",
+            "source": "ancestry_feat",
+            "text": "Choose one cantrip from the primal list. You cast it at will as a primal innate spell, heightened to half your level rounded up. (Spells come to the sheet later; note the cantrip here.)"
+          }
+        }
+      ],
+      "summary": "1st-level Gnome feat (gnome). Choose one cantrip from the primal list. You cast it at will as a primal innate spell, heightened to half your level rounded up. (Spells come to the sheet later; note the cantrip here.)"
+    },
+    {
       "filters": { "level": 1, "type": "general" },
       "grants": { "sets": { "feat_fleet": 1 } },
       "id": "fleet",
@@ -1845,6 +1964,59 @@
       "summary": "2nd-level Diplomacy skill feat (general, skill). Prerequisites: expert in Diplomacy. When you meet someone in a casual or social setting, you can Make an Impression at once, without the minute of conversation."
     },
     {
+      "filters": { "ancestry": "Gnome", "level": 1, "type": "ancestry" },
+      "id": "gnome-obsession",
+      "label": "Gnome Obsession",
+      "offeredWhen": { "derived": "is_gnome" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Gnome Obsession",
+            "source": "ancestry_feat",
+            "text": "Choose a Lore subject. You gain the Additional Lore feat and the Assurance feat for it. You can retrain the subject to a different Lore with 1 day of downtime."
+          }
+        },
+        {
+          "list": "lore",
+          "scaled": {
+            "rank": {
+              "from": { "field": "level" },
+              "texts": [
+                [1, "trained"],
+                [3, "expert"],
+                [7, "master"],
+                [15, "legendary"]
+              ]
+            }
+          },
+          "values": { "rank": "trained", "subject": "Obsession Lore (name it)" }
+        }
+      ],
+      "summary": "1st-level Gnome feat (gnome). Choose a Lore subject. You gain the Additional Lore feat and the Assurance feat for it. You can retrain the subject to a different Lore with 1 day of downtime."
+    },
+    {
+      "filters": { "ancestry": "Gnome", "level": 1, "type": "ancestry" },
+      "id": "gnome-weapon-familiarity",
+      "label": "Gnome Weapon Familiarity",
+      "offeredWhen": { "derived": "is_gnome" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Gnome Weapon Familiarity",
+            "source": "ancestry_feat",
+            "text": "You can use kukris and uncommon weapons with the gnome trait. For proficiency, gnome weapons, glaives and kukris count as one step simpler: martial ones as simple, advanced ones as martial. From 5th level a critical hit with any of them also applies its critical specialization effect."
+          }
+        },
+        {
+          "list": "training",
+          "values": { "name": "Gnome weapons, glaive, kukri (as simple or martial)", "rank": "trained" }
+        }
+      ],
+      "summary": "1st-level Gnome feat (gnome). You can use kukris and uncommon weapons with the gnome trait. For proficiency, gnome weapons, glaives and kukris count as one step simpler: martial ones as simple, advanced ones as martial."
+    },
+    {
       "filters": { "level": 1, "skill": "Intimidation", "type": "skill" },
       "id": "group-coercion",
       "label": "Group Coercion",
@@ -1913,6 +2085,40 @@
       "summary": "1st-level Diplomacy skill feat (general, skill). Prerequisites: trained in Diplomacy. Gather Information takes you half the normal time, usually 1 hour. If you are a master in Diplomacy, a critical failure on it becomes a failure. Rumors you pick up may still be wrong."
     },
     {
+      "filters": { "ancestry": "Gnome", "level": 17, "type": "ancestry" },
+      "id": "homeward-bound",
+      "label": "Homeward Bound",
+      "offeredWhen": { "derived": "is_gnome" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Homeward Bound",
+            "source": "ancestry_feat",
+            "text": "Twice per week you can cast interplanar teleport as a primal innate spell, but only to travel between this world and the fey realm your gnome blood comes from. Your own body serves as the locus, so you need no attuned key."
+          }
+        }
+      ],
+      "summary": "17th-level Gnome feat (gnome, uncommon). Twice per week you can cast interplanar teleport as a primal innate spell, but only to travel between this world and the fey realm your gnome blood comes from. Your own body serves as the locus, so you need no attuned key."
+    },
+    {
+      "filters": { "ancestry": "Gnome", "level": 1, "type": "ancestry" },
+      "id": "illusion-sense",
+      "label": "Illusion Sense",
+      "offeredWhen": { "derived": "is_gnome" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Illusion Sense",
+            "source": "ancestry_feat",
+            "text": "You get a +1 circumstance bonus to Perception checks and Will saves against illusions. Within 10 feet of an illusion that can be disbelieved, the GM secretly rolls for you to disbelieve it, even if you didn't Interact with it."
+          }
+        }
+      ],
+      "summary": "1st-level Gnome feat (gnome). You get a +1 circumstance bonus to Perception checks and Will saves against illusions. Within 10 feet of an illusion that can be disbelieved, the GM secretly rolls for you to disbelieve it, even if you didn't Interact with it."
+    },
+    {
       "filters": { "level": 7, "skill": "Crafting", "type": "skill" },
       "id": "impeccable-crafting",
       "label": "Impeccable Crafting",
@@ -1978,6 +2184,23 @@
         }
       ],
       "summary": "11th-level general feat (general). Prerequisites: Charisma +3. You can hold the magic of more items at once. Your limit on invested items is 12, not 10."
+    },
+    {
+      "filters": { "ancestry": "Gnome", "level": 13, "type": "ancestry" },
+      "id": "instinctive-obfuscation",
+      "label": "Instinctive Obfuscation",
+      "offeredWhen": { "derived": "is_gnome" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Instinctive Obfuscation",
+            "source": "ancestry_feat",
+            "text": "Prerequisites: an arcane or occult innate spell from a gnome heritage or ancestry feat. Reaction, once per hour. Trigger: a foe is about to attack you and hasn't rolled yet. An illusory double of you briefly appears in your space. The attacker rolls a DC 10 flat check: on a success the attack targets you as normal; on a failure it hits the double and destroys it. Its tradition matches your other gnome options."
+          }
+        }
+      ],
+      "summary": "13th-level Gnome feat (gnome, illusion, visual). Prerequisites: an arcane or occult innate spell from a gnome heritage or ancestry feat. Reaction, once per hour. Trigger: a foe is about to attack you and hasn't rolled yet. An illusory double of you briefly appears in your space."
     },
     {
       "filters": { "level": 1, "skill": "Intimidation", "type": "skill" },
@@ -2249,6 +2472,23 @@
         }
       ],
       "summary": "1st-level Deception skill feat (general, skill). Prerequisites: trained in Deception. You lay verbal traps for liars. When you are in a back-and-forth conversation with someone trying to Lie to you, your Deception DC replaces your Perception DC against their attempt if it is higher."
+    },
+    {
+      "filters": { "ancestry": "Gnome", "level": 9, "type": "ancestry" },
+      "id": "life-leap",
+      "label": "Life Leap",
+      "offeredWhen": { "derived": "is_gnome" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Life Leap",
+            "source": "ancestry_feat",
+            "text": "1 action. Requirement: you are adjacent to a living creature. You pass through it and appear on its far side, in a space still adjacent to it that lies across from where you were (use the flanking rule: a line through both spaces' centers crosses opposite sides or corners of its space). You must see the destination and can't move more than your Speed. This doesn't trigger reactions to movement."
+          }
+        }
+      ],
+      "summary": "9th-level Gnome feat (gnome, move, teleportation). 1 action. Requirement: you are adjacent to a living creature."
     },
     {
       "filters": { "ancestry": "Elf", "level": 17, "type": "ancestry" },
@@ -2755,6 +2995,23 @@
       "summary": "3rd-level general feat (general). You always seem to have packed the right thing. Once between chances to shop, spend 1 minute unpacking to bring out a piece of adventuring gear you never said you bought, and pay its price now."
     },
     {
+      "filters": { "ancestry": "Gnome", "level": 5, "type": "ancestry" },
+      "id": "project-persona",
+      "label": "Project Persona",
+      "offeredWhen": { "derived": "is_gnome" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Project Persona",
+            "source": "ancestry_feat",
+            "text": "1 action. You cloak your armor in an illusion of ordinary or fine clothing of your choice; its statistics don't change. It lasts while you are conscious and wearing the armor. A creature can see through it by Seeking or touching the armor; the DC is your Will DC."
+          }
+        }
+      ],
+      "summary": "5th-level Gnome feat (concentrate, gnome, illusion, primal, visual). 1 action. You cloak your armor in an illusion of ordinary or fine clothing of your choice; its statistics don't change. It lasts while you are conscious and wearing the armor."
+    },
+    {
       "filters": { "level": 7, "skill": "Athletics", "type": "skill" },
       "id": "quick-climb",
       "label": "Quick Climb",
@@ -2956,6 +3213,23 @@
         }
       ],
       "summary": "2nd-level Athletics skill feat (general, skill). Prerequisites: expert in Athletics. When you Grab an Edge you can haul yourself up onto the surface and stand, and you can use Athletics instead of a Reflex save to do so."
+    },
+    {
+      "filters": { "ancestry": "Gnome", "level": 1, "type": "ancestry" },
+      "id": "razzle-dazzle",
+      "label": "Razzle-Dazzle",
+      "offeredWhen": { "derived": "is_gnome" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Razzle-Dazzle",
+            "source": "ancestry_feat",
+            "text": "Free action, once per hour. Trigger: you blind or dazzle a creature. The condition lasts 1 round longer."
+          }
+        }
+      ],
+      "summary": "1st-level Gnome feat (gnome). Free action, once per hour. Trigger: you blind or dazzle a creature. The condition lasts 1 round longer."
     },
     {
       "filters": { "level": 1, "skill": "Society", "type": "skill" },
@@ -4983,6 +5257,23 @@
         }
       ],
       "summary": "1st-level Performance skill feat (general, skill). Prerequisites: trained in Performance. You excel at one kind of performance. Pick acting, comedy, dance, keyboards, oratory, percussion, singing, strings or winds: you get a +1 circumstance bonus to Performance checks of that kind, +2 as a master."
+    },
+    {
+      "filters": { "ancestry": "Gnome", "level": 9, "type": "ancestry" },
+      "id": "vivacious-conduit",
+      "label": "Vivacious Conduit",
+      "offeredWhen": { "derived": "is_gnome" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Vivacious Conduit",
+            "source": "ancestry_feat",
+            "text": "If you rest for 10 minutes, you regain Hit Points equal to your Constitution modifier × half your level. This is healing vitality, and adds to any from Treat Wounds."
+          }
+        }
+      ],
+      "summary": "9th-level Gnome feat (gnome). If you rest for 10 minutes, you regain Hit Points equal to your Constitution modifier × half your level. This is healing vitality, and adds to any from Treat Wounds."
     },
     {
       "filters": { "level": 7, "skill": "Athletics", "type": "skill" },

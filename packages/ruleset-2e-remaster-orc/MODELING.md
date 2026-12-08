@@ -177,3 +177,7 @@ Ancestry feats are text on the feat's row, except where the sheet holds the effe
   11th level (a step after the ancestry feat step writes it); its level-as-proficiency part is text.
   Tree Climber gives a climb Speed, and the sheet holds one Speed only, like Quick Climb. Otherworldly
   Magic and Otherworldly Acumen give innate spells, and the sheet holds none.
+- **Gnome.** Animal Accomplice gives a familiar, which the sheet has no place for. Gnome Obsession writes
+  its Lore row (rank rising as Additional Lore does); the matching Assurance is the player's to note.
+  Fey-Realm Magic, Fey-Realm Adept, Cautious Curiosity and Homeward Bound give innate spells, and the
+  sheet holds none. Energized Font regains a Focus Point, so it is an action on the player's own count.

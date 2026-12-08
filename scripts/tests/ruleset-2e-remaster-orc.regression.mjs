@@ -1561,12 +1561,15 @@ try {
     assert.ok(!knowing(["assurance-athletics"]).includes("automatic-knowledge-society"));
   }
 
-  // ── ancestry feats: dwarf, elf ──
+  // ── ancestry feats: dwarf, elf, gnome ──
   {
     const inventory = await readFile(join(sourceDir, "feats", "README.md"), "utf8");
     // feats that take neutral names: the plane some name is a setting place, and a bracket is dropped
-    const renamed = new Map([]);
-    const counts = { dwarf: 18, elf: 17 };
+    const renamed = new Map([
+      ["First World Magic", "Fey-Realm Magic"],
+      ["First World Adept", "Fey-Realm Adept"],
+    ]);
+    const counts = { dwarf: 18, elf: 17, gnome: 16 };
     for (const [ancestry, count] of Object.entries(counts)) {
       const source = JSON.parse(await readFile(join(sourceDir, "feats", `ancestry-${ancestry}.json`), "utf8"));
       const listed = [
@@ -1653,6 +1656,15 @@ try {
     assert.ok(trainingNames(withFeat("elf", 11, "martial-experience")).includes("All weapons"));
     assert.ok(!offeredAt("elf", 9).includes("universal-longevity"), "needs Expert Longevity");
     assert.ok(!offeredAt("elf", 9).includes("expert-longevity"), "needs Ancestral Longevity");
+
+    // gnome
+    familiar("gnome", "gnome-weapon-familiarity", /^Gnome weapons/u);
+    assert.ok(rows(withFeat("gnome", 1, "gnome-obsession"), "lore").length === 1, "Gnome Obsession writes its Lore");
+    // the plane's name is a setting place: neutral ids and names, and no mention in any text
+    for (const id of ["fey-realm-magic", "fey-realm-adept", "homeward-bound", "fey-fellowship"]) {
+      assert.doesNotMatch(JSON.stringify(entryOf("feats", id)), /First World/u, id);
+    }
+    assert.ok(!entriesOf("feats").some((entry) => /first-world/u.test(entry.id)));
   }
 
   // ── the battle block ──
