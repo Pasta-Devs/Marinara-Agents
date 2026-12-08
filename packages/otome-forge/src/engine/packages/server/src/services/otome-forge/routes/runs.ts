@@ -76,6 +76,7 @@ import { OWN_BANNED_PHRASES_MAX } from "../../../../../client/src/features/otome
 import { DAILY_MESSAGES_MAX, DATE_INVITES_MAX } from "../../../../../client/src/features/otome-forge/shared/home.js";
 import { MEMORY_TOKENS_DEFAULT, isMemoryTokens } from "../../../../../client/src/features/otome-forge/shared/memory.js";
 import { normalizeOtomeAudio } from "../../../../../client/src/features/otome-forge/shared/audio.js";
+import { isEngineArt } from "../../../../../client/src/features/otome-forge/shared/engine-art.js";
 import {
   DEFAULT_IMAGE_RATING,
   IMAGE_RATINGS,
@@ -384,6 +385,21 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
       friends: everyone.units.slice(castCount),
     };
     const run = world === looks.world ? looks : { ...looks, world };
+    // #2680: a love interest who took his card's sprites after a failed paint gets his alternate form (#2646) painted, as
+    // a painted look does (setup/forge.ts paintWithStep); his art is no longer failed on the next read. #2459: not in an
+    // ended story.
+    if (!read.state.ended) {
+      for (const [index, unit] of looks.units.entries()) {
+        if (read.units[index]!.art?.state !== "failed" || !isEngineArt(unit.art?.url)) continue;
+        void queueAlternateFormArt(deps, runId, unit.id, mode).catch((error: unknown) =>
+          runtime.logger.warn(
+            "[otome-forge] alternate form paint for %s stopped: %s",
+            unit.id,
+            error instanceof Error ? error.message : String(error),
+          ),
+        );
+      }
+    }
     if (withEngineSteps(run.world.forge, everyone) === run.world.forge) return run;
     const saved = await updateIfChanged(store, runDocTarget("world", worldId(runId)), normalizeWorld, (current) => {
       const forge = withEngineSteps(current.forge, everyone);

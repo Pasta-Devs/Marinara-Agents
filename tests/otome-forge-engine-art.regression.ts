@@ -1,13 +1,15 @@
 // Otome Hearth's Engine art (#2147, S/art/engine-art.ts): in a story with no image connection, a card love interest
 // stands in his Engine sprites (else his card avatar) and the protagonist in her persona avatar; with one, nobody without
-// a look takes Engine art (0.22.0: they are painted) and anyone already in it keeps it. His sprites bring the faces they
-// have, and the kit pays only for the missing ones, never under Ask before painting; a painted look is never replaced; an
-// adopted avatar follows a new one; their paint steps are done, also for a connection added later; avatars are never cut
-// out; Photo Shoot keeps their likeness; and a place can show a background from the Engine's library, painting nothing
-// and keeping a painting it replaces. A fake image client counts every paid call.
+// a look takes Engine art (0.22.0: they are painted), except (#2680) a card love interest whose look failed to paint,
+// who takes his sprites (never a bare avatar) and gets his alternate form painted, and anyone already in it keeps it.
+// His sprites bring the faces they have, and the kit pays only for the missing ones, never under Ask before painting; a
+// painted look is never replaced; an adopted avatar follows a new one; their paint steps are done, also for a connection
+// added later; avatars are never cut out; Photo Shoot keeps their likeness; and a place can show a background from the
+// Engine's library, painting nothing and keeping a painting it replaces. A fake image client counts every paid call.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { forgeTimeZoneRoutes } from "@forge-kit/time-zone-server.mjs";
+import { altFormItemId } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/alternate-form.ts";
 import type {
   Unit,
   WardrobeView,
@@ -47,6 +49,7 @@ import {
   type RouteDeps,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/http.ts";
 import {
+  itemId,
   playerId,
   runDocTarget,
   runIdOf,
@@ -69,6 +72,7 @@ import {
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/state.ts";
 import { normalizeUnit } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/unit.ts";
 import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
+import { normalizeItem } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/wish.ts";
 import { forgeSettled } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/setup/forge.ts";
 import { createOtomeStore } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/store.ts";
 import { artWorld, beat, fakeImages, routesOf, setImages, until } from "./fixtures/otome-forge-art.ts";
@@ -506,6 +510,197 @@ test("GET /runs/:run with an image connection: no one without a look takes Engin
   });
   assert.deepEqual(engine.reads, []);
   assert.equal(t.paid.length, 0, "a story in progress keeps its tap: nothing paints on open");
+});
+
+test("#2680: a card love interest whose look fails to paint stands in his sprites; an avatar, a held or stopped paint, a painted look and the protagonist stay", async () => {
+  let down = true;
+  const t = await artWorld({
+    runKey: "r-enginefailed-aaaaaa",
+    images: { expressions: true, ask: false },
+    before: () => {
+      if (down) throw new Error("the image service is down");
+    },
+  });
+  const deps = { ...t.deps, cutouts: fakeCutouts().client };
+  const runs = routesOf(registerRunRoutes, deps, "r-enginefailed-aaaaaa");
+  const setup = routesOf(registerSetupRoutes, deps, "r-enginefailed-aaaaaa");
+  const engine = engineArt(t, {
+    sprites: { "card-kai": spritesOf("card-kai", ...FULL_FIVE), "card-sol": spritesOf("card-sol", "full_neutral") },
+    avatars: { "card-mir": "/api/avatars/file/mireille.png" },
+    persona: AVA,
+  });
+  const edit = (li: string, change: (unit: Unit) => Unit) =>
+    t.store.updateDoc(runDocTarget("unit", unitId(t.runId, li)), normalizeUnit, change);
+  await edit(KAI, (unit) => ({ ...unit, cardId: "card-kai" }));
+  await edit(MIR, (unit) => ({ ...unit, cardId: "card-mir" }));
+  // Sol's paint was stopped by a restart: his record is still pending, with nobody painting it.
+  await edit(SOL, (unit) => ({ ...unit, cardId: "card-sol", art: { state: "pending", at } }));
+  await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+    ...world,
+    forge: {
+      phase: "ready",
+      steps: [
+        { id: "world-plan", state: "done" },
+        ...[KAI, MIR, SOL].map((li) => ({ id: `bible:${li}`, state: "done" as const })),
+        { id: `paint:${KAI}`, state: "waiting-consent", paid: true },
+        { id: `paint:${MIR}`, state: "waiting-consent", paid: true },
+        { id: `paint:${SOL}`, state: "failed", paid: true, error: "stopped" },
+        { id: "paint:player", state: "waiting-consent", paid: true },
+      ],
+    },
+  }));
+  const paintSteps = (forge: { steps: Array<{ id: string; state: string }> }) =>
+    Object.fromEntries(Object.entries(stepsOf(forge)).filter(([id]) => id.startsWith("paint:")));
+
+  // Kai, Mireille and the protagonist are painted on the tap, and the image service fails each of them.
+  const consent = await setup("POST", "/runs/:run/forge/consent", {
+    steps: [`paint:${KAI}`, `paint:${MIR}`, "paint:player"],
+  });
+  assert.equal(consent.status, 200, JSON.stringify(consent.body));
+  await forgeSettled(t.runId);
+  assert.equal(t.paid.length, 3);
+  assert.equal((await readUnit(t, KAI)).art?.state, "failed");
+
+  const read = await runs("GET", "/runs/:run");
+  assert.equal(read.status, 200, JSON.stringify(read.body));
+  const kaiBase = "/api/sprites/card-kai/file/full_neutral.png";
+  const kai = await readUnit(t, KAI);
+  assert.equal(kai.portrait, kaiBase, "his card's full-body sprite is his look");
+  assert.deepEqual(kai.art, { state: "ready", at: kai.art!.at, url: kaiBase }, "and his failure is gone");
+  const kaiSet = kai.expressions[kaiBase] as { state: string; images: Record<string, { url: string }> };
+  assert.equal(kaiSet.state, "ready");
+  assert.deepEqual(
+    Object.fromEntries(Object.entries(kaiSet.images).map(([face, image]) => [face, image.url])),
+    {
+      tender: "/api/sprites/card-kai/file/full_love.png",
+      flustered: "/api/sprites/card-kai/file/full_blushing.png",
+      cold: "/api/sprites/card-kai/file/full_smirk.png",
+      hurt: "/api/sprites/card-kai/file/full_sad.png",
+      angry: "/api/sprites/card-kai/file/full_angry.png",
+    },
+    "his faces are his sprites",
+  );
+  const mir = await readUnit(t, MIR);
+  assert.equal(mir.portrait, undefined, "a card with only an avatar keeps the failure");
+  assert.equal(mir.art?.state, "failed");
+  const sol = await readUnit(t, SOL);
+  assert.equal(sol.portrait, undefined, "a stopped paint is no failure");
+  assert.equal(sol.art?.state, "pending");
+  assert.equal((await readPlayer(t)).portrait, undefined, "the protagonist keeps her failure");
+  assert.equal((await readPlayer(t)).art?.state, "failed");
+  assert.deepEqual(paintSteps(read.body.view.forge), {
+    [`paint:${KAI}`]: "done",
+    [`paint:${MIR}`]: "failed",
+    [`paint:${SOL}`]: "failed",
+    "paint:player": "failed",
+  });
+
+  // A paint waiting for consent is no failure either, and the avatar-only card is not read on every read.
+  await edit(SOL, ({ art: _art, ...unit }) => unit);
+  await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+    ...world,
+    forge: {
+      ...world.forge,
+      steps: world.forge.steps.map((step) =>
+        step.id === `paint:${SOL}` ? { id: step.id, state: "waiting-consent" as const, paid: true } : step,
+      ),
+    },
+  }));
+  const waiting = await runs("GET", "/runs/:run");
+  assert.equal((await readUnit(t, SOL)).portrait, undefined);
+  assert.equal(paintSteps(waiting.body.view.forge)[`paint:${SOL}`], "waiting-consent");
+  assert.deepEqual(engine.reads.sort(), ["card-kai", "card-mir"], "Sol's card is never read");
+
+  // Mireille's card gains sprites; her Retry fails again, and the next read stands her in them.
+  engine.art.sprites["card-mir"] = spritesOf("card-mir", "neutral", "happy");
+  const retry = await setup("POST", "/runs/:run/forge/retry", { step: `paint:${MIR}` });
+  assert.equal(retry.status, 200, JSON.stringify(retry.body));
+  await forgeSettled(t.runId);
+  assert.equal(t.paid.length, 4);
+  const retried = await runs("GET", "/runs/:run");
+  const mirBase = "/api/sprites/card-mir/file/neutral.png";
+  const mirAfter = await readUnit(t, MIR);
+  assert.equal(mirAfter.portrait, mirBase, "her bust sprite, read again after her new failure");
+  assert.deepEqual(mirAfter.expressions[mirBase], {
+    state: "stopped",
+    at: mirAfter.art!.at,
+    images: { tender: { url: "/api/sprites/card-mir/file/happy.png" } },
+  });
+  assert.equal(paintSteps(retried.body.view.forge)[`paint:${MIR}`], "done");
+
+  // Repaint still paints over his sprites, and a painted look is never replaced, even when its Repaint fails.
+  down = false;
+  const repaint = await setup("POST", "/runs/:run/art/paint", { target: { kind: "look", owner: `li:${KAI}` } });
+  assert.equal(repaint.status, 200, JSON.stringify(repaint.body));
+  await paintSettled(t.runId, `li:${KAI}`);
+  const painted = (await readUnit(t, KAI)).portrait!;
+  assert.ok(painted.startsWith(GALLERY), painted);
+  down = true;
+  await setup("POST", "/runs/:run/art/paint", { target: { kind: "look", owner: `li:${KAI}` } });
+  await paintSettled(t.runId, `li:${KAI}`);
+  assert.equal((await readUnit(t, KAI)).art?.state, "failed");
+  const after = await runs("GET", "/runs/:run");
+  assert.equal((await readUnit(t, KAI)).portrait, painted);
+  assert.equal(paintSteps(after.body.view.forge)[`paint:${KAI}`], "failed", "with Retry");
+  assert.equal(t.paid.length, 6);
+  assert.deepEqual(t.deleted, [], "no Engine file is ever deleted");
+});
+
+test("#2680: a love interest who takes his sprites after a failed paint gets his alternate form painted, once; an avatar-only card queues nothing", async () => {
+  let down = true;
+  const t = await artWorld({
+    runKey: "r-enginealtfm-aaaaaa",
+    images: { ask: false },
+    before: () => {
+      if (down) throw new Error("the image service is down");
+    },
+  });
+  const deps = { ...t.deps, cutouts: fakeCutouts().client };
+  const runs = routesOf(registerRunRoutes, deps, "r-enginealtfm-aaaaaa");
+  const setup = routesOf(registerSetupRoutes, deps, "r-enginealtfm-aaaaaa");
+  engineArt(t, {
+    sprites: { "card-kai": spritesOf("card-kai", "full_neutral") },
+    avatars: { "card-mir": "/api/avatars/file/mireille.png" },
+  });
+  const alternateForm = { name: "Wolf", visualDescription: "silver wolf", keepLikeness: false };
+  for (const [li, cardId] of [
+    [KAI, "card-kai"],
+    [MIR, "card-mir"],
+  ] as const) {
+    await t.store.updateDoc(runDocTarget("unit", unitId(t.runId, li)), normalizeUnit, (unit) => ({
+      ...unit,
+      cardId,
+      bible: { ...unit.bible!, alternateForm },
+    }));
+  }
+  await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+    ...world,
+    forge: {
+      phase: "ready",
+      steps: [
+        { id: "world-plan", state: "done" },
+        ...[KAI, MIR, SOL].map((li) => ({ id: `bible:${li}`, state: "done" as const })),
+        ...[KAI, MIR, SOL].map((li) => ({ id: `paint:${li}`, state: "waiting-consent" as const, paid: true })),
+      ],
+    },
+  }));
+  const consent = await setup("POST", "/runs/:run/forge/consent", { steps: [`paint:${KAI}`, `paint:${MIR}`] });
+  assert.equal(consent.status, 200, JSON.stringify(consent.body));
+  await forgeSettled(t.runId);
+  assert.equal(t.paid.length, 2, "both looks failed");
+  const altForm = (li: string) => t.store.readDoc(itemId(t.runId, altFormItemId(li)), normalizeItem);
+
+  down = false;
+  await runs("GET", "/runs/:run");
+  assert.ok(isEngineArt((await readUnit(t, KAI)).art?.url), "he stands in his sprite");
+  await until(async () => (await altForm(KAI))?.art?.state === "ready", "his alternate form's paint");
+  assert.equal(t.paid.length, 3, "one paint, for his alternate form");
+  assert.equal((await readUnit(t, MIR)).art?.state, "failed", "an avatar-only card keeps the failure");
+  assert.equal((await altForm(MIR))?.art, null, "and her alternate form waits");
+
+  await runs("GET", "/runs/:run");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(t.paid.length, 3, "the next read queues nothing");
 });
 
 test("a card linked to a love interest with no look is resolved again on the next read", async () => {
