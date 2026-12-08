@@ -729,6 +729,15 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_nimble_hooves",
+        "label": "Has Nimble Hooves",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_untrained_improvisation",
         "label": "Has Untrained Improvisation",
         "type": "number",
@@ -893,6 +902,15 @@
       {
         "id": "feat_distracting_shadows",
         "label": "Has Distracting Shadows",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_divine_wings",
+        "label": "Has Divine Wings",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1470,10 +1488,25 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "$comment": "Nimble Hooves: 5 feet more Speed. It does not add to another ancestry feat's Speed increase (Nimble Elf), so the larger of the two counts.",
+        "id": "nimble_hooves_speed",
+        "label": "Speed from Nimble Hooves",
+        "op": "multiply",
+        "of": [{ "field": "feat_nimble_hooves" }, { "const": 5 }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "ancestry_feat_speed",
+        "label": "Speed from ancestry feats",
+        "op": "max",
+        "of": [{ "derived": "nimble_elf_speed" }, { "derived": "nimble_hooves_speed" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "speed_total",
         "label": "Speed (feet)",
         "op": "sum",
-        "of": [{ "field": "speed" }, { "derived": "fleet_speed" }, { "derived": "nimble_elf_speed" }],
+        "of": [{ "field": "speed" }, { "derived": "fleet_speed" }, { "derived": "ancestry_feat_speed" }],
         "section": "about"
       },
       {
@@ -3244,6 +3277,21 @@
         "label": "Occult Resistance offered",
         "op": "multiply",
         "of": [{ "derived": "is_changeling" }, { "derived": "occultism_expert" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_nephilim",
+        "label": "Is Nephilim",
+        "op": "wordsTable",
+        "from": { "field": "heritage" },
+        "table": { "Nephilim": 1 },
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_eternal_wings",
+        "label": "Eternal Wings offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_nephilim" }, { "field": "feat_divine_wings" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       }
     ],

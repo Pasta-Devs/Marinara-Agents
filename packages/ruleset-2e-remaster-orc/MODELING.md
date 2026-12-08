@@ -226,3 +226,21 @@ ancestry's feats).
   Brine May, Callow May, Dream May, Called and Mist Child are situational, so they are text. The rule that a
   character has one lineage feat, and takes it at 1st level, is not enforced: an offer can set the lowest level
   of a feat but not the highest (see engine-issues.md, "Offer an entry only in a step's first slot").
+- **Nephilim.** Hellspawn is Infernal Spawn here, because the book's name holds a plane's name. Angelkin trains
+  Society, writes the Empyrean row and grants the Multilingual row, setting the Multilingual flag so Legendary
+  Linguist can read it. Infernal Spawn trains Deception, writes the Legal Lore row and grants Lie to Me;
+  Grimspawn grants Diehard (itself text, see above). Pitborn trains Athletics and is one option for each of the
+  five 1st-level Athletics skill feats, each granting that feat's row. Nephilim Lore trains Religion and one of
+  Diplomacy or Intimidation (another skill where already trained) and writes a plane's Lore row for the player
+  to name. Nimble Hooves adds 5 feet to Speed, and the larger of it and Nimble Elf counts, as the feat says
+  its bonus does not add to another ancestry feat's. Eternal Wings needs Divine Wings, which the sheet checks.
+  Nephilim Resistance and Bestial Manifestation are one option per energy type or attack, which records the
+  pick in the row's name; the sheet holds no resistances and no attack list. Celestial Magic, Fiendish Magic,
+  Celestial Mercy, Slip Sideways and Summon Nephilim Kin need "a lineage feat tied to celestials" or to
+  fiends, which is an either-or of several feats and not one the source shape reads (`anyOf` takes one feat and
+  one heritage), so those prerequisites are text; the feats also give innate spells. Extraplanar Supplication,
+  Divine Declaration and the rest of the spell feats are text for the same reason. Scion of Many Planes
+  gives an extra lineage feat the sheet has no slot for and whose grants would not apply (the gap listed
+  for Ancestral Paragon in engine-issues.md); the player adds it by hand. Halo, Divine Wings, Blessed Blood,
+  Skillful Tail and the save bonuses of Lawbringer, Musetouched and Divine Countermeasures are situational
+  or temporary, so they are text, and so is Nephilim Eyes' darkvision.

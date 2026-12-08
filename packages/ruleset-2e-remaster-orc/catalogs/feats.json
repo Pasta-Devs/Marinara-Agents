@@ -451,6 +451,58 @@
       "summary": "5th-level Leshy feat (leshy). You gain the Steady Balance skill feat even if you aren't trained in Acrobatics, and the Anchor action. Anchor (1 action; you must be on solid ground): you root yourself in place."
     },
     {
+      "filters": { "ancestry": "Nephilim", "level": 1, "type": "ancestry" },
+      "grants": {
+        "entries": { "add": [{ "catalog": "feats", "ids": ["multilingual"] }] },
+        "sets": { "feat_multilingual": 1 },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["society"],
+              "id": "angelkin_society",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "angelkin",
+      "label": "Angelkin",
+      "offeredWhen": { "derived": "is_nephilim" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Angelkin",
+            "source": "ancestry_feat",
+            "text": "Lineage: take it at 1st level, and only one lineage feat. A winged celestial emissary stands in your family tree. You become trained in Society, or in a skill of your choice if you already were. You know Empyrean, and you gain the Multilingual skill feat."
+          }
+        },
+        { "list": "languages", "values": { "name": "Empyrean" } }
+      ],
+      "summary": "1st-level Nephilim feat (lineage, nephilim). Lineage: take it at 1st level, and only one lineage feat. A winged celestial emissary stands in your family tree. You become trained in Society, or in a skill of your choice if you already were. You know Empyrean, and you gain the Multilingual skill feat."
+    },
+    {
       "filters": { "ancestry": "Gnome", "level": 1, "type": "ancestry" },
       "id": "animal-accomplice",
       "label": "Animal Accomplice",
@@ -1160,6 +1212,78 @@
       "summary": "1st-level Orc feat (orc). You become trained in Nature, and gain either the Pet general feat or the Train Animal skill feat."
     },
     {
+      "exclusive": "bestial_manifestation",
+      "filters": { "ancestry": "Nephilim", "level": 1, "type": "ancestry" },
+      "id": "bestial-manifestation-claw",
+      "label": "Bestial Manifestation (Claw)",
+      "offeredWhen": { "derived": "is_nephilim" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Bestial Manifestation (Claw)",
+            "source": "ancestry_feat",
+            "text": "An animal side of some planar forebear shows on your body. Pick one unarmed attack in the brawling group: claws (1d4 slashing; agile, finesse, unarmed, versatile piercing), a hoof (1d6 bludgeoning; finesse, unarmed), jaws (1d6 piercing; finesse, unarmed) or a tail (1d4 bludgeoning; agile, finesse, unarmed). Take this feat only at 1st level; the pick is permanent. The pick is this feat's option, and the sheet holds no attack list."
+          }
+        }
+      ],
+      "summary": "1st-level Nephilim feat (nephilim). An animal side of some planar forebear shows on your body."
+    },
+    {
+      "exclusive": "bestial_manifestation",
+      "filters": { "ancestry": "Nephilim", "level": 1, "type": "ancestry" },
+      "id": "bestial-manifestation-hoof",
+      "label": "Bestial Manifestation (Hoof)",
+      "offeredWhen": { "derived": "is_nephilim" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Bestial Manifestation (Hoof)",
+            "source": "ancestry_feat",
+            "text": "An animal side of some planar forebear shows on your body. Pick one unarmed attack in the brawling group: claws (1d4 slashing; agile, finesse, unarmed, versatile piercing), a hoof (1d6 bludgeoning; finesse, unarmed), jaws (1d6 piercing; finesse, unarmed) or a tail (1d4 bludgeoning; agile, finesse, unarmed). Take this feat only at 1st level; the pick is permanent. The pick is this feat's option, and the sheet holds no attack list."
+          }
+        }
+      ],
+      "summary": "1st-level Nephilim feat (nephilim). An animal side of some planar forebear shows on your body."
+    },
+    {
+      "exclusive": "bestial_manifestation",
+      "filters": { "ancestry": "Nephilim", "level": 1, "type": "ancestry" },
+      "id": "bestial-manifestation-jaws",
+      "label": "Bestial Manifestation (Jaws)",
+      "offeredWhen": { "derived": "is_nephilim" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Bestial Manifestation (Jaws)",
+            "source": "ancestry_feat",
+            "text": "An animal side of some planar forebear shows on your body. Pick one unarmed attack in the brawling group: claws (1d4 slashing; agile, finesse, unarmed, versatile piercing), a hoof (1d6 bludgeoning; finesse, unarmed), jaws (1d6 piercing; finesse, unarmed) or a tail (1d4 bludgeoning; agile, finesse, unarmed). Take this feat only at 1st level; the pick is permanent. The pick is this feat's option, and the sheet holds no attack list."
+          }
+        }
+      ],
+      "summary": "1st-level Nephilim feat (nephilim). An animal side of some planar forebear shows on your body."
+    },
+    {
+      "exclusive": "bestial_manifestation",
+      "filters": { "ancestry": "Nephilim", "level": 1, "type": "ancestry" },
+      "id": "bestial-manifestation-tail",
+      "label": "Bestial Manifestation (Tail)",
+      "offeredWhen": { "derived": "is_nephilim" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Bestial Manifestation (Tail)",
+            "source": "ancestry_feat",
+            "text": "An animal side of some planar forebear shows on your body. Pick one unarmed attack in the brawling group: claws (1d4 slashing; agile, finesse, unarmed, versatile piercing), a hoof (1d6 bludgeoning; finesse, unarmed), jaws (1d6 piercing; finesse, unarmed) or a tail (1d4 bludgeoning; agile, finesse, unarmed). Take this feat only at 1st level; the pick is permanent. The pick is this feat's option, and the sheet holds no attack list."
+          }
+        }
+      ],
+      "summary": "1st-level Nephilim feat (nephilim). An animal side of some planar forebear shows on your body."
+    },
+    {
       "filters": { "level": 7, "skill": "Occultism", "type": "skill" },
       "id": "bizarre-magic",
       "label": "Bizarre Magic",
@@ -1175,6 +1299,23 @@
         }
       ],
       "summary": "7th-level Occultism skill feat (general, skill). Prerequisites: master in Occultism. Your spellcasting has odd twists, whatever your tradition. The DCs for others to Recognize your spells, and to Identify Magic you use, rise by 5."
+    },
+    {
+      "filters": { "ancestry": "Nephilim", "level": 5, "type": "ancestry" },
+      "id": "blessed-blood",
+      "label": "Blessed Blood",
+      "offeredWhen": { "derived": "is_nephilim" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Blessed Blood",
+            "source": "ancestry_feat",
+            "text": "Your blood is hallowed and acts like holy water. A fiend, an undead or a creature weak to holy that drinks it, or that bites you with jaws, fangs or a similar attack dealing piercing or slashing damage, takes 1d6 spirit damage with the holy trait. You get a +4 circumstance bonus to Crafting checks to make holy water with your blood among the ingredients."
+          }
+        }
+      ],
+      "summary": "5th-level Nephilim feat (nephilim). Your blood is hallowed and acts like holy water. A fiend, an undead or a creature weak to holy that drinks it, or that bites you with jaws, fangs or a similar attack dealing piercing or slashing damage, takes 1d6 spirit damage with the holy trait."
     },
     {
       "filters": { "ancestry": "Orc", "level": 5, "type": "ancestry" },
@@ -1526,6 +1667,40 @@
         }
       ],
       "summary": "13th-level Halfling feat (halfling). Prerequisites: Distracting Shadows. You need neither cover nor concealment to Hide or Sneak. Lesser cover from a creature becomes standard cover (and you can Take Cover), and standard cover becomes greater cover."
+    },
+    {
+      "filters": { "ancestry": "Nephilim", "level": 9, "type": "ancestry" },
+      "id": "celestial-magic",
+      "label": "Celestial Magic",
+      "offeredWhen": { "derived": "is_nephilim" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Celestial Magic",
+            "source": "ancestry_feat",
+            "text": "Prerequisites: Angelkin, Lawbringer, Musetouched, or another lineage feat tied to celestials. Pick two of clear mind, everlight, humanoid form, revealing light, share life and sure footing. You cast each once per day as a 2nd-rank divine innate spell. Angelkin tend to pick clear mind and humanoid form, Lawbringers everlight and share life, Musetouched revealing light and sure footing. The sheet holds no innate spells until spells ship, so track them by hand."
+          }
+        }
+      ],
+      "summary": "9th-level Nephilim feat (nephilim). Prerequisites: Angelkin, Lawbringer, Musetouched, or another lineage feat tied to celestials. Pick two of clear mind, everlight, humanoid form, revealing light, share life and sure footing. You cast each once per day as a 2nd-rank divine innate spell."
+    },
+    {
+      "filters": { "ancestry": "Nephilim", "level": 13, "type": "ancestry" },
+      "id": "celestial-mercy",
+      "label": "Celestial Mercy",
+      "offeredWhen": { "derived": "is_nephilim" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Celestial Mercy",
+            "source": "ancestry_feat",
+            "text": "Prerequisites: Angelkin, Lawbringer, Musetouched, or another lineage feat tied to celestials. Your celestial power lifts lesser afflictions. You can cast cleanse affliction twice per day as a 4th-rank divine innate spell. The sheet holds no innate spells until spells ship, so track them by hand."
+          }
+        }
+      ],
+      "summary": "13th-level Nephilim feat (nephilim). Prerequisites: Angelkin, Lawbringer, Musetouched, or another lineage feat tied to celestials. Your celestial power lifts lesser afflictions. You can cast cleanse affliction twice per day as a 4th-rank divine innate spell."
     },
     {
       "filters": { "ancestry": "Changeling", "level": 1, "type": "ancestry" },
@@ -1962,6 +2137,40 @@
       "summary": "1st-level Halfling feat (halfling). Creatures at least one size larger than you (Medium or bigger, in practice) give you cover when you Hide or Sneak. They still don't count for other uses of cover, such as Take Cover."
     },
     {
+      "filters": { "ancestry": "Nephilim", "level": 9, "type": "ancestry" },
+      "id": "divine-countermeasures",
+      "label": "Divine Countermeasures",
+      "offeredWhen": { "derived": "is_nephilim" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Divine Countermeasures",
+            "source": "ancestry_feat",
+            "text": "Studying your planar roots has taught you to defend against divine power, whoever wields it. You get a +1 circumstance bonus to all saves against divine effects."
+          }
+        }
+      ],
+      "summary": "9th-level Nephilim feat (nephilim). Studying your planar roots has taught you to defend against divine power, whoever wields it. You get a +1 circumstance bonus to all saves against divine effects."
+    },
+    {
+      "filters": { "ancestry": "Nephilim", "level": 17, "type": "ancestry" },
+      "id": "divine-declaration",
+      "label": "Divine Declaration",
+      "offeredWhen": { "derived": "is_nephilim" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Divine Declaration",
+            "source": "ancestry_feat",
+            "text": "You can speak a holy or unholy word from the realms beyond to punish your foes. Once per day you can cast divine decree as a 7th-rank divine innate spell. The sheet holds no innate spells until spells ship, so track them by hand."
+          }
+        }
+      ],
+      "summary": "17th-level Nephilim feat (nephilim). You can speak a holy or unholy word from the realms beyond to punish your foes. Once per day you can cast divine decree as a 7th-rank divine innate spell. The sheet holds no innate spells until spells ship, so track them by hand."
+    },
+    {
       "filters": { "level": 15, "skill": "Religion", "type": "skill" },
       "id": "divine-guidance",
       "label": "Divine Guidance",
@@ -1977,6 +2186,24 @@
         }
       ],
       "summary": "15th-level Religion skill feat (general, skill). Prerequisites: legendary in Religion. Spend 10 minutes Deciphering Writing on your faith's scriptures while you hold a problem in mind, then roll Religion (the GM sets the DC)."
+    },
+    {
+      "filters": { "ancestry": "Nephilim", "level": 9, "type": "ancestry" },
+      "grants": { "sets": { "feat_divine_wings": 1 } },
+      "id": "divine-wings",
+      "label": "Divine Wings",
+      "offeredWhen": { "derived": "is_nephilim" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Divine Wings",
+            "source": "ancestry_feat",
+            "text": "2 actions, once per day. Wings sprout from your back for 10 minutes, feathered or leathery like those of your planar kin. While they last you have a fly Speed equal to your Speed."
+          }
+        }
+      ],
+      "summary": "9th-level Nephilim feat (divine, morph, nephilim). 2 actions, once per day. Wings sprout from your back for 10 minutes, feathered or leathery like those of your planar kin. While they last you have a fly Speed equal to your Speed."
     },
     {
       "filters": { "ancestry": "Changeling", "level": 1, "type": "ancestry" },
@@ -2322,6 +2549,23 @@
       "summary": "5th-level Gnome feat (gnome). Prerequisites: a focus pool, and an innate spell from a gnome heritage or ancestry feat that shares a tradition with one of your focus spells. 1 action, once per day. You regain 1 Focus Point, up to your maximum."
     },
     {
+      "filters": { "ancestry": "Nephilim", "level": 17, "type": "ancestry" },
+      "id": "eternal-wings",
+      "label": "Eternal Wings",
+      "offeredWhen": { "derived": "offer_eternal_wings" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Eternal Wings",
+            "source": "ancestry_feat",
+            "text": "Prerequisites: Divine Wings. Your wings become part of you for good. You have the benefits of Divine Wings at all times, with no daily limit and no 10-minute end."
+          }
+        }
+      ],
+      "summary": "17th-level Nephilim feat (nephilim). Prerequisites: Divine Wings. Your wings become part of you for good. You have the benefits of Divine Wings at all times, with no daily limit and no 10-minute end."
+    },
+    {
       "filters": { "level": 7, "type": "general" },
       "id": "expeditious-search",
       "label": "Expeditious Search",
@@ -2405,6 +2649,23 @@
         }
       ],
       "summary": "9th-level Elf feat (elf). Prerequisites: Ancestral Longevity. When you choose the skill Ancestral Longevity trains, you can also pick a skill you are trained in and become expert in it until that effect ends."
+    },
+    {
+      "filters": { "ancestry": "Nephilim", "level": 5, "type": "ancestry" },
+      "id": "extraplanar-supplication",
+      "label": "Extraplanar Supplication",
+      "offeredWhen": { "derived": "is_nephilim" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Extraplanar Supplication",
+            "source": "ancestry_feat",
+            "text": "You can call on divine power to favor your allies or hinder your foes. Pick bless or bane, and cast it once per day as a 1st-rank divine innate spell. The sheet holds no innate spells until spells ship, so track them by hand."
+          }
+        }
+      ],
+      "summary": "5th-level Nephilim feat (nephilim). You can call on divine power to favor your allies or hinder your foes. Pick bless or bane, and cast it once per day as a 1st-rank divine innate spell. The sheet holds no innate spells until spells ship, so track them by hand."
     },
     {
       "filters": { "level": 1, "skill": "Performance", "type": "skill" },
@@ -2525,6 +2786,23 @@
         }
       ],
       "summary": "1st-level Gnome feat (gnome). Choose one cantrip from the primal list. You cast it at will as a primal innate spell, heightened to half your level rounded up. (Spells come to the sheet later; note the cantrip here.)"
+    },
+    {
+      "filters": { "ancestry": "Nephilim", "level": 9, "type": "ancestry" },
+      "id": "fiendish-magic",
+      "label": "Fiendish Magic",
+      "offeredWhen": { "derived": "is_nephilim" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Fiendish Magic",
+            "source": "ancestry_feat",
+            "text": "Prerequisites: Grimspawn, Infernal Spawn, Pitborn, or another lineage feat tied to fiends. Pick two of disguise magic, false vitality, invisibility, see the unseen, shatter and paranoia. You cast each once per day as a 2nd-rank divine innate spell. Grimspawn tend to pick false vitality and see the unseen, Pitborn paranoia and shatter, Infernal Spawn invisibility and disguise magic. The sheet holds no innate spells until spells ship, so track them by hand."
+          }
+        }
+      ],
+      "summary": "9th-level Nephilim feat (nephilim). Prerequisites: Grimspawn, Infernal Spawn, Pitborn, or another lineage feat tied to fiends. Pick two of disguise magic, false vitality, invisibility, see the unseen, shatter and paranoia. You cast each once per day as a 2nd-rank divine innate spell."
     },
     {
       "filters": { "level": 1, "type": "general" },
@@ -2959,6 +3237,24 @@
       "summary": "1st-level Leshy feat (leshy). Vines or tendrils brace your arms to stretch your reach. A melee weapon you hold in two hands that has no reach and deals at least 1d6 can be switched with an Interact action between a normal two-handed grip and an extended grasp."
     },
     {
+      "filters": { "ancestry": "Nephilim", "level": 1, "type": "ancestry" },
+      "grants": { "entries": { "add": [{ "catalog": "feats", "ids": ["diehard"] }] } },
+      "id": "grimspawn",
+      "label": "Grimspawn",
+      "offeredWhen": { "derived": "is_nephilim" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Grimspawn",
+            "source": "ancestry_feat",
+            "text": "Lineage: take it at 1st level, and only one lineage feat. A death-fiend that devours souls is among your forebears, and like it you cling hard to what remains of your own life force. You gain the Diehard general feat."
+          }
+        }
+      ],
+      "summary": "1st-level Nephilim feat (lineage, nephilim). Lineage: take it at 1st level, and only one lineage feat. A death-fiend that devours souls is among your forebears, and like it you cling hard to what remains of your own life force. You gain the Diehard general feat."
+    },
+    {
       "filters": { "ancestry": "Human", "level": 9, "type": "ancestry" },
       "id": "group-aid",
       "label": "Group Aid",
@@ -3208,6 +3504,23 @@
         }
       ],
       "summary": "1st-level Halfling feat (halfling). You can use uncommon weapons with the halfling trait, and the sling and shortsword count as familiar too. For proficiency each of them counts as one step simpler: martial as simple, advanced as martial."
+    },
+    {
+      "filters": { "ancestry": "Nephilim", "level": 1, "type": "ancestry" },
+      "id": "halo",
+      "label": "Halo",
+      "offeredWhen": { "derived": "is_nephilim" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Halo",
+            "source": "ancestry_feat",
+            "text": "A glow of goodness crowns you. It sheds light as a divine light cantrip would, heightened to half your level rounded up. Sustain it to dim the halo or bring it back."
+          }
+        }
+      ],
+      "summary": "1st-level Nephilim feat (nephilim). A glow of goodness crowns you. It sheds light as a divine light cantrip would, heightened to half your level rounded up. Sustain it to dim the halo or bring it back."
     },
     {
       "filters": { "ancestry": "Human", "level": 9, "type": "ancestry" },
@@ -3544,6 +3857,71 @@
       "summary": "11th-level general feat (general). Prerequisites: Charisma +3. You can hold the magic of more items at once. Your limit on invested items is 12, not 10."
     },
     {
+      "filters": { "ancestry": "Nephilim", "level": 1, "type": "ancestry" },
+      "grants": {
+        "entries": { "add": [{ "catalog": "feats", "ids": ["lie-to-me"] }] },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["deception"],
+              "id": "infernal_spawn_deception",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "infernal-spawn",
+      "label": "Infernal Spawn",
+      "offeredWhen": { "derived": "is_nephilim" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Infernal Spawn",
+            "source": "ancestry_feat",
+            "text": "Lineage: take it at 1st level, and only one lineage feat. Your blood runs back to the contract-bound fiends of the lower realms, who spot twisted wording as readily as they write it. You become trained in Deception, or in a skill of your choice if you already were, and in Legal Lore. You gain the Lie to Me skill feat."
+          }
+        },
+        {
+          "list": "lore",
+          "scaled": {
+            "rank": {
+              "from": { "field": "level" },
+              "texts": [
+                [1, "trained"],
+                [3, "expert"],
+                [7, "master"],
+                [15, "legendary"]
+              ]
+            }
+          },
+          "values": { "rank": "trained", "subject": "Legal Lore" }
+        }
+      ],
+      "summary": "1st-level Nephilim feat (lineage, nephilim). Lineage: take it at 1st level, and only one lineage feat. Your blood runs back to the contract-bound fiends of the lower realms, who spot twisted wording as readily as they write it."
+    },
+    {
       "filters": { "ancestry": "Gnome", "level": 13, "type": "ancestry" },
       "id": "instinctive-obfuscation",
       "label": "Instinctive Obfuscation",
@@ -3712,6 +4090,23 @@
         }
       ],
       "summary": "2nd-level Intimidation skill feat (general, skill). Prerequisites: expert in Intimidation. A creature you successfully Coerce can stay compliant for up to a week, as the GM decides. If you are legendary in Intimidation, up to a month."
+    },
+    {
+      "filters": { "ancestry": "Nephilim", "level": 1, "type": "ancestry" },
+      "id": "lawbringer",
+      "label": "Lawbringer",
+      "offeredWhen": { "derived": "is_nephilim" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Lawbringer",
+            "source": "ancestry_feat",
+            "text": "Lineage: take it at 1st level, and only one lineage feat. Law-keeping celestial guardians are among your ancestors. You get a +1 circumstance bonus to saves against emotion effects, and a success on one becomes a critical success."
+          }
+        }
+      ],
+      "summary": "1st-level Nephilim feat (lineage, nephilim). Lineage: take it at 1st level, and only one lineage feat. Law-keeping celestial guardians are among your ancestors. You get a +1 circumstance bonus to saves against emotion effects, and a success on one becomes a critical success."
     },
     {
       "filters": { "level": 15, "skill": "Society", "type": "skill" },
@@ -4395,6 +4790,23 @@
       "summary": "9th-level Human feat (human). You gain a 2nd-level multiclass dedication feat, even if you wouldn't normally be able to take another dedication yet. As an aiuvarin you also ignore its attribute prerequisites. Archetype feats are not on the sheet, so note it in your Features."
     },
     {
+      "filters": { "ancestry": "Nephilim", "level": 1, "type": "ancestry" },
+      "id": "musetouched",
+      "label": "Musetouched",
+      "offeredWhen": { "derived": "is_nephilim" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Musetouched",
+            "source": "ancestry_feat",
+            "text": "Lineage: take it at 1st level, and only one lineage feat. Your forebears include a celestial champion of freedom. You get a +1 circumstance bonus to Escape checks. A critical failure to Escape becomes a failure, and a success becomes a critical success."
+          }
+        }
+      ],
+      "summary": "1st-level Nephilim feat (lineage, nephilim). Lineage: take it at 1st level, and only one lineage feat. Your forebears include a celestial champion of freedom. You get a +1 circumstance bonus to Escape checks. A critical failure to Escape becomes a failure, and a success becomes a critical success."
+    },
+    {
       "filters": { "ancestry": "Human", "level": 1, "type": "ancestry" },
       "id": "natural-ambition",
       "label": "Natural Ambition",
@@ -4476,6 +4888,202 @@
       "summary": "1st-level Human feat (human). You become trained in two skills of your choice."
     },
     {
+      "filters": { "ancestry": "Nephilim", "level": 1, "type": "ancestry" },
+      "id": "nephilim-eyes",
+      "label": "Nephilim Eyes",
+      "offeredWhen": { "derived": "is_nephilim" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Nephilim Eyes",
+            "source": "ancestry_feat",
+            "text": "Prerequisites: low-light vision. Your eyes cut through darkness as those of extraplanar beings do. You gain darkvision."
+          }
+        }
+      ],
+      "summary": "1st-level Nephilim feat (nephilim). Prerequisites: low-light vision. Your eyes cut through darkness as those of extraplanar beings do. You gain darkvision."
+    },
+    {
+      "filters": { "ancestry": "Nephilim", "level": 1, "type": "ancestry" },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["diplomacy", "intimidation"],
+              "id": "nephilim_lore_social",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            },
+            {
+              "count": 1,
+              "from": ["religion"],
+              "id": "nephilim_lore_religion",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "nephilim-lore",
+      "label": "Nephilim Lore",
+      "offeredWhen": { "derived": "is_nephilim" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Nephilim Lore",
+            "source": "ancestry_feat",
+            "text": "Other planes and their peoples are familiar ground to you. You become trained in Religion and in either Diplomacy or Intimidation, taking another skill of your choice for each you were already trained in. You also gain an Additional Lore for a plane your lineage comes from, which you name on the Lore list."
+          }
+        },
+        {
+          "list": "lore",
+          "scaled": {
+            "rank": {
+              "from": { "field": "level" },
+              "texts": [
+                [1, "trained"],
+                [3, "expert"],
+                [7, "master"],
+                [15, "legendary"]
+              ]
+            }
+          },
+          "values": { "rank": "trained", "subject": "A plane's Lore (name it)" }
+        }
+      ],
+      "summary": "1st-level Nephilim feat (nephilim). Other planes and their peoples are familiar ground to you. You become trained in Religion and in either Diplomacy or Intimidation, taking another skill of your choice for each you were already trained in."
+    },
+    {
+      "exclusive": "nephilim_resistance",
+      "filters": { "ancestry": "Nephilim", "level": 5, "type": "ancestry" },
+      "id": "nephilim-resistance-acid",
+      "label": "Nephilim Resistance (Acid)",
+      "offeredWhen": { "derived": "is_nephilim" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Nephilim Resistance (Acid)",
+            "source": "ancestry_feat",
+            "text": "You resist energy as your extraplanar forebears did. Pick acid, cold, electricity, fire or sonic and gain resistance 5 to it. The pick usually follows your lineage: an Angelkin might take cold, an Infernal Spawn fire. The pick is this feat's option, and the sheet holds no resistances."
+          }
+        }
+      ],
+      "summary": "5th-level Nephilim feat (nephilim). You resist energy as your extraplanar forebears did. Pick acid, cold, electricity, fire or sonic and gain resistance 5 to it. The pick usually follows your lineage: an Angelkin might take cold, an Infernal Spawn fire."
+    },
+    {
+      "exclusive": "nephilim_resistance",
+      "filters": { "ancestry": "Nephilim", "level": 5, "type": "ancestry" },
+      "id": "nephilim-resistance-cold",
+      "label": "Nephilim Resistance (Cold)",
+      "offeredWhen": { "derived": "is_nephilim" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Nephilim Resistance (Cold)",
+            "source": "ancestry_feat",
+            "text": "You resist energy as your extraplanar forebears did. Pick acid, cold, electricity, fire or sonic and gain resistance 5 to it. The pick usually follows your lineage: an Angelkin might take cold, an Infernal Spawn fire. The pick is this feat's option, and the sheet holds no resistances."
+          }
+        }
+      ],
+      "summary": "5th-level Nephilim feat (nephilim). You resist energy as your extraplanar forebears did. Pick acid, cold, electricity, fire or sonic and gain resistance 5 to it. The pick usually follows your lineage: an Angelkin might take cold, an Infernal Spawn fire."
+    },
+    {
+      "exclusive": "nephilim_resistance",
+      "filters": { "ancestry": "Nephilim", "level": 5, "type": "ancestry" },
+      "id": "nephilim-resistance-electricity",
+      "label": "Nephilim Resistance (Electricity)",
+      "offeredWhen": { "derived": "is_nephilim" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Nephilim Resistance (Electricity)",
+            "source": "ancestry_feat",
+            "text": "You resist energy as your extraplanar forebears did. Pick acid, cold, electricity, fire or sonic and gain resistance 5 to it. The pick usually follows your lineage: an Angelkin might take cold, an Infernal Spawn fire. The pick is this feat's option, and the sheet holds no resistances."
+          }
+        }
+      ],
+      "summary": "5th-level Nephilim feat (nephilim). You resist energy as your extraplanar forebears did. Pick acid, cold, electricity, fire or sonic and gain resistance 5 to it. The pick usually follows your lineage: an Angelkin might take cold, an Infernal Spawn fire."
+    },
+    {
+      "exclusive": "nephilim_resistance",
+      "filters": { "ancestry": "Nephilim", "level": 5, "type": "ancestry" },
+      "id": "nephilim-resistance-fire",
+      "label": "Nephilim Resistance (Fire)",
+      "offeredWhen": { "derived": "is_nephilim" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Nephilim Resistance (Fire)",
+            "source": "ancestry_feat",
+            "text": "You resist energy as your extraplanar forebears did. Pick acid, cold, electricity, fire or sonic and gain resistance 5 to it. The pick usually follows your lineage: an Angelkin might take cold, an Infernal Spawn fire. The pick is this feat's option, and the sheet holds no resistances."
+          }
+        }
+      ],
+      "summary": "5th-level Nephilim feat (nephilim). You resist energy as your extraplanar forebears did. Pick acid, cold, electricity, fire or sonic and gain resistance 5 to it. The pick usually follows your lineage: an Angelkin might take cold, an Infernal Spawn fire."
+    },
+    {
+      "exclusive": "nephilim_resistance",
+      "filters": { "ancestry": "Nephilim", "level": 5, "type": "ancestry" },
+      "id": "nephilim-resistance-sonic",
+      "label": "Nephilim Resistance (Sonic)",
+      "offeredWhen": { "derived": "is_nephilim" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Nephilim Resistance (Sonic)",
+            "source": "ancestry_feat",
+            "text": "You resist energy as your extraplanar forebears did. Pick acid, cold, electricity, fire or sonic and gain resistance 5 to it. The pick usually follows your lineage: an Angelkin might take cold, an Infernal Spawn fire. The pick is this feat's option, and the sheet holds no resistances."
+          }
+        }
+      ],
+      "summary": "5th-level Nephilim feat (nephilim). You resist energy as your extraplanar forebears did. Pick acid, cold, electricity, fire or sonic and gain resistance 5 to it. The pick usually follows your lineage: an Angelkin might take cold, an Infernal Spawn fire."
+    },
+    {
       "filters": { "level": 2, "skill": "Acrobatics", "type": "skill" },
       "id": "nimble-crawl",
       "label": "Nimble Crawl",
@@ -4505,6 +5113,24 @@
         }
       ],
       "summary": "1st-level Elf feat (elf). Your Speed rises by 5 feet."
+    },
+    {
+      "filters": { "ancestry": "Nephilim", "level": 1, "type": "ancestry" },
+      "grants": { "sets": { "feat_nimble_hooves": 1 } },
+      "id": "nimble-hooves",
+      "label": "Nimble Hooves",
+      "offeredWhen": { "derived": "is_nephilim" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Nimble Hooves",
+            "source": "ancestry_feat",
+            "text": "Hooves, ankle wings or some other trait speeds you along. Your Speed rises by 5 feet, but this does not add to a Speed increase from another ancestry feat."
+          }
+        }
+      ],
+      "summary": "1st-level Nephilim feat (nephilim). Hooves, ankle wings or some other trait speeds you along. Your Speed rises by 5 feet, but this does not add to a Speed increase from another ancestry feat."
     },
     {
       "filters": { "level": 1, "skill": "Diplomacy", "type": "skill" },
@@ -4792,6 +5418,261 @@
         }
       ],
       "summary": "1st-level Thievery skill feat (general, skill). Prerequisites: trained in Thievery. You can Steal or Palm an Object that is closely guarded, such as in a pocket, without the –5 penalty."
+    },
+    {
+      "exclusive": "pitborn",
+      "filters": { "ancestry": "Nephilim", "level": 1, "type": "ancestry" },
+      "grants": {
+        "entries": { "add": [{ "catalog": "feats", "ids": ["combat-climber"] }] },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["athletics"],
+              "id": "pitborn_combat_climber_athletics",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "pitborn-combat-climber",
+      "label": "Pitborn (Combat Climber)",
+      "offeredWhen": { "derived": "is_nephilim" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Pitborn (Combat Climber)",
+            "source": "ancestry_feat",
+            "text": "Lineage: take it at 1st level, and only one lineage feat. A demon's blood runs in you and shows differently in each heir: webbed fingers for swimming, great hands for wrestling, or some other mark. You become trained in Athletics, or in a skill of your choice if you already were. You also gain one common 1st-level skill feat that requires trained Athletics, whichever suits how the blood shows in you. Pick it as this feat's option."
+          }
+        }
+      ],
+      "summary": "1st-level Nephilim feat (lineage, nephilim). Lineage: take it at 1st level, and only one lineage feat. A demon's blood runs in you and shows differently in each heir: webbed fingers for swimming, great hands for wrestling, or some other mark."
+    },
+    {
+      "exclusive": "pitborn",
+      "filters": { "ancestry": "Nephilim", "level": 1, "type": "ancestry" },
+      "grants": {
+        "entries": { "add": [{ "catalog": "feats", "ids": ["hefty-hauler"] }] },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["athletics"],
+              "id": "pitborn_hefty_hauler_athletics",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "pitborn-hefty-hauler",
+      "label": "Pitborn (Hefty Hauler)",
+      "offeredWhen": { "derived": "is_nephilim" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Pitborn (Hefty Hauler)",
+            "source": "ancestry_feat",
+            "text": "Lineage: take it at 1st level, and only one lineage feat. A demon's blood runs in you and shows differently in each heir: webbed fingers for swimming, great hands for wrestling, or some other mark. You become trained in Athletics, or in a skill of your choice if you already were. You also gain one common 1st-level skill feat that requires trained Athletics, whichever suits how the blood shows in you. Pick it as this feat's option."
+          }
+        }
+      ],
+      "summary": "1st-level Nephilim feat (lineage, nephilim). Lineage: take it at 1st level, and only one lineage feat. A demon's blood runs in you and shows differently in each heir: webbed fingers for swimming, great hands for wrestling, or some other mark."
+    },
+    {
+      "exclusive": "pitborn",
+      "filters": { "ancestry": "Nephilim", "level": 1, "type": "ancestry" },
+      "grants": {
+        "entries": { "add": [{ "catalog": "feats", "ids": ["quick-jump"] }] },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["athletics"],
+              "id": "pitborn_quick_jump_athletics",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "pitborn-quick-jump",
+      "label": "Pitborn (Quick Jump)",
+      "offeredWhen": { "derived": "is_nephilim" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Pitborn (Quick Jump)",
+            "source": "ancestry_feat",
+            "text": "Lineage: take it at 1st level, and only one lineage feat. A demon's blood runs in you and shows differently in each heir: webbed fingers for swimming, great hands for wrestling, or some other mark. You become trained in Athletics, or in a skill of your choice if you already were. You also gain one common 1st-level skill feat that requires trained Athletics, whichever suits how the blood shows in you. Pick it as this feat's option."
+          }
+        }
+      ],
+      "summary": "1st-level Nephilim feat (lineage, nephilim). Lineage: take it at 1st level, and only one lineage feat. A demon's blood runs in you and shows differently in each heir: webbed fingers for swimming, great hands for wrestling, or some other mark."
+    },
+    {
+      "exclusive": "pitborn",
+      "filters": { "ancestry": "Nephilim", "level": 1, "type": "ancestry" },
+      "grants": {
+        "entries": { "add": [{ "catalog": "feats", "ids": ["titan-wrestler"] }] },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["athletics"],
+              "id": "pitborn_titan_wrestler_athletics",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "pitborn-titan-wrestler",
+      "label": "Pitborn (Titan Wrestler)",
+      "offeredWhen": { "derived": "is_nephilim" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Pitborn (Titan Wrestler)",
+            "source": "ancestry_feat",
+            "text": "Lineage: take it at 1st level, and only one lineage feat. A demon's blood runs in you and shows differently in each heir: webbed fingers for swimming, great hands for wrestling, or some other mark. You become trained in Athletics, or in a skill of your choice if you already were. You also gain one common 1st-level skill feat that requires trained Athletics, whichever suits how the blood shows in you. Pick it as this feat's option."
+          }
+        }
+      ],
+      "summary": "1st-level Nephilim feat (lineage, nephilim). Lineage: take it at 1st level, and only one lineage feat. A demon's blood runs in you and shows differently in each heir: webbed fingers for swimming, great hands for wrestling, or some other mark."
+    },
+    {
+      "exclusive": "pitborn",
+      "filters": { "ancestry": "Nephilim", "level": 1, "type": "ancestry" },
+      "grants": {
+        "entries": { "add": [{ "catalog": "feats", "ids": ["underwater-marauder"] }] },
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["athletics"],
+              "id": "pitborn_underwater_marauder_athletics",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "pitborn-underwater-marauder",
+      "label": "Pitborn (Underwater Marauder)",
+      "offeredWhen": { "derived": "is_nephilim" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Pitborn (Underwater Marauder)",
+            "source": "ancestry_feat",
+            "text": "Lineage: take it at 1st level, and only one lineage feat. A demon's blood runs in you and shows differently in each heir: webbed fingers for swimming, great hands for wrestling, or some other mark. You become trained in Athletics, or in a skill of your choice if you already were. You also gain one common 1st-level skill feat that requires trained Athletics, whichever suits how the blood shows in you. Pick it as this feat's option."
+          }
+        }
+      ],
+      "summary": "1st-level Nephilim feat (lineage, nephilim). Lineage: take it at 1st level, and only one lineage feat. A demon's blood runs in you and shows differently in each heir: webbed fingers for swimming, great hands for wrestling, or some other mark."
     },
     {
       "filters": { "level": 7, "skill": "Survival", "type": "skill" },
@@ -5368,6 +6249,23 @@
         }
       ],
       "summary": "1st-level Occultism skill feat (general, skill). Prerequisites: trained in Occultism. You notice the marks and signs secret societies use among themselves. You can use Occultism in place of Diplomacy to Gather Information about such groups and in place of Deception to Impersonate a member."
+    },
+    {
+      "filters": { "ancestry": "Nephilim", "level": 5, "type": "ancestry" },
+      "id": "scion-of-many-planes",
+      "label": "Scion of Many Planes",
+      "offeredWhen": { "derived": "is_nephilim" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Scion of Many Planes",
+            "source": "ancestry_feat",
+            "text": "Your bloodline draws on more planes than most. Take one nephilim lineage feat you don't have, with all its benefits, even if you already chose a lineage feat at 1st level. The sheet can't add the extra feat or apply what it grants, so add it to the Features list yourself."
+          }
+        }
+      ],
+      "summary": "5th-level Nephilim feat (nephilim). Your bloodline draws on more planes than most. Take one nephilim lineage feat you don't have, with all its benefits, even if you already chose a lineage feat at 1st level."
     },
     {
       "filters": { "level": 1, "type": "skill" },
@@ -6257,6 +7155,23 @@
       "summary": "1st-level skill feat (general, skill). Prerequisites: Intelligence +1. You become trained in a skill of your choice. You can take this feat again for a different skill."
     },
     {
+      "filters": { "ancestry": "Nephilim", "level": 5, "type": "ancestry" },
+      "id": "skillful-tail",
+      "label": "Skillful Tail",
+      "offeredWhen": { "derived": "is_nephilim" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Skillful Tail",
+            "source": "ancestry_feat",
+            "text": "Practice has made your tail useful. It can do simple Interact actions, such as opening an unlocked door. It can't do anything needing fingers or fine dexterity, can't attempt a check, and can't hold items."
+          }
+        }
+      ],
+      "summary": "5th-level Nephilim feat (nephilim). Practice has made your tail useful. It can do simple Interact actions, such as opening an unlocked door. It can't do anything needing fingers or fine dexterity, can't attempt a check, and can't hold items."
+    },
+    {
       "filters": { "ancestry": "Goblin", "level": 9, "type": "ancestry" },
       "id": "skittering-scuttle",
       "label": "Skittering Scuttle",
@@ -6289,6 +7204,23 @@
         }
       ],
       "summary": "1st-level Changeling feat (changeling, lineage). Lineage: take it at 1st level, and only one lineage feat. Your mother was an iron hag, and one eye of yours is violet or steel gray."
+    },
+    {
+      "filters": { "ancestry": "Nephilim", "level": 13, "type": "ancestry" },
+      "id": "slip-sideways",
+      "label": "Slip Sideways",
+      "offeredWhen": { "derived": "is_nephilim" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Slip Sideways",
+            "source": "ancestry_feat",
+            "text": "Prerequisites: Grimspawn, Infernal Spawn, or Pitborn, or another lineage feat tied to fiends or to chaotic planes. Like many fiends, you can teleport out of danger. Once per day you can cast translocate as a 5th-rank divine innate spell. The sheet holds no innate spells until spells ship, so track them by hand."
+          }
+        }
+      ],
+      "summary": "13th-level Nephilim feat (nephilim). Prerequisites: Grimspawn, Infernal Spawn, or Pitborn, or another lineage feat tied to fiends or to chaotic planes. Like many fiends, you can teleport out of danger. Once per day you can cast translocate as a 5th-rank divine innate spell."
     },
     {
       "filters": { "level": 7, "skill": "Deception", "type": "skill" },
@@ -6780,6 +7712,23 @@
         }
       ],
       "summary": "1st-level Thievery skill feat (general, skill). Prerequisites: trained in Thievery. When you successfully Steal, observers other than the victim take a –2 circumstance penalty to the Perception DCs to notice it."
+    },
+    {
+      "filters": { "ancestry": "Nephilim", "level": 13, "type": "ancestry" },
+      "id": "summon-nephilim-kin",
+      "label": "Summon Nephilim Kin",
+      "offeredWhen": { "derived": "is_nephilim" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Summon Nephilim Kin",
+            "source": "ancestry_feat",
+            "text": "Prerequisites: any nephilim lineage feat. Your link to the outer planes lets you call a divine ally. Pick summon celestial, summon fiend, or another 5th-rank spell that summons an extraplanar creature fitting your lineage. You cast it once per day as a 5th-rank divine innate spell, and the creature must be of your lineage's kind (an angel for an Angelkin). The sheet holds no innate spells until spells ship, so track them by hand."
+          }
+        }
+      ],
+      "summary": "13th-level Nephilim feat (nephilim). Prerequisites: any nephilim lineage feat. Your link to the outer planes lets you call a divine ally. Pick summon celestial, summon fiend, or another 5th-rank spell that summons an extraplanar creature fitting your lineage."
     },
     {
       "filters": { "ancestry": "Halfling", "level": 1, "type": "ancestry" },

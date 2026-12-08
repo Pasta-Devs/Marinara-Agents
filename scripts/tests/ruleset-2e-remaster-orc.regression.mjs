@@ -1824,9 +1824,12 @@ try {
   // ── versatile heritage feats: changeling, nephilim, elf-blooded, orc-blooded ──
   {
     const inventory = await readFile(join(sourceDir, "feats", "README.md"), "utf8");
-    // a name that holds a plane's name (Hell) takes a neutral one
-    const renamed = new Map([["Hellspawn", "Infernal Spawn"]]);
-    const counts = { changeling: 12 };
+    // a name that holds a plane's name (Hell) takes a neutral one, and a bracket is dropped
+    const renamed = new Map([
+      ["Hellspawn", "Infernal Spawn"],
+      ["Blessed Blood (Nephilim)", "Blessed Blood"],
+    ]);
+    const counts = { changeling: 12, nephilim: 25 };
     for (const [heritage, count] of Object.entries(counts)) {
       const source = JSON.parse(await readFile(join(sourceDir, "feats", `versatile-${heritage}.json`), "utf8"));
       const listed = [
@@ -1916,6 +1919,104 @@ try {
     assert.ok(
       occultist({ advancement: ["skill-increase-03-expert"] }).offers.ancestry_feats.includes("occult-resistance"),
     );
+
+    // nephilim: a heritage is offered its own feats, never the changeling's
+    assert.deepEqual(owners(offeredAt("dwarf", "nephilim")), ["Dwarf", "Nephilim"]);
+    assert.deepEqual(owners(offeredAt("elf", "nephilim")), ["Elf", "Nephilim"]);
+    assert.ok(!offeredAt("elf", "changeling").some((id) => ownerOf(id) === "Nephilim"));
+    assert.ok(!offeredAt("elf", "nephilim").some((id) => ownerOf(id) === "Changeling"));
+    // every nephilim entry is offered to a nephilim except Eternal Wings, which needs Divine Wings
+    const nephilimEntries = entriesOf("feats")
+      .filter((entry) => entry.filters.ancestry === "Nephilim")
+      .map((entry) => entry.id);
+    assert.deepEqual(
+      offeredAt("human", "nephilim")
+        .filter((id) => ownerOf(id) === "Nephilim")
+        .sort(),
+      nephilimEntries.filter((id) => id !== "eternal-wings").sort(),
+    );
+    const winged = heroOf("human", "nephilim", { level: 17, picks: { ancestry_feats: ["divine-wings"] } });
+    assert.ok(winged.offers.ancestry_feats.includes("eternal-wings"));
+    assert.equal(winged.build.fields.feat_divine_wings, 1);
+
+    // Nimble Hooves: 5 feet more Speed, which does not add to Nimble Elf's; Fleet still adds
+    const speed = (ancestry, picks) => derivedOf(heroOf(ancestry, "nephilim", { level: 3, picks })).get("speed_total");
+    assert.equal(speed("human", {}), 25);
+    assert.equal(speed("human", { ancestry_feats: ["nimble-hooves"] }), 30);
+    assert.equal(speed("elf", {}), 30);
+    assert.equal(speed("elf", { ancestry_feats: ["nimble-hooves"] }), 35);
+    assert.equal(speed("elf", { ancestry_feats: ["nimble-elf"] }), 35);
+    assert.equal(speed("elf", { ancestry_feats: ["nimble-hooves", "nimble-elf"] }), 35, "ancestry feats don't stack");
+    assert.equal(speed("human", { ancestry_feats: ["nimble-hooves"], general_feats: ["fleet"] }), 35);
+
+    // Angelkin: Society (another skill if already trained), Empyrean, and the Multilingual feat with its flag
+    const angelkin = entryOf("feats", "angelkin");
+    assert.deepEqual(angelkin.grants.entries.add, [{ catalog: "feats", ids: ["multilingual"] }]);
+    assert.equal(angelkin.grants.sets.feat_multilingual, 1);
+    assert.deepEqual(
+      angelkin.grants.trained.choose.map((choice) => [choice.from, choice.onDuplicate, choice.replacementFrom.length]),
+      [[["society"], "replace", 16]],
+    );
+    const angel = heroOf("human", "nephilim", { level: 1, picks: { ancestry_feats: ["angelkin"] } });
+    assert.ok(rows(angel, "languages").some((row) => row.values.name === "Empyrean"));
+    assert.equal(angel.build.fields.feat_multilingual, 1);
+    // Infernal Spawn (the book's Hellspawn): Deception, Legal Lore, Lie to Me; Grimspawn: Diehard
+    const infernal = entryOf("feats", "infernal-spawn");
+    assert.deepEqual(infernal.grants.entries.add, [{ catalog: "feats", ids: ["lie-to-me"] }]);
+    assert.deepEqual(
+      infernal.grants.trained.choose.map((choice) => [choice.from, choice.onDuplicate]),
+      [[["deception"], "replace"]],
+    );
+    assert.ok(
+      rows(heroOf("dwarf", "nephilim", { level: 1, picks: { ancestry_feats: ["infernal-spawn"] } }), "lore").some(
+        (row) => row.values.subject === "Legal Lore",
+      ),
+    );
+    assert.deepEqual(entryOf("feats", "grimspawn").grants.entries.add, [{ catalog: "feats", ids: ["diehard"] }]);
+    // Pitborn: Athletics, and one of the five 1st-level Athletics skill feats, each its own option
+    const pitborn = entriesOf("feats").filter((entry) => entry.id.startsWith("pitborn-"));
+    assert.deepEqual(pitborn.map((entry) => entry.grants.entries.add[0].ids[0]).sort(), [
+      "combat-climber",
+      "hefty-hauler",
+      "quick-jump",
+      "titan-wrestler",
+      "underwater-marauder",
+    ]);
+    assert.equal(new Set(pitborn.map((entry) => entry.exclusive)).size, 1);
+    assert.ok(
+      pitborn.every(
+        (entry) =>
+          entry.grants.trained.choose[0].from[0] === "athletics" &&
+          entry.grants.trained.choose[0].onDuplicate === "replace",
+      ),
+    );
+    // Nephilim Lore: Religion, and Diplomacy or Intimidation, each with a replacement; a plane's Lore row
+    assert.deepEqual(
+      entryOf("feats", "nephilim-lore").grants.trained.choose.map((choice) => [choice.from, choice.onDuplicate]),
+      [
+        [["diplomacy", "intimidation"], "replace"],
+        [["religion"], "replace"],
+      ],
+    );
+    // the choices a feat records by option: Nephilim Resistance's energy, Bestial Manifestation's attack
+    const optionIds = (prefix) =>
+      entriesOf("feats")
+        .filter((entry) => entry.id.startsWith(prefix))
+        .map((entry) => entry.id.slice(prefix.length))
+        .sort();
+    assert.deepEqual(optionIds("nephilim-resistance-"), ["acid", "cold", "electricity", "fire", "sonic"]);
+    assert.deepEqual(optionIds("bestial-manifestation-"), ["claw", "hoof", "jaws", "tail"]);
+    // no plane's name in a nephilim or changeling id, name or text
+    for (const entry of entriesOf("feats").filter((each) =>
+      ["Nephilim", "Changeling"].includes(each.filters.ancestry),
+    )) {
+      assert.doesNotMatch(
+        JSON.stringify(entry),
+        /\bhell|nirvana|abaddon|elysium|maelstrom|outer rifts|heaven\b/iu,
+        entry.id,
+      );
+    }
+    assert.ok(!entriesOf("feats").some((entry) => /hellspawn/u.test(entry.id)));
   }
 
   // ── the battle block ──
