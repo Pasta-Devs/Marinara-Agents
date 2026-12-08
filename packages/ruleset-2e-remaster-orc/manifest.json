@@ -55,8 +55,8 @@
     },
     {
       "path": "catalogs/classes.json",
-      "sha256": "d5cb19dc719234d055d4583c2bc45c6f6f1655e0467d81e8b735b2c6e44a1c7d",
-      "bytes": 28346
+      "sha256": "1140eb66f4c5e6f7515d744db69096c7bb34ac203693f7a0d4868f8468680170",
+      "bytes": 28393
     },
     {
       "path": "catalogs/heritages.json",

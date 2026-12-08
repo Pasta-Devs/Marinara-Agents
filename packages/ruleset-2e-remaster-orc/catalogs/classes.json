@@ -804,7 +804,7 @@
           "values": {
             "name": "Arcane school",
             "source": "class",
-            "text": "Choose a school, which adds curriculum spells to your spellbook, an extra slot of each spell rank you can cast, each day, for them alone (the sheet's slot counts leave these out, so keep track of them yourself) and a school focus spell with 1 Focus Point, or unified magical theory, which gives up the curriculum and the extra slots for broader flexibility and has hand of the apprentice as its focus spell."
+            "text": "Choose a school, which adds curriculum spells to your spellbook, an extra slot of each spell rank from 1 to 9 that you can cast, each day, for them alone (the 10th-rank slot gets none; the sheet's slot counts leave these out, so keep track of them yourself) and a school focus spell with 1 Focus Point, or unified magical theory, which gives up the curriculum and the extra slots for broader flexibility and has hand of the apprentice as its focus spell."
           }
         },
         {

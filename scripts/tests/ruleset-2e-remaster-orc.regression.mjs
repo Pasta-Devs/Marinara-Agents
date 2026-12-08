@@ -726,6 +726,12 @@ try {
     /unified magical theory has no curriculum and no extra slot, and its focus spell is hand of the apprentice/u,
   );
   assert.match(JSON.stringify(entryOf("classes", "wizard").rows), /hand of the apprentice/u);
+  // the curriculum slots cover ranks 1 to 9; the 10th rank gets none
+  assert.match(wizardSource.spellcasting.curriculum, /spell rank from 1 to 9 that you can cast/u);
+  assert.match(wizardSource.spellcasting.curriculum, /The 10th-rank slot gets no curriculum slot/u);
+  const arcaneSchool = entryOf("classes", "wizard").rows.find((row) => row.values.name === "Arcane school");
+  assert.match(arcaneSchool.values.text, /spell rank from 1 to 9 that you can cast/u);
+  assert.match(arcaneSchool.values.text, /the 10th-rank slot gets none/u);
 
   // a heritage that replaces the ancestry's hit points or Speed wins over the ancestry
   const heritageBuild = (ancestry, heritage) =>

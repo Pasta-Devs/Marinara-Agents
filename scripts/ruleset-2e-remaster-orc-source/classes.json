@@ -717,12 +717,12 @@
         "cantrips": 5,
         "slots": 2,
         "focus": 1,
-        "curriculum": "One more cantrip, and one more slot of every spell rank you can cast, for your school's curriculum spells only, and a school focus spell. The sheet's slot counts leave the curriculum slots out: keep track of them yourself; unified magical theory has no curriculum and no extra slot, and its focus spell is hand of the apprentice."
+        "curriculum": "One more cantrip, and one more slot of each spell rank from 1 to 9 that you can cast, for your school's curriculum spells only, and a school focus spell. The 10th-rank slot gets no curriculum slot. The sheet's slot counts leave the curriculum slots out: keep track of them yourself; unified magical theory has no curriculum and no extra slot, and its focus spell is hand of the apprentice."
       },
       "features": [
         {
           "name": "Arcane school",
-          "text": "Choose a school, which adds curriculum spells to your spellbook, an extra slot of each spell rank you can cast, each day, for them alone (the sheet's slot counts leave these out, so keep track of them yourself) and a school focus spell with 1 Focus Point, or unified magical theory, which gives up the curriculum and the extra slots for broader flexibility and has hand of the apprentice as its focus spell."
+          "text": "Choose a school, which adds curriculum spells to your spellbook, an extra slot of each spell rank from 1 to 9 that you can cast, each day, for them alone (the 10th-rank slot gets none; the sheet's slot counts leave these out, so keep track of them yourself) and a school focus spell with 1 Focus Point, or unified magical theory, which gives up the curriculum and the extra slots for broader flexibility and has hand of the apprentice as its focus spell."
         },
         {
           "name": "Arcane thesis and bond",
