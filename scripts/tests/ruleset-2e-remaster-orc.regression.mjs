@@ -1925,7 +1925,7 @@ try {
     assert.deepEqual(owners(offeredAt("elf", "nephilim")), ["Elf", "Nephilim"]);
     assert.ok(!offeredAt("elf", "changeling").some((id) => ownerOf(id) === "Nephilim"));
     assert.ok(!offeredAt("elf", "nephilim").some((id) => ownerOf(id) === "Changeling"));
-    // every nephilim entry is offered to a nephilim except Eternal Wings, which needs Divine Wings
+    // every nephilim entry is offered to a nephilim except those that need a feat or a kind of lineage first
     const nephilimEntries = entriesOf("feats")
       .filter((entry) => entry.filters.ancestry === "Nephilim")
       .map((entry) => entry.id);
@@ -1933,7 +1933,19 @@ try {
       offeredAt("human", "nephilim")
         .filter((id) => ownerOf(id) === "Nephilim")
         .sort(),
-      nephilimEntries.filter((id) => id !== "eternal-wings").sort(),
+      nephilimEntries
+        .filter(
+          (id) =>
+            ![
+              "eternal-wings",
+              "celestial-magic",
+              "fiendish-magic",
+              "celestial-mercy",
+              "slip-sideways",
+              "summon-nephilim-kin",
+            ].includes(id),
+        )
+        .sort(),
     );
     const winged = heroOf("human", "nephilim", { level: 17, picks: { ancestry_feats: ["divine-wings"] } });
     assert.ok(winged.offers.ancestry_feats.includes("eternal-wings"));
@@ -2012,11 +2024,84 @@ try {
     )) {
       assert.doesNotMatch(
         JSON.stringify(entry),
-        /\bhell|nirvana|abaddon|elysium|maelstrom|outer rifts|heaven\b/iu,
+        /\b(?:hell|nirvana|abaddon|elysium|maelstrom|outer rifts|heaven)\b/iu,
         entry.id,
       );
     }
     assert.ok(!entriesOf("feats").some((entry) => /hellspawn/u.test(entry.id)));
+
+    // the lineage feats share one exclusive group, so a character keeps one (Pitborn's options too)
+    const lineage = entriesOf("feats").filter((entry) => /^(?:Changeling|Nephilim)$/u.test(entry.filters.ancestry));
+    const lineageIds = [
+      "brine-may",
+      "callow-may",
+      "dream-may",
+      "slag-may",
+      "angelkin",
+      "grimspawn",
+      "infernal-spawn",
+      "lawbringer",
+      "musetouched",
+    ];
+    for (const entry of lineage)
+      assert.equal(
+        entry.exclusive === "lineage",
+        lineageIds.includes(entry.id) || entry.id.startsWith("pitborn-"),
+        entry.id,
+      );
+    const kept = (ancestry, heritage, ids) =>
+      featNames(heroOf(ancestry, heritage, { level: 5, picks: { ancestry_feats: ids } })).filter((name) =>
+        /^(Angelkin|Lawbringer|Pitborn|Brine May|Dream May)/u.test(name),
+      );
+    assert.equal(kept("human", "nephilim", ["angelkin", "lawbringer"]).length, 1);
+    assert.equal(kept("human", "nephilim", ["lawbringer", "pitborn-quick-jump"]).length, 1);
+    assert.equal(kept("human", "nephilim", ["pitborn-quick-jump", "pitborn-hefty-hauler"]).length, 1);
+    assert.equal(kept("human", "changeling", ["brine-may", "dream-may"]).length, 1);
+    assert.equal(kept("human", "nephilim", ["angelkin", "nephilim-eyes"]).length, 1, "a lineage and another feat");
+
+    // Infernal Spawn's Legal Lore is a plain trained row: the book grants no Additional Lore, so it doesn't rise
+    const legal = entryOf("feats", "infernal-spawn").rows.find((row) => row.values?.subject === "Legal Lore");
+    assert.equal(legal.scaled, undefined);
+    const infernal15 = heroOf("human", "nephilim", { level: 15, picks: { ancestry_feats: ["infernal-spawn"] } });
+    assert.equal(rows(infernal15, "lore").find((row) => row.values.subject === "Legal Lore").values.rank, "trained");
+
+    // Angelkin's Multilingual keeps its later languages: one more at master Society, one at legendary
+    const languagesAt = (level, advancement) =>
+      rows(
+        heroOf("human", "nephilim", {
+          level,
+          picks: { ancestry_feats: ["angelkin"], advancement },
+          trained: {
+            "ancestry_feats/angelkin/angelkin_society": ["society"],
+            "advancement/skill-increase-03-expert/skill_increase_03_expert": ["society"],
+            "advancement/skill-increase-07-master/skill_increase_07_master": ["society"],
+            "advancement/skill-increase-15-legendary/skill_increase_15_legendary": ["society"],
+          },
+        }),
+        "languages",
+      ).filter((row) => row.values.name === "A new language (name it)").length;
+    const increases = ["skill-increase-03-expert", "skill-increase-07-master", "skill-increase-15-legendary"];
+    assert.equal(languagesAt(3, increases.slice(0, 1)), 0, "expert Society");
+    assert.equal(languagesAt(7, increases.slice(0, 2)), 1, "master Society");
+    assert.equal(languagesAt(15, increases), 2, "legendary Society");
+
+    // the celestial and fiendish prerequisites read the six lineage feats
+    const offeredWith = (level, ids) =>
+      heroOf("human", "nephilim", { level, picks: { ancestry_feats: ids } }).offers.ancestry_feats;
+    for (const id of ["celestial-magic", "fiendish-magic"])
+      assert.ok(!offeredAt("human", "nephilim", 9).includes(id), id);
+    assert.ok(offeredWith(9, ["lawbringer"]).includes("celestial-magic"));
+    assert.ok(!offeredWith(9, ["lawbringer"]).includes("fiendish-magic"));
+    assert.ok(offeredWith(9, ["infernal-spawn"]).includes("fiendish-magic"));
+    assert.ok(!offeredWith(9, ["infernal-spawn"]).includes("celestial-magic"));
+    assert.ok(offeredWith(9, ["pitborn-quick-jump"]).includes("fiendish-magic"), "held through an option");
+    assert.ok(offeredWith(13, ["angelkin"]).includes("celestial-mercy"));
+    assert.ok(!offeredWith(13, ["angelkin"]).includes("slip-sideways"));
+    assert.ok(offeredWith(13, ["grimspawn"]).includes("slip-sideways"));
+    assert.ok(!offeredWith(13, ["grimspawn"]).includes("celestial-mercy"));
+    assert.ok(!offeredAt("human", "nephilim", 13).includes("summon-nephilim-kin"));
+    for (const id of ["musetouched", "pitborn-hefty-hauler"])
+      assert.ok(offeredWith(13, [id]).includes("summon-nephilim-kin"), id);
 
     // elf-blooded and orc-blooded: the heritage's own feats beside the ancestry's, and its parent ancestry's
     assert.deepEqual(owners(offeredAt("human", "elf-blooded")), ["Elf", "Elf-Blooded", "Human"]);

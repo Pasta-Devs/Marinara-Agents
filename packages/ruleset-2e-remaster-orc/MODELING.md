@@ -219,16 +219,19 @@ ancestry's feats).
 
 - **Changeling.** Changeling Lore trains Deception and Occultism (another skill of the player's choice where
   already trained) and writes the Hag Lore row. Callow May grants the Charming Liar row. Dream May doubles the
-  night's rest healing the sheet works out; Fast Recovery doubles it too, so the two do not stack. Occult
+  night's rest healing the sheet works out. Fast Recovery doubles it too; that the two do not stack (two doublings
+  are not four times) is this package's ruling, not a line of the book. Occult
   Resistance needs expert Occultism, which the sheet checks. Hag Magic gives an innate spell, and the sheet
   holds none. Slag May, Hag Claws and Accursed Claws change unarmed attacks, and the sheet holds no attack list,
   so Accursed Claws' "claw unarmed attack" prerequisite is text. The saves, off-guard and flat-check parts of
-  Brine May, Callow May, Dream May, Called and Mist Child are situational, so they are text. The rule that a
-  character has one lineage feat, and takes it at 1st level, is not enforced: an offer can set the lowest level
-  of a feat but not the highest (see engine-issues.md, "Offer an entry only in a step's first slot").
+  Brine May, Callow May, Dream May, Called and Mist Child are situational, so they are text. The lineage
+  feats (Brine May, Callow May, Dream May, Slag May) share one exclusive group with the nephilim ones, so a
+  character keeps one. That a lineage feat can be taken only at 1st level is not enforced: an offer can set the
+  lowest level of a feat but not the highest (see engine-issues.md, "Offer an entry only in a step's first slot").
 - **Nephilim.** Hellspawn is Infernal Spawn here, because the book's name holds a plane's name. Angelkin trains
   Society, writes the Empyrean row and grants the Multilingual row, setting the Multilingual flag so Legendary
-  Linguist can read it. Infernal Spawn trains Deception, writes the Legal Lore row and grants Lie to Me;
+  Linguist can read it; the Multilingual languages it gives at master and legendary Society are Angelkin's own
+  later steps, since the Multilingual skill feat step does not take them for a granted copy. Infernal Spawn trains Deception, writes a Legal Lore row that stays trained (the book grants no Additional Lore) and grants Lie to Me;
   Grimspawn grants Diehard (itself text, see above). Pitborn trains Athletics and is one option for each of the
   five 1st-level Athletics skill feats, each granting that feat's row. Nephilim Lore trains Religion and one of
   Diplomacy or Intimidation (another skill where already trained) and writes a plane's Lore row for the player
@@ -236,10 +239,11 @@ ancestry's feats).
   its bonus does not add to another ancestry feat's. Eternal Wings needs Divine Wings, which the sheet checks.
   Nephilim Resistance and Bestial Manifestation are one option per energy type or attack, which records the
   pick in the row's name; the sheet holds no resistances and no attack list. Celestial Magic, Fiendish Magic,
-  Celestial Mercy, Slip Sideways and Summon Nephilim Kin need "a lineage feat tied to celestials" or to
-  fiends, which is an either-or of several feats and not one the source shape reads (`anyOf` takes one feat and
-  one heritage), so those prerequisites are text; the feats also give innate spells. Extraplanar Supplication,
-  Divine Declaration and the rest of the spell feats are text for the same reason. Scion of Many Planes
+  Celestial Mercy, Slip Sideways and Summon Nephilim Kin need a lineage feat of the right kind. The sheet
+  checks it as an either-or of feats (`anyOf.feats` in the source): Angelkin, Lawbringer or Musetouched for the
+  celestial ones, Grimspawn, Infernal Spawn or Pitborn (held through any of its options) for the fiendish ones,
+  any of the six for Summon Nephilim Kin. The feats themselves give innate spells, as do Extraplanar
+  Supplication and Divine Declaration, and the sheet holds none, so their effects are text. Scion of Many Planes
   gives an extra lineage feat the sheet has no slot for and whose grants would not apply (the gap listed
   for Ancestral Paragon in engine-issues.md); the player adds it by hand. Halo, Divine Wings, Blessed Blood,
   Skillful Tail and the save bonuses of Lawbringer, Musetouched and Divine Countermeasures are situational

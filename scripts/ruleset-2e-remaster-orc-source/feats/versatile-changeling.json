@@ -6,7 +6,7 @@
     "type": "ancestry",
     "ancestry": "changeling",
     "traits": ["changeling", "lineage"],
-    "text": "Lineage: take it at 1st level, and only one lineage feat. A sea hag bore you, and one of your eyes is sea green or blue. Water is a second home: a success on an Athletics check to Swim becomes a critical success. If you finish a turn in water without a successful Swim that round, you still don't sink, though the current can carry you away."
+    "text": "Lineage: take it at 1st level, and only one lineage feat. A sea hag bore you, and one of your eyes is sea green or blue. Water is a second home: a success on an Athletics check to Swim becomes a critical success. You stay afloat in water at the end of your turn whether or not you swam, though a current can still sweep you along."
   },
   {
     "id": "callow-may",

@@ -819,6 +819,15 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_angelkin",
+        "label": "Has Angelkin",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_assurance_arcana",
         "label": "Has assurance-arcana",
         "type": "number",
@@ -981,8 +990,35 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_grimspawn",
+        "label": "Has Grimspawn",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_halfling_luck",
         "label": "Has Halfling Luck",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_infernal_spawn",
+        "label": "Has Infernal Spawn",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_lawbringer",
+        "label": "Has Lawbringer",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1026,6 +1062,15 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_musetouched",
+        "label": "Has Musetouched",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_orc_ferocity",
         "label": "Has Orc Ferocity",
         "type": "number",
@@ -1055,6 +1100,15 @@
       {
         "id": "feat_pickpocket",
         "label": "Has Pickpocket",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_pitborn",
+        "label": "Has Pitborn",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -3293,6 +3347,55 @@
         "op": "wordsTable",
         "from": { "field": "heritage" },
         "table": { "Nephilim": 1 },
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "any_angelkin_or_2_more",
+        "label": "Has Angelkin or 2 more",
+        "op": "max",
+        "of": [{ "field": "feat_angelkin" }, { "field": "feat_lawbringer" }, { "field": "feat_musetouched" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_celestial_magic",
+        "label": "Celestial Magic offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_nephilim" }, { "derived": "any_angelkin_or_2_more" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "any_grimspawn_or_2_more",
+        "label": "Has Grimspawn or 2 more",
+        "op": "max",
+        "of": [{ "field": "feat_grimspawn" }, { "field": "feat_infernal_spawn" }, { "field": "feat_pitborn" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_fiendish_magic",
+        "label": "Fiendish Magic offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_nephilim" }, { "derived": "any_grimspawn_or_2_more" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "any_angelkin_or_5_more",
+        "label": "Has Angelkin or 5 more",
+        "op": "max",
+        "of": [
+          { "field": "feat_angelkin" },
+          { "field": "feat_lawbringer" },
+          { "field": "feat_musetouched" },
+          { "field": "feat_grimspawn" },
+          { "field": "feat_infernal_spawn" },
+          { "field": "feat_pitborn" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_summon_nephilim_kin",
+        "label": "Summon Nephilim Kin offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_nephilim" }, { "derived": "any_angelkin_or_5_more" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {

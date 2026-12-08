@@ -769,7 +769,7 @@ function advancementEntries(rules, classes, skillLabels, ancestries) {
 // A source feat, in feats/<file>.json (each file an array):
 //   { id, label, level, type: "ancestry" | "general" | "skill", ancestry?: <ancestry or versatile heritage id>,
 //     skill?: <skill id>, traits?: [string], prerequisites?: { text, skill?: { id, rank }, attribute?: { id, min },
-//     feat?: <feat id>, ancestry?: <ancestry or heritage id>, anyOf?: { feat, ancestry } (either one) }, repeatable?: <copies>, text, grants?,
+//     feat?: <feat id>, ancestry?: <ancestry or heritage id>, anyOf?: { feat, ancestry } (either one) or { feats: [feat ids] } (any one of them) }, repeatable?: <copies>, text, grants?,
 //     rows?, later?: [{ level, grants?, rows?, skill?: { id, rank } }],
 //     options?: [{ id, label, skill?, grants?, rows?, offeredWhen?, repeatable?, later?: [{ level, grants?, rows?, skill? }] }] }
 // general.json holds general feats, skill.json skill feats, ancestry-<id>.json and versatile-<id>.json the feats
@@ -949,7 +949,15 @@ function checkFeat(file, feat, known) {
     if (!PREREQUISITE_KEYS.has(key)) throw new Error(`${where} has an unknown prerequisite "${key}"`);
   const { skill, attribute: needs, feat: other, ancestry, anyOf } = prerequisites;
   // anyOf: an either-or of one feat and one ancestry or heritage ("Cat Fall or Leaf Leshy heritage")
-  if (anyOf !== undefined) {
+  if (anyOf?.feats !== undefined) {
+    if (
+      Object.keys(anyOf).length !== 1 ||
+      !Array.isArray(anyOf.feats) ||
+      anyOf.feats.length < 2 ||
+      anyOf.feats.some((each) => !known.feats.has(each) || each === feat.id)
+    )
+      throw new Error(`${where}: anyOf.feats is a list of 2 or more known feats`);
+  } else if (anyOf !== undefined) {
     if (!known.feats.has(anyOf.feat) || anyOf.feat === feat.id) throw new Error(`${where}: anyOf needs a known feat`);
     if (!known.ancestries.has(anyOf.ancestry) && !known.heritages.has(anyOf.ancestry))
       throw new Error(`${where}: anyOf needs a known ancestry or heritage`);
@@ -1167,11 +1175,15 @@ function featParts(sourceFeats, context, definition) {
       }),
     );
   const featField = (id) => `feat_${snake(id)}`;
+  // a list of feats is named by its first and how many more (ids are 40 characters at most); two lists that
+  // would share a name are refused by the Engine's own check for a repeated id
+  const anyOfId = (ids) => `any_${snake(ids[0])}_or_${ids.length - 1}_more`;
   const labels = new Map(sourceFeats.map(([, feat]) => [feat.id, feat.label]));
   const neededFeats = [
     ...new Set([
       ...sourceFeats.map(([, feat]) => feat.prerequisites?.feat),
       ...sourceFeats.map(([, feat]) => feat.prerequisites?.anyOf?.feat),
+      ...sourceFeats.flatMap(([, feat]) => feat.prerequisites?.anyOf?.feats ?? []),
       ...sourceFeats.flatMap(([, feat]) => (feat.options ?? []).map((option) => option.feat)),
     ]),
   ]
@@ -1214,7 +1226,19 @@ function featParts(sourceFeats, context, definition) {
       ...(needs?.attribute ? [attributeAtLeast(needs.attribute)] : []),
       ...(needs?.feat ? [{ field: featField(needs.feat) }] : []),
       ...(needs?.ancestry ? [isAncestry(needs.ancestry)] : []),
-      ...(needs?.anyOf
+      ...(needs?.anyOf?.feats
+        ? [
+            once(`any:${needs.anyOf.feats.join(",")}`, () =>
+              add({
+                id: anyOfId(needs.anyOf.feats),
+                label: `Has ${labels.get(needs.anyOf.feats[0])} or ${needs.anyOf.feats.length - 1} more`,
+                op: "max",
+                of: needs.anyOf.feats.map((each) => ({ field: featField(each) })),
+              }),
+            ),
+          ]
+        : []),
+      ...(needs?.anyOf?.feat
         ? [
             once(`either:${needs.anyOf.feat}:${needs.anyOf.ancestry}`, () =>
               add({
@@ -1292,7 +1316,12 @@ function featParts(sourceFeats, context, definition) {
               ...(skill ? { skill: skills.get(skill).label } : {}),
             },
             ...(offeredWhen ? { offeredWhen } : {}),
-            ...(feat.options && !feat.repeatable ? { exclusive: snake(id) } : {}),
+            // a lineage feat shares one group with every other: a character keeps one
+            ...(traits?.includes("lineage")
+              ? { exclusive: "lineage" }
+              : feat.options && !feat.repeatable
+                ? { exclusive: snake(id) }
+                : {}),
             ...(Object.keys(allGrants).length ? { grants: allGrants } : {}),
             rows: [
               { list: "features", values: { name, source: FEAT_ROW_SOURCES[type], text: rowText } },

@@ -451,10 +451,11 @@
       "summary": "5th-level Leshy feat (leshy). You gain the Steady Balance skill feat even if you aren't trained in Acrobatics, and the Anchor action. Anchor (1 action; you must be on solid ground): you root yourself in place."
     },
     {
+      "exclusive": "lineage",
       "filters": { "ancestry": "Nephilim", "level": 1, "type": "ancestry" },
       "grants": {
         "entries": { "add": [{ "catalog": "feats", "ids": ["multilingual"] }] },
-        "sets": { "feat_multilingual": 1 },
+        "sets": { "feat_angelkin": 1, "feat_multilingual": 1 },
         "trained": {
           "choose": [
             {
@@ -501,6 +502,22 @@
         { "list": "languages", "values": { "name": "Empyrean" } }
       ],
       "summary": "1st-level Nephilim feat (lineage, nephilim). Lineage: take it at 1st level, and only one lineage feat. A winged celestial emissary stands in your family tree. You become trained in Society, or in a skill of your choice if you already were. You know Empyrean, and you gain the Multilingual skill feat."
+    },
+    {
+      "filters": { "feat_ids": ["angelkin"], "level": 15, "type": "advancement" },
+      "id": "angelkin-at-15",
+      "label": "Angelkin at 15th level",
+      "offeredWhen": { "derived": "society_legendary" },
+      "rows": [{ "list": "languages", "values": { "name": "A new language (name it)" } }],
+      "summary": "What Angelkin gives from 15th level."
+    },
+    {
+      "filters": { "feat_ids": ["angelkin"], "level": 7, "type": "advancement" },
+      "id": "angelkin-at-7",
+      "label": "Angelkin at 7th level",
+      "offeredWhen": { "derived": "society_master" },
+      "rows": [{ "list": "languages", "values": { "name": "A new language (name it)" } }],
+      "summary": "What Angelkin gives from 7th level."
     },
     {
       "filters": { "ancestry": "Gnome", "level": 1, "type": "ancestry" },
@@ -1418,6 +1435,7 @@
       "summary": "1st-level general feat (general). Thin or foul air troubles you less. You can go 25 times as long as normal without breathing before you start to suffocate. Saves against inhaled threats, such as inhaled poisons, get a +1 circumstance bonus, and a success on one counts as a critical success."
     },
     {
+      "exclusive": "lineage",
       "filters": { "ancestry": "Changeling", "level": 1, "type": "ancestry" },
       "id": "brine-may",
       "label": "Brine May",
@@ -1428,7 +1446,7 @@
           "values": {
             "name": "Brine May",
             "source": "ancestry_feat",
-            "text": "Lineage: take it at 1st level, and only one lineage feat. A sea hag bore you, and one of your eyes is sea green or blue. Water is a second home: a success on an Athletics check to Swim becomes a critical success. If you finish a turn in water without a successful Swim that round, you still don't sink, though the current can carry you away."
+            "text": "Lineage: take it at 1st level, and only one lineage feat. A sea hag bore you, and one of your eyes is sea green or blue. Water is a second home: a success on an Athletics check to Swim becomes a critical success. You stay afloat in water at the end of your turn whether or not you swam, though a current can still sweep you along."
           }
         }
       ],
@@ -1486,6 +1504,7 @@
       "summary": "5th-level Changeling feat (changeling). Resisting a hag's summons has hardened your mind against compulsion. You get a +1 circumstance bonus to Will saves against mental effects, and a success on a save against a mental effect that would take control of you is a critical success instead."
     },
     {
+      "exclusive": "lineage",
       "filters": { "ancestry": "Changeling", "level": 1, "type": "ancestry" },
       "grants": { "entries": { "add": [{ "catalog": "feats", "ids": ["charming-liar"] }] } },
       "id": "callow-may",
@@ -1672,7 +1691,7 @@
       "filters": { "ancestry": "Nephilim", "level": 9, "type": "ancestry" },
       "id": "celestial-magic",
       "label": "Celestial Magic",
-      "offeredWhen": { "derived": "is_nephilim" },
+      "offeredWhen": { "derived": "offer_celestial_magic" },
       "rows": [
         {
           "list": "features",
@@ -1689,7 +1708,7 @@
       "filters": { "ancestry": "Nephilim", "level": 13, "type": "ancestry" },
       "id": "celestial-mercy",
       "label": "Celestial Mercy",
-      "offeredWhen": { "derived": "is_nephilim" },
+      "offeredWhen": { "derived": "offer_celestial_magic" },
       "rows": [
         {
           "list": "features",
@@ -2206,6 +2225,7 @@
       "summary": "9th-level Nephilim feat (divine, morph, nephilim). 2 actions, once per day. Wings sprout from your back for 10 minutes, feathered or leathery like those of your planar kin. While they last you have a fly Speed equal to your Speed."
     },
     {
+      "exclusive": "lineage",
       "filters": { "ancestry": "Changeling", "level": 1, "type": "ancestry" },
       "grants": { "sets": { "feat_dream_may": 1 } },
       "id": "dream-may",
@@ -2858,7 +2878,7 @@
       "filters": { "ancestry": "Nephilim", "level": 9, "type": "ancestry" },
       "id": "fiendish-magic",
       "label": "Fiendish Magic",
-      "offeredWhen": { "derived": "is_nephilim" },
+      "offeredWhen": { "derived": "offer_fiendish_magic" },
       "rows": [
         {
           "list": "features",
@@ -3304,8 +3324,9 @@
       "summary": "1st-level Leshy feat (leshy). Vines or tendrils brace your arms to stretch your reach. A melee weapon you hold in two hands that has no reach and deals at least 1d6 can be switched with an Interact action between a normal two-handed grip and an extended grasp."
     },
     {
+      "exclusive": "lineage",
       "filters": { "ancestry": "Nephilim", "level": 1, "type": "ancestry" },
-      "grants": { "entries": { "add": [{ "catalog": "feats", "ids": ["diehard"] }] } },
+      "grants": { "entries": { "add": [{ "catalog": "feats", "ids": ["diehard"] }] }, "sets": { "feat_grimspawn": 1 } },
       "id": "grimspawn",
       "label": "Grimspawn",
       "offeredWhen": { "derived": "is_nephilim" },
@@ -3924,9 +3945,11 @@
       "summary": "11th-level general feat (general). Prerequisites: Charisma +3. You can hold the magic of more items at once. Your limit on invested items is 12, not 10."
     },
     {
+      "exclusive": "lineage",
       "filters": { "ancestry": "Nephilim", "level": 1, "type": "ancestry" },
       "grants": {
         "entries": { "add": [{ "catalog": "feats", "ids": ["lie-to-me"] }] },
+        "sets": { "feat_infernal_spawn": 1 },
         "trained": {
           "choose": [
             {
@@ -3970,21 +3993,7 @@
             "text": "Lineage: take it at 1st level, and only one lineage feat. Your blood runs back to the contract-bound fiends of the lower realms, who spot twisted wording as readily as they write it. You become trained in Deception, or in a skill of your choice if you already were, and in Legal Lore. You gain the Lie to Me skill feat."
           }
         },
-        {
-          "list": "lore",
-          "scaled": {
-            "rank": {
-              "from": { "field": "level" },
-              "texts": [
-                [1, "trained"],
-                [3, "expert"],
-                [7, "master"],
-                [15, "legendary"]
-              ]
-            }
-          },
-          "values": { "rank": "trained", "subject": "Legal Lore" }
-        }
+        { "list": "lore", "values": { "rank": "trained", "subject": "Legal Lore" } }
       ],
       "summary": "1st-level Nephilim feat (lineage, nephilim). Lineage: take it at 1st level, and only one lineage feat. Your blood runs back to the contract-bound fiends of the lower realms, who spot twisted wording as readily as they write it."
     },
@@ -4176,7 +4185,9 @@
       "summary": "2nd-level Intimidation skill feat (general, skill). Prerequisites: expert in Intimidation. A creature you successfully Coerce can stay compliant for up to a week, as the GM decides. If you are legendary in Intimidation, up to a month."
     },
     {
+      "exclusive": "lineage",
       "filters": { "ancestry": "Nephilim", "level": 1, "type": "ancestry" },
+      "grants": { "sets": { "feat_lawbringer": 1 } },
       "id": "lawbringer",
       "label": "Lawbringer",
       "offeredWhen": { "derived": "is_nephilim" },
@@ -4689,11 +4700,11 @@
           "values": {
             "name": "Monstrous Peacemaker",
             "source": "ancestry_feat",
-            "text": "Your mixed blood gives you a bridge to the many intelligent creatures that humans call monsters. You get a +1 circumstance bonus to Diplomacy checks against intelligent creatures that aren't humanoids, and against humanoids that human society pushes to its margins (the Game Master decides, but usually giants, goblins, kobolds and orcs are among them). The same bonus applies to Perception checks to Sense the Motives of such creatures."
+            "text": "You are comfortable among the peoples humans call monsters. Your Diplomacy checks, and your Perception checks to Sense the Motives, get a +1 circumstance bonus when aimed at an intelligent creature that isn't humanoid or at a humanoid people that humans look down on. The Game Master rules on which peoples those are."
           }
         }
       ],
-      "summary": "1st-level Orc-Blooded feat (orc-blooded). Your mixed blood gives you a bridge to the many intelligent creatures that humans call monsters."
+      "summary": "1st-level Orc-Blooded feat (orc-blooded). You are comfortable among the peoples humans call monsters."
     },
     {
       "filters": { "ancestry": "Dwarf", "level": 1, "type": "ancestry" },
@@ -4891,7 +4902,9 @@
       "summary": "9th-level Human feat (human). You gain a 2nd-level multiclass dedication feat, even if you wouldn't normally be able to take another dedication yet. As an aiuvarin you also ignore its attribute prerequisites. Archetype feats are not on the sheet, so note it in your Features."
     },
     {
+      "exclusive": "lineage",
       "filters": { "ancestry": "Nephilim", "level": 1, "type": "ancestry" },
+      "grants": { "sets": { "feat_musetouched": 1 } },
       "id": "musetouched",
       "label": "Musetouched",
       "offeredWhen": { "derived": "is_nephilim" },
@@ -5402,11 +5415,11 @@
           "values": {
             "name": "Orc Sight",
             "source": "ancestry_feat",
-            "text": "Prerequisites: low-light vision. Your orc blood gives you your forebears' sharp vision. You gain darkvision: you see in dim light and darkness as well as in bright light, though in darkness only in black and white. Take this feat only at 1st level; it cannot be retrained."
+            "text": "Prerequisites: low-light vision. You gain darkvision."
           }
         }
       ],
-      "summary": "1st-level Orc-Blooded feat (orc-blooded). Prerequisites: low-light vision. Your orc blood gives you your forebears' sharp vision. You gain darkvision: you see in dim light and darkness as well as in bright light, though in darkness only in black and white."
+      "summary": "1st-level Orc-Blooded feat (orc-blooded). Prerequisites: low-light vision. You gain darkvision."
     },
     {
       "filters": { "ancestry": "Orc", "level": 1, "type": "ancestry" },
@@ -5538,10 +5551,11 @@
       "summary": "1st-level Thievery skill feat (general, skill). Prerequisites: trained in Thievery. You can Steal or Palm an Object that is closely guarded, such as in a pocket, without the –5 penalty."
     },
     {
-      "exclusive": "pitborn",
+      "exclusive": "lineage",
       "filters": { "ancestry": "Nephilim", "level": 1, "type": "ancestry" },
       "grants": {
         "entries": { "add": [{ "catalog": "feats", "ids": ["combat-climber"] }] },
+        "sets": { "feat_pitborn": 1 },
         "trained": {
           "choose": [
             {
@@ -5589,10 +5603,11 @@
       "summary": "1st-level Nephilim feat (lineage, nephilim). Lineage: take it at 1st level, and only one lineage feat. A demon's blood runs in you and shows differently in each heir: webbed fingers for swimming, great hands for wrestling, or some other mark."
     },
     {
-      "exclusive": "pitborn",
+      "exclusive": "lineage",
       "filters": { "ancestry": "Nephilim", "level": 1, "type": "ancestry" },
       "grants": {
         "entries": { "add": [{ "catalog": "feats", "ids": ["hefty-hauler"] }] },
+        "sets": { "feat_pitborn": 1 },
         "trained": {
           "choose": [
             {
@@ -5640,10 +5655,11 @@
       "summary": "1st-level Nephilim feat (lineage, nephilim). Lineage: take it at 1st level, and only one lineage feat. A demon's blood runs in you and shows differently in each heir: webbed fingers for swimming, great hands for wrestling, or some other mark."
     },
     {
-      "exclusive": "pitborn",
+      "exclusive": "lineage",
       "filters": { "ancestry": "Nephilim", "level": 1, "type": "ancestry" },
       "grants": {
         "entries": { "add": [{ "catalog": "feats", "ids": ["quick-jump"] }] },
+        "sets": { "feat_pitborn": 1 },
         "trained": {
           "choose": [
             {
@@ -5691,10 +5707,11 @@
       "summary": "1st-level Nephilim feat (lineage, nephilim). Lineage: take it at 1st level, and only one lineage feat. A demon's blood runs in you and shows differently in each heir: webbed fingers for swimming, great hands for wrestling, or some other mark."
     },
     {
-      "exclusive": "pitborn",
+      "exclusive": "lineage",
       "filters": { "ancestry": "Nephilim", "level": 1, "type": "ancestry" },
       "grants": {
         "entries": { "add": [{ "catalog": "feats", "ids": ["titan-wrestler"] }] },
+        "sets": { "feat_pitborn": 1 },
         "trained": {
           "choose": [
             {
@@ -5742,10 +5759,11 @@
       "summary": "1st-level Nephilim feat (lineage, nephilim). Lineage: take it at 1st level, and only one lineage feat. A demon's blood runs in you and shows differently in each heir: webbed fingers for swimming, great hands for wrestling, or some other mark."
     },
     {
-      "exclusive": "pitborn",
+      "exclusive": "lineage",
       "filters": { "ancestry": "Nephilim", "level": 1, "type": "ancestry" },
       "grants": {
         "entries": { "add": [{ "catalog": "feats", "ids": ["underwater-marauder"] }] },
+        "sets": { "feat_pitborn": 1 },
         "trained": {
           "choose": [
             {
@@ -7307,6 +7325,7 @@
       "summary": "9th-level Goblin feat (goblin). Prerequisites: Goblin Scuttle. When you use Goblin Scuttle you can Stride up to half your Speed instead of Stepping."
     },
     {
+      "exclusive": "lineage",
       "filters": { "ancestry": "Changeling", "level": 1, "type": "ancestry" },
       "id": "slag-may",
       "label": "Slag May",
@@ -7327,7 +7346,7 @@
       "filters": { "ancestry": "Nephilim", "level": 13, "type": "ancestry" },
       "id": "slip-sideways",
       "label": "Slip Sideways",
-      "offeredWhen": { "derived": "is_nephilim" },
+      "offeredWhen": { "derived": "offer_fiendish_magic" },
       "rows": [
         {
           "list": "features",
@@ -7835,7 +7854,7 @@
       "filters": { "ancestry": "Nephilim", "level": 13, "type": "ancestry" },
       "id": "summon-nephilim-kin",
       "label": "Summon Nephilim Kin",
-      "offeredWhen": { "derived": "is_nephilim" },
+      "offeredWhen": { "derived": "offer_summon_nephilim_kin" },
       "rows": [
         {
           "list": "features",

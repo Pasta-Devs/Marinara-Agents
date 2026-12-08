@@ -6,7 +6,7 @@
     "type": "ancestry",
     "ancestry": "orc-blooded",
     "traits": ["orc-blooded"],
-    "text": "Your mixed blood gives you a bridge to the many intelligent creatures that humans call monsters. You get a +1 circumstance bonus to Diplomacy checks against intelligent creatures that aren't humanoids, and against humanoids that human society pushes to its margins (the Game Master decides, but usually giants, goblins, kobolds and orcs are among them). The same bonus applies to Perception checks to Sense the Motives of such creatures."
+    "text": "You are comfortable among the peoples humans call monsters. Your Diplomacy checks, and your Perception checks to Sense the Motives, get a +1 circumstance bonus when aimed at an intelligent creature that isn't humanoid or at a humanoid people that humans look down on. The Game Master rules on which peoples those are."
   },
   {
     "id": "orc-sight",
@@ -18,6 +18,6 @@
     "prerequisites": {
       "text": "low-light vision"
     },
-    "text": "Your orc blood gives you your forebears' sharp vision. You gain darkvision: you see in dim light and darkness as well as in bright light, though in darkness only in black and white. Take this feat only at 1st level; it cannot be retrained."
+    "text": "You gain darkvision."
   }
 ]

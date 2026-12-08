@@ -57,7 +57,39 @@
         }
       }
     ],
-    "text": "Lineage: take it at 1st level, and only one lineage feat. A winged celestial emissary stands in your family tree. You become trained in Society, or in a skill of your choice if you already were. You know Empyrean, and you gain the Multilingual skill feat."
+    "text": "Lineage: take it at 1st level, and only one lineage feat. A winged celestial emissary stands in your family tree. You become trained in Society, or in a skill of your choice if you already were. You know Empyrean, and you gain the Multilingual skill feat.",
+    "later": [
+      {
+        "level": 7,
+        "skill": {
+          "id": "society",
+          "rank": "master"
+        },
+        "rows": [
+          {
+            "list": "languages",
+            "values": {
+              "name": "A new language (name it)"
+            }
+          }
+        ]
+      },
+      {
+        "level": 15,
+        "skill": {
+          "id": "society",
+          "rank": "legendary"
+        },
+        "rows": [
+          {
+            "list": "languages",
+            "values": {
+              "name": "A new language (name it)"
+            }
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "grimspawn",
@@ -131,19 +163,6 @@
         "values": {
           "subject": "Legal Lore",
           "rank": "trained"
-        },
-        "scaled": {
-          "rank": {
-            "from": {
-              "field": "level"
-            },
-            "texts": [
-              [1, "trained"],
-              [3, "expert"],
-              [7, "master"],
-              [15, "legendary"]
-            ]
-          }
         }
       }
     ],
@@ -618,7 +637,10 @@
     "ancestry": "nephilim",
     "traits": ["nephilim"],
     "prerequisites": {
-      "text": "Angelkin, Lawbringer, Musetouched, or another lineage feat tied to celestials"
+      "text": "Angelkin, Lawbringer, Musetouched, or another lineage feat tied to celestials",
+      "anyOf": {
+        "feats": ["angelkin", "lawbringer", "musetouched"]
+      }
     },
     "text": "Pick two of clear mind, everlight, humanoid form, revealing light, share life and sure footing. You cast each once per day as a 2nd-rank divine innate spell. Angelkin tend to pick clear mind and humanoid form, Lawbringers everlight and share life, Musetouched revealing light and sure footing. The sheet holds no innate spells until spells ship, so track them by hand."
   },
@@ -648,7 +670,10 @@
     "ancestry": "nephilim",
     "traits": ["nephilim"],
     "prerequisites": {
-      "text": "Grimspawn, Infernal Spawn, Pitborn, or another lineage feat tied to fiends"
+      "text": "Grimspawn, Infernal Spawn, Pitborn, or another lineage feat tied to fiends",
+      "anyOf": {
+        "feats": ["grimspawn", "infernal-spawn", "pitborn"]
+      }
     },
     "text": "Pick two of disguise magic, false vitality, invisibility, see the unseen, shatter and paranoia. You cast each once per day as a 2nd-rank divine innate spell. Grimspawn tend to pick false vitality and see the unseen, Pitborn paranoia and shatter, Infernal Spawn invisibility and disguise magic. The sheet holds no innate spells until spells ship, so track them by hand."
   },
@@ -660,7 +685,10 @@
     "ancestry": "nephilim",
     "traits": ["nephilim"],
     "prerequisites": {
-      "text": "Angelkin, Lawbringer, Musetouched, or another lineage feat tied to celestials"
+      "text": "Angelkin, Lawbringer, Musetouched, or another lineage feat tied to celestials",
+      "anyOf": {
+        "feats": ["angelkin", "lawbringer", "musetouched"]
+      }
     },
     "text": "Your celestial power lifts lesser afflictions. You can cast cleanse affliction twice per day as a 4th-rank divine innate spell. The sheet holds no innate spells until spells ship, so track them by hand."
   },
@@ -672,7 +700,10 @@
     "ancestry": "nephilim",
     "traits": ["nephilim"],
     "prerequisites": {
-      "text": "Grimspawn, Infernal Spawn, or Pitborn, or another lineage feat tied to fiends or to chaotic planes"
+      "text": "Grimspawn, Infernal Spawn, or Pitborn, or another lineage feat tied to fiends or to chaotic planes",
+      "anyOf": {
+        "feats": ["grimspawn", "infernal-spawn", "pitborn"]
+      }
     },
     "text": "Like many fiends, you can teleport out of danger. Once per day you can cast translocate as a 5th-rank divine innate spell. The sheet holds no innate spells until spells ship, so track them by hand."
   },
@@ -684,7 +715,10 @@
     "ancestry": "nephilim",
     "traits": ["nephilim"],
     "prerequisites": {
-      "text": "any nephilim lineage feat"
+      "text": "any nephilim lineage feat",
+      "anyOf": {
+        "feats": ["angelkin", "lawbringer", "musetouched", "grimspawn", "infernal-spawn", "pitborn"]
+      }
     },
     "text": "Your link to the outer planes lets you call a divine ally. Pick summon celestial, summon fiend, or another 5th-rank spell that summons an extraplanar creature fitting your lineage. You cast it once per day as a 5th-rank divine innate spell, and the creature must be of your lineage's kind (an angel for an Angelkin). The sheet holds no innate spells until spells ship, so track them by hand."
   },
