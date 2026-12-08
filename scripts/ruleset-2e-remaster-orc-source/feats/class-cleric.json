@@ -72,7 +72,7 @@
     "type": "class",
     "class": "cleric",
     "traits": ["spellshape"],
-    "text": "1 action. If your next action is to Cast a Spell that has a range, that range grows by 30 feet. A spell with a range of touch reaches 30 feet."
+    "text": "1 action. If your next action is to Cast a Spell that has a range, extend that range by 30 feet. A spell with a range of touch gets a range of 30 feet."
   },
   {
     "id": "cantrip-expansion-cleric",
@@ -80,7 +80,7 @@
     "level": 2,
     "type": "class",
     "class": "cleric",
-    "text": "Study widens your stock of simple spells. You can prepare two more cantrips each day."
+    "text": "Study widens your stock of simple spells. A prepared caster (a cleric, say) can prepare two more cantrips each day. A spontaneous caster (a bard, say) adds two more cantrips from their spell list to their repertoire."
   },
   {
     "id": "communal-healing",
@@ -98,7 +98,7 @@
     "type": "class",
     "class": "cleric",
     "traits": ["exploration"],
-    "text": "10 minutes. You etch your patron's symbol into a weapon or shield. The mark lasts a year, or until you emblazon again: a new mark removes any earlier mark you made and any other mark on that item. The item also counts as a religious symbol of your patron. Followers of your patron get a further benefit from it. A shield gains +1 status bonus to Hardness. A weapon adds +1 status bonus to its wielder's damage."
+    "text": "10 minutes. You etch your patron's symbol into a weapon or shield. The mark lasts a year, or until you emblazon again: a new mark removes any earlier mark you made and any other mark on that item. The item also counts as a religious symbol of your patron. Its benefit works only for followers of your patron, though anyone can use the item normally. A shield gains a +1 status bonus to Hardness. A weapon adds a +1 status bonus to its wielder's damage."
   },
   {
     "id": "panic-the-dead",
@@ -232,7 +232,7 @@
     "level": 6,
     "type": "class",
     "class": "cleric",
-    "text": "Spells slip from you less easily. When a reaction would disrupt a spell you are casting, make a DC 15 flat check. On a success the action is not disrupted."
+    "text": "Your spells are hard to knock loose. When a reaction would disrupt a spell you are casting, make a DC 15 flat check. On a success the spell is not disrupted."
   },
   {
     "id": "cast-down",

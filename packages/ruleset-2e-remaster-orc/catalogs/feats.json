@@ -2124,11 +2124,11 @@
           "values": {
             "name": "Cantrip Expansion",
             "source": "class_feat",
-            "text": "Study widens your stock of simple spells. Add two more cantrips from your spell list to your repertoire."
+            "text": "Study widens your stock of simple spells. A prepared caster (a cleric, say) can prepare two more cantrips each day. A spontaneous caster (a bard, say) adds two more cantrips from their spell list to their repertoire."
           }
         }
       ],
-      "summary": "2nd-level Bard feat. Study widens your stock of simple spells. Add two more cantrips from your spell list to your repertoire."
+      "summary": "2nd-level Bard feat. Study widens your stock of simple spells. A prepared caster (a cleric, say) can prepare two more cantrips each day. A spontaneous caster (a bard, say) adds two more cantrips from their spell list to their repertoire."
     },
     {
       "filters": { "level": 2, "type": "class" },
@@ -2141,11 +2141,11 @@
           "values": {
             "name": "Cantrip Expansion",
             "source": "class_feat",
-            "text": "Study widens your stock of simple spells. You can prepare two more cantrips each day."
+            "text": "Study widens your stock of simple spells. A prepared caster (a cleric, say) can prepare two more cantrips each day. A spontaneous caster (a bard, say) adds two more cantrips from their spell list to their repertoire."
           }
         }
       ],
-      "summary": "2nd-level Cleric feat. Study widens your stock of simple spells. You can prepare two more cantrips each day."
+      "summary": "2nd-level Cleric feat. Study widens your stock of simple spells. A prepared caster (a cleric, say) can prepare two more cantrips each day. A spontaneous caster (a bard, say) adds two more cantrips from their spell list to their repertoire."
     },
     {
       "filters": { "level": 6, "type": "class" },
@@ -3756,7 +3756,7 @@
           "values": {
             "name": "Emblazon Armament",
             "source": "class_feat",
-            "text": "10 minutes. You etch your patron's symbol into a weapon or shield. The mark lasts a year, or until you emblazon again: a new mark removes any earlier mark you made and any other mark on that item. The item also counts as a religious symbol of your patron. Followers of your patron get a further benefit from it. A shield gains +1 status bonus to Hardness. A weapon adds +1 status bonus to its wielder's damage."
+            "text": "10 minutes. You etch your patron's symbol into a weapon or shield. The mark lasts a year, or until you emblazon again: a new mark removes any earlier mark you made and any other mark on that item. The item also counts as a religious symbol of your patron. Its benefit works only for followers of your patron, though anyone can use the item normally. A shield gains a +1 status bonus to Hardness. A weapon adds a +1 status bonus to its wielder's damage."
           }
         }
       ],
@@ -8128,11 +8128,11 @@
           "values": {
             "name": "Reach Spell",
             "source": "class_feat",
-            "text": "1 action. If your next action is to Cast a Spell that has a range, it reaches 30 feet further. A spell with a range of touch reaches 30 feet."
+            "text": "1 action. If your next action is to Cast a Spell that has a range, extend that range by 30 feet. A spell with a range of touch gets a range of 30 feet."
           }
         }
       ],
-      "summary": "1st-level Bard feat (spellshape). 1 action. If your next action is to Cast a Spell that has a range, it reaches 30 feet further. A spell with a range of touch reaches 30 feet."
+      "summary": "1st-level Bard feat (spellshape). 1 action. If your next action is to Cast a Spell that has a range, extend that range by 30 feet. A spell with a range of touch gets a range of 30 feet."
     },
     {
       "filters": { "level": 1, "type": "class" },
@@ -8145,11 +8145,11 @@
           "values": {
             "name": "Reach Spell",
             "source": "class_feat",
-            "text": "1 action. If your next action is to Cast a Spell that has a range, that range grows by 30 feet. A spell with a range of touch reaches 30 feet."
+            "text": "1 action. If your next action is to Cast a Spell that has a range, extend that range by 30 feet. A spell with a range of touch gets a range of 30 feet."
           }
         }
       ],
-      "summary": "1st-level Cleric feat (spellshape). 1 action. If your next action is to Cast a Spell that has a range, that range grows by 30 feet. A spell with a range of touch reaches 30 feet."
+      "summary": "1st-level Cleric feat (spellshape). 1 action. If your next action is to Cast a Spell that has a range, extend that range by 30 feet. A spell with a range of touch gets a range of 30 feet."
     },
     {
       "filters": { "level": 1, "skill": "Society", "type": "skill" },
@@ -10081,11 +10081,11 @@
           "values": {
             "name": "Steady Spellcasting",
             "source": "class_feat",
-            "text": "If a reaction would disrupt your spellcasting action, make a DC 15 flat check. On a success the action is not disrupted."
+            "text": "Your spells are hard to knock loose. When a reaction would disrupt a spell you are casting, make a DC 15 flat check. On a success the spell is not disrupted."
           }
         }
       ],
-      "summary": "6th-level Bard feat. If a reaction would disrupt your spellcasting action, make a DC 15 flat check. On a success the action is not disrupted."
+      "summary": "6th-level Bard feat. Your spells are hard to knock loose. When a reaction would disrupt a spell you are casting, make a DC 15 flat check. On a success the spell is not disrupted."
     },
     {
       "filters": { "level": 6, "type": "class" },
@@ -10098,11 +10098,11 @@
           "values": {
             "name": "Steady Spellcasting",
             "source": "class_feat",
-            "text": "Spells slip from you less easily. When a reaction would disrupt a spell you are casting, make a DC 15 flat check. On a success the action is not disrupted."
+            "text": "Your spells are hard to knock loose. When a reaction would disrupt a spell you are casting, make a DC 15 flat check. On a success the spell is not disrupted."
           }
         }
       ],
-      "summary": "6th-level Cleric feat. Spells slip from you less easily. When a reaction would disrupt a spell you are casting, make a DC 15 flat check. On a success the action is not disrupted."
+      "summary": "6th-level Cleric feat. Your spells are hard to knock loose. When a reaction would disrupt a spell you are casting, make a DC 15 flat check. On a success the spell is not disrupted."
     },
     {
       "filters": { "ancestry": "Halfling", "level": 5, "type": "ancestry" },

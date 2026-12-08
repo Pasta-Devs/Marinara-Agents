@@ -3157,6 +3157,22 @@ try {
     // the Engine allows at most 12 terms in a derived sum (the focus pool's row counts go in groups)
     for (const each of definition.sheet.derived)
       assert.ok((each.of?.length ?? 0) <= 12, `${each.id} has too many terms`);
+    // a feat several classes share has one name and one text in every class file
+    {
+      const byName = new Map();
+      for (const file of (await readdir(join(sourceDir, "feats"))).filter((each) => each.startsWith("class-"))) {
+        for (const feat of JSON.parse(await readFile(join(sourceDir, "feats", file), "utf8"))) {
+          byName.set(feat.label, [...(byName.get(feat.label) ?? []), { file, text: feat.text }]);
+        }
+      }
+      const shared = [...byName].filter(([, copies]) => copies.length > 1);
+      assert.ok(shared.length >= 3, "Reach Spell, Cantrip Expansion and Steady Spellcasting are shared");
+      for (const [name, copies] of shared)
+        assert.ok(
+          copies.every((copy) => copy.text === copies[0].text),
+          `${name} reads the same in every class file`,
+        );
+    }
     // the renamed ids
     for (const id of ["patrons-protection", "void-siphon", "reach-spell-cleric"]) assert.ok(entryOf("feats", id), id);
     assert.ok(!entryOf("feats", "deitys-protection") && !entryOf("feats", "void-siphon-cleric"));

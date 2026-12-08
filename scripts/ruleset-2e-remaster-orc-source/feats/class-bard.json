@@ -71,7 +71,7 @@
     "type": "class",
     "class": "bard",
     "traits": ["spellshape"],
-    "text": "1 action. If your next action is to Cast a Spell that has a range, it reaches 30 feet further. A spell with a range of touch reaches 30 feet."
+    "text": "1 action. If your next action is to Cast a Spell that has a range, extend that range by 30 feet. A spell with a range of touch gets a range of 30 feet."
   },
   {
     "id": "versatile-performance",
@@ -102,7 +102,7 @@
     "level": 2,
     "type": "class",
     "class": "bard",
-    "text": "Study widens your stock of simple spells. Add two more cantrips from your spell list to your repertoire."
+    "text": "Study widens your stock of simple spells. A prepared caster (a cleric, say) can prepare two more cantrips each day. A spontaneous caster (a bard, say) adds two more cantrips from their spell list to their repertoire."
   },
   {
     "id": "directed-audience",
@@ -377,7 +377,7 @@
     "level": 6,
     "type": "class",
     "class": "bard",
-    "text": "If a reaction would disrupt your spellcasting action, make a DC 15 flat check. On a success the action is not disrupted."
+    "text": "Your spells are hard to knock loose. When a reaction would disrupt a spell you are casting, make a DC 15 flat check. On a success the spell is not disrupted."
   },
   {
     "id": "accompany",
