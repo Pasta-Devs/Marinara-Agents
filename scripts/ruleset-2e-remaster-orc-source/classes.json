@@ -549,7 +549,7 @@
           "id": "scoundrel",
           "label": "Scoundrel",
           "skills": ["deception", "diplomacy"],
-          "text": "You talk your way past people. A successful Feint leaves the target off-guard against your melee attacks until your next turn ends, or against everyone's melee attacks on a critical success. If you Feint with an agile or finesse melee weapon, you can Step as a free action right afterwards. Trained in Deception and Diplomacy."
+          "text": "You talk your way past people. A successful Feint leaves the target off-guard against your melee attacks until your next turn ends, or against everyone's melee attacks on a critical success. A Feint made with an agile or finesse melee weapon lets you Step once as a free action. Trained in Deception and Diplomacy."
         },
         {
           "id": "thief",

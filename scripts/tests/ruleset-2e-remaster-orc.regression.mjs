@@ -4402,6 +4402,16 @@ try {
       [
         "classes.json",
         (source) => {
+          const increase = source.entries
+            .find((each) => each.id === "ranger")
+            .progression.increases.find((each) => each.note);
+          increase.text = "Extra effect.";
+        },
+        /cannot have both note and text/u,
+      ],
+      [
+        "classes.json",
+        (source) => {
           const bard = source.entries.find((each) => each.id === "bard");
           bard.muses[0].text = `${"A long first sentence ".repeat(30)}.`;
         },

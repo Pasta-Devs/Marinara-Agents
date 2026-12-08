@@ -41,8 +41,8 @@
     },
     {
       "path": "catalogs/advancement.json",
-      "sha256": "eeafc00e05dd68ba6f7c72e868a2b01ff50e8e3bcfc5a5c2ee5114fbf0880862",
-      "bytes": 178108
+      "sha256": "04fc584c0edd327fe4857e3f573631b559692b736b2576b1888f90f91153b07b",
+      "bytes": 178084
     },
     {
       "path": "catalogs/ancestries.json",
