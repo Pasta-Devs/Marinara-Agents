@@ -157,6 +157,7 @@ Checked by opening each candidate's page on AoN and reading its Special line; ca
 - Skill Training (skill): once per skill
 - Terrain Expertise (skill): once per terrain type
 - Terrain Stalker (skill): once per terrain type
+- Copy counts used in `skill.json`: Additional Lore 3 and Multilingual 4 (no stated limit; the Lore and language lists have room for that many), Assurance 16, Terrain Expertise 9, Terrain Stalker 3.
 - Armor Proficiency (general): up to 3 times (next armor type each time)
 - Weapon Proficiency (general): no stated limit; one advanced weapon each time
 - General Training (ancestry-human): different feat each time

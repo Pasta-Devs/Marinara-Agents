@@ -3,6 +3,124 @@
   "catalog": "feats",
   "entries": [
     {
+      "filters": { "level": 1, "type": "skill" },
+      "grants": { "sets": { "feat_additional_lore": 1 } },
+      "id": "additional-lore",
+      "label": "Additional Lore",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Additional Lore",
+            "source": "skill_feat",
+            "text": "You pick up a whole new field of knowledge. Choose a Lore subject. You are trained in it, and you gain an extra skill increase in it at 3rd, 7th and 15th level. Each time you take the feat, choose a different Lore subject."
+          }
+        },
+        { "list": "lore", "values": { "rank": "trained", "subject": "An extra Lore (name it)" } }
+      ],
+      "summary": "1st-level skill feat (general, skill). You pick up a whole new field of knowledge. Choose a Lore subject. You are trained in it, and you gain an extra skill increase in it at 3rd, 7th and 15th level. Each time you take the feat, choose a different Lore subject."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "grants": { "sets": { "feat_additional_lore_2": 1 } },
+      "id": "additional-lore-2",
+      "label": "Additional Lore (2)",
+      "offeredWhen": { "field": "feat_additional_lore" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Additional Lore (2)",
+            "source": "skill_feat",
+            "text": "You pick up a whole new field of knowledge. Choose a Lore subject. You are trained in it, and you gain an extra skill increase in it at 3rd, 7th and 15th level. Each time you take the feat, choose a different Lore subject."
+          }
+        },
+        { "list": "lore", "values": { "rank": "trained", "subject": "An extra Lore (name it)" } }
+      ],
+      "summary": "1st-level skill feat (general, skill). You pick up a whole new field of knowledge. Choose a Lore subject. You are trained in it, and you gain an extra skill increase in it at 3rd, 7th and 15th level. Each time you take the feat, choose a different Lore subject."
+    },
+    {
+      "filters": { "feat_ids": ["additional-lore-2"], "level": 15, "type": "advancement" },
+      "id": "additional-lore-2-at-15",
+      "label": "Additional Lore (2) at 15th level",
+      "rows": [{ "list": "lore", "values": { "rank": "legendary", "subject": "An extra Lore (name it)" } }],
+      "summary": "What Additional Lore (2) gives from 15th level."
+    },
+    {
+      "filters": { "feat_ids": ["additional-lore-2"], "level": 3, "type": "advancement" },
+      "id": "additional-lore-2-at-3",
+      "label": "Additional Lore (2) at 3rd level",
+      "rows": [{ "list": "lore", "values": { "rank": "expert", "subject": "An extra Lore (name it)" } }],
+      "summary": "What Additional Lore (2) gives from 3rd level."
+    },
+    {
+      "filters": { "feat_ids": ["additional-lore-2"], "level": 7, "type": "advancement" },
+      "id": "additional-lore-2-at-7",
+      "label": "Additional Lore (2) at 7th level",
+      "rows": [{ "list": "lore", "values": { "rank": "master", "subject": "An extra Lore (name it)" } }],
+      "summary": "What Additional Lore (2) gives from 7th level."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "id": "additional-lore-3",
+      "label": "Additional Lore (3)",
+      "offeredWhen": { "field": "feat_additional_lore_2" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Additional Lore (3)",
+            "source": "skill_feat",
+            "text": "You pick up a whole new field of knowledge. Choose a Lore subject. You are trained in it, and you gain an extra skill increase in it at 3rd, 7th and 15th level. Each time you take the feat, choose a different Lore subject."
+          }
+        },
+        { "list": "lore", "values": { "rank": "trained", "subject": "An extra Lore (name it)" } }
+      ],
+      "summary": "1st-level skill feat (general, skill). You pick up a whole new field of knowledge. Choose a Lore subject. You are trained in it, and you gain an extra skill increase in it at 3rd, 7th and 15th level. Each time you take the feat, choose a different Lore subject."
+    },
+    {
+      "filters": { "feat_ids": ["additional-lore-3"], "level": 15, "type": "advancement" },
+      "id": "additional-lore-3-at-15",
+      "label": "Additional Lore (3) at 15th level",
+      "rows": [{ "list": "lore", "values": { "rank": "legendary", "subject": "An extra Lore (name it)" } }],
+      "summary": "What Additional Lore (3) gives from 15th level."
+    },
+    {
+      "filters": { "feat_ids": ["additional-lore-3"], "level": 3, "type": "advancement" },
+      "id": "additional-lore-3-at-3",
+      "label": "Additional Lore (3) at 3rd level",
+      "rows": [{ "list": "lore", "values": { "rank": "expert", "subject": "An extra Lore (name it)" } }],
+      "summary": "What Additional Lore (3) gives from 3rd level."
+    },
+    {
+      "filters": { "feat_ids": ["additional-lore-3"], "level": 7, "type": "advancement" },
+      "id": "additional-lore-3-at-7",
+      "label": "Additional Lore (3) at 7th level",
+      "rows": [{ "list": "lore", "values": { "rank": "master", "subject": "An extra Lore (name it)" } }],
+      "summary": "What Additional Lore (3) gives from 7th level."
+    },
+    {
+      "filters": { "feat_ids": ["additional-lore"], "level": 15, "type": "advancement" },
+      "id": "additional-lore-at-15",
+      "label": "Additional Lore at 15th level",
+      "rows": [{ "list": "lore", "values": { "rank": "legendary", "subject": "An extra Lore (name it)" } }],
+      "summary": "What Additional Lore gives from 15th level."
+    },
+    {
+      "filters": { "feat_ids": ["additional-lore"], "level": 3, "type": "advancement" },
+      "id": "additional-lore-at-3",
+      "label": "Additional Lore at 3rd level",
+      "rows": [{ "list": "lore", "values": { "rank": "expert", "subject": "An extra Lore (name it)" } }],
+      "summary": "What Additional Lore gives from 3rd level."
+    },
+    {
+      "filters": { "feat_ids": ["additional-lore"], "level": 7, "type": "advancement" },
+      "id": "additional-lore-at-7",
+      "label": "Additional Lore at 7th level",
+      "rows": [{ "list": "lore", "values": { "rank": "master", "subject": "An extra Lore (name it)" } }],
+      "summary": "What Additional Lore gives from 7th level."
+    },
+    {
       "exclusive": "adopted_ancestry",
       "filters": { "level": 1, "type": "general" },
       "grants": { "sets": { "adopted_ancestry": "Dwarf" } },
@@ -147,6 +265,23 @@
       "summary": "1st-level general feat (general). Choose a common ancestry. For picking ancestry feats you count as a member of it as well as your own, so its feats are open to you too. The GM can still rule out a feat that depends on a physical trait you lack."
     },
     {
+      "filters": { "level": 1, "skill": "Crafting", "type": "skill" },
+      "id": "alchemical-crafting",
+      "label": "Alchemical Crafting",
+      "offeredWhen": { "derived": "crafting_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Alchemical Crafting",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Crafting. You can use Craft to make alchemical items. When you take this feat, add four common 1st-level alchemical formulas to your formula book."
+          }
+        }
+      ],
+      "summary": "1st-level Crafting skill feat (general, skill). Prerequisites: trained in Crafting. You can use Craft to make alchemical items. When you take this feat, add four common 1st-level alchemical formulas to your formula book."
+    },
+    {
       "filters": { "level": 3, "type": "general" },
       "id": "ancestral-paragon",
       "label": "Ancestral Paragon",
@@ -161,6 +296,23 @@
         }
       ],
       "summary": "3rd-level general feat (general). Your bond with your people runs deep. You take one more 1st-level ancestry feat."
+    },
+    {
+      "filters": { "level": 1, "skill": "Arcana", "type": "skill" },
+      "id": "arcane-sense",
+      "label": "Arcane Sense",
+      "offeredWhen": { "derived": "arcana_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Arcane Sense",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Arcana. You sense magic by instinct: detect magic is an arcane innate spell for you, usable at will. It is 3rd rank once you are a master in Arcana and 4th rank at legendary."
+          }
+        }
+      ],
+      "summary": "1st-level Arcana skill feat (general, skill). Prerequisites: trained in Arcana. You sense magic by instinct: detect magic is an arcane innate spell for you, usable at will. It is 3rd rank once you are a master in Arcana and 4th rank at legendary."
     },
     {
       "filters": { "level": 1, "type": "general" },
@@ -238,6 +390,326 @@
       "label": "Armor Proficiency (medium armor) at 13th level",
       "rows": [{ "list": "training", "values": { "name": "Medium armor", "rank": "expert" } }],
       "summary": "What Armor Proficiency (medium armor) gives from 13th level."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "grants": { "sets": { "feat_assurance": 1 } },
+      "id": "assurance",
+      "label": "Assurance",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Assurance",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
+          }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill, fortune). Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "grants": { "sets": { "feat_assurance_10": 1 } },
+      "id": "assurance-10",
+      "label": "Assurance (10)",
+      "offeredWhen": { "field": "feat_assurance_9" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Assurance (10)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
+          }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill, fortune). Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "grants": { "sets": { "feat_assurance_11": 1 } },
+      "id": "assurance-11",
+      "label": "Assurance (11)",
+      "offeredWhen": { "field": "feat_assurance_10" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Assurance (11)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
+          }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill, fortune). Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "grants": { "sets": { "feat_assurance_12": 1 } },
+      "id": "assurance-12",
+      "label": "Assurance (12)",
+      "offeredWhen": { "field": "feat_assurance_11" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Assurance (12)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
+          }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill, fortune). Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "grants": { "sets": { "feat_assurance_13": 1 } },
+      "id": "assurance-13",
+      "label": "Assurance (13)",
+      "offeredWhen": { "field": "feat_assurance_12" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Assurance (13)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
+          }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill, fortune). Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "grants": { "sets": { "feat_assurance_14": 1 } },
+      "id": "assurance-14",
+      "label": "Assurance (14)",
+      "offeredWhen": { "field": "feat_assurance_13" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Assurance (14)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
+          }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill, fortune). Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "grants": { "sets": { "feat_assurance_15": 1 } },
+      "id": "assurance-15",
+      "label": "Assurance (15)",
+      "offeredWhen": { "field": "feat_assurance_14" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Assurance (15)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
+          }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill, fortune). Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "id": "assurance-16",
+      "label": "Assurance (16)",
+      "offeredWhen": { "field": "feat_assurance_15" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Assurance (16)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
+          }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill, fortune). Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "grants": { "sets": { "feat_assurance_2": 1 } },
+      "id": "assurance-2",
+      "label": "Assurance (2)",
+      "offeredWhen": { "field": "feat_assurance" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Assurance (2)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
+          }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill, fortune). Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "grants": { "sets": { "feat_assurance_3": 1 } },
+      "id": "assurance-3",
+      "label": "Assurance (3)",
+      "offeredWhen": { "field": "feat_assurance_2" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Assurance (3)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
+          }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill, fortune). Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "grants": { "sets": { "feat_assurance_4": 1 } },
+      "id": "assurance-4",
+      "label": "Assurance (4)",
+      "offeredWhen": { "field": "feat_assurance_3" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Assurance (4)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
+          }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill, fortune). Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "grants": { "sets": { "feat_assurance_5": 1 } },
+      "id": "assurance-5",
+      "label": "Assurance (5)",
+      "offeredWhen": { "field": "feat_assurance_4" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Assurance (5)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
+          }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill, fortune). Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "grants": { "sets": { "feat_assurance_6": 1 } },
+      "id": "assurance-6",
+      "label": "Assurance (6)",
+      "offeredWhen": { "field": "feat_assurance_5" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Assurance (6)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
+          }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill, fortune). Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "grants": { "sets": { "feat_assurance_7": 1 } },
+      "id": "assurance-7",
+      "label": "Assurance (7)",
+      "offeredWhen": { "field": "feat_assurance_6" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Assurance (7)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
+          }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill, fortune). Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "grants": { "sets": { "feat_assurance_8": 1 } },
+      "id": "assurance-8",
+      "label": "Assurance (8)",
+      "offeredWhen": { "field": "feat_assurance_7" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Assurance (8)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
+          }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill, fortune). Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "grants": { "sets": { "feat_assurance_9": 1 } },
+      "id": "assurance-9",
+      "label": "Assurance (9)",
+      "offeredWhen": { "field": "feat_assurance_8" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Assurance (9)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
+          }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill, fortune). Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers."
+    },
+    {
+      "filters": { "level": 1, "skill": "Diplomacy", "type": "skill" },
+      "id": "bargain-hunter",
+      "label": "Bargain Hunter",
+      "offeredWhen": { "derived": "diplomacy_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Bargain Hunter",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Diplomacy. You can Earn Income with Diplomacy by haggling and reselling. You can also hunt for a deal on one item: treat it as Earn Income, but the result comes off the item's price instead of paying you, and the item is free if the result covers the whole price. If you take this feat at 1st level, you start with 2 gp more."
+          }
+        }
+      ],
+      "summary": "1st-level Diplomacy skill feat (general, skill). Prerequisites: trained in Diplomacy. You can Earn Income with Diplomacy by haggling and reselling."
+    },
+    {
+      "filters": { "level": 1, "skill": "Medicine", "type": "skill" },
+      "id": "battle-medicine",
+      "label": "Battle Medicine",
+      "offeredWhen": { "derived": "medicine_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Battle Medicine",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Medicine. 1 action. Requirement: you hold or wear a healer's toolkit. Make a Medicine check against the Treat Wounds DC and restore the Hit Points it gives; the wounded condition stays. As with Treat Wounds, you can try for a higher DC if your rank allows. That target can't benefit from your Battle Medicine again for a day, but Treat Wounds still works on them."
+          }
+        }
+      ],
+      "summary": "1st-level Medicine skill feat (general, skill, healing, manipulate). Prerequisites: trained in Medicine. 1 action. Requirement: you hold or wear a healer's toolkit. Make a Medicine check against the Treat Wounds DC and restore the Hit Points it gives; the wounded condition stays."
     },
     {
       "filters": { "level": 1, "type": "general" },
@@ -356,6 +828,74 @@
       "summary": "What Canny Acumen (Will) gives from 17th level."
     },
     {
+      "filters": { "level": 1, "skill": "Acrobatics", "type": "skill" },
+      "id": "cat-fall",
+      "label": "Cat Fall",
+      "offeredWhen": { "derived": "acrobatics_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Cat Fall",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Acrobatics. Your falls are shorter: count them as 10 feet less, 25 feet less as an expert in Acrobatics and 50 feet less as a master. At legendary you always land on your feet and take no damage from the fall."
+          }
+        }
+      ],
+      "summary": "1st-level Acrobatics skill feat (general, skill). Prerequisites: trained in Acrobatics. Your falls are shorter: count them as 10 feet less, 25 feet less as an expert in Acrobatics and 50 feet less as a master. At legendary you always land on your feet and take no damage from the fall."
+    },
+    {
+      "filters": { "level": 1, "skill": "Deception", "type": "skill" },
+      "id": "charming-liar",
+      "label": "Charming Liar",
+      "offeredWhen": { "derived": "deception_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Charming Liar",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Deception. A critical success when you Lie also improves the target's attitude by one step, as if you had Made an Impression. This works once per conversation; if one result critically succeeds against several creatures, pick one of them. The lie has to matter: passing on seemingly important information, puffing up your status or ingratiating yourself. Trivial lies don't count."
+          }
+        }
+      ],
+      "summary": "1st-level Deception skill feat (general, skill). Prerequisites: trained in Deception. A critical success when you Lie also improves the target's attitude by one step, as if you had Made an Impression."
+    },
+    {
+      "filters": { "level": 1, "skill": "Athletics", "type": "skill" },
+      "id": "combat-climber",
+      "label": "Combat Climber",
+      "offeredWhen": { "derived": "athletics_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Combat Climber",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Athletics. Climbing doesn't leave you off-guard, and you can Climb with a hand full. You still need one free hand and both legs."
+          }
+        }
+      ],
+      "summary": "1st-level Athletics skill feat (general, skill). Prerequisites: trained in Athletics. Climbing doesn't leave you off-guard, and you can Climb with a hand full. You still need one free hand and both legs."
+    },
+    {
+      "filters": { "level": 1, "skill": "Society", "type": "skill" },
+      "id": "courtly-graces",
+      "label": "Courtly Graces",
+      "offeredWhen": { "derived": "society_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Courtly Graces",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Society. You carry yourself like nobility. Unless you act otherwise, people take you for a noble or a noble's close associate. You can Make an Impression on nobles, and Impersonate a kind of noble or one in particular, with Society. If you use the usual skill for those tasks instead, you get a +1 circumstance bonus."
+          }
+        }
+      ],
+      "summary": "1st-level Society skill feat (general, skill). Prerequisites: trained in Society. You carry yourself like nobility. Unless you act otherwise, people take you for a noble or a noble's close associate."
+    },
+    {
       "filters": { "level": 1, "type": "general" },
       "id": "diehard",
       "label": "Diehard",
@@ -370,6 +910,22 @@
         }
       ],
       "summary": "1st-level general feat (general). You are hard to kill. The dying condition kills you at dying 5, not dying 4."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "id": "dubious-knowledge",
+      "label": "Dubious Knowledge",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Dubious Knowledge",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in a skill that has the Recall Knowledge action. You know a lot, not all of it reliable. When you fail but don't critically fail a Recall Knowledge check with any skill, you get the correct answer mixed with a wrong one and can't tell which is which. It might come across as knowing something is significant without knowing whether it's good or bad."
+          }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill). Prerequisites: trained in a skill that has the Recall Knowledge action. You know a lot, not all of it reliable."
     },
     {
       "filters": { "level": 7, "type": "general" },
@@ -387,6 +943,73 @@
         }
       ],
       "summary": "7th-level general feat (general). Prerequisites: master in Perception. Your searching has a method to it. Searching an area takes you half the usual time, so while exploring you can move at up to half your Speed and still Search everything before you reach it, twice as fast as others."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "id": "experienced-professional",
+      "label": "Experienced Professional",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Experienced Professional",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Lore. You protect your livelihood. A critical failure when you Earn Income with Lore becomes a failure. As an expert in Lore, a failure that wasn't a critical failure pays double."
+          }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill). Prerequisites: trained in Lore. You protect your livelihood. A critical failure when you Earn Income with Lore becomes a failure. As an expert in Lore, a failure that wasn't a critical failure pays double."
+    },
+    {
+      "filters": { "level": 1, "skill": "Stealth", "type": "skill" },
+      "id": "experienced-smuggler",
+      "label": "Experienced Smuggler",
+      "offeredWhen": { "derived": "stealth_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Experienced Smuggler",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Stealth. When the GM rolls your Stealth to see whether a passive observer notices a small item you've hidden, the die result counts as 10 if it came up lower. At master it counts as 15 if lower, and at legendary you automatically succeed. This doesn't help when someone searches you on purpose."
+          }
+        }
+      ],
+      "summary": "1st-level Stealth skill feat (general, skill). Prerequisites: trained in Stealth. When the GM rolls your Stealth to see whether a passive observer notices a small item you've hidden, the die result counts as 10 if it came up lower."
+    },
+    {
+      "filters": { "level": 1, "skill": "Survival", "type": "skill" },
+      "id": "experienced-tracker",
+      "label": "Experienced Tracker",
+      "offeredWhen": { "derived": "survival_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Experienced Tracker",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Survival. You can Track at your full Speed by taking a –5 penalty to the Survival check; a master takes no penalty. At legendary you no longer roll every hour while tracking, only when the trail changes significantly."
+          }
+        }
+      ],
+      "summary": "1st-level Survival skill feat (general, skill). Prerequisites: trained in Survival. You can Track at your full Speed by taking a –5 penalty to the Survival check; a master takes no penalty. At legendary you no longer roll every hour while tracking, only when the trail changes significantly."
+    },
+    {
+      "filters": { "level": 1, "skill": "Performance", "type": "skill" },
+      "id": "fascinating-performance",
+      "label": "Fascinating Performance",
+      "offeredWhen": { "derived": "performance_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Fascinating Performance",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Performance. When you Perform, name one observer before rolling and compare the result to their Will DC. On a success they are fascinated by you for 1 round. If they are in a situation that demands attention at once, such as combat, you need a critical success and Perform gains the incapacitation trait. That observer is then temporarily immune for 1 hour. An expert fascinates up to 4 observers, a master up to 10, and a legendary performer any number."
+          }
+        }
+      ],
+      "summary": "1st-level Performance skill feat (general, skill). Prerequisites: trained in Performance. When you Perform, name one observer before rolling and compare the result to their Will DC. On a success they are fascinated by you for 1 round."
     },
     {
       "filters": { "level": 1, "type": "general" },
@@ -441,6 +1064,108 @@
       "summary": "1st-level general feat (general). You are quick on foot. Your Speed is 5 feet higher."
     },
     {
+      "filters": { "level": 1, "skill": "Survival", "type": "skill" },
+      "id": "forager",
+      "label": "Forager",
+      "offeredWhen": { "derived": "survival_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Forager",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Survival. When you Subsist, a result worse than success becomes a success. On a success you provide basic living for yourself and 4 others, and on a critical success for twice as many others. That number of others on a success rises to 8 as an expert, 16 as a master and 32 as legendary. You can choose to give half as many a comfortable living instead."
+          }
+        }
+      ],
+      "summary": "1st-level Survival skill feat (general, skill). Prerequisites: trained in Survival. When you Subsist, a result worse than success becomes a success. On a success you provide basic living for yourself and 4 others, and on a critical success for twice as many others."
+    },
+    {
+      "filters": { "level": 1, "skill": "Intimidation", "type": "skill" },
+      "id": "group-coercion",
+      "label": "Group Coercion",
+      "offeredWhen": { "derived": "intimidation_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Group Coercion",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Intimidation. You can Coerce several creatures at once, comparing one Intimidation result to the Will DCs of up to 5 targets; each target can end up with its own degree of success. The limit is 10 targets as an expert, 25 as a master and 50 as legendary."
+          }
+        }
+      ],
+      "summary": "1st-level Intimidation skill feat (general, skill). Prerequisites: trained in Intimidation. You can Coerce several creatures at once, comparing one Intimidation result to the Will DCs of up to 5 targets; each target can end up with its own degree of success."
+    },
+    {
+      "filters": { "level": 1, "skill": "Diplomacy", "type": "skill" },
+      "id": "group-impression",
+      "label": "Group Impression",
+      "offeredWhen": { "derived": "diplomacy_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Group Impression",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Diplomacy. When you Make an Impression, you can compare one Diplomacy result to the Will DCs of up to 10 creatures you conversed with, with no penalty. The limit is 20 as an expert, 50 as a master and 100 as legendary."
+          }
+        }
+      ],
+      "summary": "1st-level Diplomacy skill feat (general, skill). Prerequisites: trained in Diplomacy. When you Make an Impression, you can compare one Diplomacy result to the Will DCs of up to 10 creatures you conversed with, with no penalty. The limit is 20 as an expert, 50 as a master and 100 as legendary."
+    },
+    {
+      "filters": { "level": 1, "skill": "Athletics", "type": "skill" },
+      "id": "hefty-hauler",
+      "label": "Hefty Hauler",
+      "offeredWhen": { "derived": "athletics_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Hefty Hauler",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Athletics. You carry more than you look able to: your maximum and encumbered Bulk limits are 2 higher."
+          }
+        }
+      ],
+      "summary": "1st-level Athletics skill feat (general, skill). Prerequisites: trained in Athletics. You carry more than you look able to: your maximum and encumbered Bulk limits are 2 higher."
+    },
+    {
+      "filters": { "level": 1, "skill": "Diplomacy", "type": "skill" },
+      "id": "hobnobber",
+      "label": "Hobnobber",
+      "offeredWhen": { "derived": "diplomacy_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Hobnobber",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Diplomacy. Gather Information takes you half the normal time, usually 1 hour. If you are a master in Diplomacy, a critical failure on it becomes a failure. Rumors you pick up may still be wrong."
+          }
+        }
+      ],
+      "summary": "1st-level Diplomacy skill feat (general, skill). Prerequisites: trained in Diplomacy. Gather Information takes you half the normal time, usually 1 hour. If you are a master in Diplomacy, a critical failure on it becomes a failure. Rumors you pick up may still be wrong."
+    },
+    {
+      "filters": { "level": 1, "skill": "Performance", "type": "skill" },
+      "id": "impressive-performance",
+      "label": "Impressive Performance",
+      "offeredWhen": { "derived": "performance_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Impressive Performance",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Performance. Your performances win admirers. You can Make an Impression with Performance in place of Diplomacy. After performing for an audience for at least 10 minutes, you can Make an Impression on up to 10 of those who stayed throughout, with no penalty; the limit is 20 after 1 hour and 50 after 2 hours."
+          }
+        }
+      ],
+      "summary": "1st-level Performance skill feat (general, skill). Prerequisites: trained in Performance. Your performances win admirers. You can Make an Impression with Performance in place of Diplomacy."
+    },
+    {
       "filters": { "level": 1, "type": "general" },
       "id": "incredible-initiative",
       "label": "Incredible Initiative",
@@ -474,6 +1199,251 @@
       "summary": "11th-level general feat (general). Prerequisites: Charisma +3. You can hold the magic of more items at once. Your limit on invested items is 12, not 10."
     },
     {
+      "filters": { "level": 1, "skill": "Intimidation", "type": "skill" },
+      "id": "intimidating-glare",
+      "label": "Intimidating Glare",
+      "offeredWhen": { "derived": "intimidation_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Intimidating Glare",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Intimidation. A look is enough to Demoralize. Demoralize loses the auditory trait and gains the visual trait for you, and you take no penalty when the target doesn't understand your language."
+          }
+        }
+      ],
+      "summary": "1st-level Intimidation skill feat (general, skill). Prerequisites: trained in Intimidation. A look is enough to Demoralize. Demoralize loses the auditory trait and gains the visual trait for you, and you take no penalty when the target doesn't understand your language."
+    },
+    {
+      "filters": { "level": 1, "skill": "Deception", "type": "skill" },
+      "id": "lengthy-diversion",
+      "label": "Lengthy Diversion",
+      "offeredWhen": { "derived": "deception_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Lengthy Diversion",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Deception. When you critically succeed to Create a Diversion, you stay hidden after your turn ends, for a time the GM sets from the diversion and the situation (at least 1 more round)."
+          }
+        }
+      ],
+      "summary": "1st-level Deception skill feat (general, skill). Prerequisites: trained in Deception. When you critically succeed to Create a Diversion, you stay hidden after your turn ends, for a time the GM sets from the diversion and the situation (at least 1 more round)."
+    },
+    {
+      "filters": { "level": 1, "skill": "Deception", "type": "skill" },
+      "id": "lie-to-me",
+      "label": "Lie to Me",
+      "offeredWhen": { "derived": "deception_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Lie to Me",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Deception. You lay verbal traps for liars. When you are in a back-and-forth conversation with someone trying to Lie to you, your Deception DC replaces your Perception DC against their attempt if it is higher. It doesn't apply to a one-sided speech."
+          }
+        }
+      ],
+      "summary": "1st-level Deception skill feat (general, skill). Prerequisites: trained in Deception. You lay verbal traps for liars. When you are in a back-and-forth conversation with someone trying to Lie to you, your Deception DC replaces your Perception DC against their attempt if it is higher."
+    },
+    {
+      "filters": { "level": 1, "skill": "Society", "type": "skill" },
+      "grants": { "sets": { "feat_multilingual": 1 } },
+      "id": "multilingual",
+      "label": "Multilingual",
+      "offeredWhen": { "derived": "society_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Multilingual",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Society. You learn languages with ease: two new ones, from the common and uncommon languages and any others you have access to. You learn one more when you are a master in Society and another when you are legendary. You can take this feat again to learn more."
+          }
+        },
+        { "list": "languages", "values": { "name": "A new language (name it)" } },
+        { "list": "languages", "values": { "name": "A new language (name it)" } }
+      ],
+      "summary": "1st-level Society skill feat (general, skill). Prerequisites: trained in Society. You learn languages with ease: two new ones, from the common and uncommon languages and any others you have access to. You learn one more when you are a master in Society and another when you are legendary."
+    },
+    {
+      "filters": { "level": 1, "skill": "Society", "type": "skill" },
+      "grants": { "sets": { "feat_multilingual_2": 1 } },
+      "id": "multilingual-2",
+      "label": "Multilingual (2)",
+      "offeredWhen": { "derived": "offer_multilingual_2" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Multilingual (2)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Society. You learn languages with ease: two new ones, from the common and uncommon languages and any others you have access to. You learn one more when you are a master in Society and another when you are legendary. You can take this feat again to learn more."
+          }
+        },
+        { "list": "languages", "values": { "name": "A new language (name it)" } },
+        { "list": "languages", "values": { "name": "A new language (name it)" } }
+      ],
+      "summary": "1st-level Society skill feat (general, skill). Prerequisites: trained in Society. You learn languages with ease: two new ones, from the common and uncommon languages and any others you have access to. You learn one more when you are a master in Society and another when you are legendary."
+    },
+    {
+      "filters": { "feat_ids": ["multilingual-2"], "level": 15, "type": "advancement" },
+      "id": "multilingual-2-at-15",
+      "label": "Multilingual (2) at 15th level",
+      "offeredWhen": { "derived": "society_legendary" },
+      "rows": [{ "list": "languages", "values": { "name": "A new language (name it)" } }],
+      "summary": "What Multilingual (2) gives from 15th level."
+    },
+    {
+      "filters": { "feat_ids": ["multilingual-2"], "level": 7, "type": "advancement" },
+      "id": "multilingual-2-at-7",
+      "label": "Multilingual (2) at 7th level",
+      "offeredWhen": { "derived": "society_master" },
+      "rows": [{ "list": "languages", "values": { "name": "A new language (name it)" } }],
+      "summary": "What Multilingual (2) gives from 7th level."
+    },
+    {
+      "filters": { "level": 1, "skill": "Society", "type": "skill" },
+      "grants": { "sets": { "feat_multilingual_3": 1 } },
+      "id": "multilingual-3",
+      "label": "Multilingual (3)",
+      "offeredWhen": { "derived": "offer_multilingual_3" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Multilingual (3)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Society. You learn languages with ease: two new ones, from the common and uncommon languages and any others you have access to. You learn one more when you are a master in Society and another when you are legendary. You can take this feat again to learn more."
+          }
+        },
+        { "list": "languages", "values": { "name": "A new language (name it)" } },
+        { "list": "languages", "values": { "name": "A new language (name it)" } }
+      ],
+      "summary": "1st-level Society skill feat (general, skill). Prerequisites: trained in Society. You learn languages with ease: two new ones, from the common and uncommon languages and any others you have access to. You learn one more when you are a master in Society and another when you are legendary."
+    },
+    {
+      "filters": { "feat_ids": ["multilingual-3"], "level": 15, "type": "advancement" },
+      "id": "multilingual-3-at-15",
+      "label": "Multilingual (3) at 15th level",
+      "offeredWhen": { "derived": "society_legendary" },
+      "rows": [{ "list": "languages", "values": { "name": "A new language (name it)" } }],
+      "summary": "What Multilingual (3) gives from 15th level."
+    },
+    {
+      "filters": { "feat_ids": ["multilingual-3"], "level": 7, "type": "advancement" },
+      "id": "multilingual-3-at-7",
+      "label": "Multilingual (3) at 7th level",
+      "offeredWhen": { "derived": "society_master" },
+      "rows": [{ "list": "languages", "values": { "name": "A new language (name it)" } }],
+      "summary": "What Multilingual (3) gives from 7th level."
+    },
+    {
+      "filters": { "level": 1, "skill": "Society", "type": "skill" },
+      "id": "multilingual-4",
+      "label": "Multilingual (4)",
+      "offeredWhen": { "derived": "offer_multilingual_4" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Multilingual (4)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Society. You learn languages with ease: two new ones, from the common and uncommon languages and any others you have access to. You learn one more when you are a master in Society and another when you are legendary. You can take this feat again to learn more."
+          }
+        },
+        { "list": "languages", "values": { "name": "A new language (name it)" } },
+        { "list": "languages", "values": { "name": "A new language (name it)" } }
+      ],
+      "summary": "1st-level Society skill feat (general, skill). Prerequisites: trained in Society. You learn languages with ease: two new ones, from the common and uncommon languages and any others you have access to. You learn one more when you are a master in Society and another when you are legendary."
+    },
+    {
+      "filters": { "feat_ids": ["multilingual-4"], "level": 15, "type": "advancement" },
+      "id": "multilingual-4-at-15",
+      "label": "Multilingual (4) at 15th level",
+      "offeredWhen": { "derived": "society_legendary" },
+      "rows": [{ "list": "languages", "values": { "name": "A new language (name it)" } }],
+      "summary": "What Multilingual (4) gives from 15th level."
+    },
+    {
+      "filters": { "feat_ids": ["multilingual-4"], "level": 7, "type": "advancement" },
+      "id": "multilingual-4-at-7",
+      "label": "Multilingual (4) at 7th level",
+      "offeredWhen": { "derived": "society_master" },
+      "rows": [{ "list": "languages", "values": { "name": "A new language (name it)" } }],
+      "summary": "What Multilingual (4) gives from 7th level."
+    },
+    {
+      "filters": { "feat_ids": ["multilingual"], "level": 15, "type": "advancement" },
+      "id": "multilingual-at-15",
+      "label": "Multilingual at 15th level",
+      "offeredWhen": { "derived": "society_legendary" },
+      "rows": [{ "list": "languages", "values": { "name": "A new language (name it)" } }],
+      "summary": "What Multilingual gives from 15th level."
+    },
+    {
+      "filters": { "feat_ids": ["multilingual"], "level": 7, "type": "advancement" },
+      "id": "multilingual-at-7",
+      "label": "Multilingual at 7th level",
+      "offeredWhen": { "derived": "society_master" },
+      "rows": [{ "list": "languages", "values": { "name": "A new language (name it)" } }],
+      "summary": "What Multilingual gives from 7th level."
+    },
+    {
+      "filters": { "level": 1, "skill": "Nature", "type": "skill" },
+      "id": "natural-medicine",
+      "label": "Natural Medicine",
+      "offeredWhen": { "derived": "nature_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Natural Medicine",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Nature. You heal with natural remedies. You can use Nature in place of Medicine to Treat Wounds, and higher Nature ranks let you try harder DCs. It doesn't replace Medicine for anything else, or for feat prerequisites. In the wild, where fresh ingredients are at hand, the GM may give you a +2 circumstance bonus to the check."
+          }
+        }
+      ],
+      "summary": "1st-level Nature skill feat (general, skill). Prerequisites: trained in Nature. You heal with natural remedies. You can use Nature in place of Medicine to Treat Wounds, and higher Nature ranks let you try harder DCs. It doesn't replace Medicine for anything else, or for feat prerequisites."
+    },
+    {
+      "filters": { "level": 1, "skill": "Diplomacy", "type": "skill" },
+      "id": "no-cause-for-alarm",
+      "label": "No Cause for Alarm",
+      "offeredWhen": { "derived": "diplomacy_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "No Cause for Alarm",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Diplomacy. 3 actions. Make a Diplomacy check against the Will DC of each frightened creature in a 10-foot emanation around you. Each is then temporarily immune for 1 hour. Critical success: its frightened value drops by 2. Success: it drops by 1."
+          }
+        }
+      ],
+      "summary": "1st-level Diplomacy skill feat (general, skill, auditory, concentrate, emotion, linguistic, mental). Prerequisites: trained in Diplomacy. 3 actions. Make a Diplomacy check against the Will DC of each frightened creature in a 10-foot emanation around you. Each is then temporarily immune for 1 hour."
+    },
+    {
+      "filters": { "level": 1, "skill": "Occultism", "type": "skill" },
+      "id": "oddity-identification",
+      "label": "Oddity Identification",
+      "offeredWhen": { "derived": "occultism_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Oddity Identification",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Occultism. When you notice a magical effect or watch a spell cast, you know at once whether it twists minds (mental trait), meddles with luck (fortune or misfortune) or uncovers secrets (detection, prediction, revelation or scrying). The GM may put similar effects in these groups. You can always use Occultism, without penalty and with a +2 circumstance bonus, to Identify Magic or Recall Knowledge about them."
+          }
+        }
+      ],
+      "summary": "1st-level Occultism skill feat (general, skill). Prerequisites: trained in Occultism."
+    },
+    {
       "filters": { "level": 1, "type": "general" },
       "id": "pet",
       "label": "Pet",
@@ -488,6 +1458,23 @@
         }
       ],
       "summary": "1st-level general feat (general). A Tiny animal of a kind you pick (a cat, songbird or rat, say) settles in as your companion. It is a minion: Command an Animal on it needs no Nature check and gives it 2 actions on your turn, and its only attacks are Escape and Force Open."
+    },
+    {
+      "filters": { "level": 1, "skill": "Thievery", "type": "skill" },
+      "id": "pickpocket",
+      "label": "Pickpocket",
+      "offeredWhen": { "derived": "thievery_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Pickpocket",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Thievery. You can Steal or Palm an Object that is closely guarded, such as in a pocket, without the –5 penalty. Things that would be very noticeable or slow to remove, like worn shoes, armor or wielded items, are still out of reach. A master can Steal from a creature that is in combat or on guard; it costs 2 actions and you take a –5 penalty."
+          }
+        }
+      ],
+      "summary": "1st-level Thievery skill feat (general, skill). Prerequisites: trained in Thievery. You can Steal or Palm an Object that is closely guarded, such as in a pocket, without the –5 penalty."
     },
     {
       "filters": { "level": 7, "type": "general" },
@@ -524,6 +1511,123 @@
       "summary": "3rd-level general feat (general). You always seem to have packed the right thing. Once between chances to shop, spend 1 minute unpacking to bring out a piece of adventuring gear you never said you bought, and pay its price now."
     },
     {
+      "filters": { "level": 1, "skill": "Intimidation", "type": "skill" },
+      "id": "quick-coercion",
+      "label": "Quick Coercion",
+      "offeredWhen": { "derived": "intimidation_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Quick Coercion",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Intimidation. You can Coerce after 1 round of conversation instead of 1 minute. You still can't Coerce in the middle of combat or without talking."
+          }
+        }
+      ],
+      "summary": "1st-level Intimidation skill feat (general, skill). Prerequisites: trained in Intimidation. You can Coerce after 1 round of conversation instead of 1 minute. You still can't Coerce in the middle of combat or without talking."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "id": "quick-identification",
+      "label": "Quick Identification",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Quick Identification",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Arcana, Nature, Occultism or Religion. You Identify Magic fast: on an item, ongoing effect or location it takes 1 minute rather than 10. If you are a master it is a 3-action activity, and if you are legendary it takes 1 action."
+          }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill). Prerequisites: trained in Arcana, Nature, Occultism or Religion. You Identify Magic fast: on an item, ongoing effect or location it takes 1 minute rather than 10. If you are a master it is a 3-action activity, and if you are legendary it takes 1 action."
+    },
+    {
+      "filters": { "level": 1, "skill": "Athletics", "type": "skill" },
+      "id": "quick-jump",
+      "label": "Quick Jump",
+      "offeredWhen": { "derived": "athletics_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Quick Jump",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Athletics. High Jump and Long Jump cost you 1 action, not 2, and you skip the Stride they normally begin with (and don't fail for not Striding 10 feet)."
+          }
+        }
+      ],
+      "summary": "1st-level Athletics skill feat (general, skill). Prerequisites: trained in Athletics. High Jump and Long Jump cost you 1 action, not 2, and you skip the Stride they normally begin with (and don't fail for not Striding 10 feet)."
+    },
+    {
+      "filters": { "level": 1, "skill": "Crafting", "type": "skill" },
+      "id": "quick-repair",
+      "label": "Quick Repair",
+      "offeredWhen": { "derived": "crafting_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Quick Repair",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Crafting. Repair loses the exploration trait for you and takes 1 minute instead of 10. A master does it as a 3-action activity, and a legendary Crafter in 1 action."
+          }
+        }
+      ],
+      "summary": "1st-level Crafting skill feat (general, skill). Prerequisites: trained in Crafting. Repair loses the exploration trait for you and takes 1 minute instead of 10. A master does it as a 3-action activity, and a legendary Crafter in 1 action."
+    },
+    {
+      "filters": { "level": 1, "skill": "Acrobatics", "type": "skill" },
+      "id": "quick-squeeze",
+      "label": "Quick Squeeze",
+      "offeredWhen": { "derived": "acrobatics_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Quick Squeeze",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Acrobatics. You Squeeze 5 feet per round, or 10 feet on a critical success. At legendary you Squeeze at full Speed."
+          }
+        }
+      ],
+      "summary": "1st-level Acrobatics skill feat (general, skill). Prerequisites: trained in Acrobatics. You Squeeze 5 feet per round, or 10 feet on a critical success. At legendary you Squeeze at full Speed."
+    },
+    {
+      "filters": { "level": 1, "skill": "Society", "type": "skill" },
+      "id": "read-lips",
+      "label": "Read Lips",
+      "offeredWhen": { "derived": "society_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Read Lips",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Society. You can read the lips of nearby creatures you can see clearly, in any language you know. At your leisure this happens on its own. In an encounter, or for harder lipreading, you must focus: you are fascinated and off-guard each round you do, and need a Society check against a GM-set DC."
+          }
+        }
+      ],
+      "summary": "1st-level Society skill feat (general, skill). Prerequisites: trained in Society. You can read the lips of nearby creatures you can see clearly, in any language you know. At your leisure this happens on its own."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "id": "recognize-spell",
+      "label": "Recognize Spell",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Recognize Spell",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Arcana, Nature, Occultism or Religion. Reaction. Trigger: a creature you can see casts a spell that isn't prepared by you or in your repertoire, or a trap or object casts one, and you know it is happening. The GM secretly rolls the skill of the spell's tradition (Arcana, Nature, Occultism or Religion). If you are trained in it and the spell is common and 2nd rank or lower, you identify it automatically (you still roll, but can't do worse than a success); the rank rises to 4 as an expert, 6 as a master and 10 as legendary. Untrained, you can't do better than a failure. Critical success: you identify it and gain a +1 circumstance bonus to your save or AC against it. Success: you identify it. Failure: you don't. Critical failure: you take it for a different spell of the GM's choice."
+          }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill, secret). Prerequisites: trained in Arcana, Nature, Occultism or Religion. Reaction. Trigger: a creature you can see casts a spell that isn't prepared by you or in your repertoire, or a trap or object casts one, and you know it is happening."
+    },
+    {
       "filters": { "level": 1, "type": "general" },
       "id": "ride",
       "label": "Ride",
@@ -540,6 +1644,39 @@
       "summary": "1st-level general feat (general). Commanding the animal you ride to take a move action, such as Stride, succeeds without a check. Your mount acts on your turn, as a minion; if you Mount it during an encounter, it skips its next turn and then acts on yours."
     },
     {
+      "filters": { "level": 1, "skill": "Occultism", "type": "skill" },
+      "id": "schooled-in-secrets",
+      "label": "Schooled in Secrets",
+      "offeredWhen": { "derived": "occultism_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Schooled in Secrets",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Occultism. You notice the marks and signs secret societies use among themselves. You can use Occultism in place of Diplomacy to Gather Information about such groups and in place of Deception to Impersonate a member. If you belong to such a group, you recognize your fellow members unless they hide it from you, and they recognize your standing unless you hide it."
+          }
+        }
+      ],
+      "summary": "1st-level Occultism skill feat (general, skill). Prerequisites: trained in Occultism. You notice the marks and signs secret societies use among themselves. You can use Occultism in place of Diplomacy to Gather Information about such groups and in place of Deception to Impersonate a member."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "id": "seasoned",
+      "label": "Seasoned",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Seasoned",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Crafting, Alcohol Lore or Cooking Lore. You prepare food and drink well. You get a +1 circumstance bonus to Craft food and drink, including elixirs if you have Alchemical Crafting and potions if you have Magical Crafting. If you are a master in one of the prerequisite skills, the bonus is +2."
+          }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill). Prerequisites: trained in Crafting, Alcohol Lore or Cooking Lore. You prepare food and drink well. You get a +1 circumstance bonus to Craft food and drink, including elixirs if you have Alchemical Crafting and potions if you have Magical Crafting."
+    },
+    {
       "filters": { "level": 1, "type": "general" },
       "id": "shield-block",
       "label": "Shield Block",
@@ -554,6 +1691,24 @@
         }
       ],
       "summary": "1st-level general feat (general). Reaction. Trigger: your shield is raised and an attack would deal you physical damage (bludgeoning, piercing or slashing). The shield takes the blow: it stops damage up to its Hardness, and you and the shield each take what is left, which may break or destroy it."
+    },
+    {
+      "filters": { "level": 1, "skill": "Society", "type": "skill" },
+      "id": "sign-language",
+      "label": "Sign Language",
+      "offeredWhen": { "derived": "society_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Sign Language",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Society. You know the sign language that goes with each language you know, so you can sign and read signs. Complex ideas take both hands, and signing is visual, not auditory. It is hard to follow in combat, which takes attention, and in poor visibility, as speech is in a noisy place."
+          }
+        },
+        { "list": "languages", "values": { "name": "Sign language of each language you know" } }
+      ],
+      "summary": "1st-level Society skill feat (general, skill). Prerequisites: trained in Society. You know the sign language that goes with each language you know, so you can sign and read signs. Complex ideas take both hands, and signing is visual, not auditory."
     },
     {
       "filters": { "level": 1, "type": "skill" },
@@ -1307,6 +2462,528 @@
       "summary": "1st-level skill feat (general, skill). Prerequisites: Intelligence +1. You become trained in a skill of your choice. You can take this feat again for a different skill."
     },
     {
+      "exclusive": "specialty_crafting",
+      "filters": { "level": 1, "skill": "Crafting", "type": "skill" },
+      "id": "specialty-crafting-alchemy",
+      "label": "Specialty Crafting (Alchemy)",
+      "offeredWhen": { "derived": "crafting_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Specialty Crafting (Alchemy)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Crafting. You trained in one kind of craft. Pick a specialty: alchemy (alchemical items; Craft them only with Alchemical Crafting), artistry, blacksmithing, bookmaking, glassmaking, leatherworking, pottery, shipbuilding, stonemasonry, tailoring, weaving or woodworking. You get a +1 circumstance bonus to Craft items of that kind, +2 as a master. The GM decides when it's unclear, and may give half the bonus when an item needs two crafts, such as a metal head on a wooden haft."
+          }
+        }
+      ],
+      "summary": "1st-level Crafting skill feat (general, skill). Prerequisites: trained in Crafting. You trained in one kind of craft."
+    },
+    {
+      "exclusive": "specialty_crafting",
+      "filters": { "level": 1, "skill": "Crafting", "type": "skill" },
+      "id": "specialty-crafting-artistry",
+      "label": "Specialty Crafting (Artistry)",
+      "offeredWhen": { "derived": "crafting_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Specialty Crafting (Artistry)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Crafting. You trained in one kind of craft. Pick a specialty: alchemy (alchemical items; Craft them only with Alchemical Crafting), artistry, blacksmithing, bookmaking, glassmaking, leatherworking, pottery, shipbuilding, stonemasonry, tailoring, weaving or woodworking. You get a +1 circumstance bonus to Craft items of that kind, +2 as a master. The GM decides when it's unclear, and may give half the bonus when an item needs two crafts, such as a metal head on a wooden haft."
+          }
+        }
+      ],
+      "summary": "1st-level Crafting skill feat (general, skill). Prerequisites: trained in Crafting. You trained in one kind of craft."
+    },
+    {
+      "exclusive": "specialty_crafting",
+      "filters": { "level": 1, "skill": "Crafting", "type": "skill" },
+      "id": "specialty-crafting-blacksmithing",
+      "label": "Specialty Crafting (Blacksmithing)",
+      "offeredWhen": { "derived": "crafting_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Specialty Crafting (Blacksmithing)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Crafting. You trained in one kind of craft. Pick a specialty: alchemy (alchemical items; Craft them only with Alchemical Crafting), artistry, blacksmithing, bookmaking, glassmaking, leatherworking, pottery, shipbuilding, stonemasonry, tailoring, weaving or woodworking. You get a +1 circumstance bonus to Craft items of that kind, +2 as a master. The GM decides when it's unclear, and may give half the bonus when an item needs two crafts, such as a metal head on a wooden haft."
+          }
+        }
+      ],
+      "summary": "1st-level Crafting skill feat (general, skill). Prerequisites: trained in Crafting. You trained in one kind of craft."
+    },
+    {
+      "exclusive": "specialty_crafting",
+      "filters": { "level": 1, "skill": "Crafting", "type": "skill" },
+      "id": "specialty-crafting-bookmaking",
+      "label": "Specialty Crafting (Bookmaking)",
+      "offeredWhen": { "derived": "crafting_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Specialty Crafting (Bookmaking)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Crafting. You trained in one kind of craft. Pick a specialty: alchemy (alchemical items; Craft them only with Alchemical Crafting), artistry, blacksmithing, bookmaking, glassmaking, leatherworking, pottery, shipbuilding, stonemasonry, tailoring, weaving or woodworking. You get a +1 circumstance bonus to Craft items of that kind, +2 as a master. The GM decides when it's unclear, and may give half the bonus when an item needs two crafts, such as a metal head on a wooden haft."
+          }
+        }
+      ],
+      "summary": "1st-level Crafting skill feat (general, skill). Prerequisites: trained in Crafting. You trained in one kind of craft."
+    },
+    {
+      "exclusive": "specialty_crafting",
+      "filters": { "level": 1, "skill": "Crafting", "type": "skill" },
+      "id": "specialty-crafting-glassmaking",
+      "label": "Specialty Crafting (Glassmaking)",
+      "offeredWhen": { "derived": "crafting_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Specialty Crafting (Glassmaking)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Crafting. You trained in one kind of craft. Pick a specialty: alchemy (alchemical items; Craft them only with Alchemical Crafting), artistry, blacksmithing, bookmaking, glassmaking, leatherworking, pottery, shipbuilding, stonemasonry, tailoring, weaving or woodworking. You get a +1 circumstance bonus to Craft items of that kind, +2 as a master. The GM decides when it's unclear, and may give half the bonus when an item needs two crafts, such as a metal head on a wooden haft."
+          }
+        }
+      ],
+      "summary": "1st-level Crafting skill feat (general, skill). Prerequisites: trained in Crafting. You trained in one kind of craft."
+    },
+    {
+      "exclusive": "specialty_crafting",
+      "filters": { "level": 1, "skill": "Crafting", "type": "skill" },
+      "id": "specialty-crafting-leatherworking",
+      "label": "Specialty Crafting (Leatherworking)",
+      "offeredWhen": { "derived": "crafting_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Specialty Crafting (Leatherworking)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Crafting. You trained in one kind of craft. Pick a specialty: alchemy (alchemical items; Craft them only with Alchemical Crafting), artistry, blacksmithing, bookmaking, glassmaking, leatherworking, pottery, shipbuilding, stonemasonry, tailoring, weaving or woodworking. You get a +1 circumstance bonus to Craft items of that kind, +2 as a master. The GM decides when it's unclear, and may give half the bonus when an item needs two crafts, such as a metal head on a wooden haft."
+          }
+        }
+      ],
+      "summary": "1st-level Crafting skill feat (general, skill). Prerequisites: trained in Crafting. You trained in one kind of craft."
+    },
+    {
+      "exclusive": "specialty_crafting",
+      "filters": { "level": 1, "skill": "Crafting", "type": "skill" },
+      "id": "specialty-crafting-pottery",
+      "label": "Specialty Crafting (Pottery)",
+      "offeredWhen": { "derived": "crafting_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Specialty Crafting (Pottery)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Crafting. You trained in one kind of craft. Pick a specialty: alchemy (alchemical items; Craft them only with Alchemical Crafting), artistry, blacksmithing, bookmaking, glassmaking, leatherworking, pottery, shipbuilding, stonemasonry, tailoring, weaving or woodworking. You get a +1 circumstance bonus to Craft items of that kind, +2 as a master. The GM decides when it's unclear, and may give half the bonus when an item needs two crafts, such as a metal head on a wooden haft."
+          }
+        }
+      ],
+      "summary": "1st-level Crafting skill feat (general, skill). Prerequisites: trained in Crafting. You trained in one kind of craft."
+    },
+    {
+      "exclusive": "specialty_crafting",
+      "filters": { "level": 1, "skill": "Crafting", "type": "skill" },
+      "id": "specialty-crafting-shipbuilding",
+      "label": "Specialty Crafting (Shipbuilding)",
+      "offeredWhen": { "derived": "crafting_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Specialty Crafting (Shipbuilding)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Crafting. You trained in one kind of craft. Pick a specialty: alchemy (alchemical items; Craft them only with Alchemical Crafting), artistry, blacksmithing, bookmaking, glassmaking, leatherworking, pottery, shipbuilding, stonemasonry, tailoring, weaving or woodworking. You get a +1 circumstance bonus to Craft items of that kind, +2 as a master. The GM decides when it's unclear, and may give half the bonus when an item needs two crafts, such as a metal head on a wooden haft."
+          }
+        }
+      ],
+      "summary": "1st-level Crafting skill feat (general, skill). Prerequisites: trained in Crafting. You trained in one kind of craft."
+    },
+    {
+      "exclusive": "specialty_crafting",
+      "filters": { "level": 1, "skill": "Crafting", "type": "skill" },
+      "id": "specialty-crafting-stonemasonry",
+      "label": "Specialty Crafting (Stonemasonry)",
+      "offeredWhen": { "derived": "crafting_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Specialty Crafting (Stonemasonry)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Crafting. You trained in one kind of craft. Pick a specialty: alchemy (alchemical items; Craft them only with Alchemical Crafting), artistry, blacksmithing, bookmaking, glassmaking, leatherworking, pottery, shipbuilding, stonemasonry, tailoring, weaving or woodworking. You get a +1 circumstance bonus to Craft items of that kind, +2 as a master. The GM decides when it's unclear, and may give half the bonus when an item needs two crafts, such as a metal head on a wooden haft."
+          }
+        }
+      ],
+      "summary": "1st-level Crafting skill feat (general, skill). Prerequisites: trained in Crafting. You trained in one kind of craft."
+    },
+    {
+      "exclusive": "specialty_crafting",
+      "filters": { "level": 1, "skill": "Crafting", "type": "skill" },
+      "id": "specialty-crafting-tailoring",
+      "label": "Specialty Crafting (Tailoring)",
+      "offeredWhen": { "derived": "crafting_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Specialty Crafting (Tailoring)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Crafting. You trained in one kind of craft. Pick a specialty: alchemy (alchemical items; Craft them only with Alchemical Crafting), artistry, blacksmithing, bookmaking, glassmaking, leatherworking, pottery, shipbuilding, stonemasonry, tailoring, weaving or woodworking. You get a +1 circumstance bonus to Craft items of that kind, +2 as a master. The GM decides when it's unclear, and may give half the bonus when an item needs two crafts, such as a metal head on a wooden haft."
+          }
+        }
+      ],
+      "summary": "1st-level Crafting skill feat (general, skill). Prerequisites: trained in Crafting. You trained in one kind of craft."
+    },
+    {
+      "exclusive": "specialty_crafting",
+      "filters": { "level": 1, "skill": "Crafting", "type": "skill" },
+      "id": "specialty-crafting-weaving",
+      "label": "Specialty Crafting (Weaving)",
+      "offeredWhen": { "derived": "crafting_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Specialty Crafting (Weaving)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Crafting. You trained in one kind of craft. Pick a specialty: alchemy (alchemical items; Craft them only with Alchemical Crafting), artistry, blacksmithing, bookmaking, glassmaking, leatherworking, pottery, shipbuilding, stonemasonry, tailoring, weaving or woodworking. You get a +1 circumstance bonus to Craft items of that kind, +2 as a master. The GM decides when it's unclear, and may give half the bonus when an item needs two crafts, such as a metal head on a wooden haft."
+          }
+        }
+      ],
+      "summary": "1st-level Crafting skill feat (general, skill). Prerequisites: trained in Crafting. You trained in one kind of craft."
+    },
+    {
+      "exclusive": "specialty_crafting",
+      "filters": { "level": 1, "skill": "Crafting", "type": "skill" },
+      "id": "specialty-crafting-woodworking",
+      "label": "Specialty Crafting (Woodworking)",
+      "offeredWhen": { "derived": "crafting_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Specialty Crafting (Woodworking)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Crafting. You trained in one kind of craft. Pick a specialty: alchemy (alchemical items; Craft them only with Alchemical Crafting), artistry, blacksmithing, bookmaking, glassmaking, leatherworking, pottery, shipbuilding, stonemasonry, tailoring, weaving or woodworking. You get a +1 circumstance bonus to Craft items of that kind, +2 as a master. The GM decides when it's unclear, and may give half the bonus when an item needs two crafts, such as a metal head on a wooden haft."
+          }
+        }
+      ],
+      "summary": "1st-level Crafting skill feat (general, skill). Prerequisites: trained in Crafting. You trained in one kind of craft."
+    },
+    {
+      "filters": { "level": 1, "skill": "Acrobatics", "type": "skill" },
+      "id": "steady-balance",
+      "label": "Steady Balance",
+      "offeredWhen": { "derived": "acrobatics_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Steady Balance",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Acrobatics. A success on the Balance action becomes a critical success. You aren't off-guard while Balancing on narrow surfaces and uneven ground."
+          }
+        }
+      ],
+      "summary": "1st-level Acrobatics skill feat (general, skill). Prerequisites: trained in Acrobatics. A success on the Balance action becomes a critical success. You aren't off-guard while Balancing on narrow surfaces and uneven ground."
+    },
+    {
+      "filters": { "level": 1, "skill": "Society", "type": "skill" },
+      "id": "streetwise",
+      "label": "Streetwise",
+      "offeredWhen": { "derived": "society_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Streetwise",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Society. You can use Society instead of Diplomacy to Gather Information. In a settlement you visit often, you can also Recall Knowledge with Society to know what Gather Information would turn up, at a much higher DC and without spending the time. If you fail, you can still Gather Information normally."
+          }
+        }
+      ],
+      "summary": "1st-level Society skill feat (general, skill). Prerequisites: trained in Society. You can use Society instead of Diplomacy to Gather Information."
+    },
+    {
+      "filters": { "level": 1, "skill": "Religion", "type": "skill" },
+      "id": "student-of-the-canon",
+      "label": "Student of the Canon",
+      "offeredWhen": { "derived": "religion_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Student of the Canon",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Religion. You know which religious claims don't hold up. A critical failure on a Religion check to Decipher Writing of a religious nature, or to Recall Knowledge about a faith's tenets, becomes a failure. When you Recall Knowledge about the tenets of your own faith, a failure becomes a success and a success a critical success."
+          }
+        }
+      ],
+      "summary": "1st-level Religion skill feat (general, skill). Prerequisites: trained in Religion. You know which religious claims don't hold up. A critical failure on a Religion check to Decipher Writing of a religious nature, or to Recall Knowledge about a faith's tenets, becomes a failure."
+    },
+    {
+      "filters": { "level": 1, "skill": "Thievery", "type": "skill" },
+      "id": "subtle-theft",
+      "label": "Subtle Theft",
+      "offeredWhen": { "derived": "thievery_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Subtle Theft",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Thievery. When you successfully Steal, observers other than the victim take a –2 circumstance penalty to the Perception DCs to notice it. Also, if you first Create a Diversion with Deception, a single Palm an Object or Steal doesn't end your undetected condition."
+          }
+        }
+      ],
+      "summary": "1st-level Thievery skill feat (general, skill). Prerequisites: trained in Thievery. When you successfully Steal, observers other than the victim take a –2 circumstance penalty to the Perception DCs to notice it."
+    },
+    {
+      "filters": { "level": 1, "skill": "Survival", "type": "skill" },
+      "id": "survey-wildlife",
+      "label": "Survey Wildlife",
+      "offeredWhen": { "derived": "survival_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Survey Wildlife",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Survival. Spend 10 minutes studying the area for nests, scat and marks on plants to learn what creatures are near. Make a Survival check against a GM-set DC based on how clear the signs are. On a success you can Recall Knowledge about those creatures from the signs, with a –2 penalty; a master has no penalty."
+          }
+        }
+      ],
+      "summary": "1st-level Survival skill feat (general, skill). Prerequisites: trained in Survival. Spend 10 minutes studying the area for nests, scat and marks on plants to learn what creatures are near. Make a Survival check against a GM-set DC based on how clear the signs are."
+    },
+    {
+      "filters": { "level": 1, "skill": "Survival", "type": "skill" },
+      "id": "terrain-expertise-aquatic",
+      "label": "Terrain Expertise (Aquatic)",
+      "offeredWhen": { "derived": "survival_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Terrain Expertise (Aquatic)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Survival. You know one kind of terrain well. Pick aquatic, arctic, desert, forest, mountain, plains, sky, swamp or underground: you get a +1 circumstance bonus to Survival checks there. Take the feat again for a different kind."
+          }
+        }
+      ],
+      "summary": "1st-level Survival skill feat (general, skill). Prerequisites: trained in Survival. You know one kind of terrain well. Pick aquatic, arctic, desert, forest, mountain, plains, sky, swamp or underground: you get a +1 circumstance bonus to Survival checks there."
+    },
+    {
+      "filters": { "level": 1, "skill": "Survival", "type": "skill" },
+      "id": "terrain-expertise-arctic",
+      "label": "Terrain Expertise (Arctic)",
+      "offeredWhen": { "derived": "survival_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Terrain Expertise (Arctic)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Survival. You know one kind of terrain well. Pick aquatic, arctic, desert, forest, mountain, plains, sky, swamp or underground: you get a +1 circumstance bonus to Survival checks there. Take the feat again for a different kind."
+          }
+        }
+      ],
+      "summary": "1st-level Survival skill feat (general, skill). Prerequisites: trained in Survival. You know one kind of terrain well. Pick aquatic, arctic, desert, forest, mountain, plains, sky, swamp or underground: you get a +1 circumstance bonus to Survival checks there."
+    },
+    {
+      "filters": { "level": 1, "skill": "Survival", "type": "skill" },
+      "id": "terrain-expertise-desert",
+      "label": "Terrain Expertise (Desert)",
+      "offeredWhen": { "derived": "survival_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Terrain Expertise (Desert)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Survival. You know one kind of terrain well. Pick aquatic, arctic, desert, forest, mountain, plains, sky, swamp or underground: you get a +1 circumstance bonus to Survival checks there. Take the feat again for a different kind."
+          }
+        }
+      ],
+      "summary": "1st-level Survival skill feat (general, skill). Prerequisites: trained in Survival. You know one kind of terrain well. Pick aquatic, arctic, desert, forest, mountain, plains, sky, swamp or underground: you get a +1 circumstance bonus to Survival checks there."
+    },
+    {
+      "filters": { "level": 1, "skill": "Survival", "type": "skill" },
+      "id": "terrain-expertise-forest",
+      "label": "Terrain Expertise (Forest)",
+      "offeredWhen": { "derived": "survival_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Terrain Expertise (Forest)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Survival. You know one kind of terrain well. Pick aquatic, arctic, desert, forest, mountain, plains, sky, swamp or underground: you get a +1 circumstance bonus to Survival checks there. Take the feat again for a different kind."
+          }
+        }
+      ],
+      "summary": "1st-level Survival skill feat (general, skill). Prerequisites: trained in Survival. You know one kind of terrain well. Pick aquatic, arctic, desert, forest, mountain, plains, sky, swamp or underground: you get a +1 circumstance bonus to Survival checks there."
+    },
+    {
+      "filters": { "level": 1, "skill": "Survival", "type": "skill" },
+      "id": "terrain-expertise-mountain",
+      "label": "Terrain Expertise (Mountain)",
+      "offeredWhen": { "derived": "survival_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Terrain Expertise (Mountain)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Survival. You know one kind of terrain well. Pick aquatic, arctic, desert, forest, mountain, plains, sky, swamp or underground: you get a +1 circumstance bonus to Survival checks there. Take the feat again for a different kind."
+          }
+        }
+      ],
+      "summary": "1st-level Survival skill feat (general, skill). Prerequisites: trained in Survival. You know one kind of terrain well. Pick aquatic, arctic, desert, forest, mountain, plains, sky, swamp or underground: you get a +1 circumstance bonus to Survival checks there."
+    },
+    {
+      "filters": { "level": 1, "skill": "Survival", "type": "skill" },
+      "id": "terrain-expertise-plains",
+      "label": "Terrain Expertise (Plains)",
+      "offeredWhen": { "derived": "survival_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Terrain Expertise (Plains)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Survival. You know one kind of terrain well. Pick aquatic, arctic, desert, forest, mountain, plains, sky, swamp or underground: you get a +1 circumstance bonus to Survival checks there. Take the feat again for a different kind."
+          }
+        }
+      ],
+      "summary": "1st-level Survival skill feat (general, skill). Prerequisites: trained in Survival. You know one kind of terrain well. Pick aquatic, arctic, desert, forest, mountain, plains, sky, swamp or underground: you get a +1 circumstance bonus to Survival checks there."
+    },
+    {
+      "filters": { "level": 1, "skill": "Survival", "type": "skill" },
+      "id": "terrain-expertise-sky",
+      "label": "Terrain Expertise (Sky)",
+      "offeredWhen": { "derived": "survival_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Terrain Expertise (Sky)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Survival. You know one kind of terrain well. Pick aquatic, arctic, desert, forest, mountain, plains, sky, swamp or underground: you get a +1 circumstance bonus to Survival checks there. Take the feat again for a different kind."
+          }
+        }
+      ],
+      "summary": "1st-level Survival skill feat (general, skill). Prerequisites: trained in Survival. You know one kind of terrain well. Pick aquatic, arctic, desert, forest, mountain, plains, sky, swamp or underground: you get a +1 circumstance bonus to Survival checks there."
+    },
+    {
+      "filters": { "level": 1, "skill": "Survival", "type": "skill" },
+      "id": "terrain-expertise-swamp",
+      "label": "Terrain Expertise (Swamp)",
+      "offeredWhen": { "derived": "survival_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Terrain Expertise (Swamp)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Survival. You know one kind of terrain well. Pick aquatic, arctic, desert, forest, mountain, plains, sky, swamp or underground: you get a +1 circumstance bonus to Survival checks there. Take the feat again for a different kind."
+          }
+        }
+      ],
+      "summary": "1st-level Survival skill feat (general, skill). Prerequisites: trained in Survival. You know one kind of terrain well. Pick aquatic, arctic, desert, forest, mountain, plains, sky, swamp or underground: you get a +1 circumstance bonus to Survival checks there."
+    },
+    {
+      "filters": { "level": 1, "skill": "Survival", "type": "skill" },
+      "id": "terrain-expertise-underground",
+      "label": "Terrain Expertise (Underground)",
+      "offeredWhen": { "derived": "survival_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Terrain Expertise (Underground)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Survival. You know one kind of terrain well. Pick aquatic, arctic, desert, forest, mountain, plains, sky, swamp or underground: you get a +1 circumstance bonus to Survival checks there. Take the feat again for a different kind."
+          }
+        }
+      ],
+      "summary": "1st-level Survival skill feat (general, skill). Prerequisites: trained in Survival. You know one kind of terrain well. Pick aquatic, arctic, desert, forest, mountain, plains, sky, swamp or underground: you get a +1 circumstance bonus to Survival checks there."
+    },
+    {
+      "filters": { "level": 1, "skill": "Stealth", "type": "skill" },
+      "id": "terrain-stalker-rubble",
+      "label": "Terrain Stalker (Rubble)",
+      "offeredWhen": { "derived": "stealth_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Terrain Stalker (Rubble)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Stealth. Pick rubble, snow or underbrush. While you are undetected by every non-ally in that kind of difficult terrain, you can Sneak without a Stealth check if you move no more than 5 feet and stay 10 feet from enemies. While exploring, you automatically get within 15 feet of creatures that aren't Searching or on guard while Avoiding Notice. Take the feat again for another kind."
+          }
+        }
+      ],
+      "summary": "1st-level Stealth skill feat (general, skill). Prerequisites: trained in Stealth. Pick rubble, snow or underbrush. While you are undetected by every non-ally in that kind of difficult terrain, you can Sneak without a Stealth check if you move no more than 5 feet and stay 10 feet from enemies."
+    },
+    {
+      "filters": { "level": 1, "skill": "Stealth", "type": "skill" },
+      "id": "terrain-stalker-snow",
+      "label": "Terrain Stalker (Snow)",
+      "offeredWhen": { "derived": "stealth_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Terrain Stalker (Snow)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Stealth. Pick rubble, snow or underbrush. While you are undetected by every non-ally in that kind of difficult terrain, you can Sneak without a Stealth check if you move no more than 5 feet and stay 10 feet from enemies. While exploring, you automatically get within 15 feet of creatures that aren't Searching or on guard while Avoiding Notice. Take the feat again for another kind."
+          }
+        }
+      ],
+      "summary": "1st-level Stealth skill feat (general, skill). Prerequisites: trained in Stealth. Pick rubble, snow or underbrush. While you are undetected by every non-ally in that kind of difficult terrain, you can Sneak without a Stealth check if you move no more than 5 feet and stay 10 feet from enemies."
+    },
+    {
+      "filters": { "level": 1, "skill": "Stealth", "type": "skill" },
+      "id": "terrain-stalker-underbrush",
+      "label": "Terrain Stalker (Underbrush)",
+      "offeredWhen": { "derived": "stealth_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Terrain Stalker (Underbrush)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Stealth. Pick rubble, snow or underbrush. While you are undetected by every non-ally in that kind of difficult terrain, you can Sneak without a Stealth check if you move no more than 5 feet and stay 10 feet from enemies. While exploring, you automatically get within 15 feet of creatures that aren't Searching or on guard while Avoiding Notice. Take the feat again for another kind."
+          }
+        }
+      ],
+      "summary": "1st-level Stealth skill feat (general, skill). Prerequisites: trained in Stealth. Pick rubble, snow or underbrush. While you are undetected by every non-ally in that kind of difficult terrain, you can Sneak without a Stealth check if you move no more than 5 feet and stay 10 feet from enemies."
+    },
+    {
+      "filters": { "level": 1, "skill": "Athletics", "type": "skill" },
+      "id": "titan-wrestler",
+      "label": "Titan Wrestler",
+      "offeredWhen": { "derived": "athletics_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Titan Wrestler",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Athletics. You can Disarm, Grapple, Reposition, Shove or Trip creatures up to two sizes larger than you, or three sizes if you are legendary in Athletics."
+          }
+        }
+      ],
+      "summary": "1st-level Athletics skill feat (general, skill). Prerequisites: trained in Athletics. You can Disarm, Grapple, Reposition, Shove or Trip creatures up to two sizes larger than you, or three sizes if you are legendary in Athletics."
+    },
+    {
       "filters": { "level": 1, "type": "general" },
       "grants": { "sets": { "feat_toughness": 1 } },
       "id": "toughness",
@@ -1324,6 +3001,56 @@
       "summary": "1st-level general feat (general). You can take more punishment than most. Your maximum Hit Points rise by your level, and your recovery check DCs are 1 lower."
     },
     {
+      "filters": { "level": 1, "skill": "Nature", "type": "skill" },
+      "id": "train-animal",
+      "label": "Train Animal",
+      "offeredWhen": { "derived": "nature_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Train Animal",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Nature. You spend time teaching an animal a basic action, either one it already does (such as those in Command an Animal) or a new one. The GM sets the DC and the time, usually a week or more. A trick that needs real reasoning is normally out. On a success, a known action can be Commanded without a Nature check; a new one joins what the animal can do when Commanded, though you still roll. On a failure it doesn't learn. At expert or better in Nature, the GM may let you train more unusual creatures."
+          }
+        }
+      ],
+      "summary": "1st-level Nature skill feat (general, skill, downtime, manipulate). Prerequisites: trained in Nature. You spend time teaching an animal a basic action, either one it already does (such as those in Command an Animal) or a new one. The GM sets the DC and the time, usually a week or more."
+    },
+    {
+      "filters": { "level": 1, "type": "skill" },
+      "id": "trick-magic-item",
+      "label": "Trick Magic Item",
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Trick Magic Item",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Arcana, Nature, Occultism or Religion. 1 action. You try to fool a magic item you couldn't normally use into working for a moment, such as a fighter casting from a wand or a wizard casting a non-arcane spell from a scroll. You must know what activating it does. Check with the skill of the item's tradition (Arcana arcane, Nature primal, Occultism occult, Religion divine), or of a tradition that has the spell on its list; any of the four for a magical item with no tradition. The GM sets the DC from the item's level. If it needs a spell attack or spell DC and you have no proficiency, use your level as the bonus and your highest of Intelligence, Wisdom or Charisma. A master in the skill uses the trained bonus instead, a legendary one the expert bonus. Success: this turn you can spend actions to activate it as if you could use it. Failure: not this turn, but you can try again later. Critical failure: not until your next daily preparations."
+          }
+        }
+      ],
+      "summary": "1st-level skill feat (general, skill, manipulate). Prerequisites: trained in Arcana, Nature, Occultism or Religion. 1 action. You try to fool a magic item you couldn't normally use into working for a moment, such as a fighter casting from a wand or a wizard casting a non-arcane spell from a scroll."
+    },
+    {
+      "filters": { "level": 1, "skill": "Athletics", "type": "skill" },
+      "id": "underwater-marauder",
+      "label": "Underwater Marauder",
+      "offeredWhen": { "derived": "athletics_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Underwater Marauder",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Athletics. You fight well in water. You aren't off-guard in it, and bludgeoning and slashing melee weapons suffer no usual penalties there."
+          }
+        }
+      ],
+      "summary": "1st-level Athletics skill feat (general, skill). Prerequisites: trained in Athletics. You fight well in water. You aren't off-guard in it, and bludgeoning and slashing melee weapons suffer no usual penalties there."
+    },
+    {
       "filters": { "level": 3, "type": "general" },
       "grants": { "sets": { "feat_untrained_improvisation": 1 } },
       "id": "untrained-improvisation",
@@ -1339,6 +3066,168 @@
         }
       ],
       "summary": "3rd-level general feat (general). Untrained skill checks no longer add nothing. Add your level − 2 to them, your level − 1 from 5th level and your whole level from 7th. Actions that require training in the skill stay closed to you."
+    },
+    {
+      "exclusive": "virtuosic_performer",
+      "filters": { "level": 1, "skill": "Performance", "type": "skill" },
+      "id": "virtuosic-performer-acting",
+      "label": "Virtuosic Performer (Acting)",
+      "offeredWhen": { "derived": "performance_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Virtuosic Performer (Acting)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Performance. You excel at one kind of performance. Pick acting, comedy, dance, keyboards, oratory, percussion, singing, strings or winds: you get a +1 circumstance bonus to Performance checks of that kind, +2 as a master. The GM decides when it's unclear."
+          }
+        }
+      ],
+      "summary": "1st-level Performance skill feat (general, skill). Prerequisites: trained in Performance. You excel at one kind of performance. Pick acting, comedy, dance, keyboards, oratory, percussion, singing, strings or winds: you get a +1 circumstance bonus to Performance checks of that kind, +2 as a master."
+    },
+    {
+      "exclusive": "virtuosic_performer",
+      "filters": { "level": 1, "skill": "Performance", "type": "skill" },
+      "id": "virtuosic-performer-comedy",
+      "label": "Virtuosic Performer (Comedy)",
+      "offeredWhen": { "derived": "performance_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Virtuosic Performer (Comedy)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Performance. You excel at one kind of performance. Pick acting, comedy, dance, keyboards, oratory, percussion, singing, strings or winds: you get a +1 circumstance bonus to Performance checks of that kind, +2 as a master. The GM decides when it's unclear."
+          }
+        }
+      ],
+      "summary": "1st-level Performance skill feat (general, skill). Prerequisites: trained in Performance. You excel at one kind of performance. Pick acting, comedy, dance, keyboards, oratory, percussion, singing, strings or winds: you get a +1 circumstance bonus to Performance checks of that kind, +2 as a master."
+    },
+    {
+      "exclusive": "virtuosic_performer",
+      "filters": { "level": 1, "skill": "Performance", "type": "skill" },
+      "id": "virtuosic-performer-dance",
+      "label": "Virtuosic Performer (Dance)",
+      "offeredWhen": { "derived": "performance_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Virtuosic Performer (Dance)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Performance. You excel at one kind of performance. Pick acting, comedy, dance, keyboards, oratory, percussion, singing, strings or winds: you get a +1 circumstance bonus to Performance checks of that kind, +2 as a master. The GM decides when it's unclear."
+          }
+        }
+      ],
+      "summary": "1st-level Performance skill feat (general, skill). Prerequisites: trained in Performance. You excel at one kind of performance. Pick acting, comedy, dance, keyboards, oratory, percussion, singing, strings or winds: you get a +1 circumstance bonus to Performance checks of that kind, +2 as a master."
+    },
+    {
+      "exclusive": "virtuosic_performer",
+      "filters": { "level": 1, "skill": "Performance", "type": "skill" },
+      "id": "virtuosic-performer-keyboards",
+      "label": "Virtuosic Performer (Keyboards)",
+      "offeredWhen": { "derived": "performance_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Virtuosic Performer (Keyboards)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Performance. You excel at one kind of performance. Pick acting, comedy, dance, keyboards, oratory, percussion, singing, strings or winds: you get a +1 circumstance bonus to Performance checks of that kind, +2 as a master. The GM decides when it's unclear."
+          }
+        }
+      ],
+      "summary": "1st-level Performance skill feat (general, skill). Prerequisites: trained in Performance. You excel at one kind of performance. Pick acting, comedy, dance, keyboards, oratory, percussion, singing, strings or winds: you get a +1 circumstance bonus to Performance checks of that kind, +2 as a master."
+    },
+    {
+      "exclusive": "virtuosic_performer",
+      "filters": { "level": 1, "skill": "Performance", "type": "skill" },
+      "id": "virtuosic-performer-oratory",
+      "label": "Virtuosic Performer (Oratory)",
+      "offeredWhen": { "derived": "performance_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Virtuosic Performer (Oratory)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Performance. You excel at one kind of performance. Pick acting, comedy, dance, keyboards, oratory, percussion, singing, strings or winds: you get a +1 circumstance bonus to Performance checks of that kind, +2 as a master. The GM decides when it's unclear."
+          }
+        }
+      ],
+      "summary": "1st-level Performance skill feat (general, skill). Prerequisites: trained in Performance. You excel at one kind of performance. Pick acting, comedy, dance, keyboards, oratory, percussion, singing, strings or winds: you get a +1 circumstance bonus to Performance checks of that kind, +2 as a master."
+    },
+    {
+      "exclusive": "virtuosic_performer",
+      "filters": { "level": 1, "skill": "Performance", "type": "skill" },
+      "id": "virtuosic-performer-percussion",
+      "label": "Virtuosic Performer (Percussion)",
+      "offeredWhen": { "derived": "performance_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Virtuosic Performer (Percussion)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Performance. You excel at one kind of performance. Pick acting, comedy, dance, keyboards, oratory, percussion, singing, strings or winds: you get a +1 circumstance bonus to Performance checks of that kind, +2 as a master. The GM decides when it's unclear."
+          }
+        }
+      ],
+      "summary": "1st-level Performance skill feat (general, skill). Prerequisites: trained in Performance. You excel at one kind of performance. Pick acting, comedy, dance, keyboards, oratory, percussion, singing, strings or winds: you get a +1 circumstance bonus to Performance checks of that kind, +2 as a master."
+    },
+    {
+      "exclusive": "virtuosic_performer",
+      "filters": { "level": 1, "skill": "Performance", "type": "skill" },
+      "id": "virtuosic-performer-singing",
+      "label": "Virtuosic Performer (Singing)",
+      "offeredWhen": { "derived": "performance_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Virtuosic Performer (Singing)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Performance. You excel at one kind of performance. Pick acting, comedy, dance, keyboards, oratory, percussion, singing, strings or winds: you get a +1 circumstance bonus to Performance checks of that kind, +2 as a master. The GM decides when it's unclear."
+          }
+        }
+      ],
+      "summary": "1st-level Performance skill feat (general, skill). Prerequisites: trained in Performance. You excel at one kind of performance. Pick acting, comedy, dance, keyboards, oratory, percussion, singing, strings or winds: you get a +1 circumstance bonus to Performance checks of that kind, +2 as a master."
+    },
+    {
+      "exclusive": "virtuosic_performer",
+      "filters": { "level": 1, "skill": "Performance", "type": "skill" },
+      "id": "virtuosic-performer-strings",
+      "label": "Virtuosic Performer (Strings)",
+      "offeredWhen": { "derived": "performance_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Virtuosic Performer (Strings)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Performance. You excel at one kind of performance. Pick acting, comedy, dance, keyboards, oratory, percussion, singing, strings or winds: you get a +1 circumstance bonus to Performance checks of that kind, +2 as a master. The GM decides when it's unclear."
+          }
+        }
+      ],
+      "summary": "1st-level Performance skill feat (general, skill). Prerequisites: trained in Performance. You excel at one kind of performance. Pick acting, comedy, dance, keyboards, oratory, percussion, singing, strings or winds: you get a +1 circumstance bonus to Performance checks of that kind, +2 as a master."
+    },
+    {
+      "exclusive": "virtuosic_performer",
+      "filters": { "level": 1, "skill": "Performance", "type": "skill" },
+      "id": "virtuosic-performer-winds",
+      "label": "Virtuosic Performer (Winds)",
+      "offeredWhen": { "derived": "performance_trained" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Virtuosic Performer (Winds)",
+            "source": "skill_feat",
+            "text": "Prerequisites: trained in Performance. You excel at one kind of performance. Pick acting, comedy, dance, keyboards, oratory, percussion, singing, strings or winds: you get a +1 circumstance bonus to Performance checks of that kind, +2 as a master. The GM decides when it's unclear."
+          }
+        }
+      ],
+      "summary": "1st-level Performance skill feat (general, skill). Prerequisites: trained in Performance. You excel at one kind of performance. Pick acting, comedy, dance, keyboards, oratory, percussion, singing, strings or winds: you get a +1 circumstance bonus to Performance checks of that kind, +2 as a master."
     },
     {
       "filters": { "level": 1, "type": "general" },

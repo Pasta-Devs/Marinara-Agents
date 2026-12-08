@@ -137,3 +137,16 @@ hold. Each is text on the feat's row, and the Game Master applies it.
   no recovery checks, afflictions or drained condition yet. The hit point parts of both feats are
   enforced.
 - **Incredible Investiture.** The sheet does not count invested items.
+
+Level 1 skill feats whose effect is text only, because the sheet holds nothing for it:
+
+- **Hefty Hauler.** The sheet has no Bulk or encumbrance, so the 2 extra Bulk are on the row.
+- **Alchemical Crafting.** The four starting formulas have no list to land in.
+- **Arcane Sense.** The sheet holds no innate spells to add detect magic to.
+- **Assurance, Specialty Crafting, Terrain Expertise, Terrain Stalker, Virtuosic Performer and the
+  other situational bonuses.** They change a check only in certain cases (a fixed result, a
+  circumstance bonus to a kind of action or terrain), and the sheet's checks are not split that way.
+  Specialty Crafting, Virtuosic Performer and the two terrain feats record the choice in the row's
+  name. Assurance's skill is one the player notes on the row.
+- **Skill-rank scaling (Cat Fall, Group Coercion and the like).** Numbers that grow with a skill rank
+  are in the text. Only Multilingual's extra languages are enforced by rank.

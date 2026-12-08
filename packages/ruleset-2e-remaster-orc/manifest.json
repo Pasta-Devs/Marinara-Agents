@@ -36,8 +36,8 @@
   "files": [
     {
       "path": "ruleset.json",
-      "sha256": "9c1559430c1871d2e4761629f5a021e98a7c3ed903d52d95c45cc323f42e61f8",
-      "bytes": 80821
+      "sha256": "b75087a6a07eb03d0d7a1ea97a28817ddfbbbfc7ab0e1aac14c8281bc8f6b3cb",
+      "bytes": 99621
     },
     {
       "path": "catalogs/advancement.json",
@@ -61,8 +61,8 @@
     },
     {
       "path": "catalogs/feats.json",
-      "sha256": "0b952c451cbed88657811252bc796be5376d4f02c50affb756e38a0eb22d42c3",
-      "bytes": 59386
+      "sha256": "c990e5a2da2231f5eb0f16c61ccdee3c5206235727933276a9721378185e04b3",
+      "bytes": 168866
     },
     {
       "path": "catalogs/heritages.json",

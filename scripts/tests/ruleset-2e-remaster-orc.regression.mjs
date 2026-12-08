@@ -572,6 +572,7 @@ try {
       "class_feats",
       "skill_feats",
       "general_feats",
+      "skill_feats_by_level",
       "general_feats_by_level",
       "skills",
     ],
@@ -1353,6 +1354,118 @@ try {
     for (const id of ["ancestral-paragon", "diehard", "incredible-initiative", "shield-block", "pet"]) {
       assert.equal(entryOf("feats", id).grants, undefined, id);
     }
+  }
+
+  // ── level 1 skill feats ──
+  {
+    const skillSource = JSON.parse(await readFile(join(sourceDir, "feats", "skill.json"), "utf8"));
+    const inventory = await readFile(join(sourceDir, "feats", "README.md"), "utf8");
+    // (the level 2 and later skill feats are the next task's: only level 1 is compared here)
+    const listed = inventory
+      .split("## skill.json")[1]
+      .split("\n## ")[0]
+      .match(/- Level 1 \(\d+\): (.*)/u)[1]
+      .split(", ")
+      .sort();
+    assert.equal(listed.length, 53);
+    assert.deepEqual(
+      skillSource
+        .filter((feat) => feat.level === 1)
+        .map((feat) => feat.label)
+        .sort(),
+      listed,
+    );
+
+    const hero = ({ level = 3, picks = {}, trained = {} }) =>
+      make({
+        fields: { level },
+        picks: { ancestry: ["human"], class: ["fighter"], ...picks },
+        abilityChoices: {},
+        trainedChoices: trained,
+      });
+    const skilled = (level, ids, trained = {}, picks = {}) =>
+      hero({ level, picks: { skill_feats: ids, ...picks }, trained });
+    const rowsOf = (made, list) => made.build.rows.filter((row) => row.list === list);
+    const ranksOf = (made) => rowsOf(made, "lore").map((row) => row.values.rank);
+    const offeredSkill = (made, prefix) => made.offers.skill_feats.filter((id) => id.startsWith(prefix));
+    const athlete = { "class/fighter/fighter_skill": ["athletics"] };
+    // prerequisites the sheet can read: a single trained skill gates the offer
+    assert.ok(!offeredSkill(hero({ level: 2 }), "titan-wrestler").length, "Athletics untrained");
+    assert.deepEqual(offeredSkill(hero({ level: 2, trained: athlete }), "titan-wrestler"), ["titan-wrestler"]);
+    assert.ok(!offeredSkill(hero({ level: 2, trained: athlete }), "cat-fall").length, "Acrobatics untrained");
+    // a prerequisite naming several skills is text only: offered to anyone
+    assert.deepEqual(offeredSkill(hero({ level: 2 }), "quick-identification"), ["quick-identification"]);
+    assert.match(
+      entryOf("feats", "quick-identification").rows[0].values.text,
+      /^Prerequisites: trained in Arcana, Nature/u,
+    );
+
+    // Additional Lore: a Lore row, and the same Lore at expert (3rd), master (7th) and legendary (15th) level
+    assert.deepEqual(ranksOf(skilled(2, ["additional-lore"])), ["trained"]);
+    assert.deepEqual(ranksOf(skilled(3, ["additional-lore"])).sort(), ["expert", "trained"]);
+    assert.deepEqual(ranksOf(skilled(7, ["additional-lore"])).sort(), ["expert", "master", "trained"]);
+    assert.deepEqual(ranksOf(skilled(15, ["additional-lore"])).sort(), ["expert", "legendary", "master", "trained"]);
+    // copies come one at a time, each with its own Lore
+    assert.deepEqual(offeredSkill(skilled(4, ["additional-lore"]), "additional-lore"), [
+      "additional-lore",
+      "additional-lore-2",
+    ]);
+    // (at 4th level each copy has its trained and its expert row)
+    assert.equal(ranksOf(skilled(4, ["additional-lore", "additional-lore-2"])).length, 4);
+
+    // Multilingual: two languages, one more at master Society (from 7th) and another at legendary (15th)
+    const society = {
+      "class/fighter/fighter_skills": ["society", "intimidation", "survival"],
+      "advancement/skill-increase-03-expert/skill_increase_03_expert": ["society"],
+      "advancement/skill-increase-07-master/skill_increase_07_master": ["society"],
+    };
+    const known = (made) => rowsOf(made, "languages").length;
+    const base = known(hero({ level: 4, trained: society }));
+    assert.ok(!offeredSkill(hero({ level: 4 }), "multilingual").length, "Society untrained");
+    assert.equal(known(skilled(4, ["multilingual"], society, { advancement: ["skill-increase-03-expert"] })) - base, 2);
+    const master = skilled(7, ["multilingual"], society, {
+      advancement: ["skill-increase-03-expert", "skill-increase-07-master"],
+    });
+    assert.equal(master.build.ranks.society, "master");
+    assert.equal(
+      known(master) -
+        known(
+          hero({
+            level: 7,
+            trained: society,
+            picks: { advancement: ["skill-increase-03-expert", "skill-increase-07-master"] },
+          }),
+        ),
+      3,
+    );
+    // at 7th level but only expert in Society: no third language
+    const expert = skilled(7, ["multilingual"], society, { advancement: ["skill-increase-03-expert"] });
+    assert.equal(expert.build.ranks.society, "expert");
+    assert.equal(
+      known(expert) - known(hero({ level: 7, trained: society, picks: { advancement: ["skill-increase-03-expert"] } })),
+      2,
+    );
+
+    // Sign Language adds its row
+    assert.ok(
+      rowsOf(
+        skilled(2, ["sign-language"], { "class/fighter/fighter_skills": ["society", "athletics", "survival"] }),
+        "languages",
+      ).some((row) => /^Sign language/u.test(row.values.name)),
+    );
+
+    // a feat with a choice: one entry per option, the choice in the row's name, one option held at a time
+    const specialties = skillSource.find((feat) => feat.id === "specialty-crafting").options;
+    assert.equal(specialties.length, 12);
+    assert.equal(entryOf("feats", "specialty-crafting-pottery").exclusive, "specialty_crafting");
+    assert.equal(entryOf("feats", "specialty-crafting-pottery").rows[0].values.name, "Specialty Crafting (Pottery)");
+    // repeatable choices: each terrain once
+    assert.equal(skillSource.find((feat) => feat.id === "terrain-expertise").repeatable, 9);
+    assert.equal(entryOf("feats", "terrain-expertise-desert").exclusive, undefined);
+    assert.equal(skillSource.find((feat) => feat.id === "terrain-stalker").options.length, 3);
+    // Assurance: once per skill, one copy offered at a time
+    assert.equal(skillSource.find((feat) => feat.id === "assurance").repeatable, 16);
+    assert.deepEqual(offeredSkill(skilled(2, ["assurance"]), "assurance"), ["assurance", "assurance-2"]);
   }
 
   // ── the battle block ──

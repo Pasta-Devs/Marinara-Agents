@@ -770,7 +770,8 @@ function advancementEntries(rules, classes, skillLabels, ancestries) {
 //   { id, label, level, type: "ancestry" | "general" | "skill", ancestry?: <ancestry or versatile heritage id>,
 //     skill?: <skill id>, traits?: [string], prerequisites?: { text, skill?: { id, rank }, attribute?: { id, min },
 //     feat?: <feat id>, ancestry?: <ancestry or heritage id> }, repeatable?: <copies>, text, grants?,
-//     options?: [{ id, label, grants?, rows?, offeredWhen?, repeatable?, later?: [{ level, grants?, rows? }] }] }
+//     rows?, later?: [{ level, grants?, rows?, skill?: { id, rank } }],
+//     options?: [{ id, label, grants?, rows?, offeredWhen?, repeatable?, later?: [{ level, grants?, rows?, skill? }] }] }
 // general.json holds general feats, skill.json skill feats, ancestry-<id>.json and versatile-<id>.json the feats
 // of that ancestry or versatile heritage. prerequisites.text is always written on the row; the other keys are
 // the parts the sheet can check, and each one gates the offer. A prerequisite naming several skills ("trained
@@ -783,7 +784,9 @@ function advancementEntries(rules, classes, skillLabels, ancestries) {
 // with the feat's prerequisites). Options of a feat taken once share an exclusive group, so the latest pick
 // counts; a repeatable feat's options stack, and its repeatable must equal their copies. What an option gives
 // at a later level (later) is an entry of type "advancement" naming the copy in feat_ids, which a takesAll
-// "<step> by level" step after the feat steps takes up to the character's level.
+// "<step> by level" step after the feat steps takes up to the character's level. A later step with a skill is
+// offered only while the sheet holds that rank too (Multilingual's extra languages at master Society). A feat
+// without options may carry rows and later itself, as one implicit option (Additional Lore's Lore rows).
 //
 // A skill rank: the Engine has no value reference for a skill's proficiency rank (sheet-math.ts resolves const,
 // field, derived, ability scores and modifiers, skillMod, saveMod, live reads, listSum and itemStat; the 5e
@@ -819,9 +822,12 @@ const FEAT_KEYS = new Set([
   "repeatable",
   "text",
   "grants",
+  "rows",
+  "later",
   "options",
 ]);
 const OPTION_KEYS = new Set(["id", "label", "grants", "rows", "offeredWhen", "repeatable", "later"]);
+const LATER_KEYS = new Set(["level", "grants", "rows", "skill"]);
 const PREREQUISITE_KEYS = new Set(["text", "skill", "attribute", "feat", "ancestry"]);
 const ROW_TEXT_MAX = 1000;
 // Never shown: key_ability always holds one of the six attributes. The 0.1.0 helpers hide the same way.
@@ -857,6 +863,16 @@ function featFileOwner(file) {
   const match = /^(?:ancestry|versatile)-(.+)$/u.exec(stem);
   if (!match) throw new Error(`feats/${file} is not a feat file name (general, skill, ancestry-<id>, versatile-<id>)`);
   return { type: "ancestry", ancestry: match[1] };
+}
+
+/** A "later" step: a level past the feat's, what it grants or writes, and optionally a skill rank it needs too. */
+function checkLater(at, feat, later, known) {
+  if (!Number.isInteger(later?.level) || later.level <= feat.level || later.level > 20 || !(later.grants || later.rows))
+    throw new Error(`${at}: a later step is a level past the feat's and what it grants or writes`);
+  for (const key of Object.keys(later))
+    if (!LATER_KEYS.has(key)) throw new Error(`${at} has an unknown later key "${key}"`);
+  if (later.skill && (!known.skills.has(later.skill.id) || !RANKS.slice(1).includes(later.skill.rank)))
+    throw new Error(`${at}: a later step's skill is a skill and a rank from trained to legendary`);
 }
 
 function checkFeat(file, feat, known) {
@@ -897,20 +913,17 @@ function checkFeat(file, feat, known) {
       if (typeof option.label !== "string" || !option.label.trim()) throw new Error(`${at} needs a label`);
       if (option.repeatable !== undefined && !(Number.isInteger(option.repeatable) && option.repeatable >= 2))
         throw new Error(`${at}: repeatable is how many copies, 2 or more`);
-      for (const later of option.later ?? [])
-        if (
-          !Number.isInteger(later?.level) ||
-          later.level <= feat.level ||
-          later.level > 20 ||
-          !(later.grants || later.rows)
-        )
-          throw new Error(`${at}: a later step is a level past the feat's and what it grants or writes`);
+      for (const later of option.later ?? []) checkLater(at, feat, later, known);
     }
     // A repeatable feat with options is taken once per option copy; one without takes one option.
     const copies = feat.options.reduce((total, option) => total + (option.repeatable ?? 1), 0);
     if (feat.repeatable !== undefined && feat.repeatable !== copies)
       throw new Error(`${where}: repeatable must equal its options' copies (${copies})`);
   }
+  // A feat without options may write rows and have later steps itself, as one implicit option
+  if (feat.options && (feat.rows || feat.later))
+    throw new Error(`${where}: rows and later belong to the feat or to its options, not both`);
+  for (const later of feat.later ?? []) checkLater(where, feat, later, known);
   const prerequisites = feat.prerequisites;
   if (prerequisites === undefined) return;
   if (typeof prerequisites?.text !== "string" || !prerequisites.text.trim())
@@ -1188,7 +1201,7 @@ function featParts(sourceFeats, context, definition) {
     // A feat with options (Canny Acumen's save, Armor Proficiency's armor type) is one entry per option, each
     // with its own grants, rows and offer. A feat taken once keeps one option: the options share an exclusive
     // group. A repeatable one is taken once per option copy.
-    const choices = feat.options ?? [{ repeatable: feat.repeatable }];
+    const choices = feat.options ?? [{ repeatable: feat.repeatable, rows: feat.rows, later: feat.later }];
     for (const option of choices) {
       const optionId = option.id ? `${id}-${option.id}` : id;
       const optionLabel = option.label ? `${label} (${option.label})` : label;
@@ -1207,6 +1220,8 @@ function featParts(sourceFeats, context, definition) {
           ...grants?.sets,
           ...option.grants?.sets,
           ...(flagged(entryId) ? { [featField(entryId)]: 1 } : {}),
+          // a feat with options is held through any one of them
+          ...(feat.options && flagged(id) ? { [featField(id)]: 1 } : {}),
         };
         const allGrants = numbered(
           { ...grants, ...option.grants, ...(Object.keys(sets).length ? { sets } : {}) },
@@ -1242,6 +1257,7 @@ function featParts(sourceFeats, context, definition) {
               label: `${name} at ${ordinal(later.level)} level`,
               summary: `What ${name} gives from ${ordinal(later.level)} level.`,
               filters: { type: "advancement", level: later.level, feat_ids: [entryId] },
+              ...(later.skill ? { offeredWhen: skillAtLeast(later.skill) } : {}),
               ...(later.grants ? { grants: later.grants } : {}),
               ...(later.rows ? { rows: later.rows } : {}),
             }),
