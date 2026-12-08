@@ -4279,6 +4279,17 @@ try {
           .filter((each) => baseOf(each.label) === baseOf(feat.label));
         assert.ok(others.length > 0, `${feat.label} is bracketed but no other class has that name`);
       }
+    // and the other way round: a base name whose feats differ between classes is bracketed in every one of them
+    {
+      const groups = new Map();
+      for (const feats of byClass.values())
+        for (const feat of feats) groups.set(baseOf(feat.label), [...(groups.get(baseOf(feat.label)) ?? []), feat]);
+      for (const [name, copies] of groups)
+        if (copies.some((copy) => copy.text !== copies[0].text))
+          for (const copy of copies) assert.notEqual(copy.label, name, `${copy.id} needs a class bracket`);
+    }
+    // Dazing Blow's traits are the book's: press only (incapacitation is in the text)
+    assert.deepEqual(byClass.get("fighter").find((feat) => feat.id === "dazing-blow").traits, ["press"]);
     // a copy of a repeatable feat reads its own level in the summary (Major Lesson: 10th, 14th, 18th)
     for (const [id, level] of [
       ["major-lesson", "10th"],

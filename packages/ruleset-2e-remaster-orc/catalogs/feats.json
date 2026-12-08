@@ -3886,7 +3886,7 @@
           }
         }
       ],
-      "summary": "6th-level Fighter feat (incapacitation, press). 1 action. Requirement: you have a creature grabbed. Make a melee Strike against it; the weapon's damage becomes bludgeoning. If it hits, the creature attempts a Fortitude save against your class DC, an incapacitation effect."
+      "summary": "6th-level Fighter feat (press). 1 action. Requirement: you have a creature grabbed. Make a melee Strike against it; the weapon's damage becomes bludgeoning. If it hits, the creature attempts a Fortitude save against your class DC, an incapacitation effect. Critical success: unaffected."
     },
     {
       "filters": { "level": 8, "type": "class" },
