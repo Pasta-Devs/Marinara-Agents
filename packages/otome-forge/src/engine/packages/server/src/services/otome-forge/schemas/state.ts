@@ -25,6 +25,9 @@
 // saved, so a state without it reads exactly as before; each part of a damaged one takes its default on its own.
 // 0.65.0: Pinball (`pinball`, SH/pinball.ts): each love interest's newest games (kept as the Claw's rounds are), the
 // best scores, kept beyond them, and the painted table. Absent until a game or a paint, as `hearth` is.
+// #2673 (the maintainer's, 2026-12-08): `ledgers.promises`, the promises and plans chapter summaries record
+// (S/memory/memory.ts), each open, kept or broken. Bounded like the other ledgers, but the oldest closed ones go before
+// any open one (keepPromises); a state saved before it reads them as [].
 import { forgeStoryExpressionCast, forgeStoryExpressionsOn } from "@forge-kit/story-expressions-server.mjs";
 import { z, type ZodType } from "zod";
 import type {
@@ -202,6 +205,15 @@ const ConflictSchema: ZodType<Ledgers["conflicts"][number]> = z.object({
   status: z.enum(["open", "resolved"]),
   chapter: z.number().int().min(0),
   key: short(120).optional(),
+});
+type PromiseRow = Ledgers["promises"][number];
+const PromiseSchema: ZodType<PromiseRow> = z.object({
+  id: z.string().regex(/^p[1-9]\d{0,8}$/),
+  li: z.string(),
+  line: short(),
+  key: short(120),
+  chapter: z.number().int().min(0),
+  status: z.enum(["open", "kept", "broken"]),
 });
 const TimelineSchema: ZodType<TimelineEntry> = z.object({
   at: z.string(),
@@ -430,7 +442,19 @@ function normalizeLiState(raw: unknown): LiState {
   return notes.length ? { ...liState, notes } : liState;
 }
 
-const defaultLedgers = (): Ledgers => ({ relationship: [], conflicts: [], offscreen: [] });
+const defaultLedgers = (): Ledgers => ({ relationship: [], conflicts: [], offscreen: [], promises: [] });
+
+/**
+ * #2673: the promises within LEDGER_MAX: over it the oldest kept or broken ones go first, and an open one only once
+ * none of those is left. The newest row is never dropped (a recording appends open ones), so the next id, one past the
+ * highest kept (S/memory/memory.ts), is never one used before.
+ */
+export function keepPromises(rows: readonly PromiseRow[]): PromiseRow[] {
+  const extra = rows.length - LEDGER_MAX;
+  if (extra <= 0) return [...rows];
+  const dropped = new Set(rows.filter((row) => row.status !== "open").slice(0, extra));
+  return rows.filter((row) => !dropped.has(row)).slice(extra - dropped.size);
+}
 
 const PullRecordSchema: ZodType<WishPullRecord> = z.object({
   id: short(80),
@@ -641,6 +665,7 @@ export function normalizeState(data: unknown): RunState {
           relationship: validItems(RelationshipLineSchema, rawLedgers.relationship, LEDGER_MAX),
           conflicts: validItems(ConflictSchema, rawLedgers.conflicts, LEDGER_MAX),
           offscreen: validItems(RelationshipLineSchema, rawLedgers.offscreen, LEDGER_MAX),
+          promises: keepPromises(validItems(PromiseSchema, rawLedgers.promises)),
         }
       : defaultLedgers(),
     timeline: keepTimeline(validItems(TimelineSchema, field(data, "timeline"))),

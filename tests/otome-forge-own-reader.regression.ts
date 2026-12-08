@@ -4,6 +4,9 @@
 // repair chapter is summarized into the overview of the whole timeline, titled private, and reaches another love
 // interest's chat reply only there; a closed phone session stays a `chat` source for its own love interest beside the
 // private chapters, out of the overview, and never reaches another one's reply.
+// 2026-12-08 (#2673, #2674, the maintainer's): the open promises a chapter summary recorded reach the planners that may
+// know them, right after the open conflicts, and his own reach his chat reply, as do his newest relationship lines,
+// each capped and oldest first; with none, the chat reply is as it was. The note sends what it sent.
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { CapabilityLanguageModelMessage } from "@marinara-engine/shared";
@@ -31,11 +34,19 @@ import {
   closeAndRemember,
   closeJobKey,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/phone/memory.ts";
+import {
+  chatReplyMessages,
+  ledgerBlock,
+  ownView,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
+import { normalizePlayer } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/player.ts";
 import { normalizeState } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/state.ts";
 import {
   normalizeBeat,
   normalizeChapter,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/story.ts";
+import { normalizeUnit } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/unit.ts";
+import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
 import { recallText } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/canon.ts";
 import { KAI, MIR, json, storyWorld } from "./fixtures/otome-forge-story.ts";
 
@@ -241,6 +252,25 @@ async function boundaryWorld() {
           { key: "main-1", li: KAI, line: "MAIN-OFFSCREEN-KAI: Kai rewired the bell." },
           { key: `route-${MIR}-2`, li: KAI, line: "MIR-ROUTE-OFFSCREEN-KAI: Kai watched Mireille burn a page." },
         ],
+        // #2673: a promise of Kai's made in Mireille's repair chapter is hers to know, as its lines are.
+        promises: [
+          {
+            id: "p1",
+            li: KAI,
+            line: "MAIN-PROMISE-KAI: he will ring the bell for her.",
+            key: "main-1",
+            chapter: 1,
+            status: "open",
+          },
+          {
+            id: "p2",
+            li: KAI,
+            line: "MIR-REPAIR-PROMISE-KAI: he will keep her key.",
+            key: `repair-${MIR}-1`,
+            chapter: 1,
+            status: "open",
+          },
+        ],
       },
       lis: {
         ...state.lis,
@@ -306,6 +336,7 @@ const MIREILLE_ONLY = [
   "MIR-ROUTE-OFFSCREEN-KAI",
   "MIR-ROUTE-GRIEVANCE",
   "MIR-REPAIR-DISCLOSURE",
+  "MIR-REPAIR-PROMISE-KAI",
 ];
 const leaked = (prompt: string) => MIREILLE_ONLY.filter((marker) => prompt.includes(marker));
 
@@ -331,6 +362,8 @@ test("another love interest's route or repair chapter never reaches a note, a li
     assert.ok(note, "the note was written");
     assert.deepEqual(leaked(note), [], "nothing of Mireille's own chapters in Kai's note");
     assert.ok(note.includes("MAIN-OFFSCREEN-KAI"), "his off-screen line from the shared story");
+    // #2673, #2674: his promises and how things moved are P17's alone; the note sends what it sent.
+    assert.ok(!note.includes("MAIN-PROMISE-KAI") && !note.includes("How things have moved"), "the note as it was");
     assert.ok(
       note.includes("KAI-MAIN-GRIEVANCE") && note.includes("KAI-MAIN-DISCLOSURE"),
       "his own grievance and disclosure",
@@ -364,6 +397,13 @@ test("another love interest's route or repair chapter never reaches a note, a li
       "his route in full",
     );
     assert.ok(kaiChat!.includes("MAIN-OFFSCREEN-KAI") && kaiChat!.includes("KAI-MAIN-GRIEVANCE"));
+    // #2674, #2673: how things moved and the promises still open between them, only those he may know.
+    assert.ok(
+      kaiChat!.includes(
+        "How things have moved between you and Ines lately: MAIN-RELATIONSHIP-KAI: he let her hold the lamp.\nWhat you were doing lately, away from Ines: MAIN-OFFSCREEN-KAI: Kai rewired the bell. You may hint at it in your own way; never give away what you are hiding.\nPromises and plans between you and Ines that are still open: MAIN-PROMISE-KAI: he will ring the bell for her.\n",
+      ),
+      kaiChat,
+    );
     await sendMessage(t.deps, t.runId, MIR, { text: "Still up?" }, { debugMode: false });
     const mirChat = t.prompts("chat")[1]!;
     assert.ok(mirChat.includes("PRIVATE-LEDGER") && mirChat.includes("PRIVATE-REPAIR"), "her own chapters reach her");
@@ -406,4 +446,92 @@ test("another love interest's route or repair chapter never reaches a note, a li
     t.memory.dispose();
     t.background.dispose();
   }
+});
+
+test("#2673, #2674: planners and his Messages get the open promises and relationship lines they may know", () => {
+  // The maintainer's (2026-12-08): planners the newest 8 open promises they may know, right after the open conflicts;
+  // his Messages his own newest 5 relationship lines and newest 3 open promises, each oldest first, in one line.
+  const units = [KAI, MIR].map((id) => ({ ...normalizeUnit({}), id, name: id === KAI ? "Kai" : "Mireille" }));
+  const ROUTE = `route-${MIR}-2`;
+  const promise = (n: number, li: string, key: string, status = "open") => ({
+    id: `p${n}`,
+    li,
+    line: `P${n}.`,
+    key,
+    chapter: n < 3 ? 1 : 2,
+    status,
+  });
+  const state = normalizeState({
+    lis: { [KAI]: {}, [MIR]: {} },
+    ledgers: {
+      relationship: [
+        ...[1, 2, 3, 4, 5, 6].map((n) => ({ key: `main-${n}`, li: KAI, line: `R${n}.` })),
+        { key: ROUTE, li: KAI, line: "R-IN-HER-ROUTE." },
+        { key: "main-6", li: MIR, line: "R-HERS." },
+      ],
+      conflicts: [{ id: "c1-1", li: KAI, type: "pride", status: "open", chapter: 1, key: "main-1" }],
+      promises: [
+        promise(1, KAI, "main-1"),
+        promise(2, KAI, "main-1", "kept"),
+        ...[3, 4, 5, 6, 7, 8, 9].map((n) => promise(n, KAI, "main-2")),
+        promise(10, MIR, ROUTE),
+        promise(11, KAI, ROUTE),
+        promise(12, KAI, "date-1"),
+      ],
+    },
+  });
+  const listed = (...ns: number[]) =>
+    ns.map((n) => `- p${n}, ${n === 10 ? "Mireille" : "Kai"} (since chapter 2): P${n}.`);
+  assert.ok(
+    ledgerBlock(state, units, [KAI]).endsWith(
+      [
+        "Open conflicts:",
+        "- c1-1 (pride, Kai, since chapter 1)",
+        "Open promises and plans:",
+        ...listed(3, 4, 5, 6, 7, 8, 9, 12),
+      ].join("\n"),
+    ),
+    "his date's, never what Mireille's route left; no kept one; the newest 8",
+  );
+  assert.ok(
+    ledgerBlock(state, units, [MIR]).endsWith(
+      ["Open promises and plans:", ...listed(4, 5, 6, 7, 8, 9, 10, 11)].join("\n"),
+    ),
+    "her route's, never Kai's date",
+  );
+
+  const view = ownView(state, KAI);
+  assert.deepEqual(
+    [view.relationshipLines, view.promises],
+    [
+      ["R2.", "R3.", "R4.", "R5.", "R6."],
+      ["P8.", "P9.", "P12."],
+    ],
+  );
+  const input = {
+    world: normalizeWorld({ setting: "A harbour city.", language: "English" }),
+    player: normalizePlayer({ name: "Ines" }),
+    unit: units[0]!,
+    liState: view.liState,
+    tail: [],
+    memories: [],
+    story: "",
+  };
+  const user = (extra: object) => chatReplyMessages({ ...input, ...extra })[1]!.content;
+  assert.ok(
+    user({ relationshipLines: view.relationshipLines, promises: view.promises }).includes(
+      "\nHow things have moved between you and Ines lately: R2. R3. R4. R5. R6.\nPromises and plans between you and Ines that are still open: P8. P9. P12.\n\nTHE PROTAGONIST",
+    ),
+  );
+  // None: no line and no blank one; P17 is as it was.
+  const none = ownView(normalizeState({ lis: { [KAI]: {} } }), KAI);
+  assert.deepEqual([none.relationshipLines, none.promises], [[], []]);
+  const offscreen = "OFF. You may hint at it in your own way; never give away what you are hiding.";
+  assert.ok(
+    user({ ...none, offscreen: "OFF." }).includes(
+      `\n\nWhat you were doing lately, away from Ines: ${offscreen}\n\nTHE`,
+    ),
+  );
+  assert.doesNotMatch(user({ ...none, offscreen: "OFF." }), /How things have moved|Promises and plans/u);
+  assert.deepEqual(chatReplyMessages({ ...input, ...none }), chatReplyMessages(input));
 });

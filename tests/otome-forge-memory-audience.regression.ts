@@ -51,6 +51,19 @@
 // 2026-12-03 (#2614, the maintainer's, strict 65%): a condensing keeps the newest three summaries whole only where a
 // head at its longest and they fit the story so far's part, else two, one or none, so the long summaries below keep
 // fewer.
+// 2026-12-08 (#2673, the maintainer's): a chapter summary also reports, right after the romantic firsts, the promises
+// and plans made in it and which listed open ones it keeps or breaks. It lists only those its source may close (all of
+// its own love interest's, only the shared ones for a main chapter), saves each one made once by name, ignores unknown
+// names and unlisted ids, and dates it by the main chapter finished before it.
+// 2026-12-08 (#2675, the maintainer's): Settings → Connections lists the saved summaries (the condensed head, then each
+// chapter's in story order, never a small memory) and saves the player's text for one, no pinning: a whole entry's
+// summary and its timeline entry, a condensed one's summary alone, the head as its own; each save asks the recall
+// index to index again, and the edits stand through the next upkeep with nothing summarized again. An edit is refused
+// while the upkeep job runs or a rebuild is under way.
+// 2026-12-08 (#2675 review): an edit whose timeline is past what the kit keeps, measured as the kit measures it with
+// every entry, is refused with nothing changed (a 400 from the route), though its text is within SUMMARY_TEXT_MAX.
+// 2026-12-08 (#2673 review): a friend's story, whose audience is no love interest, is shown the shared open promises,
+// and a summary is shown at most the newest RECENT_LEDGER (8) open promises and closes only those.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { estimateTextTokens } from "@forge-kit/shared-token-estimator.mjs";
@@ -58,6 +71,8 @@ import { forgeKnowledgeBoundary } from "@forge-kit/story-memory-integration.mjs"
 import type { ForgeMemorySource } from "@forge-kit/story-memory.mjs";
 import {
   MEMORY_TOKENS_DEFAULT,
+  SUMMARY_HEAD_KEY,
+  SUMMARY_TEXT_MAX,
   isMemoryTokens,
   memoryBudget,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/memory.ts";
@@ -129,6 +144,7 @@ import {
   renderTimeline,
   savedMeasure,
   savedStory,
+  savedSummaries,
   serializeTimeline,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/memory/timeline.ts";
 import { recalledLine as noteRecalledLine } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/home/note.ts";
@@ -146,6 +162,7 @@ import {
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/memory.ts";
 import { normalizePlayer } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/player.ts";
 import {
+  STATE_LIMITS,
   defaultLiState,
   normalizeState,
   readRun,
@@ -230,6 +247,8 @@ async function setup(
     sources?: ForgeMemorySource[];
     /** #2571: the story's memory size; none saved is the default. */
     memoryTokens?: number;
+    /** #2675: what the memory calls once an upkeep job ends or a summary is edited (the recall index's ensure). */
+    afterUpkeep?: (runId: string) => void;
   } = {},
 ) {
   const fake = createFakeDocuments();
@@ -255,12 +274,18 @@ async function setup(
     ...state,
     lis: { [KAI]: defaultLiState(), [MIR]: defaultLiState() },
   }));
-  // `failReads` makes the next reads of the wrapper fail while later ones (the kit's own) succeed.
-  const reads = { fail: 0 };
+  // `failReads` makes the next reads of the wrapper fail while later ones (the kit's own) succeed; #2675: `hold` keeps
+  // every read waiting until it settles, and `held` says one waits.
+  const reads: { fail: number; hold?: Promise<void>; held?: boolean } = { fail: 0 };
   const memory = createOtomeMemory({
     runtime: runtime.runtime,
     store,
+    ...(options.afterUpkeep ? { afterUpkeep: options.afterUpkeep } : {}),
     readSources: async () => {
+      if (reads.hold) {
+        reads.held = true;
+        await reads.hold;
+      }
       if (reads.fail > 0) {
         reads.fail -= 1;
         throw new Error("the sources could not be read");
@@ -379,6 +404,183 @@ test("a chapter summary records each romantic first once, never asks again for o
   assert.deepEqual(
     [old.lis[KAI]!.firstKiss, old.lis[KAI]!.firstTime, old.lis[KAI]!.firstConfession],
     [null, null, null],
+  );
+});
+
+test("#2673: a chapter summary records promises made, kept and broken, shown only the open ones it may close", async () => {
+  // The maintainer's (2026-12-08): in the romantic firsts' call, right after their ask, in the approved wording.
+  const ASK =
+    'Also return "promises", shaped exactly like {"made": [{"li": "<love interest\'s name>", "line": "..."}], "kept": ["<id>"], "broken": ["<id>"]}. In "made", put ONE sentence for each promise or plan for later made in the supplied source between a love interest and the protagonist and not yet kept by its end: who promised or planned what. In "kept" and "broken", put the ids of the open promises listed here that the supplied source keeps or breaks; leave a list empty when nothing fits.';
+  const PRIVATE_ROUTE = `route-${MIR}-2`;
+  // A friend's rank story: its audience is the friend, who is no love interest.
+  const FRIEND_STORY = "story-friend-li-kaveh-ef56-2";
+  const asked = new Map<string, string>();
+  const replies: Record<string, object> = {
+    // The unlisted p1 (Mireille's own) and the unknown p99 are ignored; Kai's duplicate and Nobody are not saved.
+    "main-1": {
+      made: [
+        { li: "Kai", line: "Kai promised to show Ava the lighthouse." },
+        { li: "kai", line: "Kai promised to show Ava the lighthouse." },
+        { li: "Nobody", line: "Who?" },
+        { li: "Mireille", line: "Mireille planned a trip to the archive with Ava." },
+      ],
+      kept: ["p1"],
+      broken: ["p99"],
+    },
+    // Kai's own date sees only his own: p3 is Mireille's, so it stays open.
+    "date-2": { made: [{ li: "Kai", line: "Kai planned a picnic on the cliffs." }], kept: ["p2", "p3"], broken: [] },
+    "main-2": {
+      made: [{ li: "Kai", line: "Kai promised Ava a dance at the festival." }],
+      kept: [],
+      broken: ["p3", "p4"],
+    },
+    // A friend's story sees the shared ones, as a main chapter does.
+    [FRIEND_STORY]: { made: [], kept: ["p5"], broken: [] },
+  };
+  const summarize = (messages: Array<{ content: string }>) => {
+    const input = JSON.parse(messages.at(-1)!.content);
+    if (!input.source) return JSON.stringify({ summary: "CONDENSED" });
+    asked.set(input.source.id, messages[0]!.content);
+    return JSON.stringify({ summary: `S ${input.source.id}`, promises: replies[input.source.id] });
+  };
+  const { store, memory } = await setup(undefined, {
+    replies: Array.from({ length: 12 }, () => summarize),
+    sources: [
+      SOURCES[0]!,
+      { id: "date-2", kind: "character-story", title: "Kai's date", content: "A walk.", order: 15000, audience: [KAI] },
+      { id: "main-2", kind: "chapter", title: "The Ledger", content: "Later that night.", order: 20000 },
+      {
+        id: FRIEND_STORY,
+        kind: "character-story",
+        title: "Kaveh's rank story",
+        content: "Kaveh and Ava.",
+        order: 25000,
+        audience: ["li-kaveh-ef56"],
+      },
+    ],
+  });
+  await store.updateDoc(runDocTarget("state", stateId(RUN)), normalizeState, (state) => ({
+    ...state,
+    chapters: {
+      "main-1": { beatsRead: 3, completed: "2026-02-14T19:00:00.000Z", applied: [] },
+      "date-2": { beatsRead: 2, completed: "2026-02-15T19:00:00.000Z", applied: [] },
+      "main-2": { beatsRead: 3, completed: "2026-02-16T19:00:00.000Z", applied: [] },
+    },
+    ledgers: {
+      ...state.ledgers,
+      promises: [
+        {
+          id: "p1",
+          li: MIR,
+          line: "MIR-PRIVATE: Mireille swore to burn the ledger.",
+          key: PRIVATE_ROUTE,
+          chapter: 0,
+          status: "open",
+        },
+      ],
+    },
+  }));
+  assert.equal(await memory.maintain({ runId: RUN, debugMode: false }), true);
+  assert.equal((await settle(memory)).phase, "ready");
+
+  // Each chapter summary carries the ask after the firsts' ask; a main chapter lists only promises made in one.
+  const main1 = asked.get("main-1")!;
+  assert.ok(main1.endsWith(`love the other).\n${ASK}`), "right after the firsts' ask; nothing listed, no list");
+  assert.doesNotMatch(main1, /MIR-PRIVATE/u);
+  assert.ok(
+    asked.get("date-2")!.endsWith(`${ASK} Open promises: p2 (Kai): Kai promised to show Ava the lighthouse.`),
+    "his own date lists all of his open ones and no one else's",
+  );
+  assert.ok(
+    asked
+      .get("main-2")!
+      .endsWith(`${ASK} Open promises: p3 (Mireille): Mireille planned a trip to the archive with Ava.`),
+    "a main chapter never lists a private one: neither Mireille's route's nor Kai's date's",
+  );
+  assert.ok(
+    asked.get(FRIEND_STORY)!.endsWith(`${ASK} Open promises: p5 (Kai): Kai promised Ava a dance at the festival.`),
+    "a friend's story lists the shared ones",
+  );
+
+  const { promises } = (await store.readDoc(stateId(RUN), normalizeState))!.ledgers;
+  assert.deepEqual(promises, [
+    {
+      id: "p1",
+      li: MIR,
+      line: "MIR-PRIVATE: Mireille swore to burn the ledger.",
+      key: PRIVATE_ROUTE,
+      chapter: 0,
+      status: "open",
+    },
+    { id: "p2", li: KAI, line: "Kai promised to show Ava the lighthouse.", key: "main-1", chapter: 1, status: "kept" },
+    {
+      id: "p3",
+      li: MIR,
+      line: "Mireille planned a trip to the archive with Ava.",
+      key: "main-1",
+      chapter: 1,
+      status: "broken",
+    },
+    // Since chapter 1, the main chapter finished before the date was, not the newest.
+    { id: "p4", li: KAI, line: "Kai planned a picnic on the cliffs.", key: "date-2", chapter: 1, status: "open" },
+    { id: "p5", li: KAI, line: "Kai promised Ava a dance at the festival.", key: "main-2", chapter: 2, status: "kept" },
+  ]);
+
+  // A story saved before them reads none; over the bound, the oldest closed one goes before any open one.
+  assert.deepEqual(normalizeState({ ledgers: { relationship: [] } }).ledgers.promises, []);
+  const row = (n: number, status: "open" | "kept") => ({
+    id: `p${n}`,
+    li: KAI,
+    line: `L${n}`,
+    key: "main-1",
+    chapter: 1,
+    status,
+  });
+  const full = Array.from({ length: STATE_LIMITS.ledger + 1 }, (_, i) => row(i + 1, i === 1 ? "kept" : "open"));
+  const kept = normalizeState({ ledgers: { promises: full } }).ledgers.promises;
+  assert.deepEqual([kept.length, kept[0]!.id, kept[1]!.id], [STATE_LIMITS.ledger, "p1", "p3"]);
+  const allOpen = normalizeState({ ledgers: { promises: full.map((item) => ({ ...item, status: "open" })) } });
+  assert.deepEqual(allOpen.ledgers.promises[0]!.id, "p2");
+});
+
+test("#2673: a chapter summary is shown at most the newest eight open promises, and closes only those", async () => {
+  const asked: string[] = [];
+  const { store, memory } = await setup(undefined, {
+    replies: Array.from({ length: 12 }, () => (messages: Array<{ content: string }>) => {
+      const input = JSON.parse(messages.at(-1)!.content);
+      if (!input.source) return JSON.stringify({ summary: "CONDENSED" });
+      asked.push(messages[0]!.content);
+      return JSON.stringify({ summary: "S", promises: { made: [], kept: ["p1", "p10"], broken: ["p2", "p3"] } });
+    }),
+    sources: [{ id: "main-2", kind: "chapter", title: "The Ledger", content: "Later that night.", order: 20000 }],
+  });
+  const line = (n: number) => `Kai promised Ava the ${n}th lantern.`;
+  await store.updateDoc(runDocTarget("state", stateId(RUN)), normalizeState, (state) => ({
+    ...state,
+    ledgers: {
+      ...state.ledgers,
+      promises: Array.from({ length: 10 }, (_, i) => ({
+        id: `p${i + 1}`,
+        li: KAI,
+        line: line(i + 1),
+        key: "main-1",
+        chapter: 1,
+        status: "open" as const,
+      })),
+    },
+  }));
+  assert.equal(await memory.maintain({ runId: RUN, debugMode: false }), true);
+  assert.equal((await settle(memory)).phase, "ready");
+  const listed = [3, 4, 5, 6, 7, 8, 9, 10].map((n) => `p${n} (Kai): ${line(n)}`).join("; ");
+  assert.ok(asked[0]!.endsWith(`Open promises: ${listed}`), asked[0]);
+  const { promises } = (await store.readDoc(stateId(RUN), normalizeState))!.ledgers;
+  assert.deepEqual(
+    promises.filter((row) => row.status !== "open").map((row) => [row.id, row.status]),
+    [
+      ["p3", "broken"],
+      ["p10", "kept"],
+    ],
+    "p1 and p2 were not listed, so they stay open",
   );
 });
 
@@ -1834,6 +2036,183 @@ test("the memory routes report the memory, queue a Retry and give the overview a
     status: { noConnection: boolean; unsummarized: number };
   };
   assert.deepEqual([ready.status.noConnection, ready.status.unsummarized], [false, 0]);
+});
+
+test("#2675: an edited summary changes its record, its timeline entry while whole, or the head, and is indexed again", async () => {
+  // The timeline of the six long chapters above: Nights 1–4 condensed into the head, Nights 5 and 6 whole after it.
+  const long = (n: number) => filler(`CHAPTER-${n}`, 1400);
+  const indexed: string[] = [];
+  const { memory, calls, fake } = await setup(undefined, {
+    maxContext: 131_072,
+    maxOutputTokens: null,
+    sources: mainChapters(6),
+    afterUpkeep: (runId) => indexed.push(runId),
+    replies: Array.from({ length: 12 }, () => (messages: Array<{ content: string }>) => {
+      const input = JSON.parse(messages.at(-1)!.content);
+      if (input.source) return JSON.stringify({ summary: long(Number(input.source.id.slice(5))) });
+      return JSON.stringify({ summary: "CONDENSED-1" });
+    }),
+  });
+  assert.equal(await memory.maintain({ runId: RUN }), true);
+  assert.equal((await settle(memory)).phase, "ready");
+  const data = () => fake.rows.get(memoryId(RUN))!.data;
+  const timeline = () => parseTimeline((data() as { overview: { content: string } }).overview.content);
+  const key = (n: number) => JSON.stringify(["chapter", `main-${n}`]);
+  assert.deepEqual(
+    savedSummaries(data()).map((summary) => [summary.key, summary.condensed === true]),
+    [[SUMMARY_HEAD_KEY, false], ...[1, 2, 3, 4].map((n) => [key(n), true]), [key(5), false], [key(6), false]],
+    "the head first, then every chapter in story order, those in the head marked condensed",
+  );
+  const summarized = calls.length;
+  indexed.length = 0;
+
+  // A whole entry: its summary, which recall and every prompt read, and its entry in the story so far.
+  assert.equal(await memory.edit(RUN, key(6), "  Ava rang the bell at last.  "), "saved");
+  assert.equal(savedStory(data()).summaries.get(key(6)), "Ava rang the bell at last.");
+  assert.equal(timeline().entries.at(-1)!.text, "Ava rang the bell at last.");
+  // A condensed one: its own summary alone; the condensed text stays as it was.
+  assert.equal(await memory.edit(RUN, key(2), "Kai found the second key."), "saved");
+  assert.equal(savedStory(data()).summaries.get(key(2)), "Kai found the second key.");
+  assert.equal(timeline().head, "CONDENSED-1");
+  assert.ok(!renderTimeline(timeline()).includes("second key"));
+  // The head, as its own entry: the entries after it stay.
+  assert.equal(await memory.edit(RUN, SUMMARY_HEAD_KEY, "# The bells\nEverything before the fifth night."), "saved");
+  assert.equal(timeline().head, "The bells\nEverything before the fifth night.");
+  assert.deepEqual(
+    timeline().entries.map((entry) => entry.key),
+    [key(5), key(6)],
+  );
+  assert.deepEqual(indexed, [RUN, RUN, RUN], "each save asks the recall index to index again");
+  // Within SUMMARY_TEXT_MAX but past the kit's 40,000 tokens for the timeline (60,000 Han characters are some 40,200),
+  // or past them only with the other entries (59,000 are some 39,530, and Night 5 stays beside it): refused, and the
+  // kit never finds a timeline it would rebuild from the records without the edits.
+  const before = structuredClone(fake.rows.get(memoryId(RUN)));
+  assert.equal(await memory.edit(RUN, SUMMARY_HEAD_KEY, "漢".repeat(SUMMARY_TEXT_MAX)), "too-long");
+  assert.equal(await memory.edit(RUN, key(6), "漢".repeat(59_000)), "too-long");
+  assert.deepEqual(fake.rows.get(memoryId(RUN)), before, "nothing changes");
+  assert.deepEqual(indexed, [RUN, RUN, RUN], "nor is anything indexed again");
+  // A small memory is no summary, and a chapter with none has nothing to edit.
+  assert.equal(await memory.edit(RUN, JSON.stringify(["chat", "date-1"]), "Not a summary."), "missing");
+  assert.equal(await memory.edit(RUN, key(9), "No such chapter."), "missing");
+
+  // Retry: nothing is summarized again, and every edit stands.
+  assert.equal(await memory.maintain({ runId: RUN, retry: true }), true);
+  assert.equal((await settle(memory)).phase, "ready");
+  assert.equal(calls.length, summarized, "no summary or condensing call");
+  assert.equal(savedStory(data()).summaries.get(key(2)), "Kai found the second key.");
+  assert.equal(timeline().entries.at(-1)!.text, "Ava rang the bell at last.");
+  assert.equal(timeline().head, "The bells\nEverything before the fifth night.");
+});
+
+test("#2675: an edit is refused while the upkeep job runs or the story so far is being rebuilt", async () => {
+  const indexed: string[] = [];
+  const { memory, reads, store } = await setup(undefined, { afterUpkeep: (runId) => indexed.push(runId) });
+  assert.equal(await memory.maintain({ runId: RUN }), true);
+  assert.equal((await settle(memory)).phase, "ready");
+  const key = JSON.stringify(["chapter", "main-1"]);
+  // The next job waits while it reads the sources: it runs, and would write the timeline it read.
+  let release!: () => void;
+  reads.hold = new Promise<void>((resolve) => (release = resolve));
+  assert.equal(await memory.maintain({ runId: RUN }), true);
+  for (let turn = 0; turn < 2000 && !reads.held; turn += 1) await new Promise((resolve) => setImmediate(resolve));
+  assert.ok(reads.held, "the job runs");
+  indexed.length = 0;
+  assert.equal(await memory.edit(RUN, key, "Ava met Kai."), "busy");
+  reads.hold = undefined;
+  release();
+  assert.equal((await settle(memory)).phase, "ready");
+  assert.equal(await memory.edit(RUN, key, "Ava met Kai."), "saved");
+  assert.deepEqual(indexed, [RUN, RUN], "the job's end, then the save");
+  // An overview of an earlier form waits for its rebuild, which folds the records again.
+  await store.mutateDoc(
+    runDocTarget("memory", memoryId(RUN)),
+    (data) => data as Record<string, unknown>,
+    (data) => ({ ...data, overviewStyle: 4 }),
+  );
+  assert.equal(await memory.edit(RUN, key, "Ava met Kai at dawn."), "busy");
+});
+
+test("#2675: the memory routes list the saved summaries with their chapters, and save the player's text", async () => {
+  const { store, memory, runtime } = await setup();
+  assert.equal(await memory.maintain({ runId: RUN }), true);
+  assert.equal((await settle(memory)).phase, "ready");
+  const chapter = (key: string, changes: Partial<Chapter>): Chapter => ({
+    key,
+    kind: "main",
+    lead: KAI,
+    title: key,
+    tags: [],
+    summary: "",
+    nodes: [{ i: 0, kind: "beat", guide: "The scene.", cast: [KAI] }],
+    ledger: { relationship: [], conflict: [], offscreen: [] },
+    plannedAt: "2026-01-01T00:00:00.000Z",
+    connectionId: "conn-story",
+    ...changes,
+  });
+  for (const saved of [
+    chapter("main-1", { number: 1, title: "The Observatory" }),
+    chapter("route-li-mireille-cd34-2", { kind: "route", li: MIR, lead: MIR, title: "Mireille's Ledger" }),
+  ]) {
+    await store.mutateDoc(runDocTarget("chapter", chapterId(RUN, saved.key)), normalizeChapter, () => saved);
+  }
+  const routes = new Map<string, RouteHandler>();
+  registerMemoryRoutes(
+    {
+      get: (path, handler) => routes.set(`GET ${path}`, handler),
+      post: (path, handler) => routes.set(`POST ${path}`, handler),
+    },
+    { store, handle: createHandle(runtime.logger), memory },
+  );
+  const call = async (method: "GET" | "POST", path: string, body?: object) => {
+    let status = 200;
+    let payload: unknown;
+    const reply: OtomeReply = {
+      status(code) {
+        status = code;
+        return reply;
+      },
+      send(value) {
+        payload = value;
+        return reply;
+      },
+    };
+    const result = await routes.get(`${method} ${path}`)!({ params: { run: "r-memory-abcdef" }, body }, reply);
+    return { status, payload: (payload ?? result) as Record<string, unknown> };
+  };
+  const main = JSON.stringify(["chapter", "main-1"]);
+  const side = JSON.stringify(["character-story", "route-li-mireille-cd34-2"]);
+  const listed = await call("GET", "/runs/:run/memory/summaries");
+  assert.deepEqual(listed.payload, {
+    summaries: [
+      {
+        key: main,
+        chapter: { key: "main-1", kind: "main", title: "The Observatory", number: 1 },
+        text: "The Observatory: Ava met Kai and Mireille at the observatory. The great telescope had been sabotaged.",
+      },
+      {
+        key: side,
+        chapter: { key: "route-li-mireille-cd34-2", kind: "route", title: "Mireille's Ledger", li: MIR },
+        text: "Mireille's Ledger: Mireille showed Ava the forged ledger hidden in the archive.",
+      },
+    ],
+  });
+
+  const empty = await call("POST", "/runs/:run/memory/summaries", { key: main, text: "   " });
+  assert.deepEqual([empty.status, empty.payload.code], [400, "bad-request"]);
+  const chat = await call("POST", "/runs/:run/memory/summaries", {
+    key: JSON.stringify(["chat", "date-1"]),
+    text: "x",
+  });
+  assert.deepEqual([chat.status, chat.payload.code], [404, "not-found"]);
+  const over = await call("POST", "/runs/:run/memory/summaries", { key: main, text: "漢".repeat(SUMMARY_TEXT_MAX) });
+  assert.deepEqual([over.status, over.payload.code], [400, "bad-request"]);
+  const saved = await call("POST", "/runs/:run/memory/summaries", { key: main, text: "Ava met Kai at the pier." });
+  assert.equal(saved.status, 200);
+  assert.equal((saved.payload.summaries as Array<{ text: string }>)[0]!.text, "Ava met Kai at the pier.");
+  // What happened so far… reads the edited entry.
+  assert.deepEqual((await call("GET", "/runs/:run/memory/overview")).payload, {
+    paragraphs: ["Ava met Kai at the pier."],
+  });
 });
 
 test("a summary the provider refuses as too long is status error with its own message, and Retry writes it", async () => {

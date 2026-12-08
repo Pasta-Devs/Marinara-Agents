@@ -728,6 +728,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.70.0",
+          "date": "2026-12-08",
+          "notes": "- Chapter summaries now note the promises and plans a love interest and your protagonist make, and which earlier ones a chapter keeps or breaks. Later chapters are planned with the open ones in mind, and a love interest's messages know the open ones between you.\n- In Messages, a love interest's replies know up to five of the latest changes in how things stand between you.\n- Settings → Connections lists what Memory has written under Saved summaries. Edit one to correct it: later prompts read your words, and a chapter's summary keeps them through Retry and later updates (the condensed story so far is rewritten the next time it is condensed).\n- A chapter that goes back to a place the story has been before brings back the earlier chapters set there more readily.",
+          "highlight": true
+        },
+        {
           "version": "0.69.0",
           "date": "2026-12-08",
           "notes": "- A love interest from a character card whose portrait fails to paint now stands in that card's sprites, with the faces they have, instead of showing no picture, as he would in a story with no image connection. His portrait counts as done in Your cast, and Repaint still paints him. A card with only an avatar keeps the failure for you to try again.",
@@ -839,12 +845,6 @@
           "version": "0.58.3",
           "date": "2026-12-05",
           "notes": "- Choices can go badly more often. When a choice touches something that matters to a love interest in the scene, one of its options may hurt them, for example by letting them down when they were counting on you. Picking it can cost their trust or leave them holding a grievance, and on a first play it costs 15 affection, as hostile picks already did. Most choices still have no such option.\n- After a Confrontation walkout, the love interest stays wary of you until it is mended, and after you are Shut out of a Closer they keep their distance until that is mended. An open grievance now shows in how the one holding it treats the other until a scene resolves it. What a walkout, Shut out or hostile pick pays and costs is unchanged. This applies to scenes written from now on.",
-          "highlight": false
-        },
-        {
-          "version": "0.58.2",
-          "date": "2026-12-04",
-          "notes": "- On a computer and in fullscreen, a love interest now stands low in the scene, as on a phone: the choices and the text box stand in front of their lower body, and their head is in the upper part of the scene. Before, their whole body was fitted above the text box, so they floated in the middle of the scene.\n- A painted look whose cut-out fails now shows uncut, with its backdrop, in the Wardrobe, Wish, the Shop and a date's look picker, as it already did on Home. Before, the Wardrobe showed the wearer's initials and Wish showed nothing.",
           "highlight": false
         }
       ]

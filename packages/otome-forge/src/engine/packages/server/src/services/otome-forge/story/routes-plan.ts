@@ -18,7 +18,9 @@
 // #2615: each plan chooses the earlier chapters closest in meaning (long-term recall, S/story/canon.ts), by his stage's
 // arc seed or the grievance, and how the previous chapter ended, among the chapters he led (#2304: main chapters he led,
 // his route and repair chapters) and (the maintainer's, 2026-12-03) his own Character Stories, never another love
-// interest's, and saves them (`recalled`), so each of its scenes sends exactly those.
+// interest's, and saves them (`recalled`), so each of its scenes sends exactly those. #2676 (the maintainer's,
+// 2026-12-08): once the plan names its places, one the story has been to chooses them again, and that list is saved
+// when it differs (S/story/canon.ts recallAtPlaces).
 import type {
   ArcStageKey,
   Chapter,
@@ -42,7 +44,7 @@ import { defaultLiState, normalizeState, readRun, type RunDocuments } from "../s
 import { normalizeChapter } from "../schemas/story.js";
 import { needsSpace, repairOffers } from "../state/stages.js";
 import { withPersonaStoryAbout } from "../setup/cast.js";
-import { recallText } from "./canon.js";
+import { recallAtPlaces, recallText, type RecallTextOptions } from "./canon.js";
 import { friendCards } from "./friends.js";
 import {
   clean,
@@ -238,7 +240,7 @@ export async function planRouteChapter(
     if (!now || now.key !== next.key || !now.unlocked) throw locked(`${unit.name}'s route chapter is not open now.`);
     // His stage's arc seed, or what he wants when it is blank (a saved bible may hold an empty one).
     const seed = unit.bible?.arc[String(next.stage) as ArcStageKey]?.seed?.trim() || unit.bible?.want || "";
-    const memory = await recallText(deps, runId, {
+    const recallOptions: RecallTextOptions = {
       job: "structured",
       cast: [li],
       continues: li,
@@ -253,7 +255,8 @@ export async function planRouteChapter(
       chooseBy: [seed, unit.name],
       signal,
       debugMode,
-    });
+    };
+    const memory = await recallText(deps, runId, recallOptions);
     // 0.51.0: the streak a main chapter keeps (requiredClimax), which route chapters now count toward and keep too.
     const climax = requiredClimax(await climaxChapters(deps.store, runId));
     const context = {
@@ -296,6 +299,14 @@ export async function planRouteChapter(
     });
     signal?.throwIfAborted();
     const { foil: _foil, ...plan } = normalizeRoutePlan(value, context) as PlannedChapter;
+    // #2676: its scenes recall by its places too.
+    const placed = await recallAtPlaces(
+      deps,
+      runId,
+      recallOptions,
+      memory,
+      plan.nodes.map((node) => node.place),
+    );
     return saveChapter(deps, runId, {
       key: next.key,
       kind: "route",
@@ -305,7 +316,7 @@ export async function planRouteChapter(
       ...plan,
       plannedAt: new Date().toISOString(),
       connectionId,
-      ...(memory.recalled ? { recalled: memory.recalled } : {}),
+      ...(placed.recalled ? { recalled: placed.recalled } : {}),
     });
   });
 }
@@ -346,7 +357,7 @@ export async function planRepairChapter(
     }
     const grievance = state.lis[li]?.grievances.find((item) => item.id === rupture.grievanceId);
     if (!grievance) throw new OtomeForgeError(409, "That rupture has no grievance to repair.", "conflict");
-    const memory = await recallText(deps, runId, {
+    const recallOptions: RecallTextOptions = {
       job: "structured",
       cast: [li],
       continues: li,
@@ -360,7 +371,8 @@ export async function planRepairChapter(
       chooseBy: [grievance.text, unit.name],
       signal,
       debugMode,
-    });
+    };
+    const memory = await recallText(deps, runId, recallOptions);
     const context = {
       units,
       state,
@@ -400,6 +412,14 @@ export async function planRepairChapter(
     });
     signal?.throwIfAborted();
     const { foil: _foil, ...plan } = normalizeRepairPlan(value, context) as PlannedChapter;
+    // #2676: as a route chapter's (above).
+    const placed = await recallAtPlaces(
+      deps,
+      runId,
+      recallOptions,
+      memory,
+      plan.nodes.map((node) => node.place),
+    );
     return saveChapter(deps, runId, {
       key: offer.key,
       kind: "repair",
@@ -409,7 +429,7 @@ export async function planRepairChapter(
       ...plan,
       plannedAt: new Date().toISOString(),
       connectionId,
-      ...(memory.recalled ? { recalled: memory.recalled } : {}),
+      ...(placed.recalled ? { recalled: placed.recalled } : {}),
     });
   });
 }

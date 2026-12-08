@@ -75,6 +75,8 @@
 //   closerMessages: P12c Closer, #1938 (S/story/beats.ts)
 // (e) Memory wording
 //   SUMMARY_WORDING, OVERVIEW_WORDING, withRules: what each summary prompt ends with (S/memory/memory.ts; P18 too)
+//   romanticFirstsAsk, promisesAsk with closablePromises: what a chapter summary also reports, its love interests'
+//     romantic firsts and #2673 the promises and plans made, kept or broken in it (S/memory/memory.ts), in (d)
 //   notebookMemories: older Read Me entries as recall records (S/memory/memory.ts)
 // (f) Phone
 //   renderThread: the thread as prompt text (P17, S/phone/memory.ts)
@@ -1885,6 +1887,11 @@ export function musicBriefMessages(world: Pick<World, "premise" | "setting">, cu
 // were both confrontations, P10 plans none unless its stage asks for one; otherwise P10 is byte for byte as it was.
 // #2627: with one love interest in the cast, P5 has no Foil (its clause, field, rule and THE OTHERS are left out) and
 // P2 no web, in the maintainer's approved wording; a cast of two or more gets the prompts it got before.
+// #2673 (the maintainer's, 2026-12-08): ledgerBlock lists the open promises and plans the chapter summaries recorded,
+// right after the open conflicts, the newest RECENT_LEDGER a planner may know (knownRows), so a later chapter can keep
+// one, break one or bring it back; with none recorded the block is as it was. A chapter summary reports them after the
+// romantic firsts (promisesAsk), shown only the newest RECENT_LEDGER open ones it may close (closablePromises), in the
+// approved wording.
 
 // ── The blocks and rules the story prompts share ──
 // Most other prompts carry these blocks too (betweenYou, knowsAboutYou, protagonistBlock, appearanceLine, bibleBlock,
@@ -2008,23 +2015,43 @@ function seenBy(liState: LiState, li: LiId, knows: readonly LiId[]): LiState {
   };
 }
 
+/** #2674, #2673: how many of his relationship lines and open promises his Messages replies (P17) carry. */
+const OWN_RELATIONSHIP_LINES = 5;
+const OWN_PROMISES = 3;
+
 /**
  * What a love interest's own reader (M3's note P16 and chat reply P17) may know of the state, as a planner for them
  * sees it: their state without another love interest's own chapter (seenBy), and their latest relationship and
  * off-screen lines among the rows they may see (knownRows), "" for none. `bondPlayed` is the bond stories he has
- * played (0.23.0), so his card names the rank he stands at.
+ * played (0.23.0), so his card names the rank he stands at. Among the same rows, #2674 (the maintainer's, 2026-12-08)
+ * `relationshipLines`, his newest OWN_RELATIONSHIP_LINES relationship lines, and #2673 `promises`, his newest
+ * OWN_PROMISES open promises, each oldest first (P17 sends them; the other readers keep what they sent).
  */
 export function ownView(
   state: RunState,
   li: LiId,
-): { liState: LiState; relationship: string; offscreen: string; bondPlayed: number } {
-  const latest = (rows: RunState["ledgers"]["offscreen"]) =>
-    [...knownRows(rows, [li])].reverse().find((row) => row.li === li)?.line ?? "";
+): {
+  liState: LiState;
+  relationship: string;
+  offscreen: string;
+  bondPlayed: number;
+  relationshipLines: string[];
+  promises: string[];
+} {
+  const own = <T extends { key?: string; li: LiId; line: string }>(rows: readonly T[]) =>
+    knownRows(rows, [li]).filter((row) => row.li === li);
+  const latest = (rows: RunState["ledgers"]["offscreen"]) => own(rows).at(-1)?.line ?? "";
+  const lines = (rows: ReadonlyArray<{ line: string }>, count: number) => rows.slice(-count).map((row) => row.line);
   return {
     liState: seenBy(liStateOf(state, li), li, [li]),
     relationship: latest(state.ledgers.relationship),
     offscreen: latest(state.ledgers.offscreen),
     bondPlayed: bondStoriesPlayed(state.chapters, li),
+    relationshipLines: lines(own(state.ledgers.relationship), OWN_RELATIONSHIP_LINES),
+    promises: lines(
+      own(state.ledgers.promises).filter((row) => row.status === "open"),
+      OWN_PROMISES,
+    ),
   };
 }
 
@@ -2156,6 +2183,51 @@ export function romanticFirstsAsk(units: ReadonlyArray<Pick<Unit, "id" | "name">
 }
 
 /**
+ * #2673: the open promises of the cast (`units`) a chapter summary is shown and may close (promisesAsk): for a source
+ * that is one love interest's own (`owner`: a date, his route or repair chapter, his Character Story) all of his that
+ * he may know, as his Messages see them (ownView); for any other (a main chapter, or a friend's story, whose audience
+ * is no love interest) only those every love interest may know, made in a main chapter, so a private promise never
+ * reaches shared canon. The newest RECENT_LEDGER of them, oldest first, as ledgerBlock lists them.
+ * ponytail: so a main chapter cannot close a private promise, even one it keeps; it stays open until his own chapter
+ * does. The upgrade path is a second, private ask in the summary of a main chapter he is in.
+ * ponytail: past RECENT_LEDGER open ones, a summary cannot close the oldest until newer ones close, and the list is
+ * not measured against the call's room (at most 8 lines of STATE_LIMITS.text). The upgrade path is fitting the list
+ * to what fitsSummary leaves (S/memory/memory.ts).
+ */
+export function closablePromises(
+  state: RunState,
+  units: ReadonlyArray<Pick<Unit, "id">>,
+  owner?: LiId,
+): RunState["ledgers"]["promises"] {
+  const open = state.ledgers.promises.filter(
+    (row) => row.status === "open" && units.some((unit) => unit.id === row.li),
+  );
+  const his = units.some((unit) => unit.id === owner) ? owner : undefined;
+  const closable = his ? knownRows(open, [his]).filter((row) => row.li === his) : knownRows(open, []);
+  return closable.slice(-RECENT_LEDGER);
+}
+
+/**
+ * #2673 (the maintainer's wording, 2026-12-08): what a chapter summary also reports, after the romantic firsts: the
+ * promises and plans made in it, and which of the `open` ones listed (closablePromises) it keeps or breaks. The list's
+ * sentence only when some are listed; "" with no love interest to name.
+ */
+export function promisesAsk(
+  units: ReadonlyArray<Pick<Unit, "id" | "name">>,
+  open: RunState["ledgers"]["promises"],
+): string {
+  if (!units.length) return "";
+  const nameOf = (li: LiId) => units.find((unit) => unit.id === li)?.name ?? li;
+  const listed = open.map((row) => `${row.id} (${nameOf(row.li)}): ${row.line}`);
+  return [
+    `Also return "promises", shaped exactly like {"made": [{"li": "<love interest's name>", "line": "..."}], "kept": ["<id>"], "broken": ["<id>"]}. In "made", put ONE sentence for each promise or plan for later made in the supplied source between a love interest and the protagonist and not yet kept by its end: who promised or planned what. In "kept" and "broken", put the ids of the open promises listed here that the supplied source keeps or breaks; leave a list empty when nothing fits.`,
+    listed.length ? `Open promises: ${listed.join("; ")}` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+/**
  * #2156: the protagonist told him from Routes that she is upset with him (LiState.upset). Only his messages (P17) and
  * the story's plans and scenes (P5, P6 but a date's, P12, P12c, P10, P11) carry it, beside his card or bible, after the
  * cache breakpoint; "" while she isn't. Why is his to work out from what has happened: the button takes no reason.
@@ -2254,7 +2326,10 @@ export function protagonistBlock(player: Player, { wearing = true } = {}): strin
     .join("\n");
 }
 
-/** The ledgers a planner for `knows` may see (knownTo): no line or conflict of another love interest's own chapter. */
+/**
+ * The ledgers a planner for `knows` may see (knownTo): no line, conflict or (#2673) promise of another love interest's
+ * own chapter.
+ */
 export function ledgerBlock(state: RunState, units: readonly Unit[], knows: readonly LiId[]): string {
   const name = (li: LiId) => units.find((unit) => unit.id === li)?.name ?? li;
   const relationship = knownRows(state.ledgers.relationship, knows);
@@ -2263,6 +2338,11 @@ export function ledgerBlock(state: RunState, units: readonly Unit[], knows: read
   for (const row of relationship.slice(-RECENT_LEDGER)) lines.push(`- ${row.key}, ${name(row.li)}: ${row.line}`);
   const open = knownRows(state.ledgers.conflicts, knows).filter((row) => row.status === "open");
   const conflictLines = open.map((row) => `- ${row.id} (${row.type}, ${name(row.li)}, since chapter ${row.chapter})`);
+  // #2673: the newest open promises it may know, oldest first, so a later chapter can keep, break or bring one back.
+  const promiseLines = knownRows(state.ledgers.promises, knows)
+    .filter((row) => row.status === "open")
+    .slice(-RECENT_LEDGER)
+    .map((row) => `- ${row.id}, ${name(row.li)} (since chapter ${row.chapter}): ${row.line}`);
   const angst = units
     .map((unit) => ({ unit, recent: liStateOf(state, unit.id).angst.slice(-2) }))
     .filter(({ recent }) => recent.length)
@@ -2274,6 +2354,7 @@ export function ledgerBlock(state: RunState, units: readonly Unit[], knows: read
   return [
     lines.length ? `Relationship lines so far:\n${lines.join("\n")}` : "",
     conflictLines.length ? `Open conflicts:\n${conflictLines.join("\n")}` : "",
+    promiseLines.length ? `Open promises and plans:\n${promiseLines.join("\n")}` : "",
     angst.length ? angst.join("\n") : "",
     latestOffscreen.length ? `Where the absent were, last time:\n${latestOffscreen.join("\n")}` : "",
   ]
@@ -4374,11 +4455,10 @@ export function timelineShortenMessages(timeline: string, words: number, limit: 
 
 /**
  * The request's messages, its system message ending with the job's rules (and a chapter summary's own wording, then
- * `firsts`, its romanticFirstsAsk).
+ * `asks`, its romanticFirstsAsk and #2673 promisesAsk).
  */
-export const withRules = (request: SummaryRequest, { rules }: SummaryJob, firsts = ""): OtomeMessage[] => {
-  const ending =
-    request.kind === "detail" ? [rules, CHAPTER_SUMMARY_WORDING, firsts].filter(Boolean).join("\n") : rules;
+export const withRules = (request: SummaryRequest, { rules }: SummaryJob, asks = ""): OtomeMessage[] => {
+  const ending = request.kind === "detail" ? [rules, CHAPTER_SUMMARY_WORDING, asks].filter(Boolean).join("\n") : rules;
   return request.messages.map((message, index) =>
     index === 0 && message.role === "system" ? { ...message, content: `${message.content}\n\n${ending}` } : message,
   );
@@ -4441,6 +4521,10 @@ export function notebookMemories(
 // message of hers). His recall, knowledge boundary, hard rules and contract are the same.
 // Read Me (#1945): P17 carries his own notebook beside his card (knowsAboutYou, Story), so a reply may show
 // what he has come to know about the protagonist; P18 writes no one's words and gets none.
+// #2674 and #2673 (the maintainer's, 2026-12-08, approved wording): in WHO YOU ARE, P17 also gets how things moved
+// between them lately (his newest five relationship lines, before what he was doing lately) and the promises and plans
+// between them still open (his newest three, after it), each one line, oldest first, only what he may know (ownView).
+// They change only when a chapter ends, so they stay in the cached part; with none, no line and P17 is as it was.
 // P18 is GF's sv(): what he will remember of a closed conversation, on the `summary` contract with the summary wording
 // and no knowledge boundary (it writes no one's words). Its quote must be a line the conversation really holds.
 // Stickers (#2044): P17 lists the stickers he and the protagonist may send now (S/art/stickers.ts sendableStickers), by
@@ -4558,6 +4642,10 @@ export interface ChatReplyInput {
   recalls?: string;
   /** His latest off-screen line from the ledgers, or "". */
   offscreen?: string;
+  /** #2674: his newest relationship lines he may know, oldest first (ownView), or none. */
+  relationshipLines?: readonly string[];
+  /** #2673: his newest open promises and plans he may know, oldest first (ownView), or none. */
+  promises?: readonly string[];
   /** He writes first, on his own (a daily message): his message answers nothing she sent. */
   first?: boolean;
   /** #2044: the stickers he may send, and the thread's sticker names; without it no sticker is offered. */
@@ -4626,6 +4714,8 @@ export function chatReplyMessages({
   story,
   recalls = "",
   offscreen = "",
+  relationshipLines = [],
+  promises = [],
   first = false,
   stickers,
   invite = false,
@@ -4715,9 +4805,18 @@ export function chatReplyMessages({
           // An empty notebook adds no line (a "" here would leave a blank one before the off-screen line).
           ...(known ? [known] : []),
         ]),
-    offscreen.trim()
-      ? `What you were doing lately, away from ${them}: ${offscreen.trim()} You may hint at it in your own way; never give away what you are hiding.`
-      : "",
+    // #2674, #2673: spread, never "", so a reply without them is byte for byte as it was.
+    ...(relationshipLines.length
+      ? [`How things have moved between you and ${them} lately: ${relationshipLines.join(" ")}`]
+      : []),
+    ...(offscreen.trim()
+      ? [
+          `What you were doing lately, away from ${them}: ${offscreen.trim()} You may hint at it in your own way; never give away what you are hiding.`,
+        ]
+      : []),
+    ...(promises.length
+      ? [`Promises and plans between you and ${them} that are still open: ${promises.join(" ")}`]
+      : []),
     "",
     "THE PROTAGONIST",
     `${them} (${pronounText(player.pronouns)}). Never assume a gender the pronouns do not state.`,

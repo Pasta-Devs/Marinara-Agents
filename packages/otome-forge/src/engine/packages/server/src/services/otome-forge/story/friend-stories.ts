@@ -16,7 +16,9 @@
 // by its rank's theme, grievance or place and topic, the friends, and how the previous chapter ended, among those every
 // scene of it may know (shared, or its first friend's own), and saves them (`recalled`), so each of its scenes sends
 // exactly those. The epilogue's (the maintainer's, 2026-12-03) chooses them too, by everyone in it and how the finale
-// ended, among the shared chapters alone: its scenes are everyone's, as a main chapter's are.
+// ended, among the shared chapters alone: its scenes are everyone's, as a main chapter's are. #2676 (the maintainer's,
+// 2026-12-08): once the plan names its places (a hangout's asked-for place with them), one the story has been to
+// chooses them again, and that list is saved when it differs (S/story/canon.ts recallAtPlaces).
 import { z } from "zod";
 import type {
   Chapter,
@@ -42,7 +44,7 @@ import { readRun, type RunDocuments } from "../schemas/state.js";
 import { normalizeChapter } from "../schemas/story.js";
 import { mendOpen } from "../state/friends.js";
 import { clean, planTags, type ChapterDeps } from "./chapters.js";
-import { recallText } from "./canon.js";
+import { recallAtPlaces, recallText, type RecallTextOptions } from "./canon.js";
 import { dressed } from "./scene-looks.js";
 import { BASE_LOOK } from "../../../../../client/src/features/otome-forge/shared/wardrobe.js";
 import { friendCards } from "./friends.js";
@@ -159,7 +161,7 @@ export async function planFriendChapter(
     signal?.throwIfAborted();
     const reader = story.friendStory?.friends ?? [];
     const ownFriend = story.friendStory && story.friendStory.kind !== "hangout" ? reader[0] : undefined;
-    const memory = await recallText(deps, runId, {
+    const recallOptions: RecallTextOptions = {
       job: "narration",
       cast: [...reader, ...cast],
       // #2643: a friend's rank or make-up story continues their own earlier friend stories.
@@ -174,7 +176,8 @@ export async function planFriendChapter(
       ),
       signal,
       debugMode,
-    });
+    };
+    const memory = await recallText(deps, runId, recallOptions);
     const context = { world: run.world, nodes, cast, look };
     const { value, connectionId } = await generateJson(deps, {
       runId,
@@ -203,6 +206,9 @@ export async function planFriendChapter(
     signal?.throwIfAborted();
     const plan = normalizeFriendPlan(value, context) as Exclude<ReturnType<typeof normalizeFriendPlan>, string>;
     const { look: chosen, ...planned } = plan;
+    // #2676: its scenes recall by its places too (S/story/canon.ts recallAtPlaces).
+    const places = [...plan.nodes.map((node) => node.place), story.friendStory?.place];
+    const placed = await recallAtPlaces(deps, runId, recallOptions, memory, places);
     const memento = story.friendStory?.kind === "hangout" ? clean(value.memento, 1200) : "";
     const chapter: Chapter = {
       key,
@@ -222,7 +228,7 @@ export async function planFriendChapter(
       ledger: { relationship: [], conflict: [], offscreen: [] },
       plannedAt: new Date().toISOString(),
       connectionId,
-      ...(memory.recalled ? { recalled: memory.recalled } : {}),
+      ...(placed.recalled ? { recalled: placed.recalled } : {}),
     };
     return (
       (await deps.store.mutateDoc(runDocTarget("chapter", chapterId(runId, key)), normalizeChapter, (current) =>

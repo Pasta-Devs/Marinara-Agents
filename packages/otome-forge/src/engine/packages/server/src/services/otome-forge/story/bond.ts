@@ -10,7 +10,9 @@
 // does, and nothing more (S/state/rewards.ts PAYS_BEATS).
 // #2615: its plan chooses the earlier chapters closest in meaning (long-term recall, S/story/canon.ts), by the rank's
 // focus, its reveal, him, and how the previous chapter ended, among those every scene of it may know (shared, or his
-// own), and saves them (`recalled`), so each of its scenes sends exactly those.
+// own), and saves them (`recalled`), so each of its scenes sends exactly those. #2676 (the maintainer's, 2026-12-08):
+// once the plan names its places, one the story has been to chooses them again, and that list is saved when it differs
+// (S/story/canon.ts recallAtPlaces).
 import type { Chapter, LiId } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import {
   bondRankAt,
@@ -30,7 +32,7 @@ import { readRun } from "../schemas/state.js";
 import { normalizeChapter } from "../schemas/story.js";
 import { sideStoryNodes, type StoryPlanContext } from "../items/character-story.js";
 import { clean, planLedger, type ChapterDeps, type PlannedChapter } from "../story/chapters.js";
-import { recallText } from "../story/canon.js";
+import { recallAtPlaces, recallText, type RecallTextOptions } from "../story/canon.js";
 
 const notFound = (what: string) => new OtomeForgeError(404, `No such ${what}.`, "not-found");
 const locked = (message: string) => new OtomeForgeError(409, message, "locked");
@@ -116,7 +118,7 @@ export async function ensureBondStory(
     if (!nowState || nowState.stage < LAST_STAGE) throw locked(`Bond ranks open after ${unit.name}'s finale.`);
     if (bondStoriesPlayed(now.state.chapters, li) > played)
       throw locked(`${unit.name} has moved on: open the next bond rank instead.`);
-    const memory = await recallText(deps, runId, {
+    const recallOptions: RecallTextOptions = {
       job: "narration",
       cast: [li],
       // #2643: continues his own character chapters (his previous bond story, Character Story or route finale in full,
@@ -130,7 +132,8 @@ export async function ensureBondStory(
       chooseBy: [rank.focus, reveal, unit.name],
       signal,
       debugMode,
-    });
+    };
+    const memory = await recallText(deps, runId, recallOptions);
     const context = { units: now.units, state: now.state, world: now.world, li, key };
     const { value, connectionId } = await generateJson(deps, {
       runId,
@@ -161,6 +164,14 @@ export async function ensureBondStory(
       ReturnType<typeof normalizeBondPlan>,
       string
     >;
+    // #2676: its scenes recall by its places too (S/story/canon.ts recallAtPlaces).
+    const placed = await recallAtPlaces(
+      deps,
+      runId,
+      recallOptions,
+      memory,
+      plan.nodes.map((node) => node.place),
+    );
     const chapter: Chapter = {
       key,
       kind: "story",
@@ -169,7 +180,7 @@ export async function ensureBondStory(
       ...plan,
       plannedAt: new Date().toISOString(),
       connectionId,
-      ...(memory.recalled ? { recalled: memory.recalled } : {}),
+      ...(placed.recalled ? { recalled: placed.recalled } : {}),
     };
     // One another request saved first wins.
     return (

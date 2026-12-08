@@ -37,6 +37,11 @@
 // 2026-12-03 (the maintainer's, later): the End the Story epilogue's plan chooses them too, among the shared chapters
 // alone, and a route or repair chapter's plan also chooses among his own Character Stories, never another love
 // interest's; each chapter's scenes send exactly what its plan chose.
+// 2026-12-08 (#2676, the maintainer's: memory by place): an earlier chapter whose scenes were set at one of the
+// chapter's planned places, one the story has been to, gets a bonus on its similarity: it comes before one as close
+// elsewhere, and one a little under the floor comes back, never one about nothing in the plan. Recall's room is as it
+// was. A plan chooses again once it names its places, and its chapter's scenes send that choice; the plan read the first.
+// A plan cancelled while the story's places are read is not saved, even when none of its places is one to choose by.
 import {
   embeddingOptions,
   embeddingsChoosable,
@@ -61,6 +66,7 @@ import {
 import { homeSceneKey } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/hearth.ts";
 import { GROUP_THREAD } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/home.ts";
 import { memoryBudget } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/memory.ts";
+import { placeKey } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/places.ts";
 import { BASE_LOOK } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/wardrobe.ts";
 import type { Item } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/wish.ts";
 import type {
@@ -117,7 +123,10 @@ import {
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/story.ts";
 import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
 import { ensureBondStory } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/bond.ts";
-import { recallText } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/canon.ts";
+import {
+  recallAtPlaces,
+  recallText,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/canon.ts";
 import {
   FRIEND_STORY_NODES,
   planFriendChapter,
@@ -2540,4 +2549,200 @@ test("#2615: every earlier chapter close enough comes back while the room holds 
   assert.equal(inDetail(chat.recalls?.text).length, 38);
   assert.ok(estimateTextTokens(chat.recalls!.text) <= recallRoom());
   recall.dispose();
+});
+
+// ── #2676: memory by place ──
+
+const PIER = "The Old Pier";
+
+/** #2676: chapter `key`'s scene was set at `place`, as its written beat saves it, and the story has been there. */
+async function setAt(t: Pick<World, "store" | "runId">, key: string, place = PIER) {
+  await t.store.updateDoc(runDocTarget("beat", beatId(t.runId, key, 0)), normalizeBeat, (beat) => ({
+    ...beat,
+    places: [{ name: place, tags: "" }],
+  }));
+  await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+    ...world,
+    places: { ...world.places, [placeKey(place)]: { name: place, tags: "" } },
+  }));
+}
+
+test("#2676: an earlier chapter set at a planned place the story has been to passes the floor; no other is brought in", async () => {
+  // Before: a plan chose by what it is about alone, so Night 2, set where the chapter goes back to, stayed under the
+  // floor (.35) and was not recalled.
+  const t = await harbour("r-recallplace-aaaaaa");
+  await t.recall.ensure(t.runId);
+  await settled(t.recall, t.runId);
+  const scenesRead: string[] = [];
+  const store: Pick<typeof t.store, "readDoc"> = {
+    readDoc: (id, normalize) => {
+      if (id.startsWith(`${t.runId}:beat:`)) scenesRead.push(id);
+      return t.store.readDoc(id, normalize);
+    },
+  };
+  const plan = (places?: string[]) =>
+    recallText({ store, recall: t.recall, runtime: t.runtime }, t.runId, {
+      job: "structured",
+      cast: [KAI],
+      continues: "main",
+      cached: {},
+      lastStory: true,
+      recallLed: KAI,
+      chooseBy: ["ledger festival storm bell"],
+      ...(places ? { places } : {}),
+      debugMode: true,
+    });
+  const before = await plan();
+  const readBefore = scenesRead.length;
+  assert.deepEqual(before.recalled, ["main-3", "main-4"]);
+  // Nights 1 and 2 were set at the Old Pier; Night 5, a timeline entry and never recalled, at the market.
+  await setAt(t, "main-1");
+  await setAt(t, "main-2");
+  await setAt(t, "main-5", "The Harbour Market");
+  // A place the story has never been to, or none of the chapters offered was set at: the choice is as it was, and a
+  // place never been to reads no scene.
+  for (const places of [["The Moon Garden"], ["The Harbour Market"], []]) {
+    scenesRead.length = 0;
+    const unchanged = await plan(places);
+    assert.deepEqual([unchanged.recalled, unchanged.byPlace], [before.recalled, undefined], places.join());
+    assert.equal(unchanged.text, before.text, places.join());
+    if (places[0] !== "The Harbour Market") assert.equal(scenesRead.length, readBefore, places.join());
+  }
+  // At the Old Pier, by its name or its saved key: Night 2 passes the floor (.35 + .1); Night 1, about none of it, does
+  // not (0 + .1).
+  for (const places of [[PIER], [placeKey(PIER)]]) {
+    const pier = await plan(places);
+    assert.deepEqual([pier.recalled, pier.byPlace], [["main-2", "main-3", "main-4"], true], places.join());
+    assert.ok(pier.text.includes(`# Chapter 2 in detail: Night 2\n${SUMMARIES[keyOf("main-2")]}`), pier.text);
+  }
+  // Debug mode logs each score with its bonus.
+  const logged = t.logs.filter((entry) => entry.level === "debugOverride" && entry.args[0] === "recall").at(-1)!;
+  const scores = JSON.parse(String(logged.args[3])) as Array<{ title: string }>;
+  assert.deepEqual(
+    ["Night 1", "Night 2", "Night 3"].map((title) => scores.find((entry) => entry.title === title)),
+    [
+      { title: "Night 1", score: 0.1, bonus: 0.1, recalled: false },
+      { title: "Night 2", score: 0.454, bonus: 0.1, recalled: true },
+      { title: "Night 3", score: 0.577, recalled: true },
+    ],
+  );
+});
+
+test("#2676: a plan cancelled while its places are read is not saved, though it names no place the story has been to", async () => {
+  const controller = new AbortController();
+  // Cancel comes while the world is read; the story has been to no place.
+  const store = {
+    readDoc: async () => {
+      controller.abort();
+      return null;
+    },
+  };
+  const first = { overview: "" } as Awaited<ReturnType<typeof recallText>>;
+  await assert.rejects(
+    recallAtPlaces(
+      { store },
+      "r-recallcancel-aaaaaa",
+      { job: "structured", chooseBy: ["the bell"], signal: controller.signal },
+      first,
+      ["The Moon Garden"],
+    ),
+    { name: "AbortError" },
+  );
+});
+
+test("#2676: of two chapters as close, the one set at the planned place comes first, and recall's room still bounds them", async () => {
+  // Nights 1 and 2 both about the lighthouse and its ledger (.71 each); Night 1 about 1.2k tokens, Night 2 2.4k
+  // (longHarbour), so at most one of them fits beside Nights 3 and 4 in the largest size's 3k.
+  const night1 = `NIGHT-ONE-SUMMARY: the lighthouse ledger, kept. ${words(700, (w) => `tide${w % 89}`)}`;
+  const { t, long, options, resize } = await longHarbour("r-recallroomp-aaaaaa", { [keyOf("main-1")]: night1 });
+  const [one, two] = [estimateTextTokens(night1), estimateTextTokens(long)];
+  assert.ok(one + two > recallRoom(30_000) && one + 200 < recallRoom() && two + 200 < recallRoom(30_000));
+  const plan = (places?: string[]) =>
+    recallText({ store: t.store, recall: t.recall, runtime: t.runtime }, t.runId, {
+      ...options,
+      chooseBy: ["lighthouse"],
+      ...(places ? { places } : {}),
+    });
+  const timeline = estimateTextTokens((await recallText({ store: t.store }, t.runId, options)).overview);
+  await setAt(t, "main-2");
+  // The default size (2k recalled by meaning): Night 2 fits nowhere, at the planned place or not.
+  assert.deepEqual((await plan()).recalled, ["main-1", "main-3", "main-4"]);
+  const tight = await plan([PIER]);
+  assert.deepEqual(tight.recalled, ["main-1", "main-3", "main-4"]);
+  assert.ok(estimateTextTokens(tight.overview) <= timeline + recallRoom());
+  // The largest: as close, the first in story order goes first; set at the planned place, Night 2 does, and Night 1
+  // no longer fits.
+  await resize(30_000);
+  assert.deepEqual((await plan()).recalled, ["main-1", "main-3", "main-4"]);
+  const placed = await plan([PIER]);
+  assert.deepEqual(placed.recalled, ["main-2", "main-3", "main-4"]);
+  assert.ok(estimateTextTokens(placed.overview) <= timeline + recallRoom(30_000));
+});
+
+test("#2676: once a plan names a place the story has been to, its scenes recall what happened there; the plan read the first", async () => {
+  // A main chapter whose first scene is at the Old Pier, where Night 2 was set; the player's thoughts are about the
+  // ledger, the festival, the storm and the bell, so by meaning alone Night 2 (.35) is under the floor.
+  const atPier = (reply: Record<string, any>) => ({
+    ...reply,
+    nodes: reply.nodes.map((node: Record<string, unknown>, i: number) => (i === 0 ? { ...node, place: PIER } : node)),
+  });
+  const replies = Array.from(
+    { length: 40 },
+    () => (messages: CapabilityLanguageModelMessage[]) => json(isPlanner(messages) ? atPier(planReply()) : beatReply()),
+  );
+  const t = await harbour("r-recallplanp-aaaaaa", { thoughts: "ledger festival storm bell", replies });
+  await t.recall.ensure(t.runId);
+  await settled(t.recall, t.runId);
+  await setAt(t, "main-2");
+  const planned = await t.call("POST", "/runs/:run/chapters/next", { lead: KAI });
+  assert.equal(planned.status, 200, JSON.stringify(planned.body));
+  const chapter = (await t.store.readDoc(chapterId(t.runId, "main-7"), normalizeChapter))!;
+  assert.deepEqual(chapter.recalled, ["main-2", "main-3", "main-4"]);
+  const night2 = `# Chapter 2 in detail: Night 2\n${SUMMARIES[keyOf("main-2")]}`;
+  const plan = storyPart(t.calls.find((call) => isPlanner(call.messages))!.messages);
+  assert.ok(!plan.includes(night2) && plan.includes("# Chapter 3 in detail"), plan);
+  assert.ok(chapter.context?.overview.includes(night2), chapter.context?.overview);
+  const served = await t.call("POST", "/runs/:run/chapters/:key/beats/:i", {}, { key: "main-7", i: "0" });
+  assert.equal(served.status, 200, JSON.stringify(served.body));
+  await t.settle();
+  assert.ok(storyPart(t.calls.find((call) => isScene(call.messages))!.messages).includes(night2));
+
+  // A date: one whose plan picks the Lantern Pier, where Night 2 was set, chooses again with it; one pulled there
+  // chooses once, with its place.
+  const d = await plansHarbour("r-plansplace-aaaaaa");
+  await setAt(d, "main-2", "The Lantern Pier");
+  const run = (await readRun(d.store, d.runId))!;
+  const units = [run.units.find((unit) => unit.id === KAI)!];
+  const invited = { message: "msg-bell", text: "The ledger, the festival, the storm, the bell: come anyway." };
+  const picked = await planDate(
+    d.deps,
+    d.runId,
+    run,
+    { units, cast: [KAI], herLook: BASE_LOOK, invited },
+    {
+      debugMode: true,
+    },
+  );
+  assert.deepEqual([picked.chapter.recalled, d.offered.length], [["main-2", "main-3", "main-4"], 2]);
+  const item: Item = {
+    id: "dates-0-a1",
+    kind: "date4",
+    banner: "dates-0",
+    li: null,
+    title: "Pier Lights",
+    premise: "An evening on the pier.",
+    place: { name: "The Lantern Pier", tags: "" },
+    scenes: 3,
+    art: null,
+    story: null,
+    createdAt: "2026-10-28T07:00:00.000Z",
+  };
+  const pulled = await planDate(
+    d.deps,
+    d.runId,
+    (await readRun(d.store, d.runId))!,
+    { units, cast: [KAI], herLook: BASE_LOOK, invited, pulled: { item, newcomers: [] } },
+    { debugMode: true },
+  );
+  assert.deepEqual([pulled.chapter.recalled, d.offered.length], [["main-2", "main-3", "main-4"], 3]);
 });

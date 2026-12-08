@@ -1,5 +1,12 @@
 # Otome Hearth release notes
 
+## 0.70.0 — 2026-12-08
+
+- Chapter summaries now note the promises and plans a love interest and your protagonist make, and which earlier ones a chapter keeps or breaks. Later chapters are planned with the open ones in mind, and a love interest's messages know the open ones between you.
+- In Messages, a love interest's replies know up to five of the latest changes in how things stand between you.
+- Settings → Connections lists what Memory has written under Saved summaries. Edit one to correct it: later prompts read your words, and a chapter's summary keeps them through Retry and later updates (the condensed story so far is rewritten the next time it is condensed).
+- A chapter that goes back to a place the story has been before brings back the earlier chapters set there more readily.
+
 ## 0.69.0 — 2026-12-08
 
 - A love interest from a character card whose portrait fails to paint now stands in that card's sprites, with the faces they have, instead of showing no picture, as he would in a story with no image connection. His portrait counts as done in Your cast, and Repaint still paints him. A card with only an avatar keeps the failure for you to try again.

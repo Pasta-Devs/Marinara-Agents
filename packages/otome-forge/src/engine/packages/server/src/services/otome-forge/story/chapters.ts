@@ -27,7 +27,9 @@
 // recalls in detail, by its arc's purpose for it, its Lead and cast, those thoughts and how the previous chapter ended,
 // after its arc is known, among the chapters its Lead led (#2304: main chapters they led, their route and repair), and
 // saves them on the chapter (`recalled`), so each of its scenes sends exactly those; #2614: but for a memory size
-// lowered since, to which its first scene after the upkeep fits them once (S/story/beats.ts).
+// lowered since, to which its first scene after the upkeep fits them once (S/story/beats.ts). #2676 (the maintainer's,
+// 2026-12-08): once the plan names its places, they are chosen again with those the story has been to, and that list
+// and its story context are saved when it differs; the plan read the first (S/story/canon.ts recallAtPlaces).
 // #2503: the plan may ask the player up to QUESTIONS_MAX questions about the protagonist, each for the node that first
 // needs the answer; one that names no node of the plan or asks nothing is dropped, never repaired. They are saved on
 // the chapter, and its scenes wait for the answers (S/story/beats.ts, S/routes/story.ts).
@@ -110,7 +112,14 @@ import { cancellable } from "./beats.js";
 import { hisSideOffers } from "./his-side.js";
 import { removeLoveInterest } from "./introduce.js";
 import type { RecallIndex } from "../memory/recall-index.js";
-import { chapterContextOf, readBeat, recallText, type StoryMemory } from "./canon.js";
+import {
+  chapterContextOf,
+  readBeat,
+  recallAtPlaces,
+  recallText,
+  type RecallTextOptions,
+  type StoryMemory,
+} from "./canon.js";
 import { waitingBondRank } from "./bond.js";
 import { chapterPlanMessages, knownRows } from "../prompts.js";
 import {
@@ -649,7 +658,7 @@ export async function planNextChapter(
     // never reaches the node guides.
     const leadName = units.find((unit) => unit.id === lead)?.name ?? "";
     const others = units.filter((unit) => unit.id !== lead).map((unit) => unit.name);
-    const memory = await recallText(deps, runId, {
+    const recallOptions: RecallTextOptions = {
       job: "structured",
       cast: [lead],
       continues: "main",
@@ -668,7 +677,8 @@ export async function planNextChapter(
       ],
       signal,
       debugMode,
-    });
+    };
+    const memory = await recallText(deps, runId, recallOptions);
     const context: PlanContext = {
       units,
       state: run.state,
@@ -733,6 +743,14 @@ export async function planNextChapter(
       const at = plan.nodes.map((node) => !node.reveal).lastIndexOf(true);
       if (at >= 0) plan.nodes = plan.nodes.map((node, i) => (i === at ? { ...node, reveal: { kind: "truth" } } : node));
     }
+    // #2676: its scenes recall by its places too (S/story/canon.ts recallAtPlaces).
+    const placed = await recallAtPlaces(
+      deps,
+      runId,
+      recallOptions,
+      memory,
+      plan.nodes.map((node) => node.place),
+    );
     const chapter: Chapter = {
       key,
       kind: "main",
@@ -744,10 +762,11 @@ export async function planNextChapter(
       plannedAt: new Date().toISOString(),
       connectionId,
       ...(thoughts ? { thoughts: thoughts.text } : {}),
-      ...(memory.recalled ? { recalled: memory.recalled } : {}),
+      ...(placed.recalled ? { recalled: placed.recalled } : {}),
       // 0.24.2: the story context the plan read, which every scene of the chapter sends (S/story/beats.ts). #2614:
       // marked with the memory size it was read at; one read while the timeline is owed the upkeep is not current.
-      ...(memory.text ? { context: chapterContextOf(memory) } : {}),
+      // #2676: or the one chosen again at its places.
+      ...(placed.text ? { context: chapterContextOf(placed) } : {}),
     };
     const saved = await deps.store.mutateDoc(
       runDocTarget("chapter", chapterId(runId, key)),

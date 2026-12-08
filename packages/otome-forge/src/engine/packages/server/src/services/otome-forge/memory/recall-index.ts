@@ -31,6 +31,10 @@
 //   small memories, have no count of their own, only the tenth of the memory size recalled by meaning, SH/memory.ts
 //   memoryBudget's `recall`). No index, an index of another model, or no vectors chooses none, and the prompt is as it
 //   would be without this. Debug mode logs each candidate's score.
+// - #2676 (the maintainer's, 2026-12-08: memory by place, tied to recall by meaning and within its room): a choice may
+//   give a candidate a bonus (`boost`), added to its similarity before the floor and the order, which debug mode logs
+//   with the score. A plan gives PLACE_RECALL_BONUS to an earlier chapter set at one of its chapter's planned places
+//   (S/story/canon.ts recallText `places`); what it chose still goes only as far as recall's room holds.
 // - #2430, the small memories: every `chat` memory source (a Messages conversation, the group chat's too, a Snapshot, a
 //   Read Him set, a Claw round, a Tarot reading, a Kitty Cards game, and #2572 a letter left at her home and a Cook
 //   together round; S/memory/sources.ts) is indexed beside the chapter
@@ -46,11 +50,11 @@ import { forgeRecallQuery, type ForgeMemorySource } from "@forge-kit/story-memor
 import type { CapabilityEmbeddingHost, CapabilityRuntimeHost } from "@marinara-engine/shared";
 import type { RecallIndexStatus } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import type { BackgroundQueue } from "../background-queue.js";
-import { isItemStoryKey, memoryId, recallId, runDocTarget, worldId } from "../ids.js";
+import { memoryId, recallId, runDocTarget, worldId } from "../ids.js";
 import { isRecord } from "../schemas/common.js";
 import { normalizeWorld } from "../schemas/world.js";
 import type { OtomeStore } from "../store.js";
-import { savedStory } from "./timeline.js";
+import { inTimeline, savedStory } from "./timeline.js";
 
 /** The words in a piece the index embeds: the built-in MiniLM reads about 256 tokens, some 190 words. */
 export const RECALL_CHUNK_WORDS = 180;
@@ -73,6 +77,13 @@ export const RECALLED_MAX = 500;
  * 0.25–0.45 (they share its names and places), and a query about nothing in it at most 0.38.
  */
 export const RECALL_MIN_SIMILARITY = 0.45;
+/**
+ * #2676: what an earlier chapter set at one of the chapter's planned places adds to its similarity (see the header).
+ * By the measures above, it lifts a chapter of the same story at the same place (0.35–0.45) past RECALL_MIN_SIMILARITY,
+ * and puts an on-topic chapter at that place ahead of an equally on-topic one elsewhere. A chapter at another place
+ * gets nothing, so it never brings one in that meaning alone would not.
+ */
+export const PLACE_RECALL_BONUS = 0.1;
 /**
  * #2430: how far above the mean similarity of the small memories offered one must score to be recalled. Measured on the
  * built-in MiniLM over 37 short memories of one couple: a message or scene about what a memory is about put it 0.09–0.40
@@ -247,16 +258,6 @@ export function normalizeRecallIndex(data: unknown): RecallIndexDoc {
     chapters,
     ...(typeof raw.failure === "string" && raw.failure ? { failure: raw.failure } : {}),
   };
-}
-
-/** Whether a source key (JSON [kind, id]) is a timeline chapter's: a storyline chapter or his side, or a Character Story. */
-function inTimeline(key: string): boolean {
-  try {
-    const [kind, id] = JSON.parse(key) as unknown[];
-    return kind === "chapter" || (kind === "character-story" && typeof id === "string" && isItemStoryKey(id));
-  } catch {
-    return false;
-  }
 }
 
 /** The summaries the index holds (see the header), by source key, from the saved memory document's data. */
@@ -459,7 +460,8 @@ export function createRecallIndex({ runtime, store, background, readSources }: R
      * The candidates to recall for `query` (see the header), best first, each with its `score`; [] without an index of
      * the story's model or vectors for the query. With `margin` (#2430's small memories), each needs that much above the
      * mean score of the candidates indexed, instead of RECALL_MIN_SIMILARITY. At most `max` (RECALL_MAX when none is
-     * given). Never throws: a prompt goes on without them.
+     * given). #2676: `boost` adds to a candidate's score before both (see the header). Never throws: a prompt goes on
+     * without them.
      */
     async choose<T extends RecallCandidate>(
       runId: string,
@@ -471,6 +473,7 @@ export function createRecallIndex({ runtime, store, background, readSources }: R
         label,
         margin,
         max = RECALL_MAX,
+        boost,
       }: {
         query: string;
         candidates: readonly T[];
@@ -479,6 +482,7 @@ export function createRecallIndex({ runtime, store, background, readSources }: R
         label: string;
         margin?: number;
         max?: number;
+        boost?: (candidate: T) => number;
       },
     ): Promise<Array<T & { score?: number }>> {
       const pieces = recallChunks(query).slice(0, EMBED_TEXTS_MAX);
@@ -502,10 +506,10 @@ export function createRecallIndex({ runtime, store, background, readSources }: R
         const sum = vectors?.reduce((total, vector) => total.map((value, at) => value + vector[at]!));
         const mean = sum && unitVector(Array.from(sum));
         if (!mean) return [];
-        const scored = indexed.map(({ candidate, entry }) => ({
-          candidate,
-          score: chapterScore(mean, entry.vectors.map(unpackVector)),
-        }));
+        const scored = indexed.map(({ candidate, entry }) => {
+          const bonus = boost?.(candidate) ?? 0;
+          return { candidate, bonus, score: chapterScore(mean, entry.vectors.map(unpackVector)) + bonus };
+        });
         scored.sort((a, b) => b.score - a.score);
         const least =
           margin === undefined
@@ -521,9 +525,10 @@ export function createRecallIndex({ runtime, store, background, readSources }: R
             max,
             Math.round(least * 1000) / 1000,
             JSON.stringify(
-              scored.map(({ candidate, score }) => ({
+              scored.map(({ candidate, bonus, score }) => ({
                 title: candidate.title,
                 score: Math.round(score * 1000) / 1000,
+                ...(bonus ? { bonus } : {}),
                 recalled: chosen.some((entry) => entry.candidate === candidate),
               })),
             ),

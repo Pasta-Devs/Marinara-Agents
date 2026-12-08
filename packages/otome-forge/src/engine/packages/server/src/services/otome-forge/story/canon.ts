@@ -70,7 +70,17 @@
 //   beside the timeline (`lastStory`: the last Character Story and, #2572, the home scenes it does not cover yet) are
 //   part of the story so far, as the timeline is. #2614 (the maintainer's, 2026-12-03, strict 65%): the story so far
 //   as a storyline chapter's prompt sends it, those blocks and the timeline's tags with it (storyMeasure), is what the
-//   upkeep keeps within its part and every prompt reads the timeline as owed by, so none sends more than that part;
+//   upkeep keeps within its part and every prompt reads the timeline as owed by, so none sends more than that part.
+//   #2676 (the maintainer's, 2026-12-08: memory by place, tied to recall by meaning and within its room): a plan's
+//   choice adds PLACE_RECALL_BONUS (S/memory/recall-index.ts) to an earlier chapter set at one of its chapter's planned
+//   places (`places`), so one at the same place comes before one as close elsewhere, and one a little under the floor
+//   comes back too. A chapter's places are the place keys its written beats saved, read only when the chapter plans a
+//   place the story has been to (in world.places by placeKey, so by its saved key or its name), so a story with none
+//   reads no beat. The places are known once the plan is written: each plan site then chooses again with them
+//   (recallAtPlaces) and saves that list, and a main chapter that context, in place of the first, when one set there is
+//   among them and the list differs. The plan itself read the first choice; only its scenes send the place-aware list.
+//   A date's own place, known before its plan, and a Moment's or first-wear scene's nodes, which have no plan, go to
+//   the first choice. The room and how it is filled are as above, so nothing more is sent;
 // - around the previous chapter, in story order, every other chapter the prompt may know that the timeline does not
 //   cover: by its saved summary when it has one ("# Recent canon summary"), and in full only while it has none, being
 //   summarized, its summary failed or never written ("# Canon in full"). A chapter that has a summary never goes in
@@ -177,6 +187,7 @@ import type {
   LiId,
   RunState,
   Segment,
+  World,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { CLIMAX_MOVES, climaxOf } from "../../../../../client/src/features/otome-forge/shared/arcs.js";
 import { birthdayOfKey } from "../../../../../client/src/features/otome-forge/shared/birthdays.js";
@@ -185,6 +196,7 @@ import { homeSceneOf } from "../../../../../client/src/features/otome-forge/shar
 import { figurineLiOf } from "../../../../../client/src/features/otome-forge/shared/shop.js";
 import { EPILOGUE_KEY } from "../../../../../client/src/features/otome-forge/shared/friends.js";
 import { MEMORY_TOKENS_DEFAULT, memoryBudget } from "../../../../../client/src/features/otome-forge/shared/memory.js";
+import { placeKey } from "../../../../../client/src/features/otome-forge/shared/places.js";
 import {
   beatId,
   chapterId,
@@ -197,7 +209,13 @@ import {
   worldId,
 } from "../ids.js";
 import type { OtomeMemory, RecallItem, RecallPoolOptions } from "../memory/memory.js";
-import { lastWords, queryDeadline, recallQueryText, type RecallIndex } from "../memory/recall-index.js";
+import {
+  PLACE_RECALL_BONUS,
+  lastWords,
+  queryDeadline,
+  recallQueryText,
+  type RecallIndex,
+} from "../memory/recall-index.js";
 import {
   OVERVIEW_STYLE,
   owedAt,
@@ -375,6 +393,36 @@ async function cameosOf(
     for (const segment of beat?.segments ?? []) if (segment.speaker) speakers.add(segment.speaker.trim());
   }
   return [...others].filter(([, name]) => speakers.has(name)).map(([li]) => li);
+}
+
+/**
+ * #2676: of a chapter's planned places (by name), the keys of those the story has been to: a planned place matches a
+ * saved one by its saved key or its name (world.places is keyed by placeKey), and one never been to matches nothing.
+ */
+const savedPlaceKeys = (world: Pick<World, "places"> | null, places: ReadonlyArray<string | undefined>) =>
+  places.flatMap((name) => {
+    const key = name?.trim() ? placeKey(name) : "";
+    return key && world && Object.hasOwn(world.places, key) ? [key] : [];
+  });
+
+/**
+ * #2676: whether a written beat of the chapter saved one of `places` (placeKeys) as a place it is set in.
+ * ponytail: read from the beats each time a plan names a place the story has been to, so such a plan reads every scene
+ * of the earlier chapters offered (and the story context twice, recallAtPlaces). Ceiling: a story of some hundred
+ * chapters reads some hundreds of small documents per plan. Upgrade path: save a chapter's place keys on it, or beside
+ * its entry in the recall index, when its scenes are written.
+ */
+async function wasSetAt(
+  store: Pick<OtomeStore, "readDoc">,
+  runId: string,
+  chapter: Chapter,
+  places: ReadonlySet<string>,
+): Promise<boolean> {
+  for (let i = 0; i < chapter.nodes.length; i += 1) {
+    const beat = await readBeat(store, runId, chapter.key, i).catch(() => null);
+    if (beat?.places.some(({ name }) => places.has(placeKey(name)))) return true;
+  }
+  return false;
 }
 
 /**
@@ -733,6 +781,11 @@ export type RecallTextOptions = Omit<ForgeRecallOptions, "runId"> & {
    */
   chooseBy?: readonly string[];
   /**
+   * #2676, with `chooseBy`: the chapter's planned places by name (its nodes' `place`, a date's place name). An earlier
+   * chapter set at one the story has been to (savedPlaceKeys) is chosen with PLACE_RECALL_BONUS (see the header).
+   */
+  places?: ReadonlyArray<string | undefined>;
+  /**
    * A main chapter's Lead (#2304, the maintainer's): its plan's long-term recall chooses only among the chapters they
    * led (main chapters with them as Lead, and their own route and repair chapters), and the chapter's plan and scenes
    * may recall their route and repair chapters, titled private, though those are not every call's to know.
@@ -784,6 +837,8 @@ export type StoryContext = ForgeMemoryContext & {
   previous?: string;
   /** #2614: the run's memory size it was read at (World.memoryTokens; the default when none is saved). */
   memoryTokens?: number;
+  /** #2676: an earlier chapter set at one of its `places` is among those it recalls (recallAtPlaces). */
+  byPlace?: boolean;
 };
 
 /** The heading of a chapter's small memories (see the header), which the prompt sends as they are. */
@@ -1071,6 +1126,7 @@ export async function recallText(
     lastStory: withLastStory,
     recalled,
     chooseBy,
+    places,
     recallLed,
     fit,
     recallFor,
@@ -1400,6 +1456,8 @@ export async function recallText(
     return kept;
   };
   let earlier: Completed[] = [];
+  // #2676: the earlier chapters set at one of the planned places (below).
+  let atPlace: ReadonlySet<Completed> = new Set();
   if (recalled) {
     earlier = recalled.flatMap((key) => candidates.filter(({ chapter }) => chapter.key === key));
     // #2614: saved at a size that may be larger than this one, they are fitted again, once, to this one (`fitting`).
@@ -1420,6 +1478,12 @@ export async function recallText(
     if (deps.recall && offered.length) {
       // How the previous chapter ended, its last scene's last words, with what the chapter is about.
       const ending = lastWords(scenes.at(-1) ?? "", ENDING_WORDS);
+      // #2676 (see the header): the ones set at a planned place the story has been to, read only when there is one.
+      const planned = new Set(savedPlaceKeys(world, places ?? []));
+      const setAt = planned.size
+        ? await Promise.all(offered.map((completed) => wasSetAt(deps.store, runId, completed.chapter, planned)))
+        : [];
+      atPlace = new Set(offered.filter((_, at) => setAt[at]));
       // #2615: under the wait for the query's vectors every choice by meaning has (queryDeadline), so a slow embedder
       // never holds the plan up: past it, none is chosen.
       const wait = deadline ?? queryDeadline(recall.signal);
@@ -1437,6 +1501,9 @@ export async function recallText(
           })),
           // #2615: every one close enough, with no count; the room decides how many go (fitted).
           max: offered.length,
+          ...(atPlace.size
+            ? { boost: ({ completed }: { completed: Completed }) => (atPlace.has(completed) ? PLACE_RECALL_BONUS : 0) }
+            : {}),
           signal: wait.signal,
           debugMode: debugMode === true,
           label: "recall",
@@ -1515,6 +1582,7 @@ export async function recallText(
   // the earlier chapters chosen by meaning after them, in story order, which give way first at the floor.
   if (apart.size) context.recalls = apartContext(apart);
   if (earlier.length) context.recalled = earlier.map(({ chapter }) => chapter.key);
+  if (earlier.some((completed) => atPlace.has(completed))) context.byPlace = true;
   if (settled) context.settled = true;
   context.memoryTokens = memoryTokens;
   if (previousKey) context.previous = previousKey;
@@ -1527,4 +1595,30 @@ export async function recallText(
     context.handOff = lastStory.chapter.title || lastStory.chapter.key;
   }
   return context;
+}
+
+/**
+ * #2676 (see the header): the story context a plan's chapter saves (its `recalled`, and its `context` where it saves
+ * one), once the plan names its places (`places`, as RecallTextOptions has them): `first`, read with `options` for the
+ * plan, or when one of those places is one the story has been to, the one chosen again with them, if an earlier chapter
+ * set there is among those it recalls and the list differs. `first` too when `options` already had the places (a date's
+ * own place, known before its plan).
+ */
+export async function recallAtPlaces(
+  deps: Parameters<typeof recallText>[0],
+  runId: string,
+  options: RecallTextOptions,
+  first: StoryContext,
+  places: ReadonlyArray<string | undefined>,
+): Promise<StoryContext> {
+  if (!options.chooseBy || options.places) return first;
+  const world = await deps.store.readDoc(worldId(runId), normalizeWorld).catch(() => null);
+  // A plan cancelled meanwhile is not saved, as it would not have been before this second choice, place or none.
+  options.signal?.throwIfAborted();
+  if (!savedPlaceKeys(world, places).length) return first;
+  const placed = await recallText(deps, runId, { ...options, places });
+  options.signal?.throwIfAborted();
+  // One that got no vectors this time chose none there, and one with the same list keeps the context the plan read.
+  const same = (placed.recalled ?? []).join("\n") === (first.recalled ?? []).join("\n");
+  return placed.byPlace && !same ? placed : first;
 }

@@ -12,23 +12,43 @@
 // and Retry indexing are in the memory section.
 // Memory size (#2571, SH/memory.ts): how many tokens of each story prompt memory may use, stepped by minus and plus
 // between its two ends and saved with the rest of the tab; the server condenses the timeline when it is lowered.
+// Saved summaries (#2675, the maintainer's, 2026-12-08: "allow the user to open the saved summaries and edit them. No
+// pinning"), at the end of the memory section: the condensed story so far and each chapter's summary (S/routes/memory.ts),
+// read only while open, each titled as the Story screen titles its chapter (ReaderControls' chapterEyebrowKey and
+// chapterTitle) with whose it is when it is a love interest's own; Edit opens one as text with Save and Cancel, as the
+// Read Me notebook edits an entry (and with its styles). A save asks the recall index's status again, since the
+// changed summary is indexed again; one refused while the upkeep writes the memory (409 `busy`) says so, and so does
+// one that would make the story so far too long to keep (400: the form sends no empty or overlong text, so that is the
+// one 400 it can get). While a save is pending its text is read only and no other Edit opens (aria-disabled), and its
+// outcome closes or marks only the editor it was sent from.
 // ──────────────────────────────────────────────
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Minus, Plus } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Minus, PencilLine, Plus, ScrollText } from "lucide-react";
+import { otomeErrorCode, useOtomeApi } from "../../api";
 import { RetryNotice } from "../../components/RetryNotice";
 import { useConnections } from "../../hooks/use-engine-resources";
-import { useRecallIndex } from "../../hooks/use-memory";
+import { recallQueryKey, useRecallIndex } from "../../hooks/use-memory";
+import { runPath } from "../../hooks/use-reader";
 import { useSaveSettings, type SaveSettings } from "../../hooks/use-run";
-import type { Connections, RunView } from "../../shared/api-types";
+import type { Connections, RunView, SavedSummaryView } from "../../shared/api-types";
 import { ConnectionControls, MessageNumbers } from "../setup/ConnectionsStep";
 import { messageNumbersOf, savedConnections, wholeOf, type DraftConnections, type DraftMessages } from "../setup/draft";
 import { ConnectionSelect, TextField } from "../setup/parts";
 import { DATE_INVITES_MAX } from "../../shared/home";
-import { MEMORY_TOKENS_DEFAULT, MEMORY_TOKENS_MAX, MEMORY_TOKENS_MIN, MEMORY_TOKENS_STEP } from "../../shared/memory";
+import {
+  MEMORY_TOKENS_DEFAULT,
+  MEMORY_TOKENS_MAX,
+  MEMORY_TOKENS_MIN,
+  MEMORY_TOKENS_STEP,
+  SUMMARY_HEAD_KEY,
+  SUMMARY_TEXT_MAX,
+} from "../../shared/memory";
 import { useOtomeProps } from "../../props";
 import { NoStory, SaveBar, storedKey } from "./ContentSettings";
 import { embeddingOptions } from "../../lib/recall-choice";
+import { chapterEyebrowKey, chapterTitle } from "../reader/ReaderControls";
 import { MemorySection } from "./Debug";
 
 const toForm = (connections: Connections): DraftConnections => ({
@@ -242,6 +262,234 @@ function StoryConnections({
   );
 }
 
+type FocusTarget = { kind: "field" } | { kind: "edit"; key: string };
+
+/** #2675: the saved summaries (see the header). */
+function SavedSummaries({ run }: { run: RunView }) {
+  const { t } = useTranslation();
+  const otome = useOtomeApi();
+  const queryClient = useQueryClient();
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  // One summary is edited at a time; `error` belongs to the one it names.
+  const [editing, setEditing] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<{ key: string; text: string } | null>(null);
+  const [status, setStatus] = useState("");
+  const queryKey = ["otome-forge", "memory-summaries", run.runKey];
+  const path = `${runPath(run.runKey)}/memory/summaries`;
+  const list = useQuery({
+    queryKey,
+    queryFn: async () => (await otome.get<{ summaries: SavedSummaryView[] }>(path)).summaries,
+    enabled: open,
+    staleTime: 0,
+  });
+
+  // Edit moves focus into the field; Save and Cancel back to that summary's Edit.
+  const pendingFocus = useRef<FocusTarget | null>(null);
+  const fieldRef = useRef<HTMLTextAreaElement>(null);
+  const editRefs = useRef(new Map<string, HTMLButtonElement>());
+  useEffect(() => {
+    const target = pendingFocus.current;
+    const element = !target ? null : target.kind === "field" ? fieldRef.current : editRefs.current.get(target.key);
+    if (!element) return;
+    pendingFocus.current = null;
+    element.focus({ preventScroll: true });
+    element.scrollIntoView({ block: "nearest" });
+  });
+
+  const people = [...run.lis, ...(run.friends ?? [])];
+  /** Its title, and above it its chapter's kind with whose it is, as the Story screen's list says it (see the header). */
+  const namesOf = (summary: SavedSummaryView): { eyebrow?: string; title: string } => {
+    if (summary.key === SUMMARY_HEAD_KEY) return { title: t("ui.otomeForge.settings.summariesHead") };
+    const { chapter } = summary;
+    if (!chapter) return { title: t("ui.otomeForge.story.untitled") };
+    const [key, values] = chapterEyebrowKey(chapter, people);
+    const kind = t(key, values);
+    const name = chapter.li ? people.find((person) => person.id === chapter.li)?.name : undefined;
+    return {
+      eyebrow: name ? t("ui.otomeForge.story.withLead", { chapter: kind, name }) : kind,
+      title: chapterTitle(t, chapter, people),
+    };
+  };
+
+  const edit = (summary: SavedSummaryView) => {
+    if (busy) return;
+    setEditing(summary.key);
+    setDraft(summary.text);
+    setError(null);
+    setStatus("");
+    pendingFocus.current = { kind: "field" };
+  };
+
+  const cancel = (key: string) => {
+    if (busy) return;
+    setEditing(null);
+    setError(null);
+    pendingFocus.current = { kind: "edit", key };
+  };
+
+  const save = async (key: string) => {
+    if (busy || !draft.trim()) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const { summaries } = await otome.post<{ summaries: SavedSummaryView[] }>(path, { key, text: draft });
+      queryClient.setQueryData(queryKey, summaries);
+      void queryClient.invalidateQueries({ queryKey: recallQueryKey(run.runKey) });
+      setEditing((current) => (current === key ? null : current));
+      setStatus(t("ui.otomeForge.settings.summarySaved"));
+      pendingFocus.current = { kind: "edit", key };
+    } catch (failure) {
+      const code = otomeErrorCode(failure);
+      setError({
+        key,
+        text:
+          code === "busy"
+            ? t("ui.otomeForge.settings.summaryBusy")
+            : code === "bad-request"
+              ? t("ui.otomeForge.settings.summaryTooLong")
+              : otome.errorMessage(failure),
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const fieldId = `${id}-text`;
+  const errorId = `${id}-error`;
+  return (
+    <>
+      <div className="of-actions of-actions--start">
+        <button
+          type="button"
+          className="of-button of-button--quiet of-glass of-button--small"
+          aria-expanded={open}
+          onClick={() => setOpen((shown) => !shown)}
+        >
+          <ScrollText size={15} strokeWidth={2} aria-hidden="true" />
+          {t("ui.otomeForge.settings.summaries")}
+        </button>
+      </div>
+      <div className="of-live" role="status" aria-live="polite">
+        {status ? <p className="of-hint">{status}</p> : null}
+      </div>
+      {!open ? null : list.data ? (
+        list.data.length ? (
+          <>
+            <p className="of-hint">{t("ui.otomeForge.settings.summariesHint")}</p>
+            <ol className="of-rm-entries">
+              {list.data.map((summary) => {
+                const { eyebrow, title } = namesOf(summary);
+                const shown = editing === summary.key;
+                const failed = error?.key === summary.key ? error.text : null;
+                return (
+                  <li key={summary.key} className="of-rm-entry">
+                    {eyebrow ? <p className="of-eyebrow">{eyebrow}</p> : null}
+                    {shown ? (
+                      <form
+                        className="of-rm-edit"
+                        onSubmit={(event) => {
+                          event.preventDefault();
+                          void save(summary.key);
+                        }}
+                      >
+                        <div className="of-field">
+                          <label className="of-label" htmlFor={fieldId}>
+                            {title}
+                          </label>
+                          <textarea
+                            ref={fieldRef}
+                            id={fieldId}
+                            className="of-input of-textarea"
+                            rows={10}
+                            value={draft}
+                            maxLength={SUMMARY_TEXT_MAX}
+                            readOnly={busy}
+                            aria-invalid={failed ? true : undefined}
+                            aria-describedby={failed ? `${fieldId}-hint ${errorId}` : `${fieldId}-hint`}
+                            onChange={(event) => setDraft(event.target.value)}
+                            onKeyDown={(event) => {
+                              if (event.key !== "Escape") return;
+                              event.stopPropagation();
+                              cancel(summary.key);
+                            }}
+                          />
+                          <p id={`${fieldId}-hint`} className="of-field-hint">
+                            <span>{summary.condensed ? t("ui.otomeForge.settings.summaryCondensed") : null}</span>
+                            <span className="of-counter">
+                              {draft.length} / {SUMMARY_TEXT_MAX}
+                            </span>
+                          </p>
+                        </div>
+                        {failed ? (
+                          <p id={errorId} className="of-notice of-notice--error" role="alert">
+                            {failed}
+                          </p>
+                        ) : null}
+                        <div className="of-inline-actions">
+                          <button
+                            type="button"
+                            className="of-button of-button--quiet of-glass of-button--small"
+                            onClick={() => cancel(summary.key)}
+                          >
+                            {t("ui.otomeForge.settings.summaryCancel")}
+                          </button>
+                          <button
+                            type="submit"
+                            className="of-button of-button--primary of-button--small"
+                            aria-disabled={busy || !draft.trim()}
+                          >
+                            {busy ? t("ui.otomeForge.settings.saving") : t("ui.otomeForge.settings.summarySave")}
+                          </button>
+                        </div>
+                      </form>
+                    ) : (
+                      <>
+                        <p className="of-rm-entry-text">{title}</p>
+                        {summary.condensed ? (
+                          <p className="of-hint">{t("ui.otomeForge.settings.summaryCondensed")}</p>
+                        ) : null}
+                        <button
+                          ref={(element) => {
+                            if (element) editRefs.current.set(summary.key, element);
+                            else editRefs.current.delete(summary.key);
+                          }}
+                          type="button"
+                          className="of-button of-button--quiet of-glass of-button--small"
+                          aria-label={t("ui.otomeForge.settings.summaryEditLabel", { title })}
+                          aria-disabled={busy}
+                          onClick={() => edit(summary)}
+                        >
+                          <PencilLine size={14} strokeWidth={2} aria-hidden="true" />
+                          {t("ui.otomeForge.settings.summaryEdit")}
+                        </button>
+                      </>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          </>
+        ) : (
+          <p className="of-empty">{t("ui.otomeForge.settings.summariesEmpty")}</p>
+        )
+      ) : list.isError ? (
+        <RetryNotice
+          message={otome.errorMessage(list.error, "ui.otomeForge.settings.summariesLoadFailed")}
+          onRetry={() => void list.refetch()}
+          retrying={list.isFetching}
+        />
+      ) : (
+        <p className="of-hint" role="status">
+          {t("ui.otomeForge.settings.summariesLoading")}
+        </p>
+      )}
+    </>
+  );
+}
+
 export function ConnectionsSettings({ run, ...reveal }: { run: RunView | null } & RevealMemory) {
   const { t } = useTranslation();
   const settings = useSaveSettings(run?.runKey ?? null);
@@ -256,7 +504,9 @@ export function ConnectionsSettings({ run, ...reveal }: { run: RunView | null } 
             settings={settings}
             {...reveal}
           />
-          <MemorySection runKey={run.runKey} />
+          <MemorySection runKey={run.runKey}>
+            <SavedSummaries key={run.runKey} run={run} />
+          </MemorySection>
         </>
       ) : (
         <NoStory />

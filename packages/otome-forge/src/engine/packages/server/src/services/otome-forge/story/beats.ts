@@ -38,7 +38,9 @@
 //   chapter sends exactly those (S/story/canon.ts `pool`). A memory made meanwhile waits for the next chapter.
 // - Long-term recall (S/story/canon.ts): every scene of a chapter sends exactly the earlier chapters its plan chose
 //   (`recalled`). #2615: a Character Story with no plan call (a Moment, a first-wear scene) chooses them in its first
-//   scene, as a plan would, and saves them the same way, so a scene that writes it again sends the same ones.
+//   scene, as a plan would, and saves them the same way, so a scene that writes it again sends the same ones. #2676
+//   (the maintainer's, 2026-12-08): with no plan to wait for, its nodes' places, where they name one, go to that choice
+//   (S/story/canon.ts `places`), as a date's own place goes to its plan's.
 // - A date's beat (M5, chapter kind "date") has exactly one small choice whose options each carry a hidden `score`
 //   (−1/0/1, how the date's love interest takes it; at least one scores 1), read by index like the effects and saved
 //   as `beat.scores`. A date never ends on a big choice, and an option opens a grievance only on a date planned to go
@@ -1245,7 +1247,7 @@ async function generateBeat(
       // Long-term recall: exactly the earlier chapters its plan chose, in their order (S/story/canon.ts), its Lead's
       // route and repair chapters among them (#2304).
       ...(chapter.recalled ? { recalled: chapter.recalled } : {}),
-      ...(choosing ? { chooseBy: [chapter.title, node.guide] } : {}),
+      ...(choosing ? { chooseBy: [chapter.title, node.guide], places: chapter.nodes.map((entry) => entry.place) } : {}),
       ...(chapter.kind === "main" && chapter.recalled ? { recallLed: chapter.lead } : {}),
       pool: { cast: everyone, ...(memories ? { ids: memories } : {}) },
       ...(fit ? { fit: true } : {}),

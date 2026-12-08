@@ -14,6 +14,9 @@
 //   Messages and the group chat), and in Messages and the group chat the older small memories their newest messages
 //   bring back, ranked together with those chapters;
 // - 25% for the small memories: closed conversations, Snapshots, dates by their summaries, games and readings.
+// #2675 (the maintainer's, 2026-12-08): Settings → Connections lists the saved summaries and lets the player edit one
+// (S/routes/memory.ts, S/memory/timeline.ts savedSummaries); SUMMARY_HEAD_KEY names the condensed story so far among
+// them and SUMMARY_TEXT_MAX bounds the text the server takes.
 
 /** The size a story has until the player changes it. */
 export const MEMORY_TOKENS_DEFAULT = 20_000;
@@ -59,3 +62,13 @@ export function memoryBudget(tokens: number = MEMORY_TOKENS_DEFAULT): MemoryBudg
     foldWords: Math.round(summaries / 300) * 100,
   };
 }
+
+/** #2675: the condensed story so far among the saved summaries; no memory source key is ever this. */
+export const SUMMARY_HEAD_KEY = "head";
+/**
+ * #2675: the longest summary the player may save, in characters. A chapter's summary is at most 1000 words and the
+ * condensed head about 6,500 at the largest size (some 45,000 characters), so this leaves room for both. It does not
+ * bound the story so far by itself (60,000 Han characters are some 40,000 tokens): the server refuses an edit whose
+ * timeline is past the kit's own ceiling for it (S/memory/memory.ts `edit`).
+ */
+export const SUMMARY_TEXT_MAX = 60_000;

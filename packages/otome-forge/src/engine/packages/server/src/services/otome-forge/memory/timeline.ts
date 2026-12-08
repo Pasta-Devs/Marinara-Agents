@@ -37,8 +37,16 @@
 // owed queues the upkeep and saves no chapter context as current), both with the same measure. A head a condensing at
 // this size kept though it came back over its length (`triedAt`, S/memory/memory.ts shortened) owes nothing more at
 // that size: only new canon or another size asks for it again.
+// #2675 (the maintainer's, 2026-12-08: "allow the user to open the saved summaries and edit them. No pinning"): Settings
+// → Connections lists what the prompts may send by its summary (savedSummaries: the condensed head, then each chapter's
+// own summary, small memories left out) and saves the player's text for one (editedSummary): a chapter's summary is its
+// record's content, and its entry's text while the timeline holds it whole; one already condensed is part of the head,
+// which is edited as its own entry. Its triedAt stays: an edit is no condensing. Nothing else changes, so a chapter's
+// edit stays as written through the upkeep, while the head's lasts until the next condensing writes the head again
+// (S/memory/memory.ts `edit`, which also refuses one whose timeline the kit would not keep).
 import { estimateTextTokens } from "@forge-kit/shared-token-estimator.mjs";
-import type { MemoryBudget } from "../../../../../client/src/features/otome-forge/shared/memory.js";
+import { SUMMARY_HEAD_KEY, type MemoryBudget } from "../../../../../client/src/features/otome-forge/shared/memory.js";
+import { isItemStoryKey } from "../ids.js";
 
 export interface TimelineEntry {
   /** The kit's source key, JSON [kind, id]. */
@@ -237,4 +245,92 @@ export function savedStory(data: unknown): SavedStory {
     }
   }
   return { timeline: typeof content === "string" ? content : "", covered, summaries, rebuilding };
+}
+
+/** A source key (JSON [kind, id]) as its kind and id, or null for anything else. */
+function sourceOfKey(key: string): { kind: string; id: string } | null {
+  try {
+    const [kind, id] = JSON.parse(key) as unknown[];
+    return typeof kind === "string" && typeof id === "string" ? { kind, id } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Whether a source key (JSON [kind, id]) is a timeline chapter's: a storyline chapter or his side, or a Character Story. */
+export function inTimeline(key: string): boolean {
+  const source = sourceOfKey(key);
+  return source?.kind === "chapter" || (source?.kind === "character-story" && isItemStoryKey(source.id));
+}
+
+/** The kit's saved records, as the memory document holds them. */
+type SavedRecord = { key?: unknown; content?: unknown; order?: unknown } & Record<string, unknown>;
+const recordsOf = (data: unknown): SavedRecord[] => {
+  const records = (data as { records?: unknown } | null)?.records;
+  return Array.isArray(records) ? (records as SavedRecord[]) : [];
+};
+
+/** #2675: one saved summary as Settings → Connections lists it (see the header). */
+export interface SavedSummary {
+  /** The kit's source key, or SUMMARY_HEAD_KEY for the condensed head. */
+  key: string;
+  /** The chapter key it summarizes; none for the head. */
+  id?: string;
+  text: string;
+  /** Its chapter is condensed into the head, whose text an edit of this summary leaves as it is. */
+  condensed?: true;
+}
+
+/**
+ * #2675: what the saved memory document's data holds by its summary, as every story prompt reads it (savedStory): the
+ * timeline's condensed head when it has one, then each chapter's and side story's summary (a date's too, which recall
+ * sends) in story order (the sources' order, as the kit sorts them), never a small memory (`chat`), which is kept as
+ * written and is no summary.
+ */
+export function savedSummaries(data: unknown): SavedSummary[] {
+  const { timeline, covered, summaries } = savedStory(data);
+  const { head, entries } = parseTimeline(timeline);
+  const whole = new Set(entries.map((entry) => entry.key));
+  const orders = new Map<string, number>();
+  for (const { key, order } of recordsOf(data)) {
+    if (typeof key === "string" && !orders.has(key)) orders.set(key, typeof order === "number" ? order : 0);
+  }
+  const chapters = [...summaries].flatMap(([key, text]): SavedSummary[] => {
+    const source = sourceOfKey(key);
+    if (!source || source.kind === "chat") return [];
+    const condensed = covered.has(key) && !whole.has(key) && inTimeline(key);
+    return [{ key, id: source.id, text, ...(condensed ? { condensed: true as const } : {}) }];
+  });
+  chapters.sort((a, b) => orders.get(a.key)! - orders.get(b.key)! || a.key.localeCompare(b.key));
+  return [...(head.trim() ? [{ key: SUMMARY_HEAD_KEY, text: head.trim() }] : []), ...chapters];
+}
+
+/**
+ * #2675: the saved memory document's `data` with the player's `text` for the summary `key` (see the header), or null
+ * when it holds no such summary: the head, while the timeline has one; a chapter's, each record of its key (the kit
+ * keeps one), with any vector the kit kept for its old text let go, and its timeline entry while that is whole. Read
+ * for an overview of the current form only (S/memory/memory.ts `edit` waits out a rebuild).
+ */
+export function editedSummary(data: unknown, key: string, text: string): Record<string, unknown> | null {
+  const saved = (data ?? {}) as { overview?: { content?: unknown } | null } & Record<string, unknown>;
+  const content = saved.overview?.content;
+  const timeline = typeof content === "string" ? parseTimeline(content) : null;
+  const withTimeline = (next: Timeline) => ({ overview: { ...saved.overview, content: serializeTimeline(next) } });
+  if (key === SUMMARY_HEAD_KEY) {
+    return timeline?.head.trim() ? { ...saved, ...withTimeline({ ...timeline, head: cleanSummary(text) }) } : null;
+  }
+  const source = sourceOfKey(key);
+  const records = recordsOf(data);
+  if (!source || source.kind === "chat" || !records.some((record) => record.key === key)) return null;
+  const edited = records.map((record) => {
+    if (record.key !== key) return record;
+    const { embedding: _vector, embeddingSpaceId: _space, ...rest } = record;
+    return { ...rest, content: text.trim() };
+  });
+  const at = timeline?.entries.findIndex((entry) => entry.key === key) ?? -1;
+  if (!timeline || at < 0) return { ...saved, records: edited };
+  const entries = timeline.entries.map((entry, index) =>
+    index === at ? { ...entry, text: cleanSummary(text) } : entry,
+  );
+  return { ...saved, records: edited, ...withTimeline({ ...timeline, entries }) };
 }
