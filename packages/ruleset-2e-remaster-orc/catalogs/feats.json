@@ -658,11 +658,11 @@
           "values": {
             "name": "Advantageous Assault",
             "source": "class_feat",
-            "text": "1 action. Make a Strike against a creature that is grabbed, prone or restrained. It gets a circumstance bonus to damage equal to the number of weapon damage dice, plus 2 if you wield the weapon in two hands. If you miss, you still deal that same amount of damage, of the weapon's damage type."
+            "text": "1 action. Target a creature that is restrained, grabbed or prone with a Strike. Add a circumstance bonus to its damage equal to its weapon dice, plus 2 if you wield the weapon two-handed. A miss still hurts the target for that same figure, using the weapon's damage type."
           }
         }
       ],
-      "summary": "6th-level Fighter feat (press). 1 action. Make a Strike against a creature that is grabbed, prone or restrained. It gets a circumstance bonus to damage equal to the number of weapon damage dice, plus 2 if you wield the weapon in two hands."
+      "summary": "6th-level Fighter feat (press). 1 action. Target a creature that is restrained, grabbed or prone with a Strike. Add a circumstance bonus to its damage equal to its weapon dice, plus 2 if you wield the weapon two-handed."
     },
     {
       "filters": { "ancestry": "Elf", "level": 5, "type": "ancestry" },
@@ -1128,11 +1128,11 @@
           "values": {
             "name": "Assisting Shot",
             "source": "class_feat",
-            "text": "1 action. Requirement: you wield a ranged weapon. Make a ranged Strike. If it hits, the next creature other than you to attack that target before the start of your next turn gets a +1 circumstance bonus to its attack roll, or +2 if your Strike was a critical hit."
+            "text": "1 action. Requirement: you wield a ranged weapon. Make a ranged Strike. On a hit, the first creature other than you that attacks the target before your next turn starts gains +1 circumstance to the attack roll, or +2 if your Strike was a critical hit."
           }
         }
       ],
-      "summary": "2nd-level Fighter feat (press). 1 action. Requirement: you wield a ranged weapon. Make a ranged Strike. If it hits, the next creature other than you to attack that target before the start of your next turn gets a +1 circumstance bonus to its attack roll, or +2 if your Strike was a critical hit."
+      "summary": "2nd-level Fighter feat (press). 1 action. Requirement: you wield a ranged weapon. Make a ranged Strike. On a hit, the first creature other than you that attacks the target before your next turn starts gains +1 circumstance to the attack roll, or +2 if your Strike was a critical hit."
     },
     {
       "filters": { "backgrounds": ["raised-by-belief"], "level": 1, "type": "skill" },
@@ -1768,11 +1768,11 @@
           "values": {
             "name": "Barreling Charge",
             "source": "class_feat",
-            "text": "Prerequisites: trained in Athletics. 2 actions. Stride, trying to push through enemies' spaces. Make an Athletics check against the Fortitude DC of each creature whose space you enter: on a success you pass through it, on a failure your movement stops before its space. Afterward you can Strike, however the Stride ended. If you have a burrow, climb, fly or swim Speed, you can use it in place of Stride."
+            "text": "Prerequisites: trained in Athletics. 2 actions. Stride, trying to shove through enemy-held spaces. For every creature whose space you enter, roll Athletics against its Fortitude DC: on a success you go through, on a failure you halt just before it. You may then Strike no matter how the Stride ended. A burrow, climb, fly or swim Speed can replace the Stride."
           }
         }
       ],
-      "summary": "4th-level Fighter feat (flourish). Prerequisites: trained in Athletics. 2 actions. Stride, trying to push through enemies' spaces."
+      "summary": "4th-level Fighter feat (flourish). Prerequisites: trained in Athletics. 2 actions. Stride, trying to shove through enemy-held spaces. For every creature whose space you enter, roll Athletics against its Fortitude DC: on a success you go through, on a failure you halt just before it."
     },
     {
       "filters": { "level": 7, "skill": "Intimidation", "type": "skill" },
@@ -1958,11 +1958,11 @@
           "values": {
             "name": "Blade Brake",
             "source": "class_feat",
-            "text": "Reaction. Trigger: a forced movement effect would move you. Requirement: you wield a melee weapon and are within reach of a hard surface. You drive the weapon into the surface and hold fast. A forced move of 20 feet or more shifts you only 5 feet; a shorter one doesn't move you at all."
+            "text": "Reaction. Trigger: forced movement is about to shift you. Requirement: you wield a melee weapon, and a sturdy surface is within your reach. You sink the weapon into that surface to hold your ground. If the movement would be 20 feet or more you slide just 5 feet; any shorter movement is cancelled."
           }
         }
       ],
-      "summary": "2nd-level Fighter feat. Reaction. Trigger: a forced movement effect would move you. Requirement: you wield a melee weapon and are within reach of a hard surface. You drive the weapon into the surface and hold fast."
+      "summary": "2nd-level Fighter feat. Reaction. Trigger: forced movement is about to shift you. Requirement: you wield a melee weapon, and a sturdy surface is within your reach. You sink the weapon into that surface to hold your ground."
     },
     {
       "filters": { "ancestry": "Nephilim", "level": 5, "type": "ancestry" },
@@ -1992,11 +1992,11 @@
           "values": {
             "name": "Blind-Fight",
             "source": "class_feat",
-            "text": "Prerequisites: master in Perception. Your battle instincts cover foes you can't see well. You need no flat check to target a concealed creature. You aren't off-guard to creatures hidden from you (unless something else makes you off-guard to them), and you need only a DC 5 flat check to target a hidden creature. An undetected creature of your level or lower that is adjacent to you counts only as hidden to you."
+            "text": "Prerequisites: master in Perception. Fighting by instinct, you cope with foes you can't see well. Concealed creatures need no flat check to be targeted, and hidden ones need only a DC 5 check. Hidden creatures don't make you off-guard (unless another effect does). Any undetected creature adjacent to you whose level is no higher than yours is merely hidden to you."
           }
         }
       ],
-      "summary": "8th-level Fighter feat. Prerequisites: master in Perception. Your battle instincts cover foes you can't see well. You need no flat check to target a concealed creature."
+      "summary": "8th-level Fighter feat. Prerequisites: master in Perception. Fighting by instinct, you cope with foes you can't see well. Concealed creatures need no flat check to be targeted, and hidden ones need only a DC 5 check. Hidden creatures don't make you off-guard (unless another effect does)."
     },
     {
       "filters": { "ancestry": "Orc", "level": 5, "type": "ancestry" },
@@ -2077,11 +2077,11 @@
           "values": {
             "name": "Boundless Reprisals",
             "source": "class_feat",
-            "text": "At the start of each enemy's turn, you get a reaction that you can use only during that turn, for a reaction from a class feat or class feature of the class that gave you this feat."
+            "text": "Each enemy's turn begins with you receiving a reaction, which you can spend only during that turn. It works for any reaction granted by a class feat or class feature of the class that gave you this feat."
           }
         }
       ],
-      "summary": "20th-level Fighter feat. At the start of each enemy's turn, you get a reaction that you can use only during that turn, for a reaction from a class feat or class feature of the class that gave you this feat."
+      "summary": "20th-level Fighter feat. Each enemy's turn begins with you receiving a reaction, which you can spend only during that turn. It works for any reaction granted by a class feat or class feature of the class that gave you this feat."
     },
     {
       "filters": { "level": 7, "type": "skill" },
@@ -2162,11 +2162,11 @@
           "values": {
             "name": "Brutish Shove",
             "source": "class_feat",
-            "text": "1 action. Requirement: you wield a two-handed melee weapon. Make a Strike with it. If you hit a target your size or smaller, it is off-guard until the end of your turn and you automatically Shove it, with everything the Shove action gives (including its critical success effect if your Strike was a critical hit). If you follow the target, your movement doesn't trigger reactions. If you miss, the target is still off-guard until the end of your turn."
+            "text": "1 action. Requirement: you wield a two-handed melee weapon. Strike with it. If the target is your size or smaller and you hit, it is off-guard through the end of your turn, and you also Shove it for free, getting the full results of the Shove action, critical success effect included when your Strike was a critical hit. Following the target does not provoke reactions. A miss still leaves it off-guard until your turn ends."
           }
         }
       ],
-      "summary": "2nd-level Fighter feat (press). 1 action. Requirement: you wield a two-handed melee weapon. Make a Strike with it."
+      "summary": "2nd-level Fighter feat (press). 1 action. Requirement: you wield a two-handed melee weapon. Strike with it."
     },
     {
       "filters": { "ancestry": "Goblin", "level": 1, "type": "ancestry" },
@@ -2832,11 +2832,11 @@
           "values": {
             "name": "Combat Grab",
             "source": "class_feat",
-            "text": "1 action. Requirement: you have a hand free and the target is within reach of that hand. Make a melee Strike while keeping the hand free. If it hits, you grab the target with that hand. It stays grabbed until the end of your next turn or until it Escapes, whichever comes first."
+            "text": "1 action. Requirement: a hand is free and the target is inside that hand's reach. Strike in melee without using the free hand. A hit lets you seize the target with it, and it stays grabbed through the end of your next turn unless it Escapes sooner."
           }
         }
       ],
-      "summary": "2nd-level Fighter feat (press). 1 action. Requirement: you have a hand free and the target is within reach of that hand. Make a melee Strike while keeping the hand free. If it hits, you grab the target with that hand."
+      "summary": "2nd-level Fighter feat (press). 1 action. Requirement: a hand is free and the target is inside that hand's reach. Strike in melee without using the free hand. A hit lets you seize the target with it, and it stays grabbed through the end of your next turn unless it Escapes sooner."
     },
     {
       "filters": { "level": 4, "type": "class" },
@@ -3124,11 +3124,11 @@
           "values": {
             "name": "Cut from the Air",
             "source": "class_feat",
-            "text": "Reaction. Trigger: you are the target of a physical ranged Strike. Requirement: you are aware of the attack and not off-guard against it, and you have a hand free or wield a melee weapon. You get a +4 circumstance bonus to AC against the triggering attack. If it misses, you knocked it or cut it out of the air."
+            "text": "Reaction. Trigger: a physical ranged Strike targets you. Requirement: you know the attack is coming, aren't off-guard to it, and have either a free hand or a melee weapon. Add +4 circumstance AC against that attack. If it misses, you batted or sliced it out of the air."
           }
         }
       ],
-      "summary": "10th-level Fighter feat. Reaction. Trigger: you are the target of a physical ranged Strike. Requirement: you are aware of the attack and not off-guard against it, and you have a hand free or wield a melee weapon. You get a +4 circumstance bonus to AC against the triggering attack."
+      "summary": "10th-level Fighter feat. Reaction. Trigger: a physical ranged Strike targets you. Requirement: you know the attack is coming, aren't off-guard to it, and have either a free hand or a melee weapon. Add +4 circumstance AC against that attack. If it misses, you batted or sliced it out of the air."
     },
     {
       "filters": { "ancestry": "Halfling", "level": 9, "type": "ancestry" },
@@ -3227,11 +3227,11 @@
           "values": {
             "name": "Debilitating Shot",
             "source": "class_feat",
-            "text": "2 actions. Aim at a weak point and make a ranged Strike. If it hits and deals damage, the target is slowed 1 until the end of its next turn."
+            "text": "2 actions. Fire a ranged Strike at a weak point. A hit that deals damage leaves the target slowed 1 until its next turn ends."
           }
         }
       ],
-      "summary": "10th-level Fighter feat (flourish). 2 actions. Aim at a weak point and make a ranged Strike. If it hits and deals damage, the target is slowed 1 until the end of its next turn."
+      "summary": "10th-level Fighter feat (flourish). 2 actions. Fire a ranged Strike at a weak point. A hit that deals damage leaves the target slowed 1 until its next turn ends."
     },
     {
       "filters": { "level": 18, "type": "class" },
@@ -3346,11 +3346,11 @@
           "values": {
             "name": "Desperate Finisher",
             "source": "class_feat",
-            "text": "Reaction. Trigger: you finish the last action of your turn, and your turn has not yet ended. Use one action you know that has the press trait. You can't use reactions until the start of your next turn. The press uses your multiple attack penalty as usual."
+            "text": "Reaction. Trigger: you use the final action of your turn before your turn is over. Spend one action you know that has the press trait. Afterward you can't react until your next turn starts. Your multiple attack penalty applies to it as normal."
           }
         }
       ],
-      "summary": "14th-level Fighter feat (press). Reaction. Trigger: you finish the last action of your turn, and your turn has not yet ended. Use one action you know that has the press trait. You can't use reactions until the start of your next turn. The press uses your multiple attack penalty as usual."
+      "summary": "14th-level Fighter feat (press). Reaction. Trigger: you use the final action of your turn before your turn is over. Spend one action you know that has the press trait. Afterward you can't react until your next turn starts. Your multiple attack penalty applies to it as normal."
     },
     {
       "filters": { "level": 14, "type": "class" },
@@ -3363,11 +3363,11 @@
           "values": {
             "name": "Determination",
             "source": "class_feat",
-            "text": "1 action. Once per day. Pick one nonpermanent condition, spell or magical effect affecting you. A condition simply ends. For a spell or other magical effect, attempt to counteract it, with a counteract rank of half your level (rounded up) and a Will save as the counteract check. This heals no Hit Point damage already taken, and ends the effect on you only, not on others or the surroundings. It can't end an ongoing affliction or stop one from later giving you conditions, and it can't remove conditions your situation or position causes automatically, such as prone or flanked."
+            "text": "1 action. Once per day. Choose a nonpermanent condition, spell or magical effect currently on you. A condition just ends for you. Anything else you try to counteract, using half your level (round up) as the counteract rank and a Will save as the check. Hit Points already lost are not restored, only you are freed (not other creatures or the area), ongoing afflictions keep going and can still give you conditions later, and conditions caused by your circumstances, like flanked or prone, stay."
           }
         }
       ],
-      "summary": "14th-level Fighter feat. 1 action. Once per day. Pick one nonpermanent condition, spell or magical effect affecting you. A condition simply ends."
+      "summary": "14th-level Fighter feat. 1 action. Once per day. Choose a nonpermanent condition, spell or magical effect currently on you. A condition just ends for you. Anything else you try to counteract, using half your level (round up) as the counteract rank and a Will save as the check."
     },
     {
       "filters": { "level": 1, "type": "general" },
@@ -3447,11 +3447,11 @@
           "values": {
             "name": "Disarming Stance",
             "source": "class_feat",
-            "text": "Prerequisites: trained in Athletics. 1 action. Requirement: you wield a single one-handed melee weapon and hold nothing in your other hand. While you are in this stance, you get a +1 circumstance bonus to Athletics checks to Disarm and a +2 circumstance bonus to your Reflex DC against attempts to Disarm you, and you can Disarm creatures up to two sizes larger than you."
+            "text": "Prerequisites: trained in Athletics. 1 action. Requirement: you wield a single one-handed melee weapon and nothing is in your other hand. Your stance makes you a better disarmer and harder to disarm. While in it, you get a +1 circumstance bonus on Athletics checks to Disarm, your Reflex DC is 2 higher against attempts to Disarm you, and you can try to Disarm foes of up to two sizes larger than yourself."
           }
         }
       ],
-      "summary": "6th-level Fighter feat (stance). Prerequisites: trained in Athletics. 1 action. Requirement: you wield a single one-handed melee weapon and hold nothing in your other hand."
+      "summary": "6th-level Fighter feat (stance). Prerequisites: trained in Athletics. 1 action. Requirement: you wield a single one-handed melee weapon and nothing is in your other hand. Your stance makes you a better disarmer and harder to disarm."
     },
     {
       "filters": { "level": 10, "type": "class" },
@@ -3464,11 +3464,11 @@
           "values": {
             "name": "Disarming Twist",
             "source": "class_feat",
-            "text": "Prerequisites: trained in Athletics. 1 action. Requirement: you wield a single one-handed melee weapon and hold nothing in your other hand. Make a melee Strike with that weapon. It also has the success and critical success effects of the Disarm action. If you miss, the target is off-guard until the end of your turn. Special: while you are in Disarming Stance, you get a +1 circumstance bonus to the attack roll."
+            "text": "Prerequisites: trained in Athletics. 1 action. Requirement: one one-handed melee weapon in hand and nothing in the other. Strike in melee with the weapon. On top of normal results, the Strike also does what a success or critical success on Disarm does. A miss leaves the target off-guard through the end of your turn. Special: in Disarming Stance, add +1 circumstance to the attack roll."
           }
         }
       ],
-      "summary": "10th-level Fighter feat (press). Prerequisites: trained in Athletics. 1 action. Requirement: you wield a single one-handed melee weapon and hold nothing in your other hand. Make a melee Strike with that weapon. It also has the success and critical success effects of the Disarm action."
+      "summary": "10th-level Fighter feat (press). Prerequisites: trained in Athletics. 1 action. Requirement: one one-handed melee weapon in hand and nothing in the other. Strike in melee with the weapon. On top of normal results, the Strike also does what a success or critical success on Disarm does."
     },
     {
       "filters": { "level": 18, "type": "class" },
@@ -3515,11 +3515,11 @@
           "values": {
             "name": "Disruptive Stance",
             "source": "class_feat",
-            "text": "1 action. While you are in this stance, Reactive Strike also works when a creature within your reach uses a concentrate action, as well as manipulate and move actions. You disrupt a concentrate or manipulate action with any hit, not just a critical hit."
+            "text": "1 action. While in this stance, your Reactive Strike also answers concentrate actions by creatures in your reach, beside manipulate and move actions, and a Strike that merely hits (no critical needed) disrupts a concentrate or manipulate action."
           }
         }
       ],
-      "summary": "10th-level Fighter feat (stance). 1 action. While you are in this stance, Reactive Strike also works when a creature within your reach uses a concentrate action, as well as manipulate and move actions. You disrupt a concentrate or manipulate action with any hit, not just a critical hit."
+      "summary": "10th-level Fighter feat (stance). 1 action. While in this stance, your Reactive Strike also answers concentrate actions by creatures in your reach, beside manipulate and move actions, and a Strike that merely hits (no critical needed) disrupts a concentrate or manipulate action."
     },
     {
       "filters": { "ancestry": "Halfling", "level": 1, "type": "ancestry" },
@@ -3881,11 +3881,11 @@
           "values": {
             "name": "Dueling Parry (Fighter)",
             "source": "class_feat",
-            "text": "1 action. Requirement: you wield a single one-handed melee weapon and hold nothing in your other hand. You parry with the weapon, gaining a +2 circumstance bonus to AC until the start of your next turn for as long as you keep meeting the requirement."
+            "text": "1 action. Requirement: one one-handed melee weapon in hand and nothing in the other. You guard with the weapon: +2 circumstance AC until your next turn starts, provided you keep meeting the requirement."
           }
         }
       ],
-      "summary": "2nd-level Fighter feat. 1 action. Requirement: you wield a single one-handed melee weapon and hold nothing in your other hand. You parry with the weapon, gaining a +2 circumstance bonus to AC until the start of your next turn for as long as you keep meeting the requirement."
+      "summary": "2nd-level Fighter feat. 1 action. Requirement: one one-handed melee weapon in hand and nothing in the other. You guard with the weapon: +2 circumstance AC until your next turn starts, provided you keep meeting the requirement."
     },
     {
       "filters": { "level": 8, "type": "class" },
@@ -3899,11 +3899,11 @@
           "values": {
             "name": "Dueling Riposte",
             "source": "class_feat",
-            "text": "Prerequisites: Dueling Parry (Fighter). Reaction. Trigger: a creature within your reach critically fails a Strike against you. Requirement: you benefit from Dueling Parry. Make a melee Strike against the creature, or attempt to Disarm it."
+            "text": "Prerequisites: Dueling Parry (Fighter). Reaction. Trigger: a creature in your reach rolls a critical failure on a Strike aimed at you. Requirement: Dueling Parry is active. Hit back with a melee Strike, or try to Disarm the creature."
           }
         }
       ],
-      "summary": "8th-level Fighter feat. Prerequisites: Dueling Parry (Fighter). Reaction. Trigger: a creature within your reach critically fails a Strike against you. Requirement: you benefit from Dueling Parry. Make a melee Strike against the creature, or attempt to Disarm it."
+      "summary": "8th-level Fighter feat. Prerequisites: Dueling Parry (Fighter). Reaction. Trigger: a creature in your reach rolls a critical failure on a Strike aimed at you. Requirement: Dueling Parry is active. Hit back with a melee Strike, or try to Disarm the creature."
     },
     {
       "filters": { "ancestry": "Dwarf", "level": 1, "type": "ancestry" },
@@ -4908,11 +4908,11 @@
           "values": {
             "name": "Felling Strike",
             "source": "class_feat",
-            "text": "2 actions. Make a Strike. If it hits and deals damage to a flying target, the target falls up to 120 feet. The fall is gradual enough that it takes no damage if it reaches the ground. On a critical hit the target also can't Fly, Leap, levitate or otherwise leave the ground until the end of your next turn."
+            "text": "2 actions. Strike a target. When the blow lands and does damage to something airborne, it drops as much as 120 feet, slowly enough that reaching the ground costs it no fall damage. A critical hit also pins it to the earth: until your next turn ends it is unable to Fly, Leap, levitate or otherwise get off the ground."
           }
         }
       ],
-      "summary": "8th-level Fighter feat. 2 actions. Make a Strike. If it hits and deals damage to a flying target, the target falls up to 120 feet. The fall is gradual enough that it takes no damage if it reaches the ground."
+      "summary": "8th-level Fighter feat. 2 actions. Strike a target. When the blow lands and does damage to something airborne, it drops as much as 120 feet, slowly enough that reaching the ground costs it no fall damage."
     },
     {
       "filters": { "ancestry": "Orc", "level": 13, "type": "ancestry" },
@@ -5061,11 +5061,11 @@
           "values": {
             "name": "Flinging Charge",
             "source": "class_feat",
-            "text": "2 actions. Stride twice. At any point along the way you can make a ranged Strike with a thrown weapon. If it hits, the target is off-guard against the next melee attack you make against it before the end of your turn."
+            "text": "2 actions. Stride twice, hurling a thrown weapon in a ranged Strike at whatever point of the movement you like. When it hits, the target is off-guard to the next melee attack you make on it this turn."
           }
         }
       ],
-      "summary": "10th-level Fighter feat (flourish). 2 actions. Stride twice. At any point along the way you can make a ranged Strike with a thrown weapon. If it hits, the target is off-guard against the next melee attack you make against it before the end of your turn."
+      "summary": "10th-level Fighter feat (flourish). 2 actions. Stride twice, hurling a thrown weapon in a ranged Strike at whatever point of the movement you like. When it hits, the target is off-guard to the next melee attack you make on it this turn."
     },
     {
       "filters": { "level": 12, "type": "class" },
@@ -5078,11 +5078,11 @@
           "values": {
             "name": "Flinging Shove",
             "source": "class_feat",
-            "text": "Prerequisites: Aggressive Block or Brutish Shove. Shoves from Aggressive Block and Brutish Shove move the target 10 feet on a success and 20 feet on a critical success. When you use Aggressive Block, you choose whether the target is pushed or off-guard. A Brutish Shove that misses still pushes the target 5 feet."
+            "text": "Prerequisites: Aggressive Block or Brutish Shove. Your shoves from Aggressive Block and Brutish Shove travel farther: 10 feet on a success, 20 on a critical success. Aggressive Block also becomes your call: you decide whether the target is pushed or left off-guard. A missed Brutish Shove still pushes the target 5 feet."
           }
         }
       ],
-      "summary": "12th-level Fighter feat. Prerequisites: Aggressive Block or Brutish Shove. Shoves from Aggressive Block and Brutish Shove move the target 10 feet on a success and 20 feet on a critical success. When you use Aggressive Block, you choose whether the target is pushed or off-guard."
+      "summary": "12th-level Fighter feat. Prerequisites: Aggressive Block or Brutish Shove. Your shoves from Aggressive Block and Brutish Shove travel farther: 10 feet on a success, 20 on a critical success. Aggressive Block also becomes your call: you decide whether the target is pushed or left off-guard."
     },
     {
       "filters": { "level": 8, "type": "class" },
@@ -5613,11 +5613,11 @@
           "values": {
             "name": "Graceful Poise",
             "source": "class_feat",
-            "text": "Prerequisites: Double Slice. 1 action. While you are in this stance, if the second Strike of your Double Slice is made with an agile weapon, Double Slice counts as one attack for your multiple attack penalty."
+            "text": "Prerequisites: Double Slice. 1 action. In this stance, when the second Strike of your Double Slice uses an agile weapon, the whole Double Slice counts as a single attack toward your multiple attack penalty."
           }
         }
       ],
-      "summary": "16th-level Fighter feat (stance). Prerequisites: Double Slice. 1 action. While you are in this stance, if the second Strike of your Double Slice is made with an agile weapon, Double Slice counts as one attack for your multiple attack penalty."
+      "summary": "16th-level Fighter feat (stance). Prerequisites: Double Slice. 1 action. In this stance, when the second Strike of your Double Slice uses an agile weapon, the whole Double Slice counts as a single attack toward your multiple attack penalty."
     },
     {
       "filters": { "ancestry": "Leshy", "level": 1, "type": "ancestry" },
@@ -5734,11 +5734,11 @@
           "values": {
             "name": "Guardian's Deflection (Fighter)",
             "source": "class_feat",
-            "text": "Reaction. Trigger: an ally within your melee reach is hit by an attack you can see coming, and a +2 circumstance bonus to the ally's AC would turn a critical hit into a hit or a hit into a miss. Requirement: you wield a single one-handed melee weapon and hold nothing in your other hand. You deflect the blow with your weapon, giving the ally that +2 bonus against the triggering attack."
+            "text": "Reaction. Trigger: you can see an attack that hits an ally within your melee reach, and +2 circumstance AC for that ally would downgrade a critical hit to a hit or a hit to a miss. Requirement: you wield a single one-handed melee weapon and nothing is in your other hand. Your weapon knocks the blow aside, so the ally has that +2 AC against the triggering attack."
           }
         }
       ],
-      "summary": "6th-level Fighter feat. Reaction. Trigger: an ally within your melee reach is hit by an attack you can see coming, and a +2 circumstance bonus to the ally's AC would turn a critical hit into a hit or a hit into a miss."
+      "summary": "6th-level Fighter feat. Reaction. Trigger: you can see an attack that hits an ally within your melee reach, and +2 circumstance AC for that ally would downgrade a critical hit to a hit or a hit to a miss. Requirement: you wield a single one-handed melee weapon and nothing is in your other hand."
     },
     {
       "filters": { "level": 14, "type": "class" },
@@ -5751,11 +5751,11 @@
           "values": {
             "name": "Guiding Finish",
             "source": "class_feat",
-            "text": "1 action. Requirement: you wield a single one-handed melee weapon and hold nothing in your other hand. Make a Strike with that weapon. If it hits, you can Reposition the target up to 10 feet, including through your space. If you miss, you can still Reposition it, but only 5 feet."
+            "text": "1 action. Requirement: one one-handed melee weapon in hand and nothing in the other. Strike with it. On a hit you can Reposition the target by up to 10 feet, even through your own space. On a miss you can still do it, but for only 5 feet."
           }
         }
       ],
-      "summary": "14th-level Fighter feat (press). 1 action. Requirement: you wield a single one-handed melee weapon and hold nothing in your other hand. Make a Strike with that weapon. If it hits, you can Reposition the target up to 10 feet, including through your space."
+      "summary": "14th-level Fighter feat (press). 1 action. Requirement: one one-handed melee weapon in hand and nothing in the other. Strike with it. On a hit you can Reposition the target by up to 10 feet, even through your own space. On a miss you can still do it, but for only 5 feet."
     },
     {
       "filters": { "ancestry": "Halfling", "level": 9, "type": "ancestry" },
@@ -5785,11 +5785,11 @@
           "values": {
             "name": "Guiding Riposte",
             "source": "class_feat",
-            "text": "Prerequisites: Dueling Riposte. When your Dueling Riposte Strike hits, you can Reposition the target up to 10 feet."
+            "text": "Prerequisites: Dueling Riposte. A Dueling Riposte that you make as a Strike and that hits lets you also Reposition the target, up to 10 feet."
           }
         }
       ],
-      "summary": "14th-level Fighter feat. Prerequisites: Dueling Riposte. When your Dueling Riposte Strike hits, you can Reposition the target up to 10 feet."
+      "summary": "14th-level Fighter feat. Prerequisites: Dueling Riposte. A Dueling Riposte that you make as a Strike and that hits lets you also Reposition the target, up to 10 feet."
     },
     {
       "filters": { "ancestry": "Changeling", "level": 1, "type": "ancestry" },
@@ -6425,11 +6425,11 @@
           "values": {
             "name": "Impossible Volley",
             "source": "class_feat",
-            "text": "3 actions. Requirement: you wield a ranged weapon with the volley trait and reload 0. Fire a volley at every enemy in a 10-foot-radius burst centered at or beyond your weapon's volley range, making one Strike at a -2 penalty against each. Roll damage once for all targets. Each Strike counts toward your multiple attack penalty, which only grows after all of them."
+            "text": "3 actions. Requirement: your ranged weapon has the volley trait and reload 0. Shoot into an area: choose a 10-foot-radius burst whose center is at least your weapon's volley range away, and Strike every enemy in it at -2. Roll damage once for everyone. Each Strike counts toward your multiple attack penalty, which increases only after the last."
           }
         }
       ],
-      "summary": "18th-level Fighter feat (flourish). 3 actions. Requirement: you wield a ranged weapon with the volley trait and reload 0. Fire a volley at every enemy in a 10-foot-radius burst centered at or beyond your weapon's volley range, making one Strike at a -2 penalty against each."
+      "summary": "18th-level Fighter feat (flourish). 3 actions. Requirement: your ranged weapon has the volley trait and reload 0. Shoot into an area: choose a 10-foot-radius burst whose center is at least your weapon's volley range away, and Strike every enemy in it at -2. Roll damage once for everyone."
     },
     {
       "filters": { "level": 1, "skill": "Performance", "type": "skill" },
@@ -6459,11 +6459,11 @@
           "values": {
             "name": "Improved Dueling Riposte",
             "source": "class_feat",
-            "text": "Prerequisites: Dueling Riposte. You can use Dueling Riposte without benefiting from Dueling Parry, as long as you wield a single one-handed weapon and nothing else. At the start of each of your turns, you get an extra reaction that you can use only for Dueling Riposte."
+            "text": "Prerequisites: Dueling Riposte. Dueling Riposte no longer needs Dueling Parry to be active; you only have to be holding one one-handed weapon with nothing else in your hands. You also gain one more reaction at the beginning of each of your turns, good only for Dueling Riposte."
           }
         }
       ],
-      "summary": "12th-level Fighter feat. Prerequisites: Dueling Riposte. You can use Dueling Riposte without benefiting from Dueling Parry, as long as you wield a single one-handed weapon and nothing else. At the start of each of your turns, you get an extra reaction that you can use only for Dueling Riposte."
+      "summary": "12th-level Fighter feat. Prerequisites: Dueling Riposte. Dueling Riposte no longer needs Dueling Parry to be active; you only have to be holding one one-handed weapon with nothing else in your hands."
     },
     {
       "filters": { "level": 16, "type": "class" },
@@ -6510,11 +6510,11 @@
           "values": {
             "name": "Improved Twin Riposte (Fighter)",
             "source": "class_feat",
-            "text": "Prerequisites: Twin Riposte. You can use Twin Riposte without benefiting from Twin Parry, as long as you wield two melee weapons, one in each hand. At the start of each of your turns, you get an extra reaction that you can use only for Twin Riposte."
+            "text": "Prerequisites: Twin Riposte. Twin Riposte no longer needs Twin Parry to be active; you only have to hold a melee weapon in each hand. You also gain one more reaction at the beginning of each of your turns, good only for Twin Riposte."
           }
         }
       ],
-      "summary": "14th-level Fighter feat. Prerequisites: Twin Riposte. You can use Twin Riposte without benefiting from Twin Parry, as long as you wield two melee weapons, one in each hand. At the start of each of your turns, you get an extra reaction that you can use only for Twin Riposte."
+      "summary": "14th-level Fighter feat. Prerequisites: Twin Riposte. Twin Riposte no longer needs Twin Parry to be active; you only have to hold a melee weapon in each hand. You also gain one more reaction at the beginning of each of your turns, good only for Twin Riposte."
     },
     {
       "filters": { "level": 4, "type": "class" },
@@ -6836,11 +6836,11 @@
           "values": {
             "name": "Intimidating Strike",
             "source": "class_feat",
-            "text": "2 actions. Make a melee Strike. If it hits and deals damage, the target is frightened 1, or frightened 2 on a critical hit."
+            "text": "2 actions. Strike in melee. If you hit and do damage, the target becomes frightened 1; on a critical hit, frightened 2."
           }
         }
       ],
-      "summary": "2nd-level Fighter feat (emotion, fear, mental). 2 actions. Make a melee Strike. If it hits and deals damage, the target is frightened 1, or frightened 2 on a critical hit."
+      "summary": "2nd-level Fighter feat (emotion, fear, mental). 2 actions. Strike in melee. If you hit and do damage, the target becomes frightened 1; on a critical hit, frightened 2."
     },
     {
       "filters": { "level": 2, "skill": "Crafting", "type": "skill" },
@@ -7437,11 +7437,11 @@
           "values": {
             "name": "Lightning Swap",
             "source": "class_feat",
-            "text": "1 action. Interact to stow whatever you hold, then draw up to two weapons, or a shield and a weapon."
+            "text": "1 action. Interact: put away everything in your hands, then take out as many as two weapons, or one shield plus one weapon."
           }
         }
       ],
-      "summary": "2nd-level Fighter feat (flourish). 1 action. Interact to stow whatever you hold, then draw up to two weapons, or a shield and a weapon."
+      "summary": "2nd-level Fighter feat (flourish). 1 action. Interact: put away everything in your hands, then take out as many as two weapons, or one shield plus one weapon."
     },
     {
       "filters": { "level": 1, "type": "class" },
@@ -7523,11 +7523,11 @@
           "values": {
             "name": "Lunge",
             "source": "class_feat",
-            "text": "1 action. Requirement: you wield a melee weapon. Make a melee Strike with 5 feet of extra reach for that Strike. If the weapon has the disarm, shove or trip trait, you can use the matching action instead of Striking."
+            "text": "1 action. Requirement: you wield a melee weapon. Strike in melee as if your reach were 5 feet longer for this one attack. A weapon with the disarm, shove or trip trait lets you do that action here instead of Striking."
           }
         }
       ],
-      "summary": "2nd-level Fighter feat. 1 action. Requirement: you wield a melee weapon. Make a melee Strike with 5 feet of extra reach for that Strike. If the weapon has the disarm, shove or trip trait, you can use the matching action instead of Striking."
+      "summary": "2nd-level Fighter feat. 1 action. Requirement: you wield a melee weapon. Strike in melee as if your reach were 5 feet longer for this one attack. A weapon with the disarm, shove or trip trait lets you do that action here instead of Striking."
     },
     {
       "filters": { "level": 12, "type": "class" },
@@ -7540,7 +7540,7 @@
           "values": {
             "name": "Lunging Stance",
             "source": "class_feat",
-            "text": "Prerequisites: Reactive Strike; Lunge. 1 action. Requirement: you wield a melee weapon. While you are in this stance, you can use Reactive Strike against a creature that is outside your reach but within the reach a Lunge would give you, and the Strike gets 5 feet of extra reach."
+            "text": "Prerequisites: Reactive Strike; Lunge. 1 action. Requirement: you wield a melee weapon. Taking this stance stretches your Reactive Strike: a creature beyond your normal reach, yet within the reach you would have using Lunge, can be hit by it, and that Strike gets 5 extra feet of reach."
           }
         }
       ],
@@ -7786,11 +7786,11 @@
           "values": {
             "name": "Mirror Shield",
             "source": "class_feat",
-            "text": "Reaction. Trigger: an opponent casts a spell that targets you and critically fails its spell attack roll against your AC. Requirement: your shield is raised. Turn the spell back on its caster by making a ranged attack against it with your best ranged weapon proficiency; if you cast spells, you can make a spell attack roll instead. On a success, the caster suffers the effects of a successful spell attack roll for its own spell, or of a critical success if your roll was a critical success."
+            "text": "Reaction. Trigger: a spellcaster targets you with a spell and critically fails the spell attack roll against your AC. Requirement: your shield is raised. Throw the spell back: make a ranged attack against the caster with your best ranged weapon proficiency, or, if you cast spells, a spell attack roll. If you succeed, the caster is hit by its own spell as if its attack roll had succeeded, or critically succeeded if yours did."
           }
         }
       ],
-      "summary": "10th-level Fighter feat. Reaction. Trigger: an opponent casts a spell that targets you and critically fails its spell attack roll against your AC. Requirement: your shield is raised."
+      "summary": "10th-level Fighter feat. Reaction. Trigger: a spellcaster targets you with a spell and critically fails the spell attack roll against your AC. Requirement: your shield is raised."
     },
     {
       "filters": { "ancestry": "Changeling", "level": 5, "type": "ancestry" },
@@ -7820,11 +7820,11 @@
           "values": {
             "name": "Mobile Shot Stance",
             "source": "class_feat",
-            "text": "1 action. While you are in this stance, your ranged Strikes don't trigger Reactive Strike or other reactions set off by a ranged attack. If you have Reactive Strike, you can also use it with a loaded ranged weapon you wield, against a creature within 5 feet of you."
+            "text": "1 action. In this stance you can shoot without drawing reactions: reactions set off by a ranged attack, Reactive Strike among them, don't happen on your ranged Strikes. If you have Reactive Strike, you can also use it with a loaded ranged weapon in hand, against a creature within 5 feet."
           }
         }
       ],
-      "summary": "8th-level Fighter feat (stance). 1 action. While you are in this stance, your ranged Strikes don't trigger Reactive Strike or other reactions set off by a ranged attack. If you have Reactive Strike, you can also use it with a loaded ranged weapon you wield, against a creature within 5 feet of you."
+      "summary": "8th-level Fighter feat (stance). 1 action. In this stance you can shoot without drawing reactions: reactions set off by a ranged attack, Reactive Strike among them, don't happen on your ranged Strikes."
     },
     {
       "filters": { "level": 7, "skill": "Survival", "type": "skill" },
@@ -8874,11 +8874,11 @@
           "values": {
             "name": "Overpowering Charge",
             "source": "class_feat",
-            "text": "Prerequisites: Barreling Charge. When Barreling Charge takes you through a creature's space, that creature takes bludgeoning damage equal to your Strength modifier. If you critically succeeded on the Athletics check, it takes double that damage and is off-guard until the end of your next turn."
+            "text": "Prerequisites: Barreling Charge. Barreling Charge hurts the creatures you pass through. Each one whose space you cross takes bludgeoning damage equal to your Strength modifier. If your Athletics check was a critical success, the damage is doubled and the creature is also off-guard until your next turn ends."
           }
         }
       ],
-      "summary": "10th-level Fighter feat. Prerequisites: Barreling Charge. When Barreling Charge takes you through a creature's space, that creature takes bludgeoning damage equal to your Strength modifier."
+      "summary": "10th-level Fighter feat. Prerequisites: Barreling Charge. Barreling Charge hurts the creatures you pass through. Each one whose space you cross takes bludgeoning damage equal to your Strength modifier."
     },
     {
       "filters": { "level": 16, "type": "class" },
@@ -8891,11 +8891,11 @@
           "values": {
             "name": "Overwhelming Blow",
             "source": "class_feat",
-            "text": "3 actions. Make a melee Strike that counts as three attacks for your multiple attack penalty. A hit becomes a critical hit. If you roll a critical hit on the attack roll, the weapon or unarmed attack also gets the deadly d12 trait for this Strike, replacing any deadly trait it has. Hit or miss, you are stunned 1 and off-guard until the start of your next turn."
+            "text": "3 actions. Melee Strike, counting as three attacks toward your multiple attack penalty. If you hit, it is a critical hit instead. When the attack roll itself was a critical, the weapon or unarmed attack also gets deadly d12 for the Strike, overriding any other deadly trait. Whatever the outcome, you end up stunned 1 and off-guard until your next turn starts."
           }
         }
       ],
-      "summary": "16th-level Fighter feat. 3 actions. Make a melee Strike that counts as three attacks for your multiple attack penalty. A hit becomes a critical hit."
+      "summary": "16th-level Fighter feat. 3 actions. Melee Strike, counting as three attacks toward your multiple attack penalty. If you hit, it is a critical hit instead. When the attack roll itself was a critical, the weapon or unarmed attack also gets deadly d12 for the Strike, overriding any other deadly trait."
     },
     {
       "filters": { "level": 10, "type": "class" },
@@ -9426,11 +9426,11 @@
           "values": {
             "name": "Positioning Assault",
             "source": "class_feat",
-            "text": "2 actions. Requirement: you wield a two-handed melee weapon and the target is within your reach. Make a Strike with it. If you hit, you Reposition the target 5 feet."
+            "text": "2 actions. Requirement: a two-handed melee weapon in hand and the target in your reach. Strike with it; a hit lets you Reposition the target 5 feet."
           }
         }
       ],
-      "summary": "8th-level Fighter feat (flourish). 2 actions. Requirement: you wield a two-handed melee weapon and the target is within your reach. Make a Strike with it. If you hit, you Reposition the target 5 feet."
+      "summary": "8th-level Fighter feat (flourish). 2 actions. Requirement: a two-handed melee weapon in hand and the target in your reach. Strike with it; a hit lets you Reposition the target 5 feet."
     },
     {
       "filters": { "level": 2, "skill": "Athletics", "type": "skill" },
@@ -9460,11 +9460,11 @@
           "values": {
             "name": "Powerful Shove",
             "source": "class_feat",
-            "text": "Prerequisites: Aggressive Block or Brutish Shove. Aggressive Block and Brutish Shove work on creatures up to two sizes larger than you. Also, when a creature you Shove or knock back with the critical specialization of a shield, polearm or club has to stop because it would hit an object, it takes damage equal to your Strength modifier (minimum 1)."
+            "text": "Prerequisites: Aggressive Block or Brutish Shove. Aggressive Block and Brutish Shove can target creatures up to two sizes larger than you. In addition, if a creature you pushed with them, or knocked back with the critical specialization of a shield, polearm or club, is stopped short by an obstacle, it is hurt for an amount equal to your Strength modifier (at least 1)."
           }
         }
       ],
-      "summary": "4th-level Fighter feat. Prerequisites: Aggressive Block or Brutish Shove. Aggressive Block and Brutish Shove work on creatures up to two sizes larger than you."
+      "summary": "4th-level Fighter feat. Prerequisites: Aggressive Block or Brutish Shove. Aggressive Block and Brutish Shove can target creatures up to two sizes larger than you."
     },
     {
       "filters": { "ancestry": "Halfling", "level": 1, "type": "ancestry" },
@@ -9816,11 +9816,11 @@
           "values": {
             "name": "Quick Reversal",
             "source": "class_feat",
-            "text": "1 action. Requirement: at least two enemies are flanking you. Make a melee Strike against one flanking enemy, then a second Strike with the same weapon or unarmed attack against another enemy that is flanking you. The second Strike uses the same multiple attack penalty as the first and doesn't count toward your penalty."
+            "text": "1 action. Requirement: two or more enemies flank you. Strike one flanker in melee, then Strike a different flanker with the same weapon or unarmed attack. Use the first Strike's multiple attack penalty on the second, and don't count the second toward your penalty."
           }
         }
       ],
-      "summary": "4th-level Fighter feat (flourish, press). 1 action. Requirement: at least two enemies are flanking you. Make a melee Strike against one flanking enemy, then a second Strike with the same weapon or unarmed attack against another enemy that is flanking you."
+      "summary": "4th-level Fighter feat (flourish, press). 1 action. Requirement: two or more enemies flank you. Strike one flanker in melee, then Strike a different flanker with the same weapon or unarmed attack."
     },
     {
       "filters": { "level": 8, "type": "class" },
@@ -9833,11 +9833,11 @@
           "values": {
             "name": "Quick Shield Block",
             "source": "class_feat",
-            "text": "Prerequisites: Shield Block. At the start of each of your turns, you get an extra reaction that you can use only for Shield Block."
+            "text": "Prerequisites: Shield Block. Each of your turns begins with a bonus reaction that can only be used on Shield Block."
           }
         }
       ],
-      "summary": "8th-level Fighter feat. Prerequisites: Shield Block. At the start of each of your turns, you get an extra reaction that you can use only for Shield Block."
+      "summary": "8th-level Fighter feat. Prerequisites: Shield Block. Each of your turns begins with a bonus reaction that can only be used on Shield Block."
     },
     {
       "filters": { "level": 1, "skill": "Acrobatics", "type": "skill" },
@@ -10107,11 +10107,11 @@
           "values": {
             "name": "Reactive Shield",
             "source": "class_feat",
-            "text": "Reaction. Trigger: an enemy hits you with a melee Strike. Requirement: you wield a shield. You throw up your shield at the last moment, using Raise a Shield right away. Its circumstance bonus to AC counts against the triggering attack, so the hit may become a miss."
+            "text": "Reaction. Trigger: an enemy lands a melee Strike on you. Requirement: you wield a shield. You snap the shield up in time, using Raise a Shield immediately. Its AC bonus applies to the triggering attack, which may turn the hit into a miss."
           }
         }
       ],
-      "summary": "1st-level Fighter feat. Reaction. Trigger: an enemy hits you with a melee Strike. Requirement: you wield a shield. You throw up your shield at the last moment, using Raise a Shield right away. Its circumstance bonus to AC counts against the triggering attack, so the hit may become a miss."
+      "summary": "1st-level Fighter feat. Reaction. Trigger: an enemy lands a melee Strike on you. Requirement: you wield a shield. You snap the shield up in time, using Raise a Shield immediately. Its AC bonus applies to the triggering attack, which may turn the hit into a miss."
     },
     {
       "filters": { "level": 14, "type": "class" },
@@ -10175,11 +10175,11 @@
           "values": {
             "name": "Rebounding Toss",
             "source": "class_feat",
-            "text": "2 actions. Requirement: you wield a thrown weapon. Make a ranged Strike with it. If it hits, the weapon glances off toward an enemy within 10 feet of the first target, and you make a second Strike against that enemy. Both Strikes count toward your multiple attack penalty, but the penalty only grows after the second one."
+            "text": "2 actions. Requirement: a thrown weapon in hand. Throw it in a ranged Strike. If it hits, it ricochets to an enemy within 10 feet of the first target, and you Strike that enemy too. Both Strikes count toward your multiple attack penalty, which rises only once the second is made."
           }
         }
       ],
-      "summary": "2nd-level Fighter feat (flourish). 2 actions. Requirement: you wield a thrown weapon. Make a ranged Strike with it. If it hits, the weapon glances off toward an enemy within 10 feet of the first target, and you make a second Strike against that enemy."
+      "summary": "2nd-level Fighter feat (flourish). 2 actions. Requirement: a thrown weapon in hand. Throw it in a ranged Strike. If it hits, it ricochets to an enemy within 10 feet of the first target, and you Strike that enemy too."
     },
     {
       "filters": { "ancestry": "Goblin", "level": 17, "type": "ancestry" },
@@ -10313,11 +10313,11 @@
           "values": {
             "name": "Resounding Bravery",
             "source": "class_feat",
-            "text": "Prerequisites: bravery. When you critically succeed at a Will save against a foe's ability, you gain a +1 status bonus to saves and temporary Hit Points equal to half your level, for 1 minute. Both are doubled if the effect was a fear effect."
+            "text": "Prerequisites: bravery. Standing firm against a hostile ability pays off. Whenever you roll a critical success on a Will save against a foe's ability, for 1 minute you have temporary Hit Points equal to half your level and a +1 status bonus on saves. If that effect was a fear effect, double both."
           }
         }
       ],
-      "summary": "8th-level Fighter feat. Prerequisites: bravery. When you critically succeed at a Will save against a foe's ability, you gain a +1 status bonus to saves and temporary Hit Points equal to half your level, for 1 minute. Both are doubled if the effect was a fear effect."
+      "summary": "8th-level Fighter feat. Prerequisites: bravery. Standing firm against a hostile ability pays off. Whenever you roll a critical success on a Will save against a foe's ability, for 1 minute you have temporary Hit Points equal to half your level and a +1 status bonus on saves."
     },
     {
       "filters": { "level": 16, "type": "class" },
@@ -10432,11 +10432,11 @@
           "values": {
             "name": "Ricochet Stance (Fighter)",
             "source": "class_feat",
-            "text": "1 action. While you are in this stance, a thrown weapon you use in a ranged Strike that deals bludgeoning or slashing damage flies straight back to your hand, ready for more Strikes. You must be within the weapon's range increment and have a hand free to catch it. A throw beyond the range increment instead sends the weapon back only that many feet toward you before it drops to the ground."
+            "text": "1 action. In this stance, thrown weapons you hurl in ranged Strikes that deal bludgeoning or slashing damage return to your hand immediately, so you can keep throwing them. You need a free hand to catch the weapon and must be within its range increment. If you throw from beyond a range increment, the weapon only flies back one range increment's distance and then lands on the ground."
           }
         }
       ],
-      "summary": "6th-level Fighter feat (stance). 1 action. While you are in this stance, a thrown weapon you use in a ranged Strike that deals bludgeoning or slashing damage flies straight back to your hand, ready for more Strikes. You must be within the weapon's range increment and have a hand free to catch it."
+      "summary": "6th-level Fighter feat (stance). 1 action. In this stance, thrown weapons you hurl in ranged Strikes that deal bludgeoning or slashing damage return to your hand immediately, so you can keep throwing them. You need a free hand to catch the weapon and must be within its range increment."
     },
     {
       "filters": { "level": 1, "type": "general" },
@@ -10621,11 +10621,11 @@
           "values": {
             "name": "Savage Critical",
             "source": "class_feat",
-            "text": "When you Strike with a weapon or unarmed attack you are legendary with, a natural 19 is a critical success if it would otherwise be a success. A 19 that would be a failure stays a failure."
+            "text": "Once you are legendary with a weapon or unarmed attack, a natural 19 on your Strike with it counts as a critical success whenever it would otherwise be a plain success. If a 19 would be a failure, nothing changes."
           }
         }
       ],
-      "summary": "18th-level Fighter feat. When you Strike with a weapon or unarmed attack you are legendary with, a natural 19 is a critical success if it would otherwise be a success. A 19 that would be a failure stays a failure."
+      "summary": "18th-level Fighter feat. Once you are legendary with a weapon or unarmed attack, a natural 19 on your Strike with it counts as a critical success whenever it would otherwise be a plain success. If a 19 would be a failure, nothing changes."
     },
     {
       "filters": { "ancestry": "Orc", "level": 5, "type": "ancestry" },
@@ -10893,11 +10893,11 @@
           "values": {
             "name": "Shatter Defenses",
             "source": "class_feat",
-            "text": "1 action. Requirement: a frightened creature is within your melee reach. Make a melee Strike against a frightened creature. If you hit and deal damage, it is off-guard until its frightened condition ends. If it was already off-guard to you when you damaged it, it also can't lower its frightened value below 1 until the start of your next turn."
+            "text": "1 action. Requirement: a frightened creature is within your melee reach. Strike that creature in melee. If the blow connects and does damage, it is off-guard for as long as it stays frightened. Should it already have been off-guard to you, its frightened value also can't fall below 1 before your next turn begins."
           }
         }
       ],
-      "summary": "6th-level Fighter feat (press). 1 action. Requirement: a frightened creature is within your melee reach. Make a melee Strike against a frightened creature. If you hit and deal damage, it is off-guard until its frightened condition ends."
+      "summary": "6th-level Fighter feat (press). 1 action. Requirement: a frightened creature is within your melee reach. Strike that creature in melee. If the blow connects and does damage, it is off-guard for as long as it stays frightened."
     },
     {
       "filters": { "level": 1, "type": "general" },
@@ -11817,11 +11817,11 @@
           "values": {
             "name": "Slam Down",
             "source": "class_feat",
-            "text": "Prerequisites: trained in Athletics. 2 actions. Make a melee Strike. If it hits and deals damage, attempt an Athletics check to Trip the creature you hit; with a two-handed melee weapon you can ignore Trip's requirement of a free hand. Both count toward your multiple attack penalty, but it only grows after the Trip."
+            "text": "Prerequisites: trained in Athletics. 2 actions. Strike in melee; if you hit and deal damage, follow with an Athletics check to Trip that creature. A two-handed melee weapon lets you ignore Trip's free-hand requirement. The multiple attack penalty rises only after both are done, though both count toward it."
           }
         }
       ],
-      "summary": "4th-level Fighter feat (flourish). Prerequisites: trained in Athletics. 2 actions. Make a melee Strike. If it hits and deals damage, attempt an Athletics check to Trip the creature you hit; with a two-handed melee weapon you can ignore Trip's requirement of a free hand."
+      "summary": "4th-level Fighter feat (flourish). Prerequisites: trained in Athletics. 2 actions. Strike in melee; if you hit and deal damage, follow with an Athletics check to Trip that creature. A two-handed melee weapon lets you ignore Trip's free-hand requirement."
     },
     {
       "filters": { "level": 2, "type": "class" },
@@ -11834,11 +11834,11 @@
           "values": {
             "name": "Sleek Reposition",
             "source": "class_feat",
-            "text": "1 action. Requirement: you wield a finesse weapon or a polearm. Make a melee Strike with it. If you hit a target your size or smaller, you can Reposition it automatically, with everything the Reposition action gives (including its critical success effect if your Strike was a critical hit); a weapon with reach sets the reach for that Reposition. If you miss, the target is off-guard until the end of your turn."
+            "text": "1 action. Requirement: a finesse weapon or a polearm in hand. Strike in melee with it. On a hit against a target your size or smaller, you Reposition it for free, with all the usual results of that action, a critical success effect included if your Strike was a critical hit; with a reach weapon, its reach applies. If you miss, the target is off-guard through the end of your turn."
           }
         }
       ],
-      "summary": "2nd-level Fighter feat (press). 1 action. Requirement: you wield a finesse weapon or a polearm. Make a melee Strike with it."
+      "summary": "2nd-level Fighter feat (press). 1 action. Requirement: a finesse weapon or a polearm in hand. Strike in melee with it."
     },
     {
       "filters": { "ancestry": "Nephilim", "level": 13, "type": "ancestry" },
@@ -11885,11 +11885,11 @@
           "values": {
             "name": "Smash from the Air",
             "source": "class_feat",
-            "text": "Prerequisites: Cut from the Air. You can use Cut from the Air against ranged spell attacks."
+            "text": "Prerequisites: Cut from the Air. Cut from the Air also works against attacks made with ranged spell attack rolls."
           }
         }
       ],
-      "summary": "18th-level Fighter feat. Prerequisites: Cut from the Air. You can use Cut from the Air against ranged spell attacks."
+      "summary": "18th-level Fighter feat. Prerequisites: Cut from the Air. Cut from the Air also works against attacks made with ranged spell attack rolls."
     },
     {
       "filters": { "level": 1, "type": "class" },
@@ -11902,11 +11902,11 @@
           "values": {
             "name": "Snagging Strike",
             "source": "class_feat",
-            "text": "1 action. Requirement: you have a hand free and the target is within reach of that hand. Make a Strike while keeping the hand free. If it hits, the target is off-guard until the start of your next turn, or until it leaves the reach of your free hand, whichever happens first."
+            "text": "1 action. Requirement: a hand is free and the target is inside that hand's reach. Strike with that hand left free. If you hit, the target is off-guard. That lasts until your next turn begins, ending sooner if the target leaves your free hand's reach."
           }
         }
       ],
-      "summary": "1st-level Fighter feat. 1 action. Requirement: you have a hand free and the target is within reach of that hand. Make a Strike while keeping the hand free. If it hits, the target is off-guard until the start of your next turn, or until it leaves the reach of your free hand, whichever happens first."
+      "summary": "1st-level Fighter feat. 1 action. Requirement: a hand is free and the target is inside that hand's reach. Strike with that hand left free. If you hit, the target is off-guard. That lasts until your next turn begins, ending sooner if the target leaves your free hand's reach."
     },
     {
       "filters": { "level": 4, "type": "class" },
@@ -12685,11 +12685,11 @@
           "values": {
             "name": "Sudden Charge",
             "source": "class_feat",
-            "text": "2 actions. Stride twice. If you finish within melee reach of an enemy, make a melee Strike against it. If you have a burrow, climb, fly or swim Speed, you can use it for these Strides in place of Stride."
+            "text": "2 actions. Run up to an enemy and strike: Stride two times, and if at least one enemy is then in melee reach, make a melee Strike against one. Any burrow, climb, fly or swim Speed you have can stand in for Stride."
           }
         }
       ],
-      "summary": "1st-level Fighter feat (flourish). 2 actions. Stride twice. If you finish within melee reach of an enemy, make a melee Strike against it. If you have a burrow, climb, fly or swim Speed, you can use it for these Strides in place of Stride."
+      "summary": "1st-level Fighter feat (flourish). 2 actions. Run up to an enemy and strike: Stride two times, and if at least one enemy is then in melee reach, make a melee Strike against one. Any burrow, climb, fly or swim Speed you have can stand in for Stride."
     },
     {
       "filters": { "level": 8, "type": "class" },
@@ -12702,11 +12702,11 @@
           "values": {
             "name": "Sudden Leap",
             "source": "class_feat",
-            "text": "2 actions. Make a Leap, High Jump or Long Jump, and at any point during it make one melee Strike. As soon as the Strike is done you drop to the ground if you are airborne, even short of the jump's full distance. If the drop is no greater than the height of the jump, you take no damage and land on your feet. For a High Jump or Long Jump made this way, use the Long Jump rules for distance, with a maximum of double your Speed. If you have Felling Strike, you can use it in place of the Strike; the action cost stays the same."
+            "text": "2 actions. Leap, High Jump or Long Jump, and make a melee Strike at any moment during it. Right after the Strike you fall, if still in the air, even short of the jump's full distance; if the fall is no longer than the jump was high, you land on your feet unharmed. High and Long Jumps made this way use Long Jump distance rules, capped at twice your Speed. With Felling Strike you may use it in place of the Strike without changing the action cost."
           }
         }
       ],
-      "summary": "8th-level Fighter feat. 2 actions. Make a Leap, High Jump or Long Jump, and at any point during it make one melee Strike. As soon as the Strike is done you drop to the ground if you are airborne, even short of the jump's full distance."
+      "summary": "8th-level Fighter feat. 2 actions. Leap, High Jump or Long Jump, and make a melee Strike at any moment during it. Right after the Strike you fall, if still in the air, even short of the jump's full distance; if the fall is no longer than the jump was high, you land on your feet unharmed."
     },
     {
       "filters": { "ancestry": "Nephilim", "level": 13, "type": "ancestry" },
@@ -12840,11 +12840,11 @@
           "values": {
             "name": "Swipe",
             "source": "class_feat",
-            "text": "2 actions. Make a single melee Strike roll and compare it to the AC of up to two foes that are within your reach and adjacent to each other. Roll damage once and apply it to each creature you hit. The Swipe counts as two attacks for your multiple attack penalty. A weapon's sweep bonus applies to every attack of the Swipe."
+            "text": "2 actions. One melee Strike roll can be measured against two foes, as long as both are in your reach and next to each other. Damage is rolled once and dealt to each one you hit. For multiple attack penalty purposes it is two attacks, and a sweep weapon's bonus applies to all of them."
           }
         }
       ],
-      "summary": "4th-level Fighter feat (flourish). 2 actions. Make a single melee Strike roll and compare it to the AC of up to two foes that are within your reach and adjacent to each other. Roll damage once and apply it to each creature you hit. The Swipe counts as two attacks for your multiple attack penalty."
+      "summary": "4th-level Fighter feat (flourish). 2 actions. One melee Strike roll can be measured against two foes, as long as both are in your reach and next to each other. Damage is rolled once and dealt to each one you hit."
     },
     {
       "filters": { "level": 20, "type": "class" },
@@ -12891,11 +12891,11 @@
           "values": {
             "name": "Tactical Reflexes",
             "source": "class_feat",
-            "text": "At the start of each of your turns, when you regain your actions, you get an extra reaction that you can use only for Reactive Strike."
+            "text": "You gain a bonus reaction whenever your actions refresh at the beginning of your turn. It can only be spent on Reactive Strike."
           }
         }
       ],
-      "summary": "10th-level Fighter feat. At the start of each of your turns, when you regain your actions, you get an extra reaction that you can use only for Reactive Strike."
+      "summary": "10th-level Fighter feat. You gain a bonus reaction whenever your actions refresh at the beginning of your turn. It can only be spent on Reactive Strike."
     },
     {
       "filters": { "ancestry": "Dwarf", "level": 13, "type": "ancestry" },
@@ -13415,11 +13415,11 @@
           "values": {
             "name": "Twin Parry",
             "source": "class_feat",
-            "text": "1 action. Requirement: you wield a melee weapon in each hand. You parry with both, gaining a +1 circumstance bonus to AC until the start of your next turn, or +2 if either weapon has the parry trait. You lose the bonus if you stop meeting the requirement."
+            "text": "1 action. Requirement: a melee weapon in each hand. Use both weapons to guard yourself. You get +1 circumstance to AC until your next turn starts (+2 if at least one weapon has the parry trait), and lose it the moment you no longer hold two melee weapons."
           }
         }
       ],
-      "summary": "4th-level Fighter feat. 1 action. Requirement: you wield a melee weapon in each hand. You parry with both, gaining a +1 circumstance bonus to AC until the start of your next turn, or +2 if either weapon has the parry trait. You lose the bonus if you stop meeting the requirement."
+      "summary": "4th-level Fighter feat. 1 action. Requirement: a melee weapon in each hand. Use both weapons to guard yourself. You get +1 circumstance to AC until your next turn starts (+2 if at least one weapon has the parry trait), and lose it the moment you no longer hold two melee weapons."
     },
     {
       "filters": { "level": 10, "type": "class" },
@@ -13433,11 +13433,11 @@
           "values": {
             "name": "Twin Riposte",
             "source": "class_feat",
-            "text": "Prerequisites: Twin Parry. Reaction. Trigger: a creature within your reach critically fails a Strike against you. Requirement: you benefit from Twin Parry. Make a melee Strike against the creature, or attempt to Disarm it."
+            "text": "Prerequisites: Twin Parry. Reaction. Trigger: a creature in your reach rolls a critical failure on a Strike aimed at you. Requirement: Twin Parry is active. Answer with a melee Strike against that creature, or try to Disarm it."
           }
         }
       ],
-      "summary": "10th-level Fighter feat. Prerequisites: Twin Parry. Reaction. Trigger: a creature within your reach critically fails a Strike against you. Requirement: you benefit from Twin Parry. Make a melee Strike against the creature, or attempt to Disarm it."
+      "summary": "10th-level Fighter feat. Prerequisites: Twin Parry. Reaction. Trigger: a creature in your reach rolls a critical failure on a Strike aimed at you. Requirement: Twin Parry is active. Answer with a melee Strike against that creature, or try to Disarm it."
     },
     {
       "filters": { "level": 16, "type": "class" },
