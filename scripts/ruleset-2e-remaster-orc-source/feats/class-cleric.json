@@ -63,7 +63,7 @@
     "type": "class",
     "class": "cleric",
     "traits": ["prediction"],
-    "text": "Reaction. Trigger: you are about to roll a saving throw against a hazard. A flash of foresight from your patron gives you a +2 circumstance bonus to that save."
+    "text": "Reaction. Trigger: you are about to make a saving throw against a hazard. A flash of foresight from your patron gives you a +2 circumstance bonus to that save."
   },
   {
     "id": "reach-spell-cleric",
@@ -107,7 +107,7 @@
     "type": "class",
     "class": "cleric",
     "traits": ["emotion", "fear", "mental"],
-    "text": "When you use heal to damage undead, each undead that fails its save is also frightened 1. On a critical failure it is also fleeing until the start of your next turn. Mindless undead are not immune to this fear."
+    "text": "Your heal spells that damage undead also frighten them, mindless ones included: each undead that fails its save is frightened 1, and one that critically fails is also fleeing until the start of your next turn."
   },
   {
     "id": "rapid-response",
@@ -115,7 +115,7 @@
     "level": 2,
     "type": "class",
     "class": "cleric",
-    "text": "Reaction. Trigger: an ally is reduced to 0 Hit Points. You Stride toward that ally with a +10-foot circumstance bonus to your Speed for the move."
+    "text": "Reaction. Trigger: an ally drops to 0 Hit Points. You Stride toward that ally, with a +10-foot circumstance bonus to your Speed for the move."
   },
   {
     "id": "sap-life",
@@ -124,7 +124,7 @@
     "type": "class",
     "class": "cleric",
     "traits": ["healing"],
-    "text": "When you cast harm and damage at least one living creature, you regain Hit Points equal to the spell's rank. If you are not a living creature, you gain nothing from this feat."
+    "text": "Casting harm to damage at least one living creature heals you for Hit Points equal to that spell's rank. A caster who isn't a living creature gets nothing from this feat."
   },
   {
     "id": "versatile-font",
@@ -170,7 +170,7 @@
         }
       }
     ],
-    "text": "You are trained in heavy armor, and a class feature that raises your medium armor to expert or better does the same for your heavy armor (the sheet makes it expert from 13th level). Armor you wear with 2 Bulk or more counts as 1 Bulk lighter, to a minimum of 1 Bulk."
+    "text": "You are trained in heavy armor, and a class feature that raises your medium armor to expert or better does the same for your heavy armor (the sheet makes it expert from 13th level). Armor you wear with 2 Bulk or more counts as 1 Bulk lighter, with a floor of 1 Bulk."
   },
   {
     "id": "channel-smite",
@@ -179,7 +179,7 @@
     "type": "class",
     "class": "cleric",
     "traits": ["divine"],
-    "text": "2 actions. Cost: expend a prepared heal or harm spell. Make a melee Strike. On a hit, you also cast the spell's 1-action version at the target, on top of the Strike's damage. The target gets a failure on its save, or a critical failure if the Strike was a critical hit. The spell has no manipulate trait this way. If the Strike misses, or hits a creature the spell's energy does not damage (a heal spell on a creature that is not undead), the spell is spent and does nothing."
+    "text": "2 actions. Cost: expend a prepared heal or harm spell. Make a melee Strike. On a hit, you also cast the spell's 1-action version at the target, on top of the Strike's damage. The target automatically fails its save, critically so if the Strike was a critical hit. The spell has no manipulate trait this way. If the Strike misses, or hits a creature the spell's energy does not damage (a heal spell on a creature that is not undead), the spell is spent and does nothing."
   },
   {
     "id": "directed-channel",
@@ -204,7 +204,7 @@
     "level": 4,
     "type": "class",
     "class": "cleric",
-    "text": "1 action. Requirement: you are wielding a religious symbol. You hold the symbol up and gain a +2 circumstance bonus to saving throws until the start of your next turn. While it is up, a success on a save against a vitality or void effect becomes a critical success. If the symbol is a shield, such as one you emblazoned, using this action also Raises a Shield, and Raising a Shield also gives you this action's effect."
+    "text": "1 action. Requirement: you are wielding a religious symbol. You hold the symbol up high; until the start of your next turn you get a +2 circumstance bonus to saving throws, and while it is up, a success on a save against a vitality or void effect becomes a critical success. If the symbol is a shield, such as one you emblazoned, using this action also Raises a Shield, and Raising a Shield also gives you this action's effect."
   },
   {
     "id": "restorative-strike",
@@ -212,7 +212,7 @@
     "level": 4,
     "type": "class",
     "class": "cleric",
-    "text": "2 actions. Requirement: you have a heal or harm spell you can cast. Cast a 1-action heal or harm to heal yourself, spending it as usual and without the manipulate trait. Then make a melee Strike, with a +1 status bonus to the attack roll if you use your patron's favored weapon. If the Strike hits, you can heal a second willing creature by the same amount, even if it is outside the spell's range, as long as it is adjacent to the enemy you hit."
+    "text": "2 actions. Requirement: you have a heal or harm spell you can cast. Cast a 1-action heal or harm to heal yourself, spending it as usual and without the manipulate trait. Then make a melee Strike; using your patron's favored weapon adds a +1 status bonus to its attack roll. If the Strike hits, you can heal a second willing creature by the same amount, even if it is outside the spell's range, as long as it is adjacent to the enemy you hit."
   },
   {
     "id": "sacred-ground",
@@ -224,7 +224,7 @@
     "prerequisites": {
       "text": "harmful or healing divine font"
     },
-    "text": "Once per 10 minutes. You pray without a break for 1 minute, and a faint shadow of your patron's home falls over a 30-foot burst centered on you for the next 10 minutes. A creature that stays in the burst for all 10 minutes regains Hit Points equal to your level. With a healing font, this has the healing and vitality traits and heals living creatures. With a harmful font, it has the healing and void traits and heals undead and other creatures that heal from void. With Versatile Font you pick either or both. It never harms anyone."
+    "text": "Once per 10 minutes. You pray without a break for 1 minute, and a faint shadow of your patron's home falls over a 30-foot burst centered on you for the next 10 minutes. A creature that stays in the burst for all 10 minutes recovers Hit Points equal to your level. A healing font gives this the healing and vitality traits, so it restores the living; a harmful font gives it the healing and void traits, so it restores undead and other creatures that heal from void. With Versatile Font you pick either or both. It never harms anyone."
   },
   {
     "id": "steady-spellcasting-cleric",
@@ -241,7 +241,7 @@
     "type": "class",
     "class": "cleric",
     "traits": ["concentrate", "spellshape"],
-    "text": "1 action. If your next action is to cast heal or harm to damage one creature, the target is knocked prone when the spell damages it. If it critically fails its save, it also takes a -10-foot status penalty to Speed for 1 minute."
+    "text": "1 action. If your next action casts heal or harm to damage a single creature, that creature is knocked prone if the spell damages it at all. On a critical failure on its save, it also takes a -10-foot status penalty to Speed for 1 minute."
   },
   {
     "id": "divine-rebuttal",
@@ -250,7 +250,7 @@
     "type": "class",
     "class": "cleric",
     "traits": ["divine"],
-    "text": "Reaction. Trigger: an ally is about to roll a saving throw against a creature's magical ability, and that creature is adjacent to you. Requirement: you are wielding your patron's favored weapon. Strike the adjacent creature with it; the Strike carries your holy or unholy trait if you have one. If it hits, all your allies get a +2 circumstance bonus to the triggering save, or +3 if the hit was a critical hit."
+    "text": "Reaction. Trigger: you are adjacent to a creature, and an ally is about to roll a save against one of its magical abilities. Requirement: you are wielding your patron's favored weapon. Strike the adjacent creature with it; the Strike carries your holy or unholy trait if you have one. If it hits, all your allies get a +2 circumstance bonus to the triggering save, or +3 if the hit was a critical hit."
   },
   {
     "id": "divine-weapon",
@@ -258,7 +258,7 @@
     "level": 6,
     "type": "class",
     "class": "cleric",
-    "text": "Free action, once per turn. Trigger: on your turn, you finish Casting a Spell with a divine spell slot. You channel the leftover energy into a weapon you are wielding. Until the end of your turn it deals 1d4 extra spirit damage. If you are holy or unholy, Strikes with it gain that trait, and the extra damage is 2d4 against creatures of the opposing trait."
+    "text": "Free action, once per turn. Trigger: on your turn, you finish Casting a Spell with a divine spell slot. You channel the leftover energy into a weapon you are wielding. Until the end of your turn it deals 1d4 extra spirit damage. If you have the holy or unholy trait, Strikes with it share that trait, and the extra damage rises to 2d4 against creatures with the opposing trait."
   },
   {
     "id": "magic-hands",
@@ -270,7 +270,7 @@
       "text": "Healing Hands",
       "feat": "healing-hands"
     },
-    "text": "When you succeed at a Medicine check to Treat Wounds, you can roll d10s in place of d8s for the healing and add a status bonus equal to your level."
+    "text": "A successful Medicine check to Treat Wounds lets you roll d10s for the healing instead of d8s, and add a status bonus equal to your level to it."
   },
   {
     "id": "selective-energy",
@@ -292,7 +292,7 @@
     },
     "repeatable": 2,
     "focusPoints": 1,
-    "text": "You learn an advanced domain spell from one of your domains in which you already know the initial spell. It is a focus spell, so it adds a point to your focus pool (to a most of 3). Take this feat again for a different advanced domain spell."
+    "text": "You learn an advanced domain spell for one of your domains, provided you already know that domain's initial spell. It is a focus spell, so it adds a point to your focus pool (to a maximum of 3). Take this feat again for a different advanced domain spell."
   },
   {
     "id": "cremate-undead",
@@ -300,7 +300,7 @@
     "level": 8,
     "type": "class",
     "class": "cleric",
-    "text": "When you use heal to damage undead, each undead it damages also takes persistent fire damage equal to the spell's rank."
+    "text": "When you use heal to damage undead, each undead it damages also burns, taking persistent fire damage equal to that spell's rank."
   },
   {
     "id": "emblazon-energy",
@@ -312,7 +312,7 @@
       "text": "Emblazon Armament",
       "feat": "emblazon-armament"
     },
-    "text": "When you Emblazon an Armament, you can use the effects below in place of the ones in that feat, under the same restrictions. Shield: pick acid, cold, electricity, fire or sonic. The wielder adds the shield's circumstance bonus to saves against that damage and can Shield Block it. If you have a domain spell with a trait matching that damage, such as a fire ray for fire, the shield also resists it by half your level. Weapon: pick one of the same five. The weapon deals 1d4 extra damage of that type, or 1d6 if you have a domain spell with a matching trait."
+    "text": "When you Emblazon an Armament, you can use the effects below in place of the ones in that feat, under the same restrictions. Shield: pick acid, cold, electricity, fire or sonic. The wielder adds the shield's circumstance bonus to saves against that damage and can Shield Block it. The shield also resists that damage by half your level when you have a domain spell that shares the damage's trait (a fire ray for fire, for example). Weapon: pick one of the same five. The weapon deals 1d4 extra damage of that type, or 1d6 when one of your domain spells has a matching trait."
   },
   {
     "id": "martyr",
@@ -321,7 +321,7 @@
     "type": "class",
     "class": "cleric",
     "traits": ["spellshape"],
-    "text": "1 action. If your next action is to cast heal or harm to restore Hit Points to a single ally, you can add your own life force. You lose 1d8 Hit Points per rank of the spell, which nothing can reduce or prevent, and the ally regains the same number of Hit Points as well."
+    "text": "1 action. If your next action is to cast heal or harm so that it restores Hit Points to one ally, you may spend your own life force along with it. It costs you 1d8 Hit Points for each rank of the spell, a loss nothing can reduce or prevent, and the ally regains the same number of Hit Points as well."
   },
   {
     "id": "restorative-channel",
@@ -333,7 +333,7 @@
       "text": "healing divine font",
       "font": "heal"
     },
-    "text": "You can give up a heal spell prepared in one of your healing font's extra slots to cast one of these in its place: cleanse affliction, clear mind, sound body or sure footing. It is heightened to the rank of the heal spell you gave up."
+    "text": "You can give up a heal spell prepared in one of your healing font's extra slots to cast one of these in its place: clear mind, cleanse affliction, sure footing or sound body. It is heightened to the rank of the heal spell you gave up."
   },
   {
     "id": "sanctify-armament",
@@ -354,7 +354,7 @@
     "level": 8,
     "type": "class",
     "class": "cleric",
-    "text": "Free action, once per day. Trigger: an ally you can see falls to 0 Hit Points. Righteous anger lets you draw on reserves of divine power, and you regain 1 Focus Point."
+    "text": "Free action, once per day. Trigger: you watch an ally you can see drop to 0 Hit Points. Righteous anger lets you draw on reserves of divine power, and you regain 1 Focus Point."
   },
   {
     "id": "void-siphon",
@@ -362,7 +362,7 @@
     "level": 8,
     "type": "class",
     "class": "cleric",
-    "text": "Any living creature that critically fails its save against a harm spell you cast is drained 1."
+    "text": "Your harm spell leaves any living creature that critically fails its save drained 1."
   },
   {
     "id": "zealous-rush",
@@ -370,7 +370,7 @@
     "level": 8,
     "type": "class",
     "class": "cleric",
-    "text": "Reaction. Trigger: you cast a divine spell of 1 action or more that affects only you or your equipment. You bless yourself on the move and Stride up to 10 feet, or up to your Speed if the spell took 2 or more actions."
+    "text": "Reaction. Trigger: you cast a divine spell whose casting time is 1 action or longer, and which affects nobody except you or your equipment. Blessing yourself as you go, you Stride up to 10 feet, or up to your Speed if the spell took 2 or more actions."
   },
   {
     "id": "castigating-weapon",
@@ -382,7 +382,7 @@
       "text": "Divine Castigation",
       "feat": "divine-castigation"
     },
-    "text": "After you deal spirit damage with Divine Castigation, your weapon and unarmed Strikes gain your holy or unholy trait until the end of your turn and deal extra spirit damage equal to the rank of the heal or harm you used. This stacks with any spirit damage the weapon already deals, such as from a holy rune."
+    "text": "Once Divine Castigation has dealt spirit damage, your Strikes, whether with a weapon or unarmed, take on your holy or unholy trait until the end of your turn, and each deals extra spirit damage equal to the rank of the heal or harm spell that did it. This is added on top of spirit damage the weapon already does, for example from a holy rune."
   },
   {
     "id": "heroic-recovery",
@@ -406,7 +406,7 @@
     "prerequisites": {
       "text": "expert in your patron's favored weapon"
     },
-    "text": "When you damage a creature with a Strike using your patron's favored weapon, you gain temporary Hit Points equal to half your level, or your full level on a critical hit. They last until the start of your next turn."
+    "text": "Damaging a creature with a Strike made with your patron's favored weapon gives you temporary Hit Points: half your level, or your full level if it was a critical hit. They last until the start of your next turn."
   },
   {
     "id": "shared-avoidance",
@@ -418,7 +418,7 @@
       "text": "Premonition of Avoidance",
       "feat": "premonition-of-avoidance"
     },
-    "text": "When you use Premonition of Avoidance, allies within 20 feet who are rolling the same save against the same hazard also get the +2 circumstance bonus."
+    "text": "Premonition of Avoidance also covers allies within 20 feet who are rolling the same save against the same hazard; they get the +2 circumstance bonus too."
   },
   {
     "id": "shield-of-faith",
@@ -430,7 +430,7 @@
       "text": "Domain Initiate",
       "feat": "domain-initiate"
     },
-    "text": "When you spend a Focus Point to cast a domain spell, you gain a +1 status bonus to AC until the start of your next turn."
+    "text": "Spending a Focus Point to cast a domain spell also grants you a +1 status bonus to AC that lasts until your next turn begins."
   },
   {
     "id": "defensive-recovery",
@@ -439,7 +439,7 @@
     "type": "class",
     "class": "cleric",
     "traits": ["concentrate", "spellshape"],
-    "text": "1 action. If your next action is to cast heal or harm on a single target that regains Hit Points from it, the target also gets a +2 status bonus to AC and saving throws for 1 round."
+    "text": "1 action. If your next action is to cast heal or harm on a single target that regains Hit Points from it, the target's AC and saving throws also rise by a +2 status bonus for 1 round."
   },
   {
     "id": "domain-focus",
@@ -459,7 +459,7 @@
       "text": "Emblazon Armament",
       "feat": "emblazon-armament"
     },
-    "text": "When you Emblazon an Armament, you can use the effects below in place of the ones in that feat, under the same restrictions. Shield: while the wielder has it raised, they add its circumstance bonus to saves against magic and can Shield Block damage from an enemy's spells. Weapon: when the wielder critically hits with it, they can try to counteract a spell on the target, with half their level rounded up as the counteract rank. The mark then vanishes."
+    "text": "When you Emblazon an Armament, you can use the effects below in place of the ones in that feat, under the same restrictions. Shield: while the wielder has it raised, they add its circumstance bonus to saves against magic and can Shield Block damage from an enemy's spells. Weapon: when the wielder critically hits with it, they can try to counteract a spell on the target, at a counteract rank equal to half their level, rounded up. The mark then vanishes."
   },
   {
     "id": "fortunate-relief",
@@ -468,7 +468,7 @@
     "type": "class",
     "class": "cleric",
     "traits": ["fortune"],
-    "text": "When you cast a healing spell that tries to counteract an effect, you can roll the counteract check twice and keep the higher result."
+    "text": "When a healing spell you cast attempts to counteract an effect, roll its counteract check twice and keep the better result."
   },
   {
     "id": "sapping-symbol",
@@ -481,7 +481,7 @@
       "text": "Raise Symbol",
       "feat": "raise-symbol"
     },
-    "text": "Reaction. Trigger: you have your symbol raised and you are about to take damage from a melee attack. Your symbol flares and saps the attacker. Make a Religion check against its Will DC; it is then immune to this for 1 minute, whatever the result. Critical success: it is enfeebled 2 until it spends at least 1 action moving away from you. Success: enfeebled 1 in the same way."
+    "text": "Reaction. Trigger: with your symbol raised, you are about to be damaged by a melee attack. Your symbol flares and saps the attacker. Make a Religion check against its Will DC; it is then immune to this for 1 minute, whatever the result. Critical success: it is enfeebled 2 until it uses at least 1 action to move away from you. Success: the same, but enfeebled 1."
   },
   {
     "id": "shared-replenishment",
@@ -493,7 +493,7 @@
       "text": "Replenishment of War",
       "feat": "replenishment-of-war"
     },
-    "text": "You can give the temporary Hit Points from Replenishment of War to an ally within 10 feet in place of taking them yourself. The ally can be different each time, so several allies can get them in one turn."
+    "text": "You can pass the temporary Hit Points that Replenishment of War would give you to an ally within 10 feet instead of keeping them. A different ally can receive them each time, so several allies can benefit in one turn."
   },
   {
     "id": "channeling-block",
@@ -517,7 +517,7 @@
       "text": "Advanced Domain",
       "feat": "advanced-domain"
     },
-    "text": "After you cast a domain spell, you gain resistance to all damage until the start of your next turn, equal to the rank of the spell you cast."
+    "text": "Casting a domain spell wraps you in your patron's protection: until the start of your next turn you resist all damage by an amount equal to that spell's rank."
   },
   {
     "id": "ebb-and-flow",
@@ -530,7 +530,7 @@
       "text": "Versatile Font",
       "feat": "versatile-font"
     },
-    "text": "1 action. If your next action is to cast a 1-action or 2-action heal or harm, pick one creature in range the spell would harm and another the spell would heal. The spell affects both."
+    "text": "1 action. If your next action casts a heal or harm that takes 1 or 2 actions, you choose one creature in range for it to harm and a second creature in range for it to heal, and the spell affects both."
   },
   {
     "id": "fast-channel",
@@ -553,7 +553,7 @@
       "text": "Sanctify Armament",
       "feat": "sanctify-armament"
     },
-    "text": "A weapon you sanctify stays sanctified for 1 hour. It still ends if you use Sanctify Armament on another weapon."
+    "text": "A weapon you sanctify stays sanctified for 1 hour. Using Sanctify Armament on another weapon still cuts it short."
   },
   {
     "id": "premonition-of-clarity",
@@ -562,7 +562,7 @@
     "type": "class",
     "class": "cleric",
     "traits": ["fortune"],
-    "text": "Reaction, once per hour. Trigger: you fail a saving throw against a mental effect. A vision of your faith steadies you: reroll the save with a +2 circumstance bonus. You must take the new result, even if it is worse."
+    "text": "Reaction, once per hour. Trigger: you fail a save against a mental effect. A vision of your faith steadies you: reroll the save with a +2 circumstance bonus. You must take the new result, even if it is worse."
   },
   {
     "id": "swift-banishment",
@@ -606,7 +606,7 @@
       "text": "Channel Smite",
       "feat": "channel-smite"
     },
-    "text": "Reaction. Trigger: you miss with the Strike of Channel Smite. The energy carries on to a new target: cast the 1-action version of the heal or harm you expended at a creature other than the one you struck."
+    "text": "Reaction. Trigger: your Channel Smite Strike misses. The leftover energy finds a new mark: you cast the expended heal or harm in its 1-action form, aimed at a creature other than the one you struck."
   },
   {
     "id": "remediate",
@@ -615,7 +615,7 @@
     "type": "class",
     "class": "cleric",
     "traits": ["concentrate", "spellshape"],
-    "text": "Free action, once per hour. If your next action is to cast a 3-action heal or harm from your divine font, you also use its leftover energy to try to counteract one divine effect in the spell's area."
+    "text": "Free action, once per hour. Your next action, if it casts a 3-action heal or harm from your divine font, also uses the spell's leftover energy to try to counteract one divine effect in its area."
   },
   {
     "id": "resurrectionist",
@@ -623,7 +623,7 @@
     "level": 16,
     "type": "class",
     "class": "cleric",
-    "text": "When you restore Hit Points to a dying creature, or return a dead one to life and restore Hit Points to it, it gains fast healing 5 for 1 minute. The fast healing ends if the creature is knocked unconscious."
+    "text": "Restoring Hit Points to a dying creature, or reviving a dead one and restoring Hit Points to it, grants that creature fast healing 5 for 1 minute. Being knocked unconscious ends the fast healing."
   },
   {
     "id": "divine-apex",
@@ -680,7 +680,7 @@
       "text": "Premonition of Clarity",
       "feat": "premonition-of-clarity"
     },
-    "text": "When you use Premonition of Clarity, allies within 15 feet who failed the same save against the same mental effect can spend their reactions to reroll it with a +2 circumstance bonus."
+    "text": "Using Premonition of Clarity lets allies within 15 feet who failed the same save against the same mental effect spend their reactions to reroll it with a +2 circumstance bonus."
   },
   {
     "id": "avatars-audience",
@@ -688,7 +688,7 @@
     "level": 20,
     "type": "class",
     "class": "cleric",
-    "text": "Your long service earns you privileges. Any creature you meet knows by instinct that you speak for your patron. When you perform the commune ritual to reach your patron, you pay no cost and automatically get a critical success. Once per day you can cast interplanar teleport as a divine innate spell, but only to travel to your patron's home realm. It takes 1 minute, your religious symbol serves as the key, and you arrive exactly where you want to be. While there, a single action (concentrate, divine) returns you to where you cast it."
+    "text": "Your long service earns you privileges. Any creature you meet knows by instinct that you speak for your patron. When you perform the commune ritual to reach your patron, you pay no cost and automatically get a critical success. Once a day, interplanar teleport is yours to cast as a divine innate spell, though its only destination is your patron's home realm. It takes 1 minute, your religious symbol serves as the key, and you arrive exactly where you want to be. While there, a single action (concentrate, divine) returns you to where you cast it."
   },
   {
     "id": "avatars-protection",
@@ -721,6 +721,6 @@
     "type": "class",
     "class": "cleric",
     "traits": ["concentrate"],
-    "text": "Free action. Use a spellshape action you can perform that normally takes 1 action and that can apply to heal or harm. Its effects apply only to a heal or harm spell when used this way."
+    "text": "Free action. You can use any one spellshape action of yours that normally costs 1 action and can be applied to heal or harm. Used this way, its effects apply only to a heal or harm spell."
   }
 ]

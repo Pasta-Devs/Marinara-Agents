@@ -108,7 +108,7 @@
     "level": 2,
     "type": "class",
     "class": "druid",
-    "text": "Spend 10 minutes in tune with nature to swap a spell you prepared in one of your druid slots for a summon animal or summon plant or fungus spell of the same rank."
+    "text": "Spend 10 minutes in tune with nature to turn one prepared druid-slot spell into summon animal or summon plant or fungus, keeping the same rank."
   },
   {
     "id": "enhanced-familiar",
@@ -184,7 +184,7 @@
       "text": "Untamed Form",
       "feat": "untamed-form"
     },
-    "text": "1 action. If your next action is to cast untamed form, cast it 2 ranks lower than normal (minimum 1st rank). In return, you can stay transformed for 1 hour or the form's normal duration, whichever is longer. You can still Dismiss it."
+    "text": "1 action. Your next action, if it casts untamed form, lowers that spell's rank by 2 (minimum 1st rank). In return, you can stay transformed for 1 hour or the form's normal duration, whichever is longer. You can still Dismiss it."
   },
   {
     "id": "leshy-familiar-secrets",
@@ -199,7 +199,7 @@
         "is": "leaf"
       }
     },
-    "text": "The leaf order's secrets let your familiar use its leshy shape. You select one extra familiar ability each day, which must be one of these, and only one of them at a time. Grasping Tendrils: its reach becomes 15 feet. Purify Air: it recycles air, enough for one Medium creature in stale or sealed air, and creatures within 15 feet of it get a +2 circumstance bonus to saves against inhaled poison, scent-based and other breath-dependent effects, as the GM decides. Verdant Burst: when it dies, it casts the 3-action heal one rank below your highest spell slot, and plants regain extra Hit Points equal to twice the spell's rank. You need 2nd-rank spell slots for this one."
+    "text": "The leaf order's secrets let your familiar use its leshy shape. Each day you choose one more familiar ability from this list, and you can have only one of them at a time. Grasping Tendrils: its reach becomes 15 feet. Purify Air: it recycles air, enough for one Medium creature in stale or sealed air, and creatures within 15 feet of it get a +2 circumstance bonus to saves against inhaled poison, scent-based and other breath-dependent effects, as the GM decides. Verdant Burst: when it dies, it casts the 3-action heal one rank below your highest spell slot, and the heal gives plants a status bonus to the Hit Points restored, equal to twice the spell's rank. You need 2nd-rank spell slots for this one."
   },
   {
     "id": "mature-animal-companion-druid",
@@ -211,7 +211,7 @@
       "text": "Animal Companion",
       "feat": "animal-companion"
     },
-    "text": "Your companion matures into a mature animal companion with new abilities, and acts more on its own. In an encounter you don't have to Command an Animal for it to act: on your turn it can use 1 action to Strike or Stride (or Burrow, Climb, Fly or Swim, if it has that Speed), at any moment when you are not mid-action. When it does, that is its whole round and you can't Command it afterward."
+    "text": "Your companion grows into a mature animal companion with new abilities, and acts more independently. In an encounter you don't need to Command an Animal for it to act: at any moment of your turn when you are not mid-action, it can use 1 action to Strike or Stride, or instead to Burrow, Climb, Fly or Swim when it has the matching Speed. Doing so is its whole round, and you can't Command it afterward."
   },
   {
     "id": "order-magic",
@@ -241,7 +241,7 @@
         "is": "storm"
       }
     },
-    "text": "1 action. If your next action is to Cast a Spell with the air, water or cold trait and without the fire trait, pick one creature it affects that is on the ground. Each square under or next to that creature fills with ankle-deep snow, which is difficult terrain until the start of your next turn. A creature can Interact to clear a square, and fire melts the snow in any square it reaches."
+    "text": "1 action. If your next action Casts a Spell with the air, water or cold trait and without the fire trait, pick one creature it affects that is on the ground. Each square under or next to that creature fills with ankle-deep snow, which is difficult terrain until your next turn begins. A creature can clear a square of snow by Interacting, and fire melts it in any square it reaches."
   },
   {
     "id": "current-spell",
@@ -250,7 +250,7 @@
     "type": "class",
     "class": "druid",
     "traits": ["spellshape"],
-    "text": "1 action. If your next action is to Cast a Spell with the air or water trait, you gain a +1 circumstance bonus to AC until the start of your next turn, or +2 against ranged attacks, and a +1 circumstance bonus to saves against effects with the air or water trait. The effect has the air or water trait or both, as the spell does, and your save bonus applies to effects with whichever of those traits the spell has."
+    "text": "1 action. If your next action Casts a Spell that has the air or water trait, a current wraps around you until the start of your next turn: +1 circumstance bonus to AC (+2 against ranged attacks), and +1 circumstance bonus to saves against effects with the air or water trait. The barrier has the air trait, the water trait or both, matching the spell, and your save bonus applies to effects with whichever of those traits the spell has."
   },
   {
     "id": "grown-of-oak",
@@ -265,7 +265,7 @@
         "is": "leaf"
       }
     },
-    "text": "Your skin can take on the woody toughness of an ancient tree, and your familiar's can too. You can cast oaken resilience at will as an innate primal spell, one rank below the highest rank of spell you can cast. It affects you and also your leshy familiar if it is within 30 feet."
+    "text": "Your skin can take on the woody toughness of an ancient tree, and your familiar's can too. Oaken resilience becomes an at-will innate primal spell for you, cast one rank below the highest rank of spell you can cast. It affects you and also your leshy familiar if it is within 30 feet."
   },
   {
     "id": "insect-shape",
@@ -289,7 +289,7 @@
       "text": "Animal Companion",
       "feat": "animal-companion"
     },
-    "text": "Free action. Trigger: you Cast a non-cantrip spell that targets only your animal companion. Once the spell takes effect, your companion gets its actions for the turn as if you had Commanded it, and one of them must be Support. If it has already used other actions this turn, it can't Support, as normal."
+    "text": "Free action. Trigger: you Cast a spell, not a cantrip, whose only target is your animal companion. Once the spell takes effect, your companion gets its actions for the turn as if you had Commanded it, and one of them must be Support. If it has already used other actions this turn, it can't Support, as normal."
   },
   {
     "id": "steady-spellcasting-druid",
@@ -312,7 +312,7 @@
         "is": "storm"
       }
     },
-    "text": "Reaction. Trigger: an opponent adjacent to you critically hits you with a melee weapon or melee unarmed attack. You need at least 1 Focus Point. You cast tempest surge on that opponent, and it is pushed 5 feet away from you on a failed Reflex save or 10 feet on a critical failure. The push is forced movement."
+    "text": "Reaction. Trigger: you take a critical hit from an adjacent opponent's melee weapon Strike or melee unarmed attack. You need at least 1 Focus Point. You cast tempest surge on that opponent, and it is pushed 5 feet away from you on a failed Reflex save or 10 feet on a critical failure. The push is forced movement."
   },
   {
     "id": "deimatic-display",
@@ -363,7 +363,7 @@
         "is": "leaf"
       }
     },
-    "text": "1 action, once per day. Nearby plants lend you their vitality, and you regain 1 Focus Point and 4d8 Hit Points; the healing adds 1d8 at 9th level and every 2 levels after. You need a patch of healthy plants (grass, lichen or seaweed count) at least 15 feet by 15 feet. It isn't damaged, but it can't be used again this way for 24 hours."
+    "text": "1 action, once per day. Nearby plants lend you their vitality: you recover 1 Focus Point along with 4d8 Hit Points, and the healing adds 1d8 at 9th level and every 2 levels after. You need a patch of healthy plants (grass, lichen or seaweed count) at least 15 feet by 15 feet. It isn't damaged, but it can't be used again this way for 24 hours."
   },
   {
     "id": "incredible-companion-druid",
@@ -432,7 +432,7 @@
     "type": "class",
     "class": "druid",
     "traits": ["spellshape"],
-    "text": "1 action. Shapechanging magic can close wounds. If your next action is to cast a non-cantrip polymorph spell that targets only one creature, the spell also restores 1d6 Hit Points per spell rank to that creature. This is a healing effect."
+    "text": "1 action. Shapechanging magic can close wounds: if your next action casts a non-cantrip polymorph spell with a single target, that creature also regains 1d6 Hit Points per rank of the spell. This counts as a healing effect."
   },
   {
     "id": "overwhelming-energy",
@@ -459,7 +459,7 @@
         }
       }
     },
-    "text": "You can take the shape of a plant creature. If you don't have untamed form, you can cast plant form once per day, at the rank of your highest druid spell slot. If you do, you instead add the shapes listed under plant form to your untamed form list, and while you are polymorphed by untamed form you have poison resistance 5."
+    "text": "You gain the ability to turn into a plant creature. Without untamed form, plant form becomes a once-per-day spell for you, heightened to the rank of your highest druid spell slot. With untamed form, the shapes listed under plant form join your untamed form list instead, and while untamed form has you polymorphed you have resistance 5 to poison."
   },
   {
     "id": "primal-howl",
@@ -471,7 +471,7 @@
       "text": "Incredible Companion (Druid)",
       "feat": "incredible-companion-druid"
     },
-    "text": "Your companion gains a new advanced maneuver, Primal Howl (2 actions; primal, sonic; once per hour). It howls with natural magic in a 30-foot cone, and each creature in it takes 1d6 sonic damage per 2 levels of the companion, with a basic Fortitude save against your spell DC. Failing the save also makes a creature frightened 1, or frightened 2 on a critical failure. The fear is an emotion, fear and mental effect."
+    "text": "Your companion gains a new advanced maneuver, Primal Howl (2 actions; primal, sonic; once per hour). It howls with natural magic in a 30-foot cone: each creature in it takes 1d6 sonic damage per 2 levels of the companion (basic Fortitude save, using your spell DC). A creature that fails the save is also frightened 1, or frightened 2 if it critically fails. The fear is an emotion, fear and mental effect."
   },
   {
     "id": "pristine-weapon",
@@ -511,7 +511,7 @@
         "is": "storm"
       }
     },
-    "text": "1 action. Add a thunderclap to a lightning spell. It works when your next action is to Cast a Spell that has no duration, makes creatures roll a saving throw, and either has the electricity trait or deals electricity damage. Creatures that fail their Reflex save against it are deafened for 1 round, and those that critically fail are knocked prone as well."
+    "text": "1 action. This adds a thunderclap to a lightning spell. It applies to the spell cast by your next action if that spell has no duration, makes creatures roll a saving throw, and either has the electricity trait or deals electricity damage. Creatures that fail their Reflex save against it are deafened for 1 round, and those that critically fail are knocked prone as well."
   },
   {
     "id": "dragon-shape",
@@ -539,7 +539,7 @@
         "is": "leaf"
       }
     },
-    "text": "1 action. Make a thorny or poisonous-vine garland: when your next action is to Cast a Spell with the fungus or plant trait, it springs up in a 10-foot burst anywhere within the spell's range. You pick the kind. Every square of it is both difficult and hazardous terrain, and a creature that enters one or ends its turn in one takes 2d6 damage, piercing from thorns or poison from vines, no more than once per turn. You and your familiar take none. The garland stays for 1 minute or until you cast a new Garland Spell, and its damage rises to 3d6 at 16th level and 4d6 at 20th."
+    "text": "1 action. Make a thorny or poisonous-vine garland: when your next action is to Cast a Spell that carries the fungus or plant trait, it springs up in a 10-foot burst anywhere within the spell's range. You pick the kind. Every square of it is both difficult and hazardous terrain, and a creature that enters one, or finishes its turn inside one, takes 2d6 damage (piercing from thorns, poison from vines), no more than once per turn. You and your familiar take none. The garland stays for 1 minute or until you cast a new Garland Spell, and its damage rises to 3d6 from 16th level and 4d6 from 20th."
   },
   {
     "id": "primal-focus",
@@ -560,7 +560,7 @@
       "feat": "call-of-the-wild"
     },
     "focusPoints": 1,
-    "text": "When you summon an ally, you can empower it with the power of air, earth, fire or water. You learn the primal summons order spell."
+    "text": "Any ally you summon can be empowered with the power of air, earth, fire or water. You also learn the primal summons order spell."
   },
   {
     "id": "wandering-oasis",
@@ -590,7 +590,7 @@
         "feats": ["dragon-shape", "elemental-shape", "plant-shape", "soaring-shape"]
       }
     },
-    "text": "Reaction. Trigger: varies, as below. You change shape on reflex when in danger, casting untamed form into one shape from a prerequisite feat you have, according to the trigger. The shape's resistances and weaknesses apply to the damage that triggered it. You fall 10 feet or more: pick a shape from aerial form. You take bludgeoning or poison damage: pick a primal dragon shape from dragon form that resists that damage. You take fire damage: pick a fire elemental shape from elemental form. You take poison damage: pick a shape from plant form."
+    "text": "Reaction. Trigger: varies, as below. You change shape on reflex when in danger, casting untamed form into one shape from a prerequisite feat you have, according to the trigger. The shape's resistances and weaknesses apply to the damage that triggered it. You fall 10 feet or more: pick a shape from aerial form. You take bludgeoning or poison damage: pick, from dragon form, a primal dragon shape that resists that damage. You take fire damage: pick a fire elemental shape from elemental form. You take poison damage: pick a shape from plant form."
   },
   {
     "id": "sow-spell",
@@ -620,7 +620,7 @@
     "level": 14,
     "type": "class",
     "class": "druid",
-    "text": "Primal magic holds you at your current age. You also get a +2 status bonus to saves against diseases and against primal magic."
+    "text": "Primal magic holds you at your current age. You also get a +2 status bonus to saves against primal magic and against diseases."
   },
   {
     "id": "verdant-metamorphosis",
@@ -671,7 +671,7 @@
       "text": "Untamed Form",
       "feat": "untamed-form"
     },
-    "text": "You can become a powerful magical creature. You add the cave worm and sea serpent shapes listed under monstrosity form to your untamed form list, and the phoenix as well if you have Soaring Shape."
+    "text": "You can become a powerful magical creature. The cave worm and sea serpent shapes from monstrosity form join your untamed form list, and so does the phoenix if you have Soaring Shape."
   },
   {
     "id": "uplifting-winds",
@@ -715,7 +715,7 @@
         "min": 4
       }
     },
-    "text": "Magic and muscle memory let you hold your alternate shapes indefinitely. When you use Form Control, untamed form has no time limit instead of lasting 1 hour. You can still Dismiss it."
+    "text": "Magic and muscle memory let you keep alternate shapes forever. Whenever you use Form Control, untamed form's duration becomes unlimited rather than 1 hour. You can still Dismiss it."
   },
   {
     "id": "primal-aegis",
@@ -723,7 +723,7 @@
     "level": 18,
     "type": "class",
     "class": "druid",
-    "text": "Primal energy wraps around you and your allies. You and allies within 30 feet of you have resistance to acid, cold, electricity, fire, vitality and void damage, equal to your Wisdom modifier."
+    "text": "Primal energy wraps around you and your allies. Allies within 30 feet of you, and you yourself, have resistance equal to your Wisdom modifier to void, vitality, fire, electricity, cold and acid damage."
   },
   {
     "id": "hierophants-power",
@@ -736,7 +736,7 @@
         "slots_10_max": 2
       }
     },
-    "text": "You are bound up with the natural world, and its full power flows through you. You gain one more 10th-rank spell slot, which the sheet adds."
+    "text": "The natural world and you are one, and its whole strength is yours to channel. That gives you one more 10th-rank spell slot, which the sheet adds."
   },
   {
     "id": "ley-line-conduit",
@@ -745,7 +745,7 @@
     "type": "class",
     "class": "druid",
     "traits": ["spellshape"],
-    "text": "1 action, once per minute. You draw magic from the world's ley lines. If your next action is to Cast a Spell of 5th rank or lower that has no duration, the prepared spell is not expended."
+    "text": "1 action, once per minute. You draw magic from the world's ley lines. Your next action, if it casts a spell of 5th rank or lower with no duration, doesn't use up the prepared spell."
   },
   {
     "id": "true-shapeshifter",
@@ -757,6 +757,6 @@
       "text": "Dragon Shape; Untamed Form",
       "feat": ["dragon-shape", "untamed-form"]
     },
-    "text": "You rise above the limits of form. Once per day you can cast nature incarnate without having it prepared, to become a vast monster; with Plant Shape you can become a towering plant guardian instead. You also gain True Shapeshift (2 actions, concentrate). Requirements: you are under untamed form. Effect: you change into any other shape on your untamed form list. If that shape's duration differs from the one you were in, use the shorter of the two for your time remaining."
+    "text": "You rise above the limits of form. Nature incarnate is yours once per day, even unprepared, to become a vast monster; with Plant Shape you can become a towering plant guardian instead. You also gain True Shapeshift (2 actions, concentrate). Requirements: untamed form is active on you. Effect: swap into a different shape from your untamed form list. Should the new shape's duration differ from the previous one's, your time remaining is the shorter of the two."
   }
 ]

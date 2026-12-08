@@ -62,7 +62,7 @@
         "is": "warrior"
       }
     },
-    "text": "While courageous anthem is running for you and you damage an enemy with a Strike, the spell lasts 1 round longer. This works once per casting. It also applies to rallying anthem and song of strength once you learn them."
+    "text": "Whenever a Strike of yours damages an enemy while courageous anthem is active on you, that casting's duration grows by 1 round; each casting can be extended this way only once. Rallying anthem and song of strength get the same benefit once you know them."
   },
   {
     "id": "reach-spell",
@@ -94,7 +94,7 @@
     "level": 1,
     "type": "class",
     "class": "bard",
-    "text": "You get a +1 circumstance bonus to saves against effects with the auditory, illusion, linguistic, sonic or visual trait."
+    "text": "You get a +1 circumstance bonus to saves against any effect that has one of these traits: auditory, illusion, linguistic, sonic, visual."
   },
   {
     "id": "cantrip-expansion",
@@ -119,7 +119,7 @@
     "type": "class",
     "class": "bard",
     "traits": ["concentrate"],
-    "text": "Reaction. Trigger: an enemy you are aware of fails its save against an emotion spell. You press the advantage while it reels: the target is off-guard against your next attack made before the end of your next turn."
+    "text": "Reaction. Trigger: an emotion spell makes an enemy you are aware of fail its save. You exploit the sudden shift in its mood: your next attack made before the end of your next turn catches the target off-guard."
   },
   {
     "id": "esoteric-polymath",
@@ -240,7 +240,7 @@
     "type": "class",
     "class": "bard",
     "traits": ["spellshape"],
-    "text": "1 action. If your next action is to Cast a Spell, the spell gains the subtle trait: it hides the runes, sparks and other signs of casting, but not its effects. As part of this action you can also Create a Diversion, Demoralize, Perform or Request. If you do, the spell must have the auditory, emotion, sonic or visual trait to become subtle."
+    "text": "1 action. Your next action, if it Casts a Spell, makes that spell subtle: it hides the runes, sparks and other telltale signs of casting, but not its effects. You can fold a Create a Diversion, Demoralize, Perform or Request into this action; if you do, the spell must have the sonic, visual, auditory or emotion trait for the subtlety to apply."
   },
   {
     "id": "rallying-anthem",
@@ -345,7 +345,7 @@
       "text": "Well-Versed",
       "feat": "well-versed"
     },
-    "text": "Reaction. Trigger: an ally benefiting from one of your compositions is subject to an effect with the auditory, illusion, linguistic, sonic or visual trait. Every ally the composition affects gets your Well-Versed bonus until the start of your next turn, and your own bonus rises to +2 for that time."
+    "text": "Reaction. Trigger: an effect that has any of these traits affects an ally benefiting from one of your compositions: auditory, illusion, linguistic, sonic, visual. You teach your allies what you know: all allies affected by that composition get the +1 circumstance bonus from your Well-Versed until the start of your next turn, and during that time your own bonus climbs to +2."
   },
   {
     "id": "harmonize",
@@ -386,7 +386,7 @@
     "type": "class",
     "class": "bard",
     "traits": ["concentrate", "manipulate"],
-    "text": "Reaction. Trigger: an ally within 30 feet Casts a Spell. You lend your performance to their casting. Roll Performance against a very high DC for the ally's level, and pay for it with one Focus Point when the spell is a focus spell, or with a spell slot at least 1 rank above the spell's own for any other. On a success the ally pays no Focus Point or slot for it."
+    "text": "Reaction. Trigger: an ally 30 feet or less from you Casts a Spell. You lend your performance to their casting. Make a Performance check at the very high DC for the ally's level, and pay either 1 Focus Point (if the spell is a focus spell) or a spell slot ranked at least 1 above the spell's rank (if not). On a success, the ally does not pay the Focus Point or slot the spell would have cost them."
   },
   {
     "id": "call-and-response",
@@ -446,7 +446,7 @@
         "is": "enigma"
       }
     },
-    "text": "When you succeed at a check to Recall Knowledge you learn extra detail or context. On a critical success you get that, or you can ask one more follow-up question; the GM chooses which."
+    "text": "A successful Recall Knowledge check gives you extra detail or context. On a critical success you get that, or you can ask one more follow-up question instead; the GM chooses which."
   },
   {
     "id": "reflexive-courage",
@@ -462,7 +462,7 @@
         "is": "warrior"
       }
     },
-    "text": "Reaction. Trigger: a creature within your reach uses an auditory effect, a manipulate action or a move action, makes a ranged attack, or leaves a square during a move action. Requirement: you are affected by courageous anthem. You roar, and your courage lashes out: make a melee Strike against the creature. If it is a critical hit and the trigger was a manipulate action, that action is disrupted."
+    "text": "Reaction. Trigger: a creature in your reach does any of these: uses an auditory effect, uses a manipulate action, uses a move action, makes a ranged attack, or moves out of a square as part of a move action. Requirement: you are affected by courageous anthem. You roar, and your courage lashes out: make a melee Strike against the creature. If you critically hit and the trigger was a manipulate action, that action is disrupted."
   },
   {
     "id": "soulsight",
@@ -470,7 +470,7 @@
     "level": 8,
     "type": "class",
     "class": "bard",
-    "text": "You gain spiritsense, an imprecise sense with a range of 60 feet. It picks up the spirits of living creatures, most undead that have minds, and haunts, including spirits projected by spells such as project image. It does not detect soulless bodies, constructs or objects, and it does not pass through solid barriers. As with other imprecise senses, you still Seek to pinpoint an undetected creature."
+    "text": "You gain spiritsense, an imprecise sense that reaches 60 feet. It picks up the spirits of living creatures, most undead that have minds, haunts, and spirits sent out by spells such as project image or inhabiting an object that would otherwise be soulless. Bodies without a soul, constructs and ordinary objects stay hidden from it, and solid barriers block it. As with other imprecise senses, you still have to Seek to pinpoint an undetected creature."
   },
   {
     "id": "annotate-composition",
@@ -503,7 +503,7 @@
     "level": 10,
     "type": "class",
     "class": "bard",
-    "text": "You learn the house of imaginary walls composition cantrip (1 action, 1 round). You mime an invisible wall, 10 feet by 10 feet, next to you within reach. It is solid, even to incorporeal creatures, unless they disbelieve it; you and your allies can choose to believe it. A creature that disbelieves is immune to the spell for 1 minute. It does not stop creatures that did not see the performance, or objects. AC 10, Hardness twice the spell's rank, HP four times its rank."
+    "text": "You pick up the composition cantrip house of imaginary walls (1 action, 1 round). You mime an invisible wall, 10 feet by 10 feet, next to you within reach. It is solid, even to incorporeal creatures, unless they disbelieve it; you and your allies can choose to believe it. A creature that disbelieves is immune to the spell for 1 minute. It does not stop creatures that did not see the performance, or objects. AC 10, Hardness twice the spell's rank, HP four times its rank."
   },
   {
     "id": "deathward-ode",
@@ -530,7 +530,7 @@
     "type": "class",
     "class": "bard",
     "focusPoints": 1,
-    "text": "You learn the symphony of the unfettered heart composition, a focus spell (2 actions, range 30 feet, you or an ally). Roll Performance to counteract an effect that gives the target grabbed, immobilized, paralyzed, restrained, slowed or stunned, against the counteract DC of the effect's source (the Escape DC for grabbed, for example). On a failure you can't target that effect on that creature for a day. At 9th rank you can target up to four creatures."
+    "text": "You gain the focus spell symphony of the unfettered heart, a composition (2 actions, range 30 feet, you or an ally). Roll Performance to counteract an effect that gives the target grabbed, immobilized, paralyzed, restrained, slowed or stunned, against the counteract DC of the effect's source (the Escape DC for grabbed, for example). On a failure you can't target that effect on that creature for a day. At 9th rank you can target up to four creatures."
   },
   {
     "id": "unusual-composition",
@@ -586,7 +586,7 @@
     "level": 12,
     "type": "class",
     "class": "bard",
-    "text": "Reaction. Trigger: a creature or hazard would deal sonic damage to you. You bend the sound back along its path. Roll Performance against the creature's Will DC or the hazard's Fortitude DC (a spell's caster uses the spell DC if that is lower). Critical success: reduce the damage by up to 4 times your level, and the source takes that much sonic damage. Success: the same, but reduce it by up to twice your level. Critical failure: you take twice the triggering damage."
+    "text": "Reaction. Trigger: sonic damage is about to hit you from a creature or hazard. You bend the sound back along its path. Roll Performance against the creature's Will DC or the hazard's Fortitude DC (a spell's caster uses the spell DC if that is lower). Critical success: reduce the damage by up to 4 times your level, and the source takes that much sonic damage. Success: the same, but reduce it by up to twice your level. Critical failure: you take twice the triggering damage."
   },
   {
     "id": "shared-assault",
@@ -615,7 +615,7 @@
     "type": "class",
     "class": "bard",
     "traits": ["exploration"],
-    "text": "Pick a composition cantrip and spend 10 minutes repeating a melody, chant, speech or run of gestures that embodies it; the activity takes the traits that fit the performance. Every ally who sees or hears you has the earworm planted. Later, as a free action, roll Performance against the highest Will DC among the earworm's targets present. On a success you cast the cantrip on all those allies who can perceive you; on a failure the earworm is lost. You can't modify it with free-action spells such as lingering or fortissimo composition. It fades once triggered, when you plant another, or at your next daily preparations."
+    "text": "To plant it, spend 10 minutes on a repeated melody, chant, speech or run of gestures built around a composition cantrip you pick; the activity takes the traits that fit the performance. Every ally who sees or hears you has the earworm planted. Later, as a free action, roll Performance against the highest Will DC among the earworm's targets present. A success casts the cantrip on every one of those allies who can perceive you; a failure loses the earworm. You can't modify it with free-action spells such as lingering or fortissimo composition. It fades once triggered, when you plant another, or at your next daily preparations."
   },
   {
     "id": "soothing-ballad",
@@ -639,7 +639,7 @@
         "is": "warrior"
       }
     },
-    "text": "Free action. Trigger: you critically hit a foe with a melee weapon Strike or melee unarmed attack. With a triumphant shout you cast a composition cantrip you know that takes a single action to cast."
+    "text": "Free action. Trigger: you score a critical hit against a foe with a melee weapon Strike or an unarmed melee attack. Shouting in triumph, you can cast any composition cantrip you know that usually costs a single action."
   },
   {
     "id": "true-hypercognition",
@@ -676,7 +676,7 @@
       "text": "Courageous Advance, Courageous Assault",
       "feat": ["courageous-advance", "courageous-assault"]
     },
-    "text": "1 action. If your next action is to cast courageous anthem, one ally of yours who gets its bonus can use their reaction to Stride and then make a melee Strike."
+    "text": "1 action. If your next action casts courageous anthem, pick one ally who gets its status bonus; that ally can spend a reaction right away to Stride, then make a melee Strike."
   },
   {
     "id": "effortless-concentration",
@@ -701,7 +701,7 @@
         "is": "maestro"
       }
     },
-    "text": "Reaction. Trigger: you or an ally benefiting from your composition would take sonic damage. Your composition ends at once, and every ally who benefited from it gets resistance to the triggering sonic damage equal to twice the composition's rank."
+    "text": "Reaction. Trigger: sonic damage is about to hit you or an ally who is benefiting from your composition. Your composition ends at once, and every ally who benefited from it gets resistance to the triggering sonic damage equal to twice the composition's rank."
   },
   {
     "id": "studious-capacity",
@@ -729,7 +729,7 @@
     "type": "class",
     "class": "bard",
     "traits": ["illusion", "mental"],
-    "text": "Reaction. Trigger: you would take damage from a Strike or spell that lacks the death trait and does not kill outright (as disintegrate does). You talk yourself into believing the damage is imagined. It becomes mental damage, and the effect gains the nonlethal trait. You can't use it if you are immune to mental effects or mental damage."
+    "text": "Reaction. Trigger: a Strike or spell that lacks the death trait and does not kill outright (as disintegrate does) is about to damage you. You talk yourself into believing the damage is imagined. It becomes mental damage, and the effect gains the nonlethal trait. A creature immune to mental effects or to mental damage can't use it."
   },
   {
     "id": "deep-lore",
@@ -775,7 +775,7 @@
         "is": "maestro"
       }
     },
-    "text": "You are permanently quickened, and can use the extra action only to cast a composition cantrip that takes 1 action. In exploration you can declare that you are performing such a cantrip while using any exploration tactic. Before your first turn of an encounter it is active, as if you had cast it on your previous turn."
+    "text": "You are permanently quickened, and the extra action can only go to casting a composition cantrip that takes 1 action. In exploration you can declare that you are performing such a cantrip under any exploration tactic. At the start of an encounter, before your first turn, it already counts as active, just as though you had cast it on your last turn."
   },
   {
     "id": "impossible-polymath",
@@ -787,7 +787,7 @@
       "text": "trained in Arcana, Nature or Religion; Esoteric Polymath",
       "feat": "esoteric-polymath"
     },
-    "text": "While you are trained in Arcana you can add arcane spells to your Esoteric Polymath book, with Nature primal spells, and with Religion divine spells. Each day you can bring one of these into your repertoire as an occult spell through Esoteric Polymath, but you cannot keep any past your next preparation, even with Eclectic Polymath."
+    "text": "Your book from Esoteric Polymath can hold spells of other traditions, each tied to a skill: arcane spells if you are trained in Arcana, primal spells if trained in Nature, divine spells if trained in Religion. Each day you can bring one of these into your repertoire as an occult spell through Esoteric Polymath, but you can't keep any of them past your next preparation, even with Eclectic Polymath."
   },
   {
     "id": "fatal-aria",

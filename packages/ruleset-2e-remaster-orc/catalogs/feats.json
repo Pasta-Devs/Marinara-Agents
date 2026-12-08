@@ -13,11 +13,11 @@
           "values": {
             "name": "Accompany",
             "source": "class_feat",
-            "text": "Reaction. Trigger: an ally within 30 feet Casts a Spell. You lend your performance to their casting. Roll Performance against a very high DC for the ally's level, and pay for it with one Focus Point when the spell is a focus spell, or with a spell slot at least 1 rank above the spell's own for any other. On a success the ally pays no Focus Point or slot for it."
+            "text": "Reaction. Trigger: an ally 30 feet or less from you Casts a Spell. You lend your performance to their casting. Make a Performance check at the very high DC for the ally's level, and pay either 1 Focus Point (if the spell is a focus spell) or a spell slot ranked at least 1 above the spell's rank (if not). On a success, the ally does not pay the Focus Point or slot the spell would have cost them."
           }
         }
       ],
-      "summary": "8th-level Bard feat (concentrate, manipulate). Reaction. Trigger: an ally within 30 feet Casts a Spell. You lend your performance to their casting."
+      "summary": "8th-level Bard feat (concentrate, manipulate). Reaction. Trigger: an ally 30 feet or less from you Casts a Spell. You lend your performance to their casting."
     },
     {
       "filters": { "ancestry": "Changeling", "level": 9, "type": "ancestry" },
@@ -572,11 +572,11 @@
           "values": {
             "name": "Advanced Domain",
             "source": "class_feat",
-            "text": "Prerequisites: Domain Initiate. You learn an advanced domain spell from one of your domains in which you already know the initial spell. It is a focus spell, so it adds a point to your focus pool (to a most of 3). Take this feat again for a different advanced domain spell."
+            "text": "Prerequisites: Domain Initiate. You learn an advanced domain spell for one of your domains, provided you already know that domain's initial spell. It is a focus spell, so it adds a point to your focus pool (to a maximum of 3). Take this feat again for a different advanced domain spell."
           }
         }
       ],
-      "summary": "8th-level Cleric feat. Prerequisites: Domain Initiate. You learn an advanced domain spell from one of your domains in which you already know the initial spell. It is a focus spell, so it adds a point to your focus pool (to a most of 3). Take this feat again for a different advanced domain spell."
+      "summary": "8th-level Cleric feat. Prerequisites: Domain Initiate. You learn an advanced domain spell for one of your domains, provided you already know that domain's initial spell. It is a focus spell, so it adds a point to your focus pool (to a maximum of 3)."
     },
     {
       "filters": { "level": 8, "type": "class" },
@@ -589,11 +589,11 @@
           "values": {
             "name": "Advanced Domain (2)",
             "source": "class_feat",
-            "text": "Prerequisites: Domain Initiate. You learn an advanced domain spell from one of your domains in which you already know the initial spell. It is a focus spell, so it adds a point to your focus pool (to a most of 3). Take this feat again for a different advanced domain spell."
+            "text": "Prerequisites: Domain Initiate. You learn an advanced domain spell for one of your domains, provided you already know that domain's initial spell. It is a focus spell, so it adds a point to your focus pool (to a maximum of 3). Take this feat again for a different advanced domain spell."
           }
         }
       ],
-      "summary": "8th-level Cleric feat. Prerequisites: Domain Initiate. You learn an advanced domain spell from one of your domains in which you already know the initial spell. It is a focus spell, so it adds a point to your focus pool (to a most of 3). Take this feat again for a different advanced domain spell."
+      "summary": "8th-level Cleric feat. Prerequisites: Domain Initiate. You learn an advanced domain spell for one of your domains, provided you already know that domain's initial spell. It is a focus spell, so it adds a point to your focus pool (to a maximum of 3)."
     },
     {
       "filters": { "level": 7, "skill": "Medicine", "type": "skill" },
@@ -849,11 +849,11 @@
           "values": {
             "name": "All in my Head",
             "source": "class_feat",
-            "text": "Reaction. Trigger: you would take damage from a Strike or spell that lacks the death trait and does not kill outright (as disintegrate does). You talk yourself into believing the damage is imagined. It becomes mental damage, and the effect gains the nonlethal trait. You can't use it if you are immune to mental effects or mental damage."
+            "text": "Reaction. Trigger: a Strike or spell that lacks the death trait and does not kill outright (as disintegrate does) is about to damage you. You talk yourself into believing the damage is imagined. It becomes mental damage, and the effect gains the nonlethal trait. A creature immune to mental effects or to mental damage can't use it."
           }
         }
       ],
-      "summary": "18th-level Bard feat (illusion, mental). Reaction. Trigger: you would take damage from a Strike or spell that lacks the death trait and does not kill outright (as disintegrate does). You talk yourself into believing the damage is imagined."
+      "summary": "18th-level Bard feat (illusion, mental). Reaction. Trigger: a Strike or spell that lacks the death trait and does not kill outright (as disintegrate does) is about to damage you. You talk yourself into believing the damage is imagined."
     },
     {
       "filters": { "level": 14, "type": "class" },
@@ -1856,7 +1856,7 @@
           "values": {
             "name": "Avatar's Audience",
             "source": "class_feat",
-            "text": "Your long service earns you privileges. Any creature you meet knows by instinct that you speak for your patron. When you perform the commune ritual to reach your patron, you pay no cost and automatically get a critical success. Once per day you can cast interplanar teleport as a divine innate spell, but only to travel to your patron's home realm. It takes 1 minute, your religious symbol serves as the key, and you arrive exactly where you want to be. While there, a single action (concentrate, divine) returns you to where you cast it."
+            "text": "Your long service earns you privileges. Any creature you meet knows by instinct that you speak for your patron. When you perform the commune ritual to reach your patron, you pay no cost and automatically get a critical success. Once a day, interplanar teleport is yours to cast as a divine innate spell, though its only destination is your patron's home realm. It takes 1 minute, your religious symbol serves as the key, and you arrive exactly where you want to be. While there, a single action (concentrate, divine) returns you to where you cast it."
           }
         }
       ],
@@ -2593,11 +2593,11 @@
           "values": {
             "name": "Call of the Wild",
             "source": "class_feat",
-            "text": "Spend 10 minutes in tune with nature to swap a spell you prepared in one of your druid slots for a summon animal or summon plant or fungus spell of the same rank."
+            "text": "Spend 10 minutes in tune with nature to turn one prepared druid-slot spell into summon animal or summon plant or fungus, keeping the same rank."
           }
         }
       ],
-      "summary": "2nd-level Druid feat. Spend 10 minutes in tune with nature to swap a spell you prepared in one of your druid slots for a summon animal or summon plant or fungus spell of the same rank."
+      "summary": "2nd-level Druid feat. Spend 10 minutes in tune with nature to turn one prepared druid-slot spell into summon animal or summon plant or fungus, keeping the same rank."
     },
     {
       "filters": { "ancestry": "Leshy", "level": 13, "type": "ancestry" },
@@ -2866,11 +2866,11 @@
           "values": {
             "name": "Cast Down",
             "source": "class_feat",
-            "text": "1 action. If your next action is to cast heal or harm to damage one creature, the target is knocked prone when the spell damages it. If it critically fails its save, it also takes a -10-foot status penalty to Speed for 1 minute."
+            "text": "1 action. If your next action casts heal or harm to damage a single creature, that creature is knocked prone if the spell damages it at all. On a critical failure on its save, it also takes a -10-foot status penalty to Speed for 1 minute."
           }
         }
       ],
-      "summary": "6th-level Cleric feat (concentrate, spellshape). 1 action. If your next action is to cast heal or harm to damage one creature, the target is knocked prone when the spell damages it. If it critically fails its save, it also takes a -10-foot status penalty to Speed for 1 minute."
+      "summary": "6th-level Cleric feat (concentrate, spellshape). 1 action. If your next action casts heal or harm to damage a single creature, that creature is knocked prone if the spell damages it at all. On a critical failure on its save, it also takes a -10-foot status penalty to Speed for 1 minute."
     },
     {
       "filters": { "level": 10, "type": "class" },
@@ -2883,11 +2883,11 @@
           "values": {
             "name": "Castigating Weapon",
             "source": "class_feat",
-            "text": "Prerequisites: Divine Castigation. After you deal spirit damage with Divine Castigation, your weapon and unarmed Strikes gain your holy or unholy trait until the end of your turn and deal extra spirit damage equal to the rank of the heal or harm you used. This stacks with any spirit damage the weapon already deals, such as from a holy rune."
+            "text": "Prerequisites: Divine Castigation. Once Divine Castigation has dealt spirit damage, your Strikes, whether with a weapon or unarmed, take on your holy or unholy trait until the end of your turn, and each deals extra spirit damage equal to the rank of the heal or harm spell that did it. This is added on top of spirit damage the weapon already does, for example from a holy rune."
           }
         }
       ],
-      "summary": "10th-level Cleric feat. Prerequisites: Divine Castigation. After you deal spirit damage with Divine Castigation, your weapon and unarmed Strikes gain your holy or unholy trait until the end of your turn and deal extra spirit damage equal to the rank of the heal or harm you used."
+      "summary": "10th-level Cleric feat. Prerequisites: Divine Castigation."
     },
     {
       "filters": { "backgrounds": ["martial-disciple"], "level": 1, "skill": "Acrobatics", "type": "skill" },
@@ -3141,11 +3141,11 @@
           "values": {
             "name": "Channel Smite",
             "source": "class_feat",
-            "text": "2 actions. Cost: expend a prepared heal or harm spell. Make a melee Strike. On a hit, you also cast the spell's 1-action version at the target, on top of the Strike's damage. The target gets a failure on its save, or a critical failure if the Strike was a critical hit. The spell has no manipulate trait this way. If the Strike misses, or hits a creature the spell's energy does not damage (a heal spell on a creature that is not undead), the spell is spent and does nothing."
+            "text": "2 actions. Cost: expend a prepared heal or harm spell. Make a melee Strike. On a hit, you also cast the spell's 1-action version at the target, on top of the Strike's damage. The target automatically fails its save, critically so if the Strike was a critical hit. The spell has no manipulate trait this way. If the Strike misses, or hits a creature the spell's energy does not damage (a heal spell on a creature that is not undead), the spell is spent and does nothing."
           }
         }
       ],
-      "summary": "4th-level Cleric feat (divine). 2 actions. Cost: expend a prepared heal or harm spell. Make a melee Strike. On a hit, you also cast the spell's 1-action version at the target, on top of the Strike's damage."
+      "summary": "4th-level Cleric feat (divine). 2 actions. Cost: expend a prepared heal or harm spell. Make a melee Strike. On a hit, you also cast the spell's 1-action version at the target, on top of the Strike's damage. The target automatically fails its save, critically so if the Strike was a critical hit."
     },
     {
       "filters": { "level": 14, "type": "class" },
@@ -3659,11 +3659,11 @@
           "values": {
             "name": "Courageous Onslaught",
             "source": "class_feat",
-            "text": "Prerequisites: Courageous Advance, Courageous Assault. 1 action. If your next action is to cast courageous anthem, one ally of yours who gets its bonus can use their reaction to Stride and then make a melee Strike."
+            "text": "Prerequisites: Courageous Advance, Courageous Assault. 1 action. If your next action casts courageous anthem, pick one ally who gets its status bonus; that ally can spend a reaction right away to Stride, then make a melee Strike."
           }
         }
       ],
-      "summary": "16th-level Bard feat (auditory, spellshape). Prerequisites: Courageous Advance, Courageous Assault. 1 action. If your next action is to cast courageous anthem, one ally of yours who gets its bonus can use their reaction to Stride and then make a melee Strike."
+      "summary": "16th-level Bard feat (auditory, spellshape). Prerequisites: Courageous Advance, Courageous Assault. 1 action. If your next action casts courageous anthem, pick one ally who gets its status bonus; that ally can spend a reaction right away to Stride, then make a melee Strike."
     },
     {
       "filters": { "level": 1, "skill": "Society", "type": "skill" },
@@ -3744,11 +3744,11 @@
           "values": {
             "name": "Cremate Undead",
             "source": "class_feat",
-            "text": "When you use heal to damage undead, each undead it damages also takes persistent fire damage equal to the spell's rank."
+            "text": "When you use heal to damage undead, each undead it damages also burns, taking persistent fire damage equal to that spell's rank."
           }
         }
       ],
-      "summary": "8th-level Cleric feat. When you use heal to damage undead, each undead it damages also takes persistent fire damage equal to the spell's rank."
+      "summary": "8th-level Cleric feat. When you use heal to damage undead, each undead it damages also burns, taking persistent fire damage equal to that spell's rank."
     },
     {
       "filters": { "level": 12, "type": "class" },
@@ -3812,11 +3812,11 @@
           "values": {
             "name": "Current Spell",
             "source": "class_feat",
-            "text": "1 action. If your next action is to Cast a Spell with the air or water trait, you gain a +1 circumstance bonus to AC until the start of your next turn, or +2 against ranged attacks, and a +1 circumstance bonus to saves against effects with the air or water trait. The effect has the air or water trait or both, as the spell does, and your save bonus applies to effects with whichever of those traits the spell has."
+            "text": "1 action. If your next action Casts a Spell that has the air or water trait, a current wraps around you until the start of your next turn: +1 circumstance bonus to AC (+2 against ranged attacks), and +1 circumstance bonus to saves against effects with the air or water trait. The barrier has the air trait, the water trait or both, matching the spell, and your save bonus applies to effects with whichever of those traits the spell has."
           }
         }
       ],
-      "summary": "6th-level Druid feat (spellshape). 1 action. If your next action is to Cast a Spell with the air or water trait, you gain a +1 circumstance bonus to AC until the start of your next turn, or +2 against ranged attacks, and a +1 circumstance bonus to saves against effects with the air or water trait."
+      "summary": "6th-level Druid feat (spellshape). 1 action."
     },
     {
       "filters": { "level": 10, "type": "class" },
@@ -4001,11 +4001,11 @@
           "values": {
             "name": "Defensive Recovery",
             "source": "class_feat",
-            "text": "1 action. If your next action is to cast heal or harm on a single target that regains Hit Points from it, the target also gets a +2 status bonus to AC and saving throws for 1 round."
+            "text": "1 action. If your next action is to cast heal or harm on a single target that regains Hit Points from it, the target's AC and saving throws also rise by a +2 status bonus for 1 round."
           }
         }
       ],
-      "summary": "12th-level Cleric feat (concentrate, spellshape). 1 action. If your next action is to cast heal or harm on a single target that regains Hit Points from it, the target also gets a +2 status bonus to AC and saving throws for 1 round."
+      "summary": "12th-level Cleric feat (concentrate, spellshape). 1 action. If your next action is to cast heal or harm on a single target that regains Hit Points from it, the target's AC and saving throws also rise by a +2 status bonus for 1 round."
     },
     {
       "filters": { "level": 14, "type": "class" },
@@ -4479,11 +4479,11 @@
           "values": {
             "name": "Divine Rebuttal",
             "source": "class_feat",
-            "text": "Reaction. Trigger: an ally is about to roll a saving throw against a creature's magical ability, and that creature is adjacent to you. Requirement: you are wielding your patron's favored weapon. Strike the adjacent creature with it; the Strike carries your holy or unholy trait if you have one. If it hits, all your allies get a +2 circumstance bonus to the triggering save, or +3 if the hit was a critical hit."
+            "text": "Reaction. Trigger: you are adjacent to a creature, and an ally is about to roll a save against one of its magical abilities. Requirement: you are wielding your patron's favored weapon. Strike the adjacent creature with it; the Strike carries your holy or unholy trait if you have one. If it hits, all your allies get a +2 circumstance bonus to the triggering save, or +3 if the hit was a critical hit."
           }
         }
       ],
-      "summary": "6th-level Cleric feat (divine). Reaction. Trigger: an ally is about to roll a saving throw against a creature's magical ability, and that creature is adjacent to you. Requirement: you are wielding your patron's favored weapon."
+      "summary": "6th-level Cleric feat (divine). Reaction. Trigger: you are adjacent to a creature, and an ally is about to roll a save against one of its magical abilities. Requirement: you are wielding your patron's favored weapon."
     },
     {
       "filters": { "level": 6, "type": "class" },
@@ -4496,7 +4496,7 @@
           "values": {
             "name": "Divine Weapon",
             "source": "class_feat",
-            "text": "Free action, once per turn. Trigger: on your turn, you finish Casting a Spell with a divine spell slot. You channel the leftover energy into a weapon you are wielding. Until the end of your turn it deals 1d4 extra spirit damage. If you are holy or unholy, Strikes with it gain that trait, and the extra damage is 2d4 against creatures of the opposing trait."
+            "text": "Free action, once per turn. Trigger: on your turn, you finish Casting a Spell with a divine spell slot. You channel the leftover energy into a weapon you are wielding. Until the end of your turn it deals 1d4 extra spirit damage. If you have the holy or unholy trait, Strikes with it share that trait, and the extra damage rises to 2d4 against creatures with the opposing trait."
           }
         }
       ],
@@ -4992,11 +4992,11 @@
           "values": {
             "name": "Earworm",
             "source": "class_feat",
-            "text": "Pick a composition cantrip and spend 10 minutes repeating a melody, chant, speech or run of gestures that embodies it; the activity takes the traits that fit the performance. Every ally who sees or hears you has the earworm planted. Later, as a free action, roll Performance against the highest Will DC among the earworm's targets present. On a success you cast the cantrip on all those allies who can perceive you; on a failure the earworm is lost. You can't modify it with free-action spells such as lingering or fortissimo composition. It fades once triggered, when you plant another, or at your next daily preparations."
+            "text": "To plant it, spend 10 minutes on a repeated melody, chant, speech or run of gestures built around a composition cantrip you pick; the activity takes the traits that fit the performance. Every ally who sees or hears you has the earworm planted. Later, as a free action, roll Performance against the highest Will DC among the earworm's targets present. A success casts the cantrip on every one of those allies who can perceive you; a failure loses the earworm. You can't modify it with free-action spells such as lingering or fortissimo composition. It fades once triggered, when you plant another, or at your next daily preparations."
           }
         }
       ],
-      "summary": "14th-level Bard feat (exploration). Pick a composition cantrip and spend 10 minutes repeating a melody, chant, speech or run of gestures that embodies it; the activity takes the traits that fit the performance. Every ally who sees or hears you has the earworm planted."
+      "summary": "14th-level Bard feat (exploration). To plant it, spend 10 minutes on a repeated melody, chant, speech or run of gestures built around a composition cantrip you pick; the activity takes the traits that fit the performance. Every ally who sees or hears you has the earworm planted."
     },
     {
       "filters": { "level": 14, "type": "class" },
@@ -5009,11 +5009,11 @@
           "values": {
             "name": "Ebb and Flow",
             "source": "class_feat",
-            "text": "Prerequisites: Versatile Font. 1 action. If your next action is to cast a 1-action or 2-action heal or harm, pick one creature in range the spell would harm and another the spell would heal. The spell affects both."
+            "text": "Prerequisites: Versatile Font. 1 action. If your next action casts a heal or harm that takes 1 or 2 actions, you choose one creature in range for it to harm and a second creature in range for it to heal, and the spell affects both."
           }
         }
       ],
-      "summary": "14th-level Cleric feat (concentrate, spellshape). Prerequisites: Versatile Font. 1 action. If your next action is to cast a 1-action or 2-action heal or harm, pick one creature in range the spell would harm and another the spell would heal. The spell affects both."
+      "summary": "14th-level Cleric feat (concentrate, spellshape). Prerequisites: Versatile Font. 1 action. If your next action casts a heal or harm that takes 1 or 2 actions, you choose one creature in range for it to harm and a second creature in range for it to heal, and the spell affects both."
     },
     {
       "filters": { "ancestry": "Dwarf", "level": 9, "type": "ancestry" },
@@ -5095,11 +5095,11 @@
           "values": {
             "name": "Educate Allies",
             "source": "class_feat",
-            "text": "Prerequisites: Well-Versed. Reaction. Trigger: an ally benefiting from one of your compositions is subject to an effect with the auditory, illusion, linguistic, sonic or visual trait. Every ally the composition affects gets your Well-Versed bonus until the start of your next turn, and your own bonus rises to +2 for that time."
+            "text": "Prerequisites: Well-Versed. Reaction. Trigger: an effect that has any of these traits affects an ally benefiting from one of your compositions: auditory, illusion, linguistic, sonic, visual. You teach your allies what you know: all allies affected by that composition get the +1 circumstance bonus from your Well-Versed until the start of your next turn, and during that time your own bonus climbs to +2."
           }
         }
       ],
-      "summary": "6th-level Bard feat (concentrate). Prerequisites: Well-Versed. Reaction. Trigger: an ally benefiting from one of your compositions is subject to an effect with the auditory, illusion, linguistic, sonic or visual trait."
+      "summary": "6th-level Bard feat (concentrate). Prerequisites: Well-Versed. Reaction. Trigger: an effect that has any of these traits affects an ally benefiting from one of your compositions: auditory, illusion, linguistic, sonic, visual."
     },
     {
       "filters": { "level": 16, "type": "class" },
@@ -5359,7 +5359,7 @@
           "values": {
             "name": "Emblazon Antimagic",
             "source": "class_feat",
-            "text": "Prerequisites: Emblazon Armament. When you Emblazon an Armament, you can use the effects below in place of the ones in that feat, under the same restrictions. Shield: while the wielder has it raised, they add its circumstance bonus to saves against magic and can Shield Block damage from an enemy's spells. Weapon: when the wielder critically hits with it, they can try to counteract a spell on the target, with half their level rounded up as the counteract rank. The mark then vanishes."
+            "text": "Prerequisites: Emblazon Armament. When you Emblazon an Armament, you can use the effects below in place of the ones in that feat, under the same restrictions. Shield: while the wielder has it raised, they add its circumstance bonus to saves against magic and can Shield Block damage from an enemy's spells. Weapon: when the wielder critically hits with it, they can try to counteract a spell on the target, at a counteract rank equal to half their level, rounded up. The mark then vanishes."
           }
         }
       ],
@@ -5394,7 +5394,7 @@
           "values": {
             "name": "Emblazon Energy",
             "source": "class_feat",
-            "text": "Prerequisites: Emblazon Armament. When you Emblazon an Armament, you can use the effects below in place of the ones in that feat, under the same restrictions. Shield: pick acid, cold, electricity, fire or sonic. The wielder adds the shield's circumstance bonus to saves against that damage and can Shield Block it. If you have a domain spell with a trait matching that damage, such as a fire ray for fire, the shield also resists it by half your level. Weapon: pick one of the same five. The weapon deals 1d4 extra damage of that type, or 1d6 if you have a domain spell with a matching trait."
+            "text": "Prerequisites: Emblazon Armament. When you Emblazon an Armament, you can use the effects below in place of the ones in that feat, under the same restrictions. Shield: pick acid, cold, electricity, fire or sonic. The wielder adds the shield's circumstance bonus to saves against that damage and can Shield Block it. The shield also resists that damage by half your level when you have a domain spell that shares the damage's trait (a fire ray for fire, for example). Weapon: pick one of the same five. The weapon deals 1d4 extra damage of that type, or 1d6 when one of your domain spells has a matching trait."
           }
         }
       ],
@@ -5427,11 +5427,11 @@
           "values": {
             "name": "Emotional Push",
             "source": "class_feat",
-            "text": "Reaction. Trigger: an enemy you are aware of fails its save against an emotion spell. You press the advantage while it reels: the target is off-guard against your next attack made before the end of your next turn."
+            "text": "Reaction. Trigger: an emotion spell makes an enemy you are aware of fail its save. You exploit the sudden shift in its mood: your next attack made before the end of your next turn catches the target off-guard."
           }
         }
       ],
-      "summary": "2nd-level Bard feat (concentrate). Reaction. Trigger: an enemy you are aware of fails its save against an emotion spell. You press the advantage while it reels: the target is off-guard against your next attack made before the end of your next turn."
+      "summary": "2nd-level Bard feat (concentrate). Reaction. Trigger: an emotion spell makes an enemy you are aware of fail its save. You exploit the sudden shift in its mood: your next attack made before the end of your next turn catches the target off-guard."
     },
     {
       "filters": { "ancestry": "Gnome", "level": 5, "type": "ancestry" },
@@ -5616,11 +5616,11 @@
           "values": {
             "name": "Eternal Composition",
             "source": "class_feat",
-            "text": "Prerequisites: maestro muse. You are permanently quickened, and can use the extra action only to cast a composition cantrip that takes 1 action. In exploration you can declare that you are performing such a cantrip while using any exploration tactic. Before your first turn of an encounter it is active, as if you had cast it on your previous turn."
+            "text": "Prerequisites: maestro muse. You are permanently quickened, and the extra action can only go to casting a composition cantrip that takes 1 action. In exploration you can declare that you are performing such a cantrip under any exploration tactic. At the start of an encounter, before your first turn, it already counts as active, just as though you had cast it on your last turn."
           }
         }
       ],
-      "summary": "18th-level Bard feat. Prerequisites: maestro muse. You are permanently quickened, and can use the extra action only to cast a composition cantrip that takes 1 action. In exploration you can declare that you are performing such a cantrip while using any exploration tactic."
+      "summary": "18th-level Bard feat. Prerequisites: maestro muse. You are permanently quickened, and the extra action can only go to casting a composition cantrip that takes 1 action. In exploration you can declare that you are performing such a cantrip under any exploration tactic."
     },
     {
       "filters": { "ancestry": "Nephilim", "level": 17, "type": "ancestry" },
@@ -6214,11 +6214,11 @@
           "values": {
             "name": "Floral Restoration",
             "source": "class_feat",
-            "text": "Prerequisites: leaf order. 1 action, once per day. Nearby plants lend you their vitality, and you regain 1 Focus Point and 4d8 Hit Points; the healing adds 1d8 at 9th level and every 2 levels after. You need a patch of healthy plants (grass, lichen or seaweed count) at least 15 feet by 15 feet. It isn't damaged, but it can't be used again this way for 24 hours."
+            "text": "Prerequisites: leaf order. 1 action, once per day. Nearby plants lend you their vitality: you recover 1 Focus Point along with 4d8 Hit Points, and the healing adds 1d8 at 9th level and every 2 levels after. You need a patch of healthy plants (grass, lichen or seaweed count) at least 15 feet by 15 feet. It isn't damaged, but it can't be used again this way for 24 hours."
           }
         }
       ],
-      "summary": "8th-level Druid feat (healing, vitality). Prerequisites: leaf order. 1 action, once per day. Nearby plants lend you their vitality, and you regain 1 Focus Point and 4d8 Hit Points; the healing adds 1d8 at 9th level and every 2 levels after."
+      "summary": "8th-level Druid feat (healing, vitality). Prerequisites: leaf order. 1 action, once per day. Nearby plants lend you their vitality: you recover 1 Focus Point along with 4d8 Hit Points, and the healing adds 1d8 at 9th level and every 2 levels after."
     },
     {
       "filters": { "ancestry": "Leshy", "level": 17, "type": "ancestry" },
@@ -6351,11 +6351,11 @@
           "values": {
             "name": "Form Control",
             "source": "class_feat",
-            "text": "Prerequisites: Untamed Form. 1 action. If your next action is to cast untamed form, cast it 2 ranks lower than normal (minimum 1st rank). In return, you can stay transformed for 1 hour or the form's normal duration, whichever is longer. You can still Dismiss it."
+            "text": "Prerequisites: Untamed Form. 1 action. Your next action, if it casts untamed form, lowers that spell's rank by 2 (minimum 1st rank). In return, you can stay transformed for 1 hour or the form's normal duration, whichever is longer. You can still Dismiss it."
           }
         }
       ],
-      "summary": "4th-level Druid feat (spellshape). Prerequisites: Untamed Form. 1 action. If your next action is to cast untamed form, cast it 2 ranks lower than normal (minimum 1st rank). In return, you can stay transformed for 1 hour or the form's normal duration, whichever is longer. You can still Dismiss it."
+      "summary": "4th-level Druid feat (spellshape). Prerequisites: Untamed Form. 1 action. Your next action, if it casts untamed form, lowers that spell's rank by 2 (minimum 1st rank). In return, you can stay transformed for 1 hour or the form's normal duration, whichever is longer. You can still Dismiss it."
     },
     {
       "filters": { "level": 8, "type": "class" },
@@ -6402,11 +6402,11 @@
           "values": {
             "name": "Fortunate Relief",
             "source": "class_feat",
-            "text": "When you cast a healing spell that tries to counteract an effect, you can roll the counteract check twice and keep the higher result."
+            "text": "When a healing spell you cast attempts to counteract an effect, roll its counteract check twice and keep the better result."
           }
         }
       ],
-      "summary": "12th-level Cleric feat (fortune). When you cast a healing spell that tries to counteract an effect, you can roll the counteract check twice and keep the higher result."
+      "summary": "12th-level Cleric feat (fortune). When a healing spell you cast attempts to counteract an effect, roll its counteract check twice and keep the better result."
     },
     {
       "filters": { "level": 6, "type": "class" },
@@ -6453,11 +6453,11 @@
           "values": {
             "name": "Garland Spell",
             "source": "class_feat",
-            "text": "Prerequisites: leaf order. 1 action. Make a thorny or poisonous-vine garland: when your next action is to Cast a Spell with the fungus or plant trait, it springs up in a 10-foot burst anywhere within the spell's range. You pick the kind. Every square of it is both difficult and hazardous terrain, and a creature that enters one or ends its turn in one takes 2d6 damage, piercing from thorns or poison from vines, no more than once per turn. You and your familiar take none. The garland stays for 1 minute or until you cast a new Garland Spell, and its damage rises to 3d6 at 16th level and 4d6 at 20th."
+            "text": "Prerequisites: leaf order. 1 action. Make a thorny or poisonous-vine garland: when your next action is to Cast a Spell that carries the fungus or plant trait, it springs up in a 10-foot burst anywhere within the spell's range. You pick the kind. Every square of it is both difficult and hazardous terrain, and a creature that enters one, or finishes its turn inside one, takes 2d6 damage (piercing from thorns, poison from vines), no more than once per turn. You and your familiar take none. The garland stays for 1 minute or until you cast a new Garland Spell, and its damage rises to 3d6 from 16th level and 4d6 from 20th."
           }
         }
       ],
-      "summary": "12th-level Druid feat (spellshape). Prerequisites: leaf order. 1 action. Make a thorny or poisonous-vine garland: when your next action is to Cast a Spell with the fungus or plant trait, it springs up in a 10-foot burst anywhere within the spell's range. You pick the kind."
+      "summary": "12th-level Druid feat (spellshape). Prerequisites: leaf order. 1 action. Make a thorny or poisonous-vine garland: when your next action is to Cast a Spell that carries the fungus or plant trait, it springs up in a 10-foot burst anywhere within the spell's range. You pick the kind."
     },
     {
       "filters": { "ancestry": "Human", "level": 1, "type": "ancestry" },
@@ -6921,11 +6921,11 @@
           "values": {
             "name": "Grown of Oak",
             "source": "class_feat",
-            "text": "Prerequisites: leaf order. Your skin can take on the woody toughness of an ancient tree, and your familiar's can too. You can cast oaken resilience at will as an innate primal spell, one rank below the highest rank of spell you can cast. It affects you and also your leshy familiar if it is within 30 feet."
+            "text": "Prerequisites: leaf order. Your skin can take on the woody toughness of an ancient tree, and your familiar's can too. Oaken resilience becomes an at-will innate primal spell for you, cast one rank below the highest rank of spell you can cast. It affects you and also your leshy familiar if it is within 30 feet."
           }
         }
       ],
-      "summary": "6th-level Druid feat. Prerequisites: leaf order. Your skin can take on the woody toughness of an ancient tree, and your familiar's can too. You can cast oaken resilience at will as an innate primal spell, one rank below the highest rank of spell you can cast."
+      "summary": "6th-level Druid feat. Prerequisites: leaf order. Your skin can take on the woody toughness of an ancient tree, and your familiar's can too. Oaken resilience becomes an at-will innate primal spell for you, cast one rank below the highest rank of spell you can cast."
     },
     {
       "filters": { "level": 6, "type": "class" },
@@ -7345,11 +7345,11 @@
           "values": {
             "name": "Healing Transformation",
             "source": "class_feat",
-            "text": "1 action. Shapechanging magic can close wounds. If your next action is to cast a non-cantrip polymorph spell that targets only one creature, the spell also restores 1d6 Hit Points per spell rank to that creature. This is a healing effect."
+            "text": "1 action. Shapechanging magic can close wounds: if your next action casts a non-cantrip polymorph spell with a single target, that creature also regains 1d6 Hit Points per rank of the spell. This counts as a healing effect."
           }
         }
       ],
-      "summary": "10th-level Druid feat (spellshape). 1 action. Shapechanging magic can close wounds. If your next action is to cast a non-cantrip polymorph spell that targets only one creature, the spell also restores 1d6 Hit Points per spell rank to that creature. This is a healing effect."
+      "summary": "10th-level Druid feat (spellshape). 1 action. Shapechanging magic can close wounds: if your next action casts a non-cantrip polymorph spell with a single target, that creature also regains 1d6 Hit Points per rank of the spell. This counts as a healing effect."
     },
     {
       "filters": { "level": 1, "skill": "Athletics", "type": "skill" },
@@ -7465,11 +7465,11 @@
           "values": {
             "name": "Hierophant's Power",
             "source": "class_feat",
-            "text": "You are bound up with the natural world, and its full power flows through you. You gain one more 10th-rank spell slot, which the sheet adds."
+            "text": "The natural world and you are one, and its whole strength is yours to channel. That gives you one more 10th-rank spell slot, which the sheet adds."
           }
         }
       ],
-      "summary": "20th-level Druid feat. You are bound up with the natural world, and its full power flows through you. You gain one more 10th-rank spell slot, which the sheet adds."
+      "summary": "20th-level Druid feat. The natural world and you are one, and its whole strength is yours to channel. That gives you one more 10th-rank spell slot, which the sheet adds."
     },
     {
       "filters": { "level": 1, "skill": "Diplomacy", "type": "skill" },
@@ -7612,11 +7612,11 @@
           "values": {
             "name": "House of Imaginary Walls",
             "source": "class_feat",
-            "text": "You learn the house of imaginary walls composition cantrip (1 action, 1 round). You mime an invisible wall, 10 feet by 10 feet, next to you within reach. It is solid, even to incorporeal creatures, unless they disbelieve it; you and your allies can choose to believe it. A creature that disbelieves is immune to the spell for 1 minute. It does not stop creatures that did not see the performance, or objects. AC 10, Hardness twice the spell's rank, HP four times its rank."
+            "text": "You pick up the composition cantrip house of imaginary walls (1 action, 1 round). You mime an invisible wall, 10 feet by 10 feet, next to you within reach. It is solid, even to incorporeal creatures, unless they disbelieve it; you and your allies can choose to believe it. A creature that disbelieves is immune to the spell for 1 minute. It does not stop creatures that did not see the performance, or objects. AC 10, Hardness twice the spell's rank, HP four times its rank."
           }
         }
       ],
-      "summary": "10th-level Bard feat. You learn the house of imaginary walls composition cantrip (1 action, 1 round). You mime an invisible wall, 10 feet by 10 feet, next to you within reach. It is solid, even to incorporeal creatures, unless they disbelieve it; you and your allies can choose to believe it."
+      "summary": "10th-level Bard feat. You pick up the composition cantrip house of imaginary walls (1 action, 1 round). You mime an invisible wall, 10 feet by 10 feet, next to you within reach. It is solid, even to incorporeal creatures, unless they disbelieve it; you and your allies can choose to believe it."
     },
     {
       "filters": { "level": 1, "type": "class" },
@@ -7782,11 +7782,11 @@
           "values": {
             "name": "Impossible Polymath",
             "source": "class_feat",
-            "text": "Prerequisites: trained in Arcana, Nature or Religion; Esoteric Polymath. While you are trained in Arcana you can add arcane spells to your Esoteric Polymath book, with Nature primal spells, and with Religion divine spells. Each day you can bring one of these into your repertoire as an occult spell through Esoteric Polymath, but you cannot keep any past your next preparation, even with Eclectic Polymath."
+            "text": "Prerequisites: trained in Arcana, Nature or Religion; Esoteric Polymath. Your book from Esoteric Polymath can hold spells of other traditions, each tied to a skill: arcane spells if you are trained in Arcana, primal spells if trained in Nature, divine spells if trained in Religion. Each day you can bring one of these into your repertoire as an occult spell through Esoteric Polymath, but you can't keep any of them past your next preparation, even with Eclectic Polymath."
           }
         }
       ],
-      "summary": "18th-level Bard feat. Prerequisites: trained in Arcana, Nature or Religion; Esoteric Polymath. While you are trained in Arcana you can add arcane spells to your Esoteric Polymath book, with Nature primal spells, and with Religion divine spells."
+      "summary": "18th-level Bard feat. Prerequisites: trained in Arcana, Nature or Religion; Esoteric Polymath."
     },
     {
       "filters": { "level": 20, "type": "class" },
@@ -8366,11 +8366,11 @@
           "values": {
             "name": "Instinctive Support",
             "source": "class_feat",
-            "text": "Prerequisites: Animal Companion. Free action. Trigger: you Cast a non-cantrip spell that targets only your animal companion. Once the spell takes effect, your companion gets its actions for the turn as if you had Commanded it, and one of them must be Support. If it has already used other actions this turn, it can't Support, as normal."
+            "text": "Prerequisites: Animal Companion. Free action. Trigger: you Cast a spell, not a cantrip, whose only target is your animal companion. Once the spell takes effect, your companion gets its actions for the turn as if you had Commanded it, and one of them must be Support. If it has already used other actions this turn, it can't Support, as normal."
           }
         }
       ],
-      "summary": "6th-level Druid feat. Prerequisites: Animal Companion. Free action. Trigger: you Cast a non-cantrip spell that targets only your animal companion. Once the spell takes effect, your companion gets its actions for the turn as if you had Commanded it, and one of them must be Support."
+      "summary": "6th-level Druid feat. Prerequisites: Animal Companion. Free action. Trigger: you Cast a spell, not a cantrip, whose only target is your animal companion. Once the spell takes effect, your companion gets its actions for the turn as if you had Commanded it, and one of them must be Support."
     },
     {
       "filters": { "level": 1, "skill": "Intimidation", "type": "skill" },
@@ -8604,11 +8604,11 @@
           "values": {
             "name": "Know-It-All",
             "source": "class_feat",
-            "text": "Prerequisites: enigma muse. When you succeed at a check to Recall Knowledge you learn extra detail or context. On a critical success you get that, or you can ask one more follow-up question; the GM chooses which."
+            "text": "Prerequisites: enigma muse. A successful Recall Knowledge check gives you extra detail or context. On a critical success you get that, or you can ask one more follow-up question instead; the GM chooses which."
           }
         }
       ],
-      "summary": "8th-level Bard feat. Prerequisites: enigma muse. When you succeed at a check to Recall Knowledge you learn extra detail or context. On a critical success you get that, or you can ask one more follow-up question; the GM chooses which."
+      "summary": "8th-level Bard feat. Prerequisites: enigma muse. A successful Recall Knowledge check gives you extra detail or context. On a critical success you get that, or you can ask one more follow-up question instead; the GM chooses which."
     },
     {
       "filters": { "level": 8, "type": "class" },
@@ -8638,11 +8638,11 @@
           "values": {
             "name": "Lasting Armament",
             "source": "class_feat",
-            "text": "Prerequisites: Sanctify Armament. A weapon you sanctify stays sanctified for 1 hour. It still ends if you use Sanctify Armament on another weapon."
+            "text": "Prerequisites: Sanctify Armament. A weapon you sanctify stays sanctified for 1 hour. Using Sanctify Armament on another weapon still cuts it short."
           }
         }
       ],
-      "summary": "14th-level Cleric feat. Prerequisites: Sanctify Armament. A weapon you sanctify stays sanctified for 1 hour. It still ends if you use Sanctify Armament on another weapon."
+      "summary": "14th-level Cleric feat. Prerequisites: Sanctify Armament. A weapon you sanctify stays sanctified for 1 hour. Using Sanctify Armament on another weapon still cuts it short."
     },
     {
       "filters": { "level": 2, "skill": "Intimidation", "type": "skill" },
@@ -8928,11 +8928,11 @@
           "values": {
             "name": "Leshy Familiar Secrets",
             "source": "class_feat",
-            "text": "Prerequisites: leaf order. The leaf order's secrets let your familiar use its leshy shape. You select one extra familiar ability each day, which must be one of these, and only one of them at a time. Grasping Tendrils: its reach becomes 15 feet. Purify Air: it recycles air, enough for one Medium creature in stale or sealed air, and creatures within 15 feet of it get a +2 circumstance bonus to saves against inhaled poison, scent-based and other breath-dependent effects, as the GM decides. Verdant Burst: when it dies, it casts the 3-action heal one rank below your highest spell slot, and plants regain extra Hit Points equal to twice the spell's rank. You need 2nd-rank spell slots for this one."
+            "text": "Prerequisites: leaf order. The leaf order's secrets let your familiar use its leshy shape. Each day you choose one more familiar ability from this list, and you can have only one of them at a time. Grasping Tendrils: its reach becomes 15 feet. Purify Air: it recycles air, enough for one Medium creature in stale or sealed air, and creatures within 15 feet of it get a +2 circumstance bonus to saves against inhaled poison, scent-based and other breath-dependent effects, as the GM decides. Verdant Burst: when it dies, it casts the 3-action heal one rank below your highest spell slot, and the heal gives plants a status bonus to the Hit Points restored, equal to twice the spell's rank. You need 2nd-rank spell slots for this one."
           }
         }
       ],
-      "summary": "4th-level Druid feat. Prerequisites: leaf order. The leaf order's secrets let your familiar use its leshy shape. You select one extra familiar ability each day, which must be one of these, and only one of them at a time. Grasping Tendrils: its reach becomes 15 feet."
+      "summary": "4th-level Druid feat. Prerequisites: leaf order. The leaf order's secrets let your familiar use its leshy shape. Each day you choose one more familiar ability from this list, and you can have only one of them at a time. Grasping Tendrils: its reach becomes 15 feet."
     },
     {
       "filters": { "ancestry": "Leshy", "level": 5, "type": "ancestry" },
@@ -9069,11 +9069,11 @@
           "values": {
             "name": "Ley Line Conduit",
             "source": "class_feat",
-            "text": "1 action, once per minute. You draw magic from the world's ley lines. If your next action is to Cast a Spell of 5th rank or lower that has no duration, the prepared spell is not expended."
+            "text": "1 action, once per minute. You draw magic from the world's ley lines. Your next action, if it casts a spell of 5th rank or lower with no duration, doesn't use up the prepared spell."
           }
         }
       ],
-      "summary": "20th-level Druid feat (spellshape). 1 action, once per minute. You draw magic from the world's ley lines. If your next action is to Cast a Spell of 5th rank or lower that has no duration, the prepared spell is not expended."
+      "summary": "20th-level Druid feat (spellshape). 1 action, once per minute. You draw magic from the world's ley lines. Your next action, if it casts a spell of 5th rank or lower with no duration, doesn't use up the prepared spell."
     },
     {
       "filters": { "level": 1, "skill": "Deception", "type": "skill" },
@@ -9274,11 +9274,11 @@
           "values": {
             "name": "Magic Hands",
             "source": "class_feat",
-            "text": "Prerequisites: Healing Hands. When you succeed at a Medicine check to Treat Wounds, you can roll d10s in place of d8s for the healing and add a status bonus equal to your level."
+            "text": "Prerequisites: Healing Hands. A successful Medicine check to Treat Wounds lets you roll d10s for the healing instead of d8s, and add a status bonus equal to your level to it."
           }
         }
       ],
-      "summary": "6th-level Cleric feat. Prerequisites: Healing Hands. When you succeed at a Medicine check to Treat Wounds, you can roll d10s in place of d8s for the healing and add a status bonus equal to your level."
+      "summary": "6th-level Cleric feat. Prerequisites: Healing Hands. A successful Medicine check to Treat Wounds lets you roll d10s for the healing instead of d8s, and add a status bonus equal to your level to it."
     },
     {
       "filters": { "ancestry": "Elf", "level": 17, "type": "ancestry" },
@@ -9487,11 +9487,11 @@
           "values": {
             "name": "Martial Performance",
             "source": "class_feat",
-            "text": "Prerequisites: warrior muse. While courageous anthem is running for you and you damage an enemy with a Strike, the spell lasts 1 round longer. This works once per casting. It also applies to rallying anthem and song of strength once you learn them."
+            "text": "Prerequisites: warrior muse. Whenever a Strike of yours damages an enemy while courageous anthem is active on you, that casting's duration grows by 1 round; each casting can be extended this way only once. Rallying anthem and song of strength get the same benefit once you know them."
           }
         }
       ],
-      "summary": "1st-level Bard feat. Prerequisites: warrior muse. While courageous anthem is running for you and you damage an enemy with a Strike, the spell lasts 1 round longer. This works once per casting. It also applies to rallying anthem and song of strength once you learn them."
+      "summary": "1st-level Bard feat. Prerequisites: warrior muse. Whenever a Strike of yours damages an enemy while courageous anthem is active on you, that casting's duration grows by 1 round; each casting can be extended this way only once."
     },
     {
       "filters": { "level": 8, "type": "class" },
@@ -9504,11 +9504,11 @@
           "values": {
             "name": "Martyr",
             "source": "class_feat",
-            "text": "1 action. If your next action is to cast heal or harm to restore Hit Points to a single ally, you can add your own life force. You lose 1d8 Hit Points per rank of the spell, which nothing can reduce or prevent, and the ally regains the same number of Hit Points as well."
+            "text": "1 action. If your next action is to cast heal or harm so that it restores Hit Points to one ally, you may spend your own life force along with it. It costs you 1d8 Hit Points for each rank of the spell, a loss nothing can reduce or prevent, and the ally regains the same number of Hit Points as well."
           }
         }
       ],
-      "summary": "8th-level Cleric feat (spellshape). 1 action. If your next action is to cast heal or harm to restore Hit Points to a single ally, you can add your own life force."
+      "summary": "8th-level Cleric feat (spellshape). 1 action. If your next action is to cast heal or harm so that it restores Hit Points to one ally, you may spend your own life force along with it."
     },
     {
       "filters": { "level": 10, "type": "class" },
@@ -9609,11 +9609,11 @@
           "values": {
             "name": "Mature Animal Companion (Druid)",
             "source": "class_feat",
-            "text": "Prerequisites: Animal Companion. Your companion matures into a mature animal companion with new abilities, and acts more on its own. In an encounter you don't have to Command an Animal for it to act: on your turn it can use 1 action to Strike or Stride (or Burrow, Climb, Fly or Swim, if it has that Speed), at any moment when you are not mid-action. When it does, that is its whole round and you can't Command it afterward."
+            "text": "Prerequisites: Animal Companion. Your companion grows into a mature animal companion with new abilities, and acts more independently. In an encounter you don't need to Command an Animal for it to act: at any moment of your turn when you are not mid-action, it can use 1 action to Strike or Stride, or instead to Burrow, Climb, Fly or Swim when it has the matching Speed. Doing so is its whole round, and you can't Command it afterward."
           }
         }
       ],
-      "summary": "4th-level Druid feat. Prerequisites: Animal Companion. Your companion matures into a mature animal companion with new abilities, and acts more on its own."
+      "summary": "4th-level Druid feat. Prerequisites: Animal Companion. Your companion grows into a mature animal companion with new abilities, and acts more independently."
     },
     {
       "filters": { "level": 6, "type": "class" },
@@ -9644,11 +9644,11 @@
           "values": {
             "name": "Melodious Spell",
             "source": "class_feat",
-            "text": "1 action. If your next action is to Cast a Spell, the spell gains the subtle trait: it hides the runes, sparks and other signs of casting, but not its effects. As part of this action you can also Create a Diversion, Demoralize, Perform or Request. If you do, the spell must have the auditory, emotion, sonic or visual trait to become subtle."
+            "text": "1 action. Your next action, if it Casts a Spell, makes that spell subtle: it hides the runes, sparks and other telltale signs of casting, but not its effects. You can fold a Create a Diversion, Demoralize, Perform or Request into this action; if you do, the spell must have the sonic, visual, auditory or emotion trait for the subtlety to apply."
           }
         }
       ],
-      "summary": "4th-level Bard feat (spellshape). 1 action. If your next action is to Cast a Spell, the spell gains the subtle trait: it hides the runes, sparks and other signs of casting, but not its effects. As part of this action you can also Create a Diversion, Demoralize, Perform or Request."
+      "summary": "4th-level Bard feat (spellshape). 1 action. Your next action, if it Casts a Spell, makes that spell subtle: it hides the runes, sparks and other telltale signs of casting, but not its effects."
     },
     {
       "filters": { "level": 10, "type": "class" },
@@ -9815,11 +9815,11 @@
           "values": {
             "name": "Monstrosity Shape",
             "source": "class_feat",
-            "text": "Prerequisites: Untamed Form. You can become a powerful magical creature. You add the cave worm and sea serpent shapes listed under monstrosity form to your untamed form list, and the phoenix as well if you have Soaring Shape."
+            "text": "Prerequisites: Untamed Form. You can become a powerful magical creature. The cave worm and sea serpent shapes from monstrosity form join your untamed form list, and so does the phoenix if you have Soaring Shape."
           }
         }
       ],
-      "summary": "16th-level Druid feat. Prerequisites: Untamed Form. You can become a powerful magical creature. You add the cave worm and sea serpent shapes listed under monstrosity form to your untamed form list, and the phoenix as well if you have Soaring Shape."
+      "summary": "16th-level Druid feat. Prerequisites: Untamed Form. You can become a powerful magical creature. The cave worm and sea serpent shapes from monstrosity form join your untamed form list, and so does the phoenix if you have Soaring Shape."
     },
     {
       "filters": { "ancestry": "Orc-Blooded", "level": 1, "type": "ancestry" },
@@ -11041,11 +11041,11 @@
           "values": {
             "name": "Panic the Dead",
             "source": "class_feat",
-            "text": "When you use heal to damage undead, each undead that fails its save is also frightened 1. On a critical failure it is also fleeing until the start of your next turn. Mindless undead are not immune to this fear."
+            "text": "Your heal spells that damage undead also frighten them, mindless ones included: each undead that fails its save is frightened 1, and one that critically fails is also fleeing until the start of your next turn."
           }
         }
       ],
-      "summary": "2nd-level Cleric feat (emotion, fear, mental). When you use heal to damage undead, each undead that fails its save is also frightened 1. On a critical failure it is also fleeing until the start of your next turn. Mindless undead are not immune to this fear."
+      "summary": "2nd-level Cleric feat (emotion, fear, mental). Your heal spells that damage undead also frighten them, mindless ones included: each undead that fails its save is frightened 1, and one that critically fails is also fleeing until the start of your next turn."
     },
     {
       "filters": { "level": 12, "type": "class" },
@@ -11126,11 +11126,11 @@
           "values": {
             "name": "Patron's Protection",
             "source": "class_feat",
-            "text": "Prerequisites: Advanced Domain. After you cast a domain spell, you gain resistance to all damage until the start of your next turn, equal to the rank of the spell you cast."
+            "text": "Prerequisites: Advanced Domain. Casting a domain spell wraps you in your patron's protection: until the start of your next turn you resist all damage by an amount equal to that spell's rank."
           }
         }
       ],
-      "summary": "14th-level Cleric feat. Prerequisites: Advanced Domain. After you cast a domain spell, you gain resistance to all damage until the start of your next turn, equal to the rank of the spell you cast."
+      "summary": "14th-level Cleric feat. Prerequisites: Advanced Domain. Casting a domain spell wraps you in your patron's protection: until the start of your next turn you resist all damage by an amount equal to that spell's rank."
     },
     {
       "filters": { "level": 20, "type": "class" },
@@ -11249,11 +11249,11 @@
           "values": {
             "name": "Perfect Form Control",
             "source": "class_feat",
-            "text": "Prerequisites: Form Control; Strength +4. Magic and muscle memory let you hold your alternate shapes indefinitely. When you use Form Control, untamed form has no time limit instead of lasting 1 hour. You can still Dismiss it."
+            "text": "Prerequisites: Form Control; Strength +4. Magic and muscle memory let you keep alternate shapes forever. Whenever you use Form Control, untamed form's duration becomes unlimited rather than 1 hour. You can still Dismiss it."
           }
         }
       ],
-      "summary": "18th-level Druid feat. Prerequisites: Form Control; Strength +4. Magic and muscle memory let you hold your alternate shapes indefinitely. When you use Form Control, untamed form has no time limit instead of lasting 1 hour. You can still Dismiss it."
+      "summary": "18th-level Druid feat. Prerequisites: Form Control; Strength +4. Magic and muscle memory let you keep alternate shapes forever. Whenever you use Form Control, untamed form's duration becomes unlimited rather than 1 hour. You can still Dismiss it."
     },
     {
       "filters": { "level": 18, "type": "class" },
@@ -11647,11 +11647,11 @@
           "values": {
             "name": "Plant Shape",
             "source": "class_feat",
-            "text": "Prerequisites: leaf order or Untamed Form. You can take the shape of a plant creature. If you don't have untamed form, you can cast plant form once per day, at the rank of your highest druid spell slot. If you do, you instead add the shapes listed under plant form to your untamed form list, and while you are polymorphed by untamed form you have poison resistance 5."
+            "text": "Prerequisites: leaf order or Untamed Form. You gain the ability to turn into a plant creature. Without untamed form, plant form becomes a once-per-day spell for you, heightened to the rank of your highest druid spell slot. With untamed form, the shapes listed under plant form join your untamed form list instead, and while untamed form has you polymorphed you have resistance 5 to poison."
           }
         }
       ],
-      "summary": "10th-level Druid feat. Prerequisites: leaf order or Untamed Form. You can take the shape of a plant creature. If you don't have untamed form, you can cast plant form once per day, at the rank of your highest druid spell slot."
+      "summary": "10th-level Druid feat. Prerequisites: leaf order or Untamed Form. You gain the ability to turn into a plant creature. Without untamed form, plant form becomes a once-per-day spell for you, heightened to the rank of your highest druid spell slot."
     },
     {
       "filters": { "level": 1, "type": "class" },
@@ -11886,11 +11886,11 @@
           "values": {
             "name": "Premonition of Avoidance",
             "source": "class_feat",
-            "text": "Reaction. Trigger: you are about to roll a saving throw against a hazard. A flash of foresight from your patron gives you a +2 circumstance bonus to that save."
+            "text": "Reaction. Trigger: you are about to make a saving throw against a hazard. A flash of foresight from your patron gives you a +2 circumstance bonus to that save."
           }
         }
       ],
-      "summary": "1st-level Cleric feat (prediction). Reaction. Trigger: you are about to roll a saving throw against a hazard. A flash of foresight from your patron gives you a +2 circumstance bonus to that save."
+      "summary": "1st-level Cleric feat (prediction). Reaction. Trigger: you are about to make a saving throw against a hazard. A flash of foresight from your patron gives you a +2 circumstance bonus to that save."
     },
     {
       "filters": { "level": 14, "type": "class" },
@@ -11904,11 +11904,11 @@
           "values": {
             "name": "Premonition of Clarity",
             "source": "class_feat",
-            "text": "Reaction, once per hour. Trigger: you fail a saving throw against a mental effect. A vision of your faith steadies you: reroll the save with a +2 circumstance bonus. You must take the new result, even if it is worse."
+            "text": "Reaction, once per hour. Trigger: you fail a save against a mental effect. A vision of your faith steadies you: reroll the save with a +2 circumstance bonus. You must take the new result, even if it is worse."
           }
         }
       ],
-      "summary": "14th-level Cleric feat (fortune). Reaction, once per hour. Trigger: you fail a saving throw against a mental effect. A vision of your faith steadies you: reroll the save with a +2 circumstance bonus. You must take the new result, even if it is worse."
+      "summary": "14th-level Cleric feat (fortune). Reaction, once per hour. Trigger: you fail a save against a mental effect. A vision of your faith steadies you: reroll the save with a +2 circumstance bonus. You must take the new result, even if it is worse."
     },
     {
       "filters": { "level": 12, "type": "class" },
@@ -11972,11 +11972,11 @@
           "values": {
             "name": "Primal Aegis",
             "source": "class_feat",
-            "text": "Primal energy wraps around you and your allies. You and allies within 30 feet of you have resistance to acid, cold, electricity, fire, vitality and void damage, equal to your Wisdom modifier."
+            "text": "Primal energy wraps around you and your allies. Allies within 30 feet of you, and you yourself, have resistance equal to your Wisdom modifier to void, vitality, fire, electricity, cold and acid damage."
           }
         }
       ],
-      "summary": "18th-level Druid feat. Primal energy wraps around you and your allies. You and allies within 30 feet of you have resistance to acid, cold, electricity, fire, vitality and void damage, equal to your Wisdom modifier."
+      "summary": "18th-level Druid feat. Primal energy wraps around you and your allies. Allies within 30 feet of you, and you yourself, have resistance equal to your Wisdom modifier to void, vitality, fire, electricity, cold and acid damage."
     },
     {
       "filters": { "level": 12, "type": "class" },
@@ -12006,7 +12006,7 @@
           "values": {
             "name": "Primal Howl",
             "source": "class_feat",
-            "text": "Prerequisites: Incredible Companion (Druid). Your companion gains a new advanced maneuver, Primal Howl (2 actions; primal, sonic; once per hour). It howls with natural magic in a 30-foot cone, and each creature in it takes 1d6 sonic damage per 2 levels of the companion, with a basic Fortitude save against your spell DC. Failing the save also makes a creature frightened 1, or frightened 2 on a critical failure. The fear is an emotion, fear and mental effect."
+            "text": "Prerequisites: Incredible Companion (Druid). Your companion gains a new advanced maneuver, Primal Howl (2 actions; primal, sonic; once per hour). It howls with natural magic in a 30-foot cone: each creature in it takes 1d6 sonic damage per 2 levels of the companion (basic Fortitude save, using your spell DC). A creature that fails the save is also frightened 1, or frightened 2 if it critically fails. The fear is an emotion, fear and mental effect."
           }
         }
       ],
@@ -12023,11 +12023,11 @@
           "values": {
             "name": "Primal Summons",
             "source": "class_feat",
-            "text": "Prerequisites: Call of the Wild. When you summon an ally, you can empower it with the power of air, earth, fire or water. You learn the primal summons order spell."
+            "text": "Prerequisites: Call of the Wild. Any ally you summon can be empowered with the power of air, earth, fire or water. You also learn the primal summons order spell."
           }
         }
       ],
-      "summary": "12th-level Druid feat. Prerequisites: Call of the Wild. When you summon an ally, you can empower it with the power of air, earth, fire or water. You learn the primal summons order spell."
+      "summary": "12th-level Druid feat. Prerequisites: Call of the Wild. Any ally you summon can be empowered with the power of air, earth, fire or water. You also learn the primal summons order spell."
     },
     {
       "filters": { "level": 10, "type": "class" },
@@ -12399,11 +12399,11 @@
           "values": {
             "name": "Raise Symbol",
             "source": "class_feat",
-            "text": "1 action. Requirement: you are wielding a religious symbol. You hold the symbol up and gain a +2 circumstance bonus to saving throws until the start of your next turn. While it is up, a success on a save against a vitality or void effect becomes a critical success. If the symbol is a shield, such as one you emblazoned, using this action also Raises a Shield, and Raising a Shield also gives you this action's effect."
+            "text": "1 action. Requirement: you are wielding a religious symbol. You hold the symbol up high; until the start of your next turn you get a +2 circumstance bonus to saving throws, and while it is up, a success on a save against a vitality or void effect becomes a critical success. If the symbol is a shield, such as one you emblazoned, using this action also Raises a Shield, and Raising a Shield also gives you this action's effect."
           }
         }
       ],
-      "summary": "4th-level Cleric feat. 1 action. Requirement: you are wielding a religious symbol. You hold the symbol up and gain a +2 circumstance bonus to saving throws until the start of your next turn. While it is up, a success on a save against a vitality or void effect becomes a critical success."
+      "summary": "4th-level Cleric feat. 1 action. Requirement: you are wielding a religious symbol. You hold the symbol up high; until the start of your next turn you get a +2 circumstance bonus to saving throws, and while it is up, a success on a save against a vitality or void effect becomes a critical success."
     },
     {
       "filters": { "level": 4, "type": "class" },
@@ -12468,11 +12468,11 @@
           "values": {
             "name": "Rapid Response",
             "source": "class_feat",
-            "text": "Reaction. Trigger: an ally is reduced to 0 Hit Points. You Stride toward that ally with a +10-foot circumstance bonus to your Speed for the move."
+            "text": "Reaction. Trigger: an ally drops to 0 Hit Points. You Stride toward that ally, with a +10-foot circumstance bonus to your Speed for the move."
           }
         }
       ],
-      "summary": "2nd-level Cleric feat. Reaction. Trigger: an ally is reduced to 0 Hit Points. You Stride toward that ally with a +10-foot circumstance bonus to your Speed for the move."
+      "summary": "2nd-level Cleric feat. Reaction. Trigger: an ally drops to 0 Hit Points. You Stride toward that ally, with a +10-foot circumstance bonus to your Speed for the move."
     },
     {
       "filters": { "ancestry": "Gnome", "level": 1, "type": "ancestry" },
@@ -12655,7 +12655,7 @@
           "values": {
             "name": "Reactive Transformation",
             "source": "class_feat",
-            "text": "Prerequisites: Untamed Form; Dragon Shape, Elemental Shape, Plant Shape or Soaring Shape. Reaction. Trigger: varies, as below. You change shape on reflex when in danger, casting untamed form into one shape from a prerequisite feat you have, according to the trigger. The shape's resistances and weaknesses apply to the damage that triggered it. You fall 10 feet or more: pick a shape from aerial form. You take bludgeoning or poison damage: pick a primal dragon shape from dragon form that resists that damage. You take fire damage: pick a fire elemental shape from elemental form. You take poison damage: pick a shape from plant form."
+            "text": "Prerequisites: Untamed Form; Dragon Shape, Elemental Shape, Plant Shape or Soaring Shape. Reaction. Trigger: varies, as below. You change shape on reflex when in danger, casting untamed form into one shape from a prerequisite feat you have, according to the trigger. The shape's resistances and weaknesses apply to the damage that triggered it. You fall 10 feet or more: pick a shape from aerial form. You take bludgeoning or poison damage: pick, from dragon form, a primal dragon shape that resists that damage. You take fire damage: pick a fire elemental shape from elemental form. You take poison damage: pick a shape from plant form."
           }
         }
       ],
@@ -12689,11 +12689,11 @@
           "values": {
             "name": "Rebounding Smite",
             "source": "class_feat",
-            "text": "Prerequisites: Channel Smite. Reaction. Trigger: you miss with the Strike of Channel Smite. The energy carries on to a new target: cast the 1-action version of the heal or harm you expended at a creature other than the one you struck."
+            "text": "Prerequisites: Channel Smite. Reaction. Trigger: your Channel Smite Strike misses. The leftover energy finds a new mark: you cast the expended heal or harm in its 1-action form, aimed at a creature other than the one you struck."
           }
         }
       ],
-      "summary": "16th-level Cleric feat. Prerequisites: Channel Smite. Reaction. Trigger: you miss with the Strike of Channel Smite. The energy carries on to a new target: cast the 1-action version of the heal or harm you expended at a creature other than the one you struck."
+      "summary": "16th-level Cleric feat. Prerequisites: Channel Smite. Reaction. Trigger: your Channel Smite Strike misses. The leftover energy finds a new mark: you cast the expended heal or harm in its 1-action form, aimed at a creature other than the one you struck."
     },
     {
       "filters": { "level": 2, "type": "class" },
@@ -12808,11 +12808,11 @@
           "values": {
             "name": "Reflexive Courage",
             "source": "class_feat",
-            "text": "Prerequisites: warrior muse. Reaction. Trigger: a creature within your reach uses an auditory effect, a manipulate action or a move action, makes a ranged attack, or leaves a square during a move action. Requirement: you are affected by courageous anthem. You roar, and your courage lashes out: make a melee Strike against the creature. If it is a critical hit and the trigger was a manipulate action, that action is disrupted."
+            "text": "Prerequisites: warrior muse. Reaction. Trigger: a creature in your reach does any of these: uses an auditory effect, uses a manipulate action, uses a move action, makes a ranged attack, or moves out of a square as part of a move action. Requirement: you are affected by courageous anthem. You roar, and your courage lashes out: make a melee Strike against the creature. If you critically hit and the trigger was a manipulate action, that action is disrupted."
           }
         }
       ],
-      "summary": "8th-level Bard feat (auditory, concentrate). Prerequisites: warrior muse. Reaction. Trigger: a creature within your reach uses an auditory effect, a manipulate action or a move action, makes a ranged attack, or leaves a square during a move action. Requirement: you are affected by courageous anthem."
+      "summary": "8th-level Bard feat (auditory, concentrate). Prerequisites: warrior muse. Reaction. Trigger: a creature in your reach does any of these: uses an auditory effect, uses a manipulate action, uses a move action, makes a ranged attack, or moves out of a square as part of a move action."
     },
     {
       "filters": { "level": 6, "type": "class" },
@@ -12860,11 +12860,11 @@
           "values": {
             "name": "Remediate",
             "source": "class_feat",
-            "text": "Free action, once per hour. If your next action is to cast a 3-action heal or harm from your divine font, you also use its leftover energy to try to counteract one divine effect in the spell's area."
+            "text": "Free action, once per hour. Your next action, if it casts a 3-action heal or harm from your divine font, also uses the spell's leftover energy to try to counteract one divine effect in its area."
           }
         }
       ],
-      "summary": "16th-level Cleric feat (concentrate, spellshape). Free action, once per hour. If your next action is to cast a 3-action heal or harm from your divine font, you also use its leftover energy to try to counteract one divine effect in the spell's area."
+      "summary": "16th-level Cleric feat (concentrate, spellshape). Free action, once per hour. Your next action, if it casts a 3-action heal or harm from your divine font, also uses the spell's leftover energy to try to counteract one divine effect in its area."
     },
     {
       "filters": { "level": 10, "type": "class" },
@@ -12878,11 +12878,11 @@
           "values": {
             "name": "Replenishment of War",
             "source": "class_feat",
-            "text": "Prerequisites: expert in your patron's favored weapon. When you damage a creature with a Strike using your patron's favored weapon, you gain temporary Hit Points equal to half your level, or your full level on a critical hit. They last until the start of your next turn."
+            "text": "Prerequisites: expert in your patron's favored weapon. Damaging a creature with a Strike made with your patron's favored weapon gives you temporary Hit Points: half your level, or your full level if it was a critical hit. They last until the start of your next turn."
           }
         }
       ],
-      "summary": "10th-level Cleric feat. Prerequisites: expert in your patron's favored weapon. When you damage a creature with a Strike using your patron's favored weapon, you gain temporary Hit Points equal to half your level, or your full level on a critical hit. They last until the start of your next turn."
+      "summary": "10th-level Cleric feat. Prerequisites: expert in your patron's favored weapon. Damaging a creature with a Strike made with your patron's favored weapon gives you temporary Hit Points: half your level, or your full level if it was a critical hit. They last until the start of your next turn."
     },
     {
       "filters": { "level": 18, "type": "class" },
@@ -12929,11 +12929,11 @@
           "values": {
             "name": "Resounding Finale",
             "source": "class_feat",
-            "text": "Prerequisites: maestro muse. Reaction. Trigger: you or an ally benefiting from your composition would take sonic damage. Your composition ends at once, and every ally who benefited from it gets resistance to the triggering sonic damage equal to twice the composition's rank."
+            "text": "Prerequisites: maestro muse. Reaction. Trigger: sonic damage is about to hit you or an ally who is benefiting from your composition. Your composition ends at once, and every ally who benefited from it gets resistance to the triggering sonic damage equal to twice the composition's rank."
           }
         }
       ],
-      "summary": "16th-level Bard feat (concentrate). Prerequisites: maestro muse. Reaction. Trigger: you or an ally benefiting from your composition would take sonic damage."
+      "summary": "16th-level Bard feat (concentrate). Prerequisites: maestro muse. Reaction. Trigger: sonic damage is about to hit you or an ally who is benefiting from your composition."
     },
     {
       "filters": { "level": 8, "type": "class" },
@@ -12946,11 +12946,11 @@
           "values": {
             "name": "Restorative Channel",
             "source": "class_feat",
-            "text": "Prerequisites: healing divine font. You can give up a heal spell prepared in one of your healing font's extra slots to cast one of these in its place: cleanse affliction, clear mind, sound body or sure footing. It is heightened to the rank of the heal spell you gave up."
+            "text": "Prerequisites: healing divine font. You can give up a heal spell prepared in one of your healing font's extra slots to cast one of these in its place: clear mind, cleanse affliction, sure footing or sound body. It is heightened to the rank of the heal spell you gave up."
           }
         }
       ],
-      "summary": "8th-level Cleric feat. Prerequisites: healing divine font. You can give up a heal spell prepared in one of your healing font's extra slots to cast one of these in its place: cleanse affliction, clear mind, sound body or sure footing. It is heightened to the rank of the heal spell you gave up."
+      "summary": "8th-level Cleric feat. Prerequisites: healing divine font. You can give up a heal spell prepared in one of your healing font's extra slots to cast one of these in its place: clear mind, cleanse affliction, sure footing or sound body. It is heightened to the rank of the heal spell you gave up."
     },
     {
       "filters": { "level": 4, "type": "class" },
@@ -12963,11 +12963,11 @@
           "values": {
             "name": "Restorative Strike",
             "source": "class_feat",
-            "text": "2 actions. Requirement: you have a heal or harm spell you can cast. Cast a 1-action heal or harm to heal yourself, spending it as usual and without the manipulate trait. Then make a melee Strike, with a +1 status bonus to the attack roll if you use your patron's favored weapon. If the Strike hits, you can heal a second willing creature by the same amount, even if it is outside the spell's range, as long as it is adjacent to the enemy you hit."
+            "text": "2 actions. Requirement: you have a heal or harm spell you can cast. Cast a 1-action heal or harm to heal yourself, spending it as usual and without the manipulate trait. Then make a melee Strike; using your patron's favored weapon adds a +1 status bonus to its attack roll. If the Strike hits, you can heal a second willing creature by the same amount, even if it is outside the spell's range, as long as it is adjacent to the enemy you hit."
           }
         }
       ],
-      "summary": "4th-level Cleric feat. 2 actions. Requirement: you have a heal or harm spell you can cast. Cast a 1-action heal or harm to heal yourself, spending it as usual and without the manipulate trait."
+      "summary": "4th-level Cleric feat. 2 actions. Requirement: you have a heal or harm spell you can cast. Cast a 1-action heal or harm to heal yourself, spending it as usual and without the manipulate trait. Then make a melee Strike; using your patron's favored weapon adds a +1 status bonus to its attack roll."
     },
     {
       "filters": { "level": 16, "type": "class" },
@@ -12980,11 +12980,11 @@
           "values": {
             "name": "Resurrectionist",
             "source": "class_feat",
-            "text": "When you restore Hit Points to a dying creature, or return a dead one to life and restore Hit Points to it, it gains fast healing 5 for 1 minute. The fast healing ends if the creature is knocked unconscious."
+            "text": "Restoring Hit Points to a dying creature, or reviving a dead one and restoring Hit Points to it, grants that creature fast healing 5 for 1 minute. Being knocked unconscious ends the fast healing."
           }
         }
       ],
-      "summary": "16th-level Cleric feat. When you restore Hit Points to a dying creature, or return a dead one to life and restore Hit Points to it, it gains fast healing 5 for 1 minute. The fast healing ends if the creature is knocked unconscious."
+      "summary": "16th-level Cleric feat. Restoring Hit Points to a dying creature, or reviving a dead one and restoring Hit Points to it, grants that creature fast healing 5 for 1 minute. Being knocked unconscious ends the fast healing."
     },
     {
       "filters": { "level": 6, "type": "class" },
@@ -13014,11 +13014,11 @@
           "values": {
             "name": "Reverberate",
             "source": "class_feat",
-            "text": "Reaction. Trigger: a creature or hazard would deal sonic damage to you. You bend the sound back along its path. Roll Performance against the creature's Will DC or the hazard's Fortitude DC (a spell's caster uses the spell DC if that is lower). Critical success: reduce the damage by up to 4 times your level, and the source takes that much sonic damage. Success: the same, but reduce it by up to twice your level. Critical failure: you take twice the triggering damage."
+            "text": "Reaction. Trigger: sonic damage is about to hit you from a creature or hazard. You bend the sound back along its path. Roll Performance against the creature's Will DC or the hazard's Fortitude DC (a spell's caster uses the spell DC if that is lower). Critical success: reduce the damage by up to 4 times your level, and the source takes that much sonic damage. Success: the same, but reduce it by up to twice your level. Critical failure: you take twice the triggering damage."
           }
         }
       ],
-      "summary": "12th-level Bard feat. Reaction. Trigger: a creature or hazard would deal sonic damage to you. You bend the sound back along its path. Roll Performance against the creature's Will DC or the hazard's Fortitude DC (a spell's caster uses the spell DC if that is lower)."
+      "summary": "12th-level Bard feat. Reaction. Trigger: sonic damage is about to hit you from a creature or hazard. You bend the sound back along its path. Roll Performance against the creature's Will DC or the hazard's Fortitude DC (a spell's caster uses the spell DC if that is lower)."
     },
     {
       "filters": { "level": 12, "type": "class" },
@@ -13254,7 +13254,7 @@
           "values": {
             "name": "Sacred Ground",
             "source": "class_feat",
-            "text": "Prerequisites: harmful or healing divine font. Once per 10 minutes. You pray without a break for 1 minute, and a faint shadow of your patron's home falls over a 30-foot burst centered on you for the next 10 minutes. A creature that stays in the burst for all 10 minutes regains Hit Points equal to your level. With a healing font, this has the healing and vitality traits and heals living creatures. With a harmful font, it has the healing and void traits and heals undead and other creatures that heal from void. With Versatile Font you pick either or both. It never harms anyone."
+            "text": "Prerequisites: harmful or healing divine font. Once per 10 minutes. You pray without a break for 1 minute, and a faint shadow of your patron's home falls over a 30-foot burst centered on you for the next 10 minutes. A creature that stays in the burst for all 10 minutes recovers Hit Points equal to your level. A healing font gives this the healing and vitality traits, so it restores the living; a harmful font gives it the healing and void traits, so it restores undead and other creatures that heal from void. With Versatile Font you pick either or both. It never harms anyone."
           }
         }
       ],
@@ -13289,11 +13289,11 @@
           "values": {
             "name": "Sap Life",
             "source": "class_feat",
-            "text": "When you cast harm and damage at least one living creature, you regain Hit Points equal to the spell's rank. If you are not a living creature, you gain nothing from this feat."
+            "text": "Casting harm to damage at least one living creature heals you for Hit Points equal to that spell's rank. A caster who isn't a living creature gets nothing from this feat."
           }
         }
       ],
-      "summary": "2nd-level Cleric feat (healing). When you cast harm and damage at least one living creature, you regain Hit Points equal to the spell's rank. If you are not a living creature, you gain nothing from this feat."
+      "summary": "2nd-level Cleric feat (healing). Casting harm to damage at least one living creature heals you for Hit Points equal to that spell's rank. A caster who isn't a living creature gets nothing from this feat."
     },
     {
       "filters": { "level": 12, "type": "class" },
@@ -13306,11 +13306,11 @@
           "values": {
             "name": "Sapping Symbol",
             "source": "class_feat",
-            "text": "Prerequisites: Raise Symbol. Reaction. Trigger: you have your symbol raised and you are about to take damage from a melee attack. Your symbol flares and saps the attacker. Make a Religion check against its Will DC; it is then immune to this for 1 minute, whatever the result. Critical success: it is enfeebled 2 until it spends at least 1 action moving away from you. Success: enfeebled 1 in the same way."
+            "text": "Prerequisites: Raise Symbol. Reaction. Trigger: with your symbol raised, you are about to be damaged by a melee attack. Your symbol flares and saps the attacker. Make a Religion check against its Will DC; it is then immune to this for 1 minute, whatever the result. Critical success: it is enfeebled 2 until it uses at least 1 action to move away from you. Success: the same, but enfeebled 1."
           }
         }
       ],
-      "summary": "12th-level Cleric feat (divine). Prerequisites: Raise Symbol. Reaction. Trigger: you have your symbol raised and you are about to take damage from a melee attack. Your symbol flares and saps the attacker."
+      "summary": "12th-level Cleric feat (divine). Prerequisites: Raise Symbol. Reaction. Trigger: with your symbol raised, you are about to be damaged by a melee attack. Your symbol flares and saps the attacker. Make a Religion check against its Will DC; it is then immune to this for 1 minute, whatever the result."
     },
     {
       "filters": { "level": 18, "type": "class" },
@@ -13731,11 +13731,11 @@
           "values": {
             "name": "Shared Avoidance",
             "source": "class_feat",
-            "text": "Prerequisites: Premonition of Avoidance. When you use Premonition of Avoidance, allies within 20 feet who are rolling the same save against the same hazard also get the +2 circumstance bonus."
+            "text": "Prerequisites: Premonition of Avoidance. Premonition of Avoidance also covers allies within 20 feet who are rolling the same save against the same hazard; they get the +2 circumstance bonus too."
           }
         }
       ],
-      "summary": "10th-level Cleric feat. Prerequisites: Premonition of Avoidance. When you use Premonition of Avoidance, allies within 20 feet who are rolling the same save against the same hazard also get the +2 circumstance bonus."
+      "summary": "10th-level Cleric feat. Prerequisites: Premonition of Avoidance. Premonition of Avoidance also covers allies within 20 feet who are rolling the same save against the same hazard; they get the +2 circumstance bonus too."
     },
     {
       "filters": { "level": 18, "type": "class" },
@@ -13748,11 +13748,11 @@
           "values": {
             "name": "Shared Clarity",
             "source": "class_feat",
-            "text": "Prerequisites: Premonition of Clarity. When you use Premonition of Clarity, allies within 15 feet who failed the same save against the same mental effect can spend their reactions to reroll it with a +2 circumstance bonus."
+            "text": "Prerequisites: Premonition of Clarity. Using Premonition of Clarity lets allies within 15 feet who failed the same save against the same mental effect spend their reactions to reroll it with a +2 circumstance bonus."
           }
         }
       ],
-      "summary": "18th-level Cleric feat. Prerequisites: Premonition of Clarity. When you use Premonition of Clarity, allies within 15 feet who failed the same save against the same mental effect can spend their reactions to reroll it with a +2 circumstance bonus."
+      "summary": "18th-level Cleric feat. Prerequisites: Premonition of Clarity. Using Premonition of Clarity lets allies within 15 feet who failed the same save against the same mental effect spend their reactions to reroll it with a +2 circumstance bonus."
     },
     {
       "filters": { "level": 14, "type": "class" },
@@ -13783,11 +13783,11 @@
           "values": {
             "name": "Shared Replenishment",
             "source": "class_feat",
-            "text": "Prerequisites: Replenishment of War. You can give the temporary Hit Points from Replenishment of War to an ally within 10 feet in place of taking them yourself. The ally can be different each time, so several allies can get them in one turn."
+            "text": "Prerequisites: Replenishment of War. You can pass the temporary Hit Points that Replenishment of War would give you to an ally within 10 feet instead of keeping them. A different ally can receive them each time, so several allies can benefit in one turn."
           }
         }
       ],
-      "summary": "12th-level Cleric feat. Prerequisites: Replenishment of War. You can give the temporary Hit Points from Replenishment of War to an ally within 10 feet in place of taking them yourself. The ally can be different each time, so several allies can get them in one turn."
+      "summary": "12th-level Cleric feat. Prerequisites: Replenishment of War. You can pass the temporary Hit Points that Replenishment of War would give you to an ally within 10 feet instead of keeping them. A different ally can receive them each time, so several allies can benefit in one turn."
     },
     {
       "filters": { "level": 6, "type": "class" },
@@ -13834,11 +13834,11 @@
           "values": {
             "name": "Shield of Faith",
             "source": "class_feat",
-            "text": "Prerequisites: Domain Initiate. When you spend a Focus Point to cast a domain spell, you gain a +1 status bonus to AC until the start of your next turn."
+            "text": "Prerequisites: Domain Initiate. Spending a Focus Point to cast a domain spell also grants you a +1 status bonus to AC that lasts until your next turn begins."
           }
         }
       ],
-      "summary": "10th-level Cleric feat. Prerequisites: Domain Initiate. When you spend a Focus Point to cast a domain spell, you gain a +1 status bonus to AC until the start of your next turn."
+      "summary": "10th-level Cleric feat. Prerequisites: Domain Initiate. Spending a Focus Point to cast a domain spell also grants you a +1 status bonus to AC that lasts until your next turn begins."
     },
     {
       "filters": { "level": 6, "type": "class" },
@@ -14997,11 +14997,11 @@
           "values": {
             "name": "Snowdrift Spell",
             "source": "class_feat",
-            "text": "Prerequisites: storm order. 1 action. If your next action is to Cast a Spell with the air, water or cold trait and without the fire trait, pick one creature it affects that is on the ground. Each square under or next to that creature fills with ankle-deep snow, which is difficult terrain until the start of your next turn. A creature can Interact to clear a square, and fire melts the snow in any square it reaches."
+            "text": "Prerequisites: storm order. 1 action. If your next action Casts a Spell with the air, water or cold trait and without the fire trait, pick one creature it affects that is on the ground. Each square under or next to that creature fills with ankle-deep snow, which is difficult terrain until your next turn begins. A creature can clear a square of snow by Interacting, and fire melts it in any square it reaches."
           }
         }
       ],
-      "summary": "4th-level Druid feat (spellshape). Prerequisites: storm order. 1 action. If your next action is to Cast a Spell with the air, water or cold trait and without the fire trait, pick one creature it affects that is on the ground."
+      "summary": "4th-level Druid feat (spellshape). Prerequisites: storm order. 1 action. If your next action Casts a Spell with the air, water or cold trait and without the fire trait, pick one creature it affects that is on the ground."
     },
     {
       "filters": { "level": 8, "type": "class" },
@@ -15100,11 +15100,11 @@
           "values": {
             "name": "Soulsight",
             "source": "class_feat",
-            "text": "You gain spiritsense, an imprecise sense with a range of 60 feet. It picks up the spirits of living creatures, most undead that have minds, and haunts, including spirits projected by spells such as project image. It does not detect soulless bodies, constructs or objects, and it does not pass through solid barriers. As with other imprecise senses, you still Seek to pinpoint an undetected creature."
+            "text": "You gain spiritsense, an imprecise sense that reaches 60 feet. It picks up the spirits of living creatures, most undead that have minds, haunts, and spirits sent out by spells such as project image or inhabiting an object that would otherwise be soulless. Bodies without a soul, constructs and ordinary objects stay hidden from it, and solid barriers block it. As with other imprecise senses, you still have to Seek to pinpoint an undetected creature."
           }
         }
       ],
-      "summary": "8th-level Bard feat. You gain spiritsense, an imprecise sense with a range of 60 feet. It picks up the spirits of living creatures, most undead that have minds, and haunts, including spirits projected by spells such as project image."
+      "summary": "8th-level Bard feat. You gain spiritsense, an imprecise sense that reaches 60 feet. It picks up the spirits of living creatures, most undead that have minds, haunts, and spirits sent out by spells such as project image or inhabiting an object that would otherwise be soulless."
     },
     {
       "filters": { "level": 14, "type": "class" },
@@ -15588,11 +15588,11 @@
           "values": {
             "name": "Spellshape Channel",
             "source": "class_feat",
-            "text": "Free action. Use a spellshape action you can perform that normally takes 1 action and that can apply to heal or harm. Its effects apply only to a heal or harm spell when used this way."
+            "text": "Free action. You can use any one spellshape action of yours that normally costs 1 action and can be applied to heal or harm. Used this way, its effects apply only to a heal or harm spell."
           }
         }
       ],
-      "summary": "20th-level Cleric feat (concentrate). Free action. Use a spellshape action you can perform that normally takes 1 action and that can apply to heal or harm. Its effects apply only to a heal or harm spell when used this way."
+      "summary": "20th-level Cleric feat (concentrate). Free action. You can use any one spellshape action of yours that normally costs 1 action and can be applied to heal or harm. Used this way, its effects apply only to a heal or harm spell."
     },
     {
       "filters": { "level": 20, "type": "class" },
@@ -15970,11 +15970,11 @@
           "values": {
             "name": "Storm Retribution",
             "source": "class_feat",
-            "text": "Prerequisites: storm order; the tempest surge order spell. Reaction. Trigger: an opponent adjacent to you critically hits you with a melee weapon or melee unarmed attack. You need at least 1 Focus Point. You cast tempest surge on that opponent, and it is pushed 5 feet away from you on a failed Reflex save or 10 feet on a critical failure. The push is forced movement."
+            "text": "Prerequisites: storm order; the tempest surge order spell. Reaction. Trigger: you take a critical hit from an adjacent opponent's melee weapon Strike or melee unarmed attack. You need at least 1 Focus Point. You cast tempest surge on that opponent, and it is pushed 5 feet away from you on a failed Reflex save or 10 feet on a critical failure. The push is forced movement."
           }
         }
       ],
-      "summary": "6th-level Druid feat. Prerequisites: storm order; the tempest surge order spell. Reaction. Trigger: an opponent adjacent to you critically hits you with a melee weapon or melee unarmed attack. You need at least 1 Focus Point."
+      "summary": "6th-level Druid feat. Prerequisites: storm order; the tempest surge order spell. Reaction. Trigger: you take a critical hit from an adjacent opponent's melee weapon Strike or melee unarmed attack. You need at least 1 Focus Point."
     },
     {
       "filters": { "level": 1, "skill": "Society", "type": "skill" },
@@ -16191,11 +16191,11 @@
           "values": {
             "name": "Surging Focus",
             "source": "class_feat",
-            "text": "Free action, once per day. Trigger: an ally you can see falls to 0 Hit Points. Righteous anger lets you draw on reserves of divine power, and you regain 1 Focus Point."
+            "text": "Free action, once per day. Trigger: you watch an ally you can see drop to 0 Hit Points. Righteous anger lets you draw on reserves of divine power, and you regain 1 Focus Point."
           }
         }
       ],
-      "summary": "8th-level Cleric feat. Free action, once per day. Trigger: an ally you can see falls to 0 Hit Points. Righteous anger lets you draw on reserves of divine power, and you regain 1 Focus Point."
+      "summary": "8th-level Cleric feat. Free action, once per day. Trigger: you watch an ally you can see drop to 0 Hit Points. Righteous anger lets you draw on reserves of divine power, and you regain 1 Focus Point."
     },
     {
       "filters": { "level": 1, "skill": "Survival", "type": "skill" },
@@ -16363,11 +16363,11 @@
           "values": {
             "name": "Symphony of the Unfettered Heart",
             "source": "class_feat",
-            "text": "You learn the symphony of the unfettered heart composition, a focus spell (2 actions, range 30 feet, you or an ally). Roll Performance to counteract an effect that gives the target grabbed, immobilized, paralyzed, restrained, slowed or stunned, against the counteract DC of the effect's source (the Escape DC for grabbed, for example). On a failure you can't target that effect on that creature for a day. At 9th rank you can target up to four creatures."
+            "text": "You gain the focus spell symphony of the unfettered heart, a composition (2 actions, range 30 feet, you or an ally). Roll Performance to counteract an effect that gives the target grabbed, immobilized, paralyzed, restrained, slowed or stunned, against the counteract DC of the effect's source (the Escape DC for grabbed, for example). On a failure you can't target that effect on that creature for a day. At 9th rank you can target up to four creatures."
           }
         }
       ],
-      "summary": "10th-level Bard feat. You learn the symphony of the unfettered heart composition, a focus spell (2 actions, range 30 feet, you or an ally)."
+      "summary": "10th-level Bard feat. You gain the focus spell symphony of the unfettered heart, a composition (2 actions, range 30 feet, you or an ally)."
     },
     {
       "filters": { "level": 10, "type": "class" },
@@ -16720,11 +16720,11 @@
           "values": {
             "name": "Thunderclap Spell",
             "source": "class_feat",
-            "text": "Prerequisites: storm order. 1 action. Add a thunderclap to a lightning spell. It works when your next action is to Cast a Spell that has no duration, makes creatures roll a saving throw, and either has the electricity trait or deals electricity damage. Creatures that fail their Reflex save against it are deafened for 1 round, and those that critically fail are knocked prone as well."
+            "text": "Prerequisites: storm order. 1 action. This adds a thunderclap to a lightning spell. It applies to the spell cast by your next action if that spell has no duration, makes creatures roll a saving throw, and either has the electricity trait or deals electricity damage. Creatures that fail their Reflex save against it are deafened for 1 round, and those that critically fail are knocked prone as well."
           }
         }
       ],
-      "summary": "10th-level Druid feat (sonic, spellshape). Prerequisites: storm order. 1 action. Add a thunderclap to a lightning spell. It works when your next action is to Cast a Spell that has no duration, makes creatures roll a saving throw, and either has the electricity trait or deals electricity damage."
+      "summary": "10th-level Druid feat (sonic, spellshape). Prerequisites: storm order. 1 action. This adds a thunderclap to a lightning spell."
     },
     {
       "filters": { "level": 14, "type": "class" },
@@ -16737,11 +16737,11 @@
           "values": {
             "name": "Timeless Nature",
             "source": "class_feat",
-            "text": "Primal magic holds you at your current age. You also get a +2 status bonus to saves against diseases and against primal magic."
+            "text": "Primal magic holds you at your current age. You also get a +2 status bonus to saves against primal magic and against diseases."
           }
         }
       ],
-      "summary": "14th-level Druid feat. Primal magic holds you at your current age. You also get a +2 status bonus to saves against diseases and against primal magic."
+      "summary": "14th-level Druid feat. Primal magic holds you at your current age. You also get a +2 status bonus to saves against primal magic and against diseases."
     },
     {
       "filters": { "ancestry": "Halfling", "level": 1, "type": "ancestry" },
@@ -16954,11 +16954,11 @@
           "values": {
             "name": "Triumphant Inspiration",
             "source": "class_feat",
-            "text": "Prerequisites: warrior muse. Free action. Trigger: you critically hit a foe with a melee weapon Strike or melee unarmed attack. With a triumphant shout you cast a composition cantrip you know that takes a single action to cast."
+            "text": "Prerequisites: warrior muse. Free action. Trigger: you score a critical hit against a foe with a melee weapon Strike or an unarmed melee attack. Shouting in triumph, you can cast any composition cantrip you know that usually costs a single action."
           }
         }
       ],
-      "summary": "14th-level Bard feat. Prerequisites: warrior muse. Free action. Trigger: you critically hit a foe with a melee weapon Strike or melee unarmed attack. With a triumphant shout you cast a composition cantrip you know that takes a single action to cast."
+      "summary": "14th-level Bard feat. Prerequisites: warrior muse. Free action. Trigger: you score a critical hit against a foe with a melee weapon Strike or an unarmed melee attack. Shouting in triumph, you can cast any composition cantrip you know that usually costs a single action."
     },
     {
       "filters": { "level": 14, "type": "class" },
@@ -16988,11 +16988,11 @@
           "values": {
             "name": "True Shapeshifter",
             "source": "class_feat",
-            "text": "Prerequisites: Dragon Shape; Untamed Form. You rise above the limits of form. Once per day you can cast nature incarnate without having it prepared, to become a vast monster; with Plant Shape you can become a towering plant guardian instead. You also gain True Shapeshift (2 actions, concentrate). Requirements: you are under untamed form. Effect: you change into any other shape on your untamed form list. If that shape's duration differs from the one you were in, use the shorter of the two for your time remaining."
+            "text": "Prerequisites: Dragon Shape; Untamed Form. You rise above the limits of form. Nature incarnate is yours once per day, even unprepared, to become a vast monster; with Plant Shape you can become a towering plant guardian instead. You also gain True Shapeshift (2 actions, concentrate). Requirements: untamed form is active on you. Effect: swap into a different shape from your untamed form list. Should the new shape's duration differ from the previous one's, your time remaining is the shorter of the two."
           }
         }
       ],
-      "summary": "20th-level Druid feat. Prerequisites: Dragon Shape; Untamed Form. You rise above the limits of form. Once per day you can cast nature incarnate without having it prepared, to become a vast monster; with Plant Shape you can become a towering plant guardian instead."
+      "summary": "20th-level Druid feat. Prerequisites: Dragon Shape; Untamed Form. You rise above the limits of form. Nature incarnate is yours once per day, even unprepared, to become a vast monster; with Plant Shape you can become a towering plant guardian instead."
     },
     {
       "filters": { "level": 1, "type": "class" },
@@ -17999,11 +17999,11 @@
           "values": {
             "name": "Void Siphon",
             "source": "class_feat",
-            "text": "Any living creature that critically fails its save against a harm spell you cast is drained 1."
+            "text": "Your harm spell leaves any living creature that critically fails its save drained 1."
           }
         }
       ],
-      "summary": "8th-level Cleric feat. Any living creature that critically fails its save against a harm spell you cast is drained 1."
+      "summary": "8th-level Cleric feat. Your harm spell leaves any living creature that critically fails its save drained 1."
     },
     {
       "filters": { "level": 7, "skill": "Athletics", "type": "skill" },
@@ -18154,7 +18154,7 @@
           "values": {
             "name": "Warpriest's Armor",
             "source": "class_feat",
-            "text": "Prerequisites: warpriest doctrine. You are trained in heavy armor, and a class feature that raises your medium armor to expert or better does the same for your heavy armor (the sheet makes it expert from 13th level). Armor you wear with 2 Bulk or more counts as 1 Bulk lighter, to a minimum of 1 Bulk."
+            "text": "Prerequisites: warpriest doctrine. You are trained in heavy armor, and a class feature that raises your medium armor to expert or better does the same for your heavy armor (the sheet makes it expert from 13th level). Armor you wear with 2 Bulk or more counts as 1 Bulk lighter, with a floor of 1 Bulk."
           }
         },
         {
@@ -18376,11 +18376,11 @@
           "values": {
             "name": "Well-Versed",
             "source": "class_feat",
-            "text": "You get a +1 circumstance bonus to saves against effects with the auditory, illusion, linguistic, sonic or visual trait."
+            "text": "You get a +1 circumstance bonus to saves against any effect that has one of these traits: auditory, illusion, linguistic, sonic, visual."
           }
         }
       ],
-      "summary": "1st-level Bard feat. You get a +1 circumstance bonus to saves against effects with the auditory, illusion, linguistic, sonic or visual trait."
+      "summary": "1st-level Bard feat. You get a +1 circumstance bonus to saves against any effect that has one of these traits: auditory, illusion, linguistic, sonic, visual."
     },
     {
       "filters": { "level": 14, "type": "class" },
@@ -18635,11 +18635,11 @@
           "values": {
             "name": "Zealous Rush",
             "source": "class_feat",
-            "text": "Reaction. Trigger: you cast a divine spell of 1 action or more that affects only you or your equipment. You bless yourself on the move and Stride up to 10 feet, or up to your Speed if the spell took 2 or more actions."
+            "text": "Reaction. Trigger: you cast a divine spell whose casting time is 1 action or longer, and which affects nobody except you or your equipment. Blessing yourself as you go, you Stride up to 10 feet, or up to your Speed if the spell took 2 or more actions."
           }
         }
       ],
-      "summary": "8th-level Cleric feat. Reaction. Trigger: you cast a divine spell of 1 action or more that affects only you or your equipment. You bless yourself on the move and Stride up to 10 feet, or up to your Speed if the spell took 2 or more actions."
+      "summary": "8th-level Cleric feat. Reaction. Trigger: you cast a divine spell whose casting time is 1 action or longer, and which affects nobody except you or your equipment. Blessing yourself as you go, you Stride up to 10 feet, or up to your Speed if the spell took 2 or more actions."
     }
   ]
 }
