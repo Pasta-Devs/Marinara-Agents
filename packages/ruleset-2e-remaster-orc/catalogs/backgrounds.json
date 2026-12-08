@@ -398,7 +398,7 @@
           ]
         },
         "entries": { "add": [{ "catalog": "feats", "ids": ["experienced-tracker"] }] },
-        "sets": { "background": "Bounty Hunter" },
+        "sets": { "background": "Bounty Hunter", "feat_experienced_tracker": 1 },
         "trained": {
           "choose": [
             {

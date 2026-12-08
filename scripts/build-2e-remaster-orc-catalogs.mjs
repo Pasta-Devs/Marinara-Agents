@@ -507,10 +507,10 @@ const SUBCLASS_FIELDS = {
   doctrines: "cleric_doctrine",
 };
 /** The sentences of a text that fit a catalog summary, whole. */
-const wholeSentences = (text) => {
+const wholeSentences = (text, limit = 300) => {
   let summary = "";
   for (const part of text.split(/(?<=\.)\s+/u)) {
-    if (summary.length + part.length + 1 > 300) break;
+    if (summary.length + part.length + 1 > limit) break;
     summary = summary ? `${summary} ${part}` : part;
   }
   return summary;
@@ -623,7 +623,7 @@ function advancementEntries(rules, classes, skillLabels, ancestries, classFeats 
         for (const attr of [...new Set(["dex", source.keyByRacket[racket.id]])].sort()) {
           const pick = keyPick(`${id}-01-racket-${racket.id}-${attr}`, attr, {
             label: `${racket.label}, key ${attribute(attr)}`,
-            summary: `${racket.text} Key attribute: ${attribute(attr)}.`,
+            summary: `${wholeSentences(racket.text, 260)} Key attribute: ${attribute(attr)}.`,
             rows: [feature("class", { name: `Racket: ${racket.label}`, text: racket.text })],
           });
           pick.exclusive = `${id}_racket`;
@@ -639,6 +639,21 @@ function advancementEntries(rules, classes, skillLabels, ancestries, classFeats 
           };
           entries.push(finish("advancement", pick));
         }
+        // A racket that trains or raises armor (the ruffian's medium armor) rides on the doctrine step: its rank rows
+        // are filtered on the racket's picks, one per key attribute.
+        const racketPicks = [...new Set(["dex", source.keyByRacket[racket.id]])]
+          .sort()
+          .map((attr) => `${id}-01-racket-${racket.id}-${attr}`);
+        for (const group of byLevelAndRank(progression.rackets?.[racket.id] ?? []))
+          entries.push(
+            rankEntry({
+              id: `${id}-${racket.id}-${pad(group.level)}-${group.rank}`,
+              label: `${listWords([...new Set(group.increases.map((each) => each.feature))])} (${ordinal(group.level)} level)`,
+              ...group,
+              filters: { doctrine_ids: racketPicks },
+              spellcaster: false,
+            }),
+          );
       }
     } else if (keyAbility.length > 1) {
       for (const attr of keyAbility) {
@@ -669,7 +684,7 @@ function advancementEntries(rules, classes, skillLabels, ancestries, classFeats 
           rows: [
             feature("class", {
               name: `Patron: ${patron.label}`,
-              text: `${capitalise(patron.tradition)} spells. ${text}`,
+              text: `${capitalise(patron.tradition)} spells. ${text} ${patron.familiarText}`,
             }),
           ],
         }),
@@ -720,7 +735,7 @@ function advancementEntries(rules, classes, skillLabels, ancestries, classFeats 
           id: doctrineId,
           label: `Doctrine: ${capitalise(doctrine)}`,
           exclusive: `${id}_doctrine`,
-          summary: text,
+          summary: wholeSentences(text),
           filters: { kind: "choice", level: 1, ...filters },
           // A doctrine's feat (the cloistered cleric's Domain Initiate, the warpriest's Shield Block) is granted
           // like a muse's; Domain Initiate's own row adds the focus point.

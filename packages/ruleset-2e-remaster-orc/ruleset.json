@@ -1444,6 +1444,15 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_experienced_tracker",
+        "label": "Has Experienced Tracker",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_expert_longevity",
         "label": "Has Expert Longevity",
         "type": "number",
@@ -2327,15 +2336,6 @@
       },
       {
         "id": "feat_twin_parry",
-        "label": "Has Twin Parry",
-        "type": "number",
-        "min": 0,
-        "max": 1,
-        "default": 0,
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "feat_twin_parry_ranger",
         "label": "Has Twin Parry",
         "type": "number",
         "min": 0,
@@ -4301,13 +4301,6 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "id": "offer_twin_riposte",
-        "label": "Twin Riposte offered",
-        "op": "multiply",
-        "of": [{ "derived": "is_class_fighter" }, { "field": "feat_twin_parry" }],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
         "id": "offer_improved_dueling_riposte",
         "label": "Improved Dueling Riposte offered",
         "op": "multiply",
@@ -4361,6 +4354,13 @@
         "label": "Multishot Stance offered",
         "op": "multiply",
         "of": [{ "derived": "is_class_fighter" }, { "field": "feat_triple_shot" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_twinned_defense_fighter",
+        "label": "Twinned Defense offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_fighter" }, { "field": "feat_twin_parry" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
@@ -4466,7 +4466,11 @@
         "id": "offer_swift_tracker",
         "label": "Swift Tracker offered",
         "op": "multiply",
-        "of": [{ "derived": "is_class_ranger" }, { "derived": "survival_expert" }],
+        "of": [
+          { "derived": "is_class_ranger" },
+          { "derived": "survival_expert" },
+          { "field": "feat_experienced_tracker" }
+        ],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
@@ -4535,13 +4539,6 @@
           { "field": "feat_initiate_warden" },
           { "field": "feat_peerless_warden" }
         ],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "offer_twin_riposte_ranger",
-        "label": "Twin Riposte offered",
-        "op": "multiply",
-        "of": [{ "derived": "is_class_ranger" }, { "field": "feat_twin_parry_ranger" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
@@ -6097,6 +6094,7 @@
               "where": { "column": "name", "equals": "Advanced Domain (2)" }
             }
           },
+          { "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Untamed Form" } } },
           { "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Order Magic" } } },
           {
             "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Order Magic (2)" } }
@@ -6110,9 +6108,6 @@
           },
           {
             "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Impaling Briars" } }
-          },
-          {
-            "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Invoke Disaster" } }
           }
         ],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
@@ -6122,6 +6117,9 @@
         "label": "Focus feats held, group 3",
         "op": "sum",
         "of": [
+          {
+            "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Invoke Disaster" } }
+          },
           {
             "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Initiate Warden" } }
           },
@@ -6176,9 +6174,6 @@
               "count": true,
               "where": { "column": "name", "equals": "Masterful Warden (2)" }
             }
-          },
-          {
-            "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Peerless Warden" } }
           }
         ],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
@@ -6188,6 +6183,9 @@
         "label": "Focus feats held, group 4",
         "op": "sum",
         "of": [
+          {
+            "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Peerless Warden" } }
+          },
           {
             "listSum": {
               "list": "features",
@@ -6213,6 +6211,13 @@
               "list": "features",
               "count": true,
               "where": { "column": "name", "equals": "Major Lesson (3)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Advanced School Spell" }
             }
           }
         ],

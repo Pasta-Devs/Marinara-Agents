@@ -82,6 +82,7 @@
         "is": "untamed"
       }
     },
+    "focusPoints": 1,
     "text": "You learn the untamed form order spell, a focus spell that turns you into a range of beasts and other shapes. Further druid feats add shapes to its list."
   },
   {
@@ -233,7 +234,7 @@
     "level": 4,
     "type": "class",
     "class": "druid",
-    "traits": ["spellshape"],
+    "traits": ["cold", "spellshape"],
     "prerequisites": {
       "text": "storm order",
       "subclass": {
@@ -547,7 +548,7 @@
     "level": 12,
     "type": "class",
     "class": "druid",
-    "text": "Your tie to nature is so strong that its spirits gather to restore your focus. Whenever you Refocus, your focus pool refills completely."
+    "text": "Your tie to nature is so strong that its spirits gather to restore your focus. Whenever you Refocus, your focus pool refills completely. The sheet's Refocus rest gives back 1 point, so refill the pool by hand."
   },
   {
     "id": "primal-summons",

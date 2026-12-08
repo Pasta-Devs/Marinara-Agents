@@ -213,7 +213,7 @@
       "text": "Cauldron",
       "feat": "cauldron"
     },
-    "text": "Spend 10 minutes and 1 Focus Point to brew a potion holding one of your hexes that targets a creature. Whoever drinks it becomes the hex's target. If that hex lasts only while sustained and you know cackle, you can cackle into the bottle before sealing it, which extends the hex as though you had cackled the round after casting it (normally 1 more round); your laughter rings out when the potion is opened. The potion loses its power at your next daily preparations, or you can make it inert with a single action. You do not regain the Focus Point you spent on the potion, or the one for the cackle, until it is drunk or goes inert."
+    "text": "Spend 10 minutes and 1 Focus Point to brew a potion holding one of your hexes that targets a creature. Whoever drinks it becomes the hex's target. If that hex lasts only while sustained and you know cackle, you can cackle into the bottle before sealing it, which extends the hex as though you had cackled the round after casting it (normally 1 more round); your laughter rings out when the potion is opened. The potion loses its power at your next daily preparations, or, while it is in your possession, you can make it inert with a single action. You do not regain the Focus Point you spent on the potion, or the one for the cackle, until it is drunk or goes inert."
   },
   {
     "id": "double-double",
@@ -326,7 +326,7 @@
     "level": 16,
     "type": "class",
     "class": "witch",
-    "text": "Free action. Frequency: once per day. Requirement: you have not yet acted on your turn. You tap the patron magic stored in your familiar and cast a spell it knows through your patron or your lessons, spending no slot and needing no preparation. Its rank must be at least 1 below that of your best witch slot. This feat has the trait of your spellcasting tradition."
+    "text": "Free action. Frequency: once per day. Requirement: you have not yet acted on your turn. You tap the patron magic stored in your familiar and cast one spell your familiar knows that came from your patron or one of your lessons, spending no slot and needing no preparation. Its rank must be at least 1 below that of your best witch slot. This feat has the trait of your spellcasting tradition."
   },
   {
     "id": "patrons-claim",

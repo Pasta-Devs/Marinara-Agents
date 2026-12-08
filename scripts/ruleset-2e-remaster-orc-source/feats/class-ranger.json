@@ -32,7 +32,7 @@
     "class": "ranger",
     "repeatable": 3,
     "focusPoints": 1,
-    "text": "You have trained with a sect of rangers called wardens, who work a particular kind of primal magic. You learn one warden spell of your choice from the initial warden spells, or from another list you can draw on. Each warden spell you learn adds a point to your focus pool. You can take this feat again, learning a different initial warden spell each time."
+    "text": "You have trained with a sect of rangers called wardens, who work a particular kind of primal magic. You learn one warden spell of your choice from the initial warden spells, or another initial warden spell you have access to. Each warden spell you learn adds a point to your focus pool. You can take this feat again, learning a different initial warden spell each time."
   },
   {
     "id": "monster-hunter",
@@ -107,7 +107,7 @@
     },
     "repeatable": 4,
     "focusPoints": 1,
-    "text": "You unlock stronger primal spells. You learn one warden spell of your choice from the advanced warden spells, or from another list you can draw on. Each warden spell you learn adds a point to your focus pool. You can take this feat again, learning a different advanced warden spell each time."
+    "text": "You unlock stronger primal spells. You learn one warden spell of your choice from the advanced warden spells, or another advanced warden spell you have access to. Each warden spell you learn adds a point to your focus pool. You can take this feat again, learning a different advanced warden spell each time."
   },
   {
     "id": "companions-cry",
@@ -188,7 +188,7 @@
     },
     "repeatable": 2,
     "focusPoints": 1,
-    "text": "Your warden magic reaches a higher level. You learn one warden spell of your choice from the master warden spells, or from another list you can draw on. Each warden spell you learn adds a point to your focus pool. You can take this feat again, learning a different master warden spell each time."
+    "text": "Your warden magic reaches a higher level. You learn one warden spell of your choice from the master warden spells, or another master warden spell you have access to. Each warden spell you learn adds a point to your focus pool. You can take this feat again, learning a different master warden spell each time."
   },
   {
     "id": "mature-animal-companion-ranger",
@@ -230,7 +230,8 @@
       "skill": {
         "id": "survival",
         "rank": "expert"
-      }
+      },
+      "feat": "experienced-tracker"
     },
     "text": "You read the signs of passage even at a quick pace. You can Track at your full Speed. At master Survival you no longer need a new Survival check each hour while Tracking, and at legendary Survival you can use another exploration activity as well as Tracking. When your Survival check for initiative comes while you are tracking your hunted prey, your first turn of the encounter lets you Stride toward it for free."
   },
@@ -344,7 +345,7 @@
     },
     "repeatable": 2,
     "focusPoints": 1,
-    "text": "Your command of primal magic opens the deepest secrets of warden spellcasting. You learn one warden spell of your choice from the peerless warden spells, or from another list you can draw on. Each warden spell you learn adds a point to your focus pool. You can take this feat again, learning a different peerless warden spell each time."
+    "text": "Your command of primal magic opens the deepest secrets of warden spellcasting. You learn one warden spell of your choice from the peerless warden spells, or another peerless warden spell you have access to. Each warden spell you learn adds a point to your focus pool. You can take this feat again, learning a different peerless warden spell each time."
   },
   {
     "id": "penetrating-shot",
@@ -360,10 +361,6 @@
     "level": 10,
     "type": "class",
     "class": "ranger",
-    "prerequisites": {
-      "text": "Twin Parry",
-      "feat": "twin-parry-ranger"
-    },
     "text": "Reaction. Trigger: a creature in your reach rolls a critical failure on a Strike aimed at you. Requirement: Twin Parry is active. Answer with a melee Strike against that creature, or try to Disarm it."
   },
   {

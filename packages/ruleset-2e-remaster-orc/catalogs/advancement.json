@@ -259,11 +259,11 @@
           "values": {
             "name": "Doctrine: Warpriest",
             "source": "class",
-            "text": "A cleric who fights. You are trained in light and medium armor, expert in Fortitude, and gain the Shield Block feat; your weapons rise faster than a cloistered cleric's."
+            "text": "A cleric who fights. You are trained in light and medium armor, expert in Fortitude, and gain the Shield Block feat; your weapons rise faster than a cloistered cleric's. If your patron's favored weapon is simple or an unarmed attack, you also gain Deadly Simplicity (add it by hand)."
           }
         }
       ],
-      "summary": "A cleric who fights. You are trained in light and medium armor, expert in Fortitude, and gain the Shield Block feat; your weapons rise faster than a cloistered cleric's."
+      "summary": "A cleric who fights. You are trained in light and medium armor, expert in Fortitude, and gain the Shield Block feat; your weapons rise faster than a cloistered cleric's. If your patron's favored weapon is simple or an unarmed attack, you also gain Deadly Simplicity (add it by hand)."
     },
     {
       "filters": { "class_ids": ["cleric"], "kind": "feature", "level": 1 },
@@ -667,11 +667,11 @@
           "values": {
             "name": "Order: Untamed",
             "source": "class",
-            "text": "You can take the shape of a beast (Untamed Form), and your order spell is that shapeshifting."
+            "text": "You can take the shape of a beast (Untamed Form), and your order spell, untamed shift, changes part of your body, such as growing claws."
           }
         }
       ],
-      "summary": "Your order trains you in Intimidation. You can take the shape of a beast (Untamed Form), and your order spell is that shapeshifting."
+      "summary": "Your order trains you in Intimidation. You can take the shape of a beast (Untamed Form), and your order spell, untamed shift, changes part of your body, such as growing claws."
     },
     {
       "filters": { "class_ids": ["druid"], "kind": "feature", "level": 3 },
@@ -1063,11 +1063,11 @@
           "values": {
             "name": "Hunter's edge: Flurry",
             "source": "class",
-            "text": "Your multiple attack penalty against your prey is smaller: -3 on the second attack each turn and -6 on later ones, or -2 and -4 with an agile weapon."
+            "text": "Your multiple attack penalty against your prey is smaller: -3 on the second attack each turn and -6 on later ones, or -2 and -4 with an agile weapon. At 17th level, with a weapon you are a master of, they shrink again to -2 and -4, or -1 and -2 with an agile weapon."
           }
         }
       ],
-      "summary": "Your multiple attack penalty against your prey is smaller: -3 on the second attack each turn and -6 on later ones, or -2 and -4 with an agile weapon."
+      "summary": "Your multiple attack penalty against your prey is smaller: -3 on the second attack each turn and -6 on later ones, or -2 and -4 with an agile weapon. At 17th level, with a weapon you are a master of, they shrink again to -2 and -4, or -1 and -2 with an agile weapon."
     },
     {
       "exclusive": "ranger_edge",
@@ -1081,7 +1081,7 @@
           "values": {
             "name": "Hunter's edge: Outwit",
             "source": "class",
-            "text": "Against your prey you get a +2 circumstance bonus to Deception, Intimidation and Stealth checks and to Recall Knowledge about it, and a +1 circumstance bonus to AC against its attacks."
+            "text": "Against your prey you get a +2 circumstance bonus to Deception, Intimidation and Stealth checks and to Recall Knowledge about it, and a +1 circumstance bonus to AC against its attacks. At 17th level, the +2 for a skill becomes +4 once you are a master of it (for Recall Knowledge, the skill you use), and the +1 to AC becomes +2 if you are a master of your armor."
           }
         }
       ],
@@ -1099,7 +1099,7 @@
           "values": {
             "name": "Hunter's edge: Precision",
             "source": "class",
-            "text": "The first time each round that you hit your prey, you deal extra precision damage: 1d8, 2d8 from 11th level and 3d8 from 19th. A creature with no vital organs or weak points takes none."
+            "text": "The first time each round that you hit your prey, you deal extra precision damage: 1d8, 2d8 from 11th level and 3d8 from 19th. A creature with no vital organs or weak points takes none. From 17th level your second hit on your prey each round adds 1d8 as well; from 19th that second hit adds 2d8 and your third hit adds 1d8."
           }
         }
       ],
@@ -1442,11 +1442,11 @@
           "values": {
             "name": "Racket: Ruffian",
             "source": "class",
-            "text": "You hurt people the plain way. You can sneak attack with any simple weapon, not only agile or finesse ones, and you are trained in medium armor. Trained in Intimidation."
+            "text": "You hurt people the plain way. Sneak attack works with any weapon, except a simple weapon whose damage die is bigger than d8 or a martial or advanced one whose die is bigger than d6 (count any change to the die first). A critical hit with a weapon that qualifies this way also applies its critical specialization effect when the target is off-guard to you. You are trained in medium armor, and it rises to expert and then master together with your light armor. Trained in Intimidation."
           }
         }
       ],
-      "summary": "You hurt people the plain way. You can sneak attack with any simple weapon, not only agile or finesse ones, and you are trained in medium armor. Trained in Intimidation. Key attribute: Dexterity."
+      "summary": "You hurt people the plain way. Sneak attack works with any weapon, except a simple weapon whose damage die is bigger than d8 or a martial or advanced one whose die is bigger than d6 (count any change to the die first). Key attribute: Dexterity."
     },
     {
       "exclusive": "rogue_racket",
@@ -1493,11 +1493,11 @@
           "values": {
             "name": "Racket: Ruffian",
             "source": "class",
-            "text": "You hurt people the plain way. You can sneak attack with any simple weapon, not only agile or finesse ones, and you are trained in medium armor. Trained in Intimidation."
+            "text": "You hurt people the plain way. Sneak attack works with any weapon, except a simple weapon whose damage die is bigger than d8 or a martial or advanced one whose die is bigger than d6 (count any change to the die first). A critical hit with a weapon that qualifies this way also applies its critical specialization effect when the target is off-guard to you. You are trained in medium armor, and it rises to expert and then master together with your light armor. Trained in Intimidation."
           }
         }
       ],
-      "summary": "You hurt people the plain way. You can sneak attack with any simple weapon, not only agile or finesse ones, and you are trained in medium armor. Trained in Intimidation. Key attribute: Strength."
+      "summary": "You hurt people the plain way. Sneak attack works with any weapon, except a simple weapon whose damage die is bigger than d8 or a martial or advanced one whose die is bigger than d6 (count any change to the die first). Key attribute: Strength."
     },
     {
       "exclusive": "rogue_racket",
@@ -1569,11 +1569,11 @@
           "values": {
             "name": "Racket: Scoundrel",
             "source": "class",
-            "text": "You talk your way past people. A target you Feint against successfully is off-guard to your melee attacks until the end of your next turn. Trained in Deception and Diplomacy."
+            "text": "You talk your way past people. When you Feint successfully, the target is off-guard to your melee attacks until the end of your next turn, or to everyone's melee attacks on a critical success. If you Feint with an agile or finesse melee weapon, you can Step as a free action right afterwards. Trained in Deception and Diplomacy."
           }
         }
       ],
-      "summary": "You talk your way past people. A target you Feint against successfully is off-guard to your melee attacks until the end of your next turn. Trained in Deception and Diplomacy. Key attribute: Charisma."
+      "summary": "You talk your way past people. When you Feint successfully, the target is off-guard to your melee attacks until the end of your next turn, or to everyone's melee attacks on a critical success. Key attribute: Charisma."
     },
     {
       "exclusive": "rogue_racket",
@@ -1645,11 +1645,11 @@
           "values": {
             "name": "Racket: Scoundrel",
             "source": "class",
-            "text": "You talk your way past people. A target you Feint against successfully is off-guard to your melee attacks until the end of your next turn. Trained in Deception and Diplomacy."
+            "text": "You talk your way past people. When you Feint successfully, the target is off-guard to your melee attacks until the end of your next turn, or to everyone's melee attacks on a critical success. If you Feint with an agile or finesse melee weapon, you can Step as a free action right afterwards. Trained in Deception and Diplomacy."
           }
         }
       ],
-      "summary": "You talk your way past people. A target you Feint against successfully is off-guard to your melee attacks until the end of your next turn. Trained in Deception and Diplomacy. Key attribute: Dexterity."
+      "summary": "You talk your way past people. When you Feint successfully, the target is off-guard to your melee attacks until the end of your next turn, or to everyone's melee attacks on a critical success. Key attribute: Dexterity."
     },
     {
       "exclusive": "rogue_racket",
@@ -1696,11 +1696,11 @@
           "values": {
             "name": "Racket: Thief",
             "source": "class",
-            "text": "Quick hands, quick blade. Your melee attacks with finesse weapons deal damage with your Dexterity modifier in place of Strength. Trained in Thievery."
+            "text": "Quick hands, quick blade. Your melee attacks with finesse weapons, and your finesse unarmed attacks, deal damage with your Dexterity modifier in place of Strength. Trained in Thievery."
           }
         }
       ],
-      "summary": "Quick hands, quick blade. Your melee attacks with finesse weapons deal damage with your Dexterity modifier in place of Strength. Trained in Thievery. Key attribute: Dexterity."
+      "summary": "Quick hands, quick blade. Your melee attacks with finesse weapons, and your finesse unarmed attacks, deal damage with your Dexterity modifier in place of Strength. Trained in Thievery. Key attribute: Dexterity."
     },
     {
       "filters": { "class_ids": ["rogue"], "kind": "feature", "level": 5 },
@@ -1775,6 +1775,40 @@
       "label": "Light armor mastery and Master strike (19th level)",
       "rows": [{ "list": "training", "values": { "name": "Unarmored defense and light armor", "rank": "master" } }],
       "summary": "From 19th level: master in light armor and unarmored defense; class DC."
+    },
+    {
+      "filters": {
+        "doctrine_ids": ["rogue-01-racket-ruffian-dex", "rogue-01-racket-ruffian-str"],
+        "kind": "feature",
+        "level": 1
+      },
+      "grants": { "sets": { "armor_trained": 2 } },
+      "id": "rogue-ruffian-01-trained",
+      "label": "Ruffian armor (1st level)",
+      "rows": [{ "list": "training", "values": { "name": "Medium armor", "rank": "trained" } }],
+      "summary": "From 1st level: trained in medium armor."
+    },
+    {
+      "filters": {
+        "doctrine_ids": ["rogue-01-racket-ruffian-dex", "rogue-01-racket-ruffian-str"],
+        "kind": "feature",
+        "level": 13
+      },
+      "id": "rogue-ruffian-13-expert",
+      "label": "Ruffian armor (13th level)",
+      "rows": [{ "list": "training", "values": { "name": "Medium armor", "rank": "expert" } }],
+      "summary": "From 13th level: expert in medium armor."
+    },
+    {
+      "filters": {
+        "doctrine_ids": ["rogue-01-racket-ruffian-dex", "rogue-01-racket-ruffian-str"],
+        "kind": "feature",
+        "level": 19
+      },
+      "id": "rogue-ruffian-19-master",
+      "label": "Ruffian armor (19th level)",
+      "rows": [{ "list": "training", "values": { "name": "Medium armor", "rank": "master" } }],
+      "summary": "From 19th level: master in medium armor."
     },
     {
       "exclusive": "skill_increase_02",
@@ -4308,7 +4342,7 @@
           "values": {
             "name": "Patron: Faith",
             "source": "class",
-            "text": "Divine spells. Hex cantrip: Stoke the Heart. Your patron's first lesson teaches your familiar command, a spell you can prepare. Familiar ability: Restored spirit."
+            "text": "Divine spells. Hex cantrip: Stoke the Heart. Your patron's first lesson teaches your familiar command, a spell you can prepare. Familiar ability: Restored spirit. Casting or Sustaining a hex also lets your familiar warm one willing creature within 15 feet of it, who gets 2 + half your level in temporary Hit Points until your next turn begins."
           }
         }
       ],
@@ -4358,7 +4392,7 @@
           "values": {
             "name": "Patron: Fate",
             "source": "class",
-            "text": "Occult spells. Hex cantrip: Nudge Fate. Your patron's first lesson teaches your familiar sure strike, a spell you can prepare. Familiar ability: Balanced luck."
+            "text": "Occult spells. Hex cantrip: Nudge Fate. Your patron's first lesson teaches your familiar sure strike, a spell you can prepare. Familiar ability: Balanced luck. Whenever you Cast or Sustain a hex, pick one creature within 15 feet of your familiar to get either a +1 status bonus or a -1 status penalty to AC until the start of your next turn."
           }
         }
       ],
@@ -4408,7 +4442,7 @@
           "values": {
             "name": "Patron: Night",
             "source": "class",
-            "text": "Occult spells. Hex cantrip: Shroud of Night. Your patron's first lesson teaches your familiar fear, a spell you can prepare. Familiar ability: Stalking night."
+            "text": "Occult spells. Hex cantrip: Shroud of Night. Your patron's first lesson teaches your familiar fear, a spell you can prepare. Familiar ability: Stalking night. Whenever you Cast or Sustain a hex while your familiar is adjacent to an enemy it is concealed, hidden or undetected to, that enemy becomes frightened 1."
           }
         }
       ],
@@ -4458,7 +4492,7 @@
           "values": {
             "name": "Patron: Written word",
             "source": "class",
-            "text": "Arcane spells. Hex cantrip: Discern Secrets. Your patron's first lesson teaches your familiar runic weapon, a spell you can prepare. Familiar ability: Flowing script."
+            "text": "Arcane spells. Hex cantrip: Discern Secrets. Your patron's first lesson teaches your familiar runic weapon, a spell you can prepare. Familiar ability: Flowing script. Whenever you Cast or Sustain a hex, your familiar can flank for you and your allies until the start of your next turn as though it could attack and had 5-foot reach (a visual effect only)."
           }
         }
       ],
@@ -4508,7 +4542,7 @@
           "values": {
             "name": "Patron: Spite",
             "source": "class",
-            "text": "Occult spells. Hex cantrip: Evil Eye. Your patron's first lesson teaches your familiar enfeeble, a spell you can prepare. Familiar ability: Ongoing misery."
+            "text": "Occult spells. Hex cantrip: Evil Eye. Your patron's first lesson teaches your familiar enfeeble, a spell you can prepare. Familiar ability: Ongoing misery. Casting or Sustaining a hex lets your familiar curse a creature within 15 feet of itself: pick one negative condition on that creature and extend it by 1 round. A given case of a condition can be extended only once, and only timed conditions can be."
           }
         }
       ],
@@ -4558,7 +4592,7 @@
           "values": {
             "name": "Patron: Wilds",
             "source": "class",
-            "text": "Primal spells. Hex cantrip: Wilding Word. Your patron's first lesson teaches your familiar summon animal, or summon plant or fungus, a spell you can prepare. Familiar ability: Keen senses."
+            "text": "Primal spells. Hex cantrip: Wilding Word. Your patron's first lesson teaches your familiar summon animal, or summon plant or fungus, a spell you can prepare. Familiar ability: Keen senses. Casting or Sustaining a hex gives your familiar, until your next turn begins, imprecise scent, tremorsense or wavesense out to 60 feet (your pick); it can also Point Out right away as a free action."
           }
         }
       ],
@@ -4608,7 +4642,7 @@
           "values": {
             "name": "Patron: Winter",
             "source": "class",
-            "text": "Primal spells. Hex cantrip: Clinging Ice. Your patron's first lesson teaches your familiar gust of wind, a spell you can prepare. Familiar ability: Freezing rime."
+            "text": "Primal spells. Hex cantrip: Clinging Ice. Your patron's first lesson teaches your familiar gust of wind, a spell you can prepare. Familiar ability: Freezing rime. Casting or Sustaining a hex lets ice form in a 5-foot burst whose center is a square your familiar occupies; those squares are difficult terrain until your next turn begins."
           }
         }
       ],
@@ -4798,7 +4832,7 @@
           "values": {
             "name": "Arcane school: Unified Magical Theory",
             "source": "class",
-            "text": "You study every tradition in search of one theory of magic, and give up the curriculum and its extra slots. You get an extra 1st-level wizard class feat and one 1st-rank spell of your choice in your spellbook, and your focus spell is hand of the apprentice, with 1 Focus Point."
+            "text": "You study every tradition in search of one theory of magic, and give up the curriculum and its extra slots. You get an extra 1st-level wizard class feat and one 1st-rank spell of your choice in your spellbook, and your focus spell is hand of the apprentice, with 1 Focus Point. Drain Bonded Item works once a day for each spell rank you can cast, each use recalling a spell of that rank."
           }
         }
       ],

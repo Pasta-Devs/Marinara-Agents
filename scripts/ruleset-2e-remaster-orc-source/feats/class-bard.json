@@ -39,7 +39,6 @@
     "type": "class",
     "class": "bard",
     "focusPoints": 1,
-    "traits": ["spellshape"],
     "prerequisites": {
       "text": "maestro muse",
       "subclass": {
@@ -47,7 +46,7 @@
         "is": "maestro"
       }
     },
-    "text": "You learn the lingering composition focus spell. If your next action casts a composition cantrip that lasts 1 round, roll Performance against a standard DC for the level of the cantrip's highest-level target. A success makes it last 3 rounds and a critical success 4. On a failure it lasts 1 round and the Focus Point is not spent."
+    "text": "You learn the lingering composition spellshape focus spell (free action). If your next action casts a composition cantrip that lasts 1 round, roll Performance against a standard DC for the level of the cantrip's highest-level target. A success makes it last 3 rounds and a critical success 4. On a failure it lasts 1 round and the Focus Point is not spent."
   },
   {
     "id": "martial-performance",
@@ -198,7 +197,7 @@
     "type": "class",
     "class": "bard",
     "traits": ["secret"],
-    "text": "1 action. You read an enemy's body, aura and tells. The GM secretly rolls Occultism for you against the higher of the Deception and Stealth DCs of an enemy that is fighting and is not concealed, hidden or undetected to you (distance can impose a penalty). The enemy is then immune to your Combat Reading for a day. Critical success: the GM names two of its highest weakness, its lowest save, one immunity, or its highest resistance. Success: one of them. Critical failure: false information."
+    "text": "1 action. You read an enemy's body, aura and tells. The GM secretly rolls Occultism for you against the higher of the Deception and Stealth DCs of an enemy that is fighting and is not concealed, hidden or undetected to you (distance can impose a penalty). The enemy is then immune to your Combat Reading for a day. Critical success: the GM tells you two of these: its highest weakness, its lowest save, one of its immunities, its highest resistance (a tie is picked at random). Success: one of them. Critical failure: false information."
   },
   {
     "id": "courageous-advance",
@@ -420,7 +419,6 @@
     "type": "class",
     "class": "bard",
     "focusPoints": 1,
-    "traits": ["spellshape"],
     "prerequisites": {
       "text": "maestro muse",
       "subclass": {
@@ -428,7 +426,7 @@
         "is": "maestro"
       }
     },
-    "text": "You learn the fortissimo composition focus spell. If your next action casts courageous anthem, rallying anthem or song of strength, roll Performance against the highest Will DC among its targets. A success raises the status bonus to +2 and a critical success to +3. On a failure the bonus stays +1 and the Focus Point is not spent."
+    "text": "You learn the fortissimo composition spellshape focus spell (free action). If your next action casts courageous anthem, rallying anthem or song of strength, roll Performance against the highest Will DC among its targets. A success raises the status bonus to +2 and a critical success to +3. On a failure the bonus stays +1 and the Focus Point is not spent."
   },
   {
     "id": "know-it-all",
@@ -476,7 +474,7 @@
     "type": "class",
     "class": "bard",
     "traits": ["exploration", "linguistic"],
-    "text": "Spend 10 minutes and 1 Focus Point to write down a one-action composition on a special scroll. If it needs a Performance check, the GM rolls that in secret. You can add lingering or fortissimo composition to it if it can use them, for 1 more Focus Point even if the secret check fails. Anyone who reads the language can Activate the scroll (1 action, concentrate) to get the composition's effect as if they had cast it. It fades at your next daily preparations, or you can end it with a concentrate action. The Focus Points do not come back until it is used or fades."
+    "text": "Spend 10 minutes and 1 Focus Point to write down a one-action composition on a special scroll. If it needs a Performance check, the GM rolls that in secret. You can add lingering or fortissimo composition to it if it can use them, for 1 more Focus Point even if the secret check fails. Anyone who reads the language can Activate the scroll (1 action, concentrate) to get the composition's effect as if they had cast it. It fades at your next daily preparations, or, while you hold the scroll, end it with a single action (concentrate). The Focus Points do not come back until it is used or fades."
   },
   {
     "id": "courageous-assault",
@@ -816,8 +814,7 @@
     "type": "class",
     "class": "bard",
     "focusPoints": 1,
-    "traits": ["incapacitation", "mental", "sonic"],
-    "text": "You learn a composition focus spell that draws listeners to you (2 actions, 5-foot emanation, 1 minute). Each creature in the area makes a Will save when you cast it or first enters, then is immune for a day. Once a turn you can Sustain it to widen the area by 5 feet; you can also Dismiss it. Critical success: unaffected. Success: fascinated with you. Failure: fascinated, and it spends its actions walking toward you and praising you; a hostile act against it ends this. Critical failure: it becomes your controlled minion until a hostile act is used against it or you order it to do something that harms it."
+    "text": "You learn a composition focus spell that draws listeners to you (2 actions; incapacitation, mental, sonic; 5-foot emanation, 1 minute). Each creature in the area makes a Will save when you cast it or first enters, then is immune for a day. Once a turn you can Sustain it to widen the area by 5 feet; you can also Dismiss it. Critical success: unaffected. Success: fascinated with you. Failure: fascinated, and it spends its actions walking toward you and praising you; a hostile act against it ends this. Critical failure: it becomes your controlled minion until a hostile act is used against it or you order it to do something that harms it."
   },
   {
     "id": "symphony-of-the-muse",

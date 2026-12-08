@@ -658,11 +658,11 @@
           "values": {
             "name": "Advanced School Spell",
             "source": "class_feat",
-            "text": "Your school's deeper teachings give you its advanced school spell, a focus spell. It draws on the pool you already have, so it adds no Focus Point."
+            "text": "Your school's deeper teachings give you its advanced school spell, a focus spell. It adds a point to your focus pool, which never holds more than 3."
           }
         }
       ],
-      "summary": "8th-level Wizard feat. Your school's deeper teachings give you its advanced school spell, a focus spell. It draws on the pool you already have, so it adds no Focus Point."
+      "summary": "8th-level Wizard feat. Your school's deeper teachings give you its advanced school spell, a focus spell. It adds a point to your focus pool, which never holds more than 3."
     },
     {
       "filters": { "level": 4, "type": "class" },
@@ -676,11 +676,11 @@
           "values": {
             "name": "Advanced Warden",
             "source": "class_feat",
-            "text": "Prerequisites: Initiate Warden. You unlock stronger primal spells. You learn one warden spell of your choice from the advanced warden spells, or from another list you can draw on. Each warden spell you learn adds a point to your focus pool. You can take this feat again, learning a different advanced warden spell each time."
+            "text": "Prerequisites: Initiate Warden. You unlock stronger primal spells. You learn one warden spell of your choice from the advanced warden spells, or another advanced warden spell you have access to. Each warden spell you learn adds a point to your focus pool. You can take this feat again, learning a different advanced warden spell each time."
           }
         }
       ],
-      "summary": "4th-level Ranger feat. Prerequisites: Initiate Warden. You unlock stronger primal spells. You learn one warden spell of your choice from the advanced warden spells, or from another list you can draw on. Each warden spell you learn adds a point to your focus pool."
+      "summary": "4th-level Ranger feat. Prerequisites: Initiate Warden. You unlock stronger primal spells. You learn one warden spell of your choice from the advanced warden spells, or another advanced warden spell you have access to. Each warden spell you learn adds a point to your focus pool."
     },
     {
       "filters": { "level": 4, "type": "class" },
@@ -694,11 +694,11 @@
           "values": {
             "name": "Advanced Warden (2)",
             "source": "class_feat",
-            "text": "Prerequisites: Initiate Warden. You unlock stronger primal spells. You learn one warden spell of your choice from the advanced warden spells, or from another list you can draw on. Each warden spell you learn adds a point to your focus pool. You can take this feat again, learning a different advanced warden spell each time."
+            "text": "Prerequisites: Initiate Warden. You unlock stronger primal spells. You learn one warden spell of your choice from the advanced warden spells, or another advanced warden spell you have access to. Each warden spell you learn adds a point to your focus pool. You can take this feat again, learning a different advanced warden spell each time."
           }
         }
       ],
-      "summary": "4th-level Ranger feat. Prerequisites: Initiate Warden. You unlock stronger primal spells. You learn one warden spell of your choice from the advanced warden spells, or from another list you can draw on. Each warden spell you learn adds a point to your focus pool."
+      "summary": "4th-level Ranger feat. Prerequisites: Initiate Warden. You unlock stronger primal spells. You learn one warden spell of your choice from the advanced warden spells, or another advanced warden spell you have access to. Each warden spell you learn adds a point to your focus pool."
     },
     {
       "filters": { "level": 4, "type": "class" },
@@ -712,11 +712,11 @@
           "values": {
             "name": "Advanced Warden (3)",
             "source": "class_feat",
-            "text": "Prerequisites: Initiate Warden. You unlock stronger primal spells. You learn one warden spell of your choice from the advanced warden spells, or from another list you can draw on. Each warden spell you learn adds a point to your focus pool. You can take this feat again, learning a different advanced warden spell each time."
+            "text": "Prerequisites: Initiate Warden. You unlock stronger primal spells. You learn one warden spell of your choice from the advanced warden spells, or another advanced warden spell you have access to. Each warden spell you learn adds a point to your focus pool. You can take this feat again, learning a different advanced warden spell each time."
           }
         }
       ],
-      "summary": "4th-level Ranger feat. Prerequisites: Initiate Warden. You unlock stronger primal spells. You learn one warden spell of your choice from the advanced warden spells, or from another list you can draw on. Each warden spell you learn adds a point to your focus pool."
+      "summary": "4th-level Ranger feat. Prerequisites: Initiate Warden. You unlock stronger primal spells. You learn one warden spell of your choice from the advanced warden spells, or another advanced warden spell you have access to. Each warden spell you learn adds a point to your focus pool."
     },
     {
       "filters": { "level": 4, "type": "class" },
@@ -729,11 +729,11 @@
           "values": {
             "name": "Advanced Warden (4)",
             "source": "class_feat",
-            "text": "Prerequisites: Initiate Warden. You unlock stronger primal spells. You learn one warden spell of your choice from the advanced warden spells, or from another list you can draw on. Each warden spell you learn adds a point to your focus pool. You can take this feat again, learning a different advanced warden spell each time."
+            "text": "Prerequisites: Initiate Warden. You unlock stronger primal spells. You learn one warden spell of your choice from the advanced warden spells, or another advanced warden spell you have access to. Each warden spell you learn adds a point to your focus pool. You can take this feat again, learning a different advanced warden spell each time."
           }
         }
       ],
-      "summary": "4th-level Ranger feat. Prerequisites: Initiate Warden. You unlock stronger primal spells. You learn one warden spell of your choice from the advanced warden spells, or from another list you can draw on. Each warden spell you learn adds a point to your focus pool."
+      "summary": "4th-level Ranger feat. Prerequisites: Initiate Warden. You unlock stronger primal spells. You learn one warden spell of your choice from the advanced warden spells, or another advanced warden spell you have access to. Each warden spell you learn adds a point to your focus pool."
     },
     {
       "filters": { "level": 6, "type": "class" },
@@ -763,11 +763,11 @@
           "values": {
             "name": "Advantageous Assault",
             "source": "class_feat",
-            "text": "1 action. Target a creature that is restrained, grabbed or prone with a Strike. Add a circumstance bonus to its damage equal to its weapon dice, plus 2 if you wield the weapon two-handed. A miss still hurts the target for that same figure, using the weapon's damage type."
+            "text": "1 action. Target a creature that is restrained, grabbed or prone with a Strike. Add a circumstance bonus to the Strike's damage equal to the weapon's number of damage dice, plus 2 if you wield the weapon two-handed. A miss still hurts the target for that same figure, using the weapon's damage type."
           }
         }
       ],
-      "summary": "6th-level Fighter feat (press). 1 action. Target a creature that is restrained, grabbed or prone with a Strike. Add a circumstance bonus to its damage equal to its weapon dice, plus 2 if you wield the weapon two-handed."
+      "summary": "6th-level Fighter feat (press). 1 action. Target a creature that is restrained, grabbed or prone with a Strike. Add a circumstance bonus to the Strike's damage equal to the weapon's number of damage dice, plus 2 if you wield the weapon two-handed."
     },
     {
       "filters": { "ancestry": "Elf", "level": 5, "type": "ancestry" },
@@ -883,7 +883,7 @@
           "values": {
             "name": "Analyze Weakness",
             "source": "class_feat",
-            "text": "Prerequisites: sneak attack 2d6. 1 action. Requirement: you have identified a creature with Recall Knowledge. You scout the creature for weak spots. If a Strike of yours deals sneak attack damage to it this turn, that damage gets 2d6 more precision damage, rising to 3d6 at 11th level and 4d6 at 17th."
+            "text": "Prerequisites: sneak attack 2d6. 1 action. Requirement: you have identified a creature with Recall Knowledge. You scout the creature for weak spots. The next Strike of yours this turn that deals sneak attack damage to it adds 2d6 precision damage, rising to 3d6 at 11th level and 4d6 at 17th."
           }
         }
       ],
@@ -1142,7 +1142,7 @@
           "values": {
             "name": "Annotate Composition",
             "source": "class_feat",
-            "text": "Spend 10 minutes and 1 Focus Point to write down a one-action composition on a special scroll. If it needs a Performance check, the GM rolls that in secret. You can add lingering or fortissimo composition to it if it can use them, for 1 more Focus Point even if the secret check fails. Anyone who reads the language can Activate the scroll (1 action, concentrate) to get the composition's effect as if they had cast it. It fades at your next daily preparations, or you can end it with a concentrate action. The Focus Points do not come back until it is used or fades."
+            "text": "Spend 10 minutes and 1 Focus Point to write down a one-action composition on a special scroll. If it needs a Performance check, the GM rolls that in secret. You can add lingering or fortissimo composition to it if it can use them, for 1 more Focus Point even if the secret check fails. Anyone who reads the language can Activate the scroll (1 action, concentrate) to get the composition's effect as if they had cast it. It fades at your next daily preparations, or, while you hold the scroll, end it with a single action (concentrate). The Focus Points do not come back until it is used or fades."
           }
         }
       ],
@@ -2354,11 +2354,11 @@
           "values": {
             "name": "Bonded Focus",
             "source": "class_feat",
-            "text": "Prerequisites: arcane bond. Whenever you Refocus while your bonded item is with you, your focus pool refills completely. Your tie to the item deepens the pool."
+            "text": "Prerequisites: arcane bond. Whenever you Refocus while your bonded item is with you, your focus pool refills completely. Your tie to the item deepens the pool. The sheet's Refocus rest gives back 1 point, so refill the pool by hand."
           }
         }
       ],
-      "summary": "14th-level Wizard feat. Prerequisites: arcane bond. Whenever you Refocus while your bonded item is with you, your focus pool refills completely. Your tie to the item deepens the pool."
+      "summary": "14th-level Wizard feat. Prerequisites: arcane bond. Whenever you Refocus while your bonded item is with you, your focus pool refills completely. Your tie to the item deepens the pool. The sheet's Refocus rest gives back 1 point, so refill the pool by hand."
     },
     {
       "filters": { "ancestry": "Dwarf", "level": 5, "type": "ancestry" },
@@ -2472,11 +2472,11 @@
           "values": {
             "name": "Brutal Beating",
             "source": "class_feat",
-            "text": "Prerequisites: ruffian racket. Every critical hit of yours that deals damage leaves the target frightened 1."
+            "text": "Prerequisites: ruffian racket. Every Strike of yours that critically hits and deals damage leaves the target frightened 1."
           }
         }
       ],
-      "summary": "2nd-level Rogue feat (emotion, fear, mental). Prerequisites: ruffian racket. Every critical hit of yours that deals damage leaves the target frightened 1."
+      "summary": "2nd-level Rogue feat (emotion, fear, mental). Prerequisites: ruffian racket. Every Strike of yours that critically hits and deals damage leaves the target frightened 1."
     },
     {
       "filters": { "level": 12, "type": "class" },
@@ -3400,7 +3400,7 @@
           "values": {
             "name": "Combat Reading",
             "source": "class_feat",
-            "text": "1 action. You read an enemy's body, aura and tells. The GM secretly rolls Occultism for you against the higher of the Deception and Stealth DCs of an enemy that is fighting and is not concealed, hidden or undetected to you (distance can impose a penalty). The enemy is then immune to your Combat Reading for a day. Critical success: the GM names two of its highest weakness, its lowest save, one immunity, or its highest resistance. Success: one of them. Critical failure: false information."
+            "text": "1 action. You read an enemy's body, aura and tells. The GM secretly rolls Occultism for you against the higher of the Deception and Stealth DCs of an enemy that is fighting and is not concealed, hidden or undetected to you (distance can impose a penalty). The enemy is then immune to your Combat Reading for a day. Critical success: the GM tells you two of these: its highest weakness, its lowest save, one of its immunities, its highest resistance (a tie is picked at random). Success: one of them. Critical failure: false information."
           }
         }
       ],
@@ -4103,11 +4103,11 @@
           "values": {
             "name": "Desperate Finisher",
             "source": "class_feat",
-            "text": "Reaction. Trigger: you use the final action of your turn before your turn is over. Spend one action you know that has the press trait. Afterward you can't react until your next turn starts. Your multiple attack penalty applies to it as normal."
+            "text": "Reaction. Trigger: you use the final action of your turn before your turn is over. Use one action you know that has the press trait. Afterward you can't react until your next turn starts. Your multiple attack penalty applies to it as normal."
           }
         }
       ],
-      "summary": "14th-level Fighter feat (press). Reaction. Trigger: you use the final action of your turn before your turn is over. Spend one action you know that has the press trait. Afterward you can't react until your next turn starts. Your multiple attack penalty applies to it as normal."
+      "summary": "14th-level Fighter feat (press). Reaction. Trigger: you use the final action of your turn before your turn is over. Use one action you know that has the press trait. Afterward you can't react until your next turn starts. Your multiple attack penalty applies to it as normal."
     },
     {
       "filters": { "level": 14, "type": "class" },
@@ -4549,7 +4549,7 @@
           "values": {
             "name": "Domain Initiate",
             "source": "class_feat",
-            "text": "Pick one of your patron's two domains. You learn its initial domain spell, a focus spell that only domain-holders get. Casting a focus spell costs 1 Focus Point, and Refocus (10 minutes in prayer or service to your patron) restores 1. Each focus spell you know adds a point to your pool, up to 3. Take this feat again for the other domain."
+            "text": "Pick one of your patron's two domains. You learn its initial domain spell, a focus spell that only domain-holders get. Casting a focus spell costs 1 Focus Point, and Refocus (10 minutes in prayer or service to your patron) restores 1. Each focus spell you know adds a point to your pool, up to 3. Focus spells heighten to half your level, rounded up, and your pool refills at daily preparations. Take this feat again for the other domain."
           }
         }
       ],
@@ -4566,7 +4566,7 @@
           "values": {
             "name": "Domain Initiate (2)",
             "source": "class_feat",
-            "text": "Pick one of your patron's two domains. You learn its initial domain spell, a focus spell that only domain-holders get. Casting a focus spell costs 1 Focus Point, and Refocus (10 minutes in prayer or service to your patron) restores 1. Each focus spell you know adds a point to your pool, up to 3. Take this feat again for the other domain."
+            "text": "Pick one of your patron's two domains. You learn its initial domain spell, a focus spell that only domain-holders get. Casting a focus spell costs 1 Focus Point, and Refocus (10 minutes in prayer or service to your patron) restores 1. Each focus spell you know adds a point to your pool, up to 3. Focus spells heighten to half your level, rounded up, and your pool refills at daily preparations. Take this feat again for the other domain."
           }
         }
       ],
@@ -5547,11 +5547,11 @@
           "values": {
             "name": "Enrapturing Refrain",
             "source": "class_feat",
-            "text": "You learn a composition focus spell that draws listeners to you (2 actions, 5-foot emanation, 1 minute). Each creature in the area makes a Will save when you cast it or first enters, then is immune for a day. Once a turn you can Sustain it to widen the area by 5 feet; you can also Dismiss it. Critical success: unaffected. Success: fascinated with you. Failure: fascinated, and it spends its actions walking toward you and praising you; a hostile act against it ends this. Critical failure: it becomes your controlled minion until a hostile act is used against it or you order it to do something that harms it."
+            "text": "You learn a composition focus spell that draws listeners to you (2 actions; incapacitation, mental, sonic; 5-foot emanation, 1 minute). Each creature in the area makes a Will save when you cast it or first enters, then is immune for a day. Once a turn you can Sustain it to widen the area by 5 feet; you can also Dismiss it. Critical success: unaffected. Success: fascinated with you. Failure: fascinated, and it spends its actions walking toward you and praising you; a hostile act against it ends this. Critical failure: it becomes your controlled minion until a hostile act is used against it or you order it to do something that harms it."
           }
         }
       ],
-      "summary": "20th-level Bard feat (incapacitation, mental, sonic). You learn a composition focus spell that draws listeners to you (2 actions, 5-foot emanation, 1 minute). Each creature in the area makes a Will save when you cast it or first enters, then is immune for a day."
+      "summary": "20th-level Bard feat. You learn a composition focus spell that draws listeners to you (2 actions; incapacitation, mental, sonic; 5-foot emanation, 1 minute). Each creature in the area makes a Will save when you cast it or first enters, then is immune for a day."
     },
     {
       "filters": { "level": 2, "type": "class" },
@@ -5708,6 +5708,7 @@
     },
     {
       "filters": { "level": 1, "skill": "Survival", "type": "skill" },
+      "grants": { "sets": { "feat_experienced_tracker": 1 } },
       "id": "experienced-tracker",
       "label": "Experienced Tracker",
       "offeredWhen": { "derived": "survival_trained" },
@@ -5752,11 +5753,11 @@
           "values": {
             "name": "Explosive Arrival",
             "source": "class_feat",
-            "text": "Free action. If a summon spell is your next action, the creature arrives in a burst of runes that deals 1d4 fire damage per spell rank to everything in a 10-foot emanation around it. A summoned creature with the acid, cold, electricity, sonic or spirit trait lets you choose that damage type instead."
+            "text": "Free action. If a summon spell is your next action, the creature arrives in a burst of runes that deals 1d4 fire damage per spell rank to every creature in a 10-foot emanation around it. A summoned creature with the acid, cold, electricity, sonic or spirit trait lets you choose that damage type instead."
           }
         }
       ],
-      "summary": "6th-level Wizard feat (spellshape). Free action. If a summon spell is your next action, the creature arrives in a burst of runes that deals 1d4 fire damage per spell rank to everything in a 10-foot emanation around it."
+      "summary": "6th-level Wizard feat (spellshape). Free action. If a summon spell is your next action, the creature arrives in a burst of runes that deals 1d4 fire damage per spell rank to every creature in a 10-foot emanation around it."
     },
     {
       "filters": { "ancestry": "Nephilim", "level": 5, "type": "ancestry" },
@@ -6385,11 +6386,11 @@
           "values": {
             "name": "Fortissimo Composition",
             "source": "class_feat",
-            "text": "Prerequisites: maestro muse. You learn the fortissimo composition focus spell. If your next action casts courageous anthem, rallying anthem or song of strength, roll Performance against the highest Will DC among its targets. A success raises the status bonus to +2 and a critical success to +3. On a failure the bonus stays +1 and the Focus Point is not spent."
+            "text": "Prerequisites: maestro muse. You learn the fortissimo composition spellshape focus spell (free action). If your next action casts courageous anthem, rallying anthem or song of strength, roll Performance against the highest Will DC among its targets. A success raises the status bonus to +2 and a critical success to +3. On a failure the bonus stays +1 and the Focus Point is not spent."
           }
         }
       ],
-      "summary": "8th-level Bard feat (spellshape). Prerequisites: maestro muse. You learn the fortissimo composition focus spell. If your next action casts courageous anthem, rallying anthem or song of strength, roll Performance against the highest Will DC among its targets."
+      "summary": "8th-level Bard feat. Prerequisites: maestro muse. You learn the fortissimo composition spellshape focus spell (free action). If your next action casts courageous anthem, rallying anthem or song of strength, roll Performance against the highest Will DC among its targets."
     },
     {
       "filters": { "level": 12, "type": "class" },
@@ -6938,11 +6939,11 @@
           "values": {
             "name": "Guardian's Deflection",
             "source": "class_feat",
-            "text": "Reaction. Trigger: you can see an attack that hits an ally within your melee reach, and +2 circumstance AC for that ally would downgrade a critical hit to a hit or a hit to a miss. Requirement: you wield a single one-handed melee weapon and nothing is in your other hand. Your weapon knocks the blow aside, so the ally has that +2 AC against the triggering attack."
+            "text": "Reaction. Trigger: an attacker you can see hits an ally within your melee reach, and +2 circumstance AC for that ally would downgrade a critical hit to a hit or a hit to a miss. Requirement: you wield a single one-handed melee weapon and nothing is in your other hand. Your weapon knocks the blow aside, so the ally has that +2 AC against the triggering attack."
           }
         }
       ],
-      "summary": "6th-level Fighter feat. Reaction. Trigger: you can see an attack that hits an ally within your melee reach, and +2 circumstance AC for that ally would downgrade a critical hit to a hit or a hit to a miss. Requirement: you wield a single one-handed melee weapon and nothing is in your other hand."
+      "summary": "6th-level Fighter feat. Reaction. Trigger: an attacker you can see hits an ally within your melee reach, and +2 circumstance AC for that ally would downgrade a critical hit to a hit or a hit to a miss. Requirement: you wield a single one-handed melee weapon and nothing is in your other hand."
     },
     {
       "filters": { "level": 14, "type": "class" },
@@ -8212,11 +8213,11 @@
           "values": {
             "name": "Initiate Warden",
             "source": "class_feat",
-            "text": "You have trained with a sect of rangers called wardens, who work a particular kind of primal magic. You learn one warden spell of your choice from the initial warden spells, or from another list you can draw on. Each warden spell you learn adds a point to your focus pool. You can take this feat again, learning a different initial warden spell each time."
+            "text": "You have trained with a sect of rangers called wardens, who work a particular kind of primal magic. You learn one warden spell of your choice from the initial warden spells, or another initial warden spell you have access to. Each warden spell you learn adds a point to your focus pool. You can take this feat again, learning a different initial warden spell each time."
           }
         }
       ],
-      "summary": "1st-level Ranger feat. You have trained with a sect of rangers called wardens, who work a particular kind of primal magic. You learn one warden spell of your choice from the initial warden spells, or from another list you can draw on. Each warden spell you learn adds a point to your focus pool."
+      "summary": "1st-level Ranger feat. You have trained with a sect of rangers called wardens, who work a particular kind of primal magic. You learn one warden spell of your choice from the initial warden spells, or another initial warden spell you have access to."
     },
     {
       "filters": { "level": 1, "type": "class" },
@@ -8230,11 +8231,11 @@
           "values": {
             "name": "Initiate Warden (2)",
             "source": "class_feat",
-            "text": "You have trained with a sect of rangers called wardens, who work a particular kind of primal magic. You learn one warden spell of your choice from the initial warden spells, or from another list you can draw on. Each warden spell you learn adds a point to your focus pool. You can take this feat again, learning a different initial warden spell each time."
+            "text": "You have trained with a sect of rangers called wardens, who work a particular kind of primal magic. You learn one warden spell of your choice from the initial warden spells, or another initial warden spell you have access to. Each warden spell you learn adds a point to your focus pool. You can take this feat again, learning a different initial warden spell each time."
           }
         }
       ],
-      "summary": "1st-level Ranger feat. You have trained with a sect of rangers called wardens, who work a particular kind of primal magic. You learn one warden spell of your choice from the initial warden spells, or from another list you can draw on. Each warden spell you learn adds a point to your focus pool."
+      "summary": "1st-level Ranger feat. You have trained with a sect of rangers called wardens, who work a particular kind of primal magic. You learn one warden spell of your choice from the initial warden spells, or another initial warden spell you have access to."
     },
     {
       "filters": { "level": 1, "type": "class" },
@@ -8247,11 +8248,11 @@
           "values": {
             "name": "Initiate Warden (3)",
             "source": "class_feat",
-            "text": "You have trained with a sect of rangers called wardens, who work a particular kind of primal magic. You learn one warden spell of your choice from the initial warden spells, or from another list you can draw on. Each warden spell you learn adds a point to your focus pool. You can take this feat again, learning a different initial warden spell each time."
+            "text": "You have trained with a sect of rangers called wardens, who work a particular kind of primal magic. You learn one warden spell of your choice from the initial warden spells, or another initial warden spell you have access to. Each warden spell you learn adds a point to your focus pool. You can take this feat again, learning a different initial warden spell each time."
           }
         }
       ],
-      "summary": "1st-level Ranger feat. You have trained with a sect of rangers called wardens, who work a particular kind of primal magic. You learn one warden spell of your choice from the initial warden spells, or from another list you can draw on. Each warden spell you learn adds a point to your focus pool."
+      "summary": "1st-level Ranger feat. You have trained with a sect of rangers called wardens, who work a particular kind of primal magic. You learn one warden spell of your choice from the initial warden spells, or another initial warden spell you have access to."
     },
     {
       "filters": { "level": 6, "type": "class" },
@@ -9154,11 +9155,11 @@
           "values": {
             "name": "Lingering Composition",
             "source": "class_feat",
-            "text": "Prerequisites: maestro muse. You learn the lingering composition focus spell. If your next action casts a composition cantrip that lasts 1 round, roll Performance against a standard DC for the level of the cantrip's highest-level target. A success makes it last 3 rounds and a critical success 4. On a failure it lasts 1 round and the Focus Point is not spent."
+            "text": "Prerequisites: maestro muse. You learn the lingering composition spellshape focus spell (free action). If your next action casts a composition cantrip that lasts 1 round, roll Performance against a standard DC for the level of the cantrip's highest-level target. A success makes it last 3 rounds and a critical success 4. On a failure it lasts 1 round and the Focus Point is not spent."
           }
         }
       ],
-      "summary": "1st-level Bard feat (spellshape). Prerequisites: maestro muse. You learn the lingering composition focus spell. If your next action casts a composition cantrip that lasts 1 round, roll Performance against a standard DC for the level of the cantrip's highest-level target."
+      "summary": "1st-level Bard feat. Prerequisites: maestro muse. You learn the lingering composition spellshape focus spell (free action). If your next action casts a composition cantrip that lasts 1 round, roll Performance against a standard DC for the level of the cantrip's highest-level target."
     },
     {
       "filters": { "level": 4, "type": "class" },
@@ -9574,11 +9575,11 @@
           "values": {
             "name": "Masterful Warden",
             "source": "class_feat",
-            "text": "Prerequisites: Initiate Warden. Your warden magic reaches a higher level. You learn one warden spell of your choice from the master warden spells, or from another list you can draw on. Each warden spell you learn adds a point to your focus pool. You can take this feat again, learning a different master warden spell each time."
+            "text": "Prerequisites: Initiate Warden. Your warden magic reaches a higher level. You learn one warden spell of your choice from the master warden spells, or another master warden spell you have access to. Each warden spell you learn adds a point to your focus pool. You can take this feat again, learning a different master warden spell each time."
           }
         }
       ],
-      "summary": "6th-level Ranger feat. Prerequisites: Initiate Warden. Your warden magic reaches a higher level. You learn one warden spell of your choice from the master warden spells, or from another list you can draw on. Each warden spell you learn adds a point to your focus pool."
+      "summary": "6th-level Ranger feat. Prerequisites: Initiate Warden. Your warden magic reaches a higher level. You learn one warden spell of your choice from the master warden spells, or another master warden spell you have access to. Each warden spell you learn adds a point to your focus pool."
     },
     {
       "filters": { "level": 6, "type": "class" },
@@ -9591,11 +9592,11 @@
           "values": {
             "name": "Masterful Warden (2)",
             "source": "class_feat",
-            "text": "Prerequisites: Initiate Warden. Your warden magic reaches a higher level. You learn one warden spell of your choice from the master warden spells, or from another list you can draw on. Each warden spell you learn adds a point to your focus pool. You can take this feat again, learning a different master warden spell each time."
+            "text": "Prerequisites: Initiate Warden. Your warden magic reaches a higher level. You learn one warden spell of your choice from the master warden spells, or another master warden spell you have access to. Each warden spell you learn adds a point to your focus pool. You can take this feat again, learning a different master warden spell each time."
           }
         }
       ],
-      "summary": "6th-level Ranger feat. Prerequisites: Initiate Warden. Your warden magic reaches a higher level. You learn one warden spell of your choice from the master warden spells, or from another list you can draw on. Each warden spell you learn adds a point to your focus pool."
+      "summary": "6th-level Ranger feat. Prerequisites: Initiate Warden. Your warden magic reaches a higher level. You learn one warden spell of your choice from the master warden spells, or another master warden spell you have access to. Each warden spell you learn adds a point to your focus pool."
     },
     {
       "filters": { "level": 4, "type": "class" },
@@ -9678,11 +9679,11 @@
           "values": {
             "name": "Miraculous Possibility",
             "source": "class_feat",
-            "text": "Once during your daily preparations, you can hold a spell slot open as sheer potential in place of preparing a spell in it. You can cast any divine spell you know from it, if the spell is at least 2 ranks lower than the slot, and it works as a spell of that lower rank. The slot holds no particular spell until you cast it."
+            "text": "Once during your daily preparations, you can hold a spell slot open as sheer potential in place of preparing a spell in it. You can cast any divine spell you know from it whose base rank is at least 2 below the slot. The spell is cast as one 2 ranks lower than the slot (heightened to that rank). The slot holds no particular spell until you cast it."
           }
         }
       ],
-      "summary": "18th-level Cleric feat. Once during your daily preparations, you can hold a spell slot open as sheer potential in place of preparing a spell in it. You can cast any divine spell you know from it, if the spell is at least 2 ranks lower than the slot, and it works as a spell of that lower rank."
+      "summary": "18th-level Cleric feat. Once during your daily preparations, you can hold a spell slot open as sheer potential in place of preparing a spell in it. You can cast any divine spell you know from it whose base rank is at least 2 below the slot."
     },
     {
       "filters": { "level": 10, "type": "class" },
@@ -10512,7 +10513,7 @@
           "values": {
             "name": "Nimble Roll",
             "source": "class_feat",
-            "text": "Prerequisites: Nimble Dodge. You can use Nimble Dodge before a Reflex save as well as against its usual trigger, and its bonus then applies to that save against the triggering effect. If the attack fails or critically fails, or your save succeeds or critically succeeds, you also get a Stride of up to 10 feet inside the same reaction, which makes it a move. You can Fly or Swim instead of Striding if you have that Speed."
+            "text": "Prerequisites: Nimble Dodge. You can use Nimble Dodge before a Reflex save as well as against its usual trigger, and its bonus then applies to that save against the triggering effect. If the attack fails or critically fails, or your save succeeds or critically succeeds, you also get a Stride of up to 10 feet inside the same reaction, which then carries the move trait. You can Fly or Swim instead of Striding if you have that Speed."
           }
         }
       ],
@@ -11162,11 +11163,11 @@
           "values": {
             "name": "Peerless Warden",
             "source": "class_feat",
-            "text": "Prerequisites: Initiate Warden. Your command of primal magic opens the deepest secrets of warden spellcasting. You learn one warden spell of your choice from the peerless warden spells, or from another list you can draw on. Each warden spell you learn adds a point to your focus pool. You can take this feat again, learning a different peerless warden spell each time."
+            "text": "Prerequisites: Initiate Warden. Your command of primal magic opens the deepest secrets of warden spellcasting. You learn one warden spell of your choice from the peerless warden spells, or another peerless warden spell you have access to. Each warden spell you learn adds a point to your focus pool. You can take this feat again, learning a different peerless warden spell each time."
           }
         }
       ],
-      "summary": "10th-level Ranger feat. Prerequisites: Initiate Warden. Your command of primal magic opens the deepest secrets of warden spellcasting. You learn one warden spell of your choice from the peerless warden spells, or from another list you can draw on."
+      "summary": "10th-level Ranger feat. Prerequisites: Initiate Warden. Your command of primal magic opens the deepest secrets of warden spellcasting. You learn one warden spell of your choice from the peerless warden spells, or another peerless warden spell you have access to."
     },
     {
       "filters": { "level": 10, "type": "class" },
@@ -11179,11 +11180,11 @@
           "values": {
             "name": "Peerless Warden (2)",
             "source": "class_feat",
-            "text": "Prerequisites: Initiate Warden. Your command of primal magic opens the deepest secrets of warden spellcasting. You learn one warden spell of your choice from the peerless warden spells, or from another list you can draw on. Each warden spell you learn adds a point to your focus pool. You can take this feat again, learning a different peerless warden spell each time."
+            "text": "Prerequisites: Initiate Warden. Your command of primal magic opens the deepest secrets of warden spellcasting. You learn one warden spell of your choice from the peerless warden spells, or another peerless warden spell you have access to. Each warden spell you learn adds a point to your focus pool. You can take this feat again, learning a different peerless warden spell each time."
           }
         }
       ],
-      "summary": "10th-level Ranger feat. Prerequisites: Initiate Warden. Your command of primal magic opens the deepest secrets of warden spellcasting. You learn one warden spell of your choice from the peerless warden spells, or from another list you can draw on."
+      "summary": "10th-level Ranger feat. Prerequisites: Initiate Warden. Your command of primal magic opens the deepest secrets of warden spellcasting. You learn one warden spell of your choice from the peerless warden spells, or another peerless warden spell you have access to."
     },
     {
       "filters": { "level": 10, "type": "class" },
@@ -11750,7 +11751,7 @@
           "values": {
             "name": "Powerful Shove",
             "source": "class_feat",
-            "text": "Prerequisites: Aggressive Block or Brutish Shove. Aggressive Block and Brutish Shove can target creatures up to two sizes larger than you. In addition, if a creature you pushed with them, or knocked back with the critical specialization of a shield, polearm or club, is stopped short by an obstacle, it is hurt for an amount equal to your Strength modifier (at least 1)."
+            "text": "Prerequisites: Aggressive Block or Brutish Shove. Aggressive Block and Brutish Shove can target creatures up to two sizes larger than you. In addition, when a creature you Shove (by any means), or knock back with the critical specialization of a shield, polearm or club, is stopped short by an obstacle, it takes damage equal to your Strength modifier (at least 1)."
           }
         }
       ],
@@ -11890,7 +11891,7 @@
           }
         }
       ],
-      "summary": "1st-level Cleric feat (prediction). Reaction. Trigger: you are about to make a saving throw against a hazard. A flash of foresight from your patron gives you a +2 circumstance bonus to that save."
+      "summary": "1st-level Cleric feat (divine, prediction). Reaction. Trigger: you are about to make a saving throw against a hazard. A flash of foresight from your patron gives you a +2 circumstance bonus to that save."
     },
     {
       "filters": { "level": 14, "type": "class" },
@@ -11989,11 +11990,11 @@
           "values": {
             "name": "Primal Focus",
             "source": "class_feat",
-            "text": "Your tie to nature is so strong that its spirits gather to restore your focus. Whenever you Refocus, your focus pool refills completely."
+            "text": "Your tie to nature is so strong that its spirits gather to restore your focus. Whenever you Refocus, your focus pool refills completely. The sheet's Refocus rest gives back 1 point, so refill the pool by hand."
           }
         }
       ],
-      "summary": "12th-level Druid feat. Your tie to nature is so strong that its spirits gather to restore your focus. Whenever you Refocus, your focus pool refills completely."
+      "summary": "12th-level Druid feat. Your tie to nature is so strong that its spirits gather to restore your focus. Whenever you Refocus, your focus pool refills completely. The sheet's Refocus rest gives back 1 point, so refill the pool by hand."
     },
     {
       "filters": { "level": 10, "type": "class" },
@@ -13031,11 +13032,11 @@
           "values": {
             "name": "Ricochet Feint",
             "source": "class_feat",
-            "text": "Prerequisites: Ricochet Stance (Rogue). In Ricochet Stance you can Feint by bouncing a thrown weapon you wield off a creature. The target can be anything inside that weapon's first range increment, not only creatures in your melee reach."
+            "text": "Prerequisites: Ricochet Stance (Rogue). In Ricochet Stance you can Feint by bouncing a thrown weapon you wield off a creature. The target can be any creature inside that weapon's first range increment, not only creatures in your melee reach."
           }
         }
       ],
-      "summary": "12th-level Rogue feat. Prerequisites: Ricochet Stance (Rogue). In Ricochet Stance you can Feint by bouncing a thrown weapon you wield off a creature. The target can be anything inside that weapon's first range increment, not only creatures in your melee reach."
+      "summary": "12th-level Rogue feat. Prerequisites: Ricochet Stance (Rogue). In Ricochet Stance you can Feint by bouncing a thrown weapon you wield off a creature. The target can be any creature inside that weapon's first range increment, not only creatures in your melee reach."
     },
     {
       "filters": { "level": 6, "type": "class" },
@@ -13391,11 +13392,11 @@
           "values": {
             "name": "Scintillating Spell",
             "source": "class_feat",
-            "text": "1 action. Your magic bursts into dazzling color. Your next action should Cast a Spell that requires a Reflex save, has no duration and lacks the darkness trait; besides its other effects, it erupts in lights. Anyone who fails the save is dazzled for 1 round, and anyone who critically fails is blinded for 1 round."
+            "text": "1 action. Your magic bursts into dazzling color. Only a spell cast as your next action takes the effect, and only one that requires a Reflex save, has no duration and lacks the darkness trait; besides its other effects, it erupts in lights. Anyone who fails the save is dazzled for 1 round, and anyone who critically fails is blinded for 1 round."
           }
         }
       ],
-      "summary": "16th-level Wizard feat (light, spellshape). 1 action. Your magic bursts into dazzling color. Your next action should Cast a Spell that requires a Reflex save, has no duration and lacks the darkness trait; besides its other effects, it erupts in lights."
+      "summary": "16th-level Wizard feat (light, spellshape). 1 action. Your magic bursts into dazzling color. Only a spell cast as your next action takes the effect, and only one that requires a Reflex save, has no duration and lacks the darkness trait; besides its other effects, it erupts in lights."
     },
     {
       "filters": { "ancestry": "Nephilim", "level": 5, "type": "ancestry" },
@@ -13971,11 +13972,11 @@
           "values": {
             "name": "Siphon Power",
             "source": "class_feat",
-            "text": "Free action. Frequency: once per day. Requirement: you have not yet acted on your turn. You tap the patron magic stored in your familiar and cast a spell it knows through your patron or your lessons, spending no slot and needing no preparation. Its rank must be at least 1 below that of your best witch slot. This feat has the trait of your spellcasting tradition."
+            "text": "Free action. Frequency: once per day. Requirement: you have not yet acted on your turn. You tap the patron magic stored in your familiar and cast one spell your familiar knows that came from your patron or one of your lessons, spending no slot and needing no preparation. Its rank must be at least 1 below that of your best witch slot. This feat has the trait of your spellcasting tradition."
           }
         }
       ],
-      "summary": "16th-level Witch feat. Free action. Frequency: once per day. Requirement: you have not yet acted on your turn. You tap the patron magic stored in your familiar and cast a spell it knows through your patron or your lessons, spending no slot and needing no preparation."
+      "summary": "16th-level Witch feat. Free action. Frequency: once per day. Requirement: you have not yet acted on your turn. You tap the patron magic stored in your familiar and cast one spell your familiar knows that came from your patron or one of your lessons, spending no slot and needing no preparation."
     },
     {
       "filters": { "level": 1, "type": "skill" },
@@ -15001,7 +15002,7 @@
           }
         }
       ],
-      "summary": "4th-level Druid feat (spellshape). Prerequisites: storm order. 1 action. If your next action Casts a Spell with the air, water or cold trait and without the fire trait, pick one creature it affects that is on the ground."
+      "summary": "4th-level Druid feat (cold, spellshape). Prerequisites: storm order. 1 action. If your next action Casts a Spell with the air, water or cold trait and without the fire trait, pick one creature it affects that is on the ground."
     },
     {
       "filters": { "level": 8, "type": "class" },
@@ -17083,7 +17084,6 @@
     },
     {
       "filters": { "level": 4, "type": "class" },
-      "grants": { "sets": { "feat_twin_parry_ranger": 1 } },
       "id": "twin-parry-ranger",
       "label": "Twin Parry",
       "offeredWhen": { "derived": "is_class_ranger" },
@@ -17104,36 +17104,36 @@
       "grants": { "sets": { "feat_twin_riposte": 1 } },
       "id": "twin-riposte",
       "label": "Twin Riposte",
-      "offeredWhen": { "derived": "offer_twin_riposte" },
+      "offeredWhen": { "derived": "is_class_fighter" },
       "rows": [
         {
           "list": "features",
           "values": {
             "name": "Twin Riposte",
             "source": "class_feat",
-            "text": "Prerequisites: Twin Parry. Reaction. Trigger: a creature in your reach rolls a critical failure on a Strike aimed at you. Requirement: Twin Parry is active. Answer with a melee Strike against that creature, or try to Disarm it."
+            "text": "Reaction. Trigger: a creature in your reach rolls a critical failure on a Strike aimed at you. Requirement: Twin Parry is active. Answer with a melee Strike against that creature, or try to Disarm it."
           }
         }
       ],
-      "summary": "10th-level Fighter feat. Prerequisites: Twin Parry. Reaction. Trigger: a creature in your reach rolls a critical failure on a Strike aimed at you. Requirement: Twin Parry is active. Answer with a melee Strike against that creature, or try to Disarm it."
+      "summary": "10th-level Fighter feat. Reaction. Trigger: a creature in your reach rolls a critical failure on a Strike aimed at you. Requirement: Twin Parry is active. Answer with a melee Strike against that creature, or try to Disarm it."
     },
     {
       "filters": { "level": 10, "type": "class" },
       "grants": { "sets": { "feat_twin_riposte_ranger": 1 } },
       "id": "twin-riposte-ranger",
       "label": "Twin Riposte",
-      "offeredWhen": { "derived": "offer_twin_riposte_ranger" },
+      "offeredWhen": { "derived": "is_class_ranger" },
       "rows": [
         {
           "list": "features",
           "values": {
             "name": "Twin Riposte",
             "source": "class_feat",
-            "text": "Prerequisites: Twin Parry. Reaction. Trigger: a creature in your reach rolls a critical failure on a Strike aimed at you. Requirement: Twin Parry is active. Answer with a melee Strike against that creature, or try to Disarm it."
+            "text": "Reaction. Trigger: a creature in your reach rolls a critical failure on a Strike aimed at you. Requirement: Twin Parry is active. Answer with a melee Strike against that creature, or try to Disarm it."
           }
         }
       ],
-      "summary": "10th-level Ranger feat. Prerequisites: Twin Parry. Reaction. Trigger: a creature in your reach rolls a critical failure on a Strike aimed at you. Requirement: Twin Parry is active. Answer with a melee Strike against that creature, or try to Disarm it."
+      "summary": "10th-level Ranger feat. Reaction. Trigger: a creature in your reach rolls a critical failure on a Strike aimed at you. Requirement: Twin Parry is active. Answer with a melee Strike against that creature, or try to Disarm it."
     },
     {
       "filters": { "level": 1, "type": "class" },
@@ -17156,7 +17156,7 @@
       "filters": { "level": 16, "type": "class" },
       "id": "twinned-defense-fighter",
       "label": "Twinned Defense",
-      "offeredWhen": { "derived": "offer_twin_riposte" },
+      "offeredWhen": { "derived": "offer_twinned_defense_fighter" },
       "rows": [
         {
           "list": "features",
@@ -17218,7 +17218,7 @@
           }
         }
       ],
-      "summary": "20th-level Fighter feat (uncommon). Prerequisites: improved flexibility. When you choose fighter feats with combat flexibility, you choose three instead of two: the first of 8th level or lower, the second of 14th level or lower and the third of 18th level or lower."
+      "summary": "20th-level Fighter feat. Prerequisites: improved flexibility. When you choose fighter feats with combat flexibility, you choose three instead of two: the first of 8th level or lower, the second of 14th level or lower and the third of 18th level or lower."
     },
     {
       "filters": { "level": 20, "type": "class" },
@@ -17673,11 +17673,11 @@
           "values": {
             "name": "Versatile Font",
             "source": "class_feat",
-            "text": "Prerequisites: harmful or healing divine font, and a patron that allows both fonts. You can prepare either heal or harm in the extra slots your divine font gives you, whichever your font is."
+            "text": "Prerequisites: harmful or healing divine font, and a patron that allows both fonts. In the extra slots from your divine font, you can prepare heal or harm, whichever font you have."
           }
         }
       ],
-      "summary": "2nd-level Cleric feat. Prerequisites: harmful or healing divine font, and a patron that allows both fonts. You can prepare either heal or harm in the extra slots your divine font gives you, whichever your font is."
+      "summary": "2nd-level Cleric feat. Prerequisites: harmful or healing divine font, and a patron that allows both fonts. In the extra slots from your divine font, you can prepare heal or harm, whichever font you have."
     },
     {
       "filters": { "level": 1, "type": "class" },
@@ -18532,7 +18532,7 @@
           "values": {
             "name": "Witch's Bottle",
             "source": "class_feat",
-            "text": "Prerequisites: Cauldron. Spend 10 minutes and 1 Focus Point to brew a potion holding one of your hexes that targets a creature. Whoever drinks it becomes the hex's target. If that hex lasts only while sustained and you know cackle, you can cackle into the bottle before sealing it, which extends the hex as though you had cackled the round after casting it (normally 1 more round); your laughter rings out when the potion is opened. The potion loses its power at your next daily preparations, or you can make it inert with a single action. You do not regain the Focus Point you spent on the potion, or the one for the cackle, until it is drunk or goes inert."
+            "text": "Prerequisites: Cauldron. Spend 10 minutes and 1 Focus Point to brew a potion holding one of your hexes that targets a creature. Whoever drinks it becomes the hex's target. If that hex lasts only while sustained and you know cackle, you can cackle into the bottle before sealing it, which extends the hex as though you had cackled the round after casting it (normally 1 more round); your laughter rings out when the potion is opened. The potion loses its power at your next daily preparations, or, while it is in your possession, you can make it inert with a single action. You do not regain the Focus Point you spent on the potion, or the one for the cackle, until it is drunk or goes inert."
           }
         }
       ],

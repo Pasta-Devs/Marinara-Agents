@@ -166,7 +166,7 @@
     "type": "class",
     "class": "wizard",
     "traits": ["spellshape"],
-    "text": "Free action. If a summon spell is your next action, the creature arrives in a burst of runes that deals 1d4 fire damage per spell rank to everything in a 10-foot emanation around it. A summoned creature with the acid, cold, electricity, sonic or spirit trait lets you choose that damage type instead."
+    "text": "Free action. If a summon spell is your next action, the creature arrives in a burst of runes that deals 1d4 fire damage per spell rank to every creature in a 10-foot emanation around it. A summoned creature with the acid, cold, electricity, sonic or spirit trait lets you choose that damage type instead."
   },
   {
     "id": "irresistible-magic",
@@ -198,7 +198,8 @@
     "level": 8,
     "type": "class",
     "class": "wizard",
-    "text": "Your school's deeper teachings give you its advanced school spell, a focus spell. It draws on the pool you already have, so it adds no Focus Point."
+    "focusPoints": 1,
+    "text": "Your school's deeper teachings give you its advanced school spell, a focus spell. It adds a point to your focus pool, which never holds more than 3."
   },
   {
     "id": "bond-conservation",
@@ -302,7 +303,7 @@
     "prerequisites": {
       "text": "arcane bond"
     },
-    "text": "Whenever you Refocus while your bonded item is with you, your focus pool refills completely. Your tie to the item deepens the pool."
+    "text": "Whenever you Refocus while your bonded item is with you, your focus pool refills completely. Your tie to the item deepens the pool. The sheet's Refocus rest gives back 1 point, so refill the pool by hand."
   },
   {
     "id": "reflect-spell-wizard",
@@ -351,7 +352,7 @@
     "type": "class",
     "class": "wizard",
     "traits": ["light", "spellshape"],
-    "text": "1 action. Your magic bursts into dazzling color. Your next action should Cast a Spell that requires a Reflex save, has no duration and lacks the darkness trait; besides its other effects, it erupts in lights. Anyone who fails the save is dazzled for 1 round, and anyone who critically fails is blinded for 1 round."
+    "text": "1 action. Your magic bursts into dazzling color. Only a spell cast as your next action takes the effect, and only one that requires a Reflex save, has no duration and lacks the darkness trait; besides its other effects, it erupts in lights. Anyone who fails the save is dazzled for 1 round, and anyone who critically fails is blinded for 1 round."
   },
   {
     "id": "spell-tinker",

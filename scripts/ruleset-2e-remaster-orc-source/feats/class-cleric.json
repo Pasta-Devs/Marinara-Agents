@@ -30,7 +30,7 @@
     "class": "cleric",
     "repeatable": 2,
     "focusPoints": 1,
-    "text": "Pick one of your patron's two domains. You learn its initial domain spell, a focus spell that only domain-holders get. Casting a focus spell costs 1 Focus Point, and Refocus (10 minutes in prayer or service to your patron) restores 1. Each focus spell you know adds a point to your pool, up to 3. Take this feat again for the other domain."
+    "text": "Pick one of your patron's two domains. You learn its initial domain spell, a focus spell that only domain-holders get. Casting a focus spell costs 1 Focus Point, and Refocus (10 minutes in prayer or service to your patron) restores 1. Each focus spell you know adds a point to your pool, up to 3. Focus spells heighten to half your level, rounded up, and your pool refills at daily preparations. Take this feat again for the other domain."
   },
   {
     "id": "harming-hands",
@@ -62,7 +62,7 @@
     "level": 1,
     "type": "class",
     "class": "cleric",
-    "traits": ["prediction"],
+    "traits": ["divine", "prediction"],
     "text": "Reaction. Trigger: you are about to make a saving throw against a hazard. A flash of foresight from your patron gives you a +2 circumstance bonus to that save."
   },
   {
@@ -135,7 +135,7 @@
     "prerequisites": {
       "text": "harmful or healing divine font, and a patron that allows both fonts"
     },
-    "text": "You can prepare either heal or harm in the extra slots your divine font gives you, whichever your font is."
+    "text": "In the extra slots from your divine font, you can prepare heal or harm, whichever font you have."
   },
   {
     "id": "warpriests-armor",
@@ -668,7 +668,7 @@
     "level": 18,
     "type": "class",
     "class": "cleric",
-    "text": "Once during your daily preparations, you can hold a spell slot open as sheer potential in place of preparing a spell in it. You can cast any divine spell you know from it, if the spell is at least 2 ranks lower than the slot, and it works as a spell of that lower rank. The slot holds no particular spell until you cast it."
+    "text": "Once during your daily preparations, you can hold a spell slot open as sheer potential in place of preparing a spell in it. You can cast any divine spell you know from it whose base rank is at least 2 below the slot. The spell is cast as one 2 ranks lower than the slot (heightened to that rank). The slot holds no particular spell until you cast it."
   },
   {
     "id": "shared-clarity",

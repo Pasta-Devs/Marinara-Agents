@@ -216,7 +216,7 @@
         "feats": ["aggressive-block", "brutish-shove"]
       }
     },
-    "text": "Aggressive Block and Brutish Shove can target creatures up to two sizes larger than you. In addition, if a creature you pushed with them, or knocked back with the critical specialization of a shield, polearm or club, is stopped short by an obstacle, it is hurt for an amount equal to your Strength modifier (at least 1)."
+    "text": "Aggressive Block and Brutish Shove can target creatures up to two sizes larger than you. In addition, when a creature you Shove (by any means), or knock back with the critical specialization of a shield, polearm or club, is stopped short by an obstacle, it takes damage equal to your Strength modifier (at least 1)."
   },
   {
     "id": "quick-reversal",
@@ -283,7 +283,7 @@
     "type": "class",
     "class": "fighter",
     "traits": ["press"],
-    "text": "1 action. Target a creature that is restrained, grabbed or prone with a Strike. Add a circumstance bonus to its damage equal to its weapon dice, plus 2 if you wield the weapon two-handed. A miss still hurts the target for that same figure, using the weapon's damage type."
+    "text": "1 action. Target a creature that is restrained, grabbed or prone with a Strike. Add a circumstance bonus to the Strike's damage equal to the weapon's number of damage dice, plus 2 if you wield the weapon two-handed. A miss still hurts the target for that same figure, using the weapon's damage type."
   },
   {
     "id": "dazing-blow",
@@ -328,7 +328,7 @@
     "level": 6,
     "type": "class",
     "class": "fighter",
-    "text": "Reaction. Trigger: you can see an attack that hits an ally within your melee reach, and +2 circumstance AC for that ally would downgrade a critical hit to a hit or a hit to a miss. Requirement: you wield a single one-handed melee weapon and nothing is in your other hand. Your weapon knocks the blow aside, so the ally has that +2 AC against the triggering attack."
+    "text": "Reaction. Trigger: an attacker you can see hits an ally within your melee reach, and +2 circumstance AC for that ally would downgrade a critical hit to a hit or a hit to a miss. Requirement: you wield a single one-handed melee weapon and nothing is in your other hand. Your weapon knocks the blow aside, so the ally has that +2 AC against the triggering attack."
   },
   {
     "id": "reflexive-shield",
@@ -607,10 +607,6 @@
     "level": 10,
     "type": "class",
     "class": "fighter",
-    "prerequisites": {
-      "text": "Twin Parry",
-      "feat": "twin-parry"
-    },
     "text": "Reaction. Trigger: a creature in your reach rolls a critical failure on a Strike aimed at you. Requirement: Twin Parry is active. Answer with a melee Strike against that creature, or try to Disarm it."
   },
   {
@@ -712,7 +708,7 @@
     "type": "class",
     "class": "fighter",
     "traits": ["press"],
-    "text": "Reaction. Trigger: you use the final action of your turn before your turn is over. Spend one action you know that has the press trait. Afterward you can't react until your next turn starts. Your multiple attack penalty applies to it as normal."
+    "text": "Reaction. Trigger: you use the final action of your turn before your turn is over. Use one action you know that has the press trait. Afterward you can't react until your next turn starts. Your multiple attack penalty applies to it as normal."
   },
   {
     "id": "determination",
@@ -895,7 +891,6 @@
     "level": 20,
     "type": "class",
     "class": "fighter",
-    "traits": ["uncommon"],
     "prerequisites": {
       "text": "improved flexibility"
     },

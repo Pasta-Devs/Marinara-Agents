@@ -88,7 +88,7 @@
         "is": "ruffian"
       }
     },
-    "text": "Every critical hit of yours that deals damage leaves the target frightened 1."
+    "text": "Every Strike of yours that critically hits and deals damage leaves the target frightened 1."
   },
   {
     "id": "clever-gambit",
@@ -276,7 +276,7 @@
     "prerequisites": {
       "text": "sneak attack 2d6"
     },
-    "text": "1 action. Requirement: you have identified a creature with Recall Knowledge. You scout the creature for weak spots. If a Strike of yours deals sneak attack damage to it this turn, that damage gets 2d6 more precision damage, rising to 3d6 at 11th level and 4d6 at 17th."
+    "text": "1 action. Requirement: you have identified a creature with Recall Knowledge. You scout the creature for weak spots. The next Strike of yours this turn that deals sneak attack damage to it adds 2d6 precision damage, rising to 3d6 at 11th level and 4d6 at 17th."
   },
   {
     "id": "anticipate-ambush",
@@ -431,7 +431,7 @@
       "text": "Nimble Dodge",
       "feat": "nimble-dodge"
     },
-    "text": "You can use Nimble Dodge before a Reflex save as well as against its usual trigger, and its bonus then applies to that save against the triggering effect. If the attack fails or critically fails, or your save succeeds or critically succeeds, you also get a Stride of up to 10 feet inside the same reaction, which makes it a move. You can Fly or Swim instead of Striding if you have that Speed."
+    "text": "You can use Nimble Dodge before a Reflex save as well as against its usual trigger, and its bonus then applies to that save against the triggering effect. If the attack fails or critically fails, or your save succeeds or critically succeeds, you also get a Stride of up to 10 feet inside the same reaction, which then carries the move trait. You can Fly or Swim instead of Striding if you have that Speed."
   },
   {
     "id": "opportune-backstab",
@@ -657,7 +657,7 @@
       "text": "Ricochet Stance (Rogue)",
       "feat": "ricochet-stance-rogue"
     },
-    "text": "In Ricochet Stance you can Feint by bouncing a thrown weapon you wield off a creature. The target can be anything inside that weapon's first range increment, not only creatures in your melee reach."
+    "text": "In Ricochet Stance you can Feint by bouncing a thrown weapon you wield off a creature. The target can be any creature inside that weapon's first range increment, not only creatures in your melee reach."
   },
   {
     "id": "spring-from-the-shadows",

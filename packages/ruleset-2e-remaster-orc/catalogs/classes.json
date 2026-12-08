@@ -306,7 +306,7 @@
           "values": {
             "name": "Druidic order",
             "source": "class",
-            "text": "Your order grants a trained skill, a druid feat and an order focus spell: animal (Athletics, an animal companion), leaf (Diplomacy, a leshy familiar), storm (Acrobatics, Storm Born) or untamed (Intimidation, Untamed Form). You start with 1 Focus Point."
+            "text": "Your order grants a trained skill, a druid feat and an order focus spell: animal (Athletics, an animal companion), leaf (Diplomacy, a leshy familiar), storm (Acrobatics, Storm Born) or untamed (Intimidation, Untamed Form). You start with 1 Focus Point (2 for the untamed order, whose Untamed Form feat adds a second focus spell)."
           }
         },
         {
@@ -538,7 +538,7 @@
           "values": {
             "name": "Hunt Prey",
             "source": "class",
-            "text": "One action: name a creature you can see or hear as your prey. +2 circumstance bonus to Perception to Seek it and to Survival to Track it, and no penalty for your second range increment against it. One prey at a time."
+            "text": "One action: name a creature you can see or hear, or are tracking while exploring, as your prey. +2 circumstance bonus to Perception to Seek it and to Survival to Track it, and no penalty for your second range increment against it. One prey at a time; the designation lasts until your next daily preparations."
           }
         }
       ],

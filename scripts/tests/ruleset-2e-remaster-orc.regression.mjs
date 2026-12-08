@@ -773,6 +773,28 @@ try {
   assert.equal(ruffian.build.abilities.str, 1);
   assert.equal(ruffian.build.ranks.intimidation, "trained");
   assert.equal(rogueWith("rogue-01-racket-thief-dex").build.fields.key_ability, "dex");
+  // a ruffian is trained in medium armor, and it rises to expert at 13th and master at 19th with light armor
+  const ruffianAt = (level, pick = "rogue-01-racket-ruffian-str") =>
+    make({
+      fields: { level },
+      picks: { ancestry: ["human"], class: ["rogue"], advancement: [pick] },
+      trainedChoices: { [`advancement/${pick}/${pick.replaceAll("-", "_")}_intimidation`]: ["intimidation"] },
+    });
+  const mediumRank = (made) =>
+    ["trained", "expert", "master"].filter((rank) =>
+      made.build.rows.some(
+        (row) =>
+          row.list === "training" && row.values.rank === rank && row.values.name.toLowerCase().includes("medium armor"),
+      ),
+    );
+  assert.deepEqual(mediumRank(ruffianAt(1)), ["trained"]);
+  assert.deepEqual(mediumRank(ruffianAt(12)), ["trained"]);
+  assert.ok(mediumRank(ruffianAt(13)).includes("expert"));
+  assert.ok(mediumRank(ruffianAt(19, "rogue-01-racket-ruffian-dex")).includes("master"));
+  assert.deepEqual(mediumRank(rogueWith("rogue-01-racket-thief-dex")), [], "other rackets have no medium armor");
+  // the witch's familiar abilities say what they do
+  for (const patron of witchPatrons)
+    assert.match(patron.familiarText, /(Cast or Sustain|Casting or Sustaining) a hex/u, patron.id);
   assert.deepEqual(
     rogueWith("rogue-01-racket-thief-dex").offers.advancement.filter((id) => id.includes("racket")),
     [
@@ -2807,6 +2829,10 @@ try {
   // ── bard class feats ──
   {
     const bardSource = JSON.parse(await readFile(join(sourceDir, "feats", "class-bard.json"), "utf8"));
+    // the muse feats carry the book's traits (the spell's spellshape and incapacitation traits are in the text)
+    for (const id of ["lingering-composition", "fortissimo-composition", "enrapturing-refrain"])
+      assert.equal(bardSource.find((feat) => feat.id === id).traits, undefined, id);
+    assert.match(bardSource.find((feat) => feat.id === "lingering-composition").text, /free action/u);
     const inventory = await readFile(join(sourceDir, "feats", "README.md"), "utf8");
     // the inventory's 69 bard feats, by level and name; two names carry Reserved Material and are renamed
     const renamed = { "Ode to Ouroboros": "Deathward Ode", "Pied Piping": "Enrapturing Refrain" };
@@ -3000,6 +3026,10 @@ try {
   // ── cleric class feats ──
   {
     const clericSource = JSON.parse(await readFile(join(sourceDir, "feats", "class-cleric.json"), "utf8"));
+    assert.deepEqual(clericSource.find((feat) => feat.id === "premonition-of-avoidance").traits, [
+      "divine",
+      "prediction",
+    ]);
     const inventory = await readFile(join(sourceDir, "feats", "README.md"), "utf8");
     // the inventory's 69 cleric feats, by level and name; Void Siphon drops its class tag and Deity's Protection
     // becomes Patron's Protection (the package has no deities)
@@ -3181,6 +3211,7 @@ try {
   // ── druid class feats ──
   {
     const druidSource = JSON.parse(await readFile(join(sourceDir, "feats", "class-druid.json"), "utf8"));
+    assert.deepEqual(druidSource.find((feat) => feat.id === "snowdrift-spell").traits, ["cold", "spellshape"]);
     const inventory = await readFile(join(sourceDir, "feats", "README.md"), "utf8");
     // the inventory's 63 druid feats, by level and name; no name needs a rewrite (the bracketed class stays)
     const section = inventory.split("### class-druid.json")[1].split("\n### ")[0];
@@ -3347,9 +3378,10 @@ try {
         .filter((feat) => feat.focusPoints)
         .map((feat) => feat.id)
         .sort(),
-      ["impaling-briars", "invoke-disaster", "order-magic", "primal-summons", "wind-caller"],
+      ["impaling-briars", "invoke-disaster", "order-magic", "primal-summons", "untamed-form", "wind-caller"],
     );
     assert.equal(poolMax(druidAt(2, "storm")), 1, "the order's own point");
+    assert.equal(poolMax(druidAt(2, "untamed")), 2, "untamed shift and the Untamed Form spell");
     assert.equal(poolMax(druidAt(8, "storm", { class_feats: ["wind-caller"] })), 2);
     assert.equal(
       poolMax(
@@ -3445,7 +3477,11 @@ try {
     assert.ok(fighterOffer("multishot-stance", { feat_triple_shot: 1 }, {}, 16));
     assert.ok(fighterOffer("improved-dueling-riposte", { feat_dueling_riposte: 1 }, {}, 12));
     assert.ok(!fighterOffer("improved-dueling-riposte", { feat_dueling_parry_fighter: 1 }, {}, 12));
-    assert.ok(fighterOffer("twin-riposte", { feat_twin_parry: 1 }, {}, 10));
+    // Twin Riposte only requires benefiting from Twin Parry (a Requirement in the text), so no feat gate
+    assert.ok(fighterOffer("twin-riposte", {}, {}, 10));
+    assert.equal(fighterSource.find((feat) => feat.id === "twin-riposte").prerequisites, undefined);
+    // Ultimate Flexibility is common in the remaster
+    assert.ok(!(fighterSource.find((feat) => feat.id === "ultimate-flexibility").traits ?? []).includes("uncommon"));
     assert.ok(fighterOffer("master-of-many-styles", { feat_opening_stance_fighter: 1 }, {}, 16));
     assert.ok(!fighterOffer("master-of-many-styles", {}, {}, 16));
     // either of two feats is enough
@@ -3543,10 +3579,9 @@ try {
     // the druid's Animal Companion needs the animal order; the ranger's copy has no prerequisite at all
     assert.equal(rangerSource.find((feat) => feat.id === "animal-companion-ranger").prerequisites, undefined);
     assert.equal(entryOf("feats", "animal-companion-ranger").offeredWhen?.derived, "is_class_ranger");
-    assert.deepEqual(
-      rangerSource.find((feat) => feat.id === "twin-riposte-ranger").prerequisites.feat,
-      "twin-parry-ranger",
-    );
+    assert.equal(rangerSource.find((feat) => feat.id === "twin-riposte-ranger").prerequisites, undefined);
+    // Swift Tracker needs Experienced Tracker as well as expert Survival
+    assert.equal(rangerSource.find((feat) => feat.id === "swift-tracker").prerequisites.feat, "experienced-tracker");
 
     const rangerAt = (level, picks = {}) =>
       make({ fields: { level }, picks: { ancestry: ["human"], class: ["ranger"], ...picks } });
@@ -3587,6 +3622,7 @@ try {
       ["to-the-ends-of-the-earth", "survival", "legendary", 20],
     ]) {
       const feats = {
+        "swift-tracker": { feat_experienced_tracker: 1 },
         "terrain-master": { feat_favored_terrain: 1 },
         "master-monster-hunter": { feat_monster_hunter: 1 },
         "legendary-monster-hunter": { feat_master_monster_hunter: 1 },
@@ -3596,13 +3632,10 @@ try {
     }
     // another feat: a picked feat sets its flag, and the feat that needs it reads the flag
     assert.equal(rangerAt(2, { class_feats: ["monster-hunter"] }).build.fields.feat_monster_hunter, 1);
+    assert.ok(!rangerOffer("swift-tracker", {}, { survival: "expert" }, 6), "Experienced Tracker is required");
     assert.ok(rangerOffer("monster-warden", { feat_monster_hunter: 1 }, {}, 2));
     assert.ok(!rangerOffer("monster-warden", {}, {}, 2));
-    assert.ok(rangerOffer("twin-riposte-ranger", { feat_twin_parry_ranger: 1 }, {}, 10));
-    assert.ok(
-      !rangerOffer("twin-riposte-ranger", { feat_twin_parry: 1 }, {}, 10),
-      "the fighter's flag is not the ranger's",
-    );
+    assert.ok(rangerOffer("twin-riposte-ranger", {}, {}, 10));
     assert.ok(rangerOffer("improved-twin-riposte-ranger", { feat_twin_riposte_ranger: 1 }, {}, 16));
     assert.ok(rangerOffer("mature-animal-companion-ranger", { feat_animal_companion_ranger: 1 }, {}, 6));
     assert.ok(!rangerOffer("mature-animal-companion-ranger", {}, {}, 6));
@@ -3685,7 +3718,7 @@ try {
       );
     }
 
-    // the flags the feats read: fifteen feat fields for prerequisites, each declared
+    // the flags the feats read: fourteen feat fields for prerequisites, each declared
     const flagged = [
       "animal_companion_ranger",
       "camouflage",
@@ -3699,7 +3732,6 @@ try {
       "mature_animal_companion_ranger",
       "monster_hunter",
       "shared_prey",
-      "twin_parry_ranger",
       "twin_riposte_ranger",
       "wardens_boon",
     ];
@@ -4100,8 +4132,11 @@ try {
     // Spell Mastery is common in the remaster, so it carries no uncommon trait or lead
     assert.ok(!(wizardSource.find((feat) => feat.id === "spell-mastery").traits ?? []).includes("uncommon"));
     assert.ok(!/^Uncommon/u.test(wizardSource.find((feat) => feat.id === "spell-mastery").text));
-    // no wizard feat adds a Focus Point: Advanced School Spell shares the school spell's pool
-    assert.ok(wizardSource.every((feat) => !feat.focusPoints));
+    // Advanced School Spell is the only wizard feat that adds a Focus Point (a second school focus spell)
+    assert.deepEqual(
+      wizardSource.filter((feat) => feat.focusPoints).map((feat) => feat.id),
+      ["advanced-school-spell"],
+    );
     // feats the wizard shares with the bard, druid and witch: same label, text and level, an id ending -wizard
     const bardFeats = JSON.parse(await readFile(join(sourceDir, "feats", "class-bard.json"), "utf8"));
     const druidFeats = JSON.parse(await readFile(join(sourceDir, "feats", "class-druid.json"), "utf8"));
@@ -4241,10 +4276,10 @@ try {
     // Archwizard's Might: one more 10th-rank slot than a 20th-level wizard has
     assert.equal(wizardAt(20).build.fields.slots_10_max, 1);
     assert.equal(wizardAt(20, { class_feats: ["archwizards-might"] }).build.fields.slots_10_max, 2);
-    // Advanced School Spell adds no Focus Point: the pool stays at the school spell's 1
+    // Advanced School Spell adds a Focus Point: the pool goes from the school spell's 1 to 2
     const wizardPool = (made) => derivedOf(made).get("focus_pool_max");
     assert.equal(wizardPool(wizardAt(8)), 1);
-    assert.equal(wizardPool(wizardAt(8, { class_feats: ["advanced-school-spell"] })), 1);
+    assert.equal(wizardPool(wizardAt(8, { class_feats: ["advanced-school-spell"] })), 2);
 
     // no feat of the wizard is repeatable
     assert.ok(wizardSource.every((feat) => !feat.repeatable));
