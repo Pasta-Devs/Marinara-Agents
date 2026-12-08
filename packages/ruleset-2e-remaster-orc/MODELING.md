@@ -197,3 +197,9 @@ Ancestry feats are text on the feat's row, except where the sheet holds the effe
   player adds that feat by hand. The two general-feat feats are numbered copies (5 and 3), one offered
   after the other. Adapted Cantrip, Adaptive Adept and Heroic Presence involve spells, which ship later.
   Hardy Traveler's Bulk and overland Speed have no place on the sheet.
+- **Leshy.** Leshy Lore trains its two skills and writes its Lore row. Harmlessly Cute and Anchoring Roots
+  grant the Shameless Request and Steady Balance skill feat rows. Leshy Glide's "Cat Fall or Leaf Leshy"
+  is an either-or the prerequisite shape cannot read, so it is offered to every leshy and the player
+  checks it. Seedpod is an unarmed attack, and the sheet holds no attack list. Bark and Tendril, Call of
+  the Wild Spirits, Flourish and Ruin and Regrowth give innate spells, and the sheet holds none. Solar
+  Rejuvenation's healing is rest time, which the sheet does not track.

@@ -1569,8 +1569,9 @@ try {
       ["First World Magic", "Fey-Realm Magic"],
       ["First World Adept", "Fey-Realm Adept"],
       ["Reckless Abandon (Goblin)", "Reckless Abandon"],
+      ["Call of the Green Man", "Call of the Wild Spirits"],
     ]);
-    const counts = { dwarf: 18, elf: 17, gnome: 16, goblin: 17, halfling: 19, human: 19 };
+    const counts = { dwarf: 18, elf: 17, gnome: 16, goblin: 17, halfling: 19, human: 19, leshy: 19 };
     for (const [ancestry, count] of Object.entries(counts)) {
       const source = JSON.parse(await readFile(join(sourceDir, "feats", `ancestry-${ancestry}.json`), "utf8"));
       const listed = [
@@ -1746,6 +1747,28 @@ try {
     for (const id of ["natural-ambition", "general-training", "multitalented"]) {
       assert.equal(entryOf("feats", id).grants?.entries, undefined, id);
     }
+
+    // leshy
+    loreFeat("leshy", "leshy-lore", "Leshy Lore", ["nature", "stealth"]);
+    // two feats come with another feat's row
+    assert.deepEqual(entryOf("feats", "harmlessly-cute").grants.entries.add, [
+      { catalog: "feats", ids: ["shameless-request"] },
+    ]);
+    assert.deepEqual(entryOf("feats", "anchoring-roots").grants.entries.add, [
+      { catalog: "feats", ids: ["steady-balance"] },
+    ]);
+    assert.ok(entryOf("feats", "shameless-request") && entryOf("feats", "steady-balance"));
+    // the folkloric figure in the book's name stays out: a neutral id, name and text
+    assert.ok(entryOf("feats", "call-of-the-wild-spirits"));
+    assert.ok(!entriesOf("feats").some((entry) => /green-man/u.test(entry.id)));
+    assert.doesNotMatch(JSON.stringify(entryOf("feats", "call-of-the-wild-spirits")), /Green Man/u);
+    // Leshy Glide's "Cat Fall or Leaf Leshy" is an either-or the shape cannot read: text, offered to all leshies
+    assert.ok(offeredAt("leshy", 5).includes("leshy-glide"));
+    assert.match(entryOf("feats", "leshy-glide").summary, /Cat Fall or Leaf Leshy/u);
+    assert.ok(!offeredAt("leshy", 9).includes("lucky-keepsake"), "needs Leshy Superstition");
+    assert.ok(!offeredAt("leshy", 9).includes("thorned-seedpod"), "needs Seedpod");
+    assert.equal(withFeat("leshy", 1, "seedpod").build.fields.feat_seedpod, 1);
+    assert.match(entryOf("feats", "ritual-reversion").summary, /polymorph, primal/u);
   }
 
   // ── the battle block ──

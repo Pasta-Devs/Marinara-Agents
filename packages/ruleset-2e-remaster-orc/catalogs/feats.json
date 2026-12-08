@@ -434,6 +434,24 @@
       "summary": "5th-level Elf feat (elf). You get a +2 circumstance bonus to saving throws against effects that would put you under another's control (such as dominate), and to Sense Motive Perception checks to tell whether a creature is under such an effect. A success on such a save becomes a critical success."
     },
     {
+      "filters": { "ancestry": "Leshy", "level": 5, "type": "ancestry" },
+      "grants": { "entries": { "add": [{ "catalog": "feats", "ids": ["steady-balance"] }] } },
+      "id": "anchoring-roots",
+      "label": "Anchoring Roots",
+      "offeredWhen": { "derived": "is_leshy" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Anchoring Roots",
+            "source": "ancestry_feat",
+            "text": "You gain the Steady Balance skill feat even if you aren't trained in Acrobatics, and the Anchor action. Anchor (1 action; requirement: you are on solid ground): roots dig in. Until you move, you get a +2 circumstance bonus to your Fortitude or Reflex DC against Reposition, Shove and Trip (+4 for a root leshy), and to saves against effects that move you or knock you prone. Forced movement carries you only half as far."
+          }
+        }
+      ],
+      "summary": "5th-level Leshy feat (leshy). You gain the Steady Balance skill feat even if you aren't trained in Acrobatics, and the Anchor action. Anchor (1 action; requirement: you are on solid ground): roots dig in."
+    },
+    {
       "filters": { "ancestry": "Gnome", "level": 1, "type": "ancestry" },
       "id": "animal-accomplice",
       "label": "Animal Accomplice",
@@ -1025,6 +1043,23 @@
       "summary": "1st-level Diplomacy skill feat (general, skill). Prerequisites: trained in Diplomacy. You can Earn Income with Diplomacy by haggling and reselling."
     },
     {
+      "filters": { "ancestry": "Leshy", "level": 9, "type": "ancestry" },
+      "id": "bark-and-tendril",
+      "label": "Bark and Tendril",
+      "offeredWhen": { "derived": "is_leshy" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Bark and Tendril",
+            "source": "ancestry_feat",
+            "text": "Once per day each, you can cast entangling flora and oaken resilience as 2nd-rank primal innate spells. The sheet holds no innate spells until spells ship, so track them by hand."
+          }
+        }
+      ],
+      "summary": "9th-level Leshy feat (leshy). Once per day each, you can cast entangling flora and oaken resilience as 2nd-rank primal innate spells. The sheet holds no innate spells until spells ship, so track them by hand."
+    },
+    {
       "filters": { "level": 7, "skill": "Intimidation", "type": "skill" },
       "id": "battle-cry",
       "label": "Battle Cry",
@@ -1174,6 +1209,23 @@
         }
       ],
       "summary": "1st-level Goblin feat (goblin). Your spells and alchemical items that deal fire damage get a status bonus to that damage: half the spell's rank, or a quarter of the item's level, at least +1. You also get a +1 status bonus to persistent fire damage you deal."
+    },
+    {
+      "filters": { "ancestry": "Leshy", "level": 13, "type": "ancestry" },
+      "id": "call-of-the-wild-spirits",
+      "label": "Call of the Wild Spirits",
+      "offeredWhen": { "derived": "is_leshy" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Call of the Wild Spirits",
+            "source": "ancestry_feat",
+            "text": "Once per day you can cast plant form as a 5th-rank primal innate spell, calling on nearby nature spirits. From 17th level you can heighten it to 6th rank. The sheet holds no innate spells until spells ship, so track it by hand."
+          }
+        }
+      ],
+      "summary": "13th-level Leshy feat (leshy). Once per day you can cast plant form as a 5th-rank primal innate spell, calling on nearby nature spirits. From 17th level you can heighten it to 6th rank. The sheet holds no innate spells until spells ship, so track it by hand."
     },
     {
       "exclusive": "canny_acumen",
@@ -1410,6 +1462,23 @@
         }
       ],
       "summary": "9th-level Goblin feat (goblin). 1 action. Requirement: your last action was a successful Strike and you have a free hand. You hang on to the target and can move with it when it moves."
+    },
+    {
+      "filters": { "ancestry": "Leshy", "level": 13, "type": "ancestry" },
+      "id": "cloak-of-poison",
+      "label": "Cloak of Poison",
+      "offeredWhen": { "derived": "is_leshy" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Cloak of Poison",
+            "source": "ancestry_feat",
+            "text": "2 actions, once per day. For 1 minute you exude a poisonous cloak: any creature that touches you, or hits you with an unarmed attack or a melee weapon lacking reach, takes 3d6 poison damage."
+          }
+        }
+      ],
+      "summary": "13th-level Leshy feat (leshy, poison). 2 actions, once per day. For 1 minute you exude a poisonous cloak: any creature that touches you, or hits you with an unarmed attack or a melee weapon lacking reach, takes 3d6 poison damage."
     },
     {
       "filters": { "level": 15, "skill": "Athletics", "type": "skill" },
@@ -2198,6 +2267,23 @@
       "summary": "1st-level general feat (general). You are quick on foot. Your Speed is 5 feet higher."
     },
     {
+      "filters": { "ancestry": "Leshy", "level": 17, "type": "ancestry" },
+      "id": "flourish-and-ruin",
+      "label": "Flourish and Ruin",
+      "offeredWhen": { "derived": "is_leshy" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Flourish and Ruin",
+            "source": "ancestry_feat",
+            "text": "Once per day each, you can cast field of life and tangling creepers as 6th-rank primal innate spells. The sheet holds no innate spells until spells ship, so track them by hand."
+          }
+        }
+      ],
+      "summary": "17th-level Leshy feat (leshy). Once per day each, you can cast field of life and tangling creepers as 6th-rank primal innate spells. The sheet holds no innate spells until spells ship, so track them by hand."
+    },
+    {
       "filters": { "level": 7, "skill": "Stealth", "type": "skill" },
       "id": "foil-senses",
       "label": "Foil Senses",
@@ -2579,6 +2665,23 @@
       "summary": "1st-level Goblin feat (goblin). You can use uncommon weapons with the goblin trait. For proficiency, goblin weapons count as one step simpler: martial ones as simple, advanced ones as martial. From 5th level a critical hit with one also applies its critical specialization effect."
     },
     {
+      "filters": { "ancestry": "Leshy", "level": 1, "type": "ancestry" },
+      "id": "grasping-reach",
+      "label": "Grasping Reach",
+      "offeredWhen": { "derived": "is_leshy" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Grasping Reach",
+            "source": "ancestry_feat",
+            "text": "Vines or tendrils brace your arms to stretch your reach. A melee weapon you hold in two hands that has no reach and deals at least 1d6 can be switched with an Interact action between a normal two-handed grip and an extended grasp. In the extended grasp it has 10-foot reach but its damage die is one step smaller."
+          }
+        }
+      ],
+      "summary": "1st-level Leshy feat (leshy). Vines or tendrils brace your arms to stretch your reach. A melee weapon you hold in two hands that has no reach and deals at least 1d6 can be switched with an Interact action between a normal two-handed grip and an extended grasp."
+    },
+    {
       "filters": { "ancestry": "Human", "level": 9, "type": "ancestry" },
       "id": "group-aid",
       "label": "Group Aid",
@@ -2794,6 +2897,24 @@
         }
       ],
       "summary": "9th-level Human feat (human). Your maximum and encumbered Bulk limits rise by 1, and you get a +10-foot circumstance bonus to Speed while traveling overland. The sheet holds no Bulk or overland Speed, so apply both by hand."
+    },
+    {
+      "filters": { "ancestry": "Leshy", "level": 1, "type": "ancestry" },
+      "grants": { "entries": { "add": [{ "catalog": "feats", "ids": ["shameless-request"] }] } },
+      "id": "harmlessly-cute",
+      "label": "Harmlessly Cute",
+      "offeredWhen": { "derived": "is_leshy" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Harmlessly Cute",
+            "source": "ancestry_feat",
+            "text": "You gain the Shameless Request skill feat, even without meeting its prerequisites, and a +1 circumstance bonus to initiative when you roll Deception for it."
+          }
+        }
+      ],
+      "summary": "1st-level Leshy feat (leshy). You gain the Shameless Request skill feat, even without meeting its prerequisites, and a +1 circumstance bonus to initiative when you roll Deception for it."
     },
     {
       "filters": { "ancestry": "Human", "level": 1, "type": "ancestry" },
@@ -3304,6 +3425,130 @@
       "summary": "1st-level Deception skill feat (general, skill). Prerequisites: trained in Deception. When you critically succeed to Create a Diversion, you stay hidden after your turn ends, for a time the GM sets from the diversion and the situation (at least 1 more round)."
     },
     {
+      "filters": { "ancestry": "Leshy", "level": 5, "type": "ancestry" },
+      "id": "leshy-glide",
+      "label": "Leshy Glide",
+      "offeredWhen": { "derived": "is_leshy" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Leshy Glide",
+            "source": "ancestry_feat",
+            "text": "Prerequisites: Cat Fall or Leaf Leshy heritage. 1 action. You drift down, 5 feet lower and up to 25 feet forward. If you glide with at least 1 action each round and haven't landed, you stay in the air at the end of your turn. You need to be a leaf leshy or have the Cat Fall feat."
+          }
+        }
+      ],
+      "summary": "5th-level Leshy feat (leshy). Prerequisites: Cat Fall or Leaf Leshy heritage. 1 action. You drift down, 5 feet lower and up to 25 feet forward. If you glide with at least 1 action each round and haven't landed, you stay in the air at the end of your turn."
+    },
+    {
+      "filters": { "ancestry": "Leshy", "level": 1, "type": "ancestry" },
+      "grants": {
+        "trained": {
+          "choose": [
+            {
+              "count": 1,
+              "from": ["nature"],
+              "id": "leshy_lore_nature",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            },
+            {
+              "count": 1,
+              "from": ["stealth"],
+              "id": "leshy_lore_stealth",
+              "onDuplicate": "replace",
+              "replacementFrom": [
+                "acrobatics",
+                "arcana",
+                "athletics",
+                "crafting",
+                "deception",
+                "diplomacy",
+                "intimidation",
+                "medicine",
+                "nature",
+                "occultism",
+                "performance",
+                "religion",
+                "society",
+                "stealth",
+                "survival",
+                "thievery"
+              ],
+              "what": "skills"
+            }
+          ],
+          "tier": "trained"
+        }
+      },
+      "id": "leshy-lore",
+      "label": "Leshy Lore",
+      "offeredWhen": { "derived": "is_leshy" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Leshy Lore",
+            "source": "ancestry_feat",
+            "text": "You become trained in Nature and Stealth, picking another skill in place of any you were already trained in. You also gain a Lore skill, Leshy Lore, as the Additional Lore feat gives."
+          }
+        },
+        {
+          "list": "lore",
+          "scaled": {
+            "rank": {
+              "from": { "field": "level" },
+              "texts": [
+                [1, "trained"],
+                [3, "expert"],
+                [7, "master"],
+                [15, "legendary"]
+              ]
+            }
+          },
+          "values": { "rank": "trained", "subject": "Leshy Lore" }
+        }
+      ],
+      "summary": "1st-level Leshy feat (leshy). You become trained in Nature and Stealth, picking another skill in place of any you were already trained in. You also gain a Lore skill, Leshy Lore, as the Additional Lore feat gives."
+    },
+    {
+      "filters": { "ancestry": "Leshy", "level": 1, "type": "ancestry" },
+      "grants": { "sets": { "feat_leshy_superstition": 1 } },
+      "id": "leshy-superstition",
+      "label": "Leshy Superstition",
+      "offeredWhen": { "derived": "is_leshy" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Leshy Superstition",
+            "source": "ancestry_feat",
+            "text": "Reaction. Trigger: you are about to roll a save against a spell or magical effect. You get a +1 circumstance bonus to that save by focusing on a lucky object."
+          }
+        }
+      ],
+      "summary": "1st-level Leshy feat (leshy). Reaction. Trigger: you are about to roll a save against a spell or magical effect. You get a +1 circumstance bonus to that save by focusing on a lucky object."
+    },
+    {
       "filters": { "level": 1, "skill": "Deception", "type": "skill" },
       "id": "lie-to-me",
       "label": "Lie to Me",
@@ -3353,6 +3598,23 @@
         }
       ],
       "summary": "5th-level Goblin feat (goblin). Prerequisites: Goblin Song. Goblin Song reaches 60 feet and can affect one more enemy."
+    },
+    {
+      "filters": { "ancestry": "Leshy", "level": 9, "type": "ancestry" },
+      "id": "lucky-keepsake",
+      "label": "Lucky Keepsake",
+      "offeredWhen": { "derived": "offer_lucky_keepsake" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Lucky Keepsake",
+            "source": "ancestry_feat",
+            "text": "Prerequisites: Leshy Superstition. Choose a keepsake: you get a +1 circumstance bonus to saves against spells and magical effects at all times, not only when you use Leshy Superstition. Lose the keepsake and you lose the bonus until you pick a new one, which takes about a week."
+          }
+        }
+      ],
+      "summary": "9th-level Leshy feat (leshy). Prerequisites: Leshy Superstition. Choose a keepsake: you get a +1 circumstance bonus to saves against spells and magical effects at all times, not only when you use Leshy Superstition."
     },
     {
       "filters": { "ancestry": "Elf", "level": 17, "type": "ancestry" },
@@ -4277,6 +4539,23 @@
       "summary": "1st-level skill feat (general, skill, secret). Prerequisites: trained in Arcana, Nature, Occultism or Religion. Reaction. Trigger: a creature you can see casts a spell that isn't prepared by you or in your repertoire, or a trap or object casts one, and you know it is happening."
     },
     {
+      "filters": { "ancestry": "Leshy", "level": 17, "type": "ancestry" },
+      "id": "regrowth",
+      "label": "Regrowth",
+      "offeredWhen": { "derived": "is_leshy" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Regrowth",
+            "source": "ancestry_feat",
+            "text": "Once per day you can cast regenerate as a 7th-rank primal innate spell, on yourself or an ally. The sheet holds no innate spells until spells ship, so track it by hand."
+          }
+        }
+      ],
+      "summary": "17th-level Leshy feat (leshy). Once per day you can cast regenerate as a 7th-rank primal innate spell, on yourself or an ally. The sheet holds no innate spells until spells ship, so track it by hand."
+    },
+    {
       "filters": { "level": 1, "type": "general" },
       "id": "ride",
       "label": "Ride",
@@ -4291,6 +4570,23 @@
         }
       ],
       "summary": "1st-level general feat (general). Commanding the animal you ride to take a move action, such as Stride, succeeds without a check. Your mount acts on your turn, as a minion; if you Mount it during an encounter, it skips its next turn and then acts on yours."
+    },
+    {
+      "filters": { "ancestry": "Leshy", "level": 5, "type": "ancestry" },
+      "id": "ritual-reversion",
+      "label": "Ritual Reversion",
+      "offeredWhen": { "derived": "is_leshy" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Ritual Reversion",
+            "source": "ancestry_feat",
+            "text": "2 actions. You turn into an ordinary specimen of the plant or fungus you most resemble, as you looked before your spirit joined it. It works like one with plants, except that you stay Small and keep your senses."
+          }
+        }
+      ],
+      "summary": "5th-level Leshy feat (leshy, polymorph, primal). 2 actions. You turn into an ordinary specimen of the plant or fungus you most resemble, as you looked before your spirit joined it. It works like one with plants, except that you stay Small and keep your senses."
     },
     {
       "filters": { "level": 2, "skill": "Medicine", "type": "skill" },
@@ -4396,6 +4692,24 @@
       "summary": "1st-level skill feat (general, skill). Prerequisites: trained in Crafting, Alcohol Lore or Cooking Lore. You prepare food and drink well. You get a +1 circumstance bonus to Craft food and drink, including elixirs if you have Alchemical Crafting and potions if you have Magical Crafting."
     },
     {
+      "filters": { "ancestry": "Leshy", "level": 1, "type": "ancestry" },
+      "grants": { "sets": { "feat_seedpod": 1 } },
+      "id": "seedpod",
+      "label": "Seedpod",
+      "offeredWhen": { "derived": "is_leshy" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Seedpod",
+            "source": "ancestry_feat",
+            "text": "You have a ranged unarmed seedpod attack, 30-foot range increment, that deals 1d4 bludgeoning. On a critical hit the pod bursts into vegetation that gives the target a -10-foot circumstance penalty to Speed until the start of your next turn. Seedpods have no critical specialization effect."
+          }
+        }
+      ],
+      "summary": "1st-level Leshy feat (leshy). You have a ranged unarmed seedpod attack, 30-foot range increment, that deals 1d4 bludgeoning. On a critical hit the pod bursts into vegetation that gives the target a -10-foot circumstance penalty to Speed until the start of your next turn."
+    },
+    {
       "filters": { "ancestry": "Human", "level": 5, "type": "ancestry" },
       "id": "sense-allies",
       "label": "Sense Allies",
@@ -4411,6 +4725,23 @@
         }
       ],
       "summary": "5th-level Human feat (human). Willing allies within 60 feet that you know about, who would be undetected to you, are hidden from you instead. The flat check to target a willing hidden ally within 60 feet is DC 5 instead of 11."
+    },
+    {
+      "filters": { "ancestry": "Leshy", "level": 1, "type": "ancestry" },
+      "id": "shadow-of-the-wilds",
+      "label": "Shadow of the Wilds",
+      "offeredWhen": { "derived": "is_leshy" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Shadow of the Wilds",
+            "source": "ancestry_feat",
+            "text": "Whenever you are outside an urban area, you count as Covering Tracks, whatever other exploration activity you chose."
+          }
+        }
+      ],
+      "summary": "1st-level Leshy feat (leshy). Whenever you are outside an urban area, you count as Covering Tracks, whatever other exploration activity you chose."
     },
     {
       "filters": { "ancestry": "Halfling", "level": 17, "type": "ancestry" },
@@ -5266,6 +5597,40 @@
       "summary": "7th-level Deception skill feat (general, skill). Prerequisites: master in Deception. When a spell or magical effect tries to read your mind, tell whether you are lying, or reveal your identity, you can roll Deception against its DC. On a success it reveals nothing."
     },
     {
+      "filters": { "ancestry": "Leshy", "level": 9, "type": "ancestry" },
+      "id": "solar-rejuvenation",
+      "label": "Solar Rejuvenation",
+      "offeredWhen": { "derived": "is_leshy" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Solar Rejuvenation",
+            "source": "ancestry_feat",
+            "text": "After resting outdoors for 10 minutes by day, you regain Hit Points equal to your Constitution modifier times half your level, on top of Treat Wounds. A leshy that doesn't live on sunlight needs a fitting place instead; a fungus leshy wants somewhere dark and damp with rotting plants."
+          }
+        }
+      ],
+      "summary": "9th-level Leshy feat (leshy). After resting outdoors for 10 minutes by day, you regain Hit Points equal to your Constitution modifier times half your level, on top of Treat Wounds."
+    },
+    {
+      "filters": { "ancestry": "Leshy", "level": 5, "type": "ancestry" },
+      "id": "speak-with-kindred",
+      "label": "Speak with Kindred",
+      "offeredWhen": { "derived": "is_leshy" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Speak with Kindred",
+            "source": "ancestry_feat",
+            "text": "You can talk with plants and fungi, hear their answers, and use Diplomacy on them. You get a +2 circumstance bonus to Diplomacy with those of your own kind: mushrooms and fungi for a fungus leshy, gourds and melons for a gourd leshy, deciduous trees for a leaf leshy, climbing plants for a vine leshy."
+          }
+        }
+      ],
+      "summary": "5th-level Leshy feat (leshy). You can talk with plants and fungi, hear their answers, and use Diplomacy on them."
+    },
+    {
       "exclusive": "specialty_crafting",
       "filters": { "level": 1, "skill": "Crafting", "type": "skill" },
       "grants": { "sets": { "feat_specialty_crafting": 1 } },
@@ -5979,6 +6344,23 @@
       "summary": "7th-level Intimidation skill feat (general, skill). Prerequisites: master in Intimidation. When you critically succeed at Demoralize against a target of lower level than yours, it flees for 1 round."
     },
     {
+      "filters": { "ancestry": "Leshy", "level": 9, "type": "ancestry" },
+      "id": "thorned-seedpod",
+      "label": "Thorned Seedpod",
+      "offeredWhen": { "derived": "offer_thorned_seedpod" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Thorned Seedpod",
+            "source": "ancestry_feat",
+            "text": "Prerequisites: Seedpod. When a seedpod Strike of yours is a critical hit, thorny vines also deal 1d4 persistent piercing damage."
+          }
+        }
+      ],
+      "summary": "9th-level Leshy feat (leshy). Prerequisites: Seedpod. When a seedpod Strike of yours is a critical hit, thorny vines also deal 1d4 persistent piercing damage."
+    },
+    {
       "filters": { "ancestry": "Halfling", "level": 1, "type": "ancestry" },
       "id": "titan-slinger",
       "label": "Titan Slinger",
@@ -6125,6 +6507,23 @@
         }
       ],
       "summary": "1st-level Human feat (human). Pick an uncommon simple or martial weapon that carries an ancestry's trait (dwarf, goblin or orc, say) or is common in another culture. You can use it, and it counts as a simple weapon for proficiency."
+    },
+    {
+      "filters": { "ancestry": "Leshy", "level": 1, "type": "ancestry" },
+      "id": "undaunted",
+      "label": "Undaunted",
+      "offeredWhen": { "derived": "is_leshy" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Undaunted",
+            "source": "ancestry_feat",
+            "text": "You get a +1 circumstance bonus to saves against emotion effects, and a success on one becomes a critical success."
+          }
+        }
+      ],
+      "summary": "1st-level Leshy feat (leshy). You get a +1 circumstance bonus to saves against emotion effects, and a success on one becomes a critical success."
     },
     {
       "filters": { "level": 1, "skill": "Athletics", "type": "skill" },

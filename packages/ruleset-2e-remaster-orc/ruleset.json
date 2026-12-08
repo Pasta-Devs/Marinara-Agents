@@ -963,6 +963,15 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_leshy_superstition",
+        "label": "Has Leshy Superstition",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_multilingual",
         "label": "Has Multilingual",
         "type": "number",
@@ -1019,6 +1028,15 @@
       {
         "id": "feat_rock_runner",
         "label": "Has Rock Runner",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_seedpod",
+        "label": "Has Seedpod",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -2062,6 +2080,43 @@
         "label": "Advanced General Training (3) offered",
         "op": "multiply",
         "of": [{ "derived": "is_human" }, { "field": "feat_advanced_general_training_2" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_leshy_by_ancestry",
+        "label": "Is Leshy by ancestry",
+        "op": "wordsTable",
+        "from": { "field": "ancestry" },
+        "table": { "Leshy": 1 },
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_leshy_by_adoption",
+        "label": "Takes Leshy feats by adoption",
+        "op": "wordsTable",
+        "from": { "field": "adopted_ancestry" },
+        "table": { "Leshy": 1 },
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_leshy",
+        "label": "Takes Leshy feats",
+        "op": "max",
+        "of": [{ "derived": "is_leshy_by_ancestry" }, { "derived": "is_leshy_by_adoption" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_lucky_keepsake",
+        "label": "Lucky Keepsake offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_leshy" }, { "field": "feat_leshy_superstition" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_thorned_seedpod",
+        "label": "Thorned Seedpod offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_leshy" }, { "field": "feat_seedpod" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
