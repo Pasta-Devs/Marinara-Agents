@@ -87,7 +87,7 @@ Master guidance in `ruleset.json` or as text on a catalog entry.
 - **Gaining dying and wounded when knocked out.** A table in the Game Master text gives the dying
   value by wounded value, and the value for a critical hit.
 - **Doomed lowering the dying value that kills.** The dying track's maximum cannot read another
-  track, so it stays 4. The Game Master text gives the value that kills at each doomed value.
+  track, so it is 5 for everyone (Diehard needs the fifth step). The Game Master text gives the value that kills at each doomed value, with and without Diehard.
 - **Wounded ending.** Wounded ends with Treat Wounds, or at full hit points after 10 minutes of
   rest. No rest step clears it, and the Game Master text says when to set it to 0.
 - **Damage while dying.** Raising dying when a dying character is hit is a table in the Game Master

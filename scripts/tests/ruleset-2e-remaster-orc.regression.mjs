@@ -1566,6 +1566,14 @@ try {
     assert.deepEqual(knowing([]), ["automatic-knowledge-lore"], "expert in Society but no Assurance");
     assert.deepEqual(knowing(["assurance-society"]), ["automatic-knowledge-lore", "automatic-knowledge-society"]);
     assert.ok(!knowing(["assurance-athletics"]).includes("automatic-knowledge-society"));
+    // Intimidating Prowess: expert Intimidation and a Strength modifier of +3 or more
+    const prowess = (str, rank) =>
+      evaluate({ level: 7, abilities: { str }, ranks: { intimidation: rank } }).derived.get(
+        "offer_intimidating_prowess",
+      );
+    assert.ok(prowess(3, "expert") > 0, "Str +3 and expert");
+    assert.ok(!(prowess(2, "expert") > 0), "Str +2 is too low");
+    assert.ok(!(prowess(4, "trained") > 0), "trained is too low");
   }
 
   // ── ancestry feats: dwarf, elf, gnome, goblin, halfling, human, leshy, orc ──
