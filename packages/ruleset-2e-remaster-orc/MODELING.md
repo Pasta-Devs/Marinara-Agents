@@ -146,7 +146,7 @@ Level 1 skill feats whose effect is text only, because the sheet holds nothing f
 - **Assurance, Specialty Crafting, Terrain Expertise, Terrain Stalker, Virtuosic Performer and the
   other situational bonuses.** They change a check only in certain cases (a fixed result, a
   circumstance bonus to a kind of action or terrain), and the sheet's checks are not split that way.
-  Specialty Crafting, Virtuosic Performer and the two terrain feats record the choice in the row's
-  name. Assurance's skill is one the player notes on the row.
+  The choice is recorded in the row's name: Assurance has one option per skill, offered only while
+  the character is trained in that skill, and the other four list their choices as options too.
 - **Skill-rank scaling (Cat Fall, Group Coercion and the like).** Numbers that grow with a skill rank
   are in the text. Only Multilingual's extra languages are enforced by rank.

@@ -1021,7 +1021,7 @@
         "id": "lore",
         "label": "Lore",
         "section": "about",
-        "maxItems": 16,
+        "maxItems": 12,
         "columns": [
           { "id": "subject", "label": "Subject", "type": "text", "maxLength": 60, "required": true },
           {
@@ -1105,7 +1105,7 @@
         "id": "languages",
         "label": "Languages",
         "section": "about",
-        "maxItems": 24,
+        "maxItems": 32,
         "columns": [{ "id": "name", "label": "Language", "type": "text", "maxLength": 40, "required": true }]
       }
     ],

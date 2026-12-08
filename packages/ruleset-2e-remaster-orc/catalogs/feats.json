@@ -16,7 +16,21 @@
             "text": "You pick up a whole new field of knowledge. Choose a Lore subject. You are trained in it, and you gain an extra skill increase in it at 3rd, 7th and 15th level. Each time you take the feat, choose a different Lore subject."
           }
         },
-        { "list": "lore", "values": { "rank": "trained", "subject": "An extra Lore (name it)" } }
+        {
+          "list": "lore",
+          "scaled": {
+            "rank": {
+              "from": { "field": "level" },
+              "texts": [
+                [1, "trained"],
+                [3, "expert"],
+                [7, "master"],
+                [15, "legendary"]
+              ]
+            }
+          },
+          "values": { "rank": "trained", "subject": "An extra Lore (name it)" }
+        }
       ],
       "summary": "1st-level skill feat (general, skill). You pick up a whole new field of knowledge. Choose a Lore subject. You are trained in it, and you gain an extra skill increase in it at 3rd, 7th and 15th level. Each time you take the feat, choose a different Lore subject."
     },
@@ -35,30 +49,23 @@
             "text": "You pick up a whole new field of knowledge. Choose a Lore subject. You are trained in it, and you gain an extra skill increase in it at 3rd, 7th and 15th level. Each time you take the feat, choose a different Lore subject."
           }
         },
-        { "list": "lore", "values": { "rank": "trained", "subject": "An extra Lore (name it)" } }
+        {
+          "list": "lore",
+          "scaled": {
+            "rank": {
+              "from": { "field": "level" },
+              "texts": [
+                [1, "trained"],
+                [3, "expert"],
+                [7, "master"],
+                [15, "legendary"]
+              ]
+            }
+          },
+          "values": { "rank": "trained", "subject": "An extra Lore (name it)" }
+        }
       ],
       "summary": "1st-level skill feat (general, skill). You pick up a whole new field of knowledge. Choose a Lore subject. You are trained in it, and you gain an extra skill increase in it at 3rd, 7th and 15th level. Each time you take the feat, choose a different Lore subject."
-    },
-    {
-      "filters": { "feat_ids": ["additional-lore-2"], "level": 15, "type": "advancement" },
-      "id": "additional-lore-2-at-15",
-      "label": "Additional Lore (2) at 15th level",
-      "rows": [{ "list": "lore", "values": { "rank": "legendary", "subject": "An extra Lore (name it)" } }],
-      "summary": "What Additional Lore (2) gives from 15th level."
-    },
-    {
-      "filters": { "feat_ids": ["additional-lore-2"], "level": 3, "type": "advancement" },
-      "id": "additional-lore-2-at-3",
-      "label": "Additional Lore (2) at 3rd level",
-      "rows": [{ "list": "lore", "values": { "rank": "expert", "subject": "An extra Lore (name it)" } }],
-      "summary": "What Additional Lore (2) gives from 3rd level."
-    },
-    {
-      "filters": { "feat_ids": ["additional-lore-2"], "level": 7, "type": "advancement" },
-      "id": "additional-lore-2-at-7",
-      "label": "Additional Lore (2) at 7th level",
-      "rows": [{ "list": "lore", "values": { "rank": "master", "subject": "An extra Lore (name it)" } }],
-      "summary": "What Additional Lore (2) gives from 7th level."
     },
     {
       "filters": { "level": 1, "type": "skill" },
@@ -74,51 +81,23 @@
             "text": "You pick up a whole new field of knowledge. Choose a Lore subject. You are trained in it, and you gain an extra skill increase in it at 3rd, 7th and 15th level. Each time you take the feat, choose a different Lore subject."
           }
         },
-        { "list": "lore", "values": { "rank": "trained", "subject": "An extra Lore (name it)" } }
+        {
+          "list": "lore",
+          "scaled": {
+            "rank": {
+              "from": { "field": "level" },
+              "texts": [
+                [1, "trained"],
+                [3, "expert"],
+                [7, "master"],
+                [15, "legendary"]
+              ]
+            }
+          },
+          "values": { "rank": "trained", "subject": "An extra Lore (name it)" }
+        }
       ],
       "summary": "1st-level skill feat (general, skill). You pick up a whole new field of knowledge. Choose a Lore subject. You are trained in it, and you gain an extra skill increase in it at 3rd, 7th and 15th level. Each time you take the feat, choose a different Lore subject."
-    },
-    {
-      "filters": { "feat_ids": ["additional-lore-3"], "level": 15, "type": "advancement" },
-      "id": "additional-lore-3-at-15",
-      "label": "Additional Lore (3) at 15th level",
-      "rows": [{ "list": "lore", "values": { "rank": "legendary", "subject": "An extra Lore (name it)" } }],
-      "summary": "What Additional Lore (3) gives from 15th level."
-    },
-    {
-      "filters": { "feat_ids": ["additional-lore-3"], "level": 3, "type": "advancement" },
-      "id": "additional-lore-3-at-3",
-      "label": "Additional Lore (3) at 3rd level",
-      "rows": [{ "list": "lore", "values": { "rank": "expert", "subject": "An extra Lore (name it)" } }],
-      "summary": "What Additional Lore (3) gives from 3rd level."
-    },
-    {
-      "filters": { "feat_ids": ["additional-lore-3"], "level": 7, "type": "advancement" },
-      "id": "additional-lore-3-at-7",
-      "label": "Additional Lore (3) at 7th level",
-      "rows": [{ "list": "lore", "values": { "rank": "master", "subject": "An extra Lore (name it)" } }],
-      "summary": "What Additional Lore (3) gives from 7th level."
-    },
-    {
-      "filters": { "feat_ids": ["additional-lore"], "level": 15, "type": "advancement" },
-      "id": "additional-lore-at-15",
-      "label": "Additional Lore at 15th level",
-      "rows": [{ "list": "lore", "values": { "rank": "legendary", "subject": "An extra Lore (name it)" } }],
-      "summary": "What Additional Lore gives from 15th level."
-    },
-    {
-      "filters": { "feat_ids": ["additional-lore"], "level": 3, "type": "advancement" },
-      "id": "additional-lore-at-3",
-      "label": "Additional Lore at 3rd level",
-      "rows": [{ "list": "lore", "values": { "rank": "expert", "subject": "An extra Lore (name it)" } }],
-      "summary": "What Additional Lore gives from 3rd level."
-    },
-    {
-      "filters": { "feat_ids": ["additional-lore"], "level": 7, "type": "advancement" },
-      "id": "additional-lore-at-7",
-      "label": "Additional Lore at 7th level",
-      "rows": [{ "list": "lore", "values": { "rank": "master", "subject": "An extra Lore (name it)" } }],
-      "summary": "What Additional Lore gives from 7th level."
     },
     {
       "exclusive": "adopted_ancestry",
@@ -328,16 +307,21 @@
             "text": "You gain training in the lightest armor type you lack: light armor first, then medium, then heavy. You can take this feat again for the next type. From 13th level you are an expert in each armor type this feat gave you."
           }
         },
-        { "list": "training", "values": { "name": "Heavy armor", "rank": "trained" } }
+        {
+          "list": "training",
+          "scaled": {
+            "rank": {
+              "from": { "field": "level" },
+              "texts": [
+                [1, "trained"],
+                [13, "expert"]
+              ]
+            }
+          },
+          "values": { "name": "Heavy armor", "rank": "trained" }
+        }
       ],
       "summary": "1st-level general feat (general). You gain training in the lightest armor type you lack: light armor first, then medium, then heavy. You can take this feat again for the next type. From 13th level you are an expert in each armor type this feat gave you."
-    },
-    {
-      "filters": { "feat_ids": ["armor-proficiency-heavy"], "level": 13, "type": "advancement" },
-      "id": "armor-proficiency-heavy-at-13",
-      "label": "Armor Proficiency (heavy armor) at 13th level",
-      "rows": [{ "list": "training", "values": { "name": "Heavy armor", "rank": "expert" } }],
-      "summary": "What Armor Proficiency (heavy armor) gives from 13th level."
     },
     {
       "filters": { "level": 1, "type": "general" },
@@ -354,16 +338,21 @@
             "text": "You gain training in the lightest armor type you lack: light armor first, then medium, then heavy. You can take this feat again for the next type. From 13th level you are an expert in each armor type this feat gave you."
           }
         },
-        { "list": "training", "values": { "name": "Light armor", "rank": "trained" } }
+        {
+          "list": "training",
+          "scaled": {
+            "rank": {
+              "from": { "field": "level" },
+              "texts": [
+                [1, "trained"],
+                [13, "expert"]
+              ]
+            }
+          },
+          "values": { "name": "Light armor", "rank": "trained" }
+        }
       ],
       "summary": "1st-level general feat (general). You gain training in the lightest armor type you lack: light armor first, then medium, then heavy. You can take this feat again for the next type. From 13th level you are an expert in each armor type this feat gave you."
-    },
-    {
-      "filters": { "feat_ids": ["armor-proficiency-light"], "level": 13, "type": "advancement" },
-      "id": "armor-proficiency-light-at-13",
-      "label": "Armor Proficiency (light armor) at 13th level",
-      "rows": [{ "list": "training", "values": { "name": "Light armor", "rank": "expert" } }],
-      "summary": "What Armor Proficiency (light armor) gives from 13th level."
     },
     {
       "filters": { "level": 1, "type": "general" },
@@ -380,27 +369,32 @@
             "text": "You gain training in the lightest armor type you lack: light armor first, then medium, then heavy. You can take this feat again for the next type. From 13th level you are an expert in each armor type this feat gave you."
           }
         },
-        { "list": "training", "values": { "name": "Medium armor", "rank": "trained" } }
+        {
+          "list": "training",
+          "scaled": {
+            "rank": {
+              "from": { "field": "level" },
+              "texts": [
+                [1, "trained"],
+                [13, "expert"]
+              ]
+            }
+          },
+          "values": { "name": "Medium armor", "rank": "trained" }
+        }
       ],
       "summary": "1st-level general feat (general). You gain training in the lightest armor type you lack: light armor first, then medium, then heavy. You can take this feat again for the next type. From 13th level you are an expert in each armor type this feat gave you."
     },
     {
-      "filters": { "feat_ids": ["armor-proficiency-medium"], "level": 13, "type": "advancement" },
-      "id": "armor-proficiency-medium-at-13",
-      "label": "Armor Proficiency (medium armor) at 13th level",
-      "rows": [{ "list": "training", "values": { "name": "Medium armor", "rank": "expert" } }],
-      "summary": "What Armor Proficiency (medium armor) gives from 13th level."
-    },
-    {
       "filters": { "level": 1, "type": "skill" },
-      "grants": { "sets": { "feat_assurance": 1 } },
-      "id": "assurance",
-      "label": "Assurance",
+      "id": "assurance-acrobatics",
+      "label": "Assurance (Acrobatics)",
+      "offeredWhen": { "derived": "acrobatics_trained" },
       "rows": [
         {
           "list": "features",
           "values": {
-            "name": "Assurance",
+            "name": "Assurance (Acrobatics)",
             "source": "skill_feat",
             "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
           }
@@ -410,15 +404,14 @@
     },
     {
       "filters": { "level": 1, "type": "skill" },
-      "grants": { "sets": { "feat_assurance_10": 1 } },
-      "id": "assurance-10",
-      "label": "Assurance (10)",
-      "offeredWhen": { "field": "feat_assurance_9" },
+      "id": "assurance-arcana",
+      "label": "Assurance (Arcana)",
+      "offeredWhen": { "derived": "arcana_trained" },
       "rows": [
         {
           "list": "features",
           "values": {
-            "name": "Assurance (10)",
+            "name": "Assurance (Arcana)",
             "source": "skill_feat",
             "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
           }
@@ -428,15 +421,14 @@
     },
     {
       "filters": { "level": 1, "type": "skill" },
-      "grants": { "sets": { "feat_assurance_11": 1 } },
-      "id": "assurance-11",
-      "label": "Assurance (11)",
-      "offeredWhen": { "field": "feat_assurance_10" },
+      "id": "assurance-athletics",
+      "label": "Assurance (Athletics)",
+      "offeredWhen": { "derived": "athletics_trained" },
       "rows": [
         {
           "list": "features",
           "values": {
-            "name": "Assurance (11)",
+            "name": "Assurance (Athletics)",
             "source": "skill_feat",
             "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
           }
@@ -446,15 +438,14 @@
     },
     {
       "filters": { "level": 1, "type": "skill" },
-      "grants": { "sets": { "feat_assurance_12": 1 } },
-      "id": "assurance-12",
-      "label": "Assurance (12)",
-      "offeredWhen": { "field": "feat_assurance_11" },
+      "id": "assurance-crafting",
+      "label": "Assurance (Crafting)",
+      "offeredWhen": { "derived": "crafting_trained" },
       "rows": [
         {
           "list": "features",
           "values": {
-            "name": "Assurance (12)",
+            "name": "Assurance (Crafting)",
             "source": "skill_feat",
             "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
           }
@@ -464,15 +455,14 @@
     },
     {
       "filters": { "level": 1, "type": "skill" },
-      "grants": { "sets": { "feat_assurance_13": 1 } },
-      "id": "assurance-13",
-      "label": "Assurance (13)",
-      "offeredWhen": { "field": "feat_assurance_12" },
+      "id": "assurance-deception",
+      "label": "Assurance (Deception)",
+      "offeredWhen": { "derived": "deception_trained" },
       "rows": [
         {
           "list": "features",
           "values": {
-            "name": "Assurance (13)",
+            "name": "Assurance (Deception)",
             "source": "skill_feat",
             "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
           }
@@ -482,15 +472,14 @@
     },
     {
       "filters": { "level": 1, "type": "skill" },
-      "grants": { "sets": { "feat_assurance_14": 1 } },
-      "id": "assurance-14",
-      "label": "Assurance (14)",
-      "offeredWhen": { "field": "feat_assurance_13" },
+      "id": "assurance-diplomacy",
+      "label": "Assurance (Diplomacy)",
+      "offeredWhen": { "derived": "diplomacy_trained" },
       "rows": [
         {
           "list": "features",
           "values": {
-            "name": "Assurance (14)",
+            "name": "Assurance (Diplomacy)",
             "source": "skill_feat",
             "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
           }
@@ -500,15 +489,14 @@
     },
     {
       "filters": { "level": 1, "type": "skill" },
-      "grants": { "sets": { "feat_assurance_15": 1 } },
-      "id": "assurance-15",
-      "label": "Assurance (15)",
-      "offeredWhen": { "field": "feat_assurance_14" },
+      "id": "assurance-intimidation",
+      "label": "Assurance (Intimidation)",
+      "offeredWhen": { "derived": "intimidation_trained" },
       "rows": [
         {
           "list": "features",
           "values": {
-            "name": "Assurance (15)",
+            "name": "Assurance (Intimidation)",
             "source": "skill_feat",
             "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
           }
@@ -518,14 +506,14 @@
     },
     {
       "filters": { "level": 1, "type": "skill" },
-      "id": "assurance-16",
-      "label": "Assurance (16)",
-      "offeredWhen": { "field": "feat_assurance_15" },
+      "id": "assurance-medicine",
+      "label": "Assurance (Medicine)",
+      "offeredWhen": { "derived": "medicine_trained" },
       "rows": [
         {
           "list": "features",
           "values": {
-            "name": "Assurance (16)",
+            "name": "Assurance (Medicine)",
             "source": "skill_feat",
             "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
           }
@@ -535,15 +523,14 @@
     },
     {
       "filters": { "level": 1, "type": "skill" },
-      "grants": { "sets": { "feat_assurance_2": 1 } },
-      "id": "assurance-2",
-      "label": "Assurance (2)",
-      "offeredWhen": { "field": "feat_assurance" },
+      "id": "assurance-nature",
+      "label": "Assurance (Nature)",
+      "offeredWhen": { "derived": "nature_trained" },
       "rows": [
         {
           "list": "features",
           "values": {
-            "name": "Assurance (2)",
+            "name": "Assurance (Nature)",
             "source": "skill_feat",
             "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
           }
@@ -553,15 +540,14 @@
     },
     {
       "filters": { "level": 1, "type": "skill" },
-      "grants": { "sets": { "feat_assurance_3": 1 } },
-      "id": "assurance-3",
-      "label": "Assurance (3)",
-      "offeredWhen": { "field": "feat_assurance_2" },
+      "id": "assurance-occultism",
+      "label": "Assurance (Occultism)",
+      "offeredWhen": { "derived": "occultism_trained" },
       "rows": [
         {
           "list": "features",
           "values": {
-            "name": "Assurance (3)",
+            "name": "Assurance (Occultism)",
             "source": "skill_feat",
             "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
           }
@@ -571,15 +557,14 @@
     },
     {
       "filters": { "level": 1, "type": "skill" },
-      "grants": { "sets": { "feat_assurance_4": 1 } },
-      "id": "assurance-4",
-      "label": "Assurance (4)",
-      "offeredWhen": { "field": "feat_assurance_3" },
+      "id": "assurance-performance",
+      "label": "Assurance (Performance)",
+      "offeredWhen": { "derived": "performance_trained" },
       "rows": [
         {
           "list": "features",
           "values": {
-            "name": "Assurance (4)",
+            "name": "Assurance (Performance)",
             "source": "skill_feat",
             "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
           }
@@ -589,15 +574,14 @@
     },
     {
       "filters": { "level": 1, "type": "skill" },
-      "grants": { "sets": { "feat_assurance_5": 1 } },
-      "id": "assurance-5",
-      "label": "Assurance (5)",
-      "offeredWhen": { "field": "feat_assurance_4" },
+      "id": "assurance-religion",
+      "label": "Assurance (Religion)",
+      "offeredWhen": { "derived": "religion_trained" },
       "rows": [
         {
           "list": "features",
           "values": {
-            "name": "Assurance (5)",
+            "name": "Assurance (Religion)",
             "source": "skill_feat",
             "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
           }
@@ -607,15 +591,14 @@
     },
     {
       "filters": { "level": 1, "type": "skill" },
-      "grants": { "sets": { "feat_assurance_6": 1 } },
-      "id": "assurance-6",
-      "label": "Assurance (6)",
-      "offeredWhen": { "field": "feat_assurance_5" },
+      "id": "assurance-society",
+      "label": "Assurance (Society)",
+      "offeredWhen": { "derived": "society_trained" },
       "rows": [
         {
           "list": "features",
           "values": {
-            "name": "Assurance (6)",
+            "name": "Assurance (Society)",
             "source": "skill_feat",
             "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
           }
@@ -625,15 +608,14 @@
     },
     {
       "filters": { "level": 1, "type": "skill" },
-      "grants": { "sets": { "feat_assurance_7": 1 } },
-      "id": "assurance-7",
-      "label": "Assurance (7)",
-      "offeredWhen": { "field": "feat_assurance_6" },
+      "id": "assurance-stealth",
+      "label": "Assurance (Stealth)",
+      "offeredWhen": { "derived": "stealth_trained" },
       "rows": [
         {
           "list": "features",
           "values": {
-            "name": "Assurance (7)",
+            "name": "Assurance (Stealth)",
             "source": "skill_feat",
             "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
           }
@@ -643,15 +625,14 @@
     },
     {
       "filters": { "level": 1, "type": "skill" },
-      "grants": { "sets": { "feat_assurance_8": 1 } },
-      "id": "assurance-8",
-      "label": "Assurance (8)",
-      "offeredWhen": { "field": "feat_assurance_7" },
+      "id": "assurance-survival",
+      "label": "Assurance (Survival)",
+      "offeredWhen": { "derived": "survival_trained" },
       "rows": [
         {
           "list": "features",
           "values": {
-            "name": "Assurance (8)",
+            "name": "Assurance (Survival)",
             "source": "skill_feat",
             "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
           }
@@ -661,15 +642,14 @@
     },
     {
       "filters": { "level": 1, "type": "skill" },
-      "grants": { "sets": { "feat_assurance_9": 1 } },
-      "id": "assurance-9",
-      "label": "Assurance (9)",
-      "offeredWhen": { "field": "feat_assurance_8" },
+      "id": "assurance-thievery",
+      "label": "Assurance (Thievery)",
+      "offeredWhen": { "derived": "thievery_trained" },
       "rows": [
         {
           "list": "features",
           "values": {
-            "name": "Assurance (9)",
+            "name": "Assurance (Thievery)",
             "source": "skill_feat",
             "text": "Prerequisites: trained in at least one skill. Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill."
           }
@@ -705,11 +685,11 @@
           "values": {
             "name": "Battle Medicine",
             "source": "skill_feat",
-            "text": "Prerequisites: trained in Medicine. 1 action. Requirement: you hold or wear a healer's toolkit. Make a Medicine check against the Treat Wounds DC and restore the Hit Points it gives; the wounded condition stays. As with Treat Wounds, you can try for a higher DC if your rank allows. That target can't benefit from your Battle Medicine again for a day, but Treat Wounds still works on them."
+            "text": "Prerequisites: trained in Medicine. 1 action. Requirement: a healer's toolkit, held or worn. You patch someone up mid-fight: roll Medicine against the DC you would use for Treat Wounds, and the target regains the Hit Points that result gives (a harder DC for more healing is open to you if your rank qualifies). The wounded condition stays. That creature can't be treated by your Battle Medicine again for a day, though Treat Wounds still works on them."
           }
         }
       ],
-      "summary": "1st-level Medicine skill feat (general, skill, healing, manipulate). Prerequisites: trained in Medicine. 1 action. Requirement: you hold or wear a healer's toolkit. Make a Medicine check against the Treat Wounds DC and restore the Hit Points it gives; the wounded condition stays."
+      "summary": "1st-level Medicine skill feat (general, skill, healing, manipulate). Prerequisites: trained in Medicine. 1 action. Requirement: a healer's toolkit, held or worn."
     },
     {
       "filters": { "level": 1, "type": "general" },
@@ -838,11 +818,11 @@
           "values": {
             "name": "Cat Fall",
             "source": "skill_feat",
-            "text": "Prerequisites: trained in Acrobatics. Your falls are shorter: count them as 10 feet less, 25 feet less as an expert in Acrobatics and 50 feet less as a master. At legendary you always land on your feet and take no damage from the fall."
+            "text": "Prerequisites: trained in Acrobatics. Long drops hurt you less. Subtract 10 feet from any fall, 25 as an expert in Acrobatics and 50 as a master. A legendary acrobat lands on their feet from any height and takes no damage."
           }
         }
       ],
-      "summary": "1st-level Acrobatics skill feat (general, skill). Prerequisites: trained in Acrobatics. Your falls are shorter: count them as 10 feet less, 25 feet less as an expert in Acrobatics and 50 feet less as a master. At legendary you always land on your feet and take no damage from the fall."
+      "summary": "1st-level Acrobatics skill feat (general, skill). Prerequisites: trained in Acrobatics. Long drops hurt you less. Subtract 10 feet from any fall, 25 as an expert in Acrobatics and 50 as a master. A legendary acrobat lands on their feet from any height and takes no damage."
     },
     {
       "filters": { "level": 1, "skill": "Deception", "type": "skill" },
@@ -1005,11 +985,11 @@
           "values": {
             "name": "Fascinating Performance",
             "source": "skill_feat",
-            "text": "Prerequisites: trained in Performance. When you Perform, name one observer before rolling and compare the result to their Will DC. On a success they are fascinated by you for 1 round. If they are in a situation that demands attention at once, such as combat, you need a critical success and Perform gains the incapacitation trait. That observer is then temporarily immune for 1 hour. An expert fascinates up to 4 observers, a master up to 10, and a legendary performer any number."
+            "text": "Prerequisites: trained in Performance. Your Perform can hold someone's attention. Name one observer before you roll; if your result beats their Will DC they are fascinated for 1 round, then immune for 1 hour. When that creature is caught up in something urgent, such as combat, only a critical success works and Perform gains the incapacitation trait. Higher ranks widen the audience: 4 observers as an expert, 10 as a master, any number as a legendary performer."
           }
         }
       ],
-      "summary": "1st-level Performance skill feat (general, skill). Prerequisites: trained in Performance. When you Perform, name one observer before rolling and compare the result to their Will DC. On a success they are fascinated by you for 1 round."
+      "summary": "1st-level Performance skill feat (general, skill). Prerequisites: trained in Performance. Your Perform can hold someone's attention. Name one observer before you roll; if your result beats their Will DC they are fascinated for 1 round, then immune for 1 hour."
     },
     {
       "filters": { "level": 1, "type": "general" },
@@ -1074,11 +1054,11 @@
           "values": {
             "name": "Forager",
             "source": "skill_feat",
-            "text": "Prerequisites: trained in Survival. When you Subsist, a result worse than success becomes a success. On a success you provide basic living for yourself and 4 others, and on a critical success for twice as many others. That number of others on a success rises to 8 as an expert, 16 as a master and 32 as legendary. You can choose to give half as many a comfortable living instead."
+            "text": "Prerequisites: trained in Survival. You feed people well off the land. When you Subsist, you never do worse than a success. A success keeps you and 4 others fed at a basic level, and a critical success twice as many others. Rank raises the success figure to 8 others as an expert, 16 as a master and 32 as legendary. You may feed half as many in comfort instead."
           }
         }
       ],
-      "summary": "1st-level Survival skill feat (general, skill). Prerequisites: trained in Survival. When you Subsist, a result worse than success becomes a success. On a success you provide basic living for yourself and 4 others, and on a critical success for twice as many others."
+      "summary": "1st-level Survival skill feat (general, skill). Prerequisites: trained in Survival. You feed people well off the land. When you Subsist, you never do worse than a success. A success keeps you and 4 others fed at a basic level, and a critical success twice as many others."
     },
     {
       "filters": { "level": 1, "skill": "Intimidation", "type": "skill" },
@@ -1453,11 +1433,11 @@
           "values": {
             "name": "Pet",
             "source": "general_feat",
-            "text": "A Tiny animal of a kind you pick (a cat, songbird or rat, say) settles in as your companion. It is a minion: Command an Animal on it needs no Nature check and gives it 2 actions on your turn, and its only attacks are Escape and Force Open. Its level is yours, and its saves and AC are yours before circumstance and status modifiers. Its Perception, Acrobatics and Stealth modifiers are your level + 3, its other skills your level. It has no attribute modifiers, no item bonuses, 5 Hit Points per level, low-light vision and a 25-foot Speed (an aquatic pet swims 25 feet instead and has no land Speed). Choose two pet abilities, including any the animal has by nature: amphibious, burrower (5 feet), climber (25 feet), darkvision, echolocation (20 feet), fast movement (one Speed to 40 feet), flier (25 feet), manual dexterity (two limbs as hands), scent (30 feet) or tough (+2 Hit Points per level). A week of downtime replaces it."
+            "text": "A Tiny animal of a kind you pick (a cat, songbird or rat, say) travels with you. In play it is a minion that acts only on actions you spend: Command an Animal needs no Nature check and gives it 2 actions that turn, and its only attacks are Escape and Force Open. Its level is yours, and its saves and AC copy yours before circumstance and status modifiers. It has 5 Hit Points per level, low-light vision and a 25-foot Speed (an aquatic pet swims at 25 feet and has no land Speed), but no attribute modifiers or item bonuses. Perception, Acrobatics and Stealth are your level + 3 and its other skills your level. Choose two abilities, counting any it has by nature: amphibious, burrower 5 feet, climber 25 feet, darkvision, echolocation 20 feet, fast movement (one Speed to 40 feet), flier 25 feet, manual dexterity (two limbs act as hands), scent 30 feet, or tough (+2 Hit Points per level). A week of downtime gets you a replacement."
           }
         }
       ],
-      "summary": "1st-level general feat (general). A Tiny animal of a kind you pick (a cat, songbird or rat, say) settles in as your companion. It is a minion: Command an Animal on it needs no Nature check and gives it 2 actions on your turn, and its only attacks are Escape and Force Open."
+      "summary": "1st-level general feat (general). A Tiny animal of a kind you pick (a cat, songbird or rat, say) travels with you. In play it is a minion that acts only on actions you spend: Command an Animal needs no Nature check and gives it 2 actions that turn, and its only attacks are Escape and Force Open."
     },
     {
       "filters": { "level": 1, "skill": "Thievery", "type": "skill" },
@@ -1703,12 +1683,12 @@
           "values": {
             "name": "Sign Language",
             "source": "skill_feat",
-            "text": "Prerequisites: trained in Society. You know the sign language that goes with each language you know, so you can sign and read signs. Complex ideas take both hands, and signing is visual, not auditory. It is hard to follow in combat, which takes attention, and in poor visibility, as speech is in a noisy place."
+            "text": "Prerequisites: trained in Society. You can sign in the manual form of each language you know and follow others who do. Signing is visual and usually takes both hands, so poor visibility defeats it and it is hard to keep up when a fight claims your attention."
           }
         },
         { "list": "languages", "values": { "name": "Sign language of each language you know" } }
       ],
-      "summary": "1st-level Society skill feat (general, skill). Prerequisites: trained in Society. You know the sign language that goes with each language you know, so you can sign and read signs. Complex ideas take both hands, and signing is visual, not auditory."
+      "summary": "1st-level Society skill feat (general, skill). Prerequisites: trained in Society. You can sign in the manual form of each language you know and follow others who do."
     },
     {
       "filters": { "level": 1, "type": "skill" },
@@ -3244,7 +3224,19 @@
             "text": "You become trained in all martial weapons, or, if you already are, in one advanced weapon you choose. You can take this feat again for another advanced weapon. From 11th level you are an expert in the weapons this feat gave you."
           }
         },
-        { "list": "training", "values": { "name": "An advanced weapon (name it)", "rank": "trained" } }
+        {
+          "list": "training",
+          "scaled": {
+            "rank": {
+              "from": { "field": "level" },
+              "texts": [
+                [1, "trained"],
+                [11, "expert"]
+              ]
+            }
+          },
+          "values": { "name": "An advanced weapon (name it)", "rank": "trained" }
+        }
       ],
       "summary": "1st-level general feat (general). You become trained in all martial weapons, or, if you already are, in one advanced weapon you choose. You can take this feat again for another advanced weapon. From 11th level you are an expert in the weapons this feat gave you."
     },
@@ -3263,16 +3255,21 @@
             "text": "You become trained in all martial weapons, or, if you already are, in one advanced weapon you choose. You can take this feat again for another advanced weapon. From 11th level you are an expert in the weapons this feat gave you."
           }
         },
-        { "list": "training", "values": { "name": "An advanced weapon (name it)", "rank": "trained" } }
+        {
+          "list": "training",
+          "scaled": {
+            "rank": {
+              "from": { "field": "level" },
+              "texts": [
+                [1, "trained"],
+                [11, "expert"]
+              ]
+            }
+          },
+          "values": { "name": "An advanced weapon (name it)", "rank": "trained" }
+        }
       ],
       "summary": "1st-level general feat (general). You become trained in all martial weapons, or, if you already are, in one advanced weapon you choose. You can take this feat again for another advanced weapon. From 11th level you are an expert in the weapons this feat gave you."
-    },
-    {
-      "filters": { "feat_ids": ["weapon-proficiency-advanced-2"], "level": 11, "type": "advancement" },
-      "id": "weapon-proficiency-advanced-2-at-11",
-      "label": "Weapon Proficiency (an advanced weapon) (2) at 11th level",
-      "rows": [{ "list": "training", "values": { "name": "An advanced weapon (name it)", "rank": "expert" } }],
-      "summary": "What Weapon Proficiency (an advanced weapon) (2) gives from 11th level."
     },
     {
       "filters": { "level": 1, "type": "general" },
@@ -3288,23 +3285,21 @@
             "text": "You become trained in all martial weapons, or, if you already are, in one advanced weapon you choose. You can take this feat again for another advanced weapon. From 11th level you are an expert in the weapons this feat gave you."
           }
         },
-        { "list": "training", "values": { "name": "An advanced weapon (name it)", "rank": "trained" } }
+        {
+          "list": "training",
+          "scaled": {
+            "rank": {
+              "from": { "field": "level" },
+              "texts": [
+                [1, "trained"],
+                [11, "expert"]
+              ]
+            }
+          },
+          "values": { "name": "An advanced weapon (name it)", "rank": "trained" }
+        }
       ],
       "summary": "1st-level general feat (general). You become trained in all martial weapons, or, if you already are, in one advanced weapon you choose. You can take this feat again for another advanced weapon. From 11th level you are an expert in the weapons this feat gave you."
-    },
-    {
-      "filters": { "feat_ids": ["weapon-proficiency-advanced-3"], "level": 11, "type": "advancement" },
-      "id": "weapon-proficiency-advanced-3-at-11",
-      "label": "Weapon Proficiency (an advanced weapon) (3) at 11th level",
-      "rows": [{ "list": "training", "values": { "name": "An advanced weapon (name it)", "rank": "expert" } }],
-      "summary": "What Weapon Proficiency (an advanced weapon) (3) gives from 11th level."
-    },
-    {
-      "filters": { "feat_ids": ["weapon-proficiency-advanced"], "level": 11, "type": "advancement" },
-      "id": "weapon-proficiency-advanced-at-11",
-      "label": "Weapon Proficiency (an advanced weapon) at 11th level",
-      "rows": [{ "list": "training", "values": { "name": "An advanced weapon (name it)", "rank": "expert" } }],
-      "summary": "What Weapon Proficiency (an advanced weapon) gives from 11th level."
     },
     {
       "filters": { "level": 1, "type": "general" },
@@ -3321,16 +3316,21 @@
             "text": "You become trained in all martial weapons, or, if you already are, in one advanced weapon you choose. You can take this feat again for another advanced weapon. From 11th level you are an expert in the weapons this feat gave you."
           }
         },
-        { "list": "training", "values": { "name": "Martial weapons", "rank": "trained" } }
+        {
+          "list": "training",
+          "scaled": {
+            "rank": {
+              "from": { "field": "level" },
+              "texts": [
+                [1, "trained"],
+                [11, "expert"]
+              ]
+            }
+          },
+          "values": { "name": "Martial weapons", "rank": "trained" }
+        }
       ],
       "summary": "1st-level general feat (general). You become trained in all martial weapons, or, if you already are, in one advanced weapon you choose. You can take this feat again for another advanced weapon. From 11th level you are an expert in the weapons this feat gave you."
-    },
-    {
-      "filters": { "feat_ids": ["weapon-proficiency-martial"], "level": 11, "type": "advancement" },
-      "id": "weapon-proficiency-martial-at-11",
-      "label": "Weapon Proficiency (martial weapons) at 11th level",
-      "rows": [{ "list": "training", "values": { "name": "Martial weapons", "rank": "expert" } }],
-      "summary": "What Weapon Proficiency (martial weapons) gives from 11th level."
     }
   ]
 }

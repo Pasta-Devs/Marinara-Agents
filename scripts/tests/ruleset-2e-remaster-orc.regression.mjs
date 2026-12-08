@@ -1217,6 +1217,14 @@ try {
       });
     const general = (level, cls, ids, extra = {}) => hero({ level, cls, picks: { general_feats: ids, ...extra } });
     const offered = (made, prefix) => made.offers.general_feats.filter((id) => id.startsWith(prefix));
+    // a row's scaled rank (the Engine rewrites the column when the level changes): the last step the level reaches
+    const rankAtLevel = (entryId, level) =>
+      entryOf("feats", entryId)
+        .rows.find((row) => row.scaled)
+        .scaled.rank.texts.filter(([from]) => from <= level)
+        .at(-1)[1];
+    const trainingRows = (made, name) =>
+      made.build.rows.filter((row) => row.list === "training" && row.values.name === name);
     const hasRow = (made, name, rank) =>
       made.build.rows.some((row) => row.list === "training" && row.values.name === name && row.values.rank === rank);
 
@@ -1298,8 +1306,13 @@ try {
       offered(general(3, "cleric", [], { advancement: ["cleric-01-doctrine-warpriest"] }), "armor-proficiency"),
       ["armor-proficiency-heavy"],
     );
-    assert.ok(!hasRow(general(12, "wizard", ["armor-proficiency-light"]), "Light armor", "expert"));
-    assert.ok(hasRow(general(13, "wizard", ["armor-proficiency-light"]), "Light armor", "expert"));
+    // one row, whose rank the sheet raises at 13th level
+    assert.equal(trainingRows(general(13, "wizard", ["armor-proficiency-light"]), "Light armor").length, 1);
+    assert.deepEqual(
+      [12, 13].map((level) => rankAtLevel("armor-proficiency-light", level)),
+      ["trained", "expert"],
+    );
+    assert.equal(entryOf("feats", "armor-proficiency-light-at-13"), undefined);
 
     // Weapon Proficiency: martial weapons first, then an advanced weapon each time; expert from 11th level
     assert.deepEqual(offered(general(3, "wizard", []), "weapon-proficiency"), ["weapon-proficiency-martial"]);
@@ -1310,7 +1323,15 @@ try {
     assert.deepEqual(offered(hero({ cls: "rogue" }), "weapon-proficiency"), [advanced[0]]);
     // the next advanced weapon once the one before is held
     assert.deepEqual(offered(general(7, "rogue", [advanced[0]]), "weapon-proficiency"), advanced.slice(0, 2));
-    assert.ok(hasRow(general(11, "wizard", ["weapon-proficiency-martial"]), "Martial weapons", "expert"));
+    assert.equal(trainingRows(general(11, "wizard", ["weapon-proficiency-martial"]), "Martial weapons").length, 1);
+    assert.deepEqual(
+      [10, 11].map((level) => rankAtLevel("weapon-proficiency-martial", level)),
+      ["trained", "expert"],
+    );
+    assert.deepEqual(
+      [10, 11].map((level) => rankAtLevel("weapon-proficiency-advanced-2", level)),
+      ["trained", "expert"],
+    );
 
     // Canny Acumen: the chosen save or Perception is expert, and master from 17th level
     const canny = (level) => general(level, "wizard", ["canny-acumen-perception"]).build.ranks.perception;
@@ -1385,6 +1406,11 @@ try {
       });
     const skilled = (level, ids, trained = {}, picks = {}) =>
       hero({ level, picks: { skill_feats: ids, ...picks }, trained });
+    const rankAtLevel = (entryId, level) =>
+      entryOf("feats", entryId)
+        .rows.find((row) => row.scaled)
+        .scaled.rank.texts.filter(([from]) => from <= level)
+        .at(-1)[1];
     const rowsOf = (made, list) => made.build.rows.filter((row) => row.list === list);
     const ranksOf = (made) => rowsOf(made, "lore").map((row) => row.values.rank);
     const offeredSkill = (made, prefix) => made.offers.skill_feats.filter((id) => id.startsWith(prefix));
@@ -1400,18 +1426,20 @@ try {
       /^Prerequisites: trained in Arcana, Nature/u,
     );
 
-    // Additional Lore: a Lore row, and the same Lore at expert (3rd), master (7th) and legendary (15th) level
+    // Additional Lore: one Lore row per copy, its rank raised by the sheet at 3rd, 7th and 15th level
     assert.deepEqual(ranksOf(skilled(2, ["additional-lore"])), ["trained"]);
-    assert.deepEqual(ranksOf(skilled(3, ["additional-lore"])).sort(), ["expert", "trained"]);
-    assert.deepEqual(ranksOf(skilled(7, ["additional-lore"])).sort(), ["expert", "master", "trained"]);
-    assert.deepEqual(ranksOf(skilled(15, ["additional-lore"])).sort(), ["expert", "legendary", "master", "trained"]);
+    assert.deepEqual(ranksOf(skilled(15, ["additional-lore"])), ["trained"], "the builder writes one row");
+    assert.deepEqual(
+      [2, 3, 6, 7, 14, 15].map((level) => rankAtLevel("additional-lore", level)),
+      ["trained", "expert", "expert", "master", "master", "legendary"],
+    );
+    assert.equal(entryOf("feats", "additional-lore-at-3"), undefined, "no later entries");
     // copies come one at a time, each with its own Lore
     assert.deepEqual(offeredSkill(skilled(4, ["additional-lore"]), "additional-lore"), [
       "additional-lore",
       "additional-lore-2",
     ]);
-    // (at 4th level each copy has its trained and its expert row)
-    assert.equal(ranksOf(skilled(4, ["additional-lore", "additional-lore-2"])).length, 4);
+    assert.equal(ranksOf(skilled(4, ["additional-lore", "additional-lore-2"])).length, 2);
 
     // Multilingual: two languages, one more at master Society (from 7th) and another at legendary (15th)
     const society = {
@@ -1463,9 +1491,19 @@ try {
     assert.equal(skillSource.find((feat) => feat.id === "terrain-expertise").repeatable, 9);
     assert.equal(entryOf("feats", "terrain-expertise-desert").exclusive, undefined);
     assert.equal(skillSource.find((feat) => feat.id === "terrain-stalker").options.length, 3);
-    // Assurance: once per skill, one copy offered at a time
+    // Assurance: one option per skill, offered while the character is trained in it, the skill in the row's name
     assert.equal(skillSource.find((feat) => feat.id === "assurance").repeatable, 16);
-    assert.deepEqual(offeredSkill(skilled(2, ["assurance"]), "assurance"), ["assurance", "assurance-2"]);
+    assert.deepEqual(offeredSkill(hero({ level: 2, trained: athlete }), "assurance"), ["assurance-athletics"]);
+    const assured = skilled(2, ["assurance-athletics"], athlete);
+    assert.ok(assured.build.rows.some((row) => row.values.name === "Assurance (Athletics)"));
+    assert.deepEqual(
+      offeredSkill(
+        hero({ level: 2, trained: { "class/fighter/fighter_skills": ["society", "stealth", "survival"], ...athlete } }),
+        "assurance",
+      ).sort(),
+      ["assurance-athletics", "assurance-society", "assurance-stealth", "assurance-survival"],
+    );
+    assert.equal(entryOf("feats", "assurance-athletics").exclusive, undefined);
   }
 
   // ── the battle block ──

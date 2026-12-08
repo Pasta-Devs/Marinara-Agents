@@ -13,45 +13,20 @@
         "values": {
           "subject": "An extra Lore (name it)",
           "rank": "trained"
+        },
+        "scaled": {
+          "rank": {
+            "from": {
+              "field": "level"
+            },
+            "texts": [
+              [1, "trained"],
+              [3, "expert"],
+              [7, "master"],
+              [15, "legendary"]
+            ]
+          }
         }
-      }
-    ],
-    "later": [
-      {
-        "level": 3,
-        "rows": [
-          {
-            "list": "lore",
-            "values": {
-              "subject": "An extra Lore (name it)",
-              "rank": "expert"
-            }
-          }
-        ]
-      },
-      {
-        "level": 7,
-        "rows": [
-          {
-            "list": "lore",
-            "values": {
-              "subject": "An extra Lore (name it)",
-              "rank": "master"
-            }
-          }
-        ]
-      },
-      {
-        "level": 15,
-        "rows": [
-          {
-            "list": "lore",
-            "values": {
-              "subject": "An extra Lore (name it)",
-              "rank": "legendary"
-            }
-          }
-        ]
       }
     ]
   },
@@ -97,7 +72,89 @@
       "text": "trained in at least one skill"
     },
     "text": "Pick a skill you are trained in. In place of rolling a check with it, you may take a result of 10 + your proficiency bonus, with no other bonuses, penalties or modifiers. Take the feat again for another skill.",
-    "repeatable": 16
+    "repeatable": 16,
+    "options": [
+      {
+        "id": "acrobatics",
+        "label": "Acrobatics",
+        "skill": "acrobatics"
+      },
+      {
+        "id": "arcana",
+        "label": "Arcana",
+        "skill": "arcana"
+      },
+      {
+        "id": "athletics",
+        "label": "Athletics",
+        "skill": "athletics"
+      },
+      {
+        "id": "crafting",
+        "label": "Crafting",
+        "skill": "crafting"
+      },
+      {
+        "id": "deception",
+        "label": "Deception",
+        "skill": "deception"
+      },
+      {
+        "id": "diplomacy",
+        "label": "Diplomacy",
+        "skill": "diplomacy"
+      },
+      {
+        "id": "intimidation",
+        "label": "Intimidation",
+        "skill": "intimidation"
+      },
+      {
+        "id": "medicine",
+        "label": "Medicine",
+        "skill": "medicine"
+      },
+      {
+        "id": "nature",
+        "label": "Nature",
+        "skill": "nature"
+      },
+      {
+        "id": "occultism",
+        "label": "Occultism",
+        "skill": "occultism"
+      },
+      {
+        "id": "performance",
+        "label": "Performance",
+        "skill": "performance"
+      },
+      {
+        "id": "religion",
+        "label": "Religion",
+        "skill": "religion"
+      },
+      {
+        "id": "society",
+        "label": "Society",
+        "skill": "society"
+      },
+      {
+        "id": "stealth",
+        "label": "Stealth",
+        "skill": "stealth"
+      },
+      {
+        "id": "survival",
+        "label": "Survival",
+        "skill": "survival"
+      },
+      {
+        "id": "thievery",
+        "label": "Thievery",
+        "skill": "thievery"
+      }
+    ]
   },
   {
     "id": "bargain-hunter",
@@ -129,7 +186,7 @@
         "rank": "trained"
       }
     },
-    "text": "1 action. Requirement: you hold or wear a healer's toolkit. Make a Medicine check against the Treat Wounds DC and restore the Hit Points it gives; the wounded condition stays. As with Treat Wounds, you can try for a higher DC if your rank allows. That target can't benefit from your Battle Medicine again for a day, but Treat Wounds still works on them."
+    "text": "1 action. Requirement: a healer's toolkit, held or worn. You patch someone up mid-fight: roll Medicine against the DC you would use for Treat Wounds, and the target regains the Hit Points that result gives (a harder DC for more healing is open to you if your rank qualifies). The wounded condition stays. That creature can't be treated by your Battle Medicine again for a day, though Treat Wounds still works on them."
   },
   {
     "id": "cat-fall",
@@ -145,7 +202,7 @@
         "rank": "trained"
       }
     },
-    "text": "Your falls are shorter: count them as 10 feet less, 25 feet less as an expert in Acrobatics and 50 feet less as a master. At legendary you always land on your feet and take no damage from the fall."
+    "text": "Long drops hurt you less. Subtract 10 feet from any fall, 25 as an expert in Acrobatics and 50 as a master. A legendary acrobat lands on their feet from any height and takes no damage."
   },
   {
     "id": "charming-liar",
@@ -263,7 +320,7 @@
         "rank": "trained"
       }
     },
-    "text": "When you Perform, name one observer before rolling and compare the result to their Will DC. On a success they are fascinated by you for 1 round. If they are in a situation that demands attention at once, such as combat, you need a critical success and Perform gains the incapacitation trait. That observer is then temporarily immune for 1 hour. An expert fascinates up to 4 observers, a master up to 10, and a legendary performer any number."
+    "text": "Your Perform can hold someone's attention. Name one observer before you roll; if your result beats their Will DC they are fascinated for 1 round, then immune for 1 hour. When that creature is caught up in something urgent, such as combat, only a critical success works and Perform gains the incapacitation trait. Higher ranks widen the audience: 4 observers as an expert, 10 as a master, any number as a legendary performer."
   },
   {
     "id": "forager",
@@ -279,7 +336,7 @@
         "rank": "trained"
       }
     },
-    "text": "When you Subsist, a result worse than success becomes a success. On a success you provide basic living for yourself and 4 others, and on a critical success for twice as many others. That number of others on a success rises to 8 as an expert, 16 as a master and 32 as legendary. You can choose to give half as many a comfortable living instead."
+    "text": "You feed people well off the land. When you Subsist, you never do worse than a success. A success keeps you and 4 others fed at a basic level, and a critical success twice as many others. Rank raises the success figure to 8 others as an expert, 16 as a master and 32 as legendary. You may feed half as many in comfort instead."
   },
   {
     "id": "group-coercion",
@@ -679,7 +736,7 @@
         "rank": "trained"
       }
     },
-    "text": "You know the sign language that goes with each language you know, so you can sign and read signs. Complex ideas take both hands, and signing is visual, not auditory. It is hard to follow in combat, which takes attention, and in poor visibility, as speech is in a noisy place.",
+    "text": "You can sign in the manual form of each language you know and follow others who do. Signing is visual and usually takes both hands, so poor visibility defeats it and it is hard to keep up when a fight claims your attention.",
     "rows": [
       {
         "list": "languages",

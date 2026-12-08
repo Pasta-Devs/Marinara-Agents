@@ -771,7 +771,7 @@ function advancementEntries(rules, classes, skillLabels, ancestries) {
 //     skill?: <skill id>, traits?: [string], prerequisites?: { text, skill?: { id, rank }, attribute?: { id, min },
 //     feat?: <feat id>, ancestry?: <ancestry or heritage id> }, repeatable?: <copies>, text, grants?,
 //     rows?, later?: [{ level, grants?, rows?, skill?: { id, rank } }],
-//     options?: [{ id, label, grants?, rows?, offeredWhen?, repeatable?, later?: [{ level, grants?, rows?, skill? }] }] }
+//     options?: [{ id, label, skill?, grants?, rows?, offeredWhen?, repeatable?, later?: [{ level, grants?, rows?, skill? }] }] }
 // general.json holds general feats, skill.json skill feats, ancestry-<id>.json and versatile-<id>.json the feats
 // of that ancestry or versatile heritage. prerequisites.text is always written on the row; the other keys are
 // the parts the sheet can check, and each one gates the offer. A prerequisite naming several skills ("trained
@@ -826,7 +826,7 @@ const FEAT_KEYS = new Set([
   "later",
   "options",
 ]);
-const OPTION_KEYS = new Set(["id", "label", "grants", "rows", "offeredWhen", "repeatable", "later"]);
+const OPTION_KEYS = new Set(["id", "label", "grants", "rows", "offeredWhen", "repeatable", "later", "skill"]);
 const LATER_KEYS = new Set(["level", "grants", "rows", "skill"]);
 const PREREQUISITE_KEYS = new Set(["text", "skill", "attribute", "feat", "ancestry"]);
 const ROW_TEXT_MAX = 1000;
@@ -913,6 +913,8 @@ function checkFeat(file, feat, known) {
       if (typeof option.label !== "string" || !option.label.trim()) throw new Error(`${at} needs a label`);
       if (option.repeatable !== undefined && !(Number.isInteger(option.repeatable) && option.repeatable >= 2))
         throw new Error(`${at}: repeatable is how many copies, 2 or more`);
+      if (option.skill !== undefined && !known.skills.has(option.skill))
+        throw new Error(`${at} names unknown skill "${option.skill}"`);
       for (const later of option.later ?? []) checkLater(at, feat, later, known);
     }
     // A repeatable feat with options is taken once per option copy; one without takes one option.
@@ -1214,6 +1216,8 @@ function featParts(sourceFeats, context, definition) {
         const name = copy === 1 ? optionLabel : `${optionLabel} (${copy})`;
         const offeredWhen = offeredWhenOf(entryId, name, [
           ...(option.offeredWhen ? [option.offeredWhen] : []),
+          // an option for a skill is offered only while the character is trained in it
+          ...(option.skill ? [skillAtLeast({ id: option.skill, rank: "trained" })] : []),
           ...(copy > 1 ? [{ field: featField(copy === 2 ? optionId : `${optionId}-${copy - 1}`) }] : []),
         ]);
         const sets = {

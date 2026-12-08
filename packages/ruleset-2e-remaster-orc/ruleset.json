@@ -756,141 +756,6 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "id": "feat_assurance",
-        "label": "Has Assurance",
-        "type": "number",
-        "min": 0,
-        "max": 1,
-        "default": 0,
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "feat_assurance_10",
-        "label": "Has assurance-10",
-        "type": "number",
-        "min": 0,
-        "max": 1,
-        "default": 0,
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "feat_assurance_11",
-        "label": "Has assurance-11",
-        "type": "number",
-        "min": 0,
-        "max": 1,
-        "default": 0,
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "feat_assurance_12",
-        "label": "Has assurance-12",
-        "type": "number",
-        "min": 0,
-        "max": 1,
-        "default": 0,
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "feat_assurance_13",
-        "label": "Has assurance-13",
-        "type": "number",
-        "min": 0,
-        "max": 1,
-        "default": 0,
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "feat_assurance_14",
-        "label": "Has assurance-14",
-        "type": "number",
-        "min": 0,
-        "max": 1,
-        "default": 0,
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "feat_assurance_15",
-        "label": "Has assurance-15",
-        "type": "number",
-        "min": 0,
-        "max": 1,
-        "default": 0,
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "feat_assurance_2",
-        "label": "Has assurance-2",
-        "type": "number",
-        "min": 0,
-        "max": 1,
-        "default": 0,
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "feat_assurance_3",
-        "label": "Has assurance-3",
-        "type": "number",
-        "min": 0,
-        "max": 1,
-        "default": 0,
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "feat_assurance_4",
-        "label": "Has assurance-4",
-        "type": "number",
-        "min": 0,
-        "max": 1,
-        "default": 0,
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "feat_assurance_5",
-        "label": "Has assurance-5",
-        "type": "number",
-        "min": 0,
-        "max": 1,
-        "default": 0,
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "feat_assurance_6",
-        "label": "Has assurance-6",
-        "type": "number",
-        "min": 0,
-        "max": 1,
-        "default": 0,
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "feat_assurance_7",
-        "label": "Has assurance-7",
-        "type": "number",
-        "min": 0,
-        "max": 1,
-        "default": 0,
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "feat_assurance_8",
-        "label": "Has assurance-8",
-        "type": "number",
-        "min": 0,
-        "max": 1,
-        "default": 0,
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "feat_assurance_9",
-        "label": "Has assurance-9",
-        "type": "number",
-        "min": 0,
-        "max": 1,
-        "default": 0,
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
         "id": "feat_multilingual",
         "label": "Has Multilingual",
         "type": "number",
@@ -1666,50 +1531,6 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "id": "minus_cha",
-        "label": "Minus Charisma",
-        "op": "scale",
-        "of": { "abilityMod": "cha" },
-        "multiplier": -1,
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "rank_diplomacy",
-        "label": "Diplomacy rank amount",
-        "op": "sum",
-        "of": [{ "skillMod": "diplomacy" }, { "derived": "minus_cha" }, { "derived": "minus_level" }],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "diplomacy_trained",
-        "label": "Diplomacy trained or better",
-        "op": "stepTable",
-        "from": { "derived": "rank_diplomacy" },
-        "table": [
-          [1, 0],
-          [2, 1]
-        ],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "rank_medicine",
-        "label": "Medicine rank amount",
-        "op": "sum",
-        "of": [{ "skillMod": "medicine" }, { "derived": "minus_wis" }, { "derived": "minus_level" }],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "medicine_trained",
-        "label": "Medicine trained or better",
-        "op": "stepTable",
-        "from": { "derived": "rank_medicine" },
-        "table": [
-          [1, 0],
-          [2, 1]
-        ],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
         "id": "minus_dex",
         "label": "Minus Dexterity",
         "op": "scale",
@@ -1736,24 +1557,6 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "id": "rank_deception",
-        "label": "Deception rank amount",
-        "op": "sum",
-        "of": [{ "skillMod": "deception" }, { "derived": "minus_cha" }, { "derived": "minus_level" }],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "deception_trained",
-        "label": "Deception trained or better",
-        "op": "stepTable",
-        "from": { "derived": "rank_deception" },
-        "table": [
-          [1, 0],
-          [2, 1]
-        ],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
         "id": "minus_str",
         "label": "Minus Strength",
         "op": "scale",
@@ -1773,6 +1576,158 @@
         "label": "Athletics trained or better",
         "op": "stepTable",
         "from": { "derived": "rank_athletics" },
+        "table": [
+          [1, 0],
+          [2, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "minus_cha",
+        "label": "Minus Charisma",
+        "op": "scale",
+        "of": { "abilityMod": "cha" },
+        "multiplier": -1,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "rank_deception",
+        "label": "Deception rank amount",
+        "op": "sum",
+        "of": [{ "skillMod": "deception" }, { "derived": "minus_cha" }, { "derived": "minus_level" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "deception_trained",
+        "label": "Deception trained or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_deception" },
+        "table": [
+          [1, 0],
+          [2, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "rank_diplomacy",
+        "label": "Diplomacy rank amount",
+        "op": "sum",
+        "of": [{ "skillMod": "diplomacy" }, { "derived": "minus_cha" }, { "derived": "minus_level" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "diplomacy_trained",
+        "label": "Diplomacy trained or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_diplomacy" },
+        "table": [
+          [1, 0],
+          [2, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "rank_intimidation",
+        "label": "Intimidation rank amount",
+        "op": "sum",
+        "of": [{ "skillMod": "intimidation" }, { "derived": "minus_cha" }, { "derived": "minus_level" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "intimidation_trained",
+        "label": "Intimidation trained or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_intimidation" },
+        "table": [
+          [1, 0],
+          [2, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "rank_medicine",
+        "label": "Medicine rank amount",
+        "op": "sum",
+        "of": [{ "skillMod": "medicine" }, { "derived": "minus_wis" }, { "derived": "minus_level" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "medicine_trained",
+        "label": "Medicine trained or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_medicine" },
+        "table": [
+          [1, 0],
+          [2, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "rank_nature",
+        "label": "Nature rank amount",
+        "op": "sum",
+        "of": [{ "skillMod": "nature" }, { "derived": "minus_wis" }, { "derived": "minus_level" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "nature_trained",
+        "label": "Nature trained or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_nature" },
+        "table": [
+          [1, 0],
+          [2, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "rank_occultism",
+        "label": "Occultism rank amount",
+        "op": "sum",
+        "of": [{ "skillMod": "occultism" }, { "derived": "minus_int" }, { "derived": "minus_level" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "occultism_trained",
+        "label": "Occultism trained or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_occultism" },
+        "table": [
+          [1, 0],
+          [2, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "rank_performance",
+        "label": "Performance rank amount",
+        "op": "sum",
+        "of": [{ "skillMod": "performance" }, { "derived": "minus_cha" }, { "derived": "minus_level" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "performance_trained",
+        "label": "Performance trained or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_performance" },
+        "table": [
+          [1, 0],
+          [2, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "rank_religion",
+        "label": "Religion rank amount",
+        "op": "sum",
+        "of": [{ "skillMod": "religion" }, { "derived": "minus_wis" }, { "derived": "minus_level" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "religion_trained",
+        "label": "Religion trained or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_religion" },
         "table": [
           [1, 0],
           [2, 1]
@@ -1834,35 +1789,17 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "id": "rank_performance",
-        "label": "Performance rank amount",
+        "id": "rank_thievery",
+        "label": "Thievery rank amount",
         "op": "sum",
-        "of": [{ "skillMod": "performance" }, { "derived": "minus_cha" }, { "derived": "minus_level" }],
+        "of": [{ "skillMod": "thievery" }, { "derived": "minus_dex" }, { "derived": "minus_level" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "id": "performance_trained",
-        "label": "Performance trained or better",
+        "id": "thievery_trained",
+        "label": "Thievery trained or better",
         "op": "stepTable",
-        "from": { "derived": "rank_performance" },
-        "table": [
-          [1, 0],
-          [2, 1]
-        ],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "rank_intimidation",
-        "label": "Intimidation rank amount",
-        "op": "sum",
-        "of": [{ "skillMod": "intimidation" }, { "derived": "minus_cha" }, { "derived": "minus_level" }],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "intimidation_trained",
-        "label": "Intimidation trained or better",
-        "op": "stepTable",
-        "from": { "derived": "rank_intimidation" },
+        "from": { "derived": "rank_thievery" },
         "table": [
           [1, 0],
           [2, 1]
@@ -1910,60 +1847,6 @@
         "label": "Multilingual (4) offered",
         "op": "multiply",
         "of": [{ "derived": "society_trained" }, { "field": "feat_multilingual_3" }],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "rank_nature",
-        "label": "Nature rank amount",
-        "op": "sum",
-        "of": [{ "skillMod": "nature" }, { "derived": "minus_wis" }, { "derived": "minus_level" }],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "nature_trained",
-        "label": "Nature trained or better",
-        "op": "stepTable",
-        "from": { "derived": "rank_nature" },
-        "table": [
-          [1, 0],
-          [2, 1]
-        ],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "rank_occultism",
-        "label": "Occultism rank amount",
-        "op": "sum",
-        "of": [{ "skillMod": "occultism" }, { "derived": "minus_int" }, { "derived": "minus_level" }],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "occultism_trained",
-        "label": "Occultism trained or better",
-        "op": "stepTable",
-        "from": { "derived": "rank_occultism" },
-        "table": [
-          [1, 0],
-          [2, 1]
-        ],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "rank_thievery",
-        "label": "Thievery rank amount",
-        "op": "sum",
-        "of": [{ "skillMod": "thievery" }, { "derived": "minus_dex" }, { "derived": "minus_level" }],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "thievery_trained",
-        "label": "Thievery trained or better",
-        "op": "stepTable",
-        "from": { "derived": "rank_thievery" },
-        "table": [
-          [1, 0],
-          [2, 1]
-        ],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
@@ -2081,24 +1964,6 @@
         "op": "multiply",
         "of": [{ "derived": "int_at_least_1" }, { "field": "feat_skill_training_15" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "rank_religion",
-        "label": "Religion rank amount",
-        "op": "sum",
-        "of": [{ "skillMod": "religion" }, { "derived": "minus_wis" }, { "derived": "minus_level" }],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "religion_trained",
-        "label": "Religion trained or better",
-        "op": "stepTable",
-        "from": { "derived": "rank_religion" },
-        "table": [
-          [1, 0],
-          [2, 1]
-        ],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       }
     ],
     "lists": [
@@ -2107,7 +1972,7 @@
         "id": "lore",
         "label": "Lore",
         "section": "about",
-        "maxItems": 16,
+        "maxItems": 12,
         "columns": [
           { "id": "subject", "label": "Subject", "type": "text", "maxLength": 60, "required": true },
           {
@@ -2181,7 +2046,7 @@
         "id": "languages",
         "label": "Languages",
         "section": "about",
-        "maxItems": 24,
+        "maxItems": 32,
         "columns": [{ "id": "name", "label": "Language", "type": "text", "maxLength": 40, "required": true }]
       }
     ],
