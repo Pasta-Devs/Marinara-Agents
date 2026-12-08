@@ -1129,6 +1129,15 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_courageous_advance",
+        "label": "Has Courageous Advance",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_courageous_assault",
         "label": "Has Courageous Assault",
         "type": "number",
@@ -2801,6 +2810,17 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "offer_courageous_onslaught",
+        "label": "Courageous Onslaught offered",
+        "op": "multiply",
+        "of": [
+          { "derived": "is_class_bard" },
+          { "field": "feat_courageous_advance" },
+          { "field": "feat_courageous_assault" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "occultism_legendary",
         "label": "Occultism legendary or better",
         "op": "stepTable",
@@ -3900,6 +3920,67 @@
         "from": { "field": "background" },
         "table": { "Artisan": 1, "Artist": 1, "Martial Disciple": 1, "Raised by Belief": 1, "Scholar": 1, "Tinker": 1 },
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "focus_pool_sum",
+        "label": "Focus pool before the limit",
+        "op": "sum",
+        "of": [
+          { "field": "focus_max" },
+          {
+            "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Hymn of Healing" } }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Lingering Composition" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Loremaster's Etude" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Fortissimo Composition" }
+            }
+          },
+          {
+            "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Deathward Ode" } }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Symphony of the Unfettered Heart" }
+            }
+          },
+          {
+            "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Soothing Ballad" } }
+          },
+          { "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Fatal Aria" } } },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Enrapturing Refrain" }
+            }
+          }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "focus_pool_max",
+        "label": "Focus pool size",
+        "op": "min",
+        "of": [{ "const": 3 }, { "derived": "focus_pool_sum" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       }
     ],
     "lists": [
@@ -3992,7 +4073,7 @@
       "pools": [
         { "id": "hp", "label": "Hit points", "max": { "derived": "hp_max" } },
         { "id": "hero_points", "label": "Hero points", "max": { "const": 3 }, "startFrom": { "const": 1 } },
-        { "id": "focus_points", "label": "Focus points", "max": { "field": "focus_max" } },
+        { "id": "focus_points", "label": "Focus points", "max": { "derived": "focus_pool_max" } },
         {
           "id": "slots_1",
           "label": "Rank 1 slots",

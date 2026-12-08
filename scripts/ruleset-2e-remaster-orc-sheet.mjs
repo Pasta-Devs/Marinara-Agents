@@ -40,6 +40,15 @@ export function evaluateSheet(definition, build) {
       const skill = sheet.skills.find((each) => each.id === ref.skillMod);
       return skill ? check(skill) : 0;
     }
+    if (ref.listSum?.count && ref.listSum.where) {
+      // rows of a list whose column holds a value, counted (the Engine's sumListColumn); the builder's rows hold
+      // the list on each row, a stored sheet's lists keep them by list
+      const { list, where } = ref.listSum;
+      const rows = build.rows
+        ? build.rows.filter((row) => row.list === list).map((row) => row.values)
+        : (build.lists?.[list] ?? []);
+      return rows.filter((row) => row?.[where.column] === where.equals).length;
+    }
     return fail(`the evaluator cannot compute the sheet value ${JSON.stringify(ref)}`);
   }
 

@@ -837,7 +837,7 @@ function advancementEntries(rules, classes, skillLabels, ancestries, classFeats 
 // A source feat, in feats/<file>.json (each file an array):
 //   { id, label, level, type: "ancestry" | "class" | "general" | "skill", class?: <class id>, ancestry?: <ancestry or versatile heritage id>,
 //     skill?: <skill id>, traits?: [string], prerequisites?: { text, skill?: { id, rank }, attribute?: { id, min },
-//     feat?: <feat id>, ancestry?: <ancestry or heritage id>, anyOf?: { feat, ancestry } (either one) or { feat, subclass }
+//     feat?: <feat id> or [feat ids] (all required), ancestry?: <ancestry or heritage id>, anyOf?: { feat, ancestry } (either one) or { feat, subclass }
 //     (either one) or { feats: [feat ids] } (any one of them), subclass?: { field: <subclass field id>, is: <id> | [ids] },
 //     font?: "heal" | "harm", sanctification?: "holy" | "unholy" }, repeatable?: <copies>, text, grants?,
 //     rows?, later?: [{ level, grants?, rows?, skill?: { id, rank } }],
@@ -871,6 +871,10 @@ function advancementEntries(rules, classes, skillLabels, ancestries, classFeats 
 // neither, and nothing in this package grants such an item. Untrained Improvisation adds at most the level to an
 // untrained skill, which reads 0, still below trained's 2.
 //
+// Focus Points: a feat with focusPoints: 1 adds a point to the focus pool. The pool's maximum is a derived value, the
+// smaller of 3 and focus_max (what the class and subclass picks set) plus a count of the feats' rows on the Features
+// list by name, one term per such feat, so a feat added by hand counts too.
+//
 // Another feat: a feat another one names sets a hidden number field, feat_<id>, to 1 when picked, and the feat
 // that needs it reads the field. The features list can't be read for it: a feat's own row goes there, and the
 // Engine refuses an offeredWhen that reads a list its entry writes to.
@@ -898,6 +902,7 @@ const FEAT_KEYS = new Set([
   "traits",
   "prerequisites",
   "repeatable",
+  "focusPoints",
   "text",
   "grants",
   "rows",
@@ -1098,8 +1103,11 @@ function checkFeat(file, feat, known) {
     throw new Error(`${where}: a skill prerequisite is a skill and a rank from trained to legendary`);
   if (needs && (!ATTRIBUTE_NAMES[needs.id] || !Number.isInteger(needs.min) || needs.min < 1))
     throw new Error(`${where}: an attribute prerequisite is an attribute and a minimum of +1 or more`);
-  if (other !== undefined && (!known.feats.has(other) || other === feat.id))
-    throw new Error(`${where} needs unknown feat "${other}"`);
+  for (const each of [other ?? []].flat())
+    if (!known.feats.has(each) || each === feat.id) throw new Error(`${where} needs unknown feat "${each}"`);
+  if (Array.isArray(other) && other.length < 2) throw new Error(`${where}: a list of feats holds 2 or more`);
+  if (feat.focusPoints !== undefined && feat.focusPoints !== 1)
+    throw new Error(`${where}: focusPoints is 1 (a feat adds one point to the pool)`);
   if (ancestry !== undefined && !known.ancestries.has(ancestry) && !known.heritages.has(ancestry))
     throw new Error(`${where} needs unknown ancestry or heritage "${ancestry}"`);
 }
@@ -1350,7 +1358,7 @@ function featParts(sourceFeats, context, definition) {
   const labels = new Map(sourceFeats.map(([, feat]) => [feat.id, feat.label]));
   const neededFeats = [
     ...new Set([
-      ...sourceFeats.map(([, feat]) => feat.prerequisites?.feat),
+      ...sourceFeats.flatMap(([, feat]) => [feat.prerequisites?.feat ?? []].flat()),
       ...sourceFeats.map(([, feat]) => feat.prerequisites?.anyOf?.feat),
       ...sourceFeats.flatMap(([, feat]) => feat.prerequisites?.anyOf?.feats ?? []),
       ...sourceFeats.flatMap(([, feat]) => (feat.options ?? []).map((option) => option.feat)),
@@ -1397,7 +1405,7 @@ function featParts(sourceFeats, context, definition) {
       ...(feat.class ? [isClass(feat.class)] : []),
       ...(needs?.skill ? [skillAtLeast(needs.skill)] : []),
       ...(needs?.attribute ? [attributeAtLeast(needs.attribute)] : []),
-      ...(needs?.feat ? [{ field: featField(needs.feat) }] : []),
+      ...[needs?.feat ?? []].flat().map((each) => ({ field: featField(each) })),
       ...(needs?.ancestry ? [isAncestry(needs.ancestry)] : []),
       ...(needs?.subclass ? [subclassIs(needs.subclass)] : []),
       ...Object.entries(ENUM_PREREQUISITES).flatMap(([key, [field]]) =>
@@ -1804,6 +1812,34 @@ export async function buildPackage({ sourceDir = defaultSourceDir, packageRoot =
     if (name === "feats") {
       const feats = context.featParts;
       ruleset.sheet.derived.push(...feats.derived);
+      // The focus pool: focus_max plus a count of each focus feat's row, never past 3.
+      const focusFeats = sourceFeats.filter(([, feat]) => feat.focusPoints);
+      if (focusFeats.length) {
+        const pool = ruleset.sheet.live.pools.find((each) => each.id === "focus_points");
+        if (pool?.max?.field !== "focus_max") throw new Error("rules.json's focus_points pool must read focus_max");
+        ruleset.sheet.derived.push(
+          {
+            id: "focus_pool_sum",
+            label: "Focus pool before the limit",
+            op: "sum",
+            of: [
+              { field: "focus_max" },
+              ...focusFeats.map(([, feat]) => ({
+                listSum: { list: "features", count: true, where: { column: "name", equals: feat.label } },
+              })),
+            ],
+            hideWhen: HIDDEN,
+          },
+          {
+            id: "focus_pool_max",
+            label: "Focus pool size",
+            op: "min",
+            of: [{ const: 3 }, { derived: "focus_pool_sum" }],
+            hideWhen: HIDDEN,
+          },
+        );
+        pool.max = { derived: "focus_pool_max" };
+      }
       ruleset.sheet.fields.push(...feats.fields);
       // Before the skills step, not after it: the Engine refuses a choice count (the skills step's Intelligence
       // count) followed by a catalog step whose entries are in a separate file ("A choice count cannot depend

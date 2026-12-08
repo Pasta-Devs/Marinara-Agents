@@ -98,7 +98,7 @@ Master guidance in `ruleset.json` or as text on a catalog entry.
   an easier DC instead.
 - **Trained-only skill actions.** The Game Master text says an untrained character cannot try them.
   The sheet does not mark which actions they are.
-- **Focus pool size and extra slots.** The focus pool stays at its 1st-level size. A wizard's
+- **Focus pool size and extra slots.** The focus pool starts at its 1st-level size and grows only through feats marked for it (see Class feats). A wizard's
   curriculum slot and a cleric's divine font are text on the class.
 - **Ranks a class gets in part.** An increase for one weapon group only, or for warden spells only,
   is a feature row, and the rank on the sheet stays as it was.
@@ -306,9 +306,8 @@ ancestry's feats).
 Class feats are text on the feat's row except where the sheet holds the effect. Each class's feats open at the class step to that class only, up to the character's level, and a subclass pick that names a feat grants its row.
 
 - **Bard.** Eclectic Skill raises the untrained bonus to the level (the larger of it and Untrained Improvisation counts, so the two never add). Perfect Encore sets the 10th-rank slot count to 2. A muse grants its 1st-level feat as that feat's own entry, so the class step shows it as held; Bardic Lore's Lore row comes with it. The rest are text: compositions, focus spells, repertoire and spellbook changes, spellshapes, reactions and senses (Soulsight's spiritsense) have no place on the sheet.
-- **Focus Points a feat adds.** Hymn of Healing, Lingering Composition, Loremaster's Etude, Fortissimo Composition, Deathward Ode, Symphony of the Unfettered Heart, Soothing Ballad, Fatal Aria and Enrapturing Refrain each add a point to the focus pool, to a limit of 3. A feat can only set a field, not add to it, so the order the builder applies them in would decide the pool's size. The feat's text says to raise Focus pool size by hand. Inspirational Focus (Refocus refills the pool) is text for the same reason: the Refocus rest restores 1.
+- **Focus Points a feat adds.** The focus pool's size is the class's `focus_max` plus a count of the Features rows of each feat marked `focusPoints` in the source (a feat added by hand counts too), never past 3. Inspirational Focus (Refocus refills the pool) is text: the Refocus rest restores 1.
 - **Multifarious Muse.** It grants a 1st-level feat of another muse and lets the bard count as that muse. The sheet reads one `bard_muse` value, so it can't offer the feats the extra muse opens. The player adds the 1st-level feat and takes those feats from the Features list's picker. It is three numbered copies, one per muse other than the bard's own.
-- **Feats that name two feats.** Courageous Onslaught needs Courageous Advance and Courageous Assault, and a feat prerequisite is one feat, so the sheet checks Courageous Assault and the player checks the other.
 - **Renamed.** Ode to Ouroboros is Deathward Ode and Pied Piping is Enrapturing Refrain.
 
 ### Background feats

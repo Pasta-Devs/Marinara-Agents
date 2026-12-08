@@ -323,10 +323,9 @@ try {
   assert.deepEqual(pools.get("hp").max, { derived: "hp_max" });
   assert.deepEqual(pools.get("hero_points").max, { const: 3 });
   assert.deepEqual(pools.get("hero_points").startFrom, { const: 1 });
-  assert.deepEqual(
-    [fieldOf(pools.get("focus_points").max).default, fieldOf(pools.get("focus_points").max).max],
-    [0, 3],
-  );
+  // the focus pool reads focus_pool_max: focus_max plus the focus feats' rows, at most 3
+  assert.deepEqual(pools.get("focus_points").max, { derived: "focus_pool_max" });
+  assert.deepEqual([fieldOf({ field: "focus_max" }).default, fieldOf({ field: "focus_max" }).max], [0, 3]);
   for (let rank = 1; rank <= 10; rank += 1) {
     const pool = pools.get(`slots_${rank}`);
     assert.ok(pool, `slots_${rank}`);
@@ -2876,10 +2875,49 @@ try {
     // a feat only: Educate Allies needs Well-Versed, whatever the muse
     assert.ok(!bardAt(6, "enigma").offers.class_feats.includes("educate-allies"));
     assert.ok(bardAt(6, "enigma", { class_feats: ["well-versed"] }).offers.class_feats.includes("educate-allies"));
-    // the feats a feat names each have a flag; Courageous Onslaught checks Courageous Assault
+    // Courageous Onslaught needs both Courageous Advance and Courageous Assault
     const onslaught = (fields) =>
       offeredBy({ ...enigma, fields: { ...enigma.fields, ...fields } }, "courageous-onslaught");
-    assert.ok(!onslaught({}) && onslaught({ feat_courageous_assault: 1 }));
+    assert.deepEqual(entryOf("feats", "courageous-onslaught").offeredWhen.derived, "offer_courageous_onslaught");
+    assert.ok(!onslaught({}), "neither");
+    assert.ok(!onslaught({ feat_courageous_assault: 1 }), "Assault alone");
+    assert.ok(!onslaught({ feat_courageous_advance: 1 }), "Advance alone");
+    assert.ok(onslaught({ feat_courageous_assault: 1, feat_courageous_advance: 1 }), "both");
+    // the focus pool: focus_max plus a point for each focus feat's row, never past 3
+    const poolMax = (made) => derivedOf(made).get("focus_pool_max");
+    assert.deepEqual(definition.sheet.live.pools.find((pool) => pool.id === "focus_points").max, {
+      derived: "focus_pool_max",
+    });
+    assert.deepEqual(
+      bardSource
+        .filter((feat) => feat.focusPoints)
+        .map((feat) => feat.id)
+        .sort(),
+      [
+        "deathward-ode",
+        "fatal-aria",
+        "fortissimo-composition",
+        "hymn-of-healing",
+        "lingering-composition",
+        "loremasters-etude",
+        "enrapturing-refrain",
+        "soothing-ballad",
+        "symphony-of-the-unfettered-heart",
+      ].sort(),
+    );
+    assert.equal(poolMax(bardAt(2, "warrior")), 1, "the class's own point");
+    assert.equal(poolMax(bardAt(2, "maestro")), 2, "the maestro's Lingering Composition");
+    assert.equal(
+      poolMax(bardAt(4, "enigma", { class_feats: ["hymn-of-healing", "loremasters-etude"] })),
+      3,
+      "base + 2",
+    );
+    assert.equal(poolMax(bardAt(2, "warrior", { class_feats: ["hymn-of-healing"] })), 2);
+    assert.equal(
+      poolMax(bardAt(14, "maestro", { class_feats: ["hymn-of-healing", "soothing-ballad"] })),
+      3,
+      "capped at 3",
+    );
     // no bard feat reads an attribute, and the Engine would refuse a prerequisite on the wrong class
     assert.ok(
       !bardSource.some((feat) => feat.prerequisites?.attribute),

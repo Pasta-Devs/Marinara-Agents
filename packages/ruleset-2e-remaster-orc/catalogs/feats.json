@@ -2476,6 +2476,7 @@
     },
     {
       "filters": { "level": 4, "type": "class" },
+      "grants": { "sets": { "feat_courageous_advance": 1 } },
       "id": "courageous-advance",
       "label": "Courageous Advance",
       "offeredWhen": { "derived": "offer_martial_performance" },
@@ -2513,14 +2514,14 @@
       "filters": { "level": 16, "type": "class" },
       "id": "courageous-onslaught",
       "label": "Courageous Onslaught",
-      "offeredWhen": { "derived": "offer_shared_assault" },
+      "offeredWhen": { "derived": "offer_courageous_onslaught" },
       "rows": [
         {
           "list": "features",
           "values": {
             "name": "Courageous Onslaught",
             "source": "class_feat",
-            "text": "Prerequisites: Courageous Advance, Courageous Assault. 1 action. If your next action is to cast courageous anthem, one ally of yours who gets its bonus can use their reaction to Stride and then make a melee Strike. The sheet checks Courageous Assault; check Courageous Advance yourself."
+            "text": "Prerequisites: Courageous Advance, Courageous Assault. 1 action. If your next action is to cast courageous anthem, one ally of yours who gets its bonus can use their reaction to Stride and then make a melee Strike."
           }
         }
       ],
@@ -2606,7 +2607,7 @@
           "values": {
             "name": "Deathward Ode",
             "source": "class_feat",
-            "text": "You learn a composition focus spell that holds off death (reaction, range 60 feet). Trigger: a creature's dying value would reach the number at which it dies. Its dying value stays 1 below that number instead. It does not help against effects that kill without raising dying, such as disintegrate or death effects. This adds a Focus Point (3 at most): raise Focus pool size on the sheet by hand."
+            "text": "You learn a composition focus spell that holds off death (reaction, range 60 feet). Trigger: a creature's dying value would reach the number at which it dies. Its dying value stays 1 below that number instead. It does not help against effects that kill without raising dying, such as disintegrate or death effects."
           }
         }
       ],
@@ -3392,7 +3393,7 @@
           "values": {
             "name": "Enrapturing Refrain",
             "source": "class_feat",
-            "text": "You learn a composition focus spell that draws listeners to you (2 actions, 5-foot emanation, 1 minute). Each creature in the area makes a Will save when you cast it or first enters, then is immune for a day. Once a turn you can Sustain it to widen the area by 5 feet; you can also Dismiss it. Critical success: unaffected. Success: fascinated with you. Failure: fascinated, and it spends its actions walking toward you and praising you; a hostile act against it ends this. Critical failure: it becomes your controlled minion until a hostile act is used against it or you order it to do something that harms it. This adds a Focus Point (3 at most): raise Focus pool size on the sheet by hand."
+            "text": "You learn a composition focus spell that draws listeners to you (2 actions, 5-foot emanation, 1 minute). Each creature in the area makes a Will save when you cast it or first enters, then is immune for a day. Once a turn you can Sustain it to widen the area by 5 feet; you can also Dismiss it. Critical success: unaffected. Success: fascinated with you. Failure: fascinated, and it spends its actions walking toward you and praising you; a hostile act against it ends this. Critical failure: it becomes your controlled minion until a hostile act is used against it or you order it to do something that harms it."
           }
         }
       ],
@@ -3598,7 +3599,7 @@
           "values": {
             "name": "Fatal Aria",
             "source": "class_feat",
-            "text": "You learn the fatal aria composition, a focus spell (1 action, range 30 feet, one creature, which is then immune for 1 minute). Target of 16th level or lower: it dies. Target of 17th level: it dies if it has 50 Hit Points or fewer, otherwise it drops to 0 Hit Points and is dying 1. Target of 18th level or higher: it takes 50 damage, and dies if that brings it to 0 Hit Points. This adds a Focus Point (3 at most): raise Focus pool size on the sheet by hand."
+            "text": "You learn the fatal aria composition, a focus spell (1 action, range 30 feet, one creature, which is then immune for 1 minute). Target of 16th level or lower: it dies. Target of 17th level: it dies if it has 50 Hit Points or fewer, otherwise it drops to 0 Hit Points and is dying 1. Target of 18th level or higher: it takes 50 damage, and dies if that brings it to 0 Hit Points."
           }
         }
       ],
@@ -3819,7 +3820,7 @@
           "values": {
             "name": "Fortissimo Composition",
             "source": "class_feat",
-            "text": "Prerequisites: maestro muse. You learn the fortissimo composition focus spell. If your next action casts courageous anthem, rallying anthem or song of strength, roll Performance against the highest Will DC among its targets. A success raises the status bonus to +2 and a critical success to +3. On a failure the bonus stays +1 and the Focus Point is not spent. This adds a Focus Point (3 at most): raise Focus pool size on the sheet by hand."
+            "text": "Prerequisites: maestro muse. You learn the fortissimo composition focus spell. If your next action casts courageous anthem, rallying anthem or song of strength, roll Performance against the highest Will DC among its targets. A success raises the status bonus to +2 and a critical success to +3. On a failure the bonus stays +1 and the Focus Point is not spent."
           }
         }
       ],
@@ -4704,7 +4705,7 @@
           "values": {
             "name": "Hymn of Healing",
             "source": "class_feat",
-            "text": "You learn the hymn of healing composition, a focus spell (2 actions, range 30 feet, you or an ally, sustained up to 4 rounds). The target gets fast healing 2, and 2 temporary Hit Points each round you cast or sustain it, for that round. Both rise by 2 for each rank above its first. This adds a Focus Point (3 at most): raise Focus pool size on the sheet by hand."
+            "text": "You learn the hymn of healing composition, a focus spell (2 actions, range 30 feet, you or an ally, sustained up to 4 rounds). The target gets fast healing 2, and 2 temporary Hit Points each round you cast or sustain it, for that round. Both rise by 2 for each rank above its first."
           }
         }
       ],
@@ -5493,7 +5494,7 @@
           "values": {
             "name": "Lingering Composition",
             "source": "class_feat",
-            "text": "Prerequisites: maestro muse. You learn the lingering composition focus spell. If your next action casts a composition cantrip that lasts 1 round, roll Performance against a standard DC for the level of the cantrip's highest-level target. A success makes it last 3 rounds and a critical success 4. On a failure it lasts 1 round and the Focus Point is not spent. This adds a Focus Point (3 at most): raise Focus pool size on the sheet by hand."
+            "text": "Prerequisites: maestro muse. You learn the lingering composition focus spell. If your next action casts a composition cantrip that lasts 1 round, roll Performance against a standard DC for the level of the cantrip's highest-level target. A success makes it last 3 rounds and a critical success 4. On a failure it lasts 1 round and the Focus Point is not spent."
           }
         }
       ],
@@ -5510,7 +5511,7 @@
           "values": {
             "name": "Loremaster's Etude",
             "source": "class_feat",
-            "text": "Prerequisites: enigma muse. You learn the loremaster's etude composition, a focus spell (free action, range 30 feet). Trigger: you or an ally in range attempts a Recall Knowledge check. The target rolls it twice and keeps the better result. This adds a Focus Point (3 at most): raise Focus pool size on the sheet by hand."
+            "text": "Prerequisites: enigma muse. You learn the loremaster's etude composition, a focus spell (free action, range 30 feet). Trigger: you or an ally in range attempts a Recall Knowledge check. The target rolls it twice and keeps the better result."
           }
         }
       ],
@@ -8666,7 +8667,7 @@
           "values": {
             "name": "Soothing Ballad",
             "source": "class_feat",
-            "text": "You learn the soothing ballad composition, a focus spell (2 actions, range 30 feet, you and up to 9 allies). Choose one effect: counteract fear effects on the targets, counteract effects that paralyze them, or restore 7d8 Hit Points, with 1d8 more for each rank above its first. This adds a Focus Point (3 at most): raise Focus pool size on the sheet by hand."
+            "text": "You learn the soothing ballad composition, a focus spell (2 actions, range 30 feet, you and up to 9 allies). Choose one effect: counteract fear effects on the targets, counteract effects that paralyze them, or restore 7d8 Hit Points, with 1d8 more for each rank above its first."
           }
         }
       ],
@@ -9294,7 +9295,7 @@
           "values": {
             "name": "Symphony of the Unfettered Heart",
             "source": "class_feat",
-            "text": "You learn the symphony of the unfettered heart composition, a focus spell (2 actions, range 30 feet, you or an ally). Roll Performance to counteract an effect that gives the target grabbed, immobilized, paralyzed, restrained, slowed or stunned, against the counteract DC of the effect's source (the Escape DC for grabbed, for example). On a failure you can't target that effect on that creature for a day. At 9th rank you can target up to four creatures. This adds a Focus Point (3 at most): raise Focus pool size on the sheet by hand."
+            "text": "You learn the symphony of the unfettered heart composition, a focus spell (2 actions, range 30 feet, you or an ally). Roll Performance to counteract an effect that gives the target grabbed, immobilized, paralyzed, restrained, slowed or stunned, against the counteract DC of the effect's source (the Escape DC for grabbed, for example). On a failure you can't target that effect on that creature for a day. At 9th rank you can target up to four creatures."
           }
         }
       ],
