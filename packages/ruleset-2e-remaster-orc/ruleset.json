@@ -1021,6 +1021,33 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_advanced_warden",
+        "label": "Has Advanced Warden",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_advanced_warden_2",
+        "label": "Has advanced-warden-2",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_advanced_warden_3",
+        "label": "Has advanced-warden-3",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_aggressive_block",
         "label": "Has Aggressive Block",
         "type": "number",
@@ -1049,6 +1076,15 @@
       },
       {
         "id": "feat_animal_companion",
+        "label": "Has Animal Companion",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_animal_companion_ranger",
         "label": "Has Animal Companion",
         "type": "number",
         "min": 0,
@@ -1183,6 +1219,15 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_camouflage",
+        "label": "Has Camouflage",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_cat_fall",
         "label": "Has Cat Fall",
         "type": "number",
@@ -1246,6 +1291,15 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_distracting_shot",
+        "label": "Has Distracting Shot",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_divine_castigation",
         "label": "Has Divine Castigation",
         "type": "number",
@@ -1266,6 +1320,15 @@
       {
         "id": "feat_domain_initiate",
         "label": "Has Domain Initiate",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_double_prey",
+        "label": "Has Double Prey",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1347,6 +1410,24 @@
       {
         "id": "feat_expert_longevity",
         "label": "Has Expert Longevity",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_far_shot",
+        "label": "Has Far Shot",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_favored_terrain",
+        "label": "Has Favored Terrain",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1471,8 +1552,35 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_incredible_companion_ranger",
+        "label": "Has Incredible Companion (Ranger)",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_infernal_spawn",
         "label": "Has Infernal Spawn",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_initiate_warden",
+        "label": "Has Initiate Warden",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_initiate_warden_2",
+        "label": "Has initiate-warden-2",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1507,8 +1615,44 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_master_monster_hunter",
+        "label": "Has Master Monster Hunter",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_masterful_warden",
+        "label": "Has Masterful Warden",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_mature_animal_companion_druid",
         "label": "Has Mature Animal Companion (Druid)",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_mature_animal_companion_ranger",
+        "label": "Has Mature Animal Companion (Ranger)",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_monster_hunter",
+        "label": "Has Monster Hunter",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1626,6 +1770,15 @@
       {
         "id": "feat_order_magic_2",
         "label": "Has order-magic-2",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_peerless_warden",
+        "label": "Has Peerless Warden",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1761,6 +1914,15 @@
       {
         "id": "feat_seedpod",
         "label": "Has Seedpod",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_shared_prey",
+        "label": "Has Shared Prey",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1948,6 +2110,24 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_specialized_companion_ranger",
+        "label": "Has Specialized Companion (Ranger)",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_specialized_companion_ranger_2",
+        "label": "Has specialized-companion-ranger-2",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_specialty_crafting",
         "label": "Has Specialty Crafting",
         "type": "number",
@@ -2011,7 +2191,25 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_twin_parry_ranger",
+        "label": "Has Twin Parry",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_twin_riposte",
+        "label": "Has Twin Riposte",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_twin_riposte_ranger",
         "label": "Has Twin Riposte",
         "type": "number",
         "min": 0,
@@ -2067,6 +2265,15 @@
       {
         "id": "feat_virtuosic_performer",
         "label": "Has Virtuosic Performer",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_wardens_boon",
+        "label": "Has Warden's Boon",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -3993,6 +4200,302 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "is_class_ranger",
+        "label": "Is Ranger",
+        "op": "enumTable",
+        "from": { "field": "class" },
+        "table": { "ranger": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_initiate_warden_2",
+        "label": "Initiate Warden (2) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_ranger" }, { "field": "feat_initiate_warden" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_initiate_warden_3",
+        "label": "Initiate Warden (3) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_ranger" }, { "field": "feat_initiate_warden_2" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_monster_warden",
+        "label": "Monster Warden offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_ranger" }, { "field": "feat_monster_hunter" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_advanced_warden_2",
+        "label": "Advanced Warden (2) offered",
+        "op": "multiply",
+        "of": [
+          { "derived": "is_class_ranger" },
+          { "field": "feat_initiate_warden" },
+          { "field": "feat_advanced_warden" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_advanced_warden_3",
+        "label": "Advanced Warden (3) offered",
+        "op": "multiply",
+        "of": [
+          { "derived": "is_class_ranger" },
+          { "field": "feat_initiate_warden" },
+          { "field": "feat_advanced_warden_2" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_advanced_warden_4",
+        "label": "Advanced Warden (4) offered",
+        "op": "multiply",
+        "of": [
+          { "derived": "is_class_ranger" },
+          { "field": "feat_initiate_warden" },
+          { "field": "feat_advanced_warden_3" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_masterful_warden_2",
+        "label": "Masterful Warden (2) offered",
+        "op": "multiply",
+        "of": [
+          { "derived": "is_class_ranger" },
+          { "field": "feat_initiate_warden" },
+          { "field": "feat_masterful_warden" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_mature_animal_companion_ranger",
+        "label": "Mature Animal Companion (Ranger) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_ranger" }, { "field": "feat_animal_companion_ranger" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "survival_expert",
+        "label": "Survival expert or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_survival" },
+        "table": [
+          [3, 0],
+          [4, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_swift_tracker",
+        "label": "Swift Tracker offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_ranger" }, { "derived": "survival_expert" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_terrain_master",
+        "label": "Terrain Master offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_ranger" }, { "derived": "survival_master" }, { "field": "feat_favored_terrain" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "stealth_master",
+        "label": "Stealth master or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_stealth" },
+        "table": [
+          [5, 0],
+          [6, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_camouflage",
+        "label": "Camouflage offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_ranger" }, { "derived": "stealth_master" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_incredible_companion_ranger",
+        "label": "Incredible Companion (Ranger) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_ranger" }, { "field": "feat_mature_animal_companion_ranger" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "rank_nature",
+        "label": "Nature rank amount",
+        "op": "sum",
+        "of": [{ "skillMod": "nature" }, { "derived": "minus_wis" }, { "derived": "minus_level" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "nature_master",
+        "label": "Nature master or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_nature" },
+        "table": [
+          [5, 0],
+          [6, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_master_monster_hunter",
+        "label": "Master Monster Hunter offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_ranger" }, { "derived": "nature_master" }, { "field": "feat_monster_hunter" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_peerless_warden_2",
+        "label": "Peerless Warden (2) offered",
+        "op": "multiply",
+        "of": [
+          { "derived": "is_class_ranger" },
+          { "field": "feat_initiate_warden" },
+          { "field": "feat_peerless_warden" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_twin_riposte_ranger",
+        "label": "Twin Riposte offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_ranger" }, { "field": "feat_twin_parry_ranger" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_shared_prey",
+        "label": "Shared Prey offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_ranger" }, { "field": "feat_double_prey" }, { "field": "feat_wardens_boon" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_stealthy_companion",
+        "label": "Stealthy Companion offered",
+        "op": "multiply",
+        "of": [
+          { "derived": "is_class_ranger" },
+          { "field": "feat_animal_companion_ranger" },
+          { "field": "feat_camouflage" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_greater_distracting_shot",
+        "label": "Greater Distracting Shot offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_ranger" }, { "field": "feat_distracting_shot" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_improved_twin_riposte_ranger",
+        "label": "Improved Twin Riposte (Ranger) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_ranger" }, { "field": "feat_twin_riposte_ranger" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "nature_legendary",
+        "label": "Nature legendary or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_nature" },
+        "table": [
+          [7, 0],
+          [8, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_legendary_monster_hunter",
+        "label": "Legendary Monster Hunter offered",
+        "op": "multiply",
+        "of": [
+          { "derived": "is_class_ranger" },
+          { "derived": "nature_legendary" },
+          { "field": "feat_master_monster_hunter" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_specialized_companion_ranger",
+        "label": "Specialized Companion (Ranger) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_ranger" }, { "field": "feat_incredible_companion_ranger" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_specialized_companion_ranger_2",
+        "label": "Specialized Companion (Ranger) (2) offered",
+        "op": "multiply",
+        "of": [
+          { "derived": "is_class_ranger" },
+          { "field": "feat_incredible_companion_ranger" },
+          { "field": "feat_specialized_companion_ranger" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_specialized_companion_ranger_3",
+        "label": "Specialized Companion (Ranger) (3) offered",
+        "op": "multiply",
+        "of": [
+          { "derived": "is_class_ranger" },
+          { "field": "feat_incredible_companion_ranger" },
+          { "field": "feat_specialized_companion_ranger_2" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_shadow_hunter",
+        "label": "Shadow Hunter offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_ranger" }, { "field": "feat_camouflage" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_legendary_shot",
+        "label": "Legendary Shot offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_ranger" }, { "field": "feat_far_shot" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "survival_legendary",
+        "label": "Survival legendary or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_survival" },
+        "table": [
+          [7, 0],
+          [8, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_to_the_ends_of_the_earth",
+        "label": "To the Ends of the Earth offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_ranger" }, { "derived": "survival_legendary" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_triple_threat",
+        "label": "Triple Threat offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_ranger" }, { "field": "feat_shared_prey" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "rank_perception",
         "label": "Perception rank amount",
         "op": "sum",
@@ -4156,13 +4659,6 @@
           [1, 0],
           [2, 1]
         ],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "rank_nature",
-        "label": "Nature rank amount",
-        "op": "sum",
-        "of": [{ "skillMod": "nature" }, { "derived": "minus_wis" }, { "derived": "minus_level" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
@@ -4662,17 +5158,6 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "id": "stealth_master",
-        "label": "Stealth master or better",
-        "op": "stepTable",
-        "from": { "derived": "rank_stealth" },
-        "table": [
-          [5, 0],
-          [6, 1]
-        ],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
         "id": "crafting_master",
         "label": "Crafting master or better",
         "op": "stepTable",
@@ -4830,17 +5315,6 @@
         "label": "Legendary Sneak offered",
         "op": "multiply",
         "of": [{ "derived": "stealth_legendary" }, { "field": "feat_swift_sneak" }],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "survival_legendary",
-        "label": "Survival legendary or better",
-        "op": "stepTable",
-        "from": { "derived": "rank_survival" },
-        "table": [
-          [7, 0],
-          [8, 1]
-        ],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
@@ -5085,10 +5559,97 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "focus_feats_3",
+        "label": "Focus feats held, group 3",
+        "op": "sum",
+        "of": [
+          {
+            "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Initiate Warden" } }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Initiate Warden (2)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Initiate Warden (3)" }
+            }
+          },
+          {
+            "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Advanced Warden" } }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Advanced Warden (2)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Advanced Warden (3)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Advanced Warden (4)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Masterful Warden" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Masterful Warden (2)" }
+            }
+          },
+          {
+            "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Peerless Warden" } }
+          }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "focus_feats_4",
+        "label": "Focus feats held, group 4",
+        "op": "sum",
+        "of": [
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Peerless Warden (2)" }
+            }
+          }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "focus_pool_sum",
         "label": "Focus pool before the limit",
         "op": "sum",
-        "of": [{ "field": "focus_max" }, { "derived": "focus_feats_1" }, { "derived": "focus_feats_2" }],
+        "of": [
+          { "field": "focus_max" },
+          { "derived": "focus_feats_1" },
+          { "derived": "focus_feats_2" },
+          { "derived": "focus_feats_3" },
+          { "derived": "focus_feats_4" }
+        ],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {

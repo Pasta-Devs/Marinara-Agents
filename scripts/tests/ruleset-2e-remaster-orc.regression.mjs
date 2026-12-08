@@ -3491,6 +3491,216 @@ try {
       );
   }
 
+  // ── ranger class feats ──
+  {
+    const rangerSource = JSON.parse(await readFile(join(sourceDir, "feats", "class-ranger.json"), "utf8"));
+    const inventory = await readFile(join(sourceDir, "feats", "README.md"), "utf8");
+    // the inventory's 61 ranger feats, by level and name; the bracketed class stays on the same-name feats
+    const section = inventory.split("### class-ranger.json")[1].split("\n### ")[0];
+    assert.match(section, /^ \(61\)/u);
+    const listed = [...section.matchAll(/- Level (\d+) \(\d+\): (.*)/gu)]
+      .flatMap(([, level, names]) => names.split(", ").map((name) => `${level} ${name}`))
+      .sort();
+    assert.equal(listed.length, 61);
+    assert.deepEqual(
+      rangerSource.map((feat) => `${feat.level} ${feat.label.replace("’", "'")}`).sort(),
+      listed.map((each) => each.replace("’", "'")),
+      "ranger feat count and names",
+    );
+    for (const feat of rangerSource) {
+      assert.equal(feat.type, "class");
+      assert.equal(feat.class, "ranger");
+      assert.ok(!/\[/u.test(feat.label + feat.id), `${feat.id} keeps a bracket`);
+      assert.ok(entryOf("feats", feat.id), `${feat.id} is in the catalog`);
+      // the sheet holds none of their effects: no mechanics, no grants
+      assert.equal(feat.mechanics, undefined, feat.id);
+      assert.equal(feat.grants, undefined, feat.id);
+    }
+    // same-name feats keep (Ranger) and an id ending -ranger
+    assert.deepEqual(
+      rangerSource
+        .filter((feat) => /\(Ranger\)/u.test(feat.label))
+        .map((feat) => feat.id)
+        .sort(),
+      [
+        "animal-empathy-ranger",
+        "improved-twin-riposte-ranger",
+        "incredible-companion-ranger",
+        "mature-animal-companion-ranger",
+        "side-by-side-ranger",
+        "specialized-companion-ranger",
+      ],
+    );
+    // feats the ranger shares with the druid and the fighter: same label, same text, an id ending -ranger
+    const druidFeats = JSON.parse(await readFile(join(sourceDir, "feats", "class-druid.json"), "utf8"));
+    const fighterFeats = JSON.parse(await readFile(join(sourceDir, "feats", "class-fighter.json"), "utf8"));
+    for (const [from, id, mine] of [
+      [druidFeats, "animal-companion", "animal-companion-ranger"],
+      [fighterFeats, "twin-parry", "twin-parry-ranger"],
+      [fighterFeats, "twin-riposte", "twin-riposte-ranger"],
+      [fighterFeats, "blind-fight", "blind-fight-ranger"],
+      [fighterFeats, "impossible-volley", "impossible-volley-ranger"],
+    ]) {
+      const theirs = from.find((feat) => feat.id === id);
+      const copy = rangerSource.find((feat) => feat.id === mine);
+      assert.equal(copy.label, theirs.label, mine);
+      assert.equal(copy.text, theirs.text, mine);
+      assert.equal(copy.level, theirs.level, mine);
+    }
+    // the druid's Animal Companion needs the animal order; the ranger's copy has no prerequisite at all
+    assert.equal(rangerSource.find((feat) => feat.id === "animal-companion-ranger").prerequisites, undefined);
+    assert.equal(entryOf("feats", "animal-companion-ranger").offeredWhen?.derived, "is_class_ranger");
+    assert.deepEqual(
+      rangerSource.find((feat) => feat.id === "twin-riposte-ranger").prerequisites.feat,
+      "twin-parry-ranger",
+    );
+
+    const rangerAt = (level, picks = {}) =>
+      make({ fields: { level }, picks: { ancestry: ["human"], class: ["ranger"], ...picks } });
+    const rangerOffer = (id, fields, ranks = {}, level = 20) => {
+      const rule = entryOf("feats", id).offeredWhen;
+      const build = { level, abilities: {}, ranks, fields: { class: "ranger", level, ...fields } };
+      if (!rule) return true;
+      const derived = evaluateSheet(definition, build).derived;
+      return (rule.derived ? (derived.get(rule.derived) ?? 0) : (build.fields[rule.field] ?? 0)) > 0;
+    };
+
+    // the 1st-level class feat slot: a level 1 ranger is offered the six 1st-level ranger feats and no other
+    const firstLevel = rangerSource.filter((feat) => feat.level === 1).map((feat) => feat.id);
+    assert.equal(firstLevel.length, 6);
+    assert.deepEqual([...rangerAt(1).offers.class_feats].sort(), [...firstLevel].sort());
+    assert.ok(!rangerAt(1).offers.class_feats.includes("lunge"), "no other class's feats");
+    assert.ok(rangerAt(2).offers.class_feats.includes("hunters-aim"));
+    assert.ok(!rangerAt(2).offers.class_feats.includes("far-shot"), "level 4");
+    // a class feat row says it is a class feat
+    assert.ok(
+      rangerAt(1, { class_feats: ["monster-hunter"] }).build.rows.some((row) => row.values?.name === "Monster Hunter"),
+    );
+    // hunter's edge grants no feat
+    assert.ok(
+      entriesOf("advancement")
+        .filter((each) => each.id.startsWith("ranger-01-edge"))
+        .every((each) => !each.grants?.entries),
+    );
+
+    // a skill rank
+    for (const [id, skill, rank, level] of [
+      ["swift-tracker", "survival", "expert", 6],
+      ["terrain-master", "survival", "master", 8],
+      ["camouflage", "stealth", "master", 10],
+      ["wardens-step", "stealth", "master", 10],
+      ["master-monster-hunter", "nature", "master", 10],
+      ["legendary-monster-hunter", "nature", "legendary", 16],
+      ["to-the-ends-of-the-earth", "survival", "legendary", 20],
+    ]) {
+      const feats = {
+        "terrain-master": { feat_favored_terrain: 1 },
+        "master-monster-hunter": { feat_monster_hunter: 1 },
+        "legendary-monster-hunter": { feat_master_monster_hunter: 1 },
+      };
+      assert.ok(rangerOffer(id, feats[id] ?? {}, { [skill]: rank }, level), `${id} at ${rank}`);
+      assert.ok(!rangerOffer(id, feats[id] ?? {}, {}, level), `${id} untrained`);
+    }
+    // another feat: a picked feat sets its flag, and the feat that needs it reads the flag
+    assert.equal(rangerAt(2, { class_feats: ["monster-hunter"] }).build.fields.feat_monster_hunter, 1);
+    assert.ok(rangerOffer("monster-warden", { feat_monster_hunter: 1 }, {}, 2));
+    assert.ok(!rangerOffer("monster-warden", {}, {}, 2));
+    assert.ok(rangerOffer("twin-riposte-ranger", { feat_twin_parry_ranger: 1 }, {}, 10));
+    assert.ok(
+      !rangerOffer("twin-riposte-ranger", { feat_twin_parry: 1 }, {}, 10),
+      "the fighter's flag is not the ranger's",
+    );
+    assert.ok(rangerOffer("improved-twin-riposte-ranger", { feat_twin_riposte_ranger: 1 }, {}, 16));
+    assert.ok(rangerOffer("mature-animal-companion-ranger", { feat_animal_companion_ranger: 1 }, {}, 6));
+    assert.ok(!rangerOffer("mature-animal-companion-ranger", {}, {}, 6));
+    assert.ok(rangerOffer("incredible-companion-ranger", { feat_mature_animal_companion_ranger: 1 }, {}, 10));
+    assert.ok(rangerOffer("specialized-companion-ranger", { feat_incredible_companion_ranger: 1 }, {}, 16));
+    assert.ok(rangerOffer("legendary-shot", { feat_far_shot: 1 }, {}, 20));
+    assert.ok(!rangerOffer("legendary-shot", {}, {}, 20));
+    assert.ok(rangerOffer("greater-distracting-shot", { feat_distracting_shot: 1 }, {}, 16));
+    assert.ok(rangerOffer("shadow-hunter", { feat_camouflage: 1 }, {}, 18));
+    assert.ok(rangerOffer("triple-threat", { feat_shared_prey: 1 }, {}, 20));
+    // both feats are needed
+    assert.ok(rangerOffer("shared-prey", { feat_double_prey: 1, feat_wardens_boon: 1 }, {}, 14));
+    assert.ok(!rangerOffer("shared-prey", { feat_double_prey: 1 }, {}, 14));
+    assert.ok(!rangerOffer("shared-prey", { feat_wardens_boon: 1 }, {}, 14));
+    assert.ok(rangerOffer("stealthy-companion", { feat_animal_companion_ranger: 1, feat_camouflage: 1 }, {}, 14));
+    assert.ok(!rangerOffer("stealthy-companion", { feat_camouflage: 1 }, {}, 14));
+    assert.ok(!rangerOffer("stealthy-companion", { feat_animal_companion_ranger: 1 }, {}, 14));
+    // a class feature every ranger has by then needs no key
+    for (const id of [
+      "blind-fight-ranger",
+      "deadly-aim",
+      "manifold-edge",
+      "masterful-companion",
+      "ultimate-skirmisher",
+    ])
+      assert.ok(rangerOffer(id, id === "masterful-companion" ? { feat_animal_companion_ranger: 1 } : {}, {}, 20), id);
+
+    // the warden feats: one Focus Point each (copies too), at most 3; Advanced, Masterful and Peerless need Initiate
+    assert.deepEqual(
+      rangerSource
+        .filter((feat) => feat.focusPoints)
+        .map((feat) => feat.id)
+        .sort(),
+      ["advanced-warden", "initiate-warden", "masterful-warden", "peerless-warden"],
+    );
+    assert.deepEqual(
+      rangerSource
+        .filter((feat) => feat.repeatable)
+        .map((feat) => [feat.id, feat.repeatable])
+        .sort(),
+      [
+        ["advanced-warden", 4],
+        ["initiate-warden", 3],
+        ["masterful-warden", 2],
+        ["peerless-warden", 2],
+        ["specialized-companion-ranger", 3],
+      ],
+    );
+    const poolMax = (made) => derivedOf(made).get("focus_pool_max");
+    assert.equal(poolMax(rangerAt(1)), 0);
+    assert.equal(poolMax(rangerAt(1, { class_feats: ["initiate-warden"] })), 1);
+    assert.equal(poolMax(rangerAt(8, { class_feats: ["initiate-warden", "initiate-warden-2"] })), 2, "second copy");
+    assert.equal(
+      poolMax(
+        rangerAt(10, { class_feats: ["initiate-warden", "initiate-warden-2", "advanced-warden", "peerless-warden"] }),
+      ),
+      3,
+      "capped at 3",
+    );
+    assert.ok(rangerOffer("advanced-warden", { feat_initiate_warden: 1 }, {}, 4));
+    assert.ok(!rangerOffer("advanced-warden", {}, {}, 4));
+    assert.ok(rangerOffer("masterful-warden", { feat_initiate_warden: 1 }, {}, 6));
+    assert.ok(rangerOffer("peerless-warden", { feat_initiate_warden: 1 }, {}, 10));
+    assert.ok(!rangerOffer("initiate-warden-2", {}, {}, 8), "copy 2 needs copy 1");
+    assert.ok(rangerOffer("initiate-warden-2", { feat_initiate_warden: 1 }, {}, 8));
+
+    // the flags the feats read: fifteen feat fields for prerequisites, each declared
+    const flagged = [
+      "animal_companion_ranger",
+      "camouflage",
+      "distracting_shot",
+      "double_prey",
+      "far_shot",
+      "favored_terrain",
+      "incredible_companion_ranger",
+      "initiate_warden",
+      "master_monster_hunter",
+      "mature_animal_companion_ranger",
+      "monster_hunter",
+      "shared_prey",
+      "twin_parry_ranger",
+      "twin_riposte_ranger",
+      "wardens_boon",
+    ];
+    for (const flag of flagged)
+      assert.ok(
+        definition.sheet.fields.some((field) => field.id === `feat_${flag}`),
+        `feat_${flag} is a field`,
+      );
+  }
+
   // ── the battle block ──
   const { battle } = definition;
   assert.deepEqual(battle.health, { pool: "hp" });
