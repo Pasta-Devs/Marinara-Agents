@@ -852,7 +852,7 @@ function advancementEntries(rules, classes, skillLabels, ancestries, classFeats 
 //     feat?: <feat id> or [feat ids] (all required), ancestry?: <ancestry or heritage id>, anyOf?: { feat, ancestry } (either one) or { feat, subclass }
 //     (either one) or { feats: [feat ids] } (any one of them), subclass?: { field: <subclass field id>, is: <id> | [ids] },
 //     font?: "heal" | "harm", sanctification?: "holy" | "unholy" or a list of them (any one) }, repeatable?: <copies>, text, grants?,
-//     rows?, later?: [{ level, grants?, rows?, skill?: { id, rank } }],
+//     rows?, later?: [{ level, grants?, rows?, skill?: { id, rank } }], copyLevels?: [levels],
 //     options?: [{ id, label, skill?, grants?, rows?, offeredWhen?, repeatable?, later?: [{ level, grants?, rows?, skill? }] }] }
 // general.json holds general feats, skill.json skill feats, class-<id>.json the feats of that class (each with
 // type "class" and class: <id>, and no ancestry), ancestry-<id>.json and versatile-<id>.json the feats
@@ -860,6 +860,10 @@ function advancementEntries(rules, classes, skillLabels, ancestries, classFeats 
 // (the skill list) from the generator unless it names one. prerequisites.text is always written on the row; the other keys are
 // the parts the sheet can check, and each one gates the offer. A prerequisite naming several skills ("trained
 // in Arcana, Nature, Occultism or Religion") or anything else stays in the text only.
+//
+// copyLevels: a repeatable feat without options whose later copies need a higher level than the first (Major Lesson:
+// a second copy at 14th, a third at 18th). One level per copy after the first; copy n's entry carries that level, so
+// the feat step's level filter hides it until the character gets there.
 //
 // Feat mechanics. A sheet number a feat changes (Fleet's Speed, Toughness's hit points) is a derived value in
 // rules.json that reads a hidden feat_<id> field rules.json declares; the entry with that id sets the field to
@@ -914,6 +918,7 @@ const FEAT_KEYS = new Set([
   "traits",
   "prerequisites",
   "repeatable",
+  "copyLevels",
   "focusPoints",
   "text",
   "grants",
@@ -1043,6 +1048,12 @@ function checkFeat(file, feat, known) {
     throw new Error(`${where}: traits are a list of words`);
   if (feat.repeatable !== undefined && !(Number.isInteger(feat.repeatable) && feat.repeatable >= 2))
     throw new Error(`${where}: repeatable is how many copies, 2 or more`);
+  if (feat.copyLevels !== undefined) {
+    if (feat.options || !Array.isArray(feat.copyLevels) || feat.copyLevels.length !== (feat.repeatable ?? 1) - 1)
+      throw new Error(`${where}: copyLevels is one level per copy after the first, on a feat without options`);
+    if (feat.copyLevels.some((each, at) => !Number.isInteger(each) || each < (feat.copyLevels[at - 1] ?? feat.level)))
+      throw new Error(`${where}: copyLevels are whole levels, none below the one before`);
+  }
   if (feat.options !== undefined) {
     if (!Array.isArray(feat.options) || feat.options.length < 2)
       throw new Error(`${where}: options are a list of 2 or more`);
@@ -1535,7 +1546,7 @@ function featParts(sourceFeats, context, definition) {
             summary,
             filters: {
               type,
-              level,
+              level: copy > 1 && feat.copyLevels ? feat.copyLevels[copy - 2] : level,
               ...(owner ? { ancestry: owner } : {}),
               ...(skill ? { skill: skills.get(skill).label } : {}),
             },

@@ -4027,6 +4027,17 @@ try {
     assert.ok(!witchOffer("major-lesson-2", {}, 14), "copy 2 needs copy 1");
     assert.ok(witchOffer("major-lesson-2", { feat_major_lesson: 1 }, 14));
     assert.ok(witchOffer("major-lesson-3", { feat_major_lesson_2: 1 }, 18));
+    // the copies carry their own minimum level: the second at 14, the third at 18 (the step's level filter)
+    assert.deepEqual(
+      ["major-lesson", "major-lesson-2", "major-lesson-3"].map((id) => entryOf("feats", id).filters.level),
+      [10, 14, 18],
+    );
+    const lessonCopies = (level, held) =>
+      witchAt(level, { class_feats: held }).offers.class_feats.filter((id) => id.startsWith("major-lesson"));
+    assert.ok(!lessonCopies(12, ["major-lesson"]).includes("major-lesson-2"), "copy 2 refused at 12");
+    assert.ok(lessonCopies(14, ["major-lesson"]).includes("major-lesson-2"), "copy 2 offered at 14");
+    assert.ok(!lessonCopies(16, ["major-lesson", "major-lesson-2"]).includes("major-lesson-3"), "copy 3 refused at 16");
+    assert.ok(lessonCopies(18, ["major-lesson", "major-lesson-2"]).includes("major-lesson-3"), "copy 3 offered at 18");
     assert.ok(witchOffer("witchs-armaments-2", { feat_witchs_armaments: 1 }, 2));
     assert.ok(!witchOffer("witchs-armaments-2", {}, 2));
 

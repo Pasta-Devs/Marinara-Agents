@@ -8956,7 +8956,7 @@
       "summary": "10th-level Witch feat. Your patron reveals still greater secrets. Pick from the major, greater or basic lessons. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell."
     },
     {
-      "filters": { "level": 10, "type": "class" },
+      "filters": { "level": 14, "type": "class" },
       "grants": { "sets": { "feat_major_lesson_2": 1 } },
       "id": "major-lesson-2",
       "label": "Major Lesson (2)",
@@ -8974,7 +8974,7 @@
       "summary": "10th-level Witch feat. Your patron reveals still greater secrets. Pick from the major, greater or basic lessons. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell."
     },
     {
-      "filters": { "level": 10, "type": "class" },
+      "filters": { "level": 18, "type": "class" },
       "id": "major-lesson-3",
       "label": "Major Lesson (3)",
       "offeredWhen": { "derived": "offer_major_lesson_3" },

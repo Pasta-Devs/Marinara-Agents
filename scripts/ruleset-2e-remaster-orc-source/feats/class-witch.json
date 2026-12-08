@@ -234,6 +234,7 @@
     "type": "class",
     "class": "witch",
     "repeatable": 3,
+    "copyLevels": [14, 18],
     "focusPoints": 1,
     "text": "Your patron reveals still greater secrets. Pick from the major, greater or basic lessons. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time."
   },
