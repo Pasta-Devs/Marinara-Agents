@@ -1714,6 +1714,24 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_nimble_dodge",
+        "label": "Has Nimble Dodge",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_nimble_roll",
+        "label": "Has Nimble Roll",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_opening_stance_fighter",
         "label": "Has Opening Stance (Fighter)",
         "type": "number",
@@ -1786,6 +1804,15 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_perfect_distraction",
+        "label": "Has Perfect Distraction",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_pervasive_superstition",
         "label": "Has Pervasive Superstition",
         "type": "number",
@@ -1822,6 +1849,24 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_poison_weapon",
+        "label": "Has Poison Weapon",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_predictive_purchase_rogue",
+        "label": "Has Predictive Purchase (Rogue)",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_premonition_of_avoidance",
         "label": "Has Premonition of Avoidance",
         "type": "number",
@@ -1842,6 +1887,15 @@
       {
         "id": "feat_prescient_planner",
         "label": "Has Prescient Planner",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_quick_squeeze",
+        "label": "Has Quick Squeeze",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1887,6 +1941,15 @@
       {
         "id": "feat_replenishment_of_war",
         "label": "Has Replenishment of War",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_ricochet_stance_rogue",
+        "label": "Has Ricochet Stance (Rogue)",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -2083,6 +2146,15 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_sly_striker",
+        "label": "Has Sly Striker",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_soaring_shape",
         "label": "Has Soaring Shape",
         "type": "number",
@@ -2175,6 +2247,15 @@
       {
         "id": "feat_triple_shot",
         "label": "Has Triple Shot",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_twin_feint",
+        "label": "Has Twin Feint",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -4496,6 +4577,332 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "is_class_rogue",
+        "label": "Is Rogue",
+        "op": "enumTable",
+        "from": { "field": "class" },
+        "table": { "rogue": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "rank_deception",
+        "label": "Deception rank amount",
+        "op": "sum",
+        "of": [{ "skillMod": "deception" }, { "derived": "minus_cha" }, { "derived": "minus_level" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "deception_trained",
+        "label": "Deception trained or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_deception" },
+        "table": [
+          [1, 0],
+          [2, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_overextending_feint",
+        "label": "Overextending Feint offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_rogue" }, { "derived": "deception_trained" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_plant_evidence",
+        "label": "Plant Evidence offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_rogue" }, { "field": "feat_pickpocket" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_youre_next",
+        "label": "You're Next offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_rogue" }, { "derived": "intimidation_trained" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_rogue_racket_ruffian",
+        "label": "Rogue racket is ruffian",
+        "op": "enumTable",
+        "from": { "field": "rogue_racket" },
+        "table": { "ruffian": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_brutal_beating",
+        "label": "Brutal Beating offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_rogue" }, { "derived": "is_rogue_racket_ruffian" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_rogue_racket_mastermind",
+        "label": "Rogue racket is mastermind",
+        "op": "enumTable",
+        "from": { "field": "rogue_racket" },
+        "table": { "mastermind": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_clever_gambit",
+        "label": "Clever Gambit offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_rogue" }, { "derived": "is_rogue_racket_mastermind" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_rogue_racket_scoundrel",
+        "label": "Rogue racket is scoundrel",
+        "op": "enumTable",
+        "from": { "field": "rogue_racket" },
+        "table": { "scoundrel": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_distracting_feint",
+        "label": "Distracting Feint offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_rogue" }, { "derived": "is_rogue_racket_scoundrel" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_rogue_racket_thief",
+        "label": "Rogue racket is thief",
+        "op": "enumTable",
+        "from": { "field": "rogue_racket" },
+        "table": { "thief": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_unbalancing_blow",
+        "label": "Unbalancing Blow offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_rogue" }, { "derived": "is_rogue_racket_thief" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "stealth_trained",
+        "label": "Stealth trained or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_stealth" },
+        "table": [
+          [1, 0],
+          [2, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_underhanded_assault",
+        "label": "Underhanded Assault offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_rogue" }, { "derived": "stealth_trained" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_twin_distraction",
+        "label": "Twin Distraction offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_rogue" }, { "field": "feat_twin_feint" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "stealth_expert",
+        "label": "Stealth expert or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_stealth" },
+        "table": [
+          [3, 0],
+          [4, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_anticipate_ambush",
+        "label": "Anticipate Ambush offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_rogue" }, { "derived": "stealth_expert" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_shove_down",
+        "label": "Shove Down offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_rogue" }, { "derived": "athletics_trained" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_improved_poison_weapon",
+        "label": "Improved Poison Weapon offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_rogue" }, { "field": "feat_poison_weapon" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_nimble_roll",
+        "label": "Nimble Roll offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_rogue" }, { "field": "feat_nimble_dodge" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_tactical_entry",
+        "label": "Tactical Entry offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_rogue" }, { "derived": "stealth_master" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_nimble_strike",
+        "label": "Nimble Strike offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_rogue" }, { "field": "feat_nimble_roll" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "rank_medicine",
+        "label": "Medicine rank amount",
+        "op": "sum",
+        "of": [{ "skillMod": "medicine" }, { "derived": "minus_wis" }, { "derived": "minus_level" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "medicine_trained",
+        "label": "Medicine trained or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_medicine" },
+        "table": [
+          [1, 0],
+          [2, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_bloody_debilitation",
+        "label": "Bloody Debilitation offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_rogue" }, { "derived": "medicine_trained" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_ricochet_feint",
+        "label": "Ricochet Feint offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_rogue" }, { "field": "feat_ricochet_stance_rogue" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "athletics_master",
+        "label": "Athletics master or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_athletics" },
+        "table": [
+          [5, 0],
+          [6, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_stay_down",
+        "label": "Stay Down! offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_rogue" }, { "derived": "athletics_master" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "deception_legendary",
+        "label": "Deception legendary or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_deception" },
+        "table": [
+          [7, 0],
+          [8, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_blank_slate",
+        "label": "Blank Slate offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_rogue" }, { "derived": "deception_legendary" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "rank_acrobatics",
+        "label": "Acrobatics rank amount",
+        "op": "sum",
+        "of": [{ "skillMod": "acrobatics" }, { "derived": "minus_dex" }, { "derived": "minus_level" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "acrobatics_legendary",
+        "label": "Acrobatics legendary or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_acrobatics" },
+        "table": [
+          [7, 0],
+          [8, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_cloud_step",
+        "label": "Cloud Step offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_rogue" }, { "derived": "acrobatics_legendary" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_implausible_infiltration",
+        "label": "Implausible Infiltration offered",
+        "op": "multiply",
+        "of": [
+          { "derived": "is_class_rogue" },
+          { "derived": "acrobatics_legendary" },
+          { "field": "feat_quick_squeeze" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_implausible_purchase_rogue",
+        "label": "Implausible Purchase (Rogue) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_rogue" }, { "field": "feat_predictive_purchase_rogue" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_hidden_paragon",
+        "label": "Hidden Paragon offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_rogue" }, { "derived": "stealth_legendary" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_impossible_striker",
+        "label": "Impossible Striker offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_rogue" }, { "field": "feat_sly_striker" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_reactive_distraction",
+        "label": "Reactive Distraction offered",
+        "op": "multiply",
+        "of": [
+          { "derived": "is_class_rogue" },
+          { "derived": "deception_legendary" },
+          { "field": "feat_perfect_distraction" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "rank_perception",
         "label": "Perception rank amount",
         "op": "sum",
@@ -4590,35 +4997,10 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "id": "rank_acrobatics",
-        "label": "Acrobatics rank amount",
-        "op": "sum",
-        "of": [{ "skillMod": "acrobatics" }, { "derived": "minus_dex" }, { "derived": "minus_level" }],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
         "id": "acrobatics_trained",
         "label": "Acrobatics trained or better",
         "op": "stepTable",
         "from": { "derived": "rank_acrobatics" },
-        "table": [
-          [1, 0],
-          [2, 1]
-        ],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "rank_deception",
-        "label": "Deception rank amount",
-        "op": "sum",
-        "of": [{ "skillMod": "deception" }, { "derived": "minus_cha" }, { "derived": "minus_level" }],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "deception_trained",
-        "label": "Deception trained or better",
-        "op": "stepTable",
-        "from": { "derived": "rank_deception" },
         "table": [
           [1, 0],
           [2, 1]
@@ -4637,24 +5019,6 @@
         "label": "Diplomacy trained or better",
         "op": "stepTable",
         "from": { "derived": "rank_diplomacy" },
-        "table": [
-          [1, 0],
-          [2, 1]
-        ],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "rank_medicine",
-        "label": "Medicine rank amount",
-        "op": "sum",
-        "of": [{ "skillMod": "medicine" }, { "derived": "minus_wis" }, { "derived": "minus_level" }],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "medicine_trained",
-        "label": "Medicine trained or better",
-        "op": "stepTable",
-        "from": { "derived": "rank_medicine" },
         "table": [
           [1, 0],
           [2, 1]
@@ -4731,17 +5095,6 @@
         "label": "Society trained or better",
         "op": "stepTable",
         "from": { "derived": "rank_society" },
-        "table": [
-          [1, 0],
-          [2, 1]
-        ],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "stealth_trained",
-        "label": "Stealth trained or better",
-        "op": "stepTable",
-        "from": { "derived": "rank_stealth" },
         "table": [
           [1, 0],
           [2, 1]
@@ -5114,17 +5467,6 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "id": "stealth_expert",
-        "label": "Stealth expert or better",
-        "op": "stepTable",
-        "from": { "derived": "rank_stealth" },
-        "table": [
-          [3, 0],
-          [4, 1]
-        ],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
         "id": "thievery_expert",
         "label": "Thievery expert or better",
         "op": "stepTable",
@@ -5180,17 +5522,6 @@
         "label": "Acrobatics master or better",
         "op": "stepTable",
         "from": { "derived": "rank_acrobatics" },
-        "table": [
-          [5, 0],
-          [6, 1]
-        ],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "athletics_master",
-        "label": "Athletics master or better",
-        "op": "stepTable",
-        "from": { "derived": "rank_athletics" },
         "table": [
           [5, 0],
           [6, 1]

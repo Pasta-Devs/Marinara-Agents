@@ -3701,6 +3701,182 @@ try {
       );
   }
 
+  // ── rogue class feats ──
+  {
+    const rogueSource = JSON.parse(await readFile(join(sourceDir, "feats", "class-rogue.json"), "utf8"));
+    const inventory = await readFile(join(sourceDir, "feats", "README.md"), "utf8");
+    // the inventory's 81 rogue feats, by level and name; the bracketed class stays on the same-name feats
+    const section = inventory.split("### class-rogue.json")[1].split("\n### ")[0];
+    assert.match(section, /^ \(81\)/u);
+    const listed = [...section.matchAll(/- Level (\d+) \(\d+\): (.*)/gu)]
+      .flatMap(([, level, names]) => names.split(", ").map((name) => `${level} ${name}`))
+      .sort();
+    assert.equal(listed.length, 81);
+    assert.deepEqual(
+      rogueSource.map((feat) => `${feat.level} ${feat.label.replace("’", "'")}`).sort(),
+      listed.map((each) => each.replace("’", "'")),
+      "rogue feat count and names",
+    );
+    for (const feat of rogueSource) {
+      assert.equal(feat.type, "class");
+      assert.equal(feat.class, "rogue");
+      assert.ok(!/\[/u.test(feat.label + feat.id), `${feat.id} keeps a bracket`);
+      assert.ok(!/concentrate|manipulate/u.test((feat.traits ?? []).join()), `${feat.id} keeps a dropped trait`);
+      assert.ok(entryOf("feats", feat.id), `${feat.id} is in the catalog`);
+      // the sheet holds none of their effects: no mechanics, no grants
+      assert.equal(feat.mechanics, undefined, feat.id);
+      assert.equal(feat.grants, undefined, feat.id);
+    }
+    // same-name feats keep (Rogue) and an id ending -rogue
+    assert.deepEqual(
+      rogueSource
+        .filter((feat) => /\(Rogue\)/u.test(feat.label))
+        .map((feat) => feat.id)
+        .sort(),
+      [
+        "implausible-purchase-rogue",
+        "predictive-purchase-rogue",
+        "ricochet-stance-rogue",
+        "the-harder-they-fall-rogue",
+        "tumble-behind-rogue",
+      ],
+    );
+    // feats the rogue shares with the ranger and the fighter: same label, same text, same level, id ending -rogue
+    const rangerFeats = JSON.parse(await readFile(join(sourceDir, "feats", "class-ranger.json"), "utf8"));
+    const fighterFeats = JSON.parse(await readFile(join(sourceDir, "feats", "class-fighter.json"), "utf8"));
+    for (const [from, id, mine] of [
+      [rangerFeats, "quick-draw", "quick-draw-rogue"],
+      [rangerFeats, "scouts-warning", "scouts-warning-rogue"],
+      [rangerFeats, "skirmish-strike", "skirmish-strike-rogue"],
+      [rangerFeats, "sense-the-unseen", "sense-the-unseen-rogue"],
+      [fighterFeats, "blind-fight", "blind-fight-rogue"],
+    ]) {
+      const theirs = from.find((feat) => feat.id === id);
+      const copy = rogueSource.find((feat) => feat.id === mine);
+      assert.equal(copy.label, theirs.label, mine);
+      assert.equal(copy.text, theirs.text, mine);
+      assert.equal(copy.level, theirs.level, mine);
+      assert.deepEqual(copy.traits, theirs.traits, mine);
+    }
+
+    const rogueAt = (level, picks = {}) =>
+      make({ fields: { level }, picks: { ancestry: ["human"], class: ["rogue"], ...picks } });
+    const rogueOffer = (id, fields, ranks = {}, level = 20) => {
+      const rule = entryOf("feats", id).offeredWhen;
+      const build = { level, abilities: {}, ranks, fields: { class: "rogue", level, ...fields } };
+      if (!rule) return true;
+      const derived = evaluateSheet(definition, build).derived;
+      return (rule.derived ? (derived.get(rule.derived) ?? 0) : (build.fields[rule.field] ?? 0)) > 0;
+    };
+
+    // the 1st-level class feat slot: a level 1 rogue is offered the 1st-level rogue feats whose prerequisites it meets
+    // (the four with no prerequisite; the other three need Pickpocket or trained Deception or Intimidation) and no other
+    const firstLevel = rogueSource.filter((feat) => feat.level === 1);
+    assert.equal(firstLevel.length, 7);
+    assert.deepEqual(
+      [...rogueAt(1).offers.class_feats].sort(),
+      firstLevel
+        .filter((feat) => !feat.prerequisites)
+        .map((feat) => feat.id)
+        .sort(),
+    );
+    assert.ok(!rogueAt(1).offers.class_feats.includes("lunge"), "no other class's feats");
+    assert.ok(rogueAt(2).offers.class_feats.includes("mobility"));
+    assert.ok(!rogueAt(2).offers.class_feats.includes("dread-striker"), "level 4");
+    // a class feat row says it is a class feat
+    assert.ok(
+      rogueAt(1, { class_feats: ["nimble-dodge"] }).build.rows.some((row) => row.values?.name === "Nimble Dodge"),
+    );
+    // rackets grant no feat
+    assert.ok(
+      entriesOf("advancement")
+        .filter((each) => each.id.startsWith("rogue-01-racket"))
+        .every((each) => !each.grants?.entries),
+    );
+
+    // a racket gates its feats, both ways
+    assert.ok(rogueOffer("brutal-beating", { rogue_racket: "ruffian" }, {}, 2));
+    assert.ok(!rogueOffer("brutal-beating", { rogue_racket: "thief" }, {}, 2));
+    assert.ok(!rogueOffer("brutal-beating", {}, {}, 2));
+    for (const [id, racket, level] of [
+      ["clever-gambit", "mastermind", 2],
+      ["distracting-feint", "scoundrel", 2],
+      ["unbalancing-blow", "thief", 2],
+      ["methodical-debilitations", "mastermind", 10],
+      ["tactical-debilitations", "scoundrel", 10],
+      ["precise-debilitations", "thief", 10],
+      ["vicious-debilitations", "ruffian", 10],
+    ]) {
+      assert.ok(rogueOffer(id, { rogue_racket: racket }, {}, level), id);
+      assert.ok(!rogueOffer(id, { rogue_racket: "none" }, {}, level), `${id} without the racket`);
+    }
+    // a skill rank
+    for (const [id, skill, rank, level] of [
+      ["overextending-feint", "deception", "trained", 1],
+      ["youre-next", "intimidation", "trained", 1],
+      ["underhanded-assault", "stealth", "trained", 2],
+      ["anticipate-ambush", "stealth", "expert", 6],
+      ["shove-down", "athletics", "trained", 6],
+      ["watch-your-back", "intimidation", "trained", 6],
+      ["tactical-entry", "stealth", "master", 8],
+      ["sneak-adept", "stealth", "master", 10],
+      ["stay-down", "athletics", "master", 14],
+      ["blank-slate", "deception", "legendary", 16],
+      ["cloud-step", "acrobatics", "legendary", 16],
+      ["perfect-distraction", "deception", "legendary", 16],
+      ["swift-elusion", "acrobatics", "legendary", 16],
+      ["hidden-paragon", "stealth", "legendary", 20],
+    ]) {
+      assert.ok(rogueOffer(id, {}, { [skill]: rank }, level), `${id} at ${rank}`);
+      assert.ok(!rogueOffer(id, {}, {}, level), `${id} untrained`);
+    }
+    assert.ok(rogueOffer("bloody-debilitation", {}, { medicine: "trained" }, 12));
+    assert.ok(!rogueOffer("bloody-debilitation", {}, {}, 12));
+    // another feat: a picked feat sets its flag, and the feat that needs it reads the flag
+    assert.equal(rogueAt(1, { class_feats: ["twin-feint"] }).build.fields.feat_twin_feint, 1);
+    assert.ok(rogueOffer("twin-distraction", { feat_twin_feint: 1 }, {}, 4));
+    assert.ok(!rogueOffer("twin-distraction", {}, {}, 4));
+    assert.ok(rogueOffer("plant-evidence", { feat_pickpocket: 1 }, {}, 1));
+    assert.ok(!rogueOffer("plant-evidence", {}, {}, 1));
+    assert.ok(rogueOffer("improved-poison-weapon", { feat_poison_weapon: 1 }, {}, 8));
+    assert.ok(rogueOffer("nimble-roll", { feat_nimble_dodge: 1 }, {}, 8));
+    assert.ok(rogueOffer("nimble-strike", { feat_nimble_roll: 1 }, {}, 10));
+    assert.ok(!rogueOffer("nimble-strike", { feat_nimble_dodge: 1 }, {}, 10), "Nimble Roll is the one needed");
+    assert.ok(rogueOffer("ricochet-feint", { feat_ricochet_stance_rogue: 1 }, {}, 12));
+    assert.ok(!rogueOffer("ricochet-feint", { feat_ricochet_stance_fighter: 1 }, {}, 12), "the fighter's flag");
+    assert.ok(rogueOffer("implausible-purchase-rogue", { feat_predictive_purchase_rogue: 1 }, {}, 18));
+    assert.ok(rogueOffer("impossible-striker", { feat_sly_striker: 1 }, {}, 20));
+    // a skill rank and a feat together: both are needed
+    assert.ok(rogueOffer("implausible-infiltration", { feat_quick_squeeze: 1 }, { acrobatics: "legendary" }, 18));
+    assert.ok(!rogueOffer("implausible-infiltration", { feat_quick_squeeze: 1 }, {}, 18));
+    assert.ok(!rogueOffer("implausible-infiltration", {}, { acrobatics: "legendary" }, 18));
+    assert.ok(rogueOffer("reactive-distraction", { feat_perfect_distraction: 1 }, { deception: "legendary" }, 20));
+    assert.ok(!rogueOffer("reactive-distraction", { feat_perfect_distraction: 1 }, {}, 20));
+    assert.ok(!rogueOffer("reactive-distraction", {}, { deception: "legendary" }, 20));
+    // a class feature every rogue has by then needs no key
+    for (const id of ["analyze-weakness", "sly-striker", "critical-debilitation", "blind-fight-rogue"])
+      assert.ok(rogueOffer(id, {}, {}, 20), id);
+    // no rogue feat adds a Focus Point or repeats
+    assert.ok(rogueSource.every((feat) => !feat.focusPoints && !feat.repeatable));
+
+    // the flags the feats read: nine new feat fields for prerequisites, each declared
+    for (const flag of [
+      "nimble_dodge",
+      "nimble_roll",
+      "perfect_distraction",
+      "poison_weapon",
+      "predictive_purchase_rogue",
+      "quick_squeeze",
+      "ricochet_stance_rogue",
+      "sly_striker",
+      "twin_feint",
+    ])
+      assert.ok(
+        definition.sheet.fields.some((field) => field.id === `feat_${flag}`),
+        `feat_${flag} is a field`,
+      );
+  }
+
   // ── the battle block ──
   const { battle } = definition;
   assert.deepEqual(battle.health, { pool: "hp" });

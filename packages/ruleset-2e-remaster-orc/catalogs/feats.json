@@ -856,6 +856,23 @@
       "summary": "14th-level Bard feat. You learn the allegro composition cantrip (1 action, range 30 feet, one ally, 1 round). The ally becomes quickened and can use the extra action to Strike, Stride or Step."
     },
     {
+      "filters": { "level": 6, "type": "class" },
+      "id": "analyze-weakness",
+      "label": "Analyze Weakness",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Analyze Weakness",
+            "source": "class_feat",
+            "text": "Prerequisites: sneak attack 2d6. 1 action. Requirement: you have identified a creature with Recall Knowledge. You scout the creature for weak spots. If a Strike of yours deals sneak attack damage to it this turn, that damage gets 2d6 more precision damage, rising to 3d6 at 11th level and 4d6 at 17th."
+          }
+        }
+      ],
+      "summary": "6th-level Rogue feat. Prerequisites: sneak attack 2d6. 1 action. Requirement: you have identified a creature with Recall Knowledge. You scout the creature for weak spots."
+    },
+    {
       "filters": { "ancestry": "Elf", "level": 1, "type": "ancestry" },
       "grants": { "sets": { "feat_ancestral_longevity": 1 } },
       "id": "ancestral-longevity",
@@ -1130,6 +1147,23 @@
         }
       ],
       "summary": "4th-level Druid feat. Prerequisites: Untamed Form. Taking a humanoid shape just takes practice. You add the shapes listed under humanoid form to your untamed form list."
+    },
+    {
+      "filters": { "level": 6, "type": "class" },
+      "id": "anticipate-ambush",
+      "label": "Anticipate Ambush",
+      "offeredWhen": { "derived": "offer_anticipate_ambush" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Anticipate Ambush",
+            "source": "class_feat",
+            "text": "Prerequisites: Expert in Stealth. Exploration. You travel at half Speed while watching for hidden creatures and dangerous places. If you are Anticipating an Ambush when an encounter begins, you roll Perception for initiative, and enemies rolling Stealth for initiative take -2 circumstance to it."
+          }
+        }
+      ],
+      "summary": "6th-level Rogue feat (exploration). Prerequisites: Expert in Stealth. Exploration. You travel at half Speed while watching for hidden creatures and dangerous places."
     },
     {
       "filters": { "level": 1, "skill": "Arcana", "type": "skill" },
@@ -2088,6 +2122,23 @@
       "summary": "2nd-level Fighter feat. Reaction. Trigger: forced movement is about to shift you. Requirement: you wield a melee weapon, and a sturdy surface is within your reach. You sink the weapon into that surface to hold your ground."
     },
     {
+      "filters": { "level": 16, "type": "class" },
+      "id": "blank-slate",
+      "label": "Blank Slate",
+      "offeredWhen": { "derived": "offer_blank_slate" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Blank Slate",
+            "source": "class_feat",
+            "text": "Prerequisites: Legendary in Deception. Your lies are so thorough that powerful spying magic slides off you. Detection, revelation and scrying effects find nothing on you, your belongings or your auras, unless the effect's counteract rank is 10 or higher. So detect magic still finds other magic nearby but none on you, truesight doesn't show you, and locate and scrying can't find you."
+          }
+        }
+      ],
+      "summary": "16th-level Rogue feat. Prerequisites: Legendary in Deception. Your lies are so thorough that powerful spying magic slides off you. Detection, revelation and scrying effects find nothing on you, your belongings or your auras, unless the effect's counteract rank is 10 or higher."
+    },
+    {
       "filters": { "ancestry": "Nephilim", "level": 5, "type": "ancestry" },
       "id": "blessed-blood",
       "label": "Blessed Blood",
@@ -2139,6 +2190,23 @@
       "summary": "8th-level Ranger feat. Prerequisites: master in Perception. Fighting by instinct, you cope with foes you can't see well. Concealed creatures need no flat check to be targeted, and hidden ones need only a DC 5 check. Hidden creatures don't make you off-guard (unless another effect does)."
     },
     {
+      "filters": { "level": 8, "type": "class" },
+      "id": "blind-fight-rogue",
+      "label": "Blind-Fight",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Blind-Fight",
+            "source": "class_feat",
+            "text": "Prerequisites: master in Perception. Fighting by instinct, you cope with foes you can't see well. Concealed creatures need no flat check to be targeted, and hidden ones need only a DC 5 check. Hidden creatures don't make you off-guard (unless another effect does). Any undetected creature adjacent to you whose level is no higher than yours is merely hidden to you."
+          }
+        }
+      ],
+      "summary": "8th-level Rogue feat. Prerequisites: master in Perception. Fighting by instinct, you cope with foes you can't see well. Concealed creatures need no flat check to be targeted, and hidden ones need only a DC 5 check. Hidden creatures don't make you off-guard (unless another effect does)."
+    },
+    {
       "filters": { "ancestry": "Orc", "level": 5, "type": "ancestry" },
       "id": "bloody-blows",
       "label": "Bloody Blows",
@@ -2154,6 +2222,23 @@
         }
       ],
       "summary": "5th-level Orc feat (orc). A critical hit with an unarmed Strike that isn't nonlethal adds 1d4 persistent bleed damage. That covers a fist you use lethally at the usual penalty, and any unarmed attack that has lost the nonlethal trait, such as Tusks."
+    },
+    {
+      "filters": { "level": 12, "type": "class" },
+      "id": "bloody-debilitation",
+      "label": "Bloody Debilitation",
+      "offeredWhen": { "derived": "offer_bloody_debilitation" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Bloody Debilitation",
+            "source": "class_feat",
+            "text": "Prerequisites: Trained in Medicine; Debilitating Strike. Your blows open arteries and veins. Debilitating Strike gains this option: the target takes 3d6 persistent bleed damage."
+          }
+        }
+      ],
+      "summary": "12th-level Rogue feat. Prerequisites: Trained in Medicine; Debilitating Strike. Your blows open arteries and veins. Debilitating Strike gains this option: the target takes 3d6 persistent bleed damage."
     },
     {
       "filters": { "level": 2, "skill": "Nature", "type": "skill" },
@@ -2274,6 +2359,23 @@
       "summary": "1st-level Changeling feat (changeling, lineage). Lineage: take it at 1st level, and only one lineage feat. A sea hag bore you, and one of your eyes is sea green or blue. Water is a second home: a success on an Athletics check to Swim becomes a critical success."
     },
     {
+      "filters": { "level": 2, "type": "class" },
+      "id": "brutal-beating",
+      "label": "Brutal Beating",
+      "offeredWhen": { "derived": "offer_brutal_beating" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Brutal Beating",
+            "source": "class_feat",
+            "text": "Prerequisites: ruffian racket. Every critical hit of yours that deals damage leaves the target frightened 1."
+          }
+        }
+      ],
+      "summary": "2nd-level Rogue feat (emotion, fear, mental). Prerequisites: ruffian racket. Every critical hit of yours that deals damage leaves the target frightened 1."
+    },
+    {
       "filters": { "level": 12, "type": "class" },
       "id": "brutal-finish",
       "label": "Brutal Finish",
@@ -2307,6 +2409,23 @@
         }
       ],
       "summary": "2nd-level Fighter feat (press). 1 action. Requirement: you wield a two-handed melee weapon. Strike with it."
+    },
+    {
+      "filters": { "level": 8, "type": "class" },
+      "id": "bullseye",
+      "label": "Bullseye",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Bullseye",
+            "source": "class_feat",
+            "text": "1 action. Take careful aim with a thrown weapon. Your next thrown weapon Strike this turn gets +1 circumstance to the attack roll and ignores concealment, lesser cover and standard cover. A target with greater cover counts as having standard cover against that Strike."
+          }
+        }
+      ],
+      "summary": "8th-level Rogue feat. 1 action. Take careful aim with a thrown weapon. Your next thrown weapon Strike this turn gets +1 circumstance to the attack roll and ignores concealment, lesser cover and standard cover. A target with greater cover counts as having standard cover against that Strike."
     },
     {
       "filters": { "ancestry": "Goblin", "level": 1, "type": "ancestry" },
@@ -2874,6 +2993,23 @@
       "summary": "1st-level Goblin feat (goblin). You get a +1 circumstance bonus to Subsist, and can use Society or Survival to Subsist in a settlement. When you Subsist in a city you also gather useful junk, so you can Earn Income with Society or Survival in the same time at a +1 circumstance bonus."
     },
     {
+      "filters": { "level": 2, "type": "class" },
+      "id": "clever-gambit",
+      "label": "Clever Gambit",
+      "offeredWhen": { "derived": "offer_clever_gambit" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Clever Gambit",
+            "source": "class_feat",
+            "text": "Prerequisites: mastermind racket. Reaction. Trigger: you critically hit, and damage, a creature you identified with Recall Knowledge using a Strike. Reading its abilities and reach lets you reposition: Step or Stride, and the triggering creature can't react to the movement."
+          }
+        }
+      ],
+      "summary": "2nd-level Rogue feat. Prerequisites: mastermind racket. Reaction. Trigger: you critically hit, and damage, a creature you identified with Recall Knowledge using a Strike. Reading its abilities and reach lets you reposition: Step or Stride, and the triggering creature can't react to the movement."
+    },
+    {
       "filters": { "ancestry": "Human", "level": 5, "type": "ancestry" },
       "grants": {
         "entries": { "add": [{ "catalog": "feats", "ids": ["untrained-improvisation"] }] },
@@ -2944,6 +3080,40 @@
         }
       ],
       "summary": "15th-level Athletics skill feat (general, skill). Prerequisites: legendary in Athletics. A successful Long Jump goes three times as far (90 feet on a result of 30). A High Jump uses the Long Jump's distance and limit, without the tripling."
+    },
+    {
+      "filters": { "level": 16, "type": "class" },
+      "id": "cloud-step",
+      "label": "Cloud Step",
+      "offeredWhen": { "derived": "offer_cloud_step" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Cloud Step",
+            "source": "class_feat",
+            "text": "Prerequisites: Legendary in Acrobatics. Your acrobatics let you cross brief stretches of insubstantial ground. When you Stride, you can cross water, air and surfaces that bear only limited weight as if they were solid, and weight-triggered pressure plates don't go off. When your turn ends, you sink, fall, break fragile surfaces or set off traps as usual for where you stand."
+          }
+        }
+      ],
+      "summary": "16th-level Rogue feat. Prerequisites: Legendary in Acrobatics. Your acrobatics let you cross brief stretches of insubstantial ground. When you Stride, you can cross water, air and surfaces that bear only limited weight as if they were solid, and weight-triggered pressure plates don't go off."
+    },
+    {
+      "filters": { "level": 16, "type": "class" },
+      "id": "cognitive-loophole",
+      "label": "Cognitive Loophole",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Cognitive Loophole",
+            "source": "class_feat",
+            "text": "Reaction. Trigger: your turn ends. Requirement: a mental effect currently affects you. You find a gap in it and ignore one such effect until the end of your next turn. You can suppress a given effect this way only once, and not one you chose to accept. Special: you can use this even if the effect stops you using reactions."
+          }
+        }
+      ],
+      "summary": "16th-level Rogue feat. Reaction. Trigger: your turn ends. Requirement: a mental effect currently affects you. You find a gap in it and ignore one such effect until the end of your next turn. You can suppress a given effect this way only once, and not one you chose to accept."
     },
     {
       "filters": { "level": 1, "type": "class" },
@@ -3254,6 +3424,23 @@
       "summary": "8th-level Cleric feat. When you use heal to damage undead, each undead it damages also takes persistent fire damage equal to the spell's rank."
     },
     {
+      "filters": { "level": 12, "type": "class" },
+      "id": "critical-debilitation",
+      "label": "Critical Debilitation",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Critical Debilitation",
+            "source": "class_feat",
+            "text": "Prerequisites: Debilitating Strike. Debilitating Strike gains this option whenever your attack roll is a critical success: the target rolls a Fortitude save against your class DC. Critical success: unaffected. Success: slowed 1 until your next turn ends. Failure: slowed 2 for that long. Critical failure: paralyzed for that long."
+          }
+        }
+      ],
+      "summary": "12th-level Rogue feat (incapacitation). Prerequisites: Debilitating Strike. Debilitating Strike gains this option whenever your attack roll is a critical success: the target rolls a Fortitude save against your class DC. Critical success: unaffected. Success: slowed 1 until your next turn ends."
+    },
+    {
       "filters": { "level": 1, "type": "class" },
       "id": "crossbow-ace",
       "label": "Crossbow Ace",
@@ -3494,6 +3681,23 @@
       "summary": "12th-level Cleric feat (concentrate, spellshape). 1 action. If your next action is to cast heal or harm on a single target that regains Hit Points from it, the target also gets a +2 status bonus to AC and saving throws for 1 round."
     },
     {
+      "filters": { "level": 14, "type": "class" },
+      "id": "defensive-roll",
+      "label": "Defensive Roll",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Defensive Roll",
+            "source": "class_feat",
+            "text": "Free action. Once per 10 minutes. Trigger: a physical attack that would drop you to 0 Hit Points. You roll with the blow to spread out its force and stay on your feet, taking half damage from that attack."
+          }
+        }
+      ],
+      "summary": "14th-level Rogue feat. Free action. Once per 10 minutes. Trigger: a physical attack that would drop you to 0 Hit Points. You roll with the blow to spread out its force and stay on your feet, taking half damage from that attack."
+    },
+    {
       "filters": { "ancestry": "Orc", "level": 5, "type": "ancestry" },
       "id": "defy-death",
       "label": "Defy Death",
@@ -3543,6 +3747,23 @@
         }
       ],
       "summary": "8th-level Druid feat. Prerequisites: trained in Intimidation. 1 action. Puff yourself up like an animal warning off a rival. Roll one Intimidation check to Demoralize every enemy within 30 feet, and compare the result to each one's Will DC."
+    },
+    {
+      "filters": { "level": 8, "type": "class" },
+      "id": "delay-trap",
+      "label": "Delay Trap",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Delay Trap",
+            "source": "class_feat",
+            "text": "Reaction. Trigger: a trap within your reach goes off. You jam its works to hold back its effect. Roll Thievery as for Disable a Device on the trap, with these results in place of the usual ones. Critical success: the trap either doesn't go off or is delayed until your next turn begins or ends, as you choose. Success: the same, but the GM picks whichever outcome is worse for you. Failure: nothing. Critical failure: you are off-guard until your next turn starts."
+          }
+        }
+      ],
+      "summary": "8th-level Rogue feat. Reaction. Trigger: a trap within your reach goes off. You jam its works to hold back its effect. Roll Thievery as for Disable a Device on the trap, with these results in place of the usual ones."
     },
     {
       "filters": { "level": 14, "type": "class" },
@@ -3714,6 +3935,23 @@
       "summary": "8th-level Fighter feat. Prerequisites: Reactive Strike. When your Reactive Strike hits a creature, it is off-guard until the start of your next turn."
     },
     {
+      "filters": { "level": 16, "type": "class" },
+      "id": "dispelling-slice",
+      "label": "Dispelling Slice",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Dispelling Slice",
+            "source": "class_feat",
+            "text": "2 actions. Your sneak attack cuts the threads that hold magic in place. Strike an off-guard creature. If the Strike deals sneak attack damage, try to counteract one spell of your choice affecting the target, with a counteract rank of half your level, rounded up, and a modifier equal to your class DC minus 10."
+          }
+        }
+      ],
+      "summary": "16th-level Rogue feat. 2 actions. Your sneak attack cuts the threads that hold magic in place. Strike an off-guard creature."
+    },
+    {
       "filters": { "level": 4, "type": "class" },
       "id": "disrupt-prey",
       "label": "Disrupt Prey",
@@ -3746,6 +3984,23 @@
         }
       ],
       "summary": "10th-level Fighter feat (stance). 1 action. While in this stance, your Reactive Strike also answers concentrate actions by creatures in your reach, beside manipulate and move actions, and a Strike that merely hits (no critical needed) disrupts a concentrate or manipulate action."
+    },
+    {
+      "filters": { "level": 2, "type": "class" },
+      "id": "distracting-feint",
+      "label": "Distracting Feint",
+      "offeredWhen": { "derived": "offer_distracting_feint" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Distracting Feint",
+            "source": "class_feat",
+            "text": "Prerequisites: scoundrel racket. A creature made off-guard by your Feint is also at -2 circumstance to Perception checks and Reflex saves for as long as that lasts."
+          }
+        }
+      ],
+      "summary": "2nd-level Rogue feat. Prerequisites: scoundrel racket. A creature made off-guard by your Feint is also at -2 circumstance to Perception checks and Reflex saves for as long as that lasts."
     },
     {
       "filters": { "ancestry": "Halfling", "level": 1, "type": "ancestry" },
@@ -4061,6 +4316,23 @@
         }
       ],
       "summary": "12th-level Druid feat. Prerequisites: Soaring Shape. You can take the form of some of the most fearsome creatures there are. You add the shapes listed under dragon form to your untamed form list. While you are polymorphed by untamed form, you have resistance 5 to bludgeoning or poison, your choice."
+    },
+    {
+      "filters": { "level": 4, "type": "class" },
+      "id": "dread-striker",
+      "label": "Dread Striker",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Dread Striker",
+            "source": "class_feat",
+            "text": "Frightened creatures are off-guard to your attacks. Fear is how you slip past their guard."
+          }
+        }
+      ],
+      "summary": "4th-level Rogue feat. Frightened creatures are off-guard to your attacks. Fear is how you slip past their guard."
     },
     {
       "exclusive": "lineage",
@@ -5057,6 +5329,23 @@
       "summary": "5th-level Nephilim feat (nephilim). You can call on divine power to favor your allies or hinder your foes. Pick bless or bane, and cast it once per day as a 1st-rank divine innate spell. The sheet holds no innate spells until spells ship, so track them by hand."
     },
     {
+      "filters": { "level": 12, "type": "class" },
+      "id": "fantastic-leap",
+      "label": "Fantastic Leap",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Fantastic Leap",
+            "source": "class_feat",
+            "text": "2 actions. Make a High Jump or Long Jump, working out a High Jump's height as you would a Long Jump's distance. When the jump ends you can make a melee Strike. Afterward, if you are airborne you fall; if the drop is no more than the jump's height, you take no damage and land on your feet."
+          }
+        }
+      ],
+      "summary": "12th-level Rogue feat. 2 actions. Make a High Jump or Long Jump, working out a High Jump's height as you would a Long Jump's distance. When the jump ends you can make a melee Strike."
+    },
+    {
       "filters": { "level": 4, "type": "class" },
       "grants": { "sets": { "feat_far_shot": 1 } },
       "id": "far-shot",
@@ -5073,6 +5362,23 @@
         }
       ],
       "summary": "4th-level Ranger feat. Years in the field have taught you to hold your aim at long distance. Every weapon you use has its range increment doubled."
+    },
+    {
+      "filters": { "level": 6, "type": "class" },
+      "id": "far-throw",
+      "label": "Far Throw",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Far Throw",
+            "source": "class_feat",
+            "text": "Thrown weapon Strikes cost you only -1 for each range increment past the first, not -2."
+          }
+        }
+      ],
+      "summary": "6th-level Rogue feat. Thrown weapon Strikes cost you only -1 for each range increment past the first, not -2."
     },
     {
       "filters": { "level": 1, "skill": "Performance", "type": "skill" },
@@ -5211,6 +5517,23 @@
         }
       ],
       "summary": "1st-level general feat (general). Prerequisites: Dexterity +2. You are light on your feet: you can Step into difficult terrain."
+    },
+    {
+      "filters": { "level": 12, "type": "class" },
+      "id": "felling-shot",
+      "label": "Felling Shot",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Felling Shot",
+            "source": "class_feat",
+            "text": "2 actions. Shoot an off-guard creature with a ranged Strike. On a hit that deals damage, the target makes a Reflex save against your class DC. Success: no effect. Failure: it falls up to 120 feet, taking no damage if it reaches the ground. Critical failure: as a failure, and until your next turn ends it also can't leave the ground by flying, jumping, levitating or any other means."
+          }
+        }
+      ],
+      "summary": "12th-level Rogue feat. 2 actions. Shoot an off-guard creature with a ranged Strike. On a hit that deals damage, the target makes a Reflex save against your class DC. Success: no effect. Failure: it falls up to 120 feet, taking no damage if it reaches the ground."
     },
     {
       "filters": { "level": 8, "type": "class" },
@@ -5586,6 +5909,23 @@
         }
       ],
       "summary": "6th-level Fighter feat. Prerequisites: Vicious Swing. A Vicious Swing made with a melee weapon held in two hands counts as one attack for your multiple attack penalty, not two."
+    },
+    {
+      "filters": { "level": 6, "type": "class" },
+      "id": "gang-up",
+      "label": "Gang Up",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Gang Up",
+            "source": "class_feat",
+            "text": "You and your allies press an enemy together. You count as flanking an enemy within reach of both you and an ally even when you aren't on opposite sides. Your ally gets the same benefit, but only when flanking with you, not with someone else. Every other flanking requirement still applies."
+          }
+        }
+      ],
+      "summary": "6th-level Rogue feat. You and your allies press an enemy together. You count as flanking an enemy within reach of both you and an ally even when you aren't on opposite sides. Your ally gets the same benefit, but only when flanking with you, not with someone else."
     },
     {
       "filters": { "level": 12, "type": "class" },
@@ -6428,6 +6768,23 @@
       "summary": "8th-level Ranger feat. You sense hazards by instinct. You get +1 circumstance in three cases: Perception checks to find traps and other hazards, AC against a hazard's attacks, and saves against a hazard's effects."
     },
     {
+      "filters": { "level": 4, "type": "class" },
+      "id": "head-stomp",
+      "label": "Head Stomp",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Head Stomp",
+            "source": "class_feat",
+            "text": "1 action. Strike a prone target with an unarmed melee attack. On a hit, it is off-guard and stupefied 1 until the end of your next turn (stupefied 2 on a critical hit)."
+          }
+        }
+      ],
+      "summary": "4th-level Rogue feat. 1 action. Strike a prone target with an unarmed melee attack. On a hit, it is off-guard and stupefied 1 until the end of your next turn (stupefied 2 on a critical hit)."
+    },
+    {
       "filters": { "level": 1, "type": "class" },
       "grants": { "sets": { "feat_healing_hands": 1 } },
       "id": "healing-hands",
@@ -6512,6 +6869,23 @@
         }
       ],
       "summary": "10th-level Cleric feat (concentrate, spellshape). Prerequisites: healing divine font. 1 action."
+    },
+    {
+      "filters": { "level": 20, "type": "class" },
+      "id": "hidden-paragon",
+      "label": "Hidden Paragon",
+      "offeredWhen": { "derived": "offer_hidden_paragon" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Hidden Paragon",
+            "source": "class_feat",
+            "text": "Prerequisites: Legendary in Stealth. Reaction. Frequency: once per hour. Trigger: you succeed with Stealth to Hide and become hidden from all your current foes, or to Sneak and become undetected by all of them. You vanish: you are invisible for 1 minute, even if you take a hostile action. Revealing light, see the unseen and similar effects can't expose you, though creatures can still Seek to find you."
+          }
+        }
+      ],
+      "summary": "20th-level Rogue feat. Prerequisites: Legendary in Stealth. Reaction. Frequency: once per hour. Trigger: you succeed with Stealth to Hide and become hidden from all your current foes, or to Sneak and become undetected by all of them."
     },
     {
       "filters": { "level": 20, "type": "class" },
@@ -6782,6 +7156,40 @@
     },
     {
       "filters": { "level": 18, "type": "class" },
+      "id": "implausible-infiltration",
+      "label": "Implausible Infiltration",
+      "offeredWhen": { "derived": "offer_implausible_infiltration" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Implausible Infiltration",
+            "source": "class_feat",
+            "text": "Prerequisites: Legendary in Acrobatics; Quick Squeeze. 2 actions. Requirement: a floor or vertical wall is adjacent to you. You slip through tiny flaws in it, perhaps straight through the wall or floor. The attempt fails if the barrier is anything but wood, plaster or stone, is over 10 feet thick, or holds even a thin layer of metal. With a climb Speed you can try it on a ceiling."
+          }
+        }
+      ],
+      "summary": "18th-level Rogue feat (magical, move). Prerequisites: Legendary in Acrobatics; Quick Squeeze. 2 actions. Requirement: a floor or vertical wall is adjacent to you. You slip through tiny flaws in it, perhaps straight through the wall or floor."
+    },
+    {
+      "filters": { "level": 18, "type": "class" },
+      "id": "implausible-purchase-rogue",
+      "label": "Implausible Purchase (Rogue)",
+      "offeredWhen": { "derived": "offer_implausible_purchase_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Implausible Purchase (Rogue)",
+            "source": "class_feat",
+            "text": "Prerequisites: Predictive Purchase (Rogue). You can use Prescient Planner again even after already using it since buying goods, and drawing the item takes 1 action instead of 2. Five times a day you can also use it to produce a common consumable of up to 6 levels below yours."
+          }
+        }
+      ],
+      "summary": "18th-level Rogue feat. Prerequisites: Predictive Purchase (Rogue). You can use Prescient Planner again even after already using it since buying goods, and drawing the item takes 1 action instead of 2. Five times a day you can also use it to produce a common consumable of up to 6 levels below yours."
+    },
+    {
+      "filters": { "level": 18, "type": "class" },
       "id": "impossible-flurry",
       "label": "Impossible Flurry",
       "offeredWhen": { "derived": "is_class_ranger" },
@@ -6813,6 +7221,23 @@
         }
       ],
       "summary": "18th-level Bard feat. Prerequisites: trained in Arcana, Nature or Religion; Esoteric Polymath. While you are trained in Arcana you can add arcane spells to your Esoteric Polymath book, with Nature primal spells, and with Religion divine spells."
+    },
+    {
+      "filters": { "level": 20, "type": "class" },
+      "id": "impossible-striker",
+      "label": "Impossible Striker",
+      "offeredWhen": { "derived": "offer_impossible_striker" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Impossible Striker",
+            "source": "class_feat",
+            "text": "Prerequisites: Sly Striker. Nothing stops your sneak attack, even if the foe sees every blow coming. In place of Sly Striker's extra damage, a target that isn't off-guard takes your full sneak attack damage from you."
+          }
+        }
+      ],
+      "summary": "20th-level Rogue feat. Prerequisites: Sly Striker. Nothing stops your sneak attack, even if the foe sees every blow coming. In place of Sly Striker's extra damage, a target that isn't off-guard takes your full sneak attack damage from you."
     },
     {
       "filters": { "level": 18, "type": "class" },
@@ -6881,6 +7306,23 @@
         }
       ],
       "summary": "12th-level Fighter feat. Prerequisites: Dueling Riposte. Dueling Riposte no longer needs Dueling Parry to be active; you only have to be holding one one-handed weapon with nothing else in your hands."
+    },
+    {
+      "filters": { "level": 8, "type": "class" },
+      "id": "improved-poison-weapon",
+      "label": "Improved Poison Weapon",
+      "offeredWhen": { "derived": "offer_improved_poison_weapon" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Improved Poison Weapon",
+            "source": "class_feat",
+            "text": "Prerequisites: Poison Weapon. The simple poisons you make for Poison Weapon deal 2d4 poison damage instead of 1d4, and you don't waste one you apply when the attack roll critically fails."
+          }
+        }
+      ],
+      "summary": "8th-level Rogue feat. Prerequisites: Poison Weapon. The simple poisons you make for Poison Weapon deal 2d4 poison damage instead of 1d4, and you don't waste one you apply when the attack roll critically fails."
     },
     {
       "filters": { "level": 16, "type": "class" },
@@ -7263,6 +7705,40 @@
       "summary": "5th-level Elf-Blooded feat (elf-blooded). Your example spurs your allies on. Each time you critically succeed at a skill check, you can use the Aid reaction to help an ally with the same skill without first spending an action to prepare."
     },
     {
+      "filters": { "level": 8, "type": "class" },
+      "id": "inspired-stratagem",
+      "label": "Inspired Stratagem",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Inspired Stratagem",
+            "source": "class_feat",
+            "text": "At your daily preparations you can go over the day's plans with up to five allies. Later, you can advise them with the reaction below. Reaction (fortune, linguistic). Trigger: an ally you planned with is about to make an attack roll or skill check. The ally rolls twice and keeps the better result, and then can't benefit from your Inspired Stratagem again until your next daily preparations."
+          }
+        }
+      ],
+      "summary": "8th-level Rogue feat. At your daily preparations you can go over the day's plans with up to five allies. Later, you can advise them with the reaction below. Reaction (fortune, linguistic). Trigger: an ally you planned with is about to make an attack roll or skill check."
+    },
+    {
+      "filters": { "level": 14, "type": "class" },
+      "id": "instant-opening",
+      "label": "Instant Opening",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Instant Opening",
+            "source": "class_feat",
+            "text": "1 action. A sharp word or rude gesture throws a foe off. Choose a target within 30 feet; it is off-guard to you until your next turn ends. The action has the auditory trait if you speak and the visual trait if you gesture."
+          }
+        }
+      ],
+      "summary": "14th-level Rogue feat. 1 action. A sharp word or rude gesture throws a foe off. Choose a target within 30 feet; it is off-guard to you until your next turn ends. The action has the auditory trait if you speak and the visual trait if you gesture."
+    },
+    {
       "filters": { "ancestry": "Gnome", "level": 13, "type": "ancestry" },
       "id": "instinctive-obfuscation",
       "label": "Instinctive Obfuscation",
@@ -7552,6 +8028,23 @@
         }
       ],
       "summary": "1st-level Nephilim feat (lineage, nephilim). Lineage: take it at 1st level, and only one lineage feat. Law-keeping celestial guardians are among your ancestors. You get a +1 circumstance bonus to saves against emotion effects, and a success on one becomes a critical success."
+    },
+    {
+      "filters": { "level": 14, "type": "class" },
+      "id": "leave-an-opening",
+      "label": "Leave An Opening",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Leave An Opening",
+            "source": "class_feat",
+            "text": "Your heavy blows leave a gap for friends. When you critically hit an off-guard foe with a melee attack and deal damage, one ally you choose who has Reactive Strike can use it against that foe, as though the foe had used a manipulate action."
+          }
+        }
+      ],
+      "summary": "14th-level Rogue feat. Your heavy blows leave a gap for friends. When you critically hit an off-guard foe with a melee attack and deal damage, one ally you choose who has Reactive Strike can use it against that foe, as though the foe had used a manipulate action."
     },
     {
       "filters": { "level": 15, "skill": "Society", "type": "skill" },
@@ -7964,6 +8457,23 @@
         }
       ],
       "summary": "9th-level Gnome feat (gnome, move, teleportation). 1 action. Requirement: you are adjacent to a living creature."
+    },
+    {
+      "filters": { "level": 6, "type": "class" },
+      "id": "light-step",
+      "label": "Light Step",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Light Step",
+            "source": "class_feat",
+            "text": "Difficult terrain doesn't slow you when you Stride or Step."
+          }
+        }
+      ],
+      "summary": "6th-level Rogue feat. Difficult terrain doesn't slow you when you Stride or Step."
     },
     {
       "filters": { "level": 2, "type": "class" },
@@ -8403,6 +8913,23 @@
       "summary": "4th-level Bard feat (spellshape). 1 action. If your next action is to Cast a Spell, the spell gains the subtle trait: it hides the runes, sparks and other signs of casting, but not its effects. As part of this action you can also Create a Diversion, Demoralize, Perform or Request."
     },
     {
+      "filters": { "level": 10, "type": "class" },
+      "id": "methodical-debilitations",
+      "label": "Methodical Debilitations",
+      "offeredWhen": { "derived": "offer_clever_gambit" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Methodical Debilitations",
+            "source": "class_feat",
+            "text": "Prerequisites: mastermind racket; Debilitating Strike. Two options join Debilitating Strike's list, both aimed at an enemy's tactics. Flanking: the target can't flank and can't help its allies flank. Debilitation: the target loses the AC bonus from Raising a Shield and from lesser or standard cover, and only greater cover or Taking Cover gives it +2 circumstance to AC."
+          }
+        }
+      ],
+      "summary": "10th-level Rogue feat. Prerequisites: mastermind racket; Debilitating Strike. Two options join Debilitating Strike's list, both aimed at an enemy's tactics. Flanking: the target can't flank and can't help its allies flank."
+    },
+    {
       "filters": { "level": 18, "type": "class" },
       "id": "miraculous-possibility",
       "label": "Miraculous Possibility",
@@ -8469,6 +8996,23 @@
         }
       ],
       "summary": "8th-level Fighter feat (stance). 1 action. In this stance you can shoot without drawing reactions: reactions set off by a ranged attack, Reactive Strike among them, don't happen on your ranged Strikes."
+    },
+    {
+      "filters": { "level": 2, "type": "class" },
+      "id": "mobility",
+      "label": "Mobility",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Mobility",
+            "source": "class_feat",
+            "text": "You move without exposing yourself. Stride no more than half your Speed and the movement triggers no reactions. If you have a climb, fly or swim Speed, you can do the same when you Climb, Fly or Swim in place of Striding."
+          }
+        }
+      ],
+      "summary": "2nd-level Rogue feat. You move without exposing yourself. Stride no more than half your Speed and the movement triggers no reactions. If you have a climb, fly or swim Speed, you can do the same when you Climb, Fly or Swim in place of Striding."
     },
     {
       "filters": { "level": 7, "skill": "Survival", "type": "skill" },
@@ -8590,6 +9134,23 @@
         }
       ],
       "summary": "9th-level Dwarf feat (dwarf). Your maximum Hit Points rise by your level. While dying, your recovery check DC is 9 + your dying value instead of 10 + it. With Toughness as well, both Hit Point gains add up and the recovery DC is 6 + your dying value."
+    },
+    {
+      "filters": { "level": 4, "type": "class" },
+      "id": "mug",
+      "label": "Mug",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Mug",
+            "source": "class_feat",
+            "text": "2 actions. Strike an adjacent enemy in melee. If it hits and the damage includes sneak attack, you may also try to Steal from it, even though it is in combat."
+          }
+        }
+      ],
+      "summary": "4th-level Rogue feat. 2 actions. Strike an adjacent enemy in melee. If it hits and the damage includes sneak attack, you may also try to Steal from it, even though it is in combat."
     },
     {
       "filters": { "level": 2, "type": "class" },
@@ -9135,6 +9696,24 @@
       "summary": "2nd-level Acrobatics skill feat (general, skill). Prerequisites: expert in Acrobatics. You Crawl up to half your Speed instead of 5 feet. As a master in Acrobatics you Crawl at your full Speed, and as a legendary you aren't off-guard while prone."
     },
     {
+      "filters": { "level": 1, "type": "class" },
+      "grants": { "sets": { "feat_nimble_dodge": 1 } },
+      "id": "nimble-dodge",
+      "label": "Nimble Dodge",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Nimble Dodge",
+            "source": "class_feat",
+            "text": "Reaction. Trigger: a creature you can see targets you with an attack. Requirement: you are not encumbered. You hop out of the way, gaining +2 circumstance to AC against that attack."
+          }
+        }
+      ],
+      "summary": "1st-level Rogue feat. Reaction. Trigger: a creature you can see targets you with an attack. Requirement: you are not encumbered. You hop out of the way, gaining +2 circumstance to AC against that attack."
+    },
+    {
       "filters": { "ancestry": "Elf", "level": 1, "type": "ancestry" },
       "grants": { "sets": { "feat_nimble_elf": 1 } },
       "id": "nimble-elf",
@@ -9165,6 +9744,41 @@
         }
       ],
       "summary": "1st-level Nephilim feat (nephilim). Hooves, ankle wings or some other trait speeds you along. Your Speed rises by 5 feet, but this does not add to a Speed increase from another ancestry feat."
+    },
+    {
+      "filters": { "level": 8, "type": "class" },
+      "grants": { "sets": { "feat_nimble_roll": 1 } },
+      "id": "nimble-roll",
+      "label": "Nimble Roll",
+      "offeredWhen": { "derived": "offer_nimble_roll" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Nimble Roll",
+            "source": "class_feat",
+            "text": "Prerequisites: Nimble Dodge. You can use Nimble Dodge before a Reflex save as well as against its usual trigger, and its bonus then applies to that save against the triggering effect. If the attack fails or critically fails, or your save succeeds or critically succeeds, you also get a Stride of up to 10 feet inside the same reaction, which makes it a move. You can Fly or Swim instead of Striding if you have that Speed."
+          }
+        }
+      ],
+      "summary": "8th-level Rogue feat. Prerequisites: Nimble Dodge. You can use Nimble Dodge before a Reflex save as well as against its usual trigger, and its bonus then applies to that save against the triggering effect."
+    },
+    {
+      "filters": { "level": 10, "type": "class" },
+      "id": "nimble-strike",
+      "label": "Nimble Strike",
+      "offeredWhen": { "derived": "offer_nimble_strike" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Nimble Strike",
+            "source": "class_feat",
+            "text": "Prerequisites: Nimble Roll. You spot the gap in an attacker's guard. When you use Nimble Dodge, you can also make a melee Strike against the triggering creature. It doesn't count toward your multiple attack penalty, and that penalty doesn't apply to it. If you use Nimble Roll, you can make the Strike at any point during the roll."
+          }
+        }
+      ],
+      "summary": "10th-level Rogue feat. Prerequisites: Nimble Roll. You spot the gap in an attacker's guard. When you use Nimble Dodge, you can also make a melee Strike against the triggering creature. It doesn't count toward your multiple attack penalty, and that penalty doesn't apply to it."
     },
     {
       "filters": { "level": 1, "skill": "Diplomacy", "type": "skill" },
@@ -9234,6 +9848,23 @@
         }
       ],
       "summary": "14th-level Fighter feat. Free action. Trigger: you roll initiative. Use one action that has the stance trait."
+    },
+    {
+      "filters": { "level": 8, "type": "class" },
+      "id": "opportune-backstab",
+      "label": "Opportune Backstab",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Opportune Backstab",
+            "source": "class_feat",
+            "text": "Reaction. Trigger: a creature in your melee reach is hit by an ally's melee attack. Use the distraction: Strike the triggering creature."
+          }
+        }
+      ],
+      "summary": "8th-level Rogue feat. Reaction. Trigger: a creature in your melee reach is hit by an ally's melee attack. Use the distraction: Strike the triggering creature."
     },
     {
       "filters": { "ancestry": "Orc", "level": 1, "type": "ancestry" },
@@ -9543,6 +10174,23 @@
       "summary": "1st-level Elf feat (elf). Choose one cantrip from the arcane list. You cast it at will as an arcane innate spell, heightened to half your level rounded up, even without magical training. (Spells come to the sheet later; note the cantrip here.)"
     },
     {
+      "filters": { "level": 1, "type": "class" },
+      "id": "overextending-feint",
+      "label": "Overextending Feint",
+      "offeredWhen": { "derived": "offer_overextending_feint" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Overextending Feint",
+            "source": "class_feat",
+            "text": "Prerequisites: Trained in Deception. When you Feint successfully, you may use the results below in place of the usual ones. Critical success: the target takes -2 circumstance to every attack roll against you until its next turn ends. Success: the target's next attack roll against you, if made before its next turn ends, takes -2 circumstance."
+          }
+        }
+      ],
+      "summary": "1st-level Rogue feat. Prerequisites: Trained in Deception. When you Feint successfully, you may use the results below in place of the usual ones. Critical success: the target takes -2 circumstance to every attack roll against you until its next turn ends."
+    },
+    {
       "filters": { "level": 10, "type": "class" },
       "id": "overpowering-charge",
       "label": "Overpowering Charge",
@@ -9712,6 +10360,24 @@
         }
       ],
       "summary": "10th-level Ranger feat. 2 actions. Requirement: you wield a ranged weapon. Shoot through a creature that stands between you and your prey. Pick a creature that gives your hunted prey lesser cover, and make one ranged Strike with the weapon that targets both that creature and the prey."
+    },
+    {
+      "filters": { "level": 16, "type": "class" },
+      "grants": { "sets": { "feat_perfect_distraction": 1 } },
+      "id": "perfect-distraction",
+      "label": "Perfect Distraction",
+      "offeredWhen": { "derived": "offer_blank_slate" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Perfect Distraction",
+            "source": "class_feat",
+            "text": "Prerequisites: Legendary in Deception. 1 action. Sneak away and leave a decoy behind. It works like the spell mislead, except that you are undetected rather than invisible. You can keep concentrating to move the decoy, whether or not you stay hidden. Once you use this, setting up another decoy takes 10 minutes."
+          }
+        }
+      ],
+      "summary": "16th-level Rogue feat. Prerequisites: Legendary in Deception. 1 action. Sneak away and leave a decoy behind. It works like the spell mislead, except that you are undetected rather than invisible. You can keep concentrating to move the decoy, whether or not you stay hidden."
     },
     {
       "filters": { "level": 20, "type": "class" },
@@ -10112,6 +10778,23 @@
       "summary": "1st-level Druid feat. You can sense and speak with plants and fungi at a basic level: you can ask them questions, hear their answers and use Diplomacy on them. Everyday plants know little beyond their own surroundings."
     },
     {
+      "filters": { "level": 1, "type": "class" },
+      "id": "plant-evidence",
+      "label": "Plant Evidence",
+      "offeredWhen": { "derived": "offer_plant_evidence" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Plant Evidence",
+            "source": "class_feat",
+            "text": "Prerequisites: Pickpocket. 1 action. Slip one item of light or negligible Bulk that you hold onto someone without their noticing, by succeeding at Thievery against their Perception DC. A ruffian can do this as a free action when a Shove succeeds."
+          }
+        }
+      ],
+      "summary": "1st-level Rogue feat. Prerequisites: Pickpocket. 1 action. Slip one item of light or negligible Bulk that you hold onto someone without their noticing, by succeeding at Thievery against their Perception DC. A ruffian can do this as a free action when a Shove succeeds."
+    },
+    {
       "filters": { "level": 10, "type": "class" },
       "grants": { "sets": { "feat_plant_shape": 1 } },
       "id": "plant-shape",
@@ -10162,6 +10845,24 @@
         }
       ],
       "summary": "2nd-level Druid feat. Your affinity with the natural world shields you from some of its dangers. You have poison resistance equal to half your level and a +1 status bonus to saves against poison."
+    },
+    {
+      "filters": { "level": 4, "type": "class" },
+      "grants": { "sets": { "feat_poison_weapon": 1 } },
+      "id": "poison-weapon",
+      "label": "Poison Weapon",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Poison Weapon",
+            "source": "class_feat",
+            "text": "1 action. Requirement: you wield a weapon. Coat that weapon with a contact or injury poison; with a free hand you can Interact to draw the poison as part of this action. It may be one of the simple injury poisons this feat provides, or any other contact or injury poison you have. Special: at your daily preparations you can prepare simple injury poisons, as many as your level. Each deals 1d4 poison damage with no save, only you can apply them properly, and they expire at your next preparations."
+          }
+        }
+      ],
+      "summary": "4th-level Rogue feat. 1 action. Requirement: you wield a weapon. Coat that weapon with a contact or injury poison; with a free hand you can Interact to draw the poison as part of this action."
     },
     {
       "filters": { "level": 8, "type": "class" },
@@ -10215,6 +10916,23 @@
       "summary": "4th-level Fighter feat. Prerequisites: Aggressive Block or Brutish Shove. Aggressive Block and Brutish Shove can target creatures up to two sizes larger than you."
     },
     {
+      "filters": { "level": 18, "type": "class" },
+      "id": "powerful-sneak",
+      "label": "Powerful Sneak",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Powerful Sneak",
+            "source": "class_feat",
+            "text": "Your sneak attack damage ignores a target's immunity or resistance to precision damage. When you Sneak, you can also name one creature you are undetected by as the action ends. On your next attack against it before your next turn ends, each sneak attack die that shows less than 3 counts as 3. This does nothing if that attack deals no sneak attack damage, and naming a new creature ends the benefit on the old one."
+          }
+        }
+      ],
+      "summary": "18th-level Rogue feat. Your sneak attack damage ignores a target's immunity or resistance to precision damage. When you Sneak, you can also name one creature you are undetected by as the action ends."
+    },
+    {
       "filters": { "ancestry": "Halfling", "level": 1, "type": "ancestry" },
       "grants": {
         "trained": {
@@ -10264,6 +10982,58 @@
       "summary": "1st-level Halfling feat (halfling). You become trained in Nature, or in a skill of your choice if you already were. You get a +1 circumstance bonus to Command an Animal when it is a traditional halfling mount such as a pony or riding dog."
     },
     {
+      "filters": { "level": 10, "type": "class" },
+      "id": "precise-debilitations",
+      "label": "Precise Debilitations",
+      "offeredWhen": { "derived": "offer_unbalancing_blow" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Precise Debilitations",
+            "source": "class_feat",
+            "text": "Prerequisites: thief racket; Debilitating Strike. Two options join Debilitating Strike's list. Extra damage: your attacks deal 2d6 more precision damage to the target. Exposed: the target becomes off-guard."
+          }
+        }
+      ],
+      "summary": "10th-level Rogue feat. Prerequisites: thief racket; Debilitating Strike. Two options join Debilitating Strike's list. Extra damage: your attacks deal 2d6 more precision damage to the target. Exposed: the target becomes off-guard."
+    },
+    {
+      "filters": { "level": 4, "type": "class" },
+      "id": "predictable",
+      "label": "Predictable!",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Predictable!",
+            "source": "class_feat",
+            "text": "1 action. Study one foe to anticipate its next move. Roll Perception to Sense Motive against the higher of its Deception DC and a hard DC for its level. Critical success: +2 circumstance to AC against it, and +2 circumstance to your next save against it, until your next turn starts. Success: the same with +1. Failure: nothing. Critical failure: -1 circumstance to AC against it, and -1 circumstance to your next save against it, until your next turn starts."
+          }
+        }
+      ],
+      "summary": "4th-level Rogue feat. 1 action. Study one foe to anticipate its next move. Roll Perception to Sense Motive against the higher of its Deception DC and a hard DC for its level."
+    },
+    {
+      "filters": { "level": 8, "type": "class" },
+      "grants": { "sets": { "feat_predictive_purchase_rogue": 1 } },
+      "id": "predictive-purchase-rogue",
+      "label": "Predictive Purchase (Rogue)",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Predictive Purchase (Rogue)",
+            "source": "class_feat",
+            "text": "You always seem to have just what the moment needs. You gain Prescient Planner and Prescient Consumable. When you use Prescient Planner you can pull the item from your pack as a 2-action activity, rather than spending a minute."
+          }
+        }
+      ],
+      "summary": "8th-level Rogue feat. You always seem to have just what the moment needs. You gain Prescient Planner and Prescient Consumable. When you use Prescient Planner you can pull the item from your pack as a 2-action activity, rather than spending a minute."
+    },
+    {
       "filters": { "level": 1, "type": "class" },
       "grants": { "sets": { "feat_premonition_of_avoidance": 1 } },
       "id": "premonition-of-avoidance",
@@ -10298,6 +11068,23 @@
         }
       ],
       "summary": "14th-level Cleric feat (fortune). Reaction, once per hour. Trigger: you fail a saving throw against a mental effect. A vision of your faith steadies you: reroll the save with a +2 circumstance bonus. You must take the new result, even if it is worse."
+    },
+    {
+      "filters": { "level": 12, "type": "class" },
+      "id": "preparation",
+      "label": "Preparation",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Preparation",
+            "source": "class_feat",
+            "text": "1 action. You size up the battlefield and line up your next move. Until your next turn starts you have one extra reaction, usable only for a rogue reaction."
+          }
+        }
+      ],
+      "summary": "12th-level Rogue feat (flourish). 1 action. You size up the battlefield and line up your next move. Until your next turn starts you have one extra reaction, usable only for a rogue reaction."
     },
     {
       "filters": { "level": 7, "type": "general" },
@@ -10504,6 +11291,23 @@
       "summary": "2nd-level Ranger feat. 1 action. Interact to draw a weapon and then Strike with it in one motion."
     },
     {
+      "filters": { "level": 2, "type": "class" },
+      "id": "quick-draw-rogue",
+      "label": "Quick Draw",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Quick Draw",
+            "source": "class_feat",
+            "text": "1 action. Interact to draw a weapon and then Strike with it in one motion."
+          }
+        }
+      ],
+      "summary": "2nd-level Rogue feat. 1 action. Interact to draw a weapon and then Strike with it in one motion."
+    },
+    {
       "filters": { "level": 1, "type": "skill" },
       "id": "quick-identification",
       "label": "Quick Identification",
@@ -10606,6 +11410,7 @@
     },
     {
       "filters": { "level": 1, "skill": "Acrobatics", "type": "skill" },
+      "grants": { "sets": { "feat_quick_squeeze": 1 } },
       "id": "quick-squeeze",
       "label": "Quick Squeeze",
       "offeredWhen": { "derived": "acrobatics_trained" },
@@ -10862,6 +11667,57 @@
       "summary": "1st-level Druid feat (spellshape). 1 action. If your next action is to Cast a Spell that has a range, extend that range by 30 feet. A spell with a range of touch gets a range of 30 feet."
     },
     {
+      "filters": { "level": 20, "type": "class" },
+      "id": "reactive-distraction",
+      "label": "Reactive Distraction",
+      "offeredWhen": { "derived": "offer_reactive_distraction" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Reactive Distraction",
+            "source": "class_feat",
+            "text": "Prerequisites: Legendary in Deception; Perfect Distraction. Reaction. Trigger: an attack would hit you, an effect would target you, or you stand inside an effect's area. Requirement: Perfect Distraction is ready to use. You swap places with your decoy at the last moment. Use Perfect Distraction even if you were observed, provided your Sneak ends with you concealed or behind cover or greater cover. The decoy takes the attack or effect in your place. If your Sneak doesn't take you out of an area effect, you and the decoy are both affected."
+          }
+        }
+      ],
+      "summary": "20th-level Rogue feat. Prerequisites: Legendary in Deception; Perfect Distraction. Reaction. Trigger: an attack would hit you, an effect would target you, or you stand inside an effect's area. Requirement: Perfect Distraction is ready to use. You swap places with your decoy at the last moment."
+    },
+    {
+      "filters": { "level": 12, "type": "class" },
+      "id": "reactive-interference",
+      "label": "Reactive Interference",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Reactive Interference",
+            "source": "class_feat",
+            "text": "Reaction. Trigger: an enemy next to you starts a reaction. You block it by grabbing a sleeve, swatting with your weapon or getting in the way. If the enemy's level is no higher than yours, its reaction is disrupted. If it is higher, you must hit its AC with an attack roll to disrupt the reaction."
+          }
+        }
+      ],
+      "summary": "12th-level Rogue feat. Reaction. Trigger: an enemy next to you starts a reaction. You block it by grabbing a sleeve, swatting with your weapon or getting in the way. If the enemy's level is no higher than yours, its reaction is disrupted."
+    },
+    {
+      "filters": { "level": 4, "type": "class" },
+      "id": "reactive-pursuit",
+      "label": "Reactive Pursuit",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Reactive Pursuit",
+            "source": "class_feat",
+            "text": "Reaction. Trigger: an adjacent foe moves away, and you could Stride to a space next to it. Stride after it, ending next to that foe; it can't react to this movement. With a burrow, climb, fly or swim Speed you can use that kind of movement in place of Stride."
+          }
+        }
+      ],
+      "summary": "4th-level Rogue feat. Reaction. Trigger: an adjacent foe moves away, and you could Stride to a space next to it. Stride after it, ending next to that foe; it can't react to this movement. With a burrow, climb, fly or swim Speed you can use that kind of movement in place of Stride."
+    },
+    {
       "filters": { "level": 1, "type": "class" },
       "id": "reactive-shield",
       "label": "Reactive Shield",
@@ -10979,6 +11835,23 @@
         }
       ],
       "summary": "1st-level skill feat (general, skill, secret). Prerequisites: trained in Arcana, Nature, Occultism or Religion. Reaction. Trigger: a creature you can see casts a spell that isn't prepared by you or in your repertoire, or a trap or object casts one, and you know it is happening."
+    },
+    {
+      "filters": { "level": 16, "type": "class" },
+      "id": "reconstruct-the-scene",
+      "label": "Reconstruct The Scene",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Reconstruct The Scene",
+            "source": "class_feat",
+            "text": "Spend 1 minute surveying a small area, such as one room, moving around to read footprints, spilled drinks, blood and the like. You get a vague impression of notable events there during the last day: what happened and when, though not a perfect record, and not who took part unless you already knew they were present. The GM can also let you notice small details that work as clues, such as an unusual murder weapon or the cloak someone wore."
+          }
+        }
+      ],
+      "summary": "16th-level Rogue feat. Spend 1 minute surveying a small area, such as one room, moving around to read footprints, spilled drinks, blood and the like."
     },
     {
       "filters": { "level": 8, "type": "class" },
@@ -11187,6 +12060,23 @@
       "summary": "12th-level Bard feat. Reaction. Trigger: a creature or hazard would deal sonic damage to you. You bend the sound back along its path. Roll Performance against the creature's Will DC or the hazard's Fortitude DC (a spell's caster uses the spell DC if that is lower)."
     },
     {
+      "filters": { "level": 12, "type": "class" },
+      "id": "ricochet-feint",
+      "label": "Ricochet Feint",
+      "offeredWhen": { "derived": "offer_ricochet_feint" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Ricochet Feint",
+            "source": "class_feat",
+            "text": "Prerequisites: Ricochet Stance (Rogue). In Ricochet Stance you can Feint by bouncing a thrown weapon you wield off a creature. The target can be anything inside that weapon's first range increment, not only creatures in your melee reach."
+          }
+        }
+      ],
+      "summary": "12th-level Rogue feat. Prerequisites: Ricochet Stance (Rogue). In Ricochet Stance you can Feint by bouncing a thrown weapon you wield off a creature. The target can be anything inside that weapon's first range increment, not only creatures in your melee reach."
+    },
+    {
       "filters": { "level": 6, "type": "class" },
       "id": "ricochet-stance-fighter",
       "label": "Ricochet Stance (Fighter)",
@@ -11202,6 +12092,24 @@
         }
       ],
       "summary": "6th-level Fighter feat (stance). 1 action. In this stance, thrown weapons you hurl in ranged Strikes that deal bludgeoning or slashing damage return to your hand immediately, so you can keep throwing them. You need a free hand to catch the weapon and must be within its range increment."
+    },
+    {
+      "filters": { "level": 8, "type": "class" },
+      "grants": { "sets": { "feat_ricochet_stance_rogue": 1 } },
+      "id": "ricochet-stance-rogue",
+      "label": "Ricochet Stance (Rogue)",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Ricochet Stance (Rogue)",
+            "source": "class_feat",
+            "text": "1 action. You enter a stance in which thrown weapons used in a ranged Strike that deals bludgeoning or slashing damage rebound straight back to your hand, ready for more Strikes. You need a free hand to catch the weapon, and the target must be within its range increment. A thrown Strike made from beyond a range increment instead sends the weapon back one range increment's distance, where it drops to the ground."
+          }
+        }
+      ],
+      "summary": "8th-level Rogue feat (stance). 1 action. You enter a stance in which thrown weapons used in a ranged Strike that deals bludgeoning or slashing damage rebound straight back to your hand, ready for more Strikes."
     },
     {
       "filters": { "level": 1, "type": "general" },
@@ -11322,6 +12230,23 @@
         }
       ],
       "summary": "4th-level Ranger feat. 1 action. Reload while moving: Stride, Step or Sneak, then Interact to reload."
+    },
+    {
+      "filters": { "level": 4, "type": "class" },
+      "id": "sabotage",
+      "label": "Sabotage",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Sabotage",
+            "source": "class_feat",
+            "text": "1 action. Requirement: a free hand. Pick an item with moving parts (a shortbow qualifies, a longsword doesn't) that a creature in your reach carries or wields, and roll Thievery against that creature's Reflex DC. This damage can't push the item below its Broken Threshold. Critical success: damage equal to 4 times your Thievery proficiency bonus. Success: twice that bonus. Critical failure: the creature is immune to your Sabotage for a day."
+          }
+        }
+      ],
+      "summary": "4th-level Rogue feat (incapacitation). 1 action. Requirement: a free hand. Pick an item with moving parts (a shortbow qualifies, a longsword doesn't) that a creature in your reach carries or wields, and roll Thievery against that creature's Reflex DC."
     },
     {
       "filters": { "level": 4, "type": "class" },
@@ -11479,6 +12404,23 @@
     },
     {
       "filters": { "level": 4, "type": "class" },
+      "id": "scoundrels-surprise",
+      "label": "Scoundrel's Surprise",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Scoundrel's Surprise",
+            "source": "class_feat",
+            "text": "1 action. After you Impersonate someone with a disguise kit, you can throw off the disguise with a flourish. Every creature that had been fooled becomes off-guard to the next attack you make this turn."
+          }
+        }
+      ],
+      "summary": "4th-level Rogue feat. 1 action. After you Impersonate someone with a disguise kit, you can throw off the disguise with a flourish. Every creature that had been fooled becomes off-guard to the next attack you make this turn."
+    },
+    {
+      "filters": { "level": 4, "type": "class" },
       "id": "scouts-warning",
       "label": "Scout's Warning",
       "offeredWhen": { "derived": "is_class_ranger" },
@@ -11493,6 +12435,23 @@
         }
       ],
       "summary": "4th-level Ranger feat. Free action. Trigger: you are about to roll Perception or Survival for initiative. You warn your allies of danger by sight or sound, and each ally gets +1 circumstance to initiative rolls, or +2 if you are using the Scout exploration activity."
+    },
+    {
+      "filters": { "level": 4, "type": "class" },
+      "id": "scouts-warning-rogue",
+      "label": "Scout's Warning",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Scout's Warning",
+            "source": "class_feat",
+            "text": "Free action. Trigger: you are about to roll Perception or Survival for initiative. You warn your allies of danger by sight or sound, and each ally gets +1 circumstance to initiative rolls, or +2 if you are using the Scout exploration activity. If you gesture, the action has the visual trait; if you call out, the auditory trait."
+          }
+        }
+      ],
+      "summary": "4th-level Rogue feat. Free action. Trigger: you are about to roll Perception or Survival for initiative. You warn your allies of danger by sight or sound, and each ally gets +1 circumstance to initiative rolls, or +2 if you are using the Scout exploration activity."
     },
     {
       "filters": { "level": 1, "type": "skill" },
@@ -11595,6 +12554,23 @@
         }
       ],
       "summary": "14th-level Ranger feat. Reaction. Trigger: you fail a check to Seek. You pick up the faintest cues, such as small movements or a shift in the air on your skin. Despite the failure, you notice every undetected creature in the area you were Seeking, and each becomes hidden to you."
+    },
+    {
+      "filters": { "level": 14, "type": "class" },
+      "id": "sense-the-unseen-rogue",
+      "label": "Sense the Unseen",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Sense the Unseen",
+            "source": "class_feat",
+            "text": "Reaction. Trigger: you fail a check to Seek. You pick up the faintest cues, such as small movements or a shift in the air on your skin. Despite the failure, you notice every undetected creature in the area you were Seeking, and each becomes hidden to you."
+          }
+        }
+      ],
+      "summary": "14th-level Rogue feat. Reaction. Trigger: you fail a check to Seek. You pick up the faintest cues, such as small movements or a shift in the air on your skin. Despite the failure, you notice every undetected creature in the area you were Seeking, and each becomes hidden to you."
     },
     {
       "filters": { "level": 18, "type": "class" },
@@ -11836,6 +12812,23 @@
       "summary": "4th-level Fighter feat. While you have your shield raised, you can Stride half your Speed without triggering reactions set off by your movement, such as Reactive Strike. If you have a fly or swim Speed, you can use it in place of Stride."
     },
     {
+      "filters": { "level": 6, "type": "class" },
+      "id": "shove-down",
+      "label": "Shove Down",
+      "offeredWhen": { "derived": "offer_shove_down" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Shove Down",
+            "source": "class_feat",
+            "text": "Prerequisites: Trained in Athletics. Free action. Requirement: your last action was a successful Shove. Use the force of your shove to topple the target: attempt to Trip it, even if it is no longer in your reach."
+          }
+        }
+      ],
+      "summary": "6th-level Rogue feat. Prerequisites: Trained in Athletics. Free action. Requirement: your last action was a successful Shove. Use the force of your shove to topple the target: attempt to Trip it, even if it is no longer in your reach."
+    },
+    {
       "filters": { "level": 10, "type": "class" },
       "id": "side-by-side-druid",
       "label": "Side by Side (Druid)",
@@ -11868,6 +12861,23 @@
         }
       ],
       "summary": "12th-level Ranger feat. Prerequisites: an animal companion. You and your animal companion fight in tandem. When you are both adjacent to the same foe, each of you counts as flanking it with the other, wherever you actually stand."
+    },
+    {
+      "filters": { "level": 8, "type": "class" },
+      "id": "sidestep",
+      "label": "Sidestep",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Sidestep",
+            "source": "class_feat",
+            "text": "Reaction. Trigger: the attack roll of a Strike against you fails or critically fails. You nudge the attack aside onto a creature of your choice next to you that the attack could reach or hit. The attacker rerolls the Strike against that creature."
+          }
+        }
+      ],
+      "summary": "8th-level Rogue feat. Reaction. Trigger: the attack roll of a Strike against you fails or critically fails. You nudge the attack aside onto a creature of your choice next to you that the attack could reach or hit. The attacker rerolls the Strike against that creature."
     },
     {
       "filters": { "level": 1, "skill": "Society", "type": "skill" },
@@ -12673,6 +13683,23 @@
       "summary": "6th-level Ranger feat (flourish). 1 action. Fight on the move: Strike and then Step, or Step and then Strike."
     },
     {
+      "filters": { "level": 6, "type": "class" },
+      "id": "skirmish-strike-rogue",
+      "label": "Skirmish Strike",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Skirmish Strike",
+            "source": "class_feat",
+            "text": "1 action. Fight on the move: Strike and then Step, or Step and then Strike."
+          }
+        }
+      ],
+      "summary": "6th-level Rogue feat (flourish). 1 action. Fight on the move: Strike and then Step, or Step and then Strike."
+    },
+    {
       "filters": { "ancestry": "Goblin", "level": 9, "type": "ancestry" },
       "id": "skittering-scuttle",
       "label": "Skittering Scuttle",
@@ -12777,6 +13804,41 @@
       "summary": "7th-level Deception skill feat (general, skill). Prerequisites: master in Deception. When a spell or magical effect tries to read your mind, tell whether you are lying, or reveal your identity, you can roll Deception against its DC. On a success it reveals nothing."
     },
     {
+      "filters": { "level": 6, "type": "class" },
+      "id": "sly-disarm",
+      "label": "Sly Disarm",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Sly Disarm",
+            "source": "class_feat",
+            "text": "You can use Thievery in place of Athletics to Disarm. When you Disarm that way and succeed, the target is off-guard to the next attack you make this turn."
+          }
+        }
+      ],
+      "summary": "6th-level Rogue feat. You can use Thievery in place of Athletics to Disarm. When you Disarm that way and succeed, the target is off-guard to the next attack you make this turn."
+    },
+    {
+      "filters": { "level": 8, "type": "class" },
+      "grants": { "sets": { "feat_sly_striker": 1 } },
+      "id": "sly-striker",
+      "label": "Sly Striker",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Sly Striker",
+            "source": "class_feat",
+            "text": "Prerequisites: sneak attack. Your attacks hurt even creatures that aren't off-guard. When you hit or critically hit such a creature with a weapon or unarmed attack you could sneak attack with, you deal an extra 1d6 precision damage. At 14th level, if your sneak attack against off-guard creatures is 3d6 or more, the extra damage is 2d6."
+          }
+        }
+      ],
+      "summary": "8th-level Rogue feat. Prerequisites: sneak attack. Your attacks hurt even creatures that aren't off-guard. When you hit or critically hit such a creature with a weapon or unarmed attack you could sneak attack with, you deal an extra 1d6 precision damage."
+    },
+    {
       "filters": { "level": 18, "type": "class" },
       "id": "smash-from-the-air",
       "label": "Smash from the Air",
@@ -12826,6 +13888,23 @@
         }
       ],
       "summary": "6th-level Ranger feat. You can answer at close quarters with a ranged weapon. When a reaction of yours would let you make a melee weapon Strike, you can make a ranged weapon Strike instead, provided the target is adjacent."
+    },
+    {
+      "filters": { "level": 10, "type": "class" },
+      "id": "sneak-adept",
+      "label": "Sneak Adept",
+      "offeredWhen": { "derived": "offer_tactical_entry" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Sneak Adept",
+            "source": "class_feat",
+            "text": "Prerequisites: Master in Stealth. Almost nobody spots you. A failure on a Sneak action counts as a success for you. A critical failure still stands."
+          }
+        }
+      ],
+      "summary": "10th-level Rogue feat. Prerequisites: Master in Stealth. Almost nobody spots you. A failure on a Sneak action counts as a success for you. A critical failure still stands."
     },
     {
       "filters": { "level": 4, "type": "class" },
@@ -13350,6 +14429,40 @@
       "summary": "20th-level Cleric feat (concentrate). Free action. Use a spellshape action you can perform that normally takes 1 action and that can apply to heal or harm. Its effects apply only to a heal or harm spell when used this way."
     },
     {
+      "filters": { "level": 12, "type": "class" },
+      "id": "spring-from-the-shadows",
+      "label": "Spring from the Shadows",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Spring from the Shadows",
+            "source": "class_feat",
+            "text": "1 action. Leap from hiding at your target: Stride up to your Speed, ending next to an enemy you are hidden from or undetected by, and then Strike it. You stay hidden from or undetected by it until after the Strike. With a burrow, climb, fly or swim Speed you can use it in place of Stride."
+          }
+        }
+      ],
+      "summary": "12th-level Rogue feat (flourish). 1 action. Leap from hiding at your target: Stride up to your Speed, ending next to an enemy you are hidden from or undetected by, and then Strike it. You stay hidden from or undetected by it until after the Strike."
+    },
+    {
+      "filters": { "level": 14, "type": "class" },
+      "id": "stay-down",
+      "label": "Stay Down!",
+      "offeredWhen": { "derived": "offer_stay_down" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Stay Down!",
+            "source": "class_feat",
+            "text": "Prerequisites: Master in Athletics. Reaction. Trigger: a prone foe within your reach Stands. Roll Athletics against its Fortitude DC. On a success, the Stand is disrupted and the foe stays prone. On a critical success, it also can't Stand until its next turn."
+          }
+        }
+      ],
+      "summary": "14th-level Rogue feat. Prerequisites: Master in Athletics. Reaction. Trigger: a prone foe within your reach Stands. Roll Athletics against its Fortitude DC. On a success, the Stand is disrupted and the foe stays prone. On a critical success, it also can't Stand until its next turn."
+    },
+    {
       "filters": { "level": 1, "skill": "Acrobatics", "type": "skill" },
       "id": "steady-balance",
       "label": "Steady Balance",
@@ -13596,6 +14709,23 @@
       "summary": "1st-level Society skill feat (general, skill). Prerequisites: trained in Society. You can use Society instead of Diplomacy to Gather Information."
     },
     {
+      "filters": { "level": 2, "type": "class" },
+      "id": "strong-arm",
+      "label": "Strong Arm",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Strong Arm",
+            "source": "class_feat",
+            "text": "Your thrown weapons reach 10 feet further per range increment when you Strike with them."
+          }
+        }
+      ],
+      "summary": "2nd-level Rogue feat. Your thrown weapons reach 10 feet further per range increment when you Strike with them."
+    },
+    {
       "filters": { "ancestry": "Human", "level": 13, "type": "ancestry" },
       "id": "stubborn-persistence",
       "label": "Stubborn Persistence",
@@ -13801,6 +14931,23 @@
       "summary": "14th-level Cleric feat. Reaction. Trigger: you critically hit a creature that is away from its home plane. Requirement: you have banishment prepared. Your blow sends the creature home. You expend the prepared banishment, and it affects the creature you hit without being cast."
     },
     {
+      "filters": { "level": 16, "type": "class" },
+      "id": "swift-elusion",
+      "label": "Swift Elusion",
+      "offeredWhen": { "derived": "offer_cloud_step" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Swift Elusion",
+            "source": "class_feat",
+            "text": "Prerequisites: Legendary in Acrobatics. Reaction. Trigger: a foe finishes moving next to you. Roll Acrobatics against its Reflex DC. On a success, either Stride to a different space adjacent to it, or move it to a different space adjacent to you."
+          }
+        }
+      ],
+      "summary": "16th-level Rogue feat. Prerequisites: Legendary in Acrobatics. Reaction. Trigger: a foe finishes moving next to you. Roll Acrobatics against its Reflex DC. On a success, either Stride to a different space adjacent to it, or move it to a different space adjacent to you."
+    },
+    {
       "filters": { "level": 7, "skill": "Stealth", "type": "skill" },
       "grants": { "sets": { "feat_swift_sneak": 1 } },
       "id": "swift-sneak",
@@ -13853,6 +15000,23 @@
       "summary": "4th-level Fighter feat (flourish). 2 actions. One melee Strike roll can be measured against two foes, as long as both are in your reach and next to each other. Damage is rolled once and dealt to each one you hit."
     },
     {
+      "filters": { "level": 8, "type": "class" },
+      "id": "swipe-souvenir",
+      "label": "Swipe Souvenir",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Swipe Souvenir",
+            "source": "class_feat",
+            "text": "2 actions. Requirement: a creature has you grabbed or restrained. Try to Escape. On a success, you can also try to Steal from that creature, even in combat."
+          }
+        }
+      ],
+      "summary": "8th-level Rogue feat. 2 actions. Requirement: a creature has you grabbed or restrained. Try to Escape. On a success, you can also try to Steal from that creature, even in combat."
+    },
+    {
       "filters": { "level": 20, "type": "class" },
       "id": "symphony-of-the-muse",
       "label": "Symphony of the Muse",
@@ -13885,6 +15049,40 @@
         }
       ],
       "summary": "10th-level Bard feat. You learn the symphony of the unfettered heart composition, a focus spell (2 actions, range 30 feet, you or an ally)."
+    },
+    {
+      "filters": { "level": 10, "type": "class" },
+      "id": "tactical-debilitations",
+      "label": "Tactical Debilitations",
+      "offeredWhen": { "derived": "offer_distracting_feint" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Tactical Debilitations",
+            "source": "class_feat",
+            "text": "Prerequisites: scoundrel racket; Debilitating Strike. Two options join Debilitating Strike's list. Reactions: the target can't use any. Flanking: the target can't flank and can't help its allies flank."
+          }
+        }
+      ],
+      "summary": "10th-level Rogue feat. Prerequisites: scoundrel racket; Debilitating Strike. Two options join Debilitating Strike's list. Reactions: the target can't use any. Flanking: the target can't flank and can't help its allies flank."
+    },
+    {
+      "filters": { "level": 8, "type": "class" },
+      "id": "tactical-entry",
+      "label": "Tactical Entry",
+      "offeredWhen": { "derived": "offer_tactical_entry" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Tactical Entry",
+            "source": "class_feat",
+            "text": "Prerequisites: Master in Stealth. Free action. Requirement: you rolled Stealth for initiative and neither you nor any enemy has acted yet. Stride; this movement triggers no reactions."
+          }
+        }
+      ],
+      "summary": "8th-level Rogue feat. Prerequisites: Master in Stealth. Free action. Requirement: you rolled Stealth for initiative and neither you nor any enemy has acted yet. Stride; this movement triggers no reactions."
     },
     {
       "filters": { "level": 10, "type": "class" },
@@ -14159,6 +15357,23 @@
       "summary": "7th-level Intimidation skill feat (general, skill). Prerequisites: master in Intimidation. When you critically succeed at Demoralize against a target of lower level than yours, it flees for 1 round."
     },
     {
+      "filters": { "level": 4, "type": "class" },
+      "id": "the-harder-they-fall-rogue",
+      "label": "The Harder They Fall (Rogue)",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "The Harder They Fall (Rogue)",
+            "source": "class_feat",
+            "text": "Tripping hurts. When you Trip an off-guard foe successfully, it takes 1d6 bludgeoning damage, and on a critical success that damage is joined by your sneak attack damage."
+          }
+        }
+      ],
+      "summary": "4th-level Rogue feat. Tripping hurts. When you Trip an off-guard foe successfully, it takes 1d6 bludgeoning damage, and on a critical success that damage is joined by your sneak attack damage."
+    },
+    {
       "filters": { "ancestry": "Leshy", "level": 9, "type": "ancestry" },
       "id": "thorned-seedpod",
       "label": "Thorned Seedpod",
@@ -14312,6 +15527,23 @@
       "summary": "1st-level Nature skill feat (general, skill, downtime, manipulate). Prerequisites: trained in Nature. You spend time teaching an animal a basic action, either one it already does (such as those in Command an Animal) or a new one. The GM sets the DC and the time, usually a week or more."
     },
     {
+      "filters": { "level": 1, "type": "class" },
+      "id": "trap-finder",
+      "label": "Trap Finder",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Trap Finder",
+            "source": "class_feat",
+            "text": "You sense traps by instinct. Against traps you get +1 circumstance to Perception checks to find them, to AC and to saves. You get a check to find a trap that normally needs you to be Searching even when you aren't, though any other condition for finding it still applies. You can disable traps that call for master Thievery. With master Thievery you can instead disable traps that call for legendary Thievery, and your bonuses against traps rise to +2."
+          }
+        }
+      ],
+      "summary": "1st-level Rogue feat. You sense traps by instinct. Against traps you get +1 circumstance to Perception checks to find them, to AC and to saves. You get a check to find a trap that normally needs you to be Searching even when you aren't, though any other condition for finding it still applies."
+    },
+    {
       "filters": { "ancestry": "Elf", "level": 9, "type": "ancestry" },
       "id": "tree-climber",
       "label": "Tree Climber",
@@ -14444,6 +15676,23 @@
       "summary": "20th-level Druid feat. Prerequisites: Dragon Shape; Untamed Form. You rise above the limits of form. Once per day you can cast nature incarnate without having it prepared, to become a vast monster; with Plant Shape you can become a towering plant guardian instead."
     },
     {
+      "filters": { "level": 1, "type": "class" },
+      "id": "tumble-behind-rogue",
+      "label": "Tumble Behind (Rogue)",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Tumble Behind (Rogue)",
+            "source": "class_feat",
+            "text": "Slipping under and around a foe leaves it exposed. When a Tumble Through succeeds, the foe you passed through is off-guard to the next attack you make before your turn ends."
+          }
+        }
+      ],
+      "summary": "1st-level Rogue feat. Slipping under and around a foe leaves it exposed. When a Tumble Through succeeds, the foe you passed through is off-guard to the next attack you make before your turn ends."
+    },
+    {
       "filters": { "ancestry": "Orc", "level": 1, "type": "ancestry" },
       "id": "tusks",
       "label": "Tusks",
@@ -14459,6 +15708,41 @@
         }
       ],
       "summary": "1st-level Orc feat (orc). You have a tusk unarmed attack that deals 1d6 piercing damage, in the brawling group, with the finesse and unarmed traits. Take this feat only at 1st level; you can't retrain into it, and retraining out takes something drastic like breaking or filing the tusks."
+    },
+    {
+      "filters": { "level": 4, "type": "class" },
+      "id": "twin-distraction",
+      "label": "Twin Distraction",
+      "offeredWhen": { "derived": "offer_twin_distraction" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Twin Distraction",
+            "source": "class_feat",
+            "text": "Prerequisites: Twin Feint. Requirement: a melee weapon in each hand. Your two weapons move so fast and from so many angles that the target reels. If both Strikes of your Twin Feint deal damage to it, it must make a Will save against your class DC or be stupefied 1 until your next turn ends."
+          }
+        }
+      ],
+      "summary": "4th-level Rogue feat. Prerequisites: Twin Feint. Requirement: a melee weapon in each hand. Your two weapons move so fast and from so many angles that the target reels."
+    },
+    {
+      "filters": { "level": 1, "type": "class" },
+      "grants": { "sets": { "feat_twin_feint": 1 } },
+      "id": "twin-feint",
+      "label": "Twin Feint",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Twin Feint",
+            "source": "class_feat",
+            "text": "2 actions. Requirement: a melee weapon in each of two hands. One blade draws the guard while the other comes in from a different angle. Strike the same target once with each weapon, applying your multiple attack penalty as normal. The target is automatically off-guard to the second Strike."
+          }
+        }
+      ],
+      "summary": "1st-level Rogue feat. 2 actions. Requirement: a melee weapon in each of two hands. One blade draws the guard while the other comes in from a different angle. Strike the same target once with each weapon, applying your multiple attack penalty as normal."
     },
     {
       "filters": { "level": 4, "type": "class" },
@@ -14567,6 +15851,23 @@
       "summary": "16th-level Fighter feat (stance). Prerequisites: Twin Parry. 1 action. Requirement: you wield a melee weapon in each hand. While you are in this stance, you always have the benefits of Twin Parry."
     },
     {
+      "filters": { "level": 6, "type": "class" },
+      "id": "twist-the-knife",
+      "label": "Twist The Knife",
+      "offeredWhen": { "derived": "is_class_rogue" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Twist The Knife",
+            "source": "class_feat",
+            "text": "1 action. Use only right after a melee Strike of yours dealt sneak attack damage to a target that was off-guard. You work the blade in the wound, and the target takes persistent bleed damage equal to your number of sneak attack dice."
+          }
+        }
+      ],
+      "summary": "6th-level Rogue feat. 1 action. Use only right after a melee Strike of yours dealt sneak attack damage to a target that was off-guard. You work the blade in the wound, and the target takes persistent bleed damage equal to your number of sneak attack dice."
+    },
+    {
       "filters": { "level": 14, "type": "class" },
       "id": "two-weapon-flurry",
       "label": "Two-Weapon Flurry",
@@ -14635,6 +15936,23 @@
       "summary": "20th-level Ranger feat. Prerequisites: unimpeded journey. Terrain of any kind no longer slows you. Difficult terrain, greater difficult terrain and hazardous terrain all have no effect on you."
     },
     {
+      "filters": { "level": 2, "type": "class" },
+      "id": "unbalancing-blow",
+      "label": "Unbalancing Blow",
+      "offeredWhen": { "derived": "offer_unbalancing_blow" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Unbalancing Blow",
+            "source": "class_feat",
+            "text": "Prerequisites: thief racket. A Strike of yours that critically hits and deals damage makes the target off-guard to all your attacks, through the end of your next turn."
+          }
+        }
+      ],
+      "summary": "2nd-level Rogue feat. Prerequisites: thief racket. A Strike of yours that critically hits and deals damage makes the target off-guard to all your attacks, through the end of your next turn."
+    },
+    {
       "filters": { "ancestry": "Dwarf", "level": 1, "type": "ancestry" },
       "id": "unburdened-iron",
       "label": "Unburdened Iron",
@@ -14684,6 +16002,23 @@
         }
       ],
       "summary": "1st-level Leshy feat (leshy). You get a +1 circumstance bonus to saves against emotion effects, and a success on one becomes a critical success."
+    },
+    {
+      "filters": { "level": 2, "type": "class" },
+      "id": "underhanded-assault",
+      "label": "Underhanded Assault",
+      "offeredWhen": { "derived": "offer_underhanded_assault" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Underhanded Assault",
+            "source": "class_feat",
+            "text": "Prerequisites: Trained in Stealth. 2 actions. Use an ally's distraction to close in: Sneak toward a foe that is adjacent to one of your allies. Even if that foe is watching you, you roll against it as though you were hidden, taking -2 on the Stealth check. If you beat it, you can end the Sneak with a melee Strike against that foe."
+          }
+        }
+      ],
+      "summary": "2nd-level Rogue feat. Prerequisites: Trained in Stealth. 2 actions. Use an ally's distraction to close in: Sneak toward a foe that is adjacent to one of your allies. Even if that foe is watching you, you roll against it as though you were hidden, taking -2 on the Stealth check."
     },
     {
       "filters": { "level": 1, "skill": "Athletics", "type": "skill" },
@@ -15093,6 +16428,23 @@
         }
       ],
       "summary": "13th-level Goblin feat (goblin). Prerequisites: Very Sneaky. When you Sneak you can move up to your full Speed, and you no longer need cover, greater cover or concealment to Hide or Sneak."
+    },
+    {
+      "filters": { "level": 10, "type": "class" },
+      "id": "vicious-debilitations",
+      "label": "Vicious Debilitations",
+      "offeredWhen": { "derived": "offer_brutal_beating" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Vicious Debilitations",
+            "source": "class_feat",
+            "text": "Prerequisites: ruffian racket; Debilitating Strike. Two options join Debilitating Strike's list. Weakness: the target gains weakness 5 to bludgeoning, piercing or slashing damage, whichever you choose. Clumsy: the target becomes clumsy 1."
+          }
+        }
+      ],
+      "summary": "10th-level Rogue feat. Prerequisites: ruffian racket; Debilitating Strike. Two options join Debilitating Strike's list. Weakness: the target gains weakness 5 to bludgeoning, piercing or slashing damage, whichever you choose. Clumsy: the target becomes clumsy 1."
     },
     {
       "filters": { "level": 1, "type": "class" },
@@ -15520,6 +16872,23 @@
       "summary": "2nd-level Thievery skill feat (general, skill). Prerequisites: expert in Thievery. If you set off a device or trap while disarming it, you get a +2 circumstance bonus to AC or saves against what that failed attempt triggers."
     },
     {
+      "filters": { "level": 6, "type": "class" },
+      "id": "watch-your-back",
+      "label": "Watch Your Back",
+      "offeredWhen": { "derived": "offer_youre_next" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Watch Your Back",
+            "source": "class_feat",
+            "text": "Prerequisites: Trained in Intimidation. 1 action. Pick a target within 30 feet and make an Intimidation check against its Will DC. On a success, for 1 minute it gets +2 status to Perception checks against you but -2 status to Will saves against fear effects."
+          }
+        }
+      ],
+      "summary": "6th-level Rogue feat (emotion, fear, mental). Prerequisites: Trained in Intimidation. 1 action. Pick a target within 30 feet and make an Intimidation check against its Will DC."
+    },
+    {
       "filters": { "ancestry": "Halfling", "level": 1, "type": "ancestry" },
       "id": "watchful-halfling",
       "label": "Watchful Halfling",
@@ -15745,6 +17114,23 @@
         }
       ],
       "summary": "8th-level Druid feat. Prerequisites: storm order. The winds answer you, lifting you aloft and letting you push through the strongest headwinds. You learn the stormwind flight order spell."
+    },
+    {
+      "filters": { "level": 1, "type": "class" },
+      "id": "youre-next",
+      "label": "You're Next",
+      "offeredWhen": { "derived": "offer_youre_next" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "You're Next",
+            "source": "class_feat",
+            "text": "Prerequisites: Trained in Intimidation. Reaction. Trigger: you drop an enemy to 0 Hit Points. Having dropped one foe, you turn on another: Demoralize a creature within 60 feet, with +2 circumstance to the check. With legendary Intimidation this is a free action instead, on the same trigger."
+          }
+        }
+      ],
+      "summary": "1st-level Rogue feat (emotion, fear, mental, visual). Prerequisites: Trained in Intimidation. Reaction. Trigger: you drop an enemy to 0 Hit Points. Having dropped one foe, you turn on another: Demoralize a creature within 60 feet, with +2 circumstance to the check."
     },
     {
       "filters": { "level": 8, "type": "class" },
