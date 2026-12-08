@@ -308,7 +308,7 @@
         "rank": "trained"
       }
     },
-    "text": "1 action. Requirement: you wield a single one-handed melee weapon and nothing is in your other hand. Your stance makes you a better disarmer and harder to disarm. While in it, you get a +1 circumstance bonus on Athletics checks to Disarm, your Reflex DC is 2 higher against attempts to Disarm you, and you can try to Disarm foes of up to two sizes larger than yourself."
+    "text": "1 action. Requirement: you wield a single one-handed melee weapon and nothing is in your other hand. Your stance makes you a better disarmer and harder to disarm. While in it, you get a +1 circumstance bonus on Athletics checks to Disarm, you get a +2 circumstance bonus to your Reflex DC against attempts to Disarm you, and you can try to Disarm foes of up to two sizes larger than yourself."
   },
   {
     "id": "furious-focus",
