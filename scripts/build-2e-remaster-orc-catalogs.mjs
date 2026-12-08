@@ -242,10 +242,14 @@ function heritageEntry(source, ancestryLabels) {
   });
 }
 
-function backgroundEntry(source, skillLabels) {
+function backgroundEntry(source, skillLabels, feats) {
   // skillChoice is a list to pick one from, or "any" with skillText saying which (the patron's skill). With no
   // boosts, boostText says what the two free boosts are for, when the builder cannot hold the rule.
   const { id, label, boosts, boostText, skills = [], skillChoice, skillText, lore, feat } = source;
+  // feat is the id of the feats entry the background grants, or { choose: [ids] } for one of several (the option of
+  // a feat, or one of two feats). The feat's own row is the one the sheet gets, and a granted entry sets no flag
+  // and carries no later steps of its own, so the flags are set here and the later steps are the feats' (below).
+  const { add, choose, flags, words: featWords } = feats.grant(id, feat);
   const anySkill = skillChoice === "any";
   const skillWords = skills.map((each) => skillLabel(skillLabels, each));
   if (anySkill) skillWords.push(skillText);
@@ -261,7 +265,7 @@ function backgroundEntry(source, skillLabels) {
       ? `Boosts: ${attribute(boosts[0])} or ${attribute(boosts[1])}, and one free.`
       : `Boosts: ${boostText ?? "two free"}.`,
     `Trained in ${listWords(skillWords)}. Lore: ${lore}.`,
-    `Skill feat: ${feat.name}.`,
+    `Skill feat: ${featWords}.`,
   ].join(" ");
   const free = { id: choiceId(id, "free"), count: 1, amount: 1 };
   return finish("backgrounds", {
@@ -287,11 +291,13 @@ function backgroundEntry(source, skillLabels) {
           ...(skillChoice ? [skillChoiceOf(choiceId(id, "skill"), 1, anySkill ? SKILLS : skillChoice, true)] : []),
         ],
       },
-      sets: { background: label },
+      entries: add
+        ? { add: [{ catalog: "feats", ids: [add] }] }
+        : { choose: [{ id: choiceId(id, "feat"), catalog: "feats", count: 1, ids: choose }] },
+      sets: { background: label, ...flags },
     },
     rows: [
       { list: "lore", values: { subject: lore, rank: "trained" } },
-      feature("feat", feat),
       ...(source.features ?? []).map((each) => feature("background", each)),
     ],
   });
@@ -1218,6 +1224,9 @@ function featParts(sourceFeats, context, definition) {
 
   const entries = [];
   const laterTypes = new Set();
+  // what a background that grants a first copy of a feat entry needs of it: its name, its feat when the entry is
+  // an option of one, and the later steps it carries
+  const held = new Map();
   for (const [, feat] of sourceFeats) {
     const { id, label, level, type, skill, traits, prerequisites: needs, text, grants } = feat;
     const conditions = [
@@ -1285,6 +1294,13 @@ function featParts(sourceFeats, context, definition) {
       for (let copy = 1; copy <= (option.repeatable ?? 1); copy += 1) {
         const entryId = copy === 1 ? optionId : `${optionId}-${copy}`;
         const name = copy === 1 ? optionLabel : `${optionLabel} (${copy})`;
+        if (copy === 1)
+          held.set(entryId, {
+            label: name,
+            parent: feat.options ? id : undefined,
+            parentLabel: label,
+            later: option.later,
+          });
         const offeredWhen = offeredWhenOf(entryId, name, [
           ...(option.offeredWhen ? [option.offeredWhen] : []),
           // an option for a skill is offered only while the character holds the rank in it (trained unless
@@ -1348,6 +1364,34 @@ function featParts(sourceFeats, context, definition) {
       }
     }
   }
+  // What a feat gives at a later level, for the background that grants it: a granted entry carries no later
+  // steps, so the background has its own entries (Emissary's Multilingual at 7th and 15th level), which the
+  // background's by-level step takes. A choice of feats with later steps would need one per option: refused.
+  let backgroundLater = false;
+  for (const background of context.backgroundSources ?? []) {
+    const ids = typeof background.feat === "string" ? [background.feat] : (background.feat?.choose ?? []);
+    if (!ids.length) throw new Error(`background ${background.id} names no skill feat`);
+    for (const id of ids) {
+      const grantedFeat = held.get(id);
+      if (!grantedFeat) throw new Error(`background ${background.id}: ${id} is not a feats entry`);
+      if (grantedFeat.later?.length && typeof background.feat !== "string")
+        throw new Error(`background ${background.id} picks among feats with later steps; name one feat instead`);
+      for (const later of typeof background.feat === "string" ? (grantedFeat.later ?? []) : []) {
+        backgroundLater = true;
+        entries.push(
+          finish("feats", {
+            id: `${background.id}-${id}-at-${later.level}`,
+            label: `${background.label}: ${grantedFeat.label} at ${ordinal(later.level)} level`,
+            summary: `What ${grantedFeat.label} gives from ${ordinal(later.level)} level through the ${background.label} background.`,
+            filters: { type: "advancement", level: later.level, feat_ids: [background.id] },
+            ...(later.skill ? { offeredWhen: skillAtLeast(later.skill) } : {}),
+            ...(later.grants ? { grants: later.grants } : {}),
+            ...(later.rows ? { rows: later.rows } : {}),
+          }),
+        );
+      }
+    }
+  }
   // One "by level" step after each feat step that offers a feat with something at a later level, taking it.
   for (const step of [...steps]) {
     if (![step.filters.type].flat().some((each) => laterTypes.has(each))) continue;
@@ -1368,7 +1412,61 @@ function featParts(sourceFeats, context, definition) {
       upTo: { filter: "level", value: { field: "level" } },
     });
   }
-  return { entries, derived, fields, steps };
+  if (backgroundLater)
+    steps.push({
+      $comment:
+        "What the feat a background grants gives from a later level, taken without asking: Emissary's Multilingual languages at 7th and 15th level.",
+      id: "background_by_level",
+      label: "Background feat by level",
+      kind: "catalog",
+      catalog: "feats",
+      filters: { type: "advancement" },
+      takesAll: true,
+      within: { step: "background", filter: "feat_ids" },
+      upTo: { filter: "level", value: { field: "level" } },
+    });
+  // A background that gives a pick among feats (an Assurance skill, a craft) has the player choose it at a "choices"
+  // step of the feats catalog, which the Engine requires before a grant can choose from that catalog.
+  if ((context.backgroundSources ?? []).some((each) => typeof each.feat !== "string"))
+    steps.unshift({
+      id: "background_feat",
+      label: "Background feat",
+      kind: "choices",
+      catalog: "feats",
+    });
+  // the feat flags the sheet has, and what a background granting a feat sets
+  const flagFields = new Set([...declared, ...fields.map((each) => each.id)]);
+  const flagOf = (id) => [featField(id)].filter((each) => flagFields.has(each));
+  const backgroundFeats = {
+    /** `{ add }` the entry id or `{ choose }` the ids, the flags the grant sets, and the words for the summary. */
+    grant(backgroundId, feat) {
+      if (typeof feat === "string") {
+        const entry = held.get(feat);
+        return {
+          add: feat,
+          flags: Object.fromEntries(
+            [...flagOf(feat), ...(entry.parent ? flagOf(entry.parent) : [])].map((each) => [each, 1]),
+          ),
+          words: entry.label,
+        };
+      }
+      const options = feat.choose.map((each) => held.get(each));
+      // a pick among options of one feat holds that feat whichever it is; a pick of different feats sets neither
+      const parents = new Set(options.map((each) => each.parent));
+      const parent = parents.size === 1 ? [...parents][0] : undefined;
+      return {
+        choose: feat.choose,
+        flags: Object.fromEntries((parent ? flagOf(parent) : []).map((each) => [each, 1])),
+        words: parent
+          ? `${options[0].parentLabel}, an option of your pick`
+          : listWords(
+              options.map((each) => each.label),
+              "or",
+            ),
+      };
+    },
+  };
+  return { entries, derived, fields, steps, backgroundFeats };
 }
 
 /** The catalog entries one source file builds, with what each transform needs from the others. */
@@ -1379,7 +1477,7 @@ function catalogEntries(name, entries, context) {
     case "heritages":
       return entries.map((each) => heritageEntry(each, context.ancestryLabels));
     case "backgrounds":
-      return entries.map((each) => backgroundEntry(each, context.skillLabels));
+      return entries.map((each) => backgroundEntry(each, context.skillLabels, context.feats));
     case "classes":
       return entries.map((each) => classEntry(each, context.skillLabels));
     case "advancement":
@@ -1475,6 +1573,19 @@ export async function buildPackage({ sourceDir = defaultSourceDir, packageRoot =
     ancestryLabels: new Map(),
   };
 
+  // The feat parts come first: a background names the feats entry it grants, and the flags the sheet reads of it.
+  for (const name of ["ancestries", "heritages", "classes", "backgrounds"]) {
+    const { entries: listed } = await readSource(sourceDir, name);
+    if (name === "ancestries") {
+      context.ancestrySources = listed ?? [];
+      for (const each of listed ?? []) context.ancestryLabels.set(each.id, each.label);
+    }
+    if (name === "heritages") context.heritageSources = listed ?? [];
+    if (name === "classes") context.classSources = listed ?? [];
+    if (name === "backgrounds") context.backgroundSources = listed ?? [];
+  }
+  context.featParts = featParts(await readFeats(sourceDir), context, ruleset);
+  context.feats = context.featParts.backgroundFeats;
   for (const name of CATALOG_SOURCES) {
     const { catalog, entries: listed, ...rules } = await readSource(sourceDir, name);
     if (name === "ancestries") for (const each of listed ?? []) context.ancestryLabels.set(each.id, each.label);
@@ -1488,7 +1599,7 @@ export async function buildPackage({ sourceDir = defaultSourceDir, packageRoot =
     }
     let entries;
     if (name === "feats") {
-      const feats = featParts(await readFeats(sourceDir), context, ruleset);
+      const feats = context.featParts;
       ruleset.sheet.derived.push(...feats.derived);
       ruleset.sheet.fields.push(...feats.fields);
       // Before the skills step, not after it: the Engine refuses a choice count (the skills step's Intelligence

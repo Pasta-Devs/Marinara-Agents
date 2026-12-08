@@ -106,18 +106,18 @@ export function evaluateSheet(definition, build) {
  * What the guided builder makes of a set of choices, restated for the parts of the Engine's builder this
  * package uses (docs/extending/ruleset-character-builder.md): catalog steps with `within`, `upTo`, `when`,
  * `countFrom`, entries' `offeredWhen`, `takesAll` and one pick per `exclusive` group, grants' `add`, `sets`,
- * outright training and rows, and
+ * outright training and rows, entries of another catalog added or chosen (rows only), and
  * choices of attributes (`from`, `except`, `excludeChoices`, `upTo`, `partialFrom`) and of skills (`tier`,
  * `held`, `countFrom`, `onDuplicate: "replace"`), and `exclusiveDefault`. Choices are keyed `step/entry/choiceId` as the Engine keys them; a trained step's
  * own choices `step//choiceId`. Anything else it refuses.
  *
- * `state` is `{ fields, picks: { stepId: [entryId] }, abilityChoices, trainedChoices }`. Returns
+ * `state` is `{ fields, picks: { stepId: [entryId] }, abilityChoices, trainedChoices, entryChoices }`. Returns
  * `{ build: { level, abilities, ranks, fields, rows }, abilitySlots, trainedSlots, offers, visible }`.
  */
 export function applyBuilder(definition, catalogs, state) {
   const { sheet, resolution } = definition;
   const steps = sheet.builder?.steps ?? fail("the sheet has no guided builder");
-  const known = new Set(["catalog", "fields", "abilities", "trained"]);
+  const known = new Set(["catalog", "fields", "abilities", "trained", "choices"]);
   for (const step of steps) if (!known.has(step.kind)) fail(`the builder restatement cannot run a "${step.kind}" step`);
   const rank = (tier) => resolution.proficiencyTiers.findIndex((each) => each.id === tier);
   const skillIds = new Set([...sheet.skills, ...(sheet.saves ?? [])].map((each) => each.id));
@@ -209,6 +209,28 @@ export function applyBuilder(definition, catalogs, state) {
       Object.assign(build.fields, grants.sets ?? {});
       build.rows.push(...(entry.rows ?? []));
     }
+    // Entries of another catalog a pick grants (`entries.add`) or the player picks (`entries.choose`, keyed
+    // `step/entry/choiceId` in `state.entryChoices`): their rows go on the sheet once, and nothing else of theirs
+    // does (no `sets`, `grants` or later steps), as the Engine writes them.
+    const written = new Set(granting.map(({ step, entry }) => `${step.catalog}/${entry.id}`));
+    const give = (catalog, entry) => {
+      if (!entry || written.has(`${catalog}/${entry.id}`)) return;
+      written.add(`${catalog}/${entry.id}`);
+      build.rows.push(...(entry.rows ?? []));
+    };
+    const catalogEntry = (catalog, id) => (catalogs[catalog] ?? []).find((each) => each.id === id);
+    for (const { entry } of granting)
+      for (const given of entry.grants?.entries?.add ?? [])
+        for (const id of given.ids) give(given.catalog, catalogEntry(given.catalog, id));
+    for (const { step, entry } of granting)
+      for (const choice of entry.grants?.entries?.choose ?? []) {
+        const chosen = [...new Set(state.entryChoices?.[`${step.id}/${entry.id}/${choice.id}`] ?? [])]
+          .map((id) => catalogEntry(choice.catalog, id))
+          .filter((each) => each?.rows && (!choice.ids || choice.ids.includes(each.id)))
+          .filter((each) => !each.offeredWhen || read(each.offeredWhen) > 0)
+          .slice(0, choice.count);
+        for (const each of chosen) give(choice.catalog, each);
+      }
     const outright = { ...build.ranks };
     Object.assign(build.fields, typed);
     build.level = build.fields.level ?? 1;

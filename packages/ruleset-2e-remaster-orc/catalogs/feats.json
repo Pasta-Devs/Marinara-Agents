@@ -2619,6 +2619,22 @@
       "summary": "1st-level Elf feat (elf). You can use uncommon weapons with the elf trait. For proficiency, elf weapons, longbows, composite longbows, rapiers, shortbows and composite shortbows count as one step simpler: martial ones as simple, advanced ones as martial."
     },
     {
+      "filters": { "feat_ids": ["emissary"], "level": 15, "type": "advancement" },
+      "id": "emissary-multilingual-at-15",
+      "label": "Emissary: Multilingual at 15th level",
+      "offeredWhen": { "derived": "society_legendary" },
+      "rows": [{ "list": "languages", "values": { "name": "A new language (name it)" } }],
+      "summary": "What Multilingual gives from 15th level through the Emissary background."
+    },
+    {
+      "filters": { "feat_ids": ["emissary"], "level": 7, "type": "advancement" },
+      "id": "emissary-multilingual-at-7",
+      "label": "Emissary: Multilingual at 7th level",
+      "offeredWhen": { "derived": "society_master" },
+      "rows": [{ "list": "languages", "values": { "name": "A new language (name it)" } }],
+      "summary": "What Multilingual gives from 7th level through the Emissary background."
+    },
+    {
       "filters": { "ancestry": "Gnome", "level": 5, "type": "ancestry" },
       "id": "energized-font",
       "label": "Energized Font",

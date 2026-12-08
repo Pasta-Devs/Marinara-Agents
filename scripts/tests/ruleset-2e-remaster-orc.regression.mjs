@@ -568,6 +568,7 @@ try {
       "advancement",
       "doctrine",
       "attributes",
+      "background_feat",
       "ancestry_feats",
       "class_feats",
       "skill_feats",
@@ -575,6 +576,7 @@ try {
       "ancestry_feats_by_level",
       "skill_feats_by_level",
       "general_feats_by_level",
+      "background_by_level",
       "skills",
     ],
   );
@@ -992,6 +994,11 @@ try {
   for (const [file, feats] of Object.entries(fixtureFeats)) {
     await writeFile(join(fixtureSource, "feats", file), JSON.stringify(feats));
   }
+  // the backgrounds name real feats, which the fixtures leave out: each names a fixture skill feat instead
+  const backgroundsFile = join(fixtureSource, "backgrounds.json");
+  const fixtureBackgrounds = JSON.parse(await readFile(backgroundsFile, "utf8"));
+  for (const background of fixtureBackgrounds.entries) background.feat = "fx-skill-again";
+  await writeFile(backgroundsFile, JSON.stringify(fixtureBackgrounds));
   const fx = await buildPackage({ sourceDir: fixtureSource, packageRoot: join(temp, "feats-out") });
   const entryOfIn = (pkg, catalog, id) => pkg.catalogs[catalog].entries.find((each) => each.id === id);
   const fxCatalogs = Object.fromEntries(Object.entries(fx.catalogs).map(([id, document]) => [id, document.entries]));
@@ -2065,7 +2072,8 @@ try {
     const infernal15 = heroOf("human", "nephilim", { level: 15, picks: { ancestry_feats: ["infernal-spawn"] } });
     assert.equal(rows(infernal15, "lore").find((row) => row.values.subject === "Legal Lore").values.rank, "trained");
 
-    // Angelkin's Multilingual keeps its later languages: one more at master Society, one at legendary
+    // Angelkin's Multilingual keeps its later languages: two with the granted feat, one more at master Society,
+    // one at legendary
     const languagesAt = (level, advancement) =>
       rows(
         heroOf("human", "nephilim", {
@@ -2081,9 +2089,9 @@ try {
         "languages",
       ).filter((row) => row.values.name === "A new language (name it)").length;
     const increases = ["skill-increase-03-expert", "skill-increase-07-master", "skill-increase-15-legendary"];
-    assert.equal(languagesAt(3, increases.slice(0, 1)), 0, "expert Society");
-    assert.equal(languagesAt(7, increases.slice(0, 2)), 1, "master Society");
-    assert.equal(languagesAt(15, increases), 2, "legendary Society");
+    assert.equal(languagesAt(3, increases.slice(0, 1)), 2, "expert Society");
+    assert.equal(languagesAt(7, increases.slice(0, 2)), 3, "master Society");
+    assert.equal(languagesAt(15, increases), 4, "legendary Society");
 
     // the celestial and fiendish prerequisites read the six lineage feats
     const offeredWith = (level, ids) =>
@@ -2135,6 +2143,166 @@ try {
     // the words "Aiuvarin" and "Dromaar" are the book's heritage names; the package says elf-blooded and orc-blooded
     for (const entry of entriesOf("feats").filter((each) => /-Blooded$/u.test(each.filters.ancestry ?? "")))
       assert.doesNotMatch(JSON.stringify(entry), /aiuvarin|dromaar/iu, entry.id);
+  }
+
+  // ── backgrounds grant their skill feat from the feats catalog ──
+  {
+    const backgrounds = (await source("backgrounds")).entries;
+    const featIds = new Set(entriesOf("feats").map((each) => each.id));
+    const flagFields = new Set(sheet.fields.map((field) => field.id));
+    const flagOf = (id) => `feat_${id.replace(/-/gu, "_")}`;
+    // every background names a feat entry of the catalog, or a list of them to pick one from
+    for (const background of backgrounds) {
+      const feat = background.feat;
+      const ids = typeof feat === "string" ? [feat] : (feat?.choose ?? []);
+      assert.ok(ids.length > 0, `${background.id} names its skill feat by id`);
+      for (const id of ids) assert.ok(featIds.has(id), `${background.id}: ${id} is a feats catalog entry`);
+      const entry = entryOf("backgrounds", background.id);
+      // the inline text row is gone: the feat's own row, written through the grant, is the only one
+      assert.ok(
+        !(entry.rows ?? []).some((row) => row.list === "features" && row.values.source === "feat"),
+        `${background.id} writes no inline feat row`,
+      );
+      if (typeof feat === "string") {
+        assert.deepEqual(entry.grants.entries.add, [{ catalog: "feats", ids: [feat] }], background.id);
+        // a feat something reads is flagged on the background, as a granted entry sets nothing itself
+        if (flagFields.has(flagOf(feat)))
+          assert.equal(entry.grants.sets[flagOf(feat)], 1, `${background.id} sets ${feat}`);
+      } else {
+        assert.deepEqual(entry.grants.entries.choose[0].ids, feat.choose, background.id);
+        assert.equal(entry.grants.entries.choose[0].count, 1);
+        assert.equal(entry.grants.entries.choose[0].catalog, "feats");
+      }
+      assert.match(entry.summary, /Skill feat: [A-Z]/u, background.id);
+    }
+    // Acolyte: Student of the Canon, one row marked with the catalog entry, held at the skill feat step
+    const acolyteFeat = make({
+      fields: { level: 1 },
+      picks: { ancestry: ["human"], background: ["acolyte"], class: ["cleric"] },
+      abilityChoices: {},
+      trainedChoices: { "background/acolyte/acolyte_religion": ["religion"] },
+    });
+    assert.deepEqual(
+      acolyteFeat.build.rows.filter((row) => row.list === "features" && row.values.name === "Student of the Canon"),
+      [entryOf("feats", "student-of-the-canon").rows[0]],
+    );
+    assert.equal(entryOf("backgrounds", "acolyte").rows.length, 1, "Acolyte's own rows are its Lore alone");
+    // an option feat is granted as the option the book names, and the parent's flag is set where read
+    assert.deepEqual(entryOf("backgrounds", "farmhand").grants.entries.add, [
+      { catalog: "feats", ids: ["assurance-athletics"] },
+    ]);
+    assert.deepEqual(entryOf("backgrounds", "miner").grants.entries.add, [
+      { catalog: "feats", ids: ["terrain-expertise-underground"] },
+    ]);
+    // a feat for the player to pick the option of: any of its options, the flag of the feat set outright
+    for (const id of ["artisan", "artist", "tinker"]) {
+      const crafting = entryOf("backgrounds", id).grants;
+      assert.deepEqual(
+        crafting.entries.choose[0].ids,
+        entriesOf("feats")
+          .filter((each) => each.id.startsWith("specialty-crafting-"))
+          .map((each) => each.id),
+      );
+      assert.equal(crafting.sets.feat_specialty_crafting, 1, id);
+    }
+    assert.deepEqual(
+      entryOf("backgrounds", "scholar").grants.entries.choose[0].ids,
+      ["arcana", "nature", "occultism", "religion"].map((skill) => `assurance-${skill}`),
+    );
+    assert.equal(entryOf("backgrounds", "raised-by-belief").grants.entries.choose[0].ids.length, 16);
+    // the choice is made at a choices step of the feats catalog
+    assert.deepEqual(
+      definition.sheet.builder.steps.find((step) => step.kind === "choices"),
+      { id: "background_feat", label: "Background feat", kind: "choices", catalog: "feats" },
+    );
+    assert.deepEqual(entryOf("backgrounds", "martial-disciple").grants.entries.choose[0].ids, [
+      "cat-fall",
+      "quick-jump",
+    ]);
+    // Emissary: Multilingual with its flag, and what Multilingual gives at 7th and 15th level, which a granted
+    // entry does not carry, taken by the background's own by-level step
+    const emissary = entryOf("backgrounds", "emissary");
+    assert.deepEqual(emissary.grants.entries.add, [{ catalog: "feats", ids: ["multilingual"] }]);
+    assert.equal(emissary.grants.sets.feat_multilingual, 1);
+    const byLevel = definition.sheet.builder.steps.find((step) => step.id === "background_by_level");
+    assert.deepEqual(byLevel.within, { step: "background", filter: "feat_ids" });
+    for (const level of [7, 15]) {
+      const later = entryOf("feats", `emissary-multilingual-at-${level}`);
+      assert.deepEqual(later.filters, { feat_ids: ["emissary"], level, type: "advancement" });
+      assert.deepEqual(later.rows, entryOf("feats", `multilingual-at-${level}`).rows);
+      assert.equal(
+        JSON.stringify(later.offeredWhen),
+        JSON.stringify(entryOf("feats", `multilingual-at-${level}`).offeredWhen),
+      );
+    }
+    const emissaryAt = (level, society) =>
+      make({
+        fields: { level },
+        picks: { ancestry: ["human"], background: ["emissary"], class: ["fighter"] },
+        abilityChoices: {},
+        trainedChoices: { "background/emissary/emissary_society": ["society"], ...society },
+      });
+    const languages = (made) => made.build.rows.filter((row) => row.list === "languages").length;
+    // two languages at 1st level, one more at master Society (7th) and one at legendary (15th)
+    assert.equal(
+      languages(emissaryAt(1, {})),
+      2 +
+        languages(
+          make({
+            fields: { level: 1 },
+            picks: { ancestry: ["human"], class: ["fighter"] },
+            abilityChoices: {},
+            trainedChoices: {},
+          }),
+        ),
+    );
+    const emissaryRaised = (level, increases) =>
+      languages(
+        make({
+          fields: { level },
+          picks: {
+            ancestry: ["human"],
+            background: ["emissary"],
+            class: ["fighter"],
+            advancement: increases,
+          },
+          abilityChoices: {},
+          trainedChoices: {
+            "background/emissary/emissary_society": ["society"],
+            ...Object.fromEntries(increases.map((id) => [`advancement/${id}/${id.replaceAll("-", "_")}`, ["society"]])),
+          },
+        }),
+      );
+    const raises = ["skill-increase-03-expert", "skill-increase-07-master", "skill-increase-15-legendary"];
+    const base = emissaryRaised(3, raises.slice(0, 1));
+    assert.equal(emissaryRaised(7, raises.slice(0, 2)), base + 1, "master Society");
+    assert.equal(emissaryRaised(15, raises), base + 2, "legendary Society");
+    assert.equal(emissaryAt(1, {}).build.fields.feat_multilingual, 1);
+    // a choice writes the picked feat's row only while it is offered: Assurance needs the skill trained
+    const scholarWith = (skill, assurance) =>
+      make({
+        fields: { level: 1 },
+        picks: { ancestry: ["human"], background: ["scholar"], class: ["fighter"] },
+        abilityChoices: {},
+        trainedChoices: { "background/scholar/scholar_skill": [skill] },
+        entryChoices: { "background/scholar/scholar_feat": [assurance] },
+      });
+    const featRows = (made, name) => made.build.rows.filter((row) => row.values.name === name).length;
+    assert.equal(featRows(scholarWith("nature", "assurance-nature"), "Assurance (Nature)"), 1);
+    assert.equal(featRows(scholarWith("nature", "assurance-arcana"), "Assurance (Arcana)"), 0);
+    assert.equal(featRows(scholarWith("nature", "assurance-nature"), "Assurance (Arcana)"), 0);
+    // a feat a granted entry brings sets no flag of its own: Cat Fall's has to come from the background
+    assert.equal(
+      make({
+        fields: { level: 1 },
+        picks: { ancestry: ["human"], background: ["martial-disciple"], class: ["fighter"] },
+        abilityChoices: {},
+        trainedChoices: { "background/martial-disciple/martial_disciple_skill": ["acrobatics"] },
+        entryChoices: { "background/martial-disciple/martial_disciple_feat": ["cat-fall"] },
+      }).build.fields.feat_cat_fall,
+      undefined,
+      "a chosen feat sets no flag; MODELING.md says so",
+    );
   }
 
   // ── the battle block ──

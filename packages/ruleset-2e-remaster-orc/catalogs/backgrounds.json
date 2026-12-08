@@ -11,6 +11,7 @@
             { "amount": 1, "count": 1, "excludeChoices": ["background/acolyte_restricted"], "id": "acolyte_free" }
           ]
         },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["student-of-the-canon"] }] },
         "sets": { "background": "Acolyte" },
         "trained": {
           "choose": [
@@ -45,17 +46,7 @@
       },
       "id": "acolyte",
       "label": "Acolyte",
-      "rows": [
-        { "list": "lore", "values": { "rank": "trained", "subject": "Scribing" } },
-        {
-          "list": "features",
-          "values": {
-            "name": "Student of the Canon",
-            "source": "feat",
-            "text": "Skill feat. Religion checks to Recall Knowledge about faiths, or to Decipher religious writing, never critically fail. On your own faith's teachings, a failure counts as a success and a success as a critical success."
-          }
-        }
-      ],
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Scribing" } }],
       "summary": "Boosts: Intelligence or Wisdom, and one free. Trained in Religion. Lore: Scribing. Skill feat: Student of the Canon."
     },
     {
@@ -67,6 +58,7 @@
             { "amount": 1, "count": 1, "excludeChoices": ["background/acrobat_restricted"], "id": "acrobat_free" }
           ]
         },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["steady-balance"] }] },
         "sets": { "background": "Acrobat" },
         "trained": {
           "choose": [
@@ -101,17 +93,7 @@
       },
       "id": "acrobat",
       "label": "Acrobat",
-      "rows": [
-        { "list": "lore", "values": { "rank": "trained", "subject": "Circus" } },
-        {
-          "list": "features",
-          "values": {
-            "name": "Steady Balance",
-            "source": "feat",
-            "text": "Skill feat. A success to Balance is a critical success, you are not off-guard while Balancing, and narrow surfaces and uneven ground are not difficult terrain for you."
-          }
-        }
-      ],
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Circus" } }],
       "summary": "Boosts: Strength or Dexterity, and one free. Trained in Acrobatics. Lore: Circus. Skill feat: Steady Balance."
     },
     {
@@ -128,6 +110,7 @@
             }
           ]
         },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["train-animal"] }] },
         "sets": { "background": "Animal Whisperer" },
         "trained": {
           "choose": [
@@ -163,15 +146,7 @@
       "id": "animal-whisperer",
       "label": "Animal Whisperer",
       "rows": [
-        { "list": "lore", "values": { "rank": "trained", "subject": "A terrain where your favorite animals live" } },
-        {
-          "list": "features",
-          "values": {
-            "name": "Train Animal",
-            "source": "feat",
-            "text": "Skill feat. Over a week of downtime and with a Nature check, teach an animal to do one basic action on command."
-          }
-        }
+        { "list": "lore", "values": { "rank": "trained", "subject": "A terrain where your favorite animals live" } }
       ],
       "summary": "Boosts: Wisdom or Charisma, and one free. Trained in Nature. Lore: A terrain where your favorite animals live. Skill feat: Train Animal."
     },
@@ -184,7 +159,30 @@
             { "amount": 1, "count": 1, "excludeChoices": ["background/artisan_restricted"], "id": "artisan_free" }
           ]
         },
-        "sets": { "background": "Artisan" },
+        "entries": {
+          "choose": [
+            {
+              "catalog": "feats",
+              "count": 1,
+              "id": "artisan_feat",
+              "ids": [
+                "specialty-crafting-alchemy",
+                "specialty-crafting-artistry",
+                "specialty-crafting-blacksmithing",
+                "specialty-crafting-bookmaking",
+                "specialty-crafting-glassmaking",
+                "specialty-crafting-leatherworking",
+                "specialty-crafting-pottery",
+                "specialty-crafting-shipbuilding",
+                "specialty-crafting-stonemasonry",
+                "specialty-crafting-tailoring",
+                "specialty-crafting-weaving",
+                "specialty-crafting-woodworking"
+              ]
+            }
+          ]
+        },
+        "sets": { "background": "Artisan", "feat_specialty_crafting": 1 },
         "trained": {
           "choose": [
             {
@@ -218,18 +216,8 @@
       },
       "id": "artisan",
       "label": "Artisan",
-      "rows": [
-        { "list": "lore", "values": { "rank": "trained", "subject": "Guild" } },
-        {
-          "list": "features",
-          "values": {
-            "name": "Specialty Crafting",
-            "source": "feat",
-            "text": "Skill feat. Pick a craft, such as smithing or tailoring: +1 circumstance bonus to Crafting items of that kind, +2 once you are a master in Crafting."
-          }
-        }
-      ],
-      "summary": "Boosts: Strength or Intelligence, and one free. Trained in Crafting. Lore: Guild. Skill feat: Specialty Crafting."
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Guild" } }],
+      "summary": "Boosts: Strength or Intelligence, and one free. Trained in Crafting. Lore: Guild. Skill feat: Specialty Crafting, an option of your pick."
     },
     {
       "filters": { "skills": ["Crafting"] },
@@ -240,7 +228,30 @@
             { "amount": 1, "count": 1, "excludeChoices": ["background/artist_restricted"], "id": "artist_free" }
           ]
         },
-        "sets": { "background": "Artist" },
+        "entries": {
+          "choose": [
+            {
+              "catalog": "feats",
+              "count": 1,
+              "id": "artist_feat",
+              "ids": [
+                "specialty-crafting-alchemy",
+                "specialty-crafting-artistry",
+                "specialty-crafting-blacksmithing",
+                "specialty-crafting-bookmaking",
+                "specialty-crafting-glassmaking",
+                "specialty-crafting-leatherworking",
+                "specialty-crafting-pottery",
+                "specialty-crafting-shipbuilding",
+                "specialty-crafting-stonemasonry",
+                "specialty-crafting-tailoring",
+                "specialty-crafting-weaving",
+                "specialty-crafting-woodworking"
+              ]
+            }
+          ]
+        },
+        "sets": { "background": "Artist", "feat_specialty_crafting": 1 },
         "trained": {
           "choose": [
             {
@@ -274,18 +285,8 @@
       },
       "id": "artist",
       "label": "Artist",
-      "rows": [
-        { "list": "lore", "values": { "rank": "trained", "subject": "Art" } },
-        {
-          "list": "features",
-          "values": {
-            "name": "Specialty Crafting",
-            "source": "feat",
-            "text": "Skill feat. Pick a craft, such as painting or sculpture: +1 circumstance bonus to Crafting items of that kind, +2 once you are a master in Crafting."
-          }
-        }
-      ],
-      "summary": "Boosts: Dexterity or Charisma, and one free. Trained in Crafting. Lore: Art. Skill feat: Specialty Crafting."
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Art" } }],
+      "summary": "Boosts: Dexterity or Charisma, and one free. Trained in Crafting. Lore: Art. Skill feat: Specialty Crafting, an option of your pick."
     },
     {
       "filters": { "skills": ["Intimidation"] },
@@ -296,6 +297,7 @@
             { "amount": 1, "count": 1, "excludeChoices": ["background/bandit_restricted"], "id": "bandit_free" }
           ]
         },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["group-coercion"] }] },
         "sets": { "background": "Bandit" },
         "trained": {
           "choose": [
@@ -330,17 +332,7 @@
       },
       "id": "bandit",
       "label": "Bandit",
-      "rows": [
-        { "list": "lore", "values": { "rank": "trained", "subject": "The terrain you robbed travelers in" } },
-        {
-          "list": "features",
-          "values": {
-            "name": "Group Coercion",
-            "source": "feat",
-            "text": "Skill feat. When you Coerce, one roll can sway several targets at once, more of them as your rank in Intimidation rises."
-          }
-        }
-      ],
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "The terrain you robbed travelers in" } }],
       "summary": "Boosts: Dexterity or Charisma, and one free. Trained in Intimidation. Lore: The terrain you robbed travelers in. Skill feat: Group Coercion."
     },
     {
@@ -352,6 +344,7 @@
             { "amount": 1, "count": 1, "excludeChoices": ["background/barkeep_restricted"], "id": "barkeep_free" }
           ]
         },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["hobnobber"] }] },
         "sets": { "background": "Barkeep" },
         "trained": {
           "choose": [
@@ -386,17 +379,7 @@
       },
       "id": "barkeep",
       "label": "Barkeep",
-      "rows": [
-        { "list": "lore", "values": { "rank": "trained", "subject": "Alcohol" } },
-        {
-          "list": "features",
-          "values": {
-            "name": "Hobnobber",
-            "source": "feat",
-            "text": "Skill feat. You Gather Information in half the usual time."
-          }
-        }
-      ],
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Alcohol" } }],
       "summary": "Boosts: Constitution or Charisma, and one free. Trained in Diplomacy. Lore: Alcohol. Skill feat: Hobnobber."
     },
     {
@@ -408,6 +391,7 @@
             { "amount": 1, "count": 1, "excludeChoices": ["background/barrister_restricted"], "id": "barrister_free" }
           ]
         },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["group-impression"] }] },
         "sets": { "background": "Barrister" },
         "trained": {
           "choose": [
@@ -442,17 +426,7 @@
       },
       "id": "barrister",
       "label": "Barrister",
-      "rows": [
-        { "list": "lore", "values": { "rank": "trained", "subject": "Legal" } },
-        {
-          "list": "features",
-          "values": {
-            "name": "Group Impression",
-            "source": "feat",
-            "text": "Skill feat. When you Make an Impression, one roll can win over several people at once, more of them as your rank in Diplomacy rises."
-          }
-        }
-      ],
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Legal" } }],
       "summary": "Boosts: Intelligence or Charisma, and one free. Trained in Diplomacy. Lore: Legal. Skill feat: Group Impression."
     },
     {
@@ -469,6 +443,7 @@
             }
           ]
         },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["experienced-tracker"] }] },
         "sets": { "background": "Bounty Hunter" },
         "trained": {
           "choose": [
@@ -503,17 +478,7 @@
       },
       "id": "bounty-hunter",
       "label": "Bounty Hunter",
-      "rows": [
-        { "list": "lore", "values": { "rank": "trained", "subject": "Legal" } },
-        {
-          "list": "features",
-          "values": {
-            "name": "Experienced Tracker",
-            "source": "feat",
-            "text": "Skill feat. You can Track while moving at your full Speed, taking a –5 penalty until you are a master in Survival."
-          }
-        }
-      ],
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Legal" } }],
       "summary": "Boosts: Strength or Wisdom, and one free. Trained in Survival. Lore: Legal. Skill feat: Experienced Tracker."
     },
     {
@@ -525,6 +490,7 @@
             { "amount": 1, "count": 1, "excludeChoices": ["background/charlatan_restricted"], "id": "charlatan_free" }
           ]
         },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["charming-liar"] }] },
         "sets": { "background": "Charlatan" },
         "trained": {
           "choose": [
@@ -559,17 +525,7 @@
       },
       "id": "charlatan",
       "label": "Charlatan",
-      "rows": [
-        { "list": "lore", "values": { "rank": "trained", "subject": "Underworld" } },
-        {
-          "list": "features",
-          "values": {
-            "name": "Charming Liar",
-            "source": "feat",
-            "text": "Skill feat. When you critically succeed at a Lie, the target's attitude toward you improves one step, once per conversation."
-          }
-        }
-      ],
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Underworld" } }],
       "summary": "Boosts: Intelligence or Charisma, and one free. Trained in Deception. Lore: Underworld. Skill feat: Charming Liar."
     },
     {
@@ -581,6 +537,7 @@
             { "amount": 1, "count": 1, "excludeChoices": ["background/cook_restricted"], "id": "cook_free" }
           ]
         },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["seasoned"] }] },
         "sets": { "background": "Cook" },
         "trained": {
           "choose": [
@@ -615,17 +572,7 @@
       },
       "id": "cook",
       "label": "Cook",
-      "rows": [
-        { "list": "lore", "values": { "rank": "trained", "subject": "Cooking" } },
-        {
-          "list": "features",
-          "values": {
-            "name": "Seasoned",
-            "source": "feat",
-            "text": "Skill feat. +1 circumstance bonus to checks to prepare food and drink, +2 once you are a master."
-          }
-        }
-      ],
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Cooking" } }],
       "summary": "Boosts: Constitution or Intelligence, and one free. Trained in Survival. Lore: Cooking. Skill feat: Seasoned."
     },
     {
@@ -637,6 +584,7 @@
             { "amount": 1, "count": 1, "excludeChoices": ["background/criminal_restricted"], "id": "criminal_free" }
           ]
         },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["experienced-smuggler"] }] },
         "sets": { "background": "Criminal" },
         "trained": {
           "choose": [
@@ -671,17 +619,7 @@
       },
       "id": "criminal",
       "label": "Criminal",
-      "rows": [
-        { "list": "lore", "values": { "rank": "trained", "subject": "Underworld" } },
-        {
-          "list": "features",
-          "values": {
-            "name": "Experienced Smuggler",
-            "source": "feat",
-            "text": "Skill feat. You are good at keeping small items hidden on yourself or in a load, and at earning money smuggling during downtime."
-          }
-        }
-      ],
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Underworld" } }],
       "summary": "Boosts: Dexterity or Intelligence, and one free. Trained in Stealth. Lore: Underworld. Skill feat: Experienced Smuggler."
     },
     {
@@ -693,6 +631,7 @@
             { "amount": 1, "count": 1, "excludeChoices": ["background/cultist_restricted"], "id": "cultist_free" }
           ]
         },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["schooled-in-secrets"] }] },
         "sets": { "background": "Cultist" },
         "trained": {
           "choose": [
@@ -727,17 +666,7 @@
       },
       "id": "cultist",
       "label": "Cultist",
-      "rows": [
-        { "list": "lore", "values": { "rank": "trained", "subject": "Your patron or your cult" } },
-        {
-          "list": "features",
-          "values": {
-            "name": "Schooled in Secrets",
-            "source": "feat",
-            "text": "Skill feat. You can use Occultism to Gather Information about secret societies and cults, and to pass yourself off as a member of one you know."
-          }
-        }
-      ],
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Your patron or your cult" } }],
       "summary": "Boosts: Intelligence or Charisma, and one free. Trained in Occultism. Lore: Your patron or your cult. Skill feat: Schooled in Secrets."
     },
     {
@@ -749,6 +678,7 @@
             { "amount": 1, "count": 1, "excludeChoices": ["background/detective_restricted"], "id": "detective_free" }
           ]
         },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["streetwise"] }] },
         "sets": { "background": "Detective" },
         "trained": {
           "choose": [
@@ -783,17 +713,7 @@
       },
       "id": "detective",
       "label": "Detective",
-      "rows": [
-        { "list": "lore", "values": { "rank": "trained", "subject": "Underworld" } },
-        {
-          "list": "features",
-          "values": {
-            "name": "Streetwise",
-            "source": "feat",
-            "text": "Skill feat. You can use Society in place of Diplomacy to Gather Information, and you know the settlements you frequent well enough to Recall Knowledge about them quickly."
-          }
-        }
-      ],
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Underworld" } }],
       "summary": "Boosts: Intelligence or Wisdom, and one free. Trained in Society. Lore: Underworld. Skill feat: Streetwise."
     },
     {
@@ -805,7 +725,8 @@
             { "amount": 1, "count": 1, "excludeChoices": ["background/emissary_restricted"], "id": "emissary_free" }
           ]
         },
-        "sets": { "background": "Emissary" },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["multilingual"] }] },
+        "sets": { "background": "Emissary", "feat_multilingual": 1 },
         "trained": {
           "choose": [
             {
@@ -839,13 +760,7 @@
       },
       "id": "emissary",
       "label": "Emissary",
-      "rows": [
-        { "list": "lore", "values": { "rank": "trained", "subject": "A city you have often visited" } },
-        {
-          "list": "features",
-          "values": { "name": "Multilingual", "source": "feat", "text": "Skill feat. You learn two more languages." }
-        }
-      ],
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "A city you have often visited" } }],
       "summary": "Boosts: Intelligence or Charisma, and one free. Trained in Society. Lore: A city you have often visited. Skill feat: Multilingual."
     },
     {
@@ -862,6 +777,7 @@
             }
           ]
         },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["fascinating-performance"] }] },
         "sets": { "background": "Entertainer" },
         "trained": {
           "choose": [
@@ -896,17 +812,7 @@
       },
       "id": "entertainer",
       "label": "Entertainer",
-      "rows": [
-        { "list": "lore", "values": { "rank": "trained", "subject": "Theater" } },
-        {
-          "list": "features",
-          "values": {
-            "name": "Fascinating Performance",
-            "source": "feat",
-            "text": "Skill feat. When you Perform, compare your result to an onlooker's Will DC; on a success it is fascinated by you for 1 round."
-          }
-        }
-      ],
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Theater" } }],
       "summary": "Boosts: Dexterity or Charisma, and one free. Trained in Performance. Lore: Theater. Skill feat: Fascinating Performance."
     },
     {
@@ -918,6 +824,7 @@
             { "amount": 1, "count": 1, "excludeChoices": ["background/farmhand_restricted"], "id": "farmhand_free" }
           ]
         },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["assurance-athletics"] }] },
         "sets": { "background": "Farmhand" },
         "trained": {
           "choose": [
@@ -952,17 +859,7 @@
       },
       "id": "farmhand",
       "label": "Farmhand",
-      "rows": [
-        { "list": "lore", "values": { "rank": "trained", "subject": "Farming" } },
-        {
-          "list": "features",
-          "values": {
-            "name": "Assurance (Athletics)",
-            "source": "feat",
-            "text": "Skill feat. On an Athletics check you may skip the roll and take a fixed result of 10 with your proficiency bonus and no other bonuses."
-          }
-        }
-      ],
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Farming" } }],
       "summary": "Boosts: Constitution or Wisdom, and one free. Trained in Athletics. Lore: Farming. Skill feat: Assurance (Athletics)."
     },
     {
@@ -979,6 +876,7 @@
             }
           ]
         },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["battle-medicine"] }] },
         "sets": { "background": "Field Medic" },
         "trained": {
           "choose": [
@@ -1013,17 +911,7 @@
       },
       "id": "field-medic",
       "label": "Field Medic",
-      "rows": [
-        { "list": "lore", "values": { "rank": "trained", "subject": "Warfare" } },
-        {
-          "list": "features",
-          "values": {
-            "name": "Battle Medicine",
-            "source": "feat",
-            "text": "Skill feat. One action: patch up an adjacent creature with a Medicine check, healing it as Treat Wounds would. The same creature cannot benefit from your Battle Medicine again for a day."
-          }
-        }
-      ],
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Warfare" } }],
       "summary": "Boosts: Constitution or Wisdom, and one free. Trained in Medicine. Lore: Warfare. Skill feat: Battle Medicine."
     },
     {
@@ -1040,6 +928,7 @@
             }
           ]
         },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["oddity-identification"] }] },
         "sets": { "background": "Fortune Teller" },
         "trained": {
           "choose": [
@@ -1074,17 +963,7 @@
       },
       "id": "fortune-teller",
       "label": "Fortune Teller",
-      "rows": [
-        { "list": "lore", "values": { "rank": "trained", "subject": "Fortune-Telling" } },
-        {
-          "list": "features",
-          "values": {
-            "name": "Oddity Identification",
-            "source": "feat",
-            "text": "Skill feat. +2 circumstance bonus to Occultism checks to Identify Magic that has the mental, possession, prediction or scrying trait."
-          }
-        }
-      ],
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Fortune-Telling" } }],
       "summary": "Boosts: Intelligence or Charisma, and one free. Trained in Occultism. Lore: Fortune-Telling. Skill feat: Oddity Identification."
     },
     {
@@ -1096,6 +975,7 @@
             { "amount": 1, "count": 1, "excludeChoices": ["background/gambler_restricted"], "id": "gambler_free" }
           ]
         },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["lie-to-me"] }] },
         "sets": { "background": "Gambler" },
         "trained": {
           "choose": [
@@ -1130,17 +1010,7 @@
       },
       "id": "gambler",
       "label": "Gambler",
-      "rows": [
-        { "list": "lore", "values": { "rank": "trained", "subject": "Games" } },
-        {
-          "list": "features",
-          "values": {
-            "name": "Lie to Me",
-            "source": "feat",
-            "text": "Skill feat. In a conversation, you can use Deception in place of Perception to notice someone lying to you."
-          }
-        }
-      ],
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Games" } }],
       "summary": "Boosts: Dexterity or Charisma, and one free. Trained in Deception. Lore: Games. Skill feat: Lie to Me."
     },
     {
@@ -1152,6 +1022,7 @@
             { "amount": 1, "count": 1, "excludeChoices": ["background/gladiator_restricted"], "id": "gladiator_free" }
           ]
         },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["impressive-performance"] }] },
         "sets": { "background": "Gladiator" },
         "trained": {
           "choose": [
@@ -1186,17 +1057,7 @@
       },
       "id": "gladiator",
       "label": "Gladiator",
-      "rows": [
-        { "list": "lore", "values": { "rank": "trained", "subject": "Gladiatorial" } },
-        {
-          "list": "features",
-          "values": {
-            "name": "Impressive Performance",
-            "source": "feat",
-            "text": "Skill feat. You can Make an Impression with Performance in place of Diplomacy."
-          }
-        }
-      ],
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Gladiatorial" } }],
       "summary": "Boosts: Strength or Charisma, and one free. Trained in Performance. Lore: Gladiatorial. Skill feat: Impressive Performance."
     },
     {
@@ -1208,6 +1069,7 @@
             { "amount": 1, "count": 1, "excludeChoices": ["background/guard_restricted"], "id": "guard_free" }
           ]
         },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["quick-coercion"] }] },
         "sets": { "background": "Guard" },
         "trained": {
           "choose": [
@@ -1242,17 +1104,7 @@
       },
       "id": "guard",
       "label": "Guard",
-      "rows": [
-        { "list": "lore", "values": { "rank": "trained", "subject": "Legal or Warfare (choose one)" } },
-        {
-          "list": "features",
-          "values": {
-            "name": "Quick Coercion",
-            "source": "feat",
-            "text": "Skill feat. You can Coerce someone after a single round of talk instead of a minute."
-          }
-        }
-      ],
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Legal or Warfare (choose one)" } }],
       "summary": "Boosts: Strength or Charisma, and one free. Trained in Intimidation. Lore: Legal or Warfare (choose one). Skill feat: Quick Coercion."
     },
     {
@@ -1264,6 +1116,7 @@
             { "amount": 1, "count": 1, "excludeChoices": ["background/herbalist_restricted"], "id": "herbalist_free" }
           ]
         },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["natural-medicine"] }] },
         "sets": { "background": "Herbalist" },
         "trained": {
           "choose": [
@@ -1298,17 +1151,7 @@
       },
       "id": "herbalist",
       "label": "Herbalist",
-      "rows": [
-        { "list": "lore", "values": { "rank": "trained", "subject": "Herbalism" } },
-        {
-          "list": "features",
-          "values": {
-            "name": "Natural Medicine",
-            "source": "feat",
-            "text": "Skill feat. You can use Nature in place of Medicine to Treat Wounds."
-          }
-        }
-      ],
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Herbalism" } }],
       "summary": "Boosts: Constitution or Wisdom, and one free. Trained in Nature. Lore: Herbalism. Skill feat: Natural Medicine."
     },
     {
@@ -1320,6 +1163,7 @@
             { "amount": 1, "count": 1, "excludeChoices": ["background/hermit_restricted"], "id": "hermit_free" }
           ]
         },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["dubious-knowledge"] }] },
         "sets": { "background": "Hermit" },
         "trained": {
           "choose": [
@@ -1354,17 +1198,7 @@
       },
       "id": "hermit",
       "label": "Hermit",
-      "rows": [
-        { "list": "lore", "values": { "rank": "trained", "subject": "The terrain you lived in alone" } },
-        {
-          "list": "features",
-          "values": {
-            "name": "Dubious Knowledge",
-            "source": "feat",
-            "text": "Skill feat. When you fail to Recall Knowledge, you still learn one true thing and one false thing, without knowing which is which."
-          }
-        }
-      ],
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "The terrain you lived in alone" } }],
       "summary": "Boosts: Constitution or Intelligence, and one free. Trained in Nature or Occultism. Lore: The terrain you lived in alone. Skill feat: Dubious Knowledge."
     },
     {
@@ -1376,6 +1210,7 @@
             { "amount": 1, "count": 1, "excludeChoices": ["background/hunter_restricted"], "id": "hunter_free" }
           ]
         },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["survey-wildlife"] }] },
         "sets": { "background": "Hunter" },
         "trained": {
           "choose": [
@@ -1410,17 +1245,7 @@
       },
       "id": "hunter",
       "label": "Hunter",
-      "rows": [
-        { "list": "lore", "values": { "rank": "trained", "subject": "Tanning" } },
-        {
-          "list": "features",
-          "values": {
-            "name": "Survey Wildlife",
-            "source": "feat",
-            "text": "Skill feat. After 10 minutes studying an area's tracks and signs, you can use Survival to Recall Knowledge about the creatures living there, at a –2 penalty."
-          }
-        }
-      ],
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Tanning" } }],
       "summary": "Boosts: Dexterity or Wisdom, and one free. Trained in Survival. Lore: Tanning. Skill feat: Survey Wildlife."
     },
     {
@@ -1432,6 +1257,7 @@
             { "amount": 1, "count": 1, "excludeChoices": ["background/laborer_restricted"], "id": "laborer_free" }
           ]
         },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["hefty-hauler"] }] },
         "sets": { "background": "Laborer" },
         "trained": {
           "choose": [
@@ -1466,17 +1292,7 @@
       },
       "id": "laborer",
       "label": "Laborer",
-      "rows": [
-        { "list": "lore", "values": { "rank": "trained", "subject": "Labor" } },
-        {
-          "list": "features",
-          "values": {
-            "name": "Hefty Hauler",
-            "source": "feat",
-            "text": "Skill feat. The Bulk you can carry before you are encumbered, and the most you can carry, are each 2 higher."
-          }
-        }
-      ],
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Labor" } }],
       "summary": "Boosts: Strength or Constitution, and one free. Trained in Athletics. Lore: Labor. Skill feat: Hefty Hauler."
     },
     {
@@ -1491,6 +1307,11 @@
               "excludeChoices": ["background/martial_disciple_restricted"],
               "id": "martial_disciple_free"
             }
+          ]
+        },
+        "entries": {
+          "choose": [
+            { "catalog": "feats", "count": 1, "id": "martial_disciple_feat", "ids": ["cat-fall", "quick-jump"] }
           ]
         },
         "sets": { "background": "Martial Disciple" },
@@ -1527,17 +1348,7 @@
       },
       "id": "martial-disciple",
       "label": "Martial Disciple",
-      "rows": [
-        { "list": "lore", "values": { "rank": "trained", "subject": "Warfare" } },
-        {
-          "list": "features",
-          "values": {
-            "name": "Cat Fall or Quick Jump",
-            "source": "feat",
-            "text": "Skill feat, by the skill you chose. Cat Fall (Acrobatics): you take falling damage as if the fall were 10 feet shorter. Quick Jump (Athletics): High Jump and Long Jump take one action instead of two."
-          }
-        }
-      ],
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Warfare" } }],
       "summary": "Boosts: Strength or Dexterity, and one free. Trained in Acrobatics or Athletics. Lore: Warfare. Skill feat: Cat Fall or Quick Jump."
     },
     {
@@ -1549,6 +1360,7 @@
             { "amount": 1, "count": 1, "excludeChoices": ["background/merchant_restricted"], "id": "merchant_free" }
           ]
         },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["bargain-hunter"] }] },
         "sets": { "background": "Merchant" },
         "trained": {
           "choose": [
@@ -1583,17 +1395,7 @@
       },
       "id": "merchant",
       "label": "Merchant",
-      "rows": [
-        { "list": "lore", "values": { "rank": "trained", "subject": "Mercantile" } },
-        {
-          "list": "features",
-          "values": {
-            "name": "Bargain Hunter",
-            "source": "feat",
-            "text": "Skill feat. You can Earn Income with Diplomacy by hunting for bargains, and you start play with 2 extra gold pieces."
-          }
-        }
-      ],
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Mercantile" } }],
       "summary": "Boosts: Intelligence or Charisma, and one free. Trained in Diplomacy. Lore: Mercantile. Skill feat: Bargain Hunter."
     },
     {
@@ -1605,6 +1407,7 @@
             { "amount": 1, "count": 1, "excludeChoices": ["background/miner_restricted"], "id": "miner_free" }
           ]
         },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["terrain-expertise-underground"] }] },
         "sets": { "background": "Miner" },
         "trained": {
           "choose": [
@@ -1639,18 +1442,8 @@
       },
       "id": "miner",
       "label": "Miner",
-      "rows": [
-        { "list": "lore", "values": { "rank": "trained", "subject": "Mining" } },
-        {
-          "list": "features",
-          "values": {
-            "name": "Terrain Expertise (underground)",
-            "source": "feat",
-            "text": "Skill feat. +1 circumstance bonus to Survival checks in underground terrain."
-          }
-        }
-      ],
-      "summary": "Boosts: Strength or Wisdom, and one free. Trained in Survival. Lore: Mining. Skill feat: Terrain Expertise (underground)."
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Mining" } }],
+      "summary": "Boosts: Strength or Wisdom, and one free. Trained in Survival. Lore: Mining. Skill feat: Terrain Expertise (Underground)."
     },
     {
       "filters": { "skills": ["Society"] },
@@ -1661,6 +1454,7 @@
             { "amount": 1, "count": 1, "excludeChoices": ["background/noble_restricted"], "id": "noble_free" }
           ]
         },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["courtly-graces"] }] },
         "sets": { "background": "Noble" },
         "trained": {
           "choose": [
@@ -1695,17 +1489,7 @@
       },
       "id": "noble",
       "label": "Noble",
-      "rows": [
-        { "list": "lore", "values": { "rank": "trained", "subject": "Genealogy or Heraldry (choose one)" } },
-        {
-          "list": "features",
-          "values": {
-            "name": "Courtly Graces",
-            "source": "feat",
-            "text": "Skill feat. You can use Society to Make an Impression on nobles, and to pass yourself off as a noble."
-          }
-        }
-      ],
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Genealogy or Heraldry (choose one)" } }],
       "summary": "Boosts: Intelligence or Charisma, and one free. Trained in Society. Lore: Genealogy or Heraldry (choose one). Skill feat: Courtly Graces."
     },
     {
@@ -1717,6 +1501,7 @@
             { "amount": 1, "count": 1, "excludeChoices": ["background/nomad_restricted"], "id": "nomad_free" }
           ]
         },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["assurance-survival"] }] },
         "sets": { "background": "Nomad" },
         "trained": {
           "choose": [
@@ -1751,17 +1536,7 @@
       },
       "id": "nomad",
       "label": "Nomad",
-      "rows": [
-        { "list": "lore", "values": { "rank": "trained", "subject": "A terrain you have traveled" } },
-        {
-          "list": "features",
-          "values": {
-            "name": "Assurance (Survival)",
-            "source": "feat",
-            "text": "Skill feat. On a Survival check you may skip the roll and take a fixed result of 10 with your proficiency bonus and no other bonuses."
-          }
-        }
-      ],
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "A terrain you have traveled" } }],
       "summary": "Boosts: Constitution or Wisdom, and one free. Trained in Survival. Lore: A terrain you have traveled. Skill feat: Assurance (Survival)."
     },
     {
@@ -1773,6 +1548,7 @@
             { "amount": 1, "count": 1, "excludeChoices": ["background/prisoner_restricted"], "id": "prisoner_free" }
           ]
         },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["experienced-smuggler"] }] },
         "sets": { "background": "Prisoner" },
         "trained": {
           "choose": [
@@ -1807,23 +1583,40 @@
       },
       "id": "prisoner",
       "label": "Prisoner",
-      "rows": [
-        { "list": "lore", "values": { "rank": "trained", "subject": "Underworld" } },
-        {
-          "list": "features",
-          "values": {
-            "name": "Experienced Smuggler",
-            "source": "feat",
-            "text": "Skill feat. You are good at keeping small items hidden on yourself or in a load, and at earning money smuggling during downtime."
-          }
-        }
-      ],
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Underworld" } }],
       "summary": "Boosts: Strength or Constitution, and one free. Trained in Stealth. Lore: Underworld. Skill feat: Experienced Smuggler."
     },
     {
       "filters": { "skills": [] },
       "grants": {
         "abilities": { "choose": [{ "amount": 1, "count": 2, "id": "raised_by_belief_free" }] },
+        "entries": {
+          "choose": [
+            {
+              "catalog": "feats",
+              "count": 1,
+              "id": "raised_by_belief_feat",
+              "ids": [
+                "assurance-acrobatics",
+                "assurance-arcana",
+                "assurance-athletics",
+                "assurance-crafting",
+                "assurance-deception",
+                "assurance-diplomacy",
+                "assurance-intimidation",
+                "assurance-medicine",
+                "assurance-nature",
+                "assurance-occultism",
+                "assurance-performance",
+                "assurance-religion",
+                "assurance-society",
+                "assurance-stealth",
+                "assurance-survival",
+                "assurance-thievery"
+              ]
+            }
+          ]
+        },
         "sets": { "background": "Raised by Belief" },
         "trained": {
           "choose": [
@@ -1875,18 +1668,8 @@
       },
       "id": "raised-by-belief",
       "label": "Raised by Belief",
-      "rows": [
-        { "list": "lore", "values": { "rank": "trained", "subject": "Your patron" } },
-        {
-          "list": "features",
-          "values": {
-            "name": "Assurance (your patron's skill)",
-            "source": "feat",
-            "text": "Skill feat. On a check with your patron's skill you may skip the roll and take a fixed result of 10 with your proficiency bonus and no other bonuses."
-          }
-        }
-      ],
-      "summary": "Boosts: one to an attribute your patron favors (agree which with your GM, and pick it yourself: the builder offers any), and one free. Trained in the skill your patron favors. Lore: Your patron. Skill feat: Assurance (your patron's skill)."
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Your patron" } }],
+      "summary": "Boosts: one to an attribute your patron favors (agree which with your GM, and pick it yourself: the builder offers any), and one free. Trained in the skill your patron favors. Lore: Your patron. Skill feat: Assurance, an option of your pick."
     },
     {
       "filters": { "skills": ["Athletics"] },
@@ -1897,6 +1680,7 @@
             { "amount": 1, "count": 1, "excludeChoices": ["background/sailor_restricted"], "id": "sailor_free" }
           ]
         },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["underwater-marauder"] }] },
         "sets": { "background": "Sailor" },
         "trained": {
           "choose": [
@@ -1931,17 +1715,7 @@
       },
       "id": "sailor",
       "label": "Sailor",
-      "rows": [
-        { "list": "lore", "values": { "rank": "trained", "subject": "Sailing" } },
-        {
-          "list": "features",
-          "values": {
-            "name": "Underwater Marauder",
-            "source": "feat",
-            "text": "Skill feat. You are not off-guard in water, and bludgeoning and slashing weapons take no penalty underwater for you."
-          }
-        }
-      ],
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Sailing" } }],
       "summary": "Boosts: Strength or Dexterity, and one free. Trained in Athletics. Lore: Sailing. Skill feat: Underwater Marauder."
     },
     {
@@ -1951,6 +1725,16 @@
           "choose": [
             { "amount": 1, "count": 1, "from": ["int", "wis"], "id": "scholar_restricted" },
             { "amount": 1, "count": 1, "excludeChoices": ["background/scholar_restricted"], "id": "scholar_free" }
+          ]
+        },
+        "entries": {
+          "choose": [
+            {
+              "catalog": "feats",
+              "count": 1,
+              "id": "scholar_feat",
+              "ids": ["assurance-arcana", "assurance-nature", "assurance-occultism", "assurance-religion"]
+            }
           ]
         },
         "sets": { "background": "Scholar" },
@@ -1987,18 +1771,8 @@
       },
       "id": "scholar",
       "label": "Scholar",
-      "rows": [
-        { "list": "lore", "values": { "rank": "trained", "subject": "Academia" } },
-        {
-          "list": "features",
-          "values": {
-            "name": "Assurance (the skill you chose)",
-            "source": "feat",
-            "text": "Skill feat. On a check with the skill you chose you may skip the roll and take a fixed result of 10 with your proficiency bonus and no other bonuses."
-          }
-        }
-      ],
-      "summary": "Boosts: Intelligence or Wisdom, and one free. Trained in Arcana, Nature, Occultism or Religion. Lore: Academia. Skill feat: Assurance (the skill you chose)."
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Academia" } }],
+      "summary": "Boosts: Intelligence or Wisdom, and one free. Trained in Arcana, Nature, Occultism or Religion. Lore: Academia. Skill feat: Assurance, an option of your pick."
     },
     {
       "filters": { "skills": ["Survival"] },
@@ -2009,6 +1783,7 @@
             { "amount": 1, "count": 1, "excludeChoices": ["background/scout_restricted"], "id": "scout_free" }
           ]
         },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["forager"] }] },
         "sets": { "background": "Scout" },
         "trained": {
           "choose": [
@@ -2043,17 +1818,7 @@
       },
       "id": "scout",
       "label": "Scout",
-      "rows": [
-        { "list": "lore", "values": { "rank": "trained", "subject": "A terrain you scouted" } },
-        {
-          "list": "features",
-          "values": {
-            "name": "Forager",
-            "source": "feat",
-            "text": "Skill feat. While exploring you can Subsist with Survival without slowing down, and a success feeds you and some companions as well."
-          }
-        }
-      ],
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "A terrain you scouted" } }],
       "summary": "Boosts: Dexterity or Wisdom, and one free. Trained in Survival. Lore: A terrain you scouted. Skill feat: Forager."
     },
     {
@@ -2070,7 +1835,8 @@
             }
           ]
         },
-        "sets": { "background": "Street Urchin" },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["pickpocket"] }] },
+        "sets": { "background": "Street Urchin", "feat_pickpocket": 1 },
         "trained": {
           "choose": [
             {
@@ -2104,17 +1870,7 @@
       },
       "id": "street-urchin",
       "label": "Street Urchin",
-      "rows": [
-        { "list": "lore", "values": { "rank": "trained", "subject": "The city you grew up in" } },
-        {
-          "list": "features",
-          "values": {
-            "name": "Pickpocket",
-            "source": "feat",
-            "text": "Skill feat. You can Steal or Palm an Object from someone keeping a close eye on it without the usual –5 penalty."
-          }
-        }
-      ],
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "The city you grew up in" } }],
       "summary": "Boosts: Dexterity or Constitution, and one free. Trained in Thievery. Lore: The city you grew up in. Skill feat: Pickpocket."
     },
     {
@@ -2126,6 +1882,7 @@
             { "amount": 1, "count": 1, "excludeChoices": ["background/teacher_restricted"], "id": "teacher_free" }
           ]
         },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["experienced-professional"] }] },
         "sets": { "background": "Teacher" },
         "trained": {
           "choose": [
@@ -2160,17 +1917,7 @@
       },
       "id": "teacher",
       "label": "Teacher",
-      "rows": [
-        { "list": "lore", "values": { "rank": "trained", "subject": "Academia" } },
-        {
-          "list": "features",
-          "values": {
-            "name": "Experienced Professional",
-            "source": "feat",
-            "text": "Skill feat. When you Earn Income with a Lore skill, a critical failure counts as a failure, and a failure earns twice the usual amount."
-          }
-        }
-      ],
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Academia" } }],
       "summary": "Boosts: Intelligence or Wisdom, and one free. Trained in Performance or Society. Lore: Academia. Skill feat: Experienced Professional."
     },
     {
@@ -2182,7 +1929,30 @@
             { "amount": 1, "count": 1, "excludeChoices": ["background/tinker_restricted"], "id": "tinker_free" }
           ]
         },
-        "sets": { "background": "Tinker" },
+        "entries": {
+          "choose": [
+            {
+              "catalog": "feats",
+              "count": 1,
+              "id": "tinker_feat",
+              "ids": [
+                "specialty-crafting-alchemy",
+                "specialty-crafting-artistry",
+                "specialty-crafting-blacksmithing",
+                "specialty-crafting-bookmaking",
+                "specialty-crafting-glassmaking",
+                "specialty-crafting-leatherworking",
+                "specialty-crafting-pottery",
+                "specialty-crafting-shipbuilding",
+                "specialty-crafting-stonemasonry",
+                "specialty-crafting-tailoring",
+                "specialty-crafting-weaving",
+                "specialty-crafting-woodworking"
+              ]
+            }
+          ]
+        },
+        "sets": { "background": "Tinker", "feat_specialty_crafting": 1 },
         "trained": {
           "choose": [
             {
@@ -2216,18 +1986,8 @@
       },
       "id": "tinker",
       "label": "Tinker",
-      "rows": [
-        { "list": "lore", "values": { "rank": "trained", "subject": "Engineering" } },
-        {
-          "list": "features",
-          "values": {
-            "name": "Specialty Crafting",
-            "source": "feat",
-            "text": "Skill feat. Pick a craft, such as clockwork or locks: +1 circumstance bonus to Crafting items of that kind, +2 once you are a master in Crafting."
-          }
-        }
-      ],
-      "summary": "Boosts: Dexterity or Intelligence, and one free. Trained in Crafting. Lore: Engineering. Skill feat: Specialty Crafting."
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Engineering" } }],
+      "summary": "Boosts: Dexterity or Intelligence, and one free. Trained in Crafting. Lore: Engineering. Skill feat: Specialty Crafting, an option of your pick."
     },
     {
       "filters": { "skills": ["Intimidation"] },
@@ -2238,6 +1998,7 @@
             { "amount": 1, "count": 1, "excludeChoices": ["background/warrior_restricted"], "id": "warrior_free" }
           ]
         },
+        "entries": { "add": [{ "catalog": "feats", "ids": ["intimidating-glare"] }] },
         "sets": { "background": "Warrior" },
         "trained": {
           "choose": [
@@ -2272,17 +2033,7 @@
       },
       "id": "warrior",
       "label": "Warrior",
-      "rows": [
-        { "list": "lore", "values": { "rank": "trained", "subject": "Warfare" } },
-        {
-          "list": "features",
-          "values": {
-            "name": "Intimidating Glare",
-            "source": "feat",
-            "text": "Skill feat. You can Demoralize with a look alone, so it loses the auditory trait and works on creatures that do not share your language."
-          }
-        }
-      ],
+      "rows": [{ "list": "lore", "values": { "rank": "trained", "subject": "Warfare" } }],
       "summary": "Boosts: Strength or Constitution, and one free. Trained in Intimidation. Lore: Warfare. Skill feat: Intimidating Glare."
     }
   ]
