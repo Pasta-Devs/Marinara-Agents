@@ -1,5 +1,12 @@
 # Otome Hearth release notes
 
+## 0.67.0 — 2026-12-08
+
+- Chapter summaries now note the promises and plans a love interest and your protagonist make, and which earlier ones a chapter keeps or breaks. Later chapters are planned with the open ones in mind, and a love interest's messages know the open ones between you.
+- In Messages, a love interest's replies know up to five of the latest changes in how things stand between you.
+- Settings → Connections lists what Memory has written under Saved summaries. Edit one to correct it: every later prompt reads your words, and they stay through Retry and later updates.
+- A chapter that goes back to a place the story has been before brings back the earlier chapters set there more readily.
+
 ## 0.66.1 — 2026-12-08
 
 - A love interest's faces no longer keep a dark, blurry halo, or show through his dark clothes, when the image model returned his look already cut out (GPT Image 2.5 can do this). Each face is now painted from his look laid on a plain backdrop, so its cut-out is as clean as the look's. Faces painted before this version keep the halo: use Repaint expressions in Your cast for that look.
