@@ -60,18 +60,20 @@ See the [README](README.md) for what the package holds and how to install it.
 
 ### Feats
 
-- **Feats with mechanics.** Some feats change the sheet: 108 entries set a flag a
-  derived value reads (Fleet's Speed, Toughness's hit points), 50 train a skill, save or Perception, and
-  16 add the entries a feat's later steps write (Multilingual's languages, Canny Acumen's master rank).
+- **Feats with mechanics.** Some feats change the sheet: 225 entries set a flag or a value a
+  derived value reads (Fleet's Speed, Toughness's hit points, a class feat another feat needs), 50 train a skill, save or Perception, and
+  17 add the entries a feat's later steps write or a feat grants (Multilingual's languages, Canny Acumen's master rank, Spellbook Prodigy's feat).
   The rest are text on the feat's row, and the Game Master applies them. The lists under "Feats the
   Engine can't apply yet" name the ones whose effect the sheet cannot hold.
 - **Enforced prerequisites.** A feat is offered only when the sheet meets what it can read: a skill
-  rank, an attribute modifier, another feat, an ancestry or heritage, or an either-or of feats. A
+  rank, an attribute modifier, another feat, an ancestry or heritage, a subclass (muse, order, doctrine, racket, patron),
+  a cleric's divine font or sanctification, or an either-or of feats. A
   prerequisite naming several skills, a Lore, a sense, a spell or a class feature stays in the text.
   Quick Recognition is half enforced: the Recognize Spell gate is enforced, but "master in one of four
   skills" is text.
 - **Repeatable feats.** A feat that can be taken more than once is a set of numbered copies, offered one
-  at a time: copy 2 once copy 1 is held. A repeatable feat's options stack.
+  at a time: copy 2 once copy 1 is held. A repeatable feat's options stack. A copy can have its own
+  minimum level (Major Lesson's second copy from 14th level, its third from 18th).
 
 ## Game Master text for now
 
@@ -98,14 +100,14 @@ Master guidance in `ruleset.json` or as text on a catalog entry.
   an easier DC instead.
 - **Trained-only skill actions.** The Game Master text says an untrained character cannot try them.
   The sheet does not mark which actions they are.
-- **Focus pool size and extra slots.** The focus pool starts at its 1st-level size and grows only through feats marked for it (see Class feats). A wizard's
+- **Focus pool size and extra slots.** The focus pool starts at its 1st-level size and grows only through feats marked for it (see Class feats), up to 3. A wizard's
   curriculum slot and a cleric's divine font are text on the class.
 - **Ranks a class gets in part.** An increase for one weapon group only, or for warden spells only,
   is a feature row, and the rank on the sheet stays as it was.
 - **Weapon and armor ranks.** Each increase adds a row to the **Weapon and armor training** list.
   The earlier row stays, and the highest rank listed applies.
-- **Class features, feats and spells.** Features are text rows on the **Features** list. There are
-  no feat or spell catalogs yet.
+- **Class features, feats and spells.** Features are text rows on the **Features** list. There is
+  no spell catalog yet.
 
 ## Waiting on an Engine feature
 
@@ -160,7 +162,15 @@ block ships.
   master rank at 17th level) is an entry in the Feats catalog with type "advancement". The guided
   builder takes it on its own, but the Features list's manual picker lists it among the feats, since
   the Engine hides catalog entries only through game layers and an entry has no builder-only flag. The
-  type filter narrows the picker to real feats.
+  type filter narrows the picker to real feats. The Class advancement catalog (boosts, skill increases,
+  the level table and the subclass picks) has the same problem. A subclass pick added by hand writes its
+  own rows but not the feat it grants (a muse's, an order's or a doctrine's), the same
+  gap as a background added by hand; the player adds that feat from the Feats catalog.
+- **Class feat slots follow the level only.** A slot has no level of its own and none can be added by a
+  feat, so Unified Magical Theory's extra 1st-level class feat, Natural Ambition and Experimental
+  Spellshaping's 1st-level spellshape feat are text: the player adds the feat by hand.
+- **A second subclass for prerequisites.** Multifarious Muse and Order Explorer cannot open the feats of
+  another muse or order, since the sheet reads one value (see Class feats).
 
 ### Feats the Engine can't apply yet
 
@@ -304,6 +314,9 @@ ancestry's feats).
 ### Class feats
 
 Class feats are text on the feat's row except where the sheet holds the effect. Each class's feats open at the class step to that class only, up to the character's level, and a subclass pick that names a feat grants its row.
+
+- **Prerequisites left as text.** The sheet cannot read a class feature (sneak attack, Debilitating Strike, hunter's edge, arcane bond, animal companion, a familiar, a focus spell), a weapon or armor proficiency, a spell or a Lore, so a prerequisite of those kinds is in the feat's text and the builder may offer the feat early. Master or legendary Perception, a saving throw rank and the class's own rank increases come with the class by the feat's level, so they carry no key. A prerequisite naming several skills stays text.
+- **Spell slots.** Five feats set the 10th-rank slot count to 2 (Perfect Encore, Maker of Miracles, Hierophant's Power, Patron's Truth, Archwizard's Might).
 
 - **Bard.** Eclectic Skill raises the untrained bonus to the level (the larger of it and Untrained Improvisation counts, so the two never add). Perfect Encore sets the 10th-rank slot count to 2. A muse grants its 1st-level feat as that feat's own entry, so the class step shows it as held; Bardic Lore's Lore row comes with it. The rest are text: compositions, focus spells, repertoire and spellbook changes, spellshapes, reactions and senses (Soulsight's spiritsense) have no place on the sheet.
 - **Focus Points a feat adds.** The focus pool's size is the class's `focus_max` plus a count of the Features rows of each feat marked `focusPoints` in the source (a feat added by hand counts too), never past 3. Inspirational Focus (Refocus refills the pool) is text: the Refocus rest restores 1.

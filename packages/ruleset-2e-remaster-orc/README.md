@@ -2,8 +2,8 @@
 
 A downloadable Game Mode **ruleset** (capability package, `ruleset` kind). It plays the 2e Remaster
 rules, written in this package's own words from material released under the ORC License. "The core
-book" below means the Remaster's Player Core. This version (0.2.0) covers checks, the character sheet, rests, the core book's ancestries,
-heritages, backgrounds and classes, its ancestry, general and skill feats, and a guided builder. Combat by the 2e rules comes later: for now
+book" below means the Remaster's Player Core. This version (0.3.0) covers checks, the character sheet, rests, the core book's ancestries,
+heritages, backgrounds and classes, its ancestry, general, skill and class feats, and a guided builder. Combat by the 2e rules comes later: for now
 a fight uses the Engine's generic battle rules.
 
 It is pure data: no server entrypoint, no client entrypoint and no Agent, so nothing here runs code
@@ -67,8 +67,8 @@ type a class's features row by row. This package ships six:
 | Heritages         | 49      | Features                            | `catalogs/heritages.json`   |
 | Backgrounds       | 40      | Features, Lore                      | `catalogs/backgrounds.json` |
 | Classes           | 8       | Features, Weapon and armor training | `catalogs/classes.json`     |
-| Class advancement | 211     | Features, Weapon and armor training | `catalogs/advancement.json` |
-| Feats             | 446     | Features, Languages, skills         | `catalogs/feats.json`       |
+| Class advancement | 230     | Features, Weapon and armor training | `catalogs/advancement.json` |
+| Feats             | 987     | Features, Languages, skills         | `catalogs/feats.json`       |
 
 - **Ancestries**: the core book's eight, with their boosts and flaw, hit points, size, Speed,
   languages and senses.
@@ -82,11 +82,14 @@ type a class's features row by row. This package ships six:
 - **Class advancement**: what a class and level give, for the guided builder to take: ranks above
   trained at 1st level, every rank increase on the class table, attribute boosts, skill increases,
   spell slots, and the picks a class makes at 1st level (a fighter's or ranger's key attribute, a
-  rogue's racket, a witch's patron, a druid's order, a cleric's doctrine).
+  rogue's racket, a witch's patron, a druid's order, a cleric's doctrine, a bard's muse, a
+  ranger's hunter's edge, a wizard's school and thesis).
 
-- **Feats**: the core book's ancestry, general and skill feats, plus the entries the builder writes
-  for a feat's later steps and for background picks. Counting options and numbered copies as
-  entries, that is 206 ancestry, 188 skill and 35 general entries, and 17 entries for later steps. Class feats come in 0.3.0.
+- **Feats**: the core book's ancestry, general, skill and class feats, plus the entries the builder
+  writes for a feat's later steps and for background picks. Counting options and numbered copies as
+  entries, that is 206 ancestry, 188 skill, 35 general and 541 class entries, and 17 entries for later
+  steps. The 541 class entries are 518 feats and 23 numbered copies of repeatable feats. The feats are 69 bard, 69 cleric, 63 druid, 92 fighter,
+  61 ranger, 81 rogue, 39 witch and 44 wizard.
 
 There are no spells, equipment or creatures yet.
 
@@ -95,12 +98,14 @@ There are no spells, equipment or creatures yet.
 The sheet editor opens on a **Guided** view (beside **All fields**) that makes a character at any
 level from 1 to 20. Its steps are **Ancestry**, **Heritage**, **Ancestry boosts**, **Background**,
 **Class**, **Level**, **Cleric patron** (clerics only), **Class advancement**, **Doctrine**,
-**Attribute boosts**, the feat steps and **Skills**. Each step says how many choices it still waits on, and none of
+**Attribute boosts**, the feat steps (including **Class feats**) and **Skills**. Each step says how many choices it still waits on, and none of
 them blocks the next.
 
 - **Ancestry boosts** offers the standard boosts and flaw, or two free boosts and no flaw.
 - **Class advancement** and **Doctrine** take every entry for the class up to the level you set:
-  Perception, save, class DC and spellcasting ranks, weapon and armor ranks, and spell slots.
+  Perception, save, class DC and spellcasting ranks, weapon and armor ranks, and spell slots. It
+  also holds the class's subclass pick: a bard's muse, a druid's order, a ranger's hunter's edge,
+  a rogue's racket, a witch's patron, and a wizard's school and thesis.
 - **Attribute boosts** is where every boost is chosen: ancestry, background, class, the four free
   boosts at 1st level, and four more at 5th, 10th, 15th and 20th level. One set never raises the
   same attribute twice, and a boost to an attribute already at +4 or more is a partial boost.
@@ -112,18 +117,26 @@ them blocks the next.
 
 ### Feat steps
 
-The feat steps are **Background feat**, **Ancestry feats**, **Skill feats** and **General feats**,
-with a **by level** step for each. You choose every feat, at any level, in the four feat steps. A
+The feat steps are **Background feat**, **Ancestry feats**, **Class feats**, **Skill feats** and
+**General feats**, with a **by level** step for each of the others. You choose every feat, at any level, in the four feat steps. A
 **by level** step has nothing to pick: it applies the later benefits of your feats that the sheet
 can hold, such as Canny Acumen's master rank at 17th level. A later benefit it can't hold, such as
 Call of the Wild Spirits's stronger spell from 17th level, stays in the feat's text for you to track.
-The **Class feats** step stays hidden until 0.3.0.
 
 - **Slot level.** Fill each slot with a feat of that slot's level or lower; the builder doesn't
   check this.
 - **Prerequisites.** The builder checks only the prerequisites the sheet can read: a skill rank, an
-  ancestry or heritage, an attribute, or another feat. A feat can be offered while a prerequisite the
-  sheet cannot read is unmet, such as Accursed Claws's claw attack, so check the text before you pick.
+  ancestry or heritage, an attribute, another feat, a subclass (muse, order, doctrine, racket,
+  patron), a cleric's divine font or a cleric's sanctification. A feat can be offered while a
+  prerequisite the sheet cannot read is unmet, such as Accursed Claws's claw attack or a class
+  feature, so check the text before you pick.
+- **Class feats.** The step offers your class's feats, up to your level. A subclass can grant a
+  feat: a muse's or an order's 1st-level feat, a doctrine's feat, or the wizard's improved familiar
+  attunement thesis. The step then shows it as held. A feat that gives a Focus Point raises the
+  focus pool, up to 3. Five feats set the 10th-rank spell slots to 2: Perfect Encore, Maker of
+  Miracles, Hierophant's Power, Patron's Truth and Archwizard's Might. A feat you can take more
+  than once, such as Major Lesson, comes as numbered copies, and a later copy has its own minimum
+  level.
 - **Repeatable feats** appear as numbered copies, offered one after another.
 - **Background feat.** A background grants its skill feat. Where the book lets you pick, such as an
   Artisan's craft, the **Background feat** step offers the choices. The guided builder adds the feat
@@ -146,7 +159,7 @@ cannot hold them yet. The main ones:
 - Gaining dying when knocked out, damage while dying, and when doomed or wounded ends.
 - Hero point rerolls, and spending hero points to avoid death.
 - Lore checks, which the Game Master calls as the closest skill.
-- Focus pools that grow past the 1st-level size.
+- Focus pools past 3 points, and Inspirational Focus refilling the pool on Refocus.
 - A negative Intelligence modifier costing a trained skill.
 
 **Fights use the Engine's generic battle rules.** A battle borrows hit points, focus points and
@@ -160,6 +173,11 @@ spell slots from the sheet, but it does not play by the 2e combat rules. These a
 - Actions that cost one, two or three actions.
 
 Each needs an Engine feature first. MODELING.md has the full list.
+
+## Sheets made before 0.3.0
+
+A chat moving to version 3 keeps its built rows. Running the builder again asks for the new muse,
+hunter's edge, school or thesis pick. Until it is made, feats that need that pick are not offered.
 
 ## When something goes wrong
 
