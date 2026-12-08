@@ -48,7 +48,7 @@ Rules the Engine's sheet, rest and check format cannot hold yet. Each is written
 - **A skilled human's expert skill at 5th level.** Text on the heritage; the skill the heritage trains is not raised.
 - **The level of a feat slot.** Each feat step offers feats up to the character's level, so a 4th-level character can fill a 2nd-level slot with a 4th-level feat. The player keeps each slot to a feat of that slot's level or lower.
 - **Prerequisites the sheet can't read.** A skill rank, an attribute modifier, another feat, or an ancestry or heritage is checked; a prerequisite naming several skills, a Lore, a sense, a spell or a class feature stays in the feat's text.
-- **Skill rank prerequisites.** The Engine can't read a skill's rank, so the generator works it out from the skill's modifier less its attribute and the level. A bonus written by hand on that skill counts toward the rank.
+- **Skill rank prerequisites.** The Engine can't read a skill's rank, so the generator works it out from the skill's modifier less its attribute and the level. A bonus written by hand on that skill counts toward the rank, and so does an item's proficiency bonus: a held item with one would read a trained skill as expert.
 - **Repeatable feats.** Each is a fixed number of numbered copies, so it can be taken at most that many times.
 - **Feat steps before the skills step.** The Engine refuses a catalog step after the skills step's Intelligence count, so the feat steps come first; a skill feat whose rank prerequisite the skills step meets is offered once those skills are picked.
 - **Trained-only skill actions.** The Game Master text says an untrained character cannot try them; the sheet does not mark which actions they are.

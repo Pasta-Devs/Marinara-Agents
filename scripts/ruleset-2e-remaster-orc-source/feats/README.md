@@ -141,6 +141,11 @@ The design estimate was near 270; the real count is 312.
 - Level 7 (18): Advanced First Aid, Battle Cry, Bizarre Magic, Break Curse, Foil Senses, Impeccable Crafting, Kip Up, Monster Crafting, Planar Survival, Quick Climb, Quick Recognition, Quick Swim, Quick Unlock, Shameless Request, Slippery Secrets, Swift Sneak, Terrified Retreat, Wall Jump
 - Level 15 (14): Cloud Jump, Craft Anything, Divine Guidance, Legendary Codebreaker, Legendary Linguist, Legendary Medic, Legendary Negotiation, Legendary Performer, Legendary Professional, Legendary Sneak, Legendary Survivalist, Legendary Thief, Scare to Death, Unified Theory
 
+## How the builder reads these files
+
+- An ancestry feat is offered to its ancestry, and to a character whose versatile heritage lists that ancestry in `featsOf` in `heritages.json` (elf-blooded takes elf feats, orc-blooded orc feats). An ancestry prerequisite is met the same way: an elf-blooded character counts as an elf.
+- The class schedules in `classes.json` size the feat steps. A character whose class is "Other" (or not chosen) gets no class or skill feat slots; ancestry and general feat slots come from the level alone.
+
 ## Repeatable feats
 
 Checked by opening each candidate's page on AoN and reading its Special line; candidates came from searching the feat lists for "more than once" and "multiple times". A feat that only says "twice" or similar would not have been found.

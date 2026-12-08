@@ -763,8 +763,10 @@ function advancementEntries(rules, classes, skillLabels, ancestries) {
 // package has none either). So the rank is worked out: a skill's modifier less its attribute modifier and the
 // level is the rank's flat amount, 2, 4, 6 or 8 from trained to legendary, and minus the level untrained (an
 // untrained check adds no level). A step table on that reads 1 from the rank asked for. Its ceiling: a bonus
-// written by hand on the sheet's skill counts toward the rank (a +2 there reads an untrained skill as trained);
-// the guided builder writes none, and nothing else in this package adds to a skill.
+// written by hand on the sheet's skill counts toward the rank (a +2 there reads an untrained skill as trained),
+// and so does an item's proficiency bonus (sheet-math.ts itemProficiencyBonus adds it to the level the ranks
+// read, so a held item with a +2 proficiency bonus reads a trained skill as expert). The guided builder writes
+// neither, and nothing in this package grants such an item.
 //
 // Another feat: a feat another one names sets a hidden number field, feat_<id>, to 1 when picked, and the feat
 // that needs it reads the field. The features list can't be read for it: a feat's own row goes there, and the
@@ -871,6 +873,10 @@ function featParts(sourceFeats, context, definition) {
     skills,
     feats: new Set(sourceFeats.map(([, feat]) => feat?.id)),
   };
+  for (const heritage of context.heritageSources)
+    for (const id of heritage.featsOf ?? [])
+      if (!ancestries.has(id))
+        throw new Error(`heritages.json entry ${heritage.id} opens feats of unknown ancestry "${id}"`);
   for (const [file, feat] of sourceFeats) checkFeat(file, feat, known);
   const derived = [];
   const add = (entry) => {

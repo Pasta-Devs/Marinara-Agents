@@ -2,7 +2,7 @@
 // committed package), refuses reserved names, stays inside the Engine's catalog count and file size
 // limits, and emits the sheet, checks, rests and Game Master text the rules call for.
 import assert from "node:assert/strict";
-import { cp, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -983,6 +983,9 @@ try {
   };
   const fixtureSource = await mkdtemp(join(temp, "feats-src-"));
   await cp(sourceDir, fixtureSource, { recursive: true });
+  // only the fixtures: the real feat files (filled in later) must not change what the fixtures are offered
+  await rm(join(fixtureSource, "feats"), { recursive: true, force: true });
+  await mkdir(join(fixtureSource, "feats"));
   for (const [file, feats] of Object.entries(fixtureFeats)) {
     await writeFile(join(fixtureSource, "feats", file), JSON.stringify(feats));
   }
@@ -1001,6 +1004,7 @@ try {
     });
 
   // the real feat files are still empty, and the empty set builds the catalog the four steps read
+  // (Task 3 removes this check when it adds the real feats)
   assert.deepEqual(entriesOf("feats"), []);
   assert.ok(built.ruleset.catalogs.some((catalog) => catalog.id === "feats"));
   // a feat file is checked like the others: reserved names, and a feat in the wrong file
@@ -1019,6 +1023,14 @@ try {
     );
     await writeFile(general, JSON.stringify([{ id: "x", label: "X", level: 1, type: "skill", text: "x" }]));
     await assert.rejects(() => buildPackage({ sourceDir: badFeats, packageRoot: out }), /not this file's/u);
+    await writeFile(general, "[]");
+    const heritagesPath = join(badFeats, "heritages.json");
+    const heritagesText = await readFile(heritagesPath, "utf8");
+    await writeFile(heritagesPath, heritagesText.replace('"featsOf": ["elf"]', '"featsOf": ["elves"]'));
+    await assert.rejects(
+      () => buildPackage({ sourceDir: badFeats, packageRoot: out }),
+      /elf-blooded opens feats of unknown ancestry "elves"/u,
+    );
   }
 
   // slot counts, from the class schedules
@@ -1028,6 +1040,8 @@ try {
   };
   assert.deepEqual(slots(10, "fighter"), [3, 6, 5, 2]);
   assert.equal(slots(10, "wizard")[1], 5);
+  // the "Other" class has no class schedules: ancestry and general slots only
+  assert.deepEqual(slots(10, "other"), [3, 0, 0, 2]);
   assert.deepEqual(slots(10, "rogue").slice(1, 3), [6, 10]);
   for (const cls of ["bard", "fighter", "rogue", "wizard"]) {
     const at20 = slots(20, cls);
@@ -1102,6 +1116,25 @@ try {
   const dwarfFollow = featHero({ level: 5, picks: { ancestry_feats: ["fx-dwarf-one", "fx-dwarf-follow"] } });
   assert.ok(dwarfFollow.offers.ancestry_feats.includes("fx-dwarf-follow"));
   assert.ok(dwarfFollow.build.rows.some((row) => row.values.name === "Dwarf Follow"));
+  // a prerequisite feat unpicked, or dropped by a lower level, clears its field: the feat needing it goes too
+  // (the Engine's applyRulesetBuilder deletes a builder-written field once no pick grants it)
+  const unpicked = featHero({ level: 3, picks: { general_feats: ["fx-general-follow"] } });
+  assert.equal(unpicked.build.fields.feat_fx_general_one, undefined);
+  assert.ok(!unpicked.offers.general_feats.includes("fx-general-follow"));
+  assert.ok(!unpicked.build.rows.some((row) => row.values.name === "General Follow"));
+  const dwarfNames = (made) =>
+    made.build.rows.filter((row) => /^Dwarf/u.test(row.values.name)).map((row) => row.values.name);
+  for (const order of [
+    ["fx-dwarf-one", "fx-dwarf-follow"],
+    ["fx-dwarf-follow", "fx-dwarf-one"],
+  ]) {
+    assert.deepEqual(dwarfNames(featHero({ level: 1, picks: { ancestry_feats: order } })), ["Dwarf One"], order.join());
+  }
+  assert.equal(
+    featHero({ level: 1, picks: { ancestry_feats: ["fx-dwarf-follow"] } }).build.fields.feat_fx_dwarf_one,
+    undefined,
+  );
+  assert.deepEqual(dwarfNames(featHero({ level: 1, picks: { ancestry_feats: ["fx-dwarf-follow"] } })), []);
   const followWhen = entryOfIn(fx, "feats", "fx-dwarf-follow").offeredWhen;
   const offerFor = (fields) => fxDerived({ ancestry: "Elf", ...fields }).get(followWhen.derived);
   assert.equal(offerFor({ feat_fx_dwarf_one: 1 }), 0, "an elf holding Dwarf One");
