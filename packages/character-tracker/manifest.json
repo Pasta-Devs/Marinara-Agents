@@ -1,11 +1,11 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "character-tracker",
   "name": "Character Tracker",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "description": "Tracks who is in the scene and how each character looks, feels, and acts, plus stats like HP. Add the Agent in Chat Settings → Agents → Tracker Agents for Roleplay mode.",
   "engine": {
-    "min": "2.3.0",
+    "min": "2.5.3",
     "maxExclusive": "4.0.0"
   },
   "kind": [
@@ -17,8 +17,8 @@
   "files": [
     {
       "path": "agents.json",
-      "sha256": "a1449d2fb4d56d5d6133d02966c9ae132a977aa3fe922239999abf39bfffa91d",
-      "bytes": 3298
+      "sha256": "fe2411bd789971a7fd505beef92d8b14bd6198271d037704edc38c5f7ebd0d4a",
+      "bytes": 3090
     }
   ],
   "permissions": [
@@ -28,5 +28,13 @@
     "storage",
     "ui"
   ],
-  "restartRequired": false
+  "restartRequired": false,
+  "capabilityApi": {
+    "major": 1,
+    "minor": 852
+  },
+  "builtAgainst": {
+    "engineVersion": "2.5.3",
+    "engineCommit": "32653f6a76bba0d1877d52d6f227d34c10e3d807"
+  }
 }

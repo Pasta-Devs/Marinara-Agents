@@ -469,13 +469,13 @@
     },
     {
       "manifest": {
-        "schemaVersion": 1,
+        "schemaVersion": 2,
         "id": "character-tracker",
         "name": "Character Tracker",
-        "version": "1.1.1",
+        "version": "1.2.0",
         "description": "Tracks who is in the scene and how each character looks, feels, and acts, plus stats like HP. Add the Agent in Chat Settings → Agents → Tracker Agents for Roleplay mode.",
         "engine": {
-          "min": "2.3.0",
+          "min": "2.5.3",
           "maxExclusive": "4.0.0"
         },
         "kind": [
@@ -487,8 +487,8 @@
         "files": [
           {
             "path": "agents.json",
-            "sha256": "a1449d2fb4d56d5d6133d02966c9ae132a977aa3fe922239999abf39bfffa91d",
-            "bytes": 3298
+            "sha256": "fe2411bd789971a7fd505beef92d8b14bd6198271d037704edc38c5f7ebd0d4a",
+            "bytes": 3090
           }
         ],
         "permissions": [
@@ -498,14 +498,22 @@
           "storage",
           "ui"
         ],
-        "restartRequired": false
+        "restartRequired": false,
+        "capabilityApi": {
+          "major": 1,
+          "minor": 852
+        },
+        "builtAgainst": {
+          "engineVersion": "2.5.3",
+          "engineCommit": "32653f6a76bba0d1877d52d6f227d34c10e3d807"
+        }
       },
       "category": "tracker",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/character-tracker.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/character-tracker-1.1.1.zip",
-        "sha256": "828442219565f73063c1addc1af2731d3228270737bd782e7c49b24185775268",
-        "bytes": 2193
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/character-tracker-1.2.0.zip",
+        "sha256": "7ed0de34cf9e652da487b7e33ce2bb8e22a105cfd0ffb018ce8419c627befecb",
+        "bytes": 2163
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/agents/built-in-agents.md#character-tracker"
     },
@@ -670,13 +678,13 @@
     },
     {
       "manifest": {
-        "schemaVersion": 1,
+        "schemaVersion": 2,
         "id": "custom-tracker",
         "name": "Custom Tracker",
-        "version": "1.1.1",
+        "version": "1.2.0",
         "description": "Tracks anything you want during the roleplay, like money, counters, or flags. Add the Agent in Chat Settings → Agents → Tracker Agents for Roleplay mode.",
         "engine": {
-          "min": "2.3.0",
+          "min": "2.5.3",
           "maxExclusive": "4.0.0"
         },
         "kind": [
@@ -688,8 +696,8 @@
         "files": [
           {
             "path": "agents.json",
-            "sha256": "402f571b8637356bdcbffbb8c5f25a78598ed11e92efdc68de4afff9cf70ec31",
-            "bytes": 2124
+            "sha256": "b04e9d8855bb33a8f569e4675a2d61ac44394f84e1bd31998168f0fe5be2353b",
+            "bytes": 1953
           }
         ],
         "permissions": [
@@ -699,14 +707,22 @@
           "storage",
           "ui"
         ],
-        "restartRequired": false
+        "restartRequired": false,
+        "capabilityApi": {
+          "major": 1,
+          "minor": 852
+        },
+        "builtAgainst": {
+          "engineVersion": "2.5.3",
+          "engineCommit": "32653f6a76bba0d1877d52d6f227d34c10e3d807"
+        }
       },
       "category": "tracker",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/custom-tracker.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/custom-tracker-1.1.1.zip",
-        "sha256": "9da6be906c6c7fc331e1d307f7203388ab6227c4b05138b71a56a747050740e9",
-        "bytes": 1728
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/custom-tracker-1.2.0.zip",
+        "sha256": "e54f7faea45a985bc37e0f8e44f92a20aca3577b7d182518ab263ad2defbcc8a",
+        "bytes": 1693
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/agents/built-in-agents.md#custom-tracker"
     },
@@ -2600,13 +2616,13 @@
     },
     {
       "manifest": {
-        "schemaVersion": 1,
+        "schemaVersion": 2,
         "id": "inventory-tracker",
         "name": "Inventory Tracker",
-        "version": "1.2.2",
+        "version": "1.3.0",
         "description": "Keeps track of your money, gear, and what you're carrying. Add the Agent in Chat Settings → Agents → Tracker Agents for Roleplay mode.",
         "engine": {
-          "min": "2.4.3",
+          "min": "2.5.3",
           "maxExclusive": "4.0.0"
         },
         "kind": [
@@ -2618,8 +2634,8 @@
         "files": [
           {
             "path": "agents.json",
-            "sha256": "930bba3eae1b5b4c403a777ca10ee894fe5c43044bf5e72e3dac428667975c21",
-            "bytes": 3240
+            "sha256": "8afd26a62bca77d6953217e6b8799658881c929e11a08f3f44eeee2449b8614e",
+            "bytes": 3064
           }
         ],
         "permissions": [
@@ -2629,14 +2645,22 @@
           "storage",
           "ui"
         ],
-        "restartRequired": false
+        "restartRequired": false,
+        "capabilityApi": {
+          "major": 1,
+          "minor": 852
+        },
+        "builtAgainst": {
+          "engineVersion": "2.5.3",
+          "engineCommit": "32653f6a76bba0d1877d52d6f227d34c10e3d807"
+        }
       },
       "category": "tracker",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/inventory-tracker.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/inventory-tracker-1.2.2.zip",
-        "sha256": "b9682cb9adb9a383d0caaa63e2ace4919e66382df4780c5831370e405dff48b9",
-        "bytes": 2109
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/inventory-tracker-1.3.0.zip",
+        "sha256": "158ca8229458e6ab5d9d5c7de819d329c1aa8fae10631d12b1d29f204dbb66f4",
+        "bytes": 2042
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/agents/built-in-agents.md#inventory-tracker"
     },
@@ -3511,13 +3535,13 @@
     },
     {
       "manifest": {
-        "schemaVersion": 1,
+        "schemaVersion": 2,
         "id": "persona-stats",
         "name": "Persona Stats",
-        "version": "1.0.3",
-        "description": "Tracks your persona's needs, like hunger, energy, and hygiene, as the story goes on. Add the Agent in Chat Settings → Agents → Tracker Agents for Roleplay mode.",
+        "version": "1.1.0",
+        "description": "Tracks your persona's configured status bars and current condition as the story goes on. Add the Agent in Chat Settings → Agents → Tracker Agents for Roleplay mode.",
         "engine": {
-          "min": "2.3.0",
+          "min": "2.5.3",
           "maxExclusive": "4.0.0"
         },
         "kind": [
@@ -3529,8 +3553,8 @@
         "files": [
           {
             "path": "agents.json",
-            "sha256": "d2714d08842e01cb52316d1e22691c2d878afaf0b06872829dffa94c5cf94e63",
-            "bytes": 1757
+            "sha256": "f8bfb8aac1c89d242864ddaa01ff40be7dc940f9b1a3db583ee400d2a2a63fb4",
+            "bytes": 2149
           }
         ],
         "permissions": [
@@ -3540,14 +3564,22 @@
           "storage",
           "ui"
         ],
-        "restartRequired": false
+        "restartRequired": false,
+        "capabilityApi": {
+          "major": 1,
+          "minor": 852
+        },
+        "builtAgainst": {
+          "engineVersion": "2.5.3",
+          "engineCommit": "32653f6a76bba0d1877d52d6f227d34c10e3d807"
+        }
       },
       "category": "tracker",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/persona-stats.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/persona-stats-1.0.3.zip",
-        "sha256": "cfa8cdc7e69103c1c027daf9938a980cec6dc60e66c5fa1a9dcb55f1472fa07d",
-        "bytes": 1603
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/persona-stats-1.1.0.zip",
+        "sha256": "cff3ed1b51c26f963b6d2cd2edd5aa4779c6922a517704834fe93afbaf1a820a",
+        "bytes": 1838
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/agents/built-in-agents.md#persona-stats"
     },
@@ -5084,13 +5116,13 @@
     },
     {
       "manifest": {
-        "schemaVersion": 1,
+        "schemaVersion": 2,
         "id": "world-state",
         "name": "World State",
-        "version": "1.1.0",
+        "version": "1.2.0",
         "description": "Tracks date, time, weather, location, temperature, and custom world details automatically. Add the Agent in Chat Settings → Agents → Tracker Agents for Roleplay mode.",
         "engine": {
-          "min": "2.3.0",
+          "min": "2.5.3",
           "maxExclusive": "4.0.0"
         },
         "kind": [
@@ -5102,8 +5134,8 @@
         "files": [
           {
             "path": "agents.json",
-            "sha256": "45e832101a2f1573e00f8b4f0619a67e798e5ff1503a4d1c3356af83f13ed0bb",
-            "bytes": 2866
+            "sha256": "0b9ba2d5789541cd5b2a1f703d2260ec9615bcb72ac954e46d75c74e6e7e49ae",
+            "bytes": 2610
           }
         ],
         "permissions": [
@@ -5113,14 +5145,22 @@
           "storage",
           "ui"
         ],
-        "restartRequired": false
+        "restartRequired": false,
+        "capabilityApi": {
+          "major": 1,
+          "minor": 852
+        },
+        "builtAgainst": {
+          "engineVersion": "2.5.3",
+          "engineCommit": "32653f6a76bba0d1877d52d6f227d34c10e3d807"
+        }
       },
       "category": "tracker",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/world-state.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/world-state-1.1.0.zip",
-        "sha256": "bedf93879675900da43eedf85320898788fd54920342070ba8dba6b24e339f49",
-        "bytes": 2004
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/world-state-1.2.0.zip",
+        "sha256": "281336457050e89aeb2ae9f8f5446618427b38f347d040827401f9de984df1be",
+        "bytes": 1952
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/agents/built-in-agents.md#world-state"
     }

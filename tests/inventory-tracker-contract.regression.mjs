@@ -16,24 +16,27 @@ for (const contract of [
   '"currencies"',
   '"equipped"',
   '"inventory"',
-  "Output all three arrays every turn",
-  "Copy locked rows exactly",
+  "Output only changed groups using updates and removed",
+  "Omit locked rows from updates and removed",
   "never also in inventory",
-  "Omit qty when it is 1",
+  "Only a new item may omit qty for 1",
 ]) {
   assert.ok(prompt.includes(contract), `Prompt is missing contract: ${contract}`);
 }
 
-for (const packageId of ["world-state", "character-tracker", "custom-tracker", "inventory-tracker"]) {
+for (const packageId of ["world-state", "character-tracker", "custom-tracker", "inventory-tracker", "persona-stats"]) {
   const [definition] = JSON.parse(
     await readFile(new URL(`../packages/${packageId}/agents.json`, import.meta.url), "utf8"),
   );
-  const [incremental, legacy] = definition.defaultPromptTemplate.split("Legacy full-output instructions:\n");
-  assert.match(incremental, /When the host explicitly says "tracker_incremental_updates: supported"/);
-  assert.match(incremental, /"updates": \[rows\], "removed": \["existing identity"\]/);
-  assert.match(incremental, /omitted values stay unchanged/);
-  assert.match(incremental, /Without that host marker, use the legacy full-array format/);
-  assert.ok(legacy?.includes("Schema:"), `${packageId} retains the older Engine's output contract`);
+  const prompt = definition.defaultPromptTemplate;
+  assert.doesNotMatch(prompt, /tracker_incremental_updates|Legacy full-output|Without that host marker/);
+  assert.match(prompt, /"updates":/);
+  assert.match(prompt, /return \{\} (?:for no changes|if nothing changed)/);
+  const manifest = JSON.parse(
+    await readFile(new URL(`../packages/${packageId}/manifest.json`, import.meta.url), "utf8"),
+  );
+  assert.equal(manifest.schemaVersion, 2);
+  assert.deepEqual(manifest.capabilityApi, { major: 1, minor: 852 });
 }
 // #2077: the Engine reads only the group keys, so a bare root envelope is dropped.
 const nestedExample = prompt.match(/lantern: (\{.*?\})\. Every update and removal sits under its group/);
@@ -46,10 +49,9 @@ assert.match(prompt, /never put "updates" or "removed" at the top level/);
 assert.match(prompt, /Every existing quantity change MUST include qty, including qty:1/);
 assert.match(prompt, /Only new items may omit qty for 1/);
 const example = JSON.parse(prompt.split("Schema:\n")[1].split("\nRules:")[0]);
-assert.equal(typeof example.inventory[0].description, "string");
-assert.equal(typeof example.inventory[0].location, "string");
+assert.equal(typeof example.inventory.updates[0].description, "string");
+assert.equal(typeof example.inventory.updates[0].location, "string");
 assert.match(prompt, /never invent item properties or storage locations/);
-assert.match(prompt, /Preserve known details in full arrays/);
-assert.match(prompt, /For incremental updates, omit unchanged details/);
+assert.match(prompt, /Omit unchanged details/);
 
 console.log("Inventory Tracker package contract regression passed.");

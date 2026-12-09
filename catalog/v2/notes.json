@@ -98,6 +98,12 @@
     "character-tracker": {
       "versions": [
         {
+          "version": "1.2.0",
+          "date": "2026-12-09",
+          "notes": "- Use one incremental output contract, without conditional host preambles or legacy resend-all instructions. Requires Engine 2.5.3 with capability API 1.852 or newer.",
+          "highlight": true
+        },
+        {
           "version": "1.1.1",
           "date": "2026-10-01",
           "notes": "- The description now says what it does in plain words.",
@@ -207,6 +213,12 @@
     },
     "custom-tracker": {
       "versions": [
+        {
+          "version": "1.2.0",
+          "date": "2026-12-09",
+          "notes": "- Use one incremental output contract, without conditional host preambles or legacy resend-all instructions. Requires Engine 2.5.3 with capability API 1.852 or newer.",
+          "highlight": true
+        },
         {
           "version": "1.1.1",
           "date": "2026-10-01",
@@ -405,6 +417,12 @@
     },
     "inventory-tracker": {
       "versions": [
+        {
+          "version": "1.3.0",
+          "date": "2026-12-09",
+          "notes": "- Use one incremental output contract, without conditional host preambles or legacy resend-all instructions. Requires Engine 2.5.3 with capability API 1.852 or newer.",
+          "highlight": true
+        },
         {
           "version": "1.2.2",
           "date": "2026-11-03",
@@ -845,6 +863,16 @@
           "version": "0.58.3",
           "date": "2026-12-05",
           "notes": "- Choices can go badly more often. When a choice touches something that matters to a love interest in the scene, one of its options may hurt them, for example by letting them down when they were counting on you. Picking it can cost their trust or leave them holding a grievance, and on a first play it costs 15 affection, as hostile picks already did. Most choices still have no such option.\n- After a Confrontation walkout, the love interest stays wary of you until it is mended, and after you are Shut out of a Closer they keep their distance until that is mended. An open grievance now shows in how the one holding it treats the other until a scene resolves it. What a walkout, Shut out or hostile pick pays and costs is unchanged. This applies to scenes written from now on.",
+          "highlight": false
+        }
+      ]
+    },
+    "persona-stats": {
+      "versions": [
+        {
+          "version": "1.1.0",
+          "date": "2026-12-09",
+          "notes": "- Use one incremental output contract, without conditional host preambles or legacy resend-all instructions. Requires Engine 2.5.3 with capability API 1.852 or newer.\n- Report only changed totals for configured status bars. Respect each bar maximum, preserve unchanged values and return an empty object when nothing changes. Deleted chat bars stay deleted. Custom resources are supported; unconfigured default bars are no longer invented.",
           "highlight": false
         }
       ]
@@ -1343,6 +1371,12 @@
     },
     "world-state": {
       "versions": [
+        {
+          "version": "1.2.0",
+          "date": "2026-12-09",
+          "notes": "- Use one incremental output contract, without conditional host preambles or legacy resend-all instructions. Requires Engine 2.5.3 with capability API 1.852 or newer.",
+          "highlight": true
+        },
         {
           "version": "1.1.0",
           "date": "2026-09-14",
