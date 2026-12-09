@@ -505,15 +505,15 @@
         },
         "builtAgainst": {
           "engineVersion": "2.5.3",
-          "engineCommit": "31870c59ffa6bc59b944cbf8569d3a2b1bf417b4"
+          "engineCommit": "32653f6a76bba0d1877d52d6f227d34c10e3d807"
         }
       },
       "category": "tracker",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/character-tracker.png",
       "artifact": {
         "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/character-tracker-1.2.0.zip",
-        "sha256": "39d178a105cc14ed39e1c7e714d253a9d3f73d0d59f6f07e81934be7f7ec8e5b",
-        "bytes": 2161
+        "sha256": "7ed0de34cf9e652da487b7e33ce2bb8e22a105cfd0ffb018ce8419c627befecb",
+        "bytes": 2163
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/agents/built-in-agents.md#character-tracker"
     },
@@ -714,15 +714,15 @@
         },
         "builtAgainst": {
           "engineVersion": "2.5.3",
-          "engineCommit": "31870c59ffa6bc59b944cbf8569d3a2b1bf417b4"
+          "engineCommit": "32653f6a76bba0d1877d52d6f227d34c10e3d807"
         }
       },
       "category": "tracker",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/custom-tracker.png",
       "artifact": {
         "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/custom-tracker-1.2.0.zip",
-        "sha256": "6c6ba471a78bd06a93bc0dea86eabf7ef186f5c5e06100f1fbabc88a1e857285",
-        "bytes": 1691
+        "sha256": "e54f7faea45a985bc37e0f8e44f92a20aca3577b7d182518ab263ad2defbcc8a",
+        "bytes": 1693
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/agents/built-in-agents.md#custom-tracker"
     },
@@ -2652,14 +2652,14 @@
         },
         "builtAgainst": {
           "engineVersion": "2.5.3",
-          "engineCommit": "31870c59ffa6bc59b944cbf8569d3a2b1bf417b4"
+          "engineCommit": "32653f6a76bba0d1877d52d6f227d34c10e3d807"
         }
       },
       "category": "tracker",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/inventory-tracker.png",
       "artifact": {
         "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/inventory-tracker-1.3.0.zip",
-        "sha256": "ae23e778c9f89d9a76796ef14c3008d4d5edc238d977f3b23366d69c82416f1e",
+        "sha256": "158ca8229458e6ab5d9d5c7de819d329c1aa8fae10631d12b1d29f204dbb66f4",
         "bytes": 2042
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/agents/built-in-agents.md#inventory-tracker"
@@ -3553,8 +3553,8 @@
         "files": [
           {
             "path": "agents.json",
-            "sha256": "45bc178a90218fd38d239ba3e5ec7daace8eea6a325539509f8c5bc12a1382b5",
-            "bytes": 2107
+            "sha256": "f8bfb8aac1c89d242864ddaa01ff40be7dc940f9b1a3db583ee400d2a2a63fb4",
+            "bytes": 2149
           }
         ],
         "permissions": [
@@ -3571,15 +3571,15 @@
         },
         "builtAgainst": {
           "engineVersion": "2.5.3",
-          "engineCommit": "31870c59ffa6bc59b944cbf8569d3a2b1bf417b4"
+          "engineCommit": "32653f6a76bba0d1877d52d6f227d34c10e3d807"
         }
       },
       "category": "tracker",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/persona-stats.png",
       "artifact": {
         "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/persona-stats-1.1.0.zip",
-        "sha256": "8da4a1b559ec26dfc8397549d79dd6d368437a09e3f0705c85d0661ff985ab90",
-        "bytes": 1814
+        "sha256": "cff3ed1b51c26f963b6d2cd2edd5aa4779c6922a517704834fe93afbaf1a820a",
+        "bytes": 1838
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/agents/built-in-agents.md#persona-stats"
     },
@@ -5152,14 +5152,14 @@
         },
         "builtAgainst": {
           "engineVersion": "2.5.3",
-          "engineCommit": "31870c59ffa6bc59b944cbf8569d3a2b1bf417b4"
+          "engineCommit": "32653f6a76bba0d1877d52d6f227d34c10e3d807"
         }
       },
       "category": "tracker",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/world-state.png",
       "artifact": {
         "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/world-state-1.2.0.zip",
-        "sha256": "8ca7fe2d72efda11d031d3ba4f1e14a2a9ccacb56f04d5a721fc1c7771631d9d",
+        "sha256": "281336457050e89aeb2ae9f8f5446618427b38f347d040827401f9de984df1be",
         "bytes": 1952
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/agents/built-in-agents.md#world-state"

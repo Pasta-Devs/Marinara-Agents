@@ -17,8 +17,8 @@
   "files": [
     {
       "path": "agents.json",
-      "sha256": "45bc178a90218fd38d239ba3e5ec7daace8eea6a325539509f8c5bc12a1382b5",
-      "bytes": 2107
+      "sha256": "f8bfb8aac1c89d242864ddaa01ff40be7dc940f9b1a3db583ee400d2a2a63fb4",
+      "bytes": 2149
     }
   ],
   "permissions": [
@@ -35,6 +35,6 @@
   },
   "builtAgainst": {
     "engineVersion": "2.5.3",
-    "engineCommit": "31870c59ffa6bc59b944cbf8569d3a2b1bf417b4"
+    "engineCommit": "32653f6a76bba0d1877d52d6f227d34c10e3d807"
   }
 }
