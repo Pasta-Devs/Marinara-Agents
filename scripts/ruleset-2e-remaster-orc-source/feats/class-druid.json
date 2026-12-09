@@ -129,7 +129,7 @@
     "type": "class",
     "class": "druid",
     "repeatable": 3,
-    "text": "Choose a druidic order other than your own and learn its rites. You gain one 1st-level feat that requires that order, and for feat prerequisites you count as one of its members. You gain nothing else from the order. Breaking its anathema costs you every feat and ability that depends on it, but your other druid feats stay. You can take this feat again, each time for an order you have not yet joined. The sheet reads only your own order, so add the new order's feats by hand. A feat added that way applies none of its sheet effects and opens none of the feats that need it, so add those by hand as well."
+    "text": "Choose a druidic order other than your own and learn its rites. You gain one 1st-level feat that requires that order, and for feat prerequisites you count as one of its members. You gain nothing else from the order. Breaking its anathema costs you every feat and ability that depends on it, but your other druid feats stay. You can take this feat again, each time for an order you have not yet joined. The sheet reads only your own order, so add the new order's feats by hand. A feat added that way applies none of its sheet effects and opens none of the feats that need it, so add those by hand as well. A focus feat is the exception: its row adds its Focus Point to the pool on its own."
   },
   {
     "id": "poison-resistance",
