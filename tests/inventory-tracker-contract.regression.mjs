@@ -32,7 +32,9 @@ for (const packageId of ["world-state", "character-tracker", "custom-tracker", "
   assert.doesNotMatch(prompt, /tracker_incremental_updates|Legacy full-output|Without that host marker/);
   assert.match(prompt, /"updates":/);
   assert.match(prompt, /return \{\} (?:for no changes|if nothing changed)/);
-  const manifest = JSON.parse(await readFile(new URL(`../packages/${packageId}/manifest.json`, import.meta.url), "utf8"));
+  const manifest = JSON.parse(
+    await readFile(new URL(`../packages/${packageId}/manifest.json`, import.meta.url), "utf8"),
+  );
   assert.equal(manifest.schemaVersion, 2);
   assert.deepEqual(manifest.capabilityApi, { major: 1, minor: 852 });
 }
