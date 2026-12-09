@@ -1,4 +1,7 @@
-import type { LtmNote } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
+import {
+  LTM_KEYWORD_MAX_LENGTH,
+  type LtmNote,
+} from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
 import { getLtmKeywordIntent } from "../../../../../shared/src/features/agents/long-term-memory/keywords.js";
 import { isHangulToken, stripHangulParticle } from "./hangul-lexical.js";
 
@@ -252,6 +255,9 @@ function collectPhrases(tokens: string[], extraStopWords?: ReadonlySet<string>) 
       // Issue #1295: a single two-syllable Hangul noun is a complete keyword.
       const minimumLength = isHangulToken(phrase) ? 2 : 3;
       if (phrase.length < minimumLength || /^\d+$/.test(phrase.replace(/\s+/g, ""))) continue;
+      // Issue #2687: a run too long to be a keyword (text without spaces) would fail the chunk schema and
+      // every reindex after it. Skip it here, before the top-N cut, so it never takes a real keyword's place.
+      if (phrase.length > LTM_KEYWORD_MAX_LENGTH) continue;
       phrases.push(phrase);
     }
   }
