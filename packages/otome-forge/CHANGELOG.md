@@ -1,5 +1,9 @@
 # Otome Hearth release notes
 
+## 0.71.0 — 2026-12-09
+
+- People now change with the story. When an arc ends and you choose how the story goes on, the story first asks, in 1 call on the Planning connection, whether that arc left a lasting change in each love interest and in you, for better or for worse. Whoever changed has those parts of their bible rewritten, their look included, and the story follows the new bible from the next arc on. Nothing announces it: read who they are now in Your cast. Pictures already painted stay as they are, and the story keeps the old text of every part that changed.
+
 ## 0.70.0 — 2026-12-08
 
 - Chapter summaries now note the promises and plans a love interest and your protagonist make, and which earlier ones a chapter keeps or breaks. Later chapters are planned with the open ones in mind, and a love interest's messages know the open ones between you.

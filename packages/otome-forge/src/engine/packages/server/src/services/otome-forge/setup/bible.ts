@@ -4,14 +4,22 @@
 // BibleSchema (S/schemas/unit.ts) checks the shape; checkBible checks what needs the whole bible. It is generateJson's
 // `normalize` for the bible step, so a failure there sends the one repair turn and then fails the step, and the bible
 // editor route runs it on every edit. Love interests are always adults and never in a school or student role.
-import type { Bible, LiId, Pronouns } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
+// saveBible is the one write of a bible that is already there, with what follows it on the unit, in the state and in
+// the Wardrobe: the editor route's, and the story's own change once an arc has ended (#2689, S/story/growth.ts).
+import type { Bible, LiId, Pronouns, Unit } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import {
   MASK_TELLS_MIN,
   MIN_AGE,
   SCHOOL_ROLE,
   WOUND_STAGE,
 } from "../../../../../client/src/features/otome-forge/shared/bible.js";
-import { normalizeAlternateForm, normalizeIntimacy, type BibleReply } from "../schemas/unit.js";
+import type { ItemArtDeps } from "../art/outfits.js";
+import { updateIfChanged } from "../art/paint.js";
+import { OtomeForgeError } from "../http.js";
+import { runDocTarget, stateId, unitId } from "../ids.js";
+import { syncAlternateFormItem } from "../items/alternate-form.js";
+import { normalizeState, remapLearnedTells } from "../schemas/state.js";
+import { normalizeAlternateForm, normalizeIntimacy, normalizeUnit, type BibleReply } from "../schemas/unit.js";
 
 export interface BibleContext {
   /** The pronouns the player picked for him; the bible always carries these. */
@@ -80,4 +88,72 @@ export function checkBible(
     ...(kept && typeof kept !== "string" ? { intimacy: kept } : {}),
     ...(alternateForm ? { alternateForm } : {}),
   };
+}
+
+/**
+ * Saves the bible `write` makes of the one a love interest has, and what follows a bible wherever it changes: his
+ * pronouns and look on the unit (the run view and scene cards read the pronouns there, and the next paint reads the
+ * look; the Image appearance the player set is kept unless the bible's own changed), the mask tells the protagonist
+ * has learned, and his alternate form's wardrobe item (#2646).
+ * `edit` is the player's own edit (POST /runs/:run/lis/:li/bible): the bible is marked edited, and an alternate form the
+ * edit enabled or changed is shown and painted. Without it the change is the story's own (#2689): nothing is painted,
+ * and a form stays as hidden as it was (a new one hidden).
+ * The unit as saved, or null when there is none; 409 `conflict` while it has no bible.
+ */
+export async function saveBible(
+  deps: ItemArtDeps,
+  runId: string,
+  li: LiId,
+  write: (current: Bible) => Bible,
+  edit?: { debugMode: boolean; review: boolean },
+): Promise<Unit | null> {
+  let tellsBefore: readonly string[] = [];
+  let altBefore: Bible["alternateForm"];
+  const unit = await deps.store.updateDoc(runDocTarget("unit", unitId(runId, li)), normalizeUnit, (current) => {
+    if (!current.bible) throw new OtomeForgeError(409, "This bible is still being written.", "conflict");
+    const bible = write(current.bible);
+    tellsBefore = current.bible.mask.tells;
+    altBefore = current.bible.alternateForm;
+    return {
+      ...current,
+      pronouns: bible.pronouns,
+      identityLine:
+        bible.look.identityLine === current.bible.look.identityLine ? current.identityLine : bible.look.identityLine,
+      outfitLine: bible.look.outfitLine,
+      bible,
+      ...(edit ? { bibleEdited: true } : {}),
+    };
+  });
+  if (!unit) return null;
+  // The tells he has learned are indexes into `mask.tells`: follow them to where the change left those tells, so none
+  // names a tell the protagonist did not read.
+  // ponytail: the unit and the state are two writes, so a scene card built between them reads the old indexes
+  // against the new tells; the upgrade path is to store each learned tell's text beside its index.
+  const tellsAfter = unit.bible?.mask.tells;
+  if (tellsAfter && tellsBefore.join("\n") !== tellsAfter.join("\n")) {
+    await updateIfChanged(deps.store, runDocTarget("state", stateId(runId)), normalizeState, (state) => {
+      const learned = state.lis[li]?.tellsLearned ?? [];
+      const remapped = remapLearnedTells(learned, tellsBefore, tellsAfter);
+      if (remapped.length === learned.length && remapped.every((index, at) => index === learned[at])) {
+        return undefined;
+      }
+      return { ...state, lis: { ...state.lis, [li]: { ...state.lis[li]!, tellsLearned: remapped } } };
+    });
+  }
+  // #2646: his alternate form's item follows the bible. An edit syncs it every time, and queues or repaints its sprite
+  // when the edit enabled or changed it, which alone reveals a spoilered form; the story's own change syncs a form's
+  // item every time too, so a save cut short between the two writes is finished by the next one (S/story/growth.ts
+  // applies its record again), and never paints or reveals it.
+  const altChanged = JSON.stringify(altBefore ?? null) !== JSON.stringify(unit.bible?.alternateForm ?? null);
+  if (edit) {
+    await syncAlternateFormItem(deps, runId, li, unit.bible?.alternateForm, {
+      revealed: altChanged,
+      paint: true,
+      debugMode: edit.debugMode,
+      review: edit.review,
+    });
+  } else if (altChanged || unit.bible?.alternateForm) {
+    await syncAlternateFormItem(deps, runId, li, unit.bible?.alternateForm, { revealed: false, paint: false });
+  }
+  return unit;
 }

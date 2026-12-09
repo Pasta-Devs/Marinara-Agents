@@ -2487,9 +2487,10 @@ for (const ended of [false, true]) {
     );
     const root = await openStory(page);
     if (ended) {
-      // Someone new is two calls: their bible, then the arc.
+      // Two calls: what the arc just ended changed in the cast (#2689), then the arc. Someone new is three: their
+      // bible first.
       await expect(root.getByRole("region", { name: "How does the story go on?" })).toContainText(
-        "1 model call to plan, 2 to meet someone new",
+        "2 model calls to plan, 3 to meet someone new",
       );
     } else {
       // The arc already covers chapter 1: planning it is the chapter's call alone.

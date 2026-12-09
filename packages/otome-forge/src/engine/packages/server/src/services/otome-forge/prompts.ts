@@ -1099,10 +1099,11 @@ const WORLD_HEAD = /^(?:WORLD(?::.*)?|PREMISE)$/u;
 /**
  * The heading that follows the WORLD or PREMISE block in each builder with one: PROTAGONIST (alone, with its colon or
  * with its note in brackets), THE PROTAGONIST, THIS LOVE INTEREST, THIS FRIEND, the arc planner's mystery pieces and
- * the costume's WHO WEARS IT:. Named, so a line in capitals in a premise or setting stays in the block.
+ * the costume's WHO WEARS IT: and the growth call's THE ARC (#2689). Named, so a line in capitals in a premise or
+ * setting stays in the block.
  */
 const NEXT_HEAD =
-  /^(?:(?:THE )?PROTAGONIST(?:$|:| \()|THIS (?:LOVE INTEREST|FRIEND)$|WHAT THE MYSTERY HOLDS, PER LOVE INTEREST$|WHO WEARS IT: )/u;
+  /^(?:(?:THE )?PROTAGONIST(?:$|:| \()|THIS (?:LOVE INTEREST|FRIEND)$|WHAT THE MYSTERY HOLDS, PER LOVE INTEREST$|WHO WEARS IT: |THE ARC$)/u;
 
 /** The index of the message whose WORLD (or PREMISE) block gets the LORE block, or -1 when the prompt has none. */
 export function loreAt(messages: readonly OtomeMessage[]): number {
@@ -2607,6 +2608,19 @@ const plannerPremise = (world: Pick<World, "premise" | "setting">, keep = "which
     ? [`The player's premise, read only for its genre, era and technology, ${keep}: ${world.premise.trim()}`]
     : [];
 
+/**
+ * An arc already planned, in one line: its name, kind and range, its goal, how it ends, its antagonist and what it
+ * reveals where. The arc planner reads the arcs before its own this way, and the growth call the arc that ended (#2689).
+ */
+const plannedArcLine = (arc: StoryArc) =>
+  `Arc ${arc.number} "${arc.label}" (${arc.kind}, chapters ${arc.from}–${arc.endsAt}): ${arc.goal}. Ends: ${
+    arc.endsWith?.what ?? "quietly"
+  }.${arc.antagonist ? ` Antagonist: ${arc.antagonist.name}.` : ""}${
+    arc.reveals.length
+      ? ` Revealed: ${arc.reveals.map((reveal) => `${reveal.kind} in chapter ${reveal.n}`).join(", ")}.`
+      : ""
+  }`;
+
 /** 0.51.0: what each rating and answer of the player's survey is called in the arc planner's prompt, in its order. */
 const SURVEY_LINES: Record<SurveyRating | SurveyAnswer, string> = {
   story: "Story",
@@ -2766,20 +2780,7 @@ export function arcPlanMessages(
       .join("\n\n"),
     "",
     "ARCS BEFORE THIS ONE (do not repeat them)",
-    previous.length
-      ? previous
-          .map(
-            (arc) =>
-              `Arc ${arc.number} "${arc.label}" (${arc.kind}, chapters ${arc.from}–${arc.endsAt}): ${arc.goal}. Ends: ${
-                arc.endsWith?.what ?? "quietly"
-              }.${arc.antagonist ? ` Antagonist: ${arc.antagonist.name}.` : ""}${
-                arc.reveals.length
-                  ? ` Revealed: ${arc.reveals.map((reveal) => `${reveal.kind} in chapter ${reveal.n}`).join(", ")}.`
-                  : ""
-              }`,
-          )
-          .join("\n")
-      : "(none: this is the first)",
+    previous.length ? previous.map(plannedArcLine).join("\n") : "(none: this is the first)",
     "",
     memory.trim() ? `STORY MEMORY\n${memory.trim()}` : "",
     "",
@@ -2792,6 +2793,96 @@ export function arcPlanMessages(
   return [
     { role: "system" as const, content: system },
     { role: "user" as const, content: user },
+  ];
+}
+
+// ── Bible growth (#2689; structured, planner contract) ──
+
+/**
+ * The id the growth call's prompt and reply name the protagonist by. Never a love interest's: theirs all start "li-"
+ * (S/ids.ts).
+ */
+export const GROWTH_PROTAGONIST = "protagonist";
+
+export interface BibleGrowthInput {
+  world: World;
+  /** The arc that has just ended. */
+  arc: StoryArc;
+  /** The love interests whose bibles may change, in cast order; each has one. */
+  units: readonly Unit[];
+  state: RunState;
+  /** The protagonist; their bible is sent, and may change, only when they have one. */
+  player: Player;
+  /** The story memory's text (S/story/canon.ts recallText), or "". */
+  memory: string;
+}
+
+/**
+ * #2689: the one call made when an arc has ended and the next is asked for (S/story/growth.ts), before that arc is
+ * planned: who the ended arc changed, and the bible fields it changed, each whole. Every bible is sent whole, as stored
+ * (its look and its later bond reveals too, unlike bibleBlock's, so a field the reply returns loses nothing on the
+ * merge), but for the intimacy block where the story's Heat is SFW, which no prompt of such a story reads and which a
+ * change there keeps as it is. The wording is the maintainer's (2026-12-09), but for the language rule, which names the
+ * image fields that stay English as the bible prompts' own do (#2690 review).
+ */
+export function bibleGrowthMessages({ world, arc, units, state, player, memory }: BibleGrowthInput): OtomeMessage[] {
+  const open = intimacyOpen(world.content);
+  const stored = <T extends { intimacy?: unknown }>(bible: T) => {
+    if (open) return bible;
+    const { intimacy: _intimacy, ...rest } = bible;
+    return rest;
+  };
+  const system = [
+    "You keep the character bibles of an otome visual novel. A story arc has just ended. For every love interest and for the protagonist, decide whether that arc changed who they are, for better or for worse, and rewrite the parts of their bible that it changed.",
+    "Reply with ONLY a JSON object of this shape:",
+    '{"characters": [{"id": "<the id given with their bible>", "changed": true, "bible": {"<field>": "<its new value>"}}]}',
+    "RULES",
+    "- One entry for each character below. changed is true only when the arc left a lasting change in them; false when they came out of it the same, and then bible is left out.",
+    "- bible holds only the fields that changed, each one whole, in the shape it has in their bible now. Any field may change, their appearance (look) included.",
+    "- Write a change as who they are now, not as what happened to them: the story memory already holds the events.",
+    "- Keep what did not change word for word.",
+    `- Write every text field in ${world.language}, except look and alternateForm.visualDescription: those stay English only, visual-only comma-separated tags.`,
+    "",
+    otomeWritingRules({ story: false, style: world.writingStyle, banned: world.bannedPhrases }),
+    "",
+    otomeContentContract({ world, lis: units.map((unit) => ({ name: unit.name })), kind: "planner" }),
+  ].join("\n");
+  const user = [
+    "WORLD",
+    world.setting.trim() || world.premise.trim(),
+    "",
+    "THE ARC",
+    plannedArcLine(arc),
+    ...(player.bible
+      ? [
+          "",
+          "PROTAGONIST",
+          `id ${GROWTH_PROTAGONIST}: ${player.name || "The protagonist"} (${pronounText(player.pronouns)}).`,
+          `BIBLE: ${JSON.stringify(stored(player.bible))}`,
+        ]
+      : []),
+    "",
+    "THE LOVE INTERESTS",
+    units
+      .flatMap((unit) =>
+        unit.bible
+          ? [
+              `id ${unit.id}: ${unit.name} (${pronounText(unit.pronouns)}), stage ${stageOf(state, unit.id)}.\nBIBLE: ${JSON.stringify(stored(unit.bible))}`,
+            ]
+          : [],
+      )
+      .join("\n\n"),
+    "",
+    memory.trim() ? `STORY MEMORY\n${memory.trim()}` : "",
+    "",
+    `Decide who changed in arc ${arc.number}, and rewrite their bibles.`,
+    otomeContractReminder("planner"),
+  ]
+    .filter((line, index, lines) => line !== "" || lines[index - 1] !== "")
+    .join("\n");
+  return [
+    { role: "system", content: system },
+    { role: "user", content: user },
   ];
 }
 

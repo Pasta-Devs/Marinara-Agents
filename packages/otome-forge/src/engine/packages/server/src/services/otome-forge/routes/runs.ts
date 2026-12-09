@@ -134,7 +134,6 @@ import {
   normalizeState,
   readCastUnits,
   readRun,
-  remapLearnedTells,
   runLocks,
   toRunView,
   type RunDocuments,
@@ -152,7 +151,7 @@ import {
   normalizeWorld,
   toWorldView,
 } from "../schemas/world.js";
-import { checkBible } from "../setup/bible.js";
+import { checkBible, saveBible } from "../setup/bible.js";
 import { forgeCast, initialForge, settleForge, startForge, withEngineSteps, withPaintSteps } from "../setup/forge.js";
 import { personaStoryAbout, readCard, readPersona, withPersonaStoryAbout } from "../setup/cast.js";
 import type { OtomeStore } from "../store.js";
@@ -162,7 +161,7 @@ import { PLAYER_AVATAR_URL_MAX, readPlayerAvatar, savePlayerAvatar } from "../ar
 import { PLAYER_STICKER_OWNER } from "../../../../../client/src/features/otome-forge/shared/stickers.js";
 import { ensureStickerSets, stickerArtUrls, stickerBook, stickersComing } from "../art/stickers.js";
 import { fillIntimacy } from "../intimacy.js";
-import { ensureAlternateForms, queueAlternateFormArt, syncAlternateFormItem } from "../items/alternate-form.js";
+import { ensureAlternateForms, queueAlternateFormArt } from "../items/alternate-form.js";
 import { ensureUnderwear } from "../items/costume.js";
 import { cancellable } from "../story/beats.js";
 import { backfillSideCast, tendSideCast } from "../story/side-cast.js";
@@ -974,55 +973,18 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
       // In an NSFW story, an edit that sends the block with nothing left in it clears it (checkBible drops an empty
       // one, which alone would read as an edit that never carried it).
       const cleared = open && body.bible.intimacy !== undefined && !bible.intimacy;
-      let tellsBefore: readonly string[] = [];
-      let altBefore: NonNullable<Unit["bible"]>["alternateForm"];
-      const unit = await store.updateDoc(runDocTarget("unit", unitId(runId, li)), normalizeUnit, (current) => {
-        if (!current.bible) throw new OtomeForgeError(409, "This bible is still being written.", "conflict");
-        tellsBefore = current.bible.mask.tells;
-        altBefore = current.bible.alternateForm;
-        // His pronouns and look live on the unit too (the run view and scene cards read the pronouns there, and the
-        // next paint reads the look), so an edit to either steers what comes next.
-        return {
-          ...current,
-          pronouns: bible.pronouns,
-          identityLine:
-            bible.look.identityLine === current.bible.look.identityLine
-              ? current.identityLine
-              : bible.look.identityLine,
-          outfitLine: bible.look.outfitLine,
-          // An edit that does not carry his intimacy block (#1936), or any edit in an SFW story, keeps the one he has.
-          bible:
-            bible.intimacy || cleared || !current.bible.intimacy
-              ? bible
-              : { ...bible, intimacy: current.bible.intimacy },
-          bibleEdited: true,
-        };
-      });
+      // His pronouns and look live on the unit too, the tells he has learned follow the edit, and his alternate form's
+      // item is synced, and its sprite queued or repainted when the edit enabled or changed it (#2646): S/setup/bible.ts.
+      const unit = await saveBible(
+        deps,
+        runId,
+        li,
+        // An edit that does not carry his intimacy block (#1936), or any edit in an SFW story, keeps the one he has.
+        (current) =>
+          bible.intimacy || cleared || !current.intimacy ? bible : { ...bible, intimacy: current.intimacy },
+        { debugMode: debugModeOf(request), review: reviewModeOf(request) },
+      );
       if (!unit) throw liNotFound();
-      // The tells he has learned are indexes into `mask.tells`: follow them to where an edit left those tells, so none
-      // names a tell the protagonist did not read.
-      // ponytail: the unit and the state are two writes, so a scene card built between them reads the old indexes
-      // against the new tells; the upgrade path is to store each learned tell's text beside its index.
-      const tellsAfter = unit.bible?.mask.tells;
-      if (tellsAfter && tellsBefore.join("\n") !== tellsAfter.join("\n")) {
-        await updateIfChanged(store, runDocTarget("state", stateId(runId)), normalizeState, (state) => {
-          const learned = state.lis[li]?.tellsLearned ?? [];
-          const remapped = remapLearnedTells(learned, tellsBefore, tellsAfter);
-          if (remapped.length === learned.length && remapped.every((index, at) => index === learned[at])) {
-            return undefined;
-          }
-          return { ...state, lis: { ...state.lis, [li]: { ...state.lis[li]!, tellsLearned: remapped } } };
-        });
-      }
-      // #2646: sync the love interest's alternate form item and queue/repaint its sprite if enabled or edited.
-      // Only reveal an existing spoilered form when the save actually enabled or changed its alternateForm fields.
-      const altChanged = JSON.stringify(altBefore ?? null) !== JSON.stringify(unit.bible?.alternateForm ?? null);
-      await syncAlternateFormItem(deps, runId, li, unit.bible?.alternateForm, {
-        revealed: altChanged,
-        paint: true,
-        debugMode: debugModeOf(request),
-        review: reviewModeOf(request),
-      });
       return { bible: unit.bible };
     }),
   );

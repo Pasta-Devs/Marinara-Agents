@@ -83,7 +83,7 @@ export const unitId = (runId: string, li: string) => `${runId}:unit:${li}`;
 /** `${R}:state`: Starlight and each LI's points and stage. */
 export const stateId = (runId: string) => `${runId}:state`;
 
-// ── The story (M2a). Kinds: "chapter", "beat", "memory". ──
+// ── The story (M2a). Kinds: "chapter", "beat", "memory", and "arc" (#1980) and "growth" (#2689). ──
 
 /**
  * `prologue`, `main-<n>`, `route-<li>-<stage>`, `repair-<li>-<n>`, `story-<itemId>`, `prestige-<li>-<n>` (#2025),
@@ -121,6 +121,11 @@ export const chapterId = (runId: string, key: string) => `${runId}:chapter:${key
 export const beatId = (runId: string, key: string, i: number) => `${runId}:beat:${key}:${i}`;
 /** `${R}:arc:${n}`: one story arc's long-term plan (S/schemas/story-arc.ts). */
 export const arcId = (runId: string, n: number) => `${runId}:arc:${n}`;
+/**
+ * `${R}:growth:${n}` (#2689, kind "growth"): what story arc n changed in the cast's bibles, with each changed field as
+ * it was before (S/story/growth.ts). Never read by a prompt.
+ */
+export const growthId = (runId: string, n: number) => `${runId}:growth:${n}`;
 /** `${R}:memory`: the kit's story memory (summaries, overview, recall records). */
 export const memoryId = (runId: string) => `${runId}:memory`;
 
@@ -194,6 +199,7 @@ export const RUN_DOC_KINDS = [
   "recall",
   "sides",
   "goodnight",
+  "growth",
 ] as const;
 export type RunDocKind = (typeof RUN_DOC_KINDS)[number];
 /** The `{id, kind, name}` mutateDoc creates a run document with. */

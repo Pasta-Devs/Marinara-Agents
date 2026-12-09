@@ -53,7 +53,7 @@ const line = () => text(PLAYER_BIBLE_LINE_MAX);
 // Up to four times what a list holds, so a reply that overshoots is trimmed by checkPlayerBible rather than refused.
 const lines = () => textList(32, PLAYER_BIBLE_LINE_MAX);
 
-export const PlayerBibleSchema: ZodType<PlayerBible> = z.object({
+const PLAYER_BIBLE_FIELDS: { [K in keyof PlayerBible]-?: ZodType<PlayerBible[K]> } = {
   age: z.number().int().min(MIN_AGE).max(PLAYER_AGE_MAX),
   description: text(PLAYER_BIBLE_TEXT_MAX),
   appearance: text(PLAYER_BIBLE_TEXT_MAX),
@@ -71,7 +71,11 @@ export const PlayerBibleSchema: ZodType<PlayerBible> = z.object({
   voice: z.object({ register: line(), tics: lines() }),
   look: z.object({ identityLine: line(), outfitLine: line(), presentation: z.enum(["man", "woman", "person"]) }),
   intimacy: IntimacySchema.optional(),
-});
+};
+
+export const PlayerBibleSchema: ZodType<PlayerBible> = z.object(PLAYER_BIBLE_FIELDS);
+/** Every top-level field the protagonist's bible may hold (#2689: what the story's own change to it may name). */
+export const PLAYER_BIBLE_KEYS: readonly string[] = Object.keys(PLAYER_BIBLE_FIELDS);
 
 /** A stored bible, whole and within its rules, or undefined: a damaged one reads as none. */
 function normalizePlayerBible(data: unknown): PlayerBible | undefined {

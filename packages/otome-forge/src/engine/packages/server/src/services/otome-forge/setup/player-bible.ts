@@ -163,3 +163,22 @@ export async function writePlayerBible(
   if (!saved) throw notFound();
   return saved;
 }
+
+/**
+ * Saves the bible `write` makes of the one the protagonist has, and their look with it: the next paint and every image
+ * prompt read the look from the player document. `edited` marks the player's own edit (POST
+ * /runs/:run/player/bible/edit); the story's own change (#2689, S/story/growth.ts) leaves the mark as it was. The
+ * player document as saved, or null when there is none; 404 `not-found` while they have no bible.
+ */
+export function savePlayerBible(
+  store: Pick<OtomeStore, "updateDoc">,
+  runId: string,
+  write: (current: PlayerBible) => PlayerBible,
+  { edited }: { edited: boolean },
+): Promise<Player | null> {
+  return store.updateDoc(runDocTarget("player", playerId(runId)), normalizePlayer, (current) => {
+    if (!current.bible) throw new OtomeForgeError(404, "The protagonist has no bible yet.", "not-found");
+    const bible = write(current.bible);
+    return { ...current, bible, ...(edited ? { bibleEdited: true } : {}), look: { ...bible.look } };
+  });
+}

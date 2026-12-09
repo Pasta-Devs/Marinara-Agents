@@ -157,6 +157,11 @@ export interface FakeRuntimeOptions {
   replies?: FakeReply[];
   /** The arc plan the fake writes for the arc planner's calls (#1980); the default is fakeArcReply. */
   arcReply?: (prompt: string) => string;
+  /**
+   * #2689: the reply to the bible growth call an arc's end makes before the next arc is planned; by default nobody
+   * changed.
+   */
+  growthReply?: (messages: CapabilityLanguageModelMessage[]) => string;
   /** 0.50.0: the key image prompt writer's reply, from the line it marks (fakeCgPromptReply by default). */
   cgPromptReply?: (marked: string, messages: CapabilityLanguageModelMessage[]) => string;
   /** The lines the fake writes for the personality quiz's calls (#2174); the default is fakeQuizReply. */
@@ -265,6 +270,10 @@ export function fakeArcReply(prompt = ""): string {
   });
 }
 
+/** True for the bible growth call (#2689, S/story/growth.ts). */
+export const isGrowthCall = (messages: ReadonlyArray<{ content: string }>) =>
+  !!messages[0]?.content.startsWith("You keep the character bibles of an otome visual novel");
+
 /** 0.50.0: the key image prompt writer's calls (S/art/cg.ts writeCgPrompt), in order: its system and user messages. */
 export function cgWriterCalls(calls: ReadonlyArray<{ messages: CapabilityLanguageModelMessage[] }>) {
   return calls
@@ -304,6 +313,11 @@ export function createFakeRuntime(options: FakeRuntimeOptions = {}) {
       if (arcCall) {
         const prompt = messages.map((message) => message.content).join("\n");
         return { content: (options.arcReply ?? fakeArcReply)(prompt), finishReason: "stop" };
+      }
+      // #2689: the next arc's tap first asks what the ended arc changed in the cast. The fake answers that call itself
+      // too (nobody changed, unless the test says who).
+      if (isGrowthCall(messages)) {
+        return { content: options.growthReply?.(messages) ?? JSON.stringify({ characters: [] }), finishReason: "stop" };
       }
       // 0.50.0: a key image's prompt is written by its own call (S/art/cg.ts writeCgPrompt); the fake answers it with
       // the marked line, so every test's scripted replies still line up with the calls it really cares about.

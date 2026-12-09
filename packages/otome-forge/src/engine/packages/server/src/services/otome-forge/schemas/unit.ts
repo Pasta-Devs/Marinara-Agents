@@ -192,6 +192,8 @@ const BIBLE_FIELDS: { [K in keyof Bible]-?: ZodType<Bible[K]> } = {
 };
 
 export const BibleSchema: ZodType<Bible> = z.object(BIBLE_FIELDS);
+/** Every top-level field a bible may hold (#2689: what the story's own change to one may name). */
+export const BIBLE_KEYS: readonly string[] = Object.keys(BIBLE_FIELDS);
 
 /**
  * #2646: the shape P3 bible generation replies with: adds `hasAlternateForm` so the model explicitly decides whether

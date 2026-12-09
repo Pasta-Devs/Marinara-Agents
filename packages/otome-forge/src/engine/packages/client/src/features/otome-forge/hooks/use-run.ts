@@ -19,6 +19,8 @@ const POLL_MS = 2_000;
 export const runQueryKey = (runKey: string) => ["otome-forge", "run", runKey] as const;
 /** A love interest's spoiler-gated bible (BibleView); the cast's intimacy fill refreshes it too. */
 export const bibleQueryKey = (runKey: string, li: string) => ["otome-forge", "bible", runKey, li] as const;
+/** #2689: every bible of the run that was read (bibleQueryKey's prefix), to read them again once an arc changed them. */
+export const biblesQueryKey = (runKey: string) => ["otome-forge", "bible", runKey] as const;
 
 /** GET /runs/:run, for useRun and for opening a story, which loads it before showing it. */
 export const fetchRunView = async (otome: ReturnType<typeof useOtomeApi>, runKey: string) =>
