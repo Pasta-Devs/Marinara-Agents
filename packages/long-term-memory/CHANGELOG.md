@@ -1,5 +1,9 @@
 # Long-Term Memory changelog
 
+## 1.6.21 — 2026-12-09
+
+- Reindex no longer fails for good when a memory's text has a very long run of letters with no spaces. That run is left out of the keywords and the memory is indexed with the rest.
+
 ## 1.6.20 — 2026-12-05
 
 - Editing more than 100 selected memories at once now works. The edit goes out in groups of 100 instead of failing.

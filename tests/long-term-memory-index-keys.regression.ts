@@ -1269,6 +1269,41 @@ async function main() {
     assert.equal(score(withKorean), score(withoutKorean), "English score must not be skewed by Hangul aliases");
   }
 
+  // Issue #2687: a run of text with no spaces must not become a keyword the chunk schema rejects, which failed
+  // every reindex. The long run is skipped (not truncated) and the note keeps its normal keywords.
+  {
+    const { chunkNotes } = await import(`${source}/recall/chunking.ts`);
+    const { LTM_KEYWORD_MAX_LENGTH, ltmMetadataIndexSchema, ltmNoteSchema } =
+      await import("../packages/long-term-memory/src/engine/packages/shared/src/features/agents/long-term-memory/schema.ts");
+    const now = "2026-12-09T00:00:00.000Z";
+    const run = "a".repeat(100);
+    const longNote = ltmNoteSchema.parse({
+      id: "world_long_run",
+      type: "world",
+      status: "active",
+      modes: ["roleplay"],
+      createdAt: now,
+      updatedAt: now,
+      version: 1,
+      sections: {
+        details: {
+          text: `${run}. The lighthouse keeper guards the lighthouse beacon. ${run} ${run} ${run}`,
+          updatedAt: now,
+        },
+      },
+    });
+    const longChunks = chunkNotes([longNote]);
+    assert.ok(longChunks.length > 0, "the long-run note must still produce chunks");
+    for (const { keywords } of longChunks) {
+      assert.ok(keywords.length > 0, "the long-run note keeps keywords from its normal words");
+      assert.equal(keywords.length, 5, "the skipped run must not take a real keyword's place in the top five");
+      assert.ok(keywords.includes("lighthouse"), "a normal word still becomes a keyword");
+      for (const keyword of keywords)
+        assert.ok(keyword.length <= LTM_KEYWORD_MAX_LENGTH, `keyword over the limit: ${keyword.length}`);
+    }
+    ltmMetadataIndexSchema.parse(JSON.parse(JSON.stringify(buildLtmMetadataIndex(longChunks))));
+  }
+
   console.info("Long-Term Memory reserved-key regressions passed.");
 }
 

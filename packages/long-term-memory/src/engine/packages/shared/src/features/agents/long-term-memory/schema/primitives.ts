@@ -28,6 +28,8 @@ export const ltmNoteTypeSchema = z.enum([
   "tone",
 ]);
 
+/** Longest keyword an index chunk may carry; text-derived keywords longer than this are skipped. */
+export const LTM_KEYWORD_MAX_LENGTH = 80;
 export const ltmNoteTitleSchema = z.string().trim().min(1).max(240);
 export const ltmEvidenceUnitTitleSchema = z.string().trim().min(1).max(80);
 

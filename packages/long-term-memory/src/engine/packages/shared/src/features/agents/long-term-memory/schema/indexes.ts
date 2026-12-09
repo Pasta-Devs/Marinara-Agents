@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  LTM_KEYWORD_MAX_LENGTH,
   ltmIdentifierSchema,
   ltmImportanceSchema,
   ltmIsoTimestampSchema,
@@ -30,7 +31,7 @@ export const ltmMemoryChunkSchema = z
     modes: z.array(ltmModeSchema).min(1).max(8),
     scope: ltmScopeSchema,
     tags: z.array(ltmIdentifierSchema).max(100),
-    keywords: z.array(z.string().trim().min(1).max(80)).max(30),
+    keywords: z.array(z.string().trim().min(1).max(LTM_KEYWORD_MAX_LENGTH)).max(30),
     salience: z.number().finite().min(0).max(1).optional(),
     confidence: z.number().finite().min(0).max(1).optional(),
     importance: ltmImportanceSchema.optional(),
