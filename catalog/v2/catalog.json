@@ -3553,8 +3553,8 @@
         "files": [
           {
             "path": "agents.json",
-            "sha256": "f4bcdbc63b0e86b7ae509edc369e4489926669cb6a33ee7d3f0e82cd4bafef57",
-            "bytes": 2223
+            "sha256": "45bc178a90218fd38d239ba3e5ec7daace8eea6a325539509f8c5bc12a1382b5",
+            "bytes": 2107
           }
         ],
         "permissions": [
@@ -3578,8 +3578,8 @@
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/persona-stats.png",
       "artifact": {
         "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/persona-stats-1.1.0.zip",
-        "sha256": "d504e43789ae0519801bc273cced74a29b1308a5c29dccb97d94b0041b31e72c",
-        "bytes": 1869
+        "sha256": "8da4a1b559ec26dfc8397549d79dd6d368437a09e3f0705c85d0661ff985ab90",
+        "bytes": 1814
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/agents/built-in-agents.md#persona-stats"
     },

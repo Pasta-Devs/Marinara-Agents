@@ -872,7 +872,7 @@
         {
           "version": "1.1.0",
           "date": "2026-12-09",
-          "notes": "- Use one incremental output contract, without conditional host preambles or legacy resend-all instructions. Requires Engine 2.5.3 with capability API 1.852 or newer.\n- Report only changed totals for configured status bars. Respect each bar maximum, preserve unchanged values and return an empty object when nothing changes. Custom resources such as mana are supported; unconfigured default bars are no longer invented.",
+          "notes": "- Use one incremental output contract, without conditional host preambles or legacy resend-all instructions. Requires Engine 2.5.3 with capability API 1.852 or newer.\n- Report only changed totals for configured status bars. Respect each bar maximum, preserve unchanged values and return an empty object when nothing changes. Custom resources are supported; unconfigured default bars are no longer invented.",
           "highlight": false
         }
       ]
