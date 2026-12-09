@@ -1,0 +1,882 @@
+[
+  {
+    "id": "nimble-dodge",
+    "label": "Nimble Dodge",
+    "level": 1,
+    "type": "class",
+    "class": "rogue",
+    "text": "Reaction. Trigger: a creature you can see targets you with an attack. Requirement: you are not encumbered. You hop out of the way, gaining +2 circumstance to AC against that attack."
+  },
+  {
+    "id": "overextending-feint",
+    "label": "Overextending Feint",
+    "level": 1,
+    "type": "class",
+    "class": "rogue",
+    "prerequisites": {
+      "text": "Trained in Deception",
+      "skill": {
+        "id": "deception",
+        "rank": "trained"
+      }
+    },
+    "text": "When you Feint successfully, you may use the results below in place of the usual ones. Critical success: the target takes -2 circumstance to every attack roll against you until its next turn ends. Success: the target's next attack roll against you, if made before its next turn ends, takes -2 circumstance."
+  },
+  {
+    "id": "plant-evidence",
+    "label": "Plant Evidence",
+    "level": 1,
+    "type": "class",
+    "class": "rogue",
+    "prerequisites": {
+      "text": "Pickpocket",
+      "feat": "pickpocket"
+    },
+    "text": "1 action. Slip one item of light or negligible Bulk that you hold onto someone without their noticing, by succeeding at Thievery against their Perception DC. A ruffian can do this as a free action when a Shove succeeds."
+  },
+  {
+    "id": "trap-finder",
+    "label": "Trap Finder",
+    "level": 1,
+    "type": "class",
+    "class": "rogue",
+    "text": "You sense traps by instinct. Against traps you get +1 circumstance to Perception checks to find them, to AC and to saves. You get a check to find a trap that normally needs you to be Searching even when you aren't, though any other condition for finding it still applies. You can disable traps that call for master Thievery. With master Thievery you can instead disable traps that call for legendary Thievery, and your bonuses against traps rise to +2."
+  },
+  {
+    "id": "tumble-behind-rogue",
+    "label": "Tumble Behind",
+    "level": 1,
+    "type": "class",
+    "class": "rogue",
+    "text": "Slipping under and around a foe leaves it exposed. When a Tumble Through succeeds, the foe you passed through is off-guard to the next attack you make before your turn ends."
+  },
+  {
+    "id": "twin-feint",
+    "label": "Twin Feint",
+    "level": 1,
+    "type": "class",
+    "class": "rogue",
+    "text": "2 actions. Requirement: a melee weapon in each of two hands. One blade draws the guard while the other comes in from a different angle. Strike the same target once with each weapon, applying your multiple attack penalty as normal. The target is automatically off-guard to the second Strike."
+  },
+  {
+    "id": "youre-next",
+    "label": "You're Next",
+    "level": 1,
+    "type": "class",
+    "class": "rogue",
+    "traits": ["emotion", "fear", "mental", "visual"],
+    "prerequisites": {
+      "text": "Trained in Intimidation",
+      "skill": {
+        "id": "intimidation",
+        "rank": "trained"
+      }
+    },
+    "text": "Reaction. Trigger: you drop an enemy to 0 Hit Points. Having dropped one foe, you turn on another: Demoralize a creature within 60 feet, with +2 circumstance to the check. With legendary Intimidation this is a free action instead, on the same trigger."
+  },
+  {
+    "id": "brutal-beating",
+    "label": "Brutal Beating",
+    "level": 2,
+    "type": "class",
+    "class": "rogue",
+    "traits": ["emotion", "fear", "mental"],
+    "prerequisites": {
+      "text": "ruffian racket",
+      "subclass": {
+        "field": "rogue_racket",
+        "is": "ruffian"
+      }
+    },
+    "text": "Every Strike of yours that critically hits and deals damage leaves the target frightened 1."
+  },
+  {
+    "id": "clever-gambit",
+    "label": "Clever Gambit",
+    "level": 2,
+    "type": "class",
+    "class": "rogue",
+    "prerequisites": {
+      "text": "mastermind racket",
+      "subclass": {
+        "field": "rogue_racket",
+        "is": "mastermind"
+      }
+    },
+    "text": "Reaction. Trigger: you critically hit, and damage, a creature you identified with Recall Knowledge using a Strike. Reading its abilities and reach lets you reposition: Step or Stride, and the triggering creature can't react to the movement."
+  },
+  {
+    "id": "distracting-feint",
+    "label": "Distracting Feint",
+    "level": 2,
+    "type": "class",
+    "class": "rogue",
+    "prerequisites": {
+      "text": "scoundrel racket",
+      "subclass": {
+        "field": "rogue_racket",
+        "is": "scoundrel"
+      }
+    },
+    "text": "A creature made off-guard by your Feint is also at -2 circumstance to Perception checks and Reflex saves for as long as that lasts."
+  },
+  {
+    "id": "mobility",
+    "label": "Mobility",
+    "level": 2,
+    "type": "class",
+    "class": "rogue",
+    "text": "You move without exposing yourself. Stride no more than half your Speed and the movement triggers no reactions. If you have a climb, fly or swim Speed, you can do the same when you Climb, Fly or Swim in place of Striding."
+  },
+  {
+    "id": "quick-draw-rogue",
+    "label": "Quick Draw",
+    "level": 2,
+    "type": "class",
+    "class": "rogue",
+    "text": "1 action. Interact to draw a weapon and then Strike with it in one motion."
+  },
+  {
+    "id": "strong-arm",
+    "label": "Strong Arm",
+    "level": 2,
+    "type": "class",
+    "class": "rogue",
+    "text": "Your thrown weapons reach 10 feet further per range increment when you Strike with them."
+  },
+  {
+    "id": "unbalancing-blow",
+    "label": "Unbalancing Blow",
+    "level": 2,
+    "type": "class",
+    "class": "rogue",
+    "prerequisites": {
+      "text": "thief racket",
+      "subclass": {
+        "field": "rogue_racket",
+        "is": "thief"
+      }
+    },
+    "text": "A Strike of yours that critically hits and deals damage makes the target off-guard to all your attacks, through the end of your next turn."
+  },
+  {
+    "id": "underhanded-assault",
+    "label": "Underhanded Assault",
+    "level": 2,
+    "type": "class",
+    "class": "rogue",
+    "prerequisites": {
+      "text": "Trained in Stealth",
+      "skill": {
+        "id": "stealth",
+        "rank": "trained"
+      }
+    },
+    "text": "2 actions. Use an ally's distraction to close in: Sneak toward a foe that is adjacent to one of your allies. Even if that foe is watching you, you roll against it as though you were hidden, taking -2 on the Stealth check. If you beat it, you can end the Sneak with a melee Strike against that foe."
+  },
+  {
+    "id": "dread-striker",
+    "label": "Dread Striker",
+    "level": 4,
+    "type": "class",
+    "class": "rogue",
+    "text": "Frightened creatures are off-guard to your attacks. Fear is how you slip past their guard."
+  },
+  {
+    "id": "head-stomp",
+    "label": "Head Stomp",
+    "level": 4,
+    "type": "class",
+    "class": "rogue",
+    "text": "1 action. Strike a prone target with an unarmed melee attack. On a hit, it is off-guard and stupefied 1 until the end of your next turn (stupefied 2 on a critical hit)."
+  },
+  {
+    "id": "mug",
+    "label": "Mug",
+    "level": 4,
+    "type": "class",
+    "class": "rogue",
+    "text": "2 actions. Strike an adjacent enemy in melee. If it hits and the damage includes sneak attack, you may also try to Steal from it, even though it is in combat."
+  },
+  {
+    "id": "poison-weapon",
+    "label": "Poison Weapon",
+    "level": 4,
+    "type": "class",
+    "class": "rogue",
+    "text": "1 action. Requirement: you wield a weapon. Coat that weapon with a contact or injury poison; with a free hand you can Interact to draw the poison as part of this action. It may be one of the simple injury poisons this feat provides, or any other contact or injury poison you have. Special: at your daily preparations you can prepare simple injury poisons, as many as your level. Each deals 1d4 poison damage with no save, only you can apply them properly, and they expire at your next preparations."
+  },
+  {
+    "id": "predictable",
+    "label": "Predictable!",
+    "level": 4,
+    "type": "class",
+    "class": "rogue",
+    "text": "1 action. Study one foe to anticipate its next move. Roll Perception to Sense Motive against the higher of its Deception DC and a hard DC for its level. Critical success: +2 circumstance to AC against it, and +2 circumstance to your next save against it, until your next turn starts. Success: the same with +1. Failure: nothing. Critical failure: -1 circumstance to AC against it, and -1 circumstance to your next save against it, until your next turn starts."
+  },
+  {
+    "id": "reactive-pursuit",
+    "label": "Reactive Pursuit",
+    "level": 4,
+    "type": "class",
+    "class": "rogue",
+    "text": "Reaction. Trigger: an adjacent foe moves away, and you could Stride to a space next to it. Stride after it, ending next to that foe; it can't react to this movement. With a burrow, climb, fly or swim Speed you can use that kind of movement in place of Stride."
+  },
+  {
+    "id": "sabotage",
+    "label": "Sabotage",
+    "level": 4,
+    "type": "class",
+    "class": "rogue",
+    "traits": ["incapacitation"],
+    "text": "1 action. Requirement: a free hand. Pick an item with moving parts (a shortbow qualifies, a longsword doesn't) that a creature in your reach carries or wields, and roll Thievery against that creature's Reflex DC. This damage can't push the item below its Broken Threshold. Critical success: damage equal to 4 times your Thievery proficiency bonus. Success: twice that bonus. Critical failure: the creature is immune to your Sabotage for a day."
+  },
+  {
+    "id": "scoundrels-surprise",
+    "label": "Scoundrel's Surprise",
+    "level": 4,
+    "type": "class",
+    "class": "rogue",
+    "text": "1 action. After you Impersonate someone with a disguise kit, you can throw off the disguise with a flourish. Every creature that had been fooled becomes off-guard to the next attack you make this turn."
+  },
+  {
+    "id": "scouts-warning-rogue",
+    "label": "Scout's Warning",
+    "level": 4,
+    "type": "class",
+    "class": "rogue",
+    "text": "Free action. Trigger: you are about to roll Perception or Survival for initiative. You warn your allies of danger by sight or sound, and each ally gets +1 circumstance to initiative rolls, or +2 if you are using the Scout exploration activity. If you gesture, the action has the visual trait; if you call out, the auditory trait."
+  },
+  {
+    "id": "the-harder-they-fall-rogue",
+    "label": "The Harder They Fall",
+    "level": 4,
+    "type": "class",
+    "class": "rogue",
+    "text": "Tripping hurts. When you Trip an off-guard foe successfully, it takes 1d6 bludgeoning damage, and on a critical success that damage is joined by your sneak attack damage."
+  },
+  {
+    "id": "twin-distraction",
+    "label": "Twin Distraction",
+    "level": 4,
+    "type": "class",
+    "class": "rogue",
+    "prerequisites": {
+      "text": "Twin Feint",
+      "feat": "twin-feint"
+    },
+    "text": "Requirement: a melee weapon in each hand. Your two weapons move so fast and from so many angles that the target reels. If both Strikes of your Twin Feint deal damage to it, it must make a Will save against your class DC or be stupefied 1 until your next turn ends."
+  },
+  {
+    "id": "analyze-weakness",
+    "label": "Analyze Weakness",
+    "level": 6,
+    "type": "class",
+    "class": "rogue",
+    "prerequisites": {
+      "text": "sneak attack 2d6"
+    },
+    "text": "1 action. Requirement: you have identified a creature with Recall Knowledge. You scout the creature for weak spots. The next Strike of yours this turn that deals sneak attack damage to it adds 2d6 precision damage, rising to 3d6 at 11th level and 4d6 at 17th."
+  },
+  {
+    "id": "anticipate-ambush",
+    "label": "Anticipate Ambush",
+    "level": 6,
+    "type": "class",
+    "class": "rogue",
+    "traits": ["exploration"],
+    "prerequisites": {
+      "text": "Expert in Stealth",
+      "skill": {
+        "id": "stealth",
+        "rank": "expert"
+      }
+    },
+    "text": "Exploration. You travel at half Speed while watching for hidden creatures and dangerous places. If you are Anticipating an Ambush when an encounter begins, you roll Perception for initiative, and enemies rolling Stealth for initiative take -2 circumstance to it."
+  },
+  {
+    "id": "far-throw",
+    "label": "Far Throw",
+    "level": 6,
+    "type": "class",
+    "class": "rogue",
+    "text": "Thrown weapon Strikes cost you only -1 for each range increment past the first, not -2."
+  },
+  {
+    "id": "gang-up",
+    "label": "Gang Up",
+    "level": 6,
+    "type": "class",
+    "class": "rogue",
+    "text": "You and your allies press an enemy together. You count as flanking an enemy within reach of both you and an ally even when you aren't on opposite sides. Your ally gets the same benefit, but only when flanking with you, not with someone else. Every other flanking requirement still applies."
+  },
+  {
+    "id": "light-step",
+    "label": "Light Step",
+    "level": 6,
+    "type": "class",
+    "class": "rogue",
+    "text": "Difficult terrain doesn't slow you when you Stride or Step."
+  },
+  {
+    "id": "shove-down",
+    "label": "Shove Down",
+    "level": 6,
+    "type": "class",
+    "class": "rogue",
+    "prerequisites": {
+      "text": "Trained in Athletics",
+      "skill": {
+        "id": "athletics",
+        "rank": "trained"
+      }
+    },
+    "text": "Free action. Requirement: your last action was a successful Shove. Use the force of your shove to topple the target: attempt to Trip it, even if it is no longer in your reach."
+  },
+  {
+    "id": "skirmish-strike-rogue",
+    "label": "Skirmish Strike",
+    "level": 6,
+    "type": "class",
+    "class": "rogue",
+    "traits": ["flourish"],
+    "text": "1 action. Fight on the move: Strike and then Step, or Step and then Strike."
+  },
+  {
+    "id": "sly-disarm",
+    "label": "Sly Disarm",
+    "level": 6,
+    "type": "class",
+    "class": "rogue",
+    "text": "You can use Thievery in place of Athletics to Disarm. When you Disarm that way and succeed, the target is off-guard to the next attack you make this turn."
+  },
+  {
+    "id": "twist-the-knife",
+    "label": "Twist The Knife",
+    "level": 6,
+    "type": "class",
+    "class": "rogue",
+    "text": "1 action. Use only right after a melee Strike of yours dealt sneak attack damage to a target that was off-guard. You work the blade in the wound, and the target takes persistent bleed damage equal to your number of sneak attack dice."
+  },
+  {
+    "id": "watch-your-back",
+    "label": "Watch Your Back",
+    "level": 6,
+    "type": "class",
+    "class": "rogue",
+    "traits": ["emotion", "fear", "mental"],
+    "prerequisites": {
+      "text": "Trained in Intimidation",
+      "skill": {
+        "id": "intimidation",
+        "rank": "trained"
+      }
+    },
+    "text": "1 action. Pick a target within 30 feet and make an Intimidation check against its Will DC. On a success, for 1 minute it gets +2 status to Perception checks against you but -2 status to Will saves against fear effects."
+  },
+  {
+    "id": "blind-fight-rogue",
+    "label": "Blind-Fight",
+    "level": 8,
+    "type": "class",
+    "class": "rogue",
+    "prerequisites": {
+      "text": "master in Perception"
+    },
+    "text": "Fighting by instinct, you cope with foes you can't see well. Concealed creatures need no flat check to be targeted, and hidden ones need only a DC 5 check. Hidden creatures don't make you off-guard (unless another effect does). Any undetected creature adjacent to you whose level is no higher than yours is merely hidden to you."
+  },
+  {
+    "id": "bullseye",
+    "label": "Bullseye",
+    "level": 8,
+    "type": "class",
+    "class": "rogue",
+    "text": "1 action. Take careful aim with a thrown weapon. Your next thrown weapon Strike this turn gets +1 circumstance to the attack roll and ignores concealment, lesser cover and standard cover. A target with greater cover counts as having standard cover against that Strike."
+  },
+  {
+    "id": "delay-trap",
+    "label": "Delay Trap",
+    "level": 8,
+    "type": "class",
+    "class": "rogue",
+    "text": "Reaction. Trigger: a trap within your reach goes off. You jam its works to hold back its effect. Roll Thievery as for Disable a Device on the trap, with these results in place of the usual ones. Critical success: the trap either doesn't go off or is delayed until your next turn begins or ends, as you choose. Success: the same, but the GM picks whichever outcome is worse for you. Failure: nothing. Critical failure: you are off-guard until your next turn starts."
+  },
+  {
+    "id": "improved-poison-weapon",
+    "label": "Improved Poison Weapon",
+    "level": 8,
+    "type": "class",
+    "class": "rogue",
+    "prerequisites": {
+      "text": "Poison Weapon",
+      "feat": "poison-weapon"
+    },
+    "text": "The simple poisons you make for Poison Weapon deal 2d4 poison damage instead of 1d4, and you don't waste one you apply when the attack roll critically fails."
+  },
+  {
+    "id": "inspired-stratagem",
+    "label": "Inspired Stratagem",
+    "level": 8,
+    "type": "class",
+    "class": "rogue",
+    "text": "At your daily preparations you can go over the day's plans with up to five allies. Later, you can advise them with the reaction below. Reaction (fortune, linguistic). Trigger: an ally you planned with is about to make an attack roll or skill check. The ally rolls twice and keeps the better result, and then can't benefit from your Inspired Stratagem again until your next daily preparations."
+  },
+  {
+    "id": "nimble-roll",
+    "label": "Nimble Roll",
+    "level": 8,
+    "type": "class",
+    "class": "rogue",
+    "prerequisites": {
+      "text": "Nimble Dodge",
+      "feat": "nimble-dodge"
+    },
+    "text": "You can use Nimble Dodge before a Reflex save as well as against its usual trigger, and its bonus then applies to that save against the triggering effect. If the attack fails or critically fails, or your save succeeds or critically succeeds, you also get a Stride of up to 10 feet inside the same reaction, which then carries the move trait. You can Fly or Swim instead of Striding if you have that Speed."
+  },
+  {
+    "id": "opportune-backstab",
+    "label": "Opportune Backstab",
+    "level": 8,
+    "type": "class",
+    "class": "rogue",
+    "text": "Reaction. Trigger: a creature in your melee reach is hit by an ally's melee attack. Use the distraction: Strike the triggering creature."
+  },
+  {
+    "id": "predictive-purchase-rogue",
+    "label": "Predictive Purchase",
+    "level": 8,
+    "type": "class",
+    "class": "rogue",
+    "text": "You always seem to have just what the moment needs. You gain Prescient Planner and Prescient Consumable; add both by hand from the Features list. When you use Prescient Planner you can pull the item from your pack as a 2-action activity, rather than spending a minute."
+  },
+  {
+    "id": "ricochet-stance-rogue",
+    "label": "Ricochet Stance (Rogue)",
+    "level": 8,
+    "type": "class",
+    "class": "rogue",
+    "traits": ["stance"],
+    "text": "1 action. You enter a stance in which thrown weapons used in a ranged Strike that deals bludgeoning or slashing damage rebound straight back to your hand, ready for more Strikes. You need a free hand to catch the weapon, and the target must be within its range increment. A thrown Strike made from beyond a range increment instead sends the weapon back one range increment's distance, where it drops to the ground."
+  },
+  {
+    "id": "sidestep",
+    "label": "Sidestep",
+    "level": 8,
+    "type": "class",
+    "class": "rogue",
+    "text": "Reaction. Trigger: the attack roll of a Strike against you fails or critically fails. You nudge the attack aside onto a creature of your choice next to you that the attack could reach or hit. The attacker rerolls the Strike against that creature."
+  },
+  {
+    "id": "sly-striker",
+    "label": "Sly Striker",
+    "level": 8,
+    "type": "class",
+    "class": "rogue",
+    "prerequisites": {
+      "text": "sneak attack"
+    },
+    "text": "Your attacks hurt even creatures that aren't off-guard. When you hit or critically hit such a creature with a weapon or unarmed attack you could sneak attack with, you deal an extra 1d6 precision damage. At 14th level, if your sneak attack against off-guard creatures is 3d6 or more, the extra damage is 2d6."
+  },
+  {
+    "id": "swipe-souvenir",
+    "label": "Swipe Souvenir",
+    "level": 8,
+    "type": "class",
+    "class": "rogue",
+    "text": "2 actions. Requirement: a creature has you grabbed or restrained. Try to Escape. On a success, you can also try to Steal from that creature, even in combat."
+  },
+  {
+    "id": "tactical-entry",
+    "label": "Tactical Entry",
+    "level": 8,
+    "type": "class",
+    "class": "rogue",
+    "prerequisites": {
+      "text": "Master in Stealth",
+      "skill": {
+        "id": "stealth",
+        "rank": "master"
+      }
+    },
+    "text": "Free action. Requirement: you rolled Stealth for initiative and neither you nor any enemy has acted yet. Stride; this movement triggers no reactions."
+  },
+  {
+    "id": "methodical-debilitations",
+    "label": "Methodical Debilitations",
+    "level": 10,
+    "type": "class",
+    "class": "rogue",
+    "prerequisites": {
+      "text": "mastermind racket; Debilitating Strike",
+      "subclass": {
+        "field": "rogue_racket",
+        "is": "mastermind"
+      }
+    },
+    "text": "Two options join Debilitating Strike's list, both aimed at an enemy's tactics. Flanking: the target can't flank and can't help its allies flank. Debilitation: the target loses the AC bonus from Raising a Shield and from lesser or standard cover, and only greater cover or Taking Cover gives it +2 circumstance to AC."
+  },
+  {
+    "id": "nimble-strike",
+    "label": "Nimble Strike",
+    "level": 10,
+    "type": "class",
+    "class": "rogue",
+    "prerequisites": {
+      "text": "Nimble Roll",
+      "feat": "nimble-roll"
+    },
+    "text": "You spot the gap in an attacker's guard. When you use Nimble Dodge, you can also make a melee Strike against the triggering creature. It doesn't count toward your multiple attack penalty, and that penalty doesn't apply to it. If you use Nimble Roll, you can make the Strike at any point during the roll."
+  },
+  {
+    "id": "precise-debilitations",
+    "label": "Precise Debilitations",
+    "level": 10,
+    "type": "class",
+    "class": "rogue",
+    "prerequisites": {
+      "text": "thief racket; Debilitating Strike",
+      "subclass": {
+        "field": "rogue_racket",
+        "is": "thief"
+      }
+    },
+    "text": "Two options join Debilitating Strike's list. Extra damage: your attacks deal 2d6 more precision damage to the target. Exposed: the target becomes off-guard."
+  },
+  {
+    "id": "sneak-adept",
+    "label": "Sneak Adept",
+    "level": 10,
+    "type": "class",
+    "class": "rogue",
+    "prerequisites": {
+      "text": "Master in Stealth",
+      "skill": {
+        "id": "stealth",
+        "rank": "master"
+      }
+    },
+    "text": "Almost nobody spots you. A failure on a Sneak action counts as a success for you. A critical failure still stands."
+  },
+  {
+    "id": "tactical-debilitations",
+    "label": "Tactical Debilitations",
+    "level": 10,
+    "type": "class",
+    "class": "rogue",
+    "prerequisites": {
+      "text": "scoundrel racket; Debilitating Strike",
+      "subclass": {
+        "field": "rogue_racket",
+        "is": "scoundrel"
+      }
+    },
+    "text": "Two options join Debilitating Strike's list. Reactions: the target can't use any. Flanking: the target can't flank and can't help its allies flank."
+  },
+  {
+    "id": "vicious-debilitations",
+    "label": "Vicious Debilitations",
+    "level": 10,
+    "type": "class",
+    "class": "rogue",
+    "prerequisites": {
+      "text": "ruffian racket; Debilitating Strike",
+      "subclass": {
+        "field": "rogue_racket",
+        "is": "ruffian"
+      }
+    },
+    "text": "Two options join Debilitating Strike's list. Weakness: the target gains weakness 5 to bludgeoning, piercing or slashing damage, whichever you choose. Clumsy: the target becomes clumsy 1."
+  },
+  {
+    "id": "bloody-debilitation",
+    "label": "Bloody Debilitation",
+    "level": 12,
+    "type": "class",
+    "class": "rogue",
+    "prerequisites": {
+      "text": "Trained in Medicine; Debilitating Strike",
+      "skill": {
+        "id": "medicine",
+        "rank": "trained"
+      }
+    },
+    "text": "Your blows open arteries and veins. Debilitating Strike gains this option: the target takes 3d6 persistent bleed damage."
+  },
+  {
+    "id": "critical-debilitation",
+    "label": "Critical Debilitation",
+    "level": 12,
+    "type": "class",
+    "class": "rogue",
+    "traits": ["incapacitation"],
+    "prerequisites": {
+      "text": "Debilitating Strike"
+    },
+    "text": "Debilitating Strike gains this option whenever your attack roll is a critical success: the target rolls a Fortitude save against your class DC. Critical success: unaffected. Success: slowed 1 until your next turn ends. Failure: slowed 2 for that long. Critical failure: paralyzed for that long."
+  },
+  {
+    "id": "fantastic-leap",
+    "label": "Fantastic Leap",
+    "level": 12,
+    "type": "class",
+    "class": "rogue",
+    "text": "2 actions. Make a High Jump or Long Jump, working out a High Jump's height as you would a Long Jump's distance. When the jump ends you can make a melee Strike. Afterward, if you are airborne you fall; if the drop is no more than the jump's height, you take no damage and land on your feet."
+  },
+  {
+    "id": "felling-shot",
+    "label": "Felling Shot",
+    "level": 12,
+    "type": "class",
+    "class": "rogue",
+    "text": "2 actions. Shoot an off-guard creature with a ranged Strike. On a hit that deals damage, the target makes a Reflex save against your class DC. Success: no effect. Failure: it falls up to 120 feet, taking no damage if it reaches the ground. Critical failure: as a failure, and until your next turn ends it also can't leave the ground by flying, jumping, levitating or any other means."
+  },
+  {
+    "id": "preparation",
+    "label": "Preparation",
+    "level": 12,
+    "type": "class",
+    "class": "rogue",
+    "traits": ["flourish"],
+    "text": "1 action. You size up the battlefield and line up your next move. Until your next turn starts you have one extra reaction, usable only for a rogue reaction."
+  },
+  {
+    "id": "reactive-interference",
+    "label": "Reactive Interference",
+    "level": 12,
+    "type": "class",
+    "class": "rogue",
+    "text": "Reaction. Trigger: an enemy next to you starts a reaction. You block it by grabbing a sleeve, swatting with your weapon or getting in the way. If the enemy's level is no higher than yours, its reaction is disrupted. If it is higher, you must hit its AC with an attack roll to disrupt the reaction."
+  },
+  {
+    "id": "ricochet-feint",
+    "label": "Ricochet Feint",
+    "level": 12,
+    "type": "class",
+    "class": "rogue",
+    "prerequisites": {
+      "text": "Ricochet Stance (Rogue)",
+      "feat": "ricochet-stance-rogue"
+    },
+    "text": "In Ricochet Stance you can Feint by bouncing a thrown weapon you wield off a creature. The target can be any creature inside that weapon's first range increment, not only creatures in your melee reach."
+  },
+  {
+    "id": "spring-from-the-shadows",
+    "label": "Spring from the Shadows",
+    "level": 12,
+    "type": "class",
+    "class": "rogue",
+    "traits": ["flourish"],
+    "text": "1 action. Leap from hiding at your target: Stride up to your Speed, ending next to an enemy you are hidden from or undetected by, and then Strike it. You stay hidden from or undetected by it until after the Strike. With a burrow, climb, fly or swim Speed you can use it in place of Stride."
+  },
+  {
+    "id": "defensive-roll",
+    "label": "Defensive Roll",
+    "level": 14,
+    "type": "class",
+    "class": "rogue",
+    "text": "Free action. Once per 10 minutes. Trigger: a physical attack that would drop you to 0 Hit Points. You roll with the blow to spread out its force and stay on your feet, taking half damage from that attack."
+  },
+  {
+    "id": "instant-opening",
+    "label": "Instant Opening",
+    "level": 14,
+    "type": "class",
+    "class": "rogue",
+    "text": "1 action. A sharp word or rude gesture throws a foe off. Choose a target within 30 feet; it is off-guard to your attacks until your next turn ends. The action has the auditory trait if you speak and the visual trait if you gesture."
+  },
+  {
+    "id": "leave-an-opening",
+    "label": "Leave An Opening",
+    "level": 14,
+    "type": "class",
+    "class": "rogue",
+    "text": "Your heavy blows leave a gap for friends. When you critically hit an off-guard foe with a melee attack and deal damage, one ally you choose who has Reactive Strike can use it against that foe, as though the foe had used a manipulate action."
+  },
+  {
+    "id": "sense-the-unseen-rogue",
+    "label": "Sense the Unseen",
+    "level": 14,
+    "type": "class",
+    "class": "rogue",
+    "text": "Reaction. Trigger: you fail a check to Seek. You pick up the faintest cues, such as small movements or a shift in the air on your skin. Despite the failure, you notice every undetected creature in the area you were Seeking, and each becomes hidden to you."
+  },
+  {
+    "id": "stay-down",
+    "label": "Stay Down!",
+    "level": 14,
+    "type": "class",
+    "class": "rogue",
+    "prerequisites": {
+      "text": "Master in Athletics",
+      "skill": {
+        "id": "athletics",
+        "rank": "master"
+      }
+    },
+    "text": "Reaction. Trigger: a prone foe within your reach Stands. Roll Athletics against its Fortitude DC. On a success, the Stand is disrupted and the foe stays prone. On a critical success, it also can't Stand until its next turn."
+  },
+  {
+    "id": "blank-slate",
+    "label": "Blank Slate",
+    "level": 16,
+    "type": "class",
+    "class": "rogue",
+    "prerequisites": {
+      "text": "Legendary in Deception",
+      "skill": {
+        "id": "deception",
+        "rank": "legendary"
+      }
+    },
+    "text": "Your lies are so thorough that powerful spying magic slides off you. Detection, revelation and scrying effects find nothing on you, your belongings or your auras, unless the effect's counteract rank is 10 or higher. So detect magic still finds other magic nearby but none on you, truesight doesn't show you, and locate and scrying can't find you."
+  },
+  {
+    "id": "cloud-step",
+    "label": "Cloud Step",
+    "level": 16,
+    "type": "class",
+    "class": "rogue",
+    "prerequisites": {
+      "text": "Legendary in Acrobatics",
+      "skill": {
+        "id": "acrobatics",
+        "rank": "legendary"
+      }
+    },
+    "text": "Your acrobatics let you cross brief stretches of insubstantial ground. When you Stride, you can cross water, air and surfaces that bear only limited weight as if they were solid, and weight-triggered pressure plates don't go off. When your turn ends, you sink, fall, break fragile surfaces or set off traps as usual for where you stand."
+  },
+  {
+    "id": "cognitive-loophole",
+    "label": "Cognitive Loophole",
+    "level": 16,
+    "type": "class",
+    "class": "rogue",
+    "text": "Reaction. Trigger: your turn ends. Requirement: a mental effect currently affects you. You find a gap in it and ignore one such effect until the end of your next turn. You can suppress a given effect this way only once, and not one you chose to accept. Special: you can use this even if the effect stops you using reactions."
+  },
+  {
+    "id": "dispelling-slice",
+    "label": "Dispelling Slice",
+    "level": 16,
+    "type": "class",
+    "class": "rogue",
+    "text": "2 actions. Your sneak attack cuts the threads that hold magic in place. Strike an off-guard creature. If the Strike deals sneak attack damage, try to counteract one spell of your choice affecting the target, with a counteract rank of half your level, rounded up, and a modifier equal to your class DC minus 10."
+  },
+  {
+    "id": "perfect-distraction",
+    "label": "Perfect Distraction",
+    "level": 16,
+    "type": "class",
+    "class": "rogue",
+    "prerequisites": {
+      "text": "Legendary in Deception",
+      "skill": {
+        "id": "deception",
+        "rank": "legendary"
+      }
+    },
+    "text": "1 action. Sneak away and leave a decoy behind. It works like the spell mislead, except that you are undetected rather than invisible. You can keep concentrating to move the decoy, whether or not you stay hidden. Once you use this, setting up another decoy takes 10 minutes."
+  },
+  {
+    "id": "reconstruct-the-scene",
+    "label": "Reconstruct The Scene",
+    "level": 16,
+    "type": "class",
+    "class": "rogue",
+    "text": "Spend 1 minute surveying a small area, such as one room, moving around to read footprints, spilled drinks, blood and the like. You get a vague impression of notable events there during the last day: what happened and when, though not a perfect record, and not who took part unless you already knew they were present. The GM can also let you notice small details that work as clues, such as an unusual murder weapon or the cloak someone wore."
+  },
+  {
+    "id": "swift-elusion",
+    "label": "Swift Elusion",
+    "level": 16,
+    "type": "class",
+    "class": "rogue",
+    "prerequisites": {
+      "text": "Legendary in Acrobatics",
+      "skill": {
+        "id": "acrobatics",
+        "rank": "legendary"
+      }
+    },
+    "text": "Reaction. Trigger: a foe finishes moving next to you. Roll Acrobatics against its Reflex DC. On a success, either Stride to a different space adjacent to it, or move it to a different space adjacent to you."
+  },
+  {
+    "id": "implausible-infiltration",
+    "label": "Implausible Infiltration",
+    "level": 18,
+    "type": "class",
+    "class": "rogue",
+    "traits": ["magical", "move"],
+    "prerequisites": {
+      "text": "Legendary in Acrobatics; Quick Squeeze",
+      "skill": {
+        "id": "acrobatics",
+        "rank": "legendary"
+      },
+      "feat": "quick-squeeze"
+    },
+    "text": "2 actions. Requirement: a floor or vertical wall is adjacent to you. You slip through tiny flaws in it, perhaps straight through the wall or floor. The attempt fails if the barrier is anything but wood, plaster or stone, is over 10 feet thick, or holds even a thin layer of metal. With a climb Speed you can try it on a ceiling."
+  },
+  {
+    "id": "implausible-purchase-rogue",
+    "label": "Implausible Purchase",
+    "level": 18,
+    "type": "class",
+    "class": "rogue",
+    "prerequisites": {
+      "text": "Predictive Purchase",
+      "feat": "predictive-purchase-rogue"
+    },
+    "text": "You can use Prescient Planner again even after already using it since buying goods, and drawing the item takes 1 action instead of 2. Five times a day you can also use it to produce a common consumable of up to 6 levels below yours."
+  },
+  {
+    "id": "powerful-sneak",
+    "label": "Powerful Sneak",
+    "level": 18,
+    "type": "class",
+    "class": "rogue",
+    "text": "Your sneak attack damage ignores a target's immunity or resistance to precision damage. When you Sneak, you can also name one creature you are undetected by as the action ends. On your next attack against it before your next turn ends, each sneak attack die that shows less than 3 counts as 3. This does nothing if that attack deals no sneak attack damage, and naming a new creature ends the benefit on the old one."
+  },
+  {
+    "id": "hidden-paragon",
+    "label": "Hidden Paragon",
+    "level": 20,
+    "type": "class",
+    "class": "rogue",
+    "prerequisites": {
+      "text": "Legendary in Stealth",
+      "skill": {
+        "id": "stealth",
+        "rank": "legendary"
+      }
+    },
+    "text": "Reaction. Frequency: once per hour. Trigger: you succeed with Stealth to Hide and become hidden from all your current foes, or to Sneak and become undetected by all of them. You vanish: you are invisible for 1 minute, even if you take a hostile action. Revealing light, see the unseen and similar effects can't expose you, though creatures can still Seek to find you."
+  },
+  {
+    "id": "impossible-striker",
+    "label": "Impossible Striker",
+    "level": 20,
+    "type": "class",
+    "class": "rogue",
+    "prerequisites": {
+      "text": "Sly Striker",
+      "feat": "sly-striker"
+    },
+    "text": "Nothing stops your sneak attack, even if the foe sees every blow coming. In place of Sly Striker's extra damage, a target that isn't off-guard takes your full sneak attack damage from you."
+  },
+  {
+    "id": "reactive-distraction",
+    "label": "Reactive Distraction",
+    "level": 20,
+    "type": "class",
+    "class": "rogue",
+    "prerequisites": {
+      "text": "Legendary in Deception; Perfect Distraction",
+      "skill": {
+        "id": "deception",
+        "rank": "legendary"
+      },
+      "feat": "perfect-distraction"
+    },
+    "text": "Reaction. Trigger: an attack would hit you, an effect would target you, or you stand inside an effect's area. Requirement: Perfect Distraction is ready to use. You swap places with your decoy at the last moment. Use Perfect Distraction even if you were observed, provided your Sneak ends with you concealed or behind cover or greater cover. The decoy takes the attack or effect in your place. If your Sneak doesn't take you out of an area effect, you and the decoy are both affected."
+  }
+]

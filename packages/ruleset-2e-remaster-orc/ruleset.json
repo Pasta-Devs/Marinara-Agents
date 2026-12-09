@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "2e-remaster-orc",
-  "version": 2,
+  "version": 3,
   "name": "2e Remaster (ORC)",
   "edition": "Second edition, Remaster rules, written from the open ORC-licensed reference",
   "license": {
@@ -74,6 +74,7 @@
       { "id": "about", "label": "Character" },
       { "id": "patron", "label": "Cleric patron" },
       { "id": "witch", "label": "Witch patron" },
+      { "id": "subclass", "label": "Class choice" },
       { "id": "health", "label": "Hit points" },
       { "id": "magic", "label": "Spellcasting and focus" }
     ],
@@ -647,6 +648,126 @@
         "hideWhen": { "field": "class", "notEquals": "witch" }
       },
       {
+        "id": "bard_muse",
+        "label": "Bard muse",
+        "type": "enum",
+        "values": ["none", "enigma", "maestro", "polymath", "warrior"],
+        "valueLabels": {
+          "none": "Not chosen",
+          "enigma": "Enigma",
+          "maestro": "Maestro",
+          "polymath": "Polymath",
+          "warrior": "Warrior"
+        },
+        "default": "none",
+        "section": "subclass",
+        "hideWhen": { "field": "class", "notEquals": "bard" }
+      },
+      {
+        "id": "druid_order",
+        "label": "Druid order",
+        "type": "enum",
+        "values": ["none", "animal", "leaf", "storm", "untamed"],
+        "valueLabels": {
+          "none": "Not chosen",
+          "animal": "Animal",
+          "leaf": "Leaf",
+          "storm": "Storm",
+          "untamed": "Untamed"
+        },
+        "default": "none",
+        "section": "subclass",
+        "hideWhen": { "field": "class", "notEquals": "druid" }
+      },
+      {
+        "id": "ranger_edge",
+        "label": "Hunter's edge",
+        "type": "enum",
+        "values": ["none", "flurry", "precision", "outwit"],
+        "valueLabels": { "none": "Not chosen", "flurry": "Flurry", "precision": "Precision", "outwit": "Outwit" },
+        "default": "none",
+        "section": "subclass",
+        "hideWhen": { "field": "class", "notEquals": "ranger" }
+      },
+      {
+        "id": "rogue_racket",
+        "label": "Rogue racket",
+        "type": "enum",
+        "values": ["none", "mastermind", "ruffian", "scoundrel", "thief"],
+        "valueLabels": {
+          "none": "Not chosen",
+          "mastermind": "Mastermind",
+          "ruffian": "Ruffian",
+          "scoundrel": "Scoundrel",
+          "thief": "Thief"
+        },
+        "default": "none",
+        "section": "subclass",
+        "hideWhen": { "field": "class", "notEquals": "rogue" }
+      },
+      {
+        "id": "wizard_school",
+        "label": "Arcane school",
+        "type": "enum",
+        "values": [
+          "none",
+          "ars-grammatica",
+          "battle-magic",
+          "boundary",
+          "civic-wizardry",
+          "mentalism",
+          "protean-form",
+          "unified-magical-theory"
+        ],
+        "valueLabels": {
+          "none": "Not chosen",
+          "ars-grammatica": "Ars Grammatica",
+          "battle-magic": "Battle Magic",
+          "boundary": "The Boundary",
+          "civic-wizardry": "Civic Wizardry",
+          "mentalism": "Mentalism",
+          "protean-form": "Protean Form",
+          "unified-magical-theory": "Unified Magical Theory"
+        },
+        "default": "none",
+        "section": "subclass",
+        "hideWhen": { "field": "class", "notEquals": "wizard" }
+      },
+      {
+        "id": "wizard_thesis",
+        "label": "Arcane thesis",
+        "type": "enum",
+        "values": [
+          "none",
+          "improved-familiar-attunement",
+          "experimental-spellshaping",
+          "spell-blending",
+          "spell-substitution",
+          "staff-nexus"
+        ],
+        "valueLabels": {
+          "none": "Not chosen",
+          "improved-familiar-attunement": "Improved familiar attunement",
+          "experimental-spellshaping": "Experimental spellshaping",
+          "spell-blending": "Spell blending",
+          "spell-substitution": "Spell substitution",
+          "staff-nexus": "Staff nexus"
+        },
+        "default": "none",
+        "section": "subclass",
+        "hideWhen": { "field": "class", "notEquals": "wizard" }
+      },
+      {
+        "id": "cleric_doctrine",
+        "label": "Cleric doctrine",
+        "type": "enum",
+        "values": ["none", "cloistered", "warpriest"],
+        "valueLabels": { "none": "Not chosen", "cloistered": "Cloistered cleric", "warpriest": "Warpriest" },
+        "default": "none",
+        "section": "subclass",
+        "hideWhen": { "field": "class", "notEquals": "cleric" }
+      },
+      {
         "$comment": "The ancestry an Adopted Ancestry pick writes, by its label. Its ancestry feats are offered as the character's own are.",
         "id": "adopted_ancestry",
         "label": "Adopted ancestry",
@@ -677,6 +798,15 @@
         "$comment": "Feats the sheet's numbers read, never shown: the generator gives each feat a grant that sets its feat_<id> field to 1.",
         "id": "feat_fleet",
         "label": "Has Fleet",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_warpriests_armor",
+        "label": "Has Warpriest's Armor",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -740,6 +870,15 @@
       {
         "id": "feat_untrained_improvisation",
         "label": "Has Untrained Improvisation",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_eclectic_skill",
+        "label": "Has Eclectic Skill",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -864,8 +1003,53 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_advanced_domain",
+        "label": "Has Advanced Domain",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_advanced_general_training",
         "label": "Has Advanced General Training",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_advanced_warden",
+        "label": "Has Advanced Warden",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_advanced_warden_2",
+        "label": "Has advanced-warden-2",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_advanced_warden_3",
+        "label": "Has advanced-warden-3",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_aggressive_block",
+        "label": "Has Aggressive Block",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -884,6 +1068,24 @@
       {
         "id": "feat_angelkin",
         "label": "Has Angelkin",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_animal_companion",
+        "label": "Has Animal Companion",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_animal_companion_ranger",
+        "label": "Has Animal Companion",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -981,8 +1183,116 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_assured_knowledge",
+        "label": "Has Assured Knowledge",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_barreling_charge",
+        "label": "Has Barreling Charge",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_brutish_shove",
+        "label": "Has Brutish Shove",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_call_of_the_wild",
+        "label": "Has Call of the Wild",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_camouflage",
+        "label": "Has Camouflage",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_cat_fall",
         "label": "Has Cat Fall",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_cauldron",
+        "label": "Has Cauldron",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_channel_smite",
+        "label": "Has Channel Smite",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_counterspell",
+        "label": "Has Counterspell",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_counterspell_wizard",
+        "label": "Has Counterspell",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_courageous_advance",
+        "label": "Has Courageous Advance",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_courageous_assault",
+        "label": "Has Courageous Assault",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_cut_from_the_air",
+        "label": "Has Cut from the Air",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1008,6 +1318,24 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_distracting_shot",
+        "label": "Has Distracting Shot",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_divine_castigation",
+        "label": "Has Divine Castigation",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_divine_wings",
         "label": "Has Divine Wings",
         "type": "number",
@@ -1017,8 +1345,161 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_domain_initiate",
+        "label": "Has Domain Initiate",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_domain_initiate_2",
+        "label": "Has domain-initiate-2",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_double_prey",
+        "label": "Has Double Prey",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_double_shot",
+        "label": "Has Double Shot",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_double_slice",
+        "label": "Has Double Slice",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_dragon_shape",
+        "label": "Has Dragon Shape",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_dueling_parry_fighter",
+        "label": "Has Dueling Parry",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_dueling_riposte",
+        "label": "Has Dueling Riposte",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_elemental_shape",
+        "label": "Has Elemental Shape",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_emblazon_armament",
+        "label": "Has Emblazon Armament",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_enhanced_familiar_witch",
+        "label": "Has Enhanced Familiar",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_esoteric_polymath",
+        "label": "Has Esoteric Polymath",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_experienced_tracker",
+        "label": "Has Experienced Tracker",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_expert_longevity",
         "label": "Has Expert Longevity",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_familiar",
+        "label": "Has Familiar",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_far_shot",
+        "label": "Has Far Shot",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_favored_terrain",
+        "label": "Has Favored Terrain",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_form_control",
+        "label": "Has Form Control",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1098,8 +1579,71 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_harmonize",
+        "label": "Has Harmonize",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_healing_hands",
+        "label": "Has Healing Hands",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_incredible_aim",
+        "label": "Has Incredible Aim",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_incredible_companion_druid",
+        "label": "Has Incredible Companion (Druid)",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_incredible_companion_ranger",
+        "label": "Has Incredible Companion (Ranger)",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_infernal_spawn",
         "label": "Has Infernal Spawn",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_initiate_warden",
+        "label": "Has Initiate Warden",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_initiate_warden_2",
+        "label": "Has initiate-warden-2",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1118,6 +1662,96 @@
       {
         "id": "feat_leshy_superstition",
         "label": "Has Leshy Superstition",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_lunge",
+        "label": "Has Lunge",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_major_lesson",
+        "label": "Has Major Lesson",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_major_lesson_2",
+        "label": "Has major-lesson-2",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_master_monster_hunter",
+        "label": "Has Master Monster Hunter",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_masterful_warden",
+        "label": "Has Masterful Warden",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_mature_animal_companion_druid",
+        "label": "Has Mature Animal Companion (Druid)",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_mature_animal_companion_ranger",
+        "label": "Has Mature Animal Companion (Ranger)",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_monster_hunter",
+        "label": "Has Monster Hunter",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_multifarious_muse",
+        "label": "Has Multifarious Muse",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_multifarious_muse_2",
+        "label": "Has multifarious-muse-2",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1161,6 +1795,33 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_nimble_dodge",
+        "label": "Has Nimble Dodge",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_nimble_roll",
+        "label": "Has Nimble Roll",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_opening_stance_fighter",
+        "label": "Has Opening Stance",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_orc_ferocity",
         "label": "Has Orc Ferocity",
         "type": "number",
@@ -1172,6 +1833,69 @@
       {
         "id": "feat_orc_superstition",
         "label": "Has Orc Superstition",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_order_explorer",
+        "label": "Has Order Explorer",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_order_explorer_2",
+        "label": "Has order-explorer-2",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_order_explorer_3",
+        "label": "Has order-explorer-3",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_order_magic",
+        "label": "Has Order Magic",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_order_magic_2",
+        "label": "Has order-magic-2",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_peerless_warden",
+        "label": "Has Peerless Warden",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_perfect_distraction",
+        "label": "Has Perfect Distraction",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1206,8 +1930,89 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_plant_shape",
+        "label": "Has Plant Shape",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_poison_weapon",
+        "label": "Has Poison Weapon",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_predictive_purchase_rogue",
+        "label": "Has Predictive Purchase",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_premonition_of_avoidance",
+        "label": "Has Premonition of Avoidance",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_premonition_of_clarity",
+        "label": "Has Premonition of Clarity",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_prescient_planner",
         "label": "Has Prescient Planner",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_quick_recognition",
+        "label": "Has Quick Recognition",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_quick_squeeze",
+        "label": "Has Quick Squeeze",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_raise_symbol",
+        "label": "Has Raise Symbol",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_rallying_anthem",
+        "label": "Has Rallying Anthem",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1224,6 +2029,33 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_reflexive_shield",
+        "label": "Has Reflexive Shield",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_replenishment_of_war",
+        "label": "Has Replenishment of War",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_ricochet_stance_rogue",
+        "label": "Has Ricochet Stance (Rogue)",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_rock_runner",
         "label": "Has Rock Runner",
         "type": "number",
@@ -1233,8 +2065,35 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_sanctify_armament",
+        "label": "Has Sanctify Armament",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_seedpod",
         "label": "Has Seedpod",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_shared_prey",
+        "label": "Has Shared Prey",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_shield_block",
+        "label": "Has Shield Block",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1377,6 +2236,69 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_slam_down",
+        "label": "Has Slam Down",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_sly_striker",
+        "label": "Has Sly Striker",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_soaring_shape",
+        "label": "Has Soaring Shape",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_specialized_companion_druid",
+        "label": "Has Specialized Companion (Druid)",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_specialized_companion_druid_2",
+        "label": "Has specialized-companion-druid-2",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_specialized_companion_ranger",
+        "label": "Has Specialized Companion (Ranger)",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_specialized_companion_ranger_2",
+        "label": "Has specialized-companion-ranger-2",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_specialty_crafting",
         "label": "Has Specialty Crafting",
         "type": "number",
@@ -1404,8 +2326,98 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_swift_banishment",
+        "label": "Has Swift Banishment",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_swift_sneak",
         "label": "Has Swift Sneak",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_triple_shot",
+        "label": "Has Triple Shot",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_twin_feint",
+        "label": "Has Twin Feint",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_twin_parry",
+        "label": "Has Twin Parry",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_twin_riposte",
+        "label": "Has Twin Riposte",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_twin_riposte_ranger",
+        "label": "Has Twin Riposte",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_untamed_form",
+        "label": "Has Untamed Form",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_verdant_weapon",
+        "label": "Has Verdant Weapon",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_versatile_font",
+        "label": "Has Versatile Font",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_versatile_performance",
+        "label": "Has Versatile Performance",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1422,8 +2434,26 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "feat_vicious_swing",
+        "label": "Has Vicious Swing",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "feat_virtuosic_performer",
         "label": "Has Virtuosic Performer",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_wardens_boon",
+        "label": "Has Warden's Boon",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1442,6 +2472,51 @@
       {
         "id": "feat_weapon_proficiency_advanced_2",
         "label": "Has weapon-proficiency-advanced-2",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_well_versed",
+        "label": "Has Well-Versed",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_wind_caller",
+        "label": "Has Wind Caller",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_witchs_armaments",
+        "label": "Has Witch's Armaments",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_witchs_armaments_2",
+        "label": "Has witchs-armaments-2",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_witchs_charge",
+        "label": "Has Witch's Charge",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1674,10 +2749,25 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "id": "untrained_improvisation",
-        "label": "Untrained skill bonus",
+        "id": "improvisation_from_feat",
+        "label": "Untrained Improvisation's bonus",
         "op": "multiply",
         "of": [{ "field": "feat_untrained_improvisation" }, { "derived": "improvisation_bonus" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "eclectic_skill_bonus",
+        "label": "Eclectic Skill's bonus",
+        "op": "multiply",
+        "of": [{ "field": "feat_eclectic_skill" }, { "field": "level" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "$comment": "Untrained Improvisation scales with the level (level less 2, less 1, then the whole level); Eclectic Skill gives the whole level. A character holding both takes the better.",
+        "id": "untrained_improvisation",
+        "label": "Untrained skill bonus",
+        "op": "max",
+        "of": [{ "derived": "improvisation_from_feat" }, { "derived": "eclectic_skill_bonus" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
@@ -1719,10 +2809,21 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "armor_heavy_feat",
+        "label": "Heavy armor from Warpriest's Armor",
+        "op": "multiply",
+        "of": [{ "field": "feat_warpriests_armor" }, { "const": 3 }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "armor_before_heavy",
         "label": "Armor held before heavy",
         "op": "max",
-        "of": [{ "derived": "armor_before_medium" }, { "derived": "armor_medium_feat" }],
+        "of": [
+          { "derived": "armor_before_medium" },
+          { "derived": "armor_medium_feat" },
+          { "derived": "armor_heavy_feat" }
+        ],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
@@ -2411,11 +3512,1725 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "is_class_bard",
+        "label": "Is Bard",
+        "op": "enumTable",
+        "from": { "field": "class" },
+        "table": { "bard": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_bard_muse_enigma",
+        "label": "Bard muse is enigma",
+        "op": "enumTable",
+        "from": { "field": "bard_muse" },
+        "table": { "enigma": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_bardic_lore",
+        "label": "Bardic Lore offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_bard" }, { "derived": "is_bard_muse_enigma" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_bard_muse_maestro",
+        "label": "Bard muse is maestro",
+        "op": "enumTable",
+        "from": { "field": "bard_muse" },
+        "table": { "maestro": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_lingering_composition",
+        "label": "Lingering Composition offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_bard" }, { "derived": "is_bard_muse_maestro" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_bard_muse_warrior",
+        "label": "Bard muse is warrior",
+        "op": "enumTable",
+        "from": { "field": "bard_muse" },
+        "table": { "warrior": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_martial_performance",
+        "label": "Martial Performance offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_bard" }, { "derived": "is_bard_muse_warrior" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_bard_muse_polymath",
+        "label": "Bard muse is polymath",
+        "op": "enumTable",
+        "from": { "field": "bard_muse" },
+        "table": { "polymath": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_versatile_performance",
+        "label": "Versatile Performance offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_bard" }, { "derived": "is_bard_muse_polymath" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_multifarious_muse_2",
+        "label": "Multifarious Muse (2) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_bard" }, { "field": "feat_multifarious_muse" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_multifarious_muse_3",
+        "label": "Multifarious Muse (3) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_bard" }, { "field": "feat_multifarious_muse_2" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "rank_occultism",
+        "label": "Occultism rank amount",
+        "op": "sum",
+        "of": [{ "skillMod": "occultism" }, { "derived": "minus_int" }, { "derived": "minus_level" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "occultism_expert",
+        "label": "Occultism expert or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_occultism" },
+        "table": [
+          [3, 0],
+          [4, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_ritual_researcher",
+        "label": "Ritual Researcher offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_bard" }, { "derived": "occultism_expert" }, { "derived": "is_bard_muse_enigma" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_defensive_coordination",
+        "label": "Defensive Coordination offered",
+        "op": "multiply",
+        "of": [
+          { "derived": "is_class_bard" },
+          { "field": "feat_rallying_anthem" },
+          { "derived": "is_bard_muse_warrior" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_educate_allies",
+        "label": "Educate Allies offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_bard" }, { "field": "feat_well_versed" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "occultism_master",
+        "label": "Occultism master or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_occultism" },
+        "table": [
+          [5, 0],
+          [6, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_eclectic_skill",
+        "label": "Eclectic Skill offered",
+        "op": "multiply",
+        "of": [
+          { "derived": "is_class_bard" },
+          { "derived": "occultism_master" },
+          { "derived": "is_bard_muse_polymath" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_eclectic_polymath",
+        "label": "Eclectic Polymath offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_bard" }, { "field": "feat_esoteric_polymath" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_enigmas_knowledge",
+        "label": "Enigma's Knowledge offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_bard" }, { "field": "feat_assured_knowledge" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_shared_assault",
+        "label": "Shared Assault offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_bard" }, { "field": "feat_courageous_assault" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_courageous_onslaught",
+        "label": "Courageous Onslaught offered",
+        "op": "multiply",
+        "of": [
+          { "derived": "is_class_bard" },
+          { "field": "feat_courageous_advance" },
+          { "field": "feat_courageous_assault" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "occultism_legendary",
+        "label": "Occultism legendary or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_occultism" },
+        "table": [
+          [7, 0],
+          [8, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_studious_capacity",
+        "label": "Studious Capacity offered",
+        "op": "multiply",
+        "of": [
+          { "derived": "is_class_bard" },
+          { "derived": "occultism_legendary" },
+          { "derived": "is_bard_muse_enigma" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_symphony_of_the_muse",
+        "label": "Symphony of the Muse offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_bard" }, { "field": "feat_harmonize" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_class_cleric",
+        "label": "Is Cleric",
+        "op": "enumTable",
+        "from": { "field": "class" },
+        "table": { "cleric": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_sanctification_holy_unholy",
+        "label": "Sanctification is holy or unholy",
+        "op": "enumTable",
+        "from": { "field": "sanctification" },
+        "table": { "holy": 1, "unholy": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_divine_castigation",
+        "label": "Divine Castigation offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_cleric" }, { "derived": "is_sanctification_holy_unholy" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_domain_initiate_2",
+        "label": "Domain Initiate (2) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_cleric" }, { "field": "feat_domain_initiate" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_font_harm",
+        "label": "Divine font is harm",
+        "op": "enumTable",
+        "from": { "field": "divine_font" },
+        "table": { "harm": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_harming_hands",
+        "label": "Harming Hands offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_cleric" }, { "derived": "is_font_harm" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_font_heal",
+        "label": "Divine font is heal",
+        "op": "enumTable",
+        "from": { "field": "divine_font" },
+        "table": { "heal": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_healing_hands",
+        "label": "Healing Hands offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_cleric" }, { "derived": "is_font_heal" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_cleric_doctrine_warpriest",
+        "label": "Cleric doctrine is warpriest",
+        "op": "enumTable",
+        "from": { "field": "cleric_doctrine" },
+        "table": { "warpriest": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_warpriests_armor",
+        "label": "Warpriest's Armor offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_cleric" }, { "derived": "is_cleric_doctrine_warpriest" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_magic_hands",
+        "label": "Magic Hands offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_cleric" }, { "field": "feat_healing_hands" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_advanced_domain_2",
+        "label": "Advanced Domain (2) offered",
+        "op": "multiply",
+        "of": [
+          { "derived": "is_class_cleric" },
+          { "field": "feat_domain_initiate" },
+          { "field": "feat_advanced_domain" },
+          { "field": "feat_domain_initiate_2" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_emblazon_energy",
+        "label": "Emblazon Energy offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_cleric" }, { "field": "feat_emblazon_armament" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_castigating_weapon",
+        "label": "Castigating Weapon offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_cleric" }, { "field": "feat_divine_castigation" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_shared_avoidance",
+        "label": "Shared Avoidance offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_cleric" }, { "field": "feat_premonition_of_avoidance" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_sapping_symbol",
+        "label": "Sapping Symbol offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_cleric" }, { "field": "feat_raise_symbol" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_shared_replenishment",
+        "label": "Shared Replenishment offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_cleric" }, { "field": "feat_replenishment_of_war" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_channeling_block",
+        "label": "Channeling Block offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_cleric" }, { "field": "feat_shield_block" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_patrons_protection",
+        "label": "Patron's Protection offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_cleric" }, { "field": "feat_advanced_domain" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_ebb_and_flow",
+        "label": "Ebb and Flow offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_cleric" }, { "field": "feat_versatile_font" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_lasting_armament",
+        "label": "Lasting Armament offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_cleric" }, { "field": "feat_sanctify_armament" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_sanctification_unholy",
+        "label": "Sanctification is unholy",
+        "op": "enumTable",
+        "from": { "field": "sanctification" },
+        "table": { "unholy": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_eternal_bane",
+        "label": "Eternal Bane offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_cleric" }, { "derived": "is_sanctification_unholy" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_sanctification_holy",
+        "label": "Sanctification is holy",
+        "op": "enumTable",
+        "from": { "field": "sanctification" },
+        "table": { "holy": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_eternal_blessing",
+        "label": "Eternal Blessing offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_cleric" }, { "derived": "is_sanctification_holy" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_rebounding_smite",
+        "label": "Rebounding Smite offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_cleric" }, { "field": "feat_channel_smite" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_improved_swift_banishment",
+        "label": "Improved Swift Banishment offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_cleric" }, { "field": "feat_swift_banishment" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_shared_clarity",
+        "label": "Shared Clarity offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_cleric" }, { "field": "feat_premonition_of_clarity" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_class_druid",
+        "label": "Is Druid",
+        "op": "enumTable",
+        "from": { "field": "class" },
+        "table": { "druid": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_druid_order_animal",
+        "label": "Druid order is animal",
+        "op": "enumTable",
+        "from": { "field": "druid_order" },
+        "table": { "animal": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_animal_companion",
+        "label": "Animal Companion offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_druid" }, { "derived": "is_druid_order_animal" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_druid_order_leaf",
+        "label": "Druid order is leaf",
+        "op": "enumTable",
+        "from": { "field": "druid_order" },
+        "table": { "leaf": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_leshy_familiar",
+        "label": "Leshy Familiar offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_druid" }, { "derived": "is_druid_order_leaf" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_druid_order_storm",
+        "label": "Druid order is storm",
+        "op": "enumTable",
+        "from": { "field": "druid_order" },
+        "table": { "storm": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_storm_born",
+        "label": "Storm Born offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_druid" }, { "derived": "is_druid_order_storm" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_druid_order_untamed",
+        "label": "Druid order is untamed",
+        "op": "enumTable",
+        "from": { "field": "druid_order" },
+        "table": { "untamed": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_untamed_form",
+        "label": "Untamed Form offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_druid" }, { "derived": "is_druid_order_untamed" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_order_explorer_2",
+        "label": "Order Explorer (2) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_druid" }, { "field": "feat_order_explorer" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_order_explorer_3",
+        "label": "Order Explorer (3) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_druid" }, { "field": "feat_order_explorer_2" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_anthropomorphic_shape",
+        "label": "Anthropomorphic Shape offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_druid" }, { "field": "feat_untamed_form" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_mature_animal_companion_druid",
+        "label": "Mature Animal Companion (Druid) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_druid" }, { "field": "feat_animal_companion" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_order_magic_2",
+        "label": "Order Magic (2) offered",
+        "op": "multiply",
+        "of": [
+          { "derived": "is_class_druid" },
+          { "field": "feat_order_explorer" },
+          { "field": "feat_order_magic" },
+          { "field": "feat_order_explorer_2" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_order_magic_3",
+        "label": "Order Magic (3) offered",
+        "op": "multiply",
+        "of": [
+          { "derived": "is_class_druid" },
+          { "field": "feat_order_explorer" },
+          { "field": "feat_order_magic_2" },
+          { "field": "feat_order_explorer_3" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "minus_cha",
+        "label": "Minus Charisma",
+        "op": "scale",
+        "of": { "abilityMod": "cha" },
+        "multiplier": -1,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "rank_intimidation",
+        "label": "Intimidation rank amount",
+        "op": "sum",
+        "of": [{ "skillMod": "intimidation" }, { "derived": "minus_cha" }, { "derived": "minus_level" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "intimidation_trained",
+        "label": "Intimidation trained or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_intimidation" },
+        "table": [
+          [1, 0],
+          [2, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_deimatic_display",
+        "label": "Deimatic Display offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_druid" }, { "derived": "intimidation_trained" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_incredible_companion_druid",
+        "label": "Incredible Companion (Druid) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_druid" }, { "field": "feat_mature_animal_companion_druid" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "either_untamed_form_or_druid_order_leaf",
+        "label": "Has Untamed Form or the subclass",
+        "op": "max",
+        "of": [{ "field": "feat_untamed_form" }, { "derived": "is_druid_order_leaf" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_plant_shape",
+        "label": "Plant Shape offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_druid" }, { "derived": "either_untamed_form_or_druid_order_leaf" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_primal_howl",
+        "label": "Primal Howl offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_druid" }, { "field": "feat_incredible_companion_druid" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_pristine_weapon",
+        "label": "Pristine Weapon offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_druid" }, { "field": "feat_verdant_weapon" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_dragon_shape",
+        "label": "Dragon Shape offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_druid" }, { "field": "feat_soaring_shape" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_primal_summons",
+        "label": "Primal Summons offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_druid" }, { "field": "feat_call_of_the_wild" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "minus_wis",
         "label": "Minus Wisdom",
         "op": "scale",
         "of": { "abilityMod": "wis" },
         "multiplier": -1,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "rank_survival",
+        "label": "Survival rank amount",
+        "op": "sum",
+        "of": [{ "skillMod": "survival" }, { "derived": "minus_wis" }, { "derived": "minus_level" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "survival_master",
+        "label": "Survival master or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_survival" },
+        "table": [
+          [5, 0],
+          [6, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_wandering_oasis",
+        "label": "Wandering Oasis offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_druid" }, { "derived": "survival_master" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "any_dragon_shape_or_3_more",
+        "label": "Has Dragon Shape or 3 more",
+        "op": "max",
+        "of": [
+          { "field": "feat_dragon_shape" },
+          { "field": "feat_elemental_shape" },
+          { "field": "feat_plant_shape" },
+          { "field": "feat_soaring_shape" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_reactive_transformation",
+        "label": "Reactive Transformation offered",
+        "op": "multiply",
+        "of": [
+          { "derived": "is_class_druid" },
+          { "field": "feat_untamed_form" },
+          { "derived": "any_dragon_shape_or_3_more" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_specialized_companion_druid_2",
+        "label": "Specialized Companion (Druid) (2) offered",
+        "op": "multiply",
+        "of": [
+          { "derived": "is_class_druid" },
+          { "field": "feat_incredible_companion_druid" },
+          { "field": "feat_specialized_companion_druid" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_specialized_companion_druid_3",
+        "label": "Specialized Companion (Druid) (3) offered",
+        "op": "multiply",
+        "of": [
+          { "derived": "is_class_druid" },
+          { "field": "feat_incredible_companion_druid" },
+          { "field": "feat_specialized_companion_druid_2" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_invoke_disaster",
+        "label": "Invoke Disaster offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_druid" }, { "field": "feat_wind_caller" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "str_at_least_4",
+        "label": "Strength +4 or more",
+        "op": "stepTable",
+        "from": { "abilityMod": "str" },
+        "table": [
+          [3, 0],
+          [4, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_perfect_form_control",
+        "label": "Perfect Form Control offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_druid" }, { "derived": "str_at_least_4" }, { "field": "feat_form_control" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_true_shapeshifter",
+        "label": "True Shapeshifter offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_druid" }, { "field": "feat_dragon_shape" }, { "field": "feat_untamed_form" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_class_fighter",
+        "label": "Is Fighter",
+        "op": "enumTable",
+        "from": { "field": "class" },
+        "table": { "fighter": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "minus_str",
+        "label": "Minus Strength",
+        "op": "scale",
+        "of": { "abilityMod": "str" },
+        "multiplier": -1,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "rank_athletics",
+        "label": "Athletics rank amount",
+        "op": "sum",
+        "of": [{ "skillMod": "athletics" }, { "derived": "minus_str" }, { "derived": "minus_level" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "athletics_trained",
+        "label": "Athletics trained or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_athletics" },
+        "table": [
+          [1, 0],
+          [2, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_barreling_charge",
+        "label": "Barreling Charge offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_fighter" }, { "derived": "athletics_trained" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "any_aggressive_block_or_1_more",
+        "label": "Has Aggressive Block or 1 more",
+        "op": "max",
+        "of": [{ "field": "feat_aggressive_block" }, { "field": "feat_brutish_shove" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_powerful_shove",
+        "label": "Powerful Shove offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_fighter" }, { "derived": "any_aggressive_block_or_1_more" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_furious_focus",
+        "label": "Furious Focus offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_fighter" }, { "field": "feat_vicious_swing" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_triple_shot",
+        "label": "Triple Shot offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_fighter" }, { "field": "feat_double_shot" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_dueling_riposte",
+        "label": "Dueling Riposte offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_fighter" }, { "field": "feat_dueling_parry_fighter" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_crashing_slam",
+        "label": "Crashing Slam offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_fighter" }, { "field": "feat_slam_down" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_overpowering_charge",
+        "label": "Overpowering Charge offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_fighter" }, { "field": "feat_barreling_charge" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_improved_dueling_riposte",
+        "label": "Improved Dueling Riposte offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_fighter" }, { "field": "feat_dueling_riposte" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_incredible_ricochet",
+        "label": "Incredible Ricochet offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_fighter" }, { "field": "feat_incredible_aim" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_lunging_stance",
+        "label": "Lunging Stance offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_fighter" }, { "field": "feat_lunge" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_improved_twin_riposte_fighter",
+        "label": "Improved Twin Riposte (Fighter) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_fighter" }, { "field": "feat_twin_riposte" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_graceful_poise",
+        "label": "Graceful Poise offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_fighter" }, { "field": "feat_double_slice" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_improved_reflexive_shield",
+        "label": "Improved Reflexive Shield offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_fighter" }, { "field": "feat_reflexive_shield" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_master_of_many_styles",
+        "label": "Master of Many Styles offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_fighter" }, { "field": "feat_opening_stance_fighter" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_multishot_stance",
+        "label": "Multishot Stance offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_fighter" }, { "field": "feat_triple_shot" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_twinned_defense_fighter",
+        "label": "Twinned Defense offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_fighter" }, { "field": "feat_twin_parry" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_smash_from_the_air",
+        "label": "Smash from the Air offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_fighter" }, { "field": "feat_cut_from_the_air" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_class_ranger",
+        "label": "Is Ranger",
+        "op": "enumTable",
+        "from": { "field": "class" },
+        "table": { "ranger": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_initiate_warden_2",
+        "label": "Initiate Warden (2) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_ranger" }, { "field": "feat_initiate_warden" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_initiate_warden_3",
+        "label": "Initiate Warden (3) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_ranger" }, { "field": "feat_initiate_warden_2" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_monster_warden",
+        "label": "Monster Warden offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_ranger" }, { "field": "feat_monster_hunter" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_advanced_warden_2",
+        "label": "Advanced Warden (2) offered",
+        "op": "multiply",
+        "of": [
+          { "derived": "is_class_ranger" },
+          { "field": "feat_initiate_warden" },
+          { "field": "feat_advanced_warden" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_advanced_warden_3",
+        "label": "Advanced Warden (3) offered",
+        "op": "multiply",
+        "of": [
+          { "derived": "is_class_ranger" },
+          { "field": "feat_initiate_warden" },
+          { "field": "feat_advanced_warden_2" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_advanced_warden_4",
+        "label": "Advanced Warden (4) offered",
+        "op": "multiply",
+        "of": [
+          { "derived": "is_class_ranger" },
+          { "field": "feat_initiate_warden" },
+          { "field": "feat_advanced_warden_3" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_companions_cry",
+        "label": "Companion's Cry offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_ranger" }, { "field": "feat_animal_companion_ranger" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_masterful_warden_2",
+        "label": "Masterful Warden (2) offered",
+        "op": "multiply",
+        "of": [
+          { "derived": "is_class_ranger" },
+          { "field": "feat_initiate_warden" },
+          { "field": "feat_masterful_warden" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "survival_expert",
+        "label": "Survival expert or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_survival" },
+        "table": [
+          [3, 0],
+          [4, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_swift_tracker",
+        "label": "Swift Tracker offered",
+        "op": "multiply",
+        "of": [
+          { "derived": "is_class_ranger" },
+          { "derived": "survival_expert" },
+          { "field": "feat_experienced_tracker" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_terrain_master",
+        "label": "Terrain Master offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_ranger" }, { "derived": "survival_master" }, { "field": "feat_favored_terrain" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "stealth_master",
+        "label": "Stealth master or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_stealth" },
+        "table": [
+          [5, 0],
+          [6, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_camouflage",
+        "label": "Camouflage offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_ranger" }, { "derived": "stealth_master" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_incredible_companion_ranger",
+        "label": "Incredible Companion (Ranger) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_ranger" }, { "field": "feat_mature_animal_companion_ranger" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "rank_nature",
+        "label": "Nature rank amount",
+        "op": "sum",
+        "of": [{ "skillMod": "nature" }, { "derived": "minus_wis" }, { "derived": "minus_level" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "nature_master",
+        "label": "Nature master or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_nature" },
+        "table": [
+          [5, 0],
+          [6, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_master_monster_hunter",
+        "label": "Master Monster Hunter offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_ranger" }, { "derived": "nature_master" }, { "field": "feat_monster_hunter" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_peerless_warden_2",
+        "label": "Peerless Warden (2) offered",
+        "op": "multiply",
+        "of": [
+          { "derived": "is_class_ranger" },
+          { "field": "feat_initiate_warden" },
+          { "field": "feat_peerless_warden" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_shared_prey",
+        "label": "Shared Prey offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_ranger" }, { "field": "feat_double_prey" }, { "field": "feat_wardens_boon" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_stealthy_companion",
+        "label": "Stealthy Companion offered",
+        "op": "multiply",
+        "of": [
+          { "derived": "is_class_ranger" },
+          { "field": "feat_animal_companion_ranger" },
+          { "field": "feat_camouflage" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_greater_distracting_shot",
+        "label": "Greater Distracting Shot offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_ranger" }, { "field": "feat_distracting_shot" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_improved_twin_riposte_ranger",
+        "label": "Improved Twin Riposte (Ranger) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_ranger" }, { "field": "feat_twin_riposte_ranger" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "nature_legendary",
+        "label": "Nature legendary or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_nature" },
+        "table": [
+          [7, 0],
+          [8, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_legendary_monster_hunter",
+        "label": "Legendary Monster Hunter offered",
+        "op": "multiply",
+        "of": [
+          { "derived": "is_class_ranger" },
+          { "derived": "nature_legendary" },
+          { "field": "feat_master_monster_hunter" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_specialized_companion_ranger",
+        "label": "Specialized Companion (Ranger) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_ranger" }, { "field": "feat_incredible_companion_ranger" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_specialized_companion_ranger_2",
+        "label": "Specialized Companion (Ranger) (2) offered",
+        "op": "multiply",
+        "of": [
+          { "derived": "is_class_ranger" },
+          { "field": "feat_incredible_companion_ranger" },
+          { "field": "feat_specialized_companion_ranger" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_specialized_companion_ranger_3",
+        "label": "Specialized Companion (Ranger) (3) offered",
+        "op": "multiply",
+        "of": [
+          { "derived": "is_class_ranger" },
+          { "field": "feat_incredible_companion_ranger" },
+          { "field": "feat_specialized_companion_ranger_2" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_shadow_hunter",
+        "label": "Shadow Hunter offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_ranger" }, { "field": "feat_camouflage" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_legendary_shot",
+        "label": "Legendary Shot offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_ranger" }, { "field": "feat_far_shot" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "survival_legendary",
+        "label": "Survival legendary or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_survival" },
+        "table": [
+          [7, 0],
+          [8, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_to_the_ends_of_the_earth",
+        "label": "To the Ends of the Earth offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_ranger" }, { "derived": "survival_legendary" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_triple_threat",
+        "label": "Triple Threat offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_ranger" }, { "field": "feat_shared_prey" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_class_rogue",
+        "label": "Is Rogue",
+        "op": "enumTable",
+        "from": { "field": "class" },
+        "table": { "rogue": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "rank_deception",
+        "label": "Deception rank amount",
+        "op": "sum",
+        "of": [{ "skillMod": "deception" }, { "derived": "minus_cha" }, { "derived": "minus_level" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "deception_trained",
+        "label": "Deception trained or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_deception" },
+        "table": [
+          [1, 0],
+          [2, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_overextending_feint",
+        "label": "Overextending Feint offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_rogue" }, { "derived": "deception_trained" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_plant_evidence",
+        "label": "Plant Evidence offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_rogue" }, { "field": "feat_pickpocket" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_youre_next",
+        "label": "You're Next offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_rogue" }, { "derived": "intimidation_trained" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_rogue_racket_ruffian",
+        "label": "Rogue racket is ruffian",
+        "op": "enumTable",
+        "from": { "field": "rogue_racket" },
+        "table": { "ruffian": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_brutal_beating",
+        "label": "Brutal Beating offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_rogue" }, { "derived": "is_rogue_racket_ruffian" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_rogue_racket_mastermind",
+        "label": "Rogue racket is mastermind",
+        "op": "enumTable",
+        "from": { "field": "rogue_racket" },
+        "table": { "mastermind": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_clever_gambit",
+        "label": "Clever Gambit offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_rogue" }, { "derived": "is_rogue_racket_mastermind" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_rogue_racket_scoundrel",
+        "label": "Rogue racket is scoundrel",
+        "op": "enumTable",
+        "from": { "field": "rogue_racket" },
+        "table": { "scoundrel": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_distracting_feint",
+        "label": "Distracting Feint offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_rogue" }, { "derived": "is_rogue_racket_scoundrel" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_rogue_racket_thief",
+        "label": "Rogue racket is thief",
+        "op": "enumTable",
+        "from": { "field": "rogue_racket" },
+        "table": { "thief": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_unbalancing_blow",
+        "label": "Unbalancing Blow offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_rogue" }, { "derived": "is_rogue_racket_thief" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "stealth_trained",
+        "label": "Stealth trained or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_stealth" },
+        "table": [
+          [1, 0],
+          [2, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_underhanded_assault",
+        "label": "Underhanded Assault offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_rogue" }, { "derived": "stealth_trained" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_twin_distraction",
+        "label": "Twin Distraction offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_rogue" }, { "field": "feat_twin_feint" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "stealth_expert",
+        "label": "Stealth expert or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_stealth" },
+        "table": [
+          [3, 0],
+          [4, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_anticipate_ambush",
+        "label": "Anticipate Ambush offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_rogue" }, { "derived": "stealth_expert" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_shove_down",
+        "label": "Shove Down offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_rogue" }, { "derived": "athletics_trained" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_improved_poison_weapon",
+        "label": "Improved Poison Weapon offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_rogue" }, { "field": "feat_poison_weapon" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_nimble_roll",
+        "label": "Nimble Roll offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_rogue" }, { "field": "feat_nimble_dodge" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_tactical_entry",
+        "label": "Tactical Entry offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_rogue" }, { "derived": "stealth_master" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_nimble_strike",
+        "label": "Nimble Strike offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_rogue" }, { "field": "feat_nimble_roll" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "rank_medicine",
+        "label": "Medicine rank amount",
+        "op": "sum",
+        "of": [{ "skillMod": "medicine" }, { "derived": "minus_wis" }, { "derived": "minus_level" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "medicine_trained",
+        "label": "Medicine trained or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_medicine" },
+        "table": [
+          [1, 0],
+          [2, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_bloody_debilitation",
+        "label": "Bloody Debilitation offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_rogue" }, { "derived": "medicine_trained" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_ricochet_feint",
+        "label": "Ricochet Feint offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_rogue" }, { "field": "feat_ricochet_stance_rogue" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "athletics_master",
+        "label": "Athletics master or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_athletics" },
+        "table": [
+          [5, 0],
+          [6, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_stay_down",
+        "label": "Stay Down! offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_rogue" }, { "derived": "athletics_master" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "deception_legendary",
+        "label": "Deception legendary or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_deception" },
+        "table": [
+          [7, 0],
+          [8, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_blank_slate",
+        "label": "Blank Slate offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_rogue" }, { "derived": "deception_legendary" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "rank_acrobatics",
+        "label": "Acrobatics rank amount",
+        "op": "sum",
+        "of": [{ "skillMod": "acrobatics" }, { "derived": "minus_dex" }, { "derived": "minus_level" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "acrobatics_legendary",
+        "label": "Acrobatics legendary or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_acrobatics" },
+        "table": [
+          [7, 0],
+          [8, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_cloud_step",
+        "label": "Cloud Step offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_rogue" }, { "derived": "acrobatics_legendary" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_implausible_infiltration",
+        "label": "Implausible Infiltration offered",
+        "op": "multiply",
+        "of": [
+          { "derived": "is_class_rogue" },
+          { "derived": "acrobatics_legendary" },
+          { "field": "feat_quick_squeeze" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_implausible_purchase_rogue",
+        "label": "Implausible Purchase offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_rogue" }, { "field": "feat_predictive_purchase_rogue" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_hidden_paragon",
+        "label": "Hidden Paragon offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_rogue" }, { "derived": "stealth_legendary" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_impossible_striker",
+        "label": "Impossible Striker offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_rogue" }, { "field": "feat_sly_striker" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_reactive_distraction",
+        "label": "Reactive Distraction offered",
+        "op": "multiply",
+        "of": [
+          { "derived": "is_class_rogue" },
+          { "derived": "deception_legendary" },
+          { "field": "feat_perfect_distraction" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_class_witch",
+        "label": "Is Witch",
+        "op": "enumTable",
+        "from": { "field": "class" },
+        "table": { "witch": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_witchs_armaments_2",
+        "label": "Witch's Armaments (2) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_witch" }, { "field": "feat_witchs_armaments" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_witchs_armaments_3",
+        "label": "Witch's Armaments (3) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_witch" }, { "field": "feat_witchs_armaments_2" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_incredible_familiar",
+        "label": "Incredible Familiar offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_witch" }, { "field": "feat_enhanced_familiar_witch" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_witch_patron_faith_fate_night_spite",
+        "label": "Witch patron is faith or fate or night or spite",
+        "op": "enumTable",
+        "from": { "field": "witch_patron" },
+        "table": { "faith": 1, "fate": 1, "night": 1, "spite": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_spirit_familiar_witch",
+        "label": "Spirit Familiar offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_witch" }, { "derived": "is_witch_patron_faith_fate_night_spite" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_witch_patron_script_wilds_winter",
+        "label": "Witch patron is script or wilds or winter",
+        "op": "enumTable",
+        "from": { "field": "witch_patron" },
+        "table": { "script": 1, "wilds": 1, "winter": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_stitched_familiar",
+        "label": "Stitched Familiar offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_witch" }, { "derived": "is_witch_patron_script_wilds_winter" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_witchs_bottle",
+        "label": "Witch's Bottle offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_witch" }, { "field": "feat_cauldron" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_major_lesson_2",
+        "label": "Major Lesson (2) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_witch" }, { "field": "feat_major_lesson" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_major_lesson_3",
+        "label": "Major Lesson (3) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_witch" }, { "field": "feat_major_lesson_2" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_witchs_communion",
+        "label": "Witch's Communion offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_witch" }, { "field": "feat_witchs_charge" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_reflect_spell",
+        "label": "Reflect Spell offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_witch" }, { "field": "feat_counterspell" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_class_wizard",
+        "label": "Is Wizard",
+        "op": "enumTable",
+        "from": { "field": "class" },
+        "table": { "wizard": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "rank_arcana",
+        "label": "Arcana rank amount",
+        "op": "sum",
+        "of": [{ "skillMod": "arcana" }, { "derived": "minus_int" }, { "derived": "minus_level" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "arcana_trained",
+        "label": "Arcana trained or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_arcana" },
+        "table": [
+          [1, 0],
+          [2, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_spellbook_prodigy",
+        "label": "Spellbook Prodigy offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_wizard" }, { "derived": "arcana_trained" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_enhanced_familiar_wizard",
+        "label": "Enhanced Familiar offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_wizard" }, { "field": "feat_familiar" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_wizard_school_0_1_2_3_4_5",
+        "label": "Arcane school is set, not unified-magical-theory",
+        "op": "enumTable",
+        "from": { "field": "wizard_school" },
+        "table": {
+          "ars-grammatica": 1,
+          "battle-magic": 1,
+          "boundary": 1,
+          "civic-wizardry": 1,
+          "mentalism": 1,
+          "protean-form": 1
+        },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_linked_focus",
+        "label": "Linked Focus offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_wizard" }, { "derived": "is_wizard_school_0_1_2_3_4_5" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "deception_expert",
+        "label": "Deception expert or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_deception" },
+        "table": [
+          [3, 0],
+          [4, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_convincing_illusion",
+        "label": "Convincing Illusion offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_wizard" }, { "derived": "deception_expert" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_clever_counterspell",
+        "label": "Clever Counterspell offered",
+        "op": "multiply",
+        "of": [
+          { "derived": "is_class_wizard" },
+          { "field": "feat_counterspell_wizard" },
+          { "field": "feat_quick_recognition" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_reflect_spell_wizard",
+        "label": "Reflect Spell offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_wizard" }, { "field": "feat_counterspell_wizard" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
@@ -2495,87 +5310,10 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "id": "rank_arcana",
-        "label": "Arcana rank amount",
-        "op": "sum",
-        "of": [{ "skillMod": "arcana" }, { "derived": "minus_int" }, { "derived": "minus_level" }],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "arcana_trained",
-        "label": "Arcana trained or better",
-        "op": "stepTable",
-        "from": { "derived": "rank_arcana" },
-        "table": [
-          [1, 0],
-          [2, 1]
-        ],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "rank_acrobatics",
-        "label": "Acrobatics rank amount",
-        "op": "sum",
-        "of": [{ "skillMod": "acrobatics" }, { "derived": "minus_dex" }, { "derived": "minus_level" }],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
         "id": "acrobatics_trained",
         "label": "Acrobatics trained or better",
         "op": "stepTable",
         "from": { "derived": "rank_acrobatics" },
-        "table": [
-          [1, 0],
-          [2, 1]
-        ],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "minus_str",
-        "label": "Minus Strength",
-        "op": "scale",
-        "of": { "abilityMod": "str" },
-        "multiplier": -1,
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "rank_athletics",
-        "label": "Athletics rank amount",
-        "op": "sum",
-        "of": [{ "skillMod": "athletics" }, { "derived": "minus_str" }, { "derived": "minus_level" }],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "athletics_trained",
-        "label": "Athletics trained or better",
-        "op": "stepTable",
-        "from": { "derived": "rank_athletics" },
-        "table": [
-          [1, 0],
-          [2, 1]
-        ],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "minus_cha",
-        "label": "Minus Charisma",
-        "op": "scale",
-        "of": { "abilityMod": "cha" },
-        "multiplier": -1,
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "rank_deception",
-        "label": "Deception rank amount",
-        "op": "sum",
-        "of": [{ "skillMod": "deception" }, { "derived": "minus_cha" }, { "derived": "minus_level" }],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "deception_trained",
-        "label": "Deception trained or better",
-        "op": "stepTable",
-        "from": { "derived": "rank_deception" },
         "table": [
           [1, 0],
           [2, 1]
@@ -2601,49 +5339,6 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "id": "rank_intimidation",
-        "label": "Intimidation rank amount",
-        "op": "sum",
-        "of": [{ "skillMod": "intimidation" }, { "derived": "minus_cha" }, { "derived": "minus_level" }],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "intimidation_trained",
-        "label": "Intimidation trained or better",
-        "op": "stepTable",
-        "from": { "derived": "rank_intimidation" },
-        "table": [
-          [1, 0],
-          [2, 1]
-        ],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "rank_medicine",
-        "label": "Medicine rank amount",
-        "op": "sum",
-        "of": [{ "skillMod": "medicine" }, { "derived": "minus_wis" }, { "derived": "minus_level" }],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "medicine_trained",
-        "label": "Medicine trained or better",
-        "op": "stepTable",
-        "from": { "derived": "rank_medicine" },
-        "table": [
-          [1, 0],
-          [2, 1]
-        ],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "rank_nature",
-        "label": "Nature rank amount",
-        "op": "sum",
-        "of": [{ "skillMod": "nature" }, { "derived": "minus_wis" }, { "derived": "minus_level" }],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
         "id": "nature_trained",
         "label": "Nature trained or better",
         "op": "stepTable",
@@ -2652,13 +5347,6 @@
           [1, 0],
           [2, 1]
         ],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "rank_occultism",
-        "label": "Occultism rank amount",
-        "op": "sum",
-        "of": [{ "skillMod": "occultism" }, { "derived": "minus_int" }, { "derived": "minus_level" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
@@ -2727,24 +5415,6 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "id": "stealth_trained",
-        "label": "Stealth trained or better",
-        "op": "stepTable",
-        "from": { "derived": "rank_stealth" },
-        "table": [
-          [1, 0],
-          [2, 1]
-        ],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "rank_survival",
-        "label": "Survival rank amount",
-        "op": "sum",
-        "of": [{ "skillMod": "survival" }, { "derived": "minus_wis" }, { "derived": "minus_level" }],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
         "id": "survival_trained",
         "label": "Survival trained or better",
         "op": "stepTable",
@@ -2767,6 +5437,67 @@
         "label": "Thievery trained or better",
         "op": "stepTable",
         "from": { "derived": "rank_thievery" },
+        "table": [
+          [1, 0],
+          [2, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "stand_in_versatile_performance",
+        "label": "Performance rank amount with Versatile Performance",
+        "op": "multiply",
+        "of": [{ "derived": "rank_performance" }, { "field": "feat_versatile_performance" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "rank_diplomacy_or_performance",
+        "label": "Diplomacy or Performance rank amount",
+        "op": "max",
+        "of": [{ "derived": "rank_diplomacy" }, { "derived": "stand_in_versatile_performance" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "diplomacy_trained_or_performance",
+        "label": "Diplomacy or Performance trained or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_diplomacy_or_performance" },
+        "table": [
+          [1, 0],
+          [2, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "rank_deception_or_performance",
+        "label": "Deception or Performance rank amount",
+        "op": "max",
+        "of": [{ "derived": "rank_deception" }, { "derived": "stand_in_versatile_performance" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "deception_trained_or_performance",
+        "label": "Deception or Performance trained or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_deception_or_performance" },
+        "table": [
+          [1, 0],
+          [2, 1]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "rank_intimidation_or_performance",
+        "label": "Intimidation or Performance rank amount",
+        "op": "max",
+        "of": [{ "derived": "rank_intimidation" }, { "derived": "stand_in_versatile_performance" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "intimidation_trained_or_performance",
+        "label": "Intimidation or Performance trained or better",
+        "op": "stepTable",
+        "from": { "derived": "rank_intimidation_or_performance" },
         "table": [
           [1, 0],
           [2, 1]
@@ -2944,17 +5675,31 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "any_assurance_arcana_or_1_more",
+        "label": "Has Assured Knowledge or 1 more",
+        "op": "max",
+        "of": [{ "field": "feat_assurance_arcana" }, { "field": "feat_assured_knowledge" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "offer_automatic_knowledge_arcana",
         "label": "Automatic Knowledge (Arcana) offered",
         "op": "multiply",
-        "of": [{ "derived": "arcana_expert" }, { "field": "feat_assurance_arcana" }],
+        "of": [{ "derived": "arcana_expert" }, { "derived": "any_assurance_arcana_or_1_more" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "any_assurance_crafting_or_1_more",
+        "label": "Has Assured Knowledge or 1 more",
+        "op": "max",
+        "of": [{ "field": "feat_assurance_crafting" }, { "field": "feat_assured_knowledge" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
         "id": "offer_automatic_knowledge_crafting",
         "label": "Automatic Knowledge (Crafting) offered",
         "op": "multiply",
-        "of": [{ "derived": "crafting_expert" }, { "field": "feat_assurance_crafting" }],
+        "of": [{ "derived": "crafting_expert" }, { "derived": "any_assurance_crafting_or_1_more" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
@@ -2969,10 +5714,17 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "any_assurance_medicine_or_1_more",
+        "label": "Has Assured Knowledge or 1 more",
+        "op": "max",
+        "of": [{ "field": "feat_assurance_medicine" }, { "field": "feat_assured_knowledge" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "offer_automatic_knowledge_medicine",
         "label": "Automatic Knowledge (Medicine) offered",
         "op": "multiply",
-        "of": [{ "derived": "medicine_expert" }, { "field": "feat_assurance_medicine" }],
+        "of": [{ "derived": "medicine_expert" }, { "derived": "any_assurance_medicine_or_1_more" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
@@ -2987,28 +5739,31 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "id": "offer_automatic_knowledge_nature",
-        "label": "Automatic Knowledge (Nature) offered",
-        "op": "multiply",
-        "of": [{ "derived": "nature_expert" }, { "field": "feat_assurance_nature" }],
+        "id": "any_assurance_nature_or_1_more",
+        "label": "Has Assured Knowledge or 1 more",
+        "op": "max",
+        "of": [{ "field": "feat_assurance_nature" }, { "field": "feat_assured_knowledge" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "id": "occultism_expert",
-        "label": "Occultism expert or better",
-        "op": "stepTable",
-        "from": { "derived": "rank_occultism" },
-        "table": [
-          [3, 0],
-          [4, 1]
-        ],
+        "id": "offer_automatic_knowledge_nature",
+        "label": "Automatic Knowledge (Nature) offered",
+        "op": "multiply",
+        "of": [{ "derived": "nature_expert" }, { "derived": "any_assurance_nature_or_1_more" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "any_assurance_occultism_or_1_more",
+        "label": "Has Assured Knowledge or 1 more",
+        "op": "max",
+        "of": [{ "field": "feat_assurance_occultism" }, { "field": "feat_assured_knowledge" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
         "id": "offer_automatic_knowledge_occultism",
         "label": "Automatic Knowledge (Occultism) offered",
         "op": "multiply",
-        "of": [{ "derived": "occultism_expert" }, { "field": "feat_assurance_occultism" }],
+        "of": [{ "derived": "occultism_expert" }, { "derived": "any_assurance_occultism_or_1_more" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
@@ -3023,10 +5778,17 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "any_assurance_religion_or_1_more",
+        "label": "Has Assured Knowledge or 1 more",
+        "op": "max",
+        "of": [{ "field": "feat_assurance_religion" }, { "field": "feat_assured_knowledge" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "offer_automatic_knowledge_religion",
         "label": "Automatic Knowledge (Religion) offered",
         "op": "multiply",
-        "of": [{ "derived": "religion_expert" }, { "field": "feat_assurance_religion" }],
+        "of": [{ "derived": "religion_expert" }, { "derived": "any_assurance_religion_or_1_more" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
@@ -3041,17 +5803,24 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "any_assurance_society_or_1_more",
+        "label": "Has Assured Knowledge or 1 more",
+        "op": "max",
+        "of": [{ "field": "feat_assurance_society" }, { "field": "feat_assured_knowledge" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "offer_automatic_knowledge_society",
         "label": "Automatic Knowledge (Society) offered",
         "op": "multiply",
-        "of": [{ "derived": "society_expert" }, { "field": "feat_assurance_society" }],
+        "of": [{ "derived": "society_expert" }, { "derived": "any_assurance_society_or_1_more" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "id": "deception_expert",
-        "label": "Deception expert or better",
+        "id": "deception_expert_or_performance",
+        "label": "Deception or Performance expert or better",
         "op": "stepTable",
-        "from": { "derived": "rank_deception" },
+        "from": { "derived": "rank_deception_or_performance" },
         "table": [
           [3, 0],
           [4, 1]
@@ -3059,10 +5828,10 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "id": "diplomacy_expert",
-        "label": "Diplomacy expert or better",
+        "id": "diplomacy_expert_or_performance",
+        "label": "Diplomacy or Performance expert or better",
         "op": "stepTable",
-        "from": { "derived": "rank_diplomacy" },
+        "from": { "derived": "rank_diplomacy_or_performance" },
         "table": [
           [3, 0],
           [4, 1]
@@ -3070,10 +5839,10 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "id": "intimidation_expert",
-        "label": "Intimidation expert or better",
+        "id": "intimidation_expert_or_performance",
+        "label": "Intimidation or Performance expert or better",
         "op": "stepTable",
-        "from": { "derived": "rank_intimidation" },
+        "from": { "derived": "rank_intimidation_or_performance" },
         "table": [
           [3, 0],
           [4, 1]
@@ -3095,7 +5864,7 @@
         "id": "offer_intimidating_prowess",
         "label": "Intimidating Prowess offered",
         "op": "multiply",
-        "of": [{ "derived": "intimidation_expert" }, { "derived": "str_at_least_3" }],
+        "of": [{ "derived": "intimidation_expert_or_performance" }, { "derived": "str_at_least_3" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
@@ -3114,17 +5883,6 @@
         "label": "Athletics expert or better",
         "op": "stepTable",
         "from": { "derived": "rank_athletics" },
-        "table": [
-          [3, 0],
-          [4, 1]
-        ],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "stealth_expert",
-        "label": "Stealth expert or better",
-        "op": "stepTable",
-        "from": { "derived": "rank_stealth" },
         "table": [
           [3, 0],
           [4, 1]
@@ -3154,32 +5912,10 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "id": "intimidation_master",
-        "label": "Intimidation master or better",
+        "id": "intimidation_master_or_performance",
+        "label": "Intimidation or Performance master or better",
         "op": "stepTable",
-        "from": { "derived": "rank_intimidation" },
-        "table": [
-          [5, 0],
-          [6, 1]
-        ],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "occultism_master",
-        "label": "Occultism master or better",
-        "op": "stepTable",
-        "from": { "derived": "rank_occultism" },
-        "table": [
-          [5, 0],
-          [6, 1]
-        ],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "stealth_master",
-        "label": "Stealth master or better",
-        "op": "stepTable",
-        "from": { "derived": "rank_stealth" },
+        "from": { "derived": "rank_intimidation_or_performance" },
         "table": [
           [5, 0],
           [6, 1]
@@ -3216,28 +5952,6 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "id": "survival_master",
-        "label": "Survival master or better",
-        "op": "stepTable",
-        "from": { "derived": "rank_survival" },
-        "table": [
-          [5, 0],
-          [6, 1]
-        ],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "athletics_master",
-        "label": "Athletics master or better",
-        "op": "stepTable",
-        "from": { "derived": "rank_athletics" },
-        "table": [
-          [5, 0],
-          [6, 1]
-        ],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
         "id": "thievery_master",
         "label": "Thievery master or better",
         "op": "stepTable",
@@ -3249,10 +5963,10 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "id": "diplomacy_master",
-        "label": "Diplomacy master or better",
+        "id": "diplomacy_master_or_performance",
+        "label": "Diplomacy or Performance master or better",
         "op": "stepTable",
-        "from": { "derived": "rank_diplomacy" },
+        "from": { "derived": "rank_diplomacy_or_performance" },
         "table": [
           [5, 0],
           [6, 1]
@@ -3260,10 +5974,10 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "id": "deception_master",
-        "label": "Deception master or better",
+        "id": "deception_master_or_performance",
+        "label": "Deception or Performance master or better",
         "op": "stepTable",
-        "from": { "derived": "rank_deception" },
+        "from": { "derived": "rank_deception_or_performance" },
         "table": [
           [5, 0],
           [6, 1]
@@ -3322,10 +6036,10 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "id": "diplomacy_legendary",
-        "label": "Diplomacy legendary or better",
+        "id": "diplomacy_legendary_or_performance",
+        "label": "Diplomacy or Performance legendary or better",
         "op": "stepTable",
-        "from": { "derived": "rank_diplomacy" },
+        "from": { "derived": "rank_diplomacy_or_performance" },
         "table": [
           [7, 0],
           [8, 1]
@@ -3358,17 +6072,6 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "id": "survival_legendary",
-        "label": "Survival legendary or better",
-        "op": "stepTable",
-        "from": { "derived": "rank_survival" },
-        "table": [
-          [7, 0],
-          [8, 1]
-        ],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
         "id": "thievery_legendary",
         "label": "Thievery legendary or better",
         "op": "stepTable",
@@ -3387,10 +6090,10 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "id": "intimidation_legendary",
-        "label": "Intimidation legendary or better",
+        "id": "intimidation_legendary_or_performance",
+        "label": "Intimidation or Performance legendary or better",
         "op": "stepTable",
-        "from": { "derived": "rank_intimidation" },
+        "from": { "derived": "rank_intimidation_or_performance" },
         "table": [
           [7, 0],
           [8, 1]
@@ -3510,6 +6213,233 @@
         "from": { "field": "background" },
         "table": { "Artisan": 1, "Artist": 1, "Martial Disciple": 1, "Raised by Belief": 1, "Scholar": 1, "Tinker": 1 },
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "focus_feats_1",
+        "label": "Focus feats held, group 1",
+        "op": "sum",
+        "of": [
+          {
+            "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Hymn of Healing" } }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Lingering Composition" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Loremaster's Etude" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Fortissimo Composition" }
+            }
+          },
+          {
+            "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Deathward Ode" } }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Symphony of the Unfettered Heart" }
+            }
+          },
+          {
+            "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Soothing Ballad" } }
+          },
+          { "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Fatal Aria" } } },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Enrapturing Refrain" }
+            }
+          },
+          {
+            "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Domain Initiate" } }
+          }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "focus_feats_2",
+        "label": "Focus feats held, group 2",
+        "op": "sum",
+        "of": [
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Domain Initiate (2)" }
+            }
+          },
+          {
+            "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Advanced Domain" } }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Advanced Domain (2)" }
+            }
+          },
+          { "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Untamed Form" } } },
+          { "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Order Magic" } } },
+          {
+            "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Order Magic (2)" } }
+          },
+          {
+            "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Order Magic (3)" } }
+          },
+          { "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Wind Caller" } } },
+          {
+            "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Primal Summons" } }
+          },
+          {
+            "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Impaling Briars" } }
+          }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "focus_feats_3",
+        "label": "Focus feats held, group 3",
+        "op": "sum",
+        "of": [
+          {
+            "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Invoke Disaster" } }
+          },
+          {
+            "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Initiate Warden" } }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Initiate Warden (2)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Initiate Warden (3)" }
+            }
+          },
+          {
+            "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Advanced Warden" } }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Advanced Warden (2)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Advanced Warden (3)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Advanced Warden (4)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Masterful Warden" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Masterful Warden (2)" }
+            }
+          }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "focus_feats_4",
+        "label": "Focus feats held, group 4",
+        "op": "sum",
+        "of": [
+          {
+            "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Peerless Warden" } }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Peerless Warden (2)" }
+            }
+          },
+          { "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Cackle" } } },
+          { "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Basic Lesson" } } },
+          {
+            "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Greater Lesson" } }
+          },
+          { "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Major Lesson" } } },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (2)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (3)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Advanced School Spell" }
+            }
+          }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "focus_pool_sum",
+        "label": "Focus pool before the limit",
+        "op": "sum",
+        "of": [
+          { "field": "focus_max" },
+          { "derived": "focus_feats_1" },
+          { "derived": "focus_feats_2" },
+          { "derived": "focus_feats_3" },
+          { "derived": "focus_feats_4" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "focus_pool_max",
+        "label": "Focus pool size",
+        "op": "min",
+        "of": [{ "const": 3 }, { "derived": "focus_pool_sum" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       }
     ],
     "lists": [
@@ -3550,6 +6480,7 @@
               "class",
               "feat",
               "ancestry_feat",
+              "class_feat",
               "skill_feat",
               "general_feat",
               "other"
@@ -3561,6 +6492,7 @@
               "class": "Class",
               "feat": "Feat",
               "ancestry_feat": "Ancestry feat",
+              "class_feat": "Class feat",
               "skill_feat": "Skill feat",
               "general_feat": "General feat",
               "other": "Other"
@@ -3600,7 +6532,7 @@
       "pools": [
         { "id": "hp", "label": "Hit points", "max": { "derived": "hp_max" } },
         { "id": "hero_points", "label": "Hero points", "max": { "const": 3 }, "startFrom": { "const": 1 } },
-        { "id": "focus_points", "label": "Focus points", "max": { "field": "focus_max" } },
+        { "id": "focus_points", "label": "Focus points", "max": { "derived": "focus_pool_max" } },
         {
           "id": "slots_1",
           "label": "Rank 1 slots",
@@ -3679,7 +6611,7 @@
       ]
     },
     "builder": {
-      "$comment": "The guided builder: ancestry, heritage, background and class, the character's level, a cleric's patron, then what the class gives up to that level (taken without asking, with the key attribute, rogue racket, witch patron, druid order, cleric doctrine and skill increases picked there), the cleric doctrine's own table, the attribute boosts and the skills. Every attribute starts at +0 and only boosts move it. A skill choice trains to the rank its pick names.",
+      "$comment": "The guided builder: ancestry, heritage, background and class, the character's level, a cleric's patron, then what the class gives up to that level (taken without asking, with the key attribute, rogue racket, witch patron, druid order, cleric doctrine and skill increases picked there), the subclass table (cleric doctrine or ruffian racket), the attribute boosts and the skills. Every attribute starts at +0 and only boosts move it. A skill choice trains to the rank its pick names.",
       "tier": "trained",
       "steps": [
         { "id": "ancestry", "label": "Ancestry", "kind": "catalog", "catalog": "ancestries" },
@@ -3729,9 +6661,9 @@
           "upTo": { "filter": "level", "value": { "field": "level" } }
         },
         {
-          "$comment": "The chosen cleric doctrine's table up to the character's level.",
+          "$comment": "The chosen subclass table (a cleric's doctrine, a ruffian's armor training) up to the character's level.",
           "id": "doctrine",
-          "label": "Doctrine",
+          "label": "Subclass features",
           "kind": "catalog",
           "catalog": "advancement",
           "takesAll": true,
@@ -3775,7 +6707,7 @@
           "max": 11,
           "countFrom": { "derived": "slots_class_feats" },
           "upTo": { "filter": "level", "value": { "field": "level" } },
-          "when": { "const": 0 }
+          "when": { "derived": "slots_class_feats" }
         },
         {
           "id": "skill_feats",

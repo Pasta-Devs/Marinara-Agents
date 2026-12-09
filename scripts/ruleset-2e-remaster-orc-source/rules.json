@@ -13,7 +13,7 @@
     ["incredibly hard", 10]
   ],
   "id": "2e-remaster-orc",
-  "version": 2,
+  "version": 3,
   "name": "2e Remaster (ORC)",
   "edition": "Second edition, Remaster rules, written from the open ORC-licensed reference",
   "license": {
@@ -86,6 +86,7 @@
       { "id": "about", "label": "Character" },
       { "id": "patron", "label": "Cleric patron" },
       { "id": "witch", "label": "Witch patron" },
+      { "id": "subclass", "label": "Class choice" },
       { "id": "health", "label": "Hit points" },
       { "id": "magic", "label": "Spellcasting and focus" }
     ],
@@ -659,6 +660,126 @@
         "hideWhen": { "field": "class", "notEquals": "witch" }
       },
       {
+        "id": "bard_muse",
+        "label": "Bard muse",
+        "type": "enum",
+        "values": ["none", "enigma", "maestro", "polymath", "warrior"],
+        "valueLabels": {
+          "none": "Not chosen",
+          "enigma": "Enigma",
+          "maestro": "Maestro",
+          "polymath": "Polymath",
+          "warrior": "Warrior"
+        },
+        "default": "none",
+        "section": "subclass",
+        "hideWhen": { "field": "class", "notEquals": "bard" }
+      },
+      {
+        "id": "druid_order",
+        "label": "Druid order",
+        "type": "enum",
+        "values": ["none", "animal", "leaf", "storm", "untamed"],
+        "valueLabels": {
+          "none": "Not chosen",
+          "animal": "Animal",
+          "leaf": "Leaf",
+          "storm": "Storm",
+          "untamed": "Untamed"
+        },
+        "default": "none",
+        "section": "subclass",
+        "hideWhen": { "field": "class", "notEquals": "druid" }
+      },
+      {
+        "id": "ranger_edge",
+        "label": "Hunter's edge",
+        "type": "enum",
+        "values": ["none", "flurry", "precision", "outwit"],
+        "valueLabels": { "none": "Not chosen", "flurry": "Flurry", "precision": "Precision", "outwit": "Outwit" },
+        "default": "none",
+        "section": "subclass",
+        "hideWhen": { "field": "class", "notEquals": "ranger" }
+      },
+      {
+        "id": "rogue_racket",
+        "label": "Rogue racket",
+        "type": "enum",
+        "values": ["none", "mastermind", "ruffian", "scoundrel", "thief"],
+        "valueLabels": {
+          "none": "Not chosen",
+          "mastermind": "Mastermind",
+          "ruffian": "Ruffian",
+          "scoundrel": "Scoundrel",
+          "thief": "Thief"
+        },
+        "default": "none",
+        "section": "subclass",
+        "hideWhen": { "field": "class", "notEquals": "rogue" }
+      },
+      {
+        "id": "wizard_school",
+        "label": "Arcane school",
+        "type": "enum",
+        "values": [
+          "none",
+          "ars-grammatica",
+          "battle-magic",
+          "boundary",
+          "civic-wizardry",
+          "mentalism",
+          "protean-form",
+          "unified-magical-theory"
+        ],
+        "valueLabels": {
+          "none": "Not chosen",
+          "ars-grammatica": "Ars Grammatica",
+          "battle-magic": "Battle Magic",
+          "boundary": "The Boundary",
+          "civic-wizardry": "Civic Wizardry",
+          "mentalism": "Mentalism",
+          "protean-form": "Protean Form",
+          "unified-magical-theory": "Unified Magical Theory"
+        },
+        "default": "none",
+        "section": "subclass",
+        "hideWhen": { "field": "class", "notEquals": "wizard" }
+      },
+      {
+        "id": "wizard_thesis",
+        "label": "Arcane thesis",
+        "type": "enum",
+        "values": [
+          "none",
+          "improved-familiar-attunement",
+          "experimental-spellshaping",
+          "spell-blending",
+          "spell-substitution",
+          "staff-nexus"
+        ],
+        "valueLabels": {
+          "none": "Not chosen",
+          "improved-familiar-attunement": "Improved familiar attunement",
+          "experimental-spellshaping": "Experimental spellshaping",
+          "spell-blending": "Spell blending",
+          "spell-substitution": "Spell substitution",
+          "staff-nexus": "Staff nexus"
+        },
+        "default": "none",
+        "section": "subclass",
+        "hideWhen": { "field": "class", "notEquals": "wizard" }
+      },
+      {
+        "id": "cleric_doctrine",
+        "label": "Cleric doctrine",
+        "type": "enum",
+        "values": ["none", "cloistered", "warpriest"],
+        "valueLabels": { "none": "Not chosen", "cloistered": "Cloistered cleric", "warpriest": "Warpriest" },
+        "default": "none",
+        "section": "subclass",
+        "hideWhen": { "field": "class", "notEquals": "cleric" }
+      },
+      {
         "$comment": "The ancestry an Adopted Ancestry pick writes, by its label. Its ancestry feats are offered as the character's own are.",
         "id": "adopted_ancestry",
         "label": "Adopted ancestry",
@@ -689,6 +810,15 @@
         "$comment": "Feats the sheet's numbers read, never shown: the generator gives each feat a grant that sets its feat_<id> field to 1.",
         "id": "feat_fleet",
         "label": "Has Fleet",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_warpriests_armor",
+        "label": "Has Warpriest's Armor",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -752,6 +882,15 @@
       {
         "id": "feat_untrained_improvisation",
         "label": "Has Untrained Improvisation",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "feat_eclectic_skill",
+        "label": "Has Eclectic Skill",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -1011,10 +1150,25 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "id": "untrained_improvisation",
-        "label": "Untrained skill bonus",
+        "id": "improvisation_from_feat",
+        "label": "Untrained Improvisation's bonus",
         "op": "multiply",
         "of": [{ "field": "feat_untrained_improvisation" }, { "derived": "improvisation_bonus" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "eclectic_skill_bonus",
+        "label": "Eclectic Skill's bonus",
+        "op": "multiply",
+        "of": [{ "field": "feat_eclectic_skill" }, { "field": "level" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "$comment": "Untrained Improvisation scales with the level (level less 2, less 1, then the whole level); Eclectic Skill gives the whole level. A character holding both takes the better.",
+        "id": "untrained_improvisation",
+        "label": "Untrained skill bonus",
+        "op": "max",
+        "of": [{ "derived": "improvisation_from_feat" }, { "derived": "eclectic_skill_bonus" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
@@ -1056,10 +1210,21 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "armor_heavy_feat",
+        "label": "Heavy armor from Warpriest's Armor",
+        "op": "multiply",
+        "of": [{ "field": "feat_warpriests_armor" }, { "const": 3 }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "armor_before_heavy",
         "label": "Armor held before heavy",
         "op": "max",
-        "of": [{ "derived": "armor_before_medium" }, { "derived": "armor_medium_feat" }],
+        "of": [
+          { "derived": "armor_before_medium" },
+          { "derived": "armor_medium_feat" },
+          { "derived": "armor_heavy_feat" }
+        ],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
@@ -1137,6 +1302,7 @@
               "class",
               "feat",
               "ancestry_feat",
+              "class_feat",
               "skill_feat",
               "general_feat",
               "other"
@@ -1148,6 +1314,7 @@
               "class": "Class",
               "feat": "Feat",
               "ancestry_feat": "Ancestry feat",
+              "class_feat": "Class feat",
               "skill_feat": "Skill feat",
               "general_feat": "General feat",
               "other": "Other"
@@ -1271,7 +1438,7 @@
       ]
     },
     "builder": {
-      "$comment": "The guided builder: ancestry, heritage, background and class, the character's level, a cleric's patron, then what the class gives up to that level (taken without asking, with the key attribute, rogue racket, witch patron, druid order, cleric doctrine and skill increases picked there), the cleric doctrine's own table, the attribute boosts and the skills. Every attribute starts at +0 and only boosts move it. A skill choice trains to the rank its pick names.",
+      "$comment": "The guided builder: ancestry, heritage, background and class, the character's level, a cleric's patron, then what the class gives up to that level (taken without asking, with the key attribute, rogue racket, witch patron, druid order, cleric doctrine and skill increases picked there), the subclass table (cleric doctrine or ruffian racket), the attribute boosts and the skills. Every attribute starts at +0 and only boosts move it. A skill choice trains to the rank its pick names.",
       "tier": "trained",
       "steps": [
         { "id": "ancestry", "label": "Ancestry", "kind": "catalog", "catalog": "ancestries" },
@@ -1321,9 +1488,9 @@
           "upTo": { "filter": "level", "value": { "field": "level" } }
         },
         {
-          "$comment": "The chosen cleric doctrine's table up to the character's level.",
+          "$comment": "The chosen subclass table (a cleric's doctrine, a ruffian's armor training) up to the character's level.",
           "id": "doctrine",
-          "label": "Doctrine",
+          "label": "Subclass features",
           "kind": "catalog",
           "catalog": "advancement",
           "takesAll": true,

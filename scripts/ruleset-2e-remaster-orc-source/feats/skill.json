@@ -1158,49 +1158,56 @@
         "label": "Arcana",
         "skill": "arcana",
         "rank": "expert",
-        "feat": "assurance-arcana"
+        "feat": "assurance-arcana",
+        "orFeat": "assured-knowledge"
       },
       {
         "id": "crafting",
         "label": "Crafting",
         "skill": "crafting",
         "rank": "expert",
-        "feat": "assurance-crafting"
+        "feat": "assurance-crafting",
+        "orFeat": "assured-knowledge"
       },
       {
         "id": "medicine",
         "label": "Medicine",
         "skill": "medicine",
         "rank": "expert",
-        "feat": "assurance-medicine"
+        "feat": "assurance-medicine",
+        "orFeat": "assured-knowledge"
       },
       {
         "id": "nature",
         "label": "Nature",
         "skill": "nature",
         "rank": "expert",
-        "feat": "assurance-nature"
+        "feat": "assurance-nature",
+        "orFeat": "assured-knowledge"
       },
       {
         "id": "occultism",
         "label": "Occultism",
         "skill": "occultism",
         "rank": "expert",
-        "feat": "assurance-occultism"
+        "feat": "assurance-occultism",
+        "orFeat": "assured-knowledge"
       },
       {
         "id": "religion",
         "label": "Religion",
         "skill": "religion",
         "rank": "expert",
-        "feat": "assurance-religion"
+        "feat": "assurance-religion",
+        "orFeat": "assured-knowledge"
       },
       {
         "id": "society",
         "label": "Society",
         "skill": "society",
         "rank": "expert",
-        "feat": "assurance-society"
+        "feat": "assurance-society",
+        "orFeat": "assured-knowledge"
       },
       {
         "id": "lore",

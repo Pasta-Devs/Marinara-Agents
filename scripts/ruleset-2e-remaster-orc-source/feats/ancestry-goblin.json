@@ -33,50 +33,14 @@
             "what": "skills",
             "count": 1,
             "from": ["nature"],
-            "onDuplicate": "replace",
-            "replacementFrom": [
-              "acrobatics",
-              "arcana",
-              "athletics",
-              "crafting",
-              "deception",
-              "diplomacy",
-              "intimidation",
-              "medicine",
-              "nature",
-              "occultism",
-              "performance",
-              "religion",
-              "society",
-              "stealth",
-              "survival",
-              "thievery"
-            ]
+            "onDuplicate": "replace"
           },
           {
             "id": "goblin_lore_stealth",
             "what": "skills",
             "count": 1,
             "from": ["stealth"],
-            "onDuplicate": "replace",
-            "replacementFrom": [
-              "acrobatics",
-              "arcana",
-              "athletics",
-              "crafting",
-              "deception",
-              "diplomacy",
-              "intimidation",
-              "medicine",
-              "nature",
-              "occultism",
-              "performance",
-              "religion",
-              "society",
-              "stealth",
-              "survival",
-              "thievery"
-            ]
+            "onDuplicate": "replace"
           }
         ]
       }
@@ -217,25 +181,7 @@
             "what": "skills",
             "count": 1,
             "from": ["thievery"],
-            "onDuplicate": "replace",
-            "replacementFrom": [
-              "acrobatics",
-              "arcana",
-              "athletics",
-              "crafting",
-              "deception",
-              "diplomacy",
-              "intimidation",
-              "medicine",
-              "nature",
-              "occultism",
-              "performance",
-              "religion",
-              "society",
-              "stealth",
-              "survival",
-              "thievery"
-            ]
+            "onDuplicate": "replace"
           }
         ]
       }
