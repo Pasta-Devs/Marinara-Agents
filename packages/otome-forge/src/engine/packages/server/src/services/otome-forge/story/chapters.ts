@@ -108,7 +108,8 @@ import { validItems } from "../schemas/common.js";
 import { repairOffers, routeEntries } from "../state/stages.js";
 import type { OtomeStore } from "../store.js";
 import { withPersonaStoryAbout } from "../setup/cast.js";
-import { cancellable } from "./beats.js";
+import { cancellable, type BeatDeps } from "./beats.js";
+import { growBibles, type GrowthDeps } from "./growth.js";
 import { hisSideOffers } from "./his-side.js";
 import { removeLoveInterest } from "./introduce.js";
 import type { RecallIndex } from "../memory/recall-index.js";
@@ -795,9 +796,12 @@ export async function planNextChapter(
  * waits, then gets the 409 without a model call or a second newcomer. 409 while the current arc is unfinished or a next
  * arc already exists. 0.51.0: `survey`, the player's survey of the arc just finished, goes to the arc's plan and nowhere
  * else.
+ * #2689: before the plan, one more call writes what the arc just finished changed in the cast into their bibles
+ * (S/story/growth.ts), so the arc is planned from who they are now. It is made once for that arc: after a plan that
+ * failed, the next tap finds it done and pays for the plan alone. It fails the tap as a failed plan does.
  */
 export async function startArc(
-  deps: ChapterDeps,
+  deps: BeatDeps & GrowthDeps,
   runId: string,
   choice: StoryArc["choice"]["kind"],
   {
@@ -859,14 +863,23 @@ export async function startArc(
           signal: stop,
           debugMode,
         });
+        // #2689: someone who arrived on this tap is the next arc's newcomer; the arc that ended is not theirs.
+        const grown = await growBibles(
+          deps,
+          runId,
+          { world: run.world, arc: latest, units, state: run.state, player: run.player, memory: memory.text },
+          { debugMode, signal: stop, memory },
+        );
+        // The bibles as they are now, for the same cast.
+        const now = grown ? ((await readRun(deps.store, runId)) ?? run) : run;
         return planArc(
           deps,
           runId,
           {
             world: run.world,
-            player: await withPersonaStoryAbout(deps.runtime, run.player),
-            units,
-            state: run.state,
+            player: await withPersonaStoryAbout(deps.runtime, now.player),
+            units: cast.flatMap((li) => now.units.filter((unit) => unit.id === li && unit.bible)),
+            state: now.state,
             memory: memory.text,
             previous: arcs,
             chapters: mains,

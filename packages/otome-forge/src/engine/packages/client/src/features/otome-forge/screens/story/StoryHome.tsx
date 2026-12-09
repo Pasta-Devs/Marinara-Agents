@@ -48,8 +48,9 @@ import { ChapterPaintCost, CostHint, usePaintsByItself } from "../../components/
 import { DeclinedPanel } from "../../components/DeclinedPanel";
 import { Dialog } from "../../components/Dialog";
 import { useCharacterOptions } from "../../hooks/use-engine-resources";
+import { wardrobeQueryKey } from "../../hooks/use-items";
 import { cancelStoryWork, runPath, storyQueryKey, useChapter, useStory } from "../../hooks/use-reader";
-import { runQueryKey, useRun } from "../../hooks/use-run";
+import { biblesQueryKey, runQueryKey, useRun } from "../../hooks/use-run";
 import { accentOf, nameAccent } from "../../lib/accent";
 import { emptyPronouns, resolvePronouns, type PronounChoice } from "../setup/draft";
 import { Pills, PronounPicker, TextField } from "../setup/parts";
@@ -1114,16 +1115,18 @@ function ArcChoiceCard({
         ...(newcomer ? { newcomer } : {}),
         ...(sent ? { survey: sent } : {}),
       });
-      void queryClient.invalidateQueries({ queryKey: storyQueryKey(runKey) });
-      // Someone new gets their paint step on the run's next read (S/setup/forge.ts forgeCast), painting by itself or
-      // waiting in Your cast.
-      if (newcomer) void queryClient.invalidateQueries({ queryKey: runQueryKey(runKey) });
       setArriving(false);
     } catch (error) {
       setFailed(error);
-      void queryClient.invalidateQueries({ queryKey: storyQueryKey(runKey) });
     } finally {
       setBusy(null);
+      void queryClient.invalidateQueries({ queryKey: storyQueryKey(runKey) });
+      // Someone new gets their paint step on the run's next read (S/setup/forge.ts forgeCast), painting by itself or
+      // waiting in Your cast. #2689: and the arc that ended may have changed the cast's bibles, even when the plan
+      // after it failed, so Your cast, each bible open to read and an alternate form's Wardrobe look are read again.
+      void queryClient.invalidateQueries({ queryKey: runQueryKey(runKey) });
+      void queryClient.invalidateQueries({ queryKey: biblesQueryKey(runKey) });
+      void queryClient.invalidateQueries({ queryKey: wardrobeQueryKey(runKey) });
     }
   };
   /** The survey is answered or skipped: the way on goes ahead as it always did, with those answers. */

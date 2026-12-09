@@ -6,7 +6,10 @@
 //                                                                 (#1983 M2/M3: breathing room, the story goes on, or
 //                                                                 someone new arrives; 0.51.0: `survey`, the player's
 //                                                                 ratings and answers about the arc just finished,
-//                                                                 goes to the arc planner alone and is never stored)
+//                                                                 goes to the arc planner alone and is never stored;
+//                                                                 #2689: before the plan, one call writes what the arc
+//                                                                 just ended changed in the cast into their bibles,
+//                                                                 once for that arc: S/story/growth.ts)
 // POST /runs/:run/prologue                                     → {chapter: ChapterView}: the prologue, made once
 //                                                                 with no model call (its scene is a beat like any)
 // POST /runs/:run/chapters/next {lead, reviewImagePrompts?}    → {chapter: ChapterView}; #2584: once the chapter that

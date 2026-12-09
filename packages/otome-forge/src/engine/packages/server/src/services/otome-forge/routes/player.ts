@@ -33,7 +33,7 @@ import { claimPaint } from "../art/paint.js";
 import { PLAYER_AVATAR_URL_MAX, readPlayerAvatar, savePlayerAvatar } from "../art/player-avatar.js";
 import { runForeground } from "../generation.js";
 import { OtomeForgeError, debugModeOf, parseBody, runParam, type RegisterRoutes } from "../http.js";
-import { playerId, runDocTarget, worldId } from "../ids.js";
+import { playerId, worldId } from "../ids.js";
 import {
   KinksSchema,
   McQuizSchema,
@@ -45,7 +45,7 @@ import {
 } from "../schemas/player.js";
 import { normalizeWorld } from "../schemas/world.js";
 import { settlePlayerPaint } from "../setup/forge.js";
-import { checkPlayerBible, writePlayerBible } from "../setup/player-bible.js";
+import { checkPlayerBible, savePlayerBible, writePlayerBible } from "../setup/player-bible.js";
 import { cancellable } from "../story/beats.js";
 
 const CreateBody = z.union([
@@ -137,20 +137,16 @@ export const registerPlayerRoutes: RegisterRoutes = (router, deps) => {
       // In an NSFW story, an edit that sends the block with nothing left in it clears it (checkPlayerBible drops an
       // empty one, which alone would read as an edit that never carried it).
       const cleared = open && body.bible.intimacy !== undefined && !bible.intimacy;
-      const player = await store.updateDoc(runDocTarget("player", playerId(runId)), normalizePlayer, (current) => {
-        if (!current.bible) throw noBible();
-        return {
-          ...current,
-          // An edit that does not carry the intimacy block, or any edit in an SFW story, keeps the one they have.
-          bible:
-            bible.intimacy || cleared || !current.bible.intimacy
-              ? bible
-              : { ...bible, intimacy: current.bible.intimacy },
-          bibleEdited: true,
-          // Their look is the bible's: the next paint and every image prompt read it from here.
-          look: { ...bible.look },
-        };
-      });
+      // Their look is the bible's: the next paint and every image prompt read it from the player document
+      // (S/setup/player-bible.ts).
+      const player = await savePlayerBible(
+        store,
+        runId,
+        // An edit that does not carry the intimacy block, or any edit in an SFW story, keeps the one they have.
+        (current) =>
+          bible.intimacy || cleared || !current.intimacy ? bible : { ...bible, intimacy: current.intimacy },
+        { edited: true },
+      );
       if (!player?.bible) throw runNotFound();
       // Heat as it is now, read after the write as the create's answer reads it: Settings may have changed it meanwhile.
       return { bible: shown(player.bible, intimacyOpen((await readWorld(runId)).content)) };

@@ -31,6 +31,8 @@ import { arcPlanMessages } from "../prompts.js";
 
 /** The reply itself needs room for twelve short purposes and a small schedule; reasoning models need far more. */
 export const ARC_PLAN_TOKENS = 16000;
+/** #2689: the growth call (S/story/growth.ts) may return several bible fields whole for each of the cast. */
+export const BIBLE_GROWTH_TOKENS = 16000;
 
 export interface ArcDeps extends GenerationDeps {
   store: OtomeStore;
