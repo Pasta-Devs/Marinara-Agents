@@ -2822,7 +2822,8 @@ export interface BibleGrowthInput {
  * planned: who the ended arc changed, and the bible fields it changed, each whole. Every bible is sent whole, as stored
  * (its look and its later bond reveals too, unlike bibleBlock's, so a field the reply returns loses nothing on the
  * merge), but for the intimacy block where the story's Heat is SFW, which no prompt of such a story reads and which a
- * change there keeps as it is. The wording is the maintainer's (2026-12-09).
+ * change there keeps as it is. The wording is the maintainer's (2026-12-09), but for the language rule, which names the
+ * image fields that stay English as the bible prompts' own do (#2690 review).
  */
 export function bibleGrowthMessages({ world, arc, units, state, player, memory }: BibleGrowthInput): OtomeMessage[] {
   const open = intimacyOpen(world.content);
@@ -2840,7 +2841,7 @@ export function bibleGrowthMessages({ world, arc, units, state, player, memory }
     "- bible holds only the fields that changed, each one whole, in the shape it has in their bible now. Any field may change, their appearance (look) included.",
     "- Write a change as who they are now, not as what happened to them: the story memory already holds the events.",
     "- Keep what did not change word for word.",
-    `- Write in ${world.language}.`,
+    `- Write every text field in ${world.language}, except look and alternateForm.visualDescription: those stay English only, visual-only comma-separated tags.`,
     "",
     otomeWritingRules({ story: false, style: world.writingStyle, banned: world.bannedPhrases }),
     "",

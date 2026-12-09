@@ -14,6 +14,7 @@ import type {
   ChapterNode,
   StoryArc,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/api-types.ts";
+import { altFormItemId } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/alternate-form.ts";
 import { defaultContent } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/content.ts";
 import { addDays } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/wish.ts";
 import {
@@ -48,7 +49,10 @@ import {
   chapterPlanMessages,
   withLore,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
-import { growthChanges } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/growth.ts";
+import {
+  dueFields,
+  growthChanges,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/growth.ts";
 import {
   ChapterPlanSchema,
   type ChapterPlanReply,
@@ -60,6 +64,7 @@ import {
   beatId,
   chapterId,
   growthId,
+  itemId,
   playerId,
   runDocTarget,
   stateId,
@@ -67,6 +72,7 @@ import {
   worldId,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/ids.ts";
 import { normalizeGrowth } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/growth.ts";
+import { normalizeItem } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/wish.ts";
 import { readRun } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/state.ts";
 import { introduceLoveInterest } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/introduce.ts";
 import { createBackgroundQueue } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/background-queue.ts";
@@ -719,6 +725,11 @@ test("#2689: the next arc's tap first asks once what the ended arc changed, with
   const [system, user] = made[0]!.messages.map((message) => message.content) as [string, string];
   assert.equal(made[0]!.messages.length, 2);
   assert.match(system, /^You keep the character bibles of an otome visual novel\. A story arc has just ended\./u);
+  // A look that changes is still read by the image prompts, so its tags stay English in a story of any language.
+  assert.match(
+    system,
+    /\n- Write every text field in \S+, except look and alternateForm\.visualDescription: those stay English only, /u,
+  );
   // Every love interest's bible as it is stored, its look too (the planners' own blocks leave that out).
   for (const unit of units) {
     assert.ok(unit.bible?.look, `${unit.name} has a look`);
@@ -874,24 +885,81 @@ test("#2689: after a plan that fails, the next tap makes no second growth call a
 
 test("#2689: a growth answer saved but not yet applied is finished from its record, with no call", async () => {
   const t = await arcEnded({ runKey: "r-growth-dddddd" }, { mc: false });
-  // As a request lost between the record and the bibles leaves it.
+  // Kai has a second form whose Wardrobe item a save cut short never wrote.
+  const form = { name: "The Tide", visualDescription: "FORM-TAGS: sea-glass skin", keepLikeness: false };
+  await t.store.updateDoc(runDocTarget("unit", unitId(t.runId, KAI)), normalizeUnit, (unit) => ({
+    ...unit,
+    bible: { ...unit.bible!, alternateForm: form },
+  }));
+  const kai = async () => (await t.store.readDoc(unitId(t.runId, KAI), normalizeUnit))!.bible!;
+  const stored = await kai();
+  const intimacy = { preferences: ["GROWN-PREFERENCE"], attractions: [] };
+  // As a request lost between the record and the bibles leaves it. Since the call read Kai's bible the player has
+  // reworded his wound (the record's `before` is no longer what is stored), and the story is SFW by now.
   await t.store.mutateDoc(runDocTarget("growth", growthId(t.runId, 1)), normalizeGrowth, () => ({
     arc: 1,
     at,
     applied: false,
     characters: [
-      { id: KAI, changed: true, before: { fear: "" }, after: { fear: "GROWN-FEAR: the dark he made" } },
+      {
+        id: KAI,
+        changed: true,
+        before: { fear: stored.fear, wound: "WHAT-THE-CALL-READ", intimacy: stored.intimacy ?? null },
+        after: { fear: "GROWN-FEAR: the dark he made", wound: "GROWN-WOUND", intimacy },
+      },
       { id: MIR, changed: false },
     ],
   }));
   const next = await t.call("POST", "/runs/:run/arcs", { choice: "continue" });
   assert.equal(next.status, 200, JSON.stringify(next.body));
   assert.equal(t.growthCalls().length, 0);
-  assert.equal(
-    (await t.store.readDoc(unitId(t.runId, KAI), normalizeUnit))!.bible!.fear,
-    "GROWN-FEAR: the dark he made",
-  );
+  const grown = await kai();
+  assert.equal(grown.fear, "GROWN-FEAR: the dark he made");
+  assert.equal(grown.wound, stored.wound, "a field edited since the call read it keeps the player's words");
+  assert.deepEqual(grown.intimacy, stored.intimacy, "an SFW story's intimacy block stays as stored");
+  // Where the Heat allows it, the block is written like any other field.
+  const change = { id: KAI, changed: true, before: { intimacy: stored.intimacy ?? null }, after: { intimacy } };
+  assert.deepEqual(dueFields(stored, change, true), { intimacy });
+  assert.deepEqual(dueFields(stored, change, false), {});
   assert.equal((await t.record())!.applied, true);
+  // The form's item follows the bible on every story save, so the cut-short one is finished: hidden and unpainted.
+  const item = await t.store.readDoc(itemId(t.runId, altFormItemId(KAI)), normalizeItem);
+  assert.deepEqual(
+    [item?.look?.outfitLine, item?.spoilered, item?.art],
+    ["FORM-TAGS: sea-glass skin", true, null],
+    "the alternate form's item is written without a paint or a reveal",
+  );
+});
+
+test("#2689: the repair turn's reply is taken as far as it goes, even when the first reply was not JSON", async () => {
+  let asked = 0;
+  const t = await arcEnded(
+    {
+      runKey: "r-growth-eeeeee",
+      growthReply: () =>
+        (asked += 1) === 1
+          ? "The arc changed them both."
+          : json({
+              characters: [
+                { id: KAI, changed: true, bible: { age: "older" } },
+                { id: MIR, changed: true, bible: { wound: "GROWN-WOUND" } },
+              ],
+            }),
+    },
+    { mc: false },
+  );
+  const next = await t.call("POST", "/runs/:run/arcs", { choice: "continue" });
+  assert.equal(next.status, 200, JSON.stringify(next.body));
+  assert.equal(asked, 2, "the call and its one repair turn");
+  assert.equal((await t.store.readDoc(unitId(t.runId, MIR), normalizeUnit))!.bible!.wound, "GROWN-WOUND");
+  assert.deepEqual(
+    (await t.record())!.characters.map((entry) => [entry.id, entry.changed]),
+    [
+      [KAI, false],
+      [MIR, true],
+      [SOL, false],
+    ],
+  );
 });
 
 test("#2689: a growth answer that would break a bible is refused by the character's name, for the one repair turn", () => {
@@ -939,6 +1007,13 @@ test("#2689: a growth answer that would break a bible is refused by the characte
       { id: GROWTH_PROTAGONIST, changed: false },
     ],
   );
+  // A field given as null is one not given: no bible field is null, and none is taken away.
+  const nulled = growthChanges(
+    { characters: [{ id: KAI, changed: true, bible: { alternateForm: null, wound: "GROWN-WOUND" } }] },
+    input,
+  );
+  assert.ok(Array.isArray(nulled), String(nulled));
+  assert.deepEqual(nulled[0]!.after, { wound: "GROWN-WOUND" });
   // The story never waits on a bible. After the repair turn (lenient) a change that still does not pass leaves that
   // character as they are, and the others' changes are kept.
   const why: string[] = [];

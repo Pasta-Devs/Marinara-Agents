@@ -864,19 +864,20 @@ export async function startArc(
           debugMode,
         });
         // #2689: someone who arrived on this tap is the next arc's newcomer; the arc that ended is not theirs.
-        const grown = await growBibles(
+        await growBibles(
           deps,
           runId,
           { world: run.world, arc: latest, units, state: run.state, player: run.player, memory: memory.text },
           { debugMode, signal: stop, memory },
         );
-        // The bibles as they are now, for the same cast.
-        const now = grown ? ((await readRun(deps.store, runId)) ?? run) : run;
+        // The story as it stands now, for the same cast: the bibles that call changed, and the world's settings (its
+        // Heat) as they are after the wait, which a change in Settings meanwhile may have moved.
+        const now = (await readRun(deps.store, runId)) ?? run;
         return planArc(
           deps,
           runId,
           {
-            world: run.world,
+            world: now.world,
             player: await withPersonaStoryAbout(deps.runtime, now.player),
             units: cast.flatMap((li) => now.units.filter((unit) => unit.id === li && unit.bible)),
             state: now.state,

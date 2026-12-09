@@ -16,8 +16,12 @@
 // and as it is now, not yet applied; then each bible, through the editor routes' own write (S/setup/bible.ts saveBible,
 // S/setup/player-bible.ts savePlayerBible) onto the document as it stands then; then the record as applied. So a tap
 // that failed after the call (the arc's plan, a Cancel, a restart) never pays for the call twice: the next one finds
-// the record and at most finishes applying it. Nothing here paints: portraits stay as they are, and a changed alternate
-// form's item keeps its picture and its spoiler.
+// the record and at most finishes applying it. A field goes onto a bible only while it still reads as the call read it,
+// so one the player edited meanwhile keeps their words, and under the Heat the story has by then (dueFields). Nothing
+// here paints: portraits stay as they are, and a changed alternate form's item keeps its picture and its spoiler.
+// ponytail: a field can change or be added, never taken away, so an alternate form the arc ended stays in the bible.
+// Taking one away removes its Wardrobe item and its painted picture, which nothing here may do unasked; the upgrade
+// path is a removal the reply names and the record carries, once the maintainer wants the arc to do that.
 // The player is told nothing: Your cast reads the units, so it shows the bibles as they are now.
 import { isDeepStrictEqual } from "node:util";
 import type { ForgeMemoryContext } from "@forge-kit/story-memory-fit.mjs";
@@ -27,12 +31,13 @@ import { intimacyOpen } from "../../../../../client/src/features/otome-forge/sha
 import type { ItemArtDeps } from "../art/outfits.js";
 import { generateJson } from "../generation.js";
 import { OtomeForgeError } from "../http.js";
-import { growthId, runDocTarget } from "../ids.js";
+import { growthId, runDocTarget, worldId } from "../ids.js";
 import { GROWTH_PROTAGONIST, bibleGrowthMessages, type BibleGrowthInput } from "../prompts.js";
 import { isRecord } from "../schemas/common.js";
 import { normalizeGrowth, type GrowthChange, type GrowthRecord } from "../schemas/growth.js";
 import { PLAYER_BIBLE_KEYS, PlayerBibleSchema } from "../schemas/player.js";
 import { BIBLE_KEYS, BibleSchema } from "../schemas/unit.js";
+import { normalizeWorld } from "../schemas/world.js";
 import { checkBible, saveBible } from "../setup/bible.js";
 import { checkPlayerBible, savePlayerBible } from "../setup/player-bible.js";
 import { BIBLE_GROWTH_TOKENS, type ArcDeps } from "./arc.js";
@@ -74,7 +79,7 @@ const bondRanksOf = (bible: Bible) => bible.bond?.map((entry) => entry.level).so
  * What the reply changes: one entry for each character the call was given (the love interests in cast order, then the
  * protagonist), or the first rule it breaks (the repair turn's text). An entry for anyone else is ignored. Someone with
  * no entry, with `changed` false, or with no fields in `bible`, is unchanged, and so is someone whose checked bible is
- * the one they have. With `lenient` (the reply to the repair turn) nothing is refused: a change that does not pass
+ * the one they have, and a field given as null is one not given. With `lenient` (the reply to the repair turn) nothing is refused: a change that does not pass
  * leaves that character unchanged, and `skipped` hears why. So does one for a bible that does not pass as stored.
  */
 export function growthChanges(
@@ -92,7 +97,11 @@ export function growthChanges(
     check: (bible: unknown) => T | string,
   ): GrowthChange | string => {
     const row = reply.characters.find((entry) => entry.id === id);
-    const fields = row && row.changed !== false && isRecord(row.bible) ? row.bible : {};
+    // A field given as null is not a change: no bible field is ever null, and none can be taken away here (the header).
+    const fields =
+      row && row.changed !== false && isRecord(row.bible)
+        ? Object.fromEntries(Object.entries(row.bible).filter(([, value]) => value !== null))
+        : {};
     if (!Object.keys(fields).length) return { id, changed: false };
     const unknown = Object.keys(fields).find((key) => !keys.includes(key));
     const next =
@@ -146,10 +155,26 @@ export function growthChanges(
   return changes;
 }
 
+/** A stored value as its JSON reads, so one that has been through the record compares with one that has not. */
+const plain = (value: unknown): unknown => JSON.parse(JSON.stringify(value ?? null));
+
+/**
+ * What of a recorded change goes onto the bible as it stands now. A field goes on only while it still reads as the
+ * call read it (`before`): one the player has edited since keeps their words, and one written already (a record being
+ * applied again) is left alone. Where the story is SFW by now (`open` false), the intimacy block stays as stored.
+ */
+export function dueFields(current: object, { before = {}, after = {} }: GrowthChange, open: boolean): Fields {
+  return Object.fromEntries(
+    Object.entries(after).filter(
+      ([key]) => (open || key !== "intimacy") && isDeepStrictEqual(plain((current as Fields)[key]), plain(before[key])),
+    ),
+  );
+}
+
 /**
  * What the arc that ended (`input.arc`) changed in the cast, written into their bibles once: the call, its record, the
- * bibles (see the header). True when a bible was written now, so the caller reads the run again. No call when the arc's
- * record is there already, or when nobody has a bible; an unapplied record is applied, and an applied one skipped.
+ * bibles (see the header). The caller reads the run again afterwards. No call when the arc's record is there already,
+ * or when nobody has a bible; an unapplied record is applied, and an applied one skipped.
  * `memory` is the context `input.memory` is the text of (recallText), so the generation core may fit it.
  */
 export async function growBibles(
@@ -157,16 +182,16 @@ export async function growBibles(
   runId: string,
   input: BibleGrowthInput,
   { debugMode, signal, memory }: { debugMode: boolean; signal?: AbortSignal; memory?: ForgeMemoryContext },
-): Promise<boolean> {
+): Promise<void> {
   const target = runDocTarget("growth", growthId(runId, input.arc.number));
   let record = await deps.store.readDoc(target.id, normalizeGrowth);
-  if (record?.applied) return false;
+  if (record?.applied) return;
   if (!record) {
-    if (!input.units.some((unit) => unit.bible) && !input.player.bible) return false;
+    if (!input.units.some((unit) => unit.bible) && !input.player.bible) return;
     const skipped = (why: string) =>
       deps.runtime.logger.warn("[otome-forge] bible growth, arc %d: left as they are: %s", input.arc.number, why);
-    // A change that does not pass is refused once, for the repair turn; that turn's reply is taken as far as it goes.
-    let refused = false;
+    // A change that does not pass is refused on the first reply, for the repair turn; that turn's own reply is taken as
+    // far as it goes, whatever the first one failed on (a reply that was not JSON never reaches `normalize`).
     const reply = await generateJson(deps, {
       runId,
       job: "structured",
@@ -174,9 +199,8 @@ export async function growBibles(
       messages: bibleGrowthMessages(input),
       ...(memory ? { memory } : {}),
       schema: GrowthReplySchema,
-      normalize: (value) => {
-        const changes = growthChanges(value, input, { lenient: refused });
-        refused = true;
+      normalize: (value, repair) => {
+        const changes = growthChanges(value, input, { lenient: repair });
         return typeof changes === "string" ? changes : value;
       },
       maxTokens: BIBLE_GROWTH_TOKENS,
@@ -191,7 +215,7 @@ export async function growBibles(
     signal?.throwIfAborted();
     if (!reply) {
       skipped("the cast's bibles do not fit the Planning connection");
-      return false;
+      return;
     }
     const written: GrowthRecord = {
       arc: input.arc.number,
@@ -201,18 +225,19 @@ export async function growBibles(
     };
     record = (await deps.store.mutateDoc(target, normalizeGrowth, (current) => current ?? written)) ?? written;
   }
-  // Each change goes onto the bible as it stands now, never the one the call read: an edit saved meanwhile keeps every
-  // field the arc did not change.
-  let grown = false;
-  for (const { id, changed, after } of record.characters) {
-    if (!changed || !after) continue;
-    grown = true;
-    if (id === GROWTH_PROTAGONIST) {
-      await savePlayerBible(deps.store, runId, (current) => ({ ...current, ...after }), { edited: false });
+  // Each change goes onto the bible as it stands now, never the one the call read, and under the Heat the story has
+  // now: the player may have edited a bible or lowered the Heat while the call ran, or since a tap that got no further
+  // than the record (dueFields).
+  const world = await deps.store.readDoc(worldId(runId), normalizeWorld);
+  const open = !!world && intimacyOpen(world.content);
+  for (const change of record.characters) {
+    if (!change.changed || !change.after) continue;
+    const write = <T extends object>(current: T): T => ({ ...current, ...dueFields(current, change, open) });
+    if (change.id === GROWTH_PROTAGONIST) {
+      await savePlayerBible(deps.store, runId, write, { edited: false });
     } else {
-      await saveBible(deps, runId, id, (current) => ({ ...current, ...after }));
+      await saveBible(deps, runId, change.id, write);
     }
   }
   await deps.store.updateDoc(target, normalizeGrowth, (current) => (current ? { ...current, applied: true } : current));
-  return grown;
 }

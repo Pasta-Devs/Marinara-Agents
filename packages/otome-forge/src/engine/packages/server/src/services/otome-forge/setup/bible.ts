@@ -141,8 +141,9 @@ export async function saveBible(
     });
   }
   // #2646: his alternate form's item follows the bible. An edit syncs it every time, and queues or repaints its sprite
-  // when the edit enabled or changed it, which alone reveals a spoilered form; the story's own change touches the item
-  // only when the form changed, and never paints or reveals it.
+  // when the edit enabled or changed it, which alone reveals a spoilered form; the story's own change syncs a form's
+  // item every time too, so a save cut short between the two writes is finished by the next one (S/story/growth.ts
+  // applies its record again), and never paints or reveals it.
   const altChanged = JSON.stringify(altBefore ?? null) !== JSON.stringify(unit.bible?.alternateForm ?? null);
   if (edit) {
     await syncAlternateFormItem(deps, runId, li, unit.bible?.alternateForm, {
@@ -151,7 +152,7 @@ export async function saveBible(
       debugMode: edit.debugMode,
       review: edit.review,
     });
-  } else if (altChanged) {
+  } else if (altChanged || unit.bible?.alternateForm) {
     await syncAlternateFormItem(deps, runId, li, unit.bible?.alternateForm, { revealed: false, paint: false });
   }
   return unit;

@@ -121,9 +121,10 @@ export interface GenerateJsonRequest<T extends object> {
   replyShape?: string;
   /**
    * What the schema cannot check (an adult age, no school role…): return the value, possibly fixed, or a string naming
-   * the problem, or null. A string or null sends the one repair turn.
+   * the problem, or null. A string or null sends the one repair turn. `repair` is true for that turn's own reply,
+   * the last one there is, whatever the first reply failed on.
    */
-  normalize?: (value: T) => T | string | null;
+  normalize?: (value: T, repair: boolean) => T | string | null;
   /** What the reply itself needs; the call asks for outputBudget(maxTokens) so reasoning models have room to think. */
   maxTokens: number;
   debugMode: boolean;
@@ -206,6 +207,7 @@ function check<T extends object>(
   parseJsonish: (raw: string) => unknown,
   content: string,
   finishReason: string,
+  repair: boolean,
 ): Attempt<T> {
   // Cut off: never parsed (the tolerant parser would close the JSON and keep half a field), never a decline, and not
   // shown back to the model in the repair turn.
@@ -237,7 +239,7 @@ function check<T extends object>(
         .join("; "),
     );
   }
-  const normalized = request.normalize ? request.normalize(parsed.data) : parsed.data;
+  const normalized = request.normalize ? request.normalize(parsed.data, repair) : parsed.data;
   if (normalized === null) return fail("the reply did not pass the content checks");
   if (typeof normalized === "string") return fail(normalized);
   return { ok: true, value: normalized };
@@ -457,7 +459,7 @@ export async function generateJson<T extends object>(
     const slot = connectionSlot(world, request.job);
     throw providerFailure(error, slot && world?.connections[slot] === connectionId ? slot : request.job, connectionId);
   };
-  const complete = async (prompt: OtomeMessage[], label: string) => {
+  const complete = async (prompt: OtomeMessage[], label: string, repair = false) => {
     request.signal?.throwIfAborted();
     const fitted = fitPrompt(model, prompt, budget, label, request.memory?.maxContext);
     const sent = fitted.messages;
@@ -474,7 +476,7 @@ export async function generateJson<T extends object>(
     };
     const reply = await model.chatComplete(sent, options).catch(failed);
     logCacheUse(runtime, label, request.debugMode, reply.usage);
-    return check(request, runtime.json.parseJsonish, reply.content ?? "", reply.finishReason);
+    return check(request, runtime.json.parseJsonish, reply.content ?? "", reply.finishReason, repair);
   };
 
   const first = await complete(messages, request.label);
@@ -487,7 +489,7 @@ export async function generateJson<T extends object>(
     : [...messages, { role: "user", content: note }];
   // A repair turn that cannot fit (the prompt plus that long, malformed reply) reports what went wrong, the reply,
   // rather than a `capacity` the first call already passed.
-  const second = await complete(repair, `${request.label}/repair`).catch((error: unknown) => {
+  const second = await complete(repair, `${request.label}/repair`, true).catch((error: unknown) => {
     if (error instanceof OtomeForgeError && error.code === "capacity") return null;
     throw error;
   });
