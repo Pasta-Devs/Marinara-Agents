@@ -32,11 +32,33 @@
         "slots": 2,
         "focus": 1
       },
-      "features": [
+      "muses": [
         {
-          "name": "Muse",
-          "text": "Choose enigma, maestro, polymath or warrior. Your muse grants a 1st-level bard feat and adds a spell to your repertoire."
+          "id": "enigma",
+          "label": "Enigma",
+          "feat": "bardic-lore",
+          "text": "A muse of hidden truths and unanswered questions. Your 1st-level bard feat is Bardic Lore, and sure strike joins your repertoire."
         },
+        {
+          "id": "maestro",
+          "label": "Maestro",
+          "feat": "lingering-composition",
+          "text": "A muse of craft, teachers and rivals, urging you to outdo the great composers. Your 1st-level bard feat is Lingering Composition, and soothe joins your repertoire."
+        },
+        {
+          "id": "polymath",
+          "label": "Polymath",
+          "feat": "versatile-performance",
+          "text": "A muse of many interests that keeps you moving between pursuits. Your 1st-level bard feat is Versatile Performance, and phantasmal minion joins your repertoire."
+        },
+        {
+          "id": "warrior",
+          "label": "Warrior",
+          "feat": "martial-performance",
+          "text": "A muse that has seen many battles and makes the battlefield your stage. Your 1st-level bard feat is Martial Performance, and fear joins your repertoire."
+        }
+      ],
+      "features": [
         {
           "name": "Composition spells",
           "text": "Compositions are focus spells and cantrips that usually work through Performance. You start with the counter performance focus spell and the courageous anthem composition cantrip, and 1 Focus Point."
@@ -91,9 +113,10 @@
         "focus": 0,
         "divineFont": { "1": 4, "5": 5, "15": 6 }
       },
+      "doctrineFeats": { "cloistered": "domain-initiate", "warpriest": "shield-block" },
       "doctrineText": {
         "cloistered": "A cleric of study and prayer. You gain the Domain Initiate feat for one of your patron's domains, and your spellcasting rises faster than a warpriest's.",
-        "warpriest": "A cleric who fights. You are trained in light and medium armor, expert in Fortitude, and gain the Shield Block feat; your weapons rise faster than a cloistered cleric's."
+        "warpriest": "A cleric who fights. You are trained in light and medium armor, expert in Fortitude, and gain the Shield Block feat; your weapons rise faster than a cloistered cleric's. If your patron's favored weapon is simple or an unarmed attack, you also gain Deadly Simplicity (add it by hand)."
       },
       "patron": {
         "patron_name": "text",
@@ -237,25 +260,29 @@
           "id": "animal",
           "label": "Animal",
           "skill": "athletics",
+          "feat": "animal-companion",
           "text": "An animal companion fights beside you, and your order spell heals it."
         },
         {
           "id": "leaf",
           "label": "Leaf",
           "skill": "diplomacy",
+          "feat": "leshy-familiar",
           "text": "A leshy familiar keeps you company, and your order spell grows healing fruit."
         },
         {
           "id": "storm",
           "label": "Storm",
           "skill": "acrobatics",
+          "feat": "storm-born",
           "text": "Wind and rain do not hinder you (Storm Born), and your order spell calls lightning."
         },
         {
           "id": "untamed",
           "label": "Untamed",
           "skill": "intimidation",
-          "text": "You can take the shape of a beast (Untamed Form), and your order spell is that shapeshifting."
+          "feat": "untamed-form",
+          "text": "You can take the shape of a beast (Untamed Form), and your order spell, untamed shift, changes part of your body, such as growing claws."
         }
       ],
       "attacks": { "simple": "trained", "unarmed": "trained" },
@@ -273,7 +300,7 @@
       "features": [
         {
           "name": "Druidic order",
-          "text": "Your order grants a trained skill, a druid feat and an order focus spell: animal (Athletics, an animal companion), leaf (Diplomacy, a leshy familiar), storm (Acrobatics, Storm Born) or untamed (Intimidation, Untamed Form). You start with 1 Focus Point."
+          "text": "Your order grants a trained skill, a druid feat and an order focus spell: animal (Athletics, an animal companion), leaf (Diplomacy, a leshy familiar), storm (Acrobatics, Storm Born) or untamed (Intimidation, Untamed Form). You start with 1 Focus Point (2 for the untamed order, whose Untamed Form feat adds a second focus spell)."
         },
         {
           "name": "Voice of nature",
@@ -411,14 +438,27 @@
       "defenses": { "unarmored": "trained", "light": "trained", "medium": "trained" },
       "classDc": "trained",
       "spellcasting": null,
+      "edges": [
+        {
+          "id": "flurry",
+          "label": "Flurry",
+          "text": "Your multiple attack penalty against your prey is smaller: -3 on the second attack each turn and -6 on later ones, or -2 and -4 with an agile weapon. At 17th level, with a weapon you are a master of, they shrink again to -2 and -4, or -1 and -2 with an agile weapon."
+        },
+        {
+          "id": "precision",
+          "label": "Precision",
+          "text": "The first time each round that you hit your prey, you deal extra precision damage: 1d8, 2d8 from 11th level and 3d8 from 19th. A creature with no vital organs or weak points takes none. From 17th level your second hit on your prey each round adds 1d8 as well; from 19th that second hit adds 2d8 and your third hit adds 1d8."
+        },
+        {
+          "id": "outwit",
+          "label": "Outwit",
+          "text": "Against your prey you get a +2 circumstance bonus to Deception, Intimidation and Stealth checks and to Recall Knowledge about it, and a +1 circumstance bonus to AC against its attacks. At 17th level, the +2 for a skill becomes +4 once you are a master of it (for Recall Knowledge, the skill you use), and the +1 to AC becomes +2 if you are a master of your armor."
+        }
+      ],
       "features": [
         {
           "name": "Hunt Prey",
-          "text": "One action: name a creature you can see or hear as your prey. +2 circumstance bonus to Perception to Seek it and to Survival to Track it, and no penalty for your second range increment against it. One prey at a time."
-        },
-        {
-          "name": "Hunter's edge",
-          "text": "Choose flurry (a smaller multiple attack penalty against your prey), precision (extra damage on your first hit each round against your prey) or outwit (bonuses to Deception, Intimidation, Stealth and Recall Knowledge against your prey, and to AC against its attacks)."
+          "text": "One action: name a creature you can see or hear, or are tracking while exploring, as your prey. +2 circumstance bonus to Perception to Seek it and to Survival to Track it, and no penalty for your second range increment against it. One prey at a time; the designation lasts until your next daily preparations."
         }
       ],
       "progression": {
@@ -455,7 +495,13 @@
           },
           { "level": 15, "feature": "Greater natural reflexes", "targets": ["reflex"], "rank": "legendary" },
           { "level": 15, "feature": "Perception legend", "targets": ["perception"], "rank": "legendary" },
-          { "level": 17, "feature": "Masterful hunter", "targets": ["class_dc"], "rank": "master" },
+          {
+            "level": 17,
+            "feature": "Masterful hunter",
+            "targets": ["class_dc"],
+            "rank": "master",
+            "text": "You ignore the range penalty against your prey at the second and third increments of a ranged weapon you are master with. With master Perception you get a +4 circumstance bonus to Seek your prey, and with master Survival the same bonus to Track it."
+          },
           {
             "level": 17,
             "feature": "Masterful hunter",
@@ -497,19 +543,19 @@
           "id": "ruffian",
           "label": "Ruffian",
           "skills": ["intimidation"],
-          "text": "You hurt people the plain way. You can sneak attack with any simple weapon, not only agile or finesse ones, and you are trained in medium armor. Trained in Intimidation."
+          "text": "You hurt people the plain way. Sneak attack works with any weapon, except a simple weapon whose damage die is bigger than d8 or a martial or advanced one whose die is bigger than d6 (count any change to the die first). A critical hit with a weapon that qualifies this way also applies its critical specialization effect when the target is off-guard to you. You are trained in medium armor, and it rises to expert and then master together with your light armor. Trained in Intimidation."
         },
         {
           "id": "scoundrel",
           "label": "Scoundrel",
           "skills": ["deception", "diplomacy"],
-          "text": "You talk your way past people. A target you Feint against successfully is off-guard to your melee attacks until the end of your next turn. Trained in Deception and Diplomacy."
+          "text": "You talk your way past people. A successful Feint leaves the target off-guard against your melee attacks until your next turn ends, or against everyone's melee attacks on a critical success. A Feint made with an agile or finesse melee weapon lets you Step once as a free action. Trained in Deception and Diplomacy."
         },
         {
           "id": "thief",
           "label": "Thief",
           "skills": ["thievery"],
-          "text": "Quick hands, quick blade. Your melee attacks with finesse weapons deal damage with your Dexterity modifier in place of Strength. Trained in Thievery."
+          "text": "Quick hands, quick blade. Your melee attacks with finesse weapons, and your finesse unarmed attacks, deal damage with your Dexterity modifier in place of Strength. Trained in Thievery."
         }
       ],
       "hp": 8,
@@ -549,6 +595,13 @@
           { "level": 19, "feature": "Light armor mastery", "targets": ["light", "unarmored"], "rank": "master" },
           { "level": 19, "feature": "Master strike", "targets": ["class_dc"], "rank": "master" }
         ],
+        "rackets": {
+          "ruffian": [
+            { "level": 1, "feature": "Ruffian armor", "targets": ["medium"], "rank": "trained" },
+            { "level": 13, "feature": "Ruffian armor", "targets": ["medium"], "rank": "expert" },
+            { "level": 19, "feature": "Ruffian armor", "targets": ["medium"], "rank": "master" }
+          ]
+        },
         "weaponSpecialization": { "level": 7, "greater": 15 },
         "sneakAttack": { "1": "1d6", "5": "2d6", "11": "3d6", "17": "4d6" },
         "skillIncreases": [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
@@ -573,7 +626,8 @@
             "spell": "command",
             "text": "Your patron's first lesson teaches your familiar command, a spell you can prepare."
           },
-          "familiarAbility": "Restored spirit"
+          "familiarAbility": "Restored spirit",
+          "familiarText": "Casting or Sustaining a hex also lets your familiar warm one willing creature within 15 feet of it, who gets 2 + half your level in temporary Hit Points until your next turn begins."
         },
         {
           "id": "script",
@@ -585,7 +639,8 @@
             "spell": "runic weapon",
             "text": "Your patron's first lesson teaches your familiar runic weapon, a spell you can prepare."
           },
-          "familiarAbility": "Flowing script"
+          "familiarAbility": "Flowing script",
+          "familiarText": "Whenever you Cast or Sustain a hex, your familiar can flank for you and your allies until the start of your next turn as though it could attack and had 5-foot reach (a visual effect only)."
         },
         {
           "id": "spite",
@@ -597,7 +652,8 @@
             "spell": "enfeeble",
             "text": "Your patron's first lesson teaches your familiar enfeeble, a spell you can prepare."
           },
-          "familiarAbility": "Ongoing misery"
+          "familiarAbility": "Ongoing misery",
+          "familiarText": "Casting or Sustaining a hex lets your familiar curse a creature within 15 feet of itself: pick one negative condition on that creature and extend it by 1 round. A given case of a condition can be extended only once, and only timed conditions can be."
         },
         {
           "id": "winter",
@@ -609,7 +665,8 @@
             "spell": "gust of wind",
             "text": "Your patron's first lesson teaches your familiar gust of wind, a spell you can prepare."
           },
-          "familiarAbility": "Freezing rime"
+          "familiarAbility": "Freezing rime",
+          "familiarText": "Casting or Sustaining a hex lets ice form in a 5-foot burst whose center is a square your familiar occupies; those squares are difficult terrain until your next turn begins."
         },
         {
           "id": "fate",
@@ -621,7 +678,8 @@
             "spell": "sure strike",
             "text": "Your patron's first lesson teaches your familiar sure strike, a spell you can prepare."
           },
-          "familiarAbility": "Balanced luck"
+          "familiarAbility": "Balanced luck",
+          "familiarText": "Whenever you Cast or Sustain a hex, pick one creature within 15 feet of your familiar to get either a +1 status bonus or a -1 status penalty to AC until the start of your next turn."
         },
         {
           "id": "night",
@@ -633,7 +691,8 @@
             "spell": "fear",
             "text": "Your patron's first lesson teaches your familiar fear, a spell you can prepare."
           },
-          "familiarAbility": "Stalking night"
+          "familiarAbility": "Stalking night",
+          "familiarText": "Whenever you Cast or Sustain a hex while your familiar is adjacent to an enemy it is concealed, hidden or undetected to, that enemy becomes frightened 1."
         },
         {
           "id": "wilds",
@@ -645,7 +704,8 @@
             "spell": "summon animal or summon plant or fungus",
             "text": "Your patron's first lesson teaches your familiar summon animal, or summon plant or fungus, a spell you can prepare."
           },
-          "familiarAbility": "Keen senses"
+          "familiarAbility": "Keen senses",
+          "familiarText": "Casting or Sustaining a hex gives your familiar, until your next turn begins, imprecise scent, tremorsense or wavesense out to 60 feet (your pick); it can also Point Out right away as a free action."
         }
       ],
       "keyAbility": ["int"],
@@ -719,14 +779,75 @@
         "focus": 1,
         "curriculum": "One more cantrip, and one more slot of each spell rank from 1 to 9 that you can cast, for your school's curriculum spells only, and a school focus spell. The 10th-rank slot gets no curriculum slot. The sheet's slot counts leave the curriculum slots out: keep track of them yourself; unified magical theory has no curriculum and no extra slot, and its focus spell is hand of the apprentice."
       },
-      "features": [
+      "schools": [
         {
-          "name": "Arcane school",
-          "text": "Choose a school, which adds curriculum spells to your spellbook, an extra slot of each spell rank from 1 to 9 that you can cast, each day, for them alone (the 10th-rank slot gets none; the sheet's slot counts leave these out, so keep track of them yourself) and a school focus spell with 1 Focus Point, or unified magical theory, which gives up the curriculum and the extra slots for broader flexibility and has hand of the apprentice as its focus spell."
+          "id": "ars-grammatica",
+          "label": "Ars Grammatica",
+          "text": "Words, runes and wards are the base of all magic: compel others, ward your friends and disrupt enemy spells. School focus spell: protective wards, with 1 Focus Point. Each day you prepare one more cantrip, from the curriculum. Its curriculum spells go in your spellbook, and you get an extra slot of each spell rank from 1 to 9 that you can cast, each day, for them alone (the 10th-rank slot gets none; the sheet's slot counts leave these out, so keep track of them yourself)."
         },
         {
-          "name": "Arcane thesis and bond",
-          "text": "Choose an arcane thesis, a research specialty with its own benefit. Once a day, Drain Bonded Item (free action) to cast a spell you prepared and already cast today without spending a slot."
+          "id": "battle-magic",
+          "label": "Battle Magic",
+          "text": "Destructive energy for armies and soldiers, with shields and countermeasures for battlefield problems. School focus spell: force bolt, with 1 Focus Point. Each day you prepare one more cantrip, from the curriculum. Its curriculum spells go in your spellbook, and you get an extra slot of each spell rank from 1 to 9 that you can cast, each day, for them alone (the 10th-rank slot gets none; the sheet's slot counts leave these out, so keep track of them yourself)."
+        },
+        {
+          "id": "boundary",
+          "label": "The Boundary",
+          "text": "Reach past the physical world to summon spirits and the dead and to work with dimensions. School focus spell: fortify summoning, with 1 Focus Point. Each day you prepare one more cantrip, from the curriculum. Its curriculum spells go in your spellbook, and you get an extra slot of each spell rank from 1 to 9 that you can cast, each day, for them alone (the 10th-rank slot gets none; the sheet's slot counts leave these out, so keep track of them yourself)."
+        },
+        {
+          "id": "civic-wizardry",
+          "label": "Civic Wizardry",
+          "text": "Magic for ordinary citizens: building, finding lost people and things, and easier travel, or knocking it all down. School focus spell: earthworks, with 1 Focus Point. Each day you prepare one more cantrip, from the curriculum. Its curriculum spells go in your spellbook, and you get an extra slot of each spell rank from 1 to 9 that you can cast, each day, for them alone (the 10th-rank slot gets none; the sheet's slot counts leave these out, so keep track of them yourself)."
+        },
+        {
+          "id": "mentalism",
+          "label": "Mentalism",
+          "text": "Guard minds and confuse lesser ones with figments, illusions and false sensations and memories. School focus spell: charming push, with 1 Focus Point. Each day you prepare one more cantrip, from the curriculum. Its curriculum spells go in your spellbook, and you get an extra slot of each spell rank from 1 to 9 that you can cast, each day, for them alone (the 10th-rank slot gets none; the sheet's slot counts leave these out, so keep track of them yourself)."
+        },
+        {
+          "id": "protean-form",
+          "label": "Protean Form",
+          "text": "Treat the body as clay that magic can reshape, from a seed into a vine to a person into a beast. School focus spell: scramble body, with 1 Focus Point. Each day you prepare one more cantrip, from the curriculum. Its curriculum spells go in your spellbook, and you get an extra slot of each spell rank from 1 to 9 that you can cast, each day, for them alone (the 10th-rank slot gets none; the sheet's slot counts leave these out, so keep track of them yourself)."
+        },
+        {
+          "id": "unified-magical-theory",
+          "label": "Unified Magical Theory",
+          "text": "You study every tradition in search of one theory of magic, and give up the curriculum and its extra slots. You get an extra 1st-level wizard class feat and one 1st-rank spell of your choice in your spellbook, and your focus spell is hand of the apprentice, with 1 Focus Point. Drain Bonded Item works once a day for each spell rank you can cast, each use recalling a spell of that rank."
+        }
+      ],
+      "theses": [
+        {
+          "id": "improved-familiar-attunement",
+          "label": "Improved familiar attunement",
+          "feat": "familiar",
+          "text": "You get the Familiar feat and your familiar gains extra abilities at 1st, 6th, 12th and 18th level. Your bond stores your magic in the familiar, and you Drain Familiar in place of Drain Bonded Item."
+        },
+        {
+          "id": "experimental-spellshaping",
+          "label": "Experimental spellshaping",
+          "text": "You get one 1st-level spellshape wizard feat. From 4th level, each day's preparations can add a spellshape feat of your choice, up to half your level, until the next preparations."
+        },
+        {
+          "id": "spell-blending",
+          "label": "Spell blending",
+          "text": "In daily preparations, trade two slots of one rank for one bonus slot up to two ranks higher, or one slot for two extra cantrips. Each bonus slot is a rank you can cast and each is a different rank."
+        },
+        {
+          "id": "spell-substitution",
+          "label": "Spell substitution",
+          "text": "Spend 10 minutes to empty a prepared slot and prepare a different spell from your spellbook in it. If you are interrupted, the original spell stays prepared and you start over."
+        },
+        {
+          "id": "staff-nexus",
+          "label": "Staff nexus",
+          "text": "You start with a makeshift staff holding a cantrip and a 1st-rank spell. In daily preparations, expend a spell to give the staff charges equal to its rank, which fade after 24 hours. You can merge it with another staff, and from 8th and 16th level expend more spells at once."
+        }
+      ],
+      "features": [
+        {
+          "name": "Arcane bond",
+          "text": "Once a day, Drain Bonded Item (free action) to cast a spell you prepared and already cast today without spending a slot."
         }
       ],
       "progression": {

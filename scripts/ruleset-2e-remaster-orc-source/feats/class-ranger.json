@@ -1,0 +1,644 @@
+[
+  {
+    "id": "animal-companion-ranger",
+    "label": "Animal Companion",
+    "level": 1,
+    "type": "class",
+    "class": "ranger",
+    "text": "You gain a young animal companion that travels with you and obeys any simple command as well as it is able. A ranger's companion also shares the benefit of Hunt Prey, together with your hunter's edge if you have one."
+  },
+  {
+    "id": "crossbow-ace",
+    "label": "Crossbow Ace",
+    "level": 1,
+    "type": "class",
+    "class": "ranger",
+    "text": "1 action. Requirement: you wield a crossbow with reload 1 or more. Move out of the line of fire while you load the crossbow: Create a Diversion or Take Cover, and follow it by using Interact to reload. Take Cover keeps its usual conditions, so you must be prone, behind cover, or beside something you could take cover against."
+  },
+  {
+    "id": "hunted-shot",
+    "label": "Hunted Shot",
+    "level": 1,
+    "type": "class",
+    "class": "ranger",
+    "traits": ["flourish"],
+    "text": "1 action. Requirement: you wield a ranged weapon with reload 0. Shoot your hunted prey twice: two Strikes with that weapon, each taking your multiple attack penalty as usual. If both hit the same creature, their damage is added together before resistances and weaknesses apply."
+  },
+  {
+    "id": "initiate-warden",
+    "label": "Initiate Warden",
+    "level": 1,
+    "type": "class",
+    "class": "ranger",
+    "repeatable": 3,
+    "focusPoints": 1,
+    "text": "You have trained with a sect of rangers called wardens, who work a particular kind of primal magic. You learn one warden spell of your choice from the initial warden spells, or another initial warden spell you have access to. Each warden spell you learn adds a point to your focus pool. You can take this feat again, learning a different initial warden spell each time."
+  },
+  {
+    "id": "monster-hunter",
+    "label": "Monster Hunter",
+    "level": 1,
+    "type": "class",
+    "class": "ranger",
+    "text": "When you Hunt Prey, you can also attempt a Recall Knowledge check about that prey as part of the same action. On a critical success you spot a flaw in the creature's defenses, in addition to whatever Recall Knowledge normally gives. You and each ally you tell get +1 circumstance to your own next attack roll against it. You can hand out this bonus only once a day for any one creature."
+  },
+  {
+    "id": "twin-takedown",
+    "label": "Twin Takedown",
+    "level": 1,
+    "type": "class",
+    "class": "ranger",
+    "traits": ["flourish"],
+    "text": "1 action. Requirement: you wield a melee weapon in each of two hands. Hit your hunted prey with both weapons: make two Strikes against it, one with each, each taking your multiple attack penalty as usual. If both land, their damage is added together before the prey's resistances and weaknesses apply."
+  },
+  {
+    "id": "animal-empathy-ranger",
+    "label": "Animal Empathy (Ranger)",
+    "level": 2,
+    "type": "class",
+    "class": "ranger",
+    "text": "You are attuned to wildlife and can communicate with animals in a basic way. Use Diplomacy to Make an Impression on an animal, or to make a very simple Request of it. A wild animal will usually hear you out."
+  },
+  {
+    "id": "favored-terrain",
+    "label": "Favored Terrain",
+    "level": 2,
+    "type": "class",
+    "class": "ranger",
+    "text": "You have studied one kind of terrain until its obstacles are no trouble. Choose desert, arctic, aquatic, plains, sky, swamp, forest, mountain or underground. In that terrain you ignore nonmagical difficult terrain. If you have unimpeded journey, you also get the matching bonus below, but only while you are in your favored terrain. Aquatic: a swim Speed equal to your Speed, or +10 feet status to one you have. Arctic or desert: you need a tenth of the usual food and drink, severe and extreme cold (arctic) or heat (desert) don't affect you, and you cross ice and snow (arctic) or sand (desert) at full Speed without Balancing. Forest, mountain or underground: a climb Speed equal to your Speed, or +10 feet status to one you have. Plains: +10 feet status to your land Speed. Sky: +10 feet status to any fly Speed you have. Swamp: you cross bogs at full Speed, even bogs deep enough to count as greater difficult terrain or to force a Swim."
+  },
+  {
+    "id": "hunters-aim",
+    "label": "Hunter's Aim",
+    "level": 2,
+    "type": "class",
+    "class": "ranger",
+    "text": "2 actions. Take careful aim and make a ranged Strike against your hunted prey. You get +2 circumstance to the attack roll, and you ignore the prey's concealed condition and any lesser cover it has."
+  },
+  {
+    "id": "monster-warden",
+    "label": "Monster Warden",
+    "level": 2,
+    "type": "class",
+    "class": "ranger",
+    "prerequisites": {
+      "text": "Monster Hunter",
+      "feat": "monster-hunter"
+    },
+    "text": "Anyone who gets a bonus from your Monster Hunter also gets +2 circumstance, either to AC the next time the prey attacks them, or to the next save they make against one of the prey's effects, whichever comes first."
+  },
+  {
+    "id": "quick-draw",
+    "label": "Quick Draw",
+    "level": 2,
+    "type": "class",
+    "class": "ranger",
+    "text": "1 action. Interact to draw a weapon and then Strike with it in one motion."
+  },
+  {
+    "id": "advanced-warden",
+    "label": "Advanced Warden",
+    "level": 4,
+    "type": "class",
+    "class": "ranger",
+    "prerequisites": {
+      "text": "Initiate Warden",
+      "feat": "initiate-warden"
+    },
+    "repeatable": 4,
+    "focusPoints": 1,
+    "text": "You unlock stronger primal spells. You learn one warden spell of your choice from the advanced warden spells, or another advanced warden spell you have access to. Each warden spell you learn adds a point to your focus pool. You can take this feat again, learning a different advanced warden spell each time."
+  },
+  {
+    "id": "companions-cry",
+    "label": "Companion's Cry",
+    "level": 4,
+    "type": "class",
+    "class": "ranger",
+    "prerequisites": {
+      "text": "an animal companion",
+      "feat": "animal-companion-ranger"
+    },
+    "text": "You can drive your companion to give everything it has. When you Command an Animal for your animal companion, you may spend 2 actions on it rather than 1, and if you do the companion gets 1 extra action."
+  },
+  {
+    "id": "disrupt-prey",
+    "label": "Disrupt Prey",
+    "level": 4,
+    "type": "class",
+    "class": "ranger",
+    "text": "Reaction. Trigger: your hunted prey, within your reach, uses a manipulate action or a move action, or leaves a square while making a move. Make a melee Strike against the prey. A critical hit disrupts the triggering action."
+  },
+  {
+    "id": "far-shot",
+    "label": "Far Shot",
+    "level": 4,
+    "type": "class",
+    "class": "ranger",
+    "text": "Years in the field have taught you to hold your aim at long distance. Every weapon you use has its range increment doubled."
+  },
+  {
+    "id": "favored-prey",
+    "label": "Favored Prey",
+    "level": 4,
+    "type": "class",
+    "class": "ranger",
+    "text": "You have studied one kind of wild creature closely. When you take this feat, pick animals, beasts, dragons, or fungi and plants together. On rolling initiative, if you can see an enemy of that kind, you can Hunt Prey on it as a free action, even before you have identified it with Recall Knowledge. A favored enemy in disguise as another sort of creature doesn't qualify, and the GM decides whether the benefit works on a creature disguised as your chosen kind."
+  },
+  {
+    "id": "running-reload",
+    "label": "Running Reload",
+    "level": 4,
+    "type": "class",
+    "class": "ranger",
+    "text": "1 action. Reload while moving: Stride, Step or Sneak, then Interact to reload."
+  },
+  {
+    "id": "scouts-warning",
+    "label": "Scout's Warning",
+    "level": 4,
+    "type": "class",
+    "class": "ranger",
+    "text": "Free action. Trigger: you are about to roll Perception or Survival for initiative. You warn your allies of danger by sight or sound, and each ally gets +1 circumstance to initiative rolls, or +2 if you are using the Scout exploration activity. If you gesture, the action has the visual trait; if you call out, the auditory trait."
+  },
+  {
+    "id": "twin-parry-ranger",
+    "label": "Twin Parry",
+    "level": 4,
+    "type": "class",
+    "class": "ranger",
+    "text": "1 action. Requirement: a melee weapon in each hand. Use both weapons to guard yourself. You get +1 circumstance to AC until your next turn starts (+2 if at least one weapon has the parry trait), and lose it the moment you no longer hold two melee weapons."
+  },
+  {
+    "id": "additional-recollection",
+    "label": "Additional Recollection",
+    "level": 6,
+    "type": "class",
+    "class": "ranger",
+    "text": "Free action. Trigger: your Recall Knowledge check about your hunted prey succeeds or critically succeeds. You size up the whole battlefield and immediately attempt another Recall Knowledge check, this time about a different creature you can perceive."
+  },
+  {
+    "id": "masterful-warden",
+    "label": "Masterful Warden",
+    "level": 6,
+    "type": "class",
+    "class": "ranger",
+    "prerequisites": {
+      "text": "Initiate Warden",
+      "feat": "initiate-warden"
+    },
+    "repeatable": 2,
+    "focusPoints": 1,
+    "text": "Your warden magic reaches a higher level. You learn one warden spell of your choice from the master warden spells, or another master warden spell you have access to. Each warden spell you learn adds a point to your focus pool. You can take this feat again, learning a different master warden spell each time."
+  },
+  {
+    "id": "mature-animal-companion-ranger",
+    "label": "Mature Animal Companion (Ranger)",
+    "level": 6,
+    "type": "class",
+    "class": "ranger",
+    "prerequisites": {
+      "text": "Animal Companion",
+      "feat": "animal-companion-ranger"
+    },
+    "text": "Your companion matures, gaining new capabilities and more independence. In an encounter where you haven't Commanded it, it can still spend 1 action on your turn to Strike or to Stride (a Burrow, Climb, Fly or Swim Speed works too, if it has one). You choose the moment, any time you aren't mid-action. That one action is all it gets that round, and you can't Command it afterward."
+  },
+  {
+    "id": "skirmish-strike",
+    "label": "Skirmish Strike",
+    "level": 6,
+    "type": "class",
+    "class": "ranger",
+    "traits": ["flourish"],
+    "text": "1 action. Fight on the move: Strike and then Step, or Step and then Strike."
+  },
+  {
+    "id": "snap-shot",
+    "label": "Snap Shot",
+    "level": 6,
+    "type": "class",
+    "class": "ranger",
+    "text": "You can answer at close quarters with a ranged weapon. When a reaction of yours would let you make a melee weapon Strike, you can make a ranged weapon Strike instead, provided the target is adjacent. If the reaction's trigger needs it, treat your ranged weapon as having 5 feet of reach. Other requirements of the reaction, such as wielding a particular kind of weapon, still apply; this feat only swaps the melee weapon Strike for a ranged one."
+  },
+  {
+    "id": "swift-tracker",
+    "label": "Swift Tracker",
+    "level": 6,
+    "type": "class",
+    "class": "ranger",
+    "prerequisites": {
+      "text": "expert in Survival; Experienced Tracker",
+      "skill": {
+        "id": "survival",
+        "rank": "expert"
+      },
+      "feat": "experienced-tracker"
+    },
+    "text": "You read the signs of passage even at a quick pace. You can Track at your full Speed. At master Survival you no longer need a new Survival check each hour while Tracking, and at legendary Survival you can use another exploration activity as well as Tracking. When your Survival check for initiative comes while you are tracking your hunted prey, your first turn of the encounter lets you Stride toward it for free."
+  },
+  {
+    "id": "blind-fight-ranger",
+    "label": "Blind-Fight",
+    "level": 8,
+    "type": "class",
+    "class": "ranger",
+    "prerequisites": {
+      "text": "master in Perception"
+    },
+    "text": "Fighting by instinct, you cope with foes you can't see well. Concealed creatures need no flat check to be targeted, and hidden ones need only a DC 5 check. Hidden creatures don't make you off-guard (unless another effect does). Any undetected creature adjacent to you whose level is no higher than yours is merely hidden to you."
+  },
+  {
+    "id": "deadly-aim",
+    "label": "Deadly Aim",
+    "level": 8,
+    "type": "class",
+    "class": "ranger",
+    "traits": ["flourish"],
+    "prerequisites": {
+      "text": "weapon specialization"
+    },
+    "text": "1 action. Go for the prey's weak points. Strike your hunted prey with a ranged weapon, taking a -2 penalty, and add +4 circumstance to that Strike's damage. That bonus becomes +6 from 11th level and +8 from 15th."
+  },
+  {
+    "id": "hazard-finder",
+    "label": "Hazard Finder",
+    "level": 8,
+    "type": "class",
+    "class": "ranger",
+    "text": "You sense hazards by instinct. You get +1 circumstance in three cases: Perception checks to find traps and other hazards, AC against a hazard's attacks, and saves against a hazard's effects. You also notice hazards that would otherwise need a Search, even when you aren't Searching."
+  },
+  {
+    "id": "terrain-master",
+    "label": "Terrain Master",
+    "level": 8,
+    "type": "class",
+    "class": "ranger",
+    "prerequisites": {
+      "text": "master in Survival; Favored Terrain",
+      "skill": {
+        "id": "survival",
+        "rank": "master"
+      },
+      "feat": "favored-terrain"
+    },
+    "text": "You adapt to any natural surroundings. Practice for 1 hour in the terrain you are in to make it your favored terrain, temporarily replacing the current one. After a full day spent outside the new terrain, your favored terrain returns to the one you chose with Favored Terrain."
+  },
+  {
+    "id": "wardens-boon",
+    "label": "Warden's Boon",
+    "level": 8,
+    "type": "class",
+    "class": "ranger",
+    "text": "1 action. Call out a weakness you see in your hunted prey. One ally gets the benefits of your Hunt Prey, and of your hunter's edge, until the end of that ally's next turn. If you call out, the action has the auditory trait; if you gesture, the visual trait."
+  },
+  {
+    "id": "camouflage",
+    "label": "Camouflage",
+    "level": 10,
+    "type": "class",
+    "class": "ranger",
+    "prerequisites": {
+      "text": "master in Stealth",
+      "skill": {
+        "id": "stealth",
+        "rank": "master"
+      }
+    },
+    "text": "You shape your appearance to blend in with the wilds. Natural terrain lets you Hide or Sneak even when you have no cover and aren't concealed."
+  },
+  {
+    "id": "incredible-companion-ranger",
+    "label": "Incredible Companion (Ranger)",
+    "level": 10,
+    "type": "class",
+    "class": "ranger",
+    "prerequisites": {
+      "text": "Mature Animal Companion (Ranger)",
+      "feat": "mature-animal-companion-ranger"
+    },
+    "text": "Your companion keeps growing. It becomes a nimble or a savage animal companion, as you choose, with further capabilities that depend on the type."
+  },
+  {
+    "id": "master-monster-hunter",
+    "label": "Master Monster Hunter",
+    "level": 10,
+    "type": "class",
+    "class": "ranger",
+    "prerequisites": {
+      "text": "master in Nature; Monster Hunter",
+      "skill": {
+        "id": "nature",
+        "rank": "master"
+      },
+      "feat": "monster-hunter"
+    },
+    "text": "Your knowledge of creatures is close to encyclopedic. You can use Nature to Recall Knowledge and identify any creature. Monster Hunter's benefits, and Monster Warden's if you have it, now apply on a success as well as on a critical success."
+  },
+  {
+    "id": "peerless-warden",
+    "label": "Peerless Warden",
+    "level": 10,
+    "type": "class",
+    "class": "ranger",
+    "prerequisites": {
+      "text": "Initiate Warden",
+      "feat": "initiate-warden"
+    },
+    "repeatable": 2,
+    "focusPoints": 1,
+    "text": "Your command of primal magic opens the deepest secrets of warden spellcasting. You learn one warden spell of your choice from the peerless warden spells, or another peerless warden spell you have access to. Each warden spell you learn adds a point to your focus pool. You can take this feat again, learning a different peerless warden spell each time."
+  },
+  {
+    "id": "penetrating-shot",
+    "label": "Penetrating Shot",
+    "level": 10,
+    "type": "class",
+    "class": "ranger",
+    "text": "2 actions. Requirement: you wield a ranged weapon. Shoot through a creature that stands between you and your prey. Pick a creature that gives your hunted prey lesser cover, and make one ranged Strike with the weapon that targets both that creature and the prey. The Strike ignores the lesser cover the chosen creature gives the prey. Roll damage once and apply it to each creature hit. For the multiple attack penalty, the Strike is two attacks."
+  },
+  {
+    "id": "twin-riposte-ranger",
+    "label": "Twin Riposte",
+    "level": 10,
+    "type": "class",
+    "class": "ranger",
+    "text": "Reaction. Trigger: a creature in your reach rolls a critical failure on a Strike aimed at you. Requirement: Twin Parry is active. Answer with a melee Strike against that creature, or try to Disarm it."
+  },
+  {
+    "id": "wardens-step",
+    "label": "Warden's Step",
+    "level": 10,
+    "type": "class",
+    "class": "ranger",
+    "prerequisites": {
+      "text": "master in Stealth",
+      "skill": {
+        "id": "stealth",
+        "rank": "master"
+      }
+    },
+    "text": "You can lead allies quietly through the wild. When you Avoid Notice while exploring in natural terrain, any number of allies you choose get the same benefit as if they were using that activity too. They spend no action to do it."
+  },
+  {
+    "id": "distracting-shot",
+    "label": "Distracting Shot",
+    "level": 12,
+    "type": "class",
+    "class": "ranger",
+    "text": "The force or the sheer number of your shots throws an enemy off. Your hunted prey is off-guard until the start of your next turn if you critically hit it with a ranged weapon, or hit it with a ranged weapon at least twice in one turn."
+  },
+  {
+    "id": "double-prey",
+    "label": "Double Prey",
+    "level": 12,
+    "type": "class",
+    "class": "ranger",
+    "text": "You can keep two foes in your sights. When you use Hunt Prey, you can name two creatures as your prey."
+  },
+  {
+    "id": "second-sting",
+    "label": "Second Sting",
+    "level": 12,
+    "type": "class",
+    "class": "ranger",
+    "traits": ["press"],
+    "text": "1 action. Requirement: you wield a melee weapon in each of two hands. You turn your prey's movements into openings, so that a miss with one weapon sets up a glancing blow from the other. Make a melee Strike against your hunted prey with one of the weapons. On a failure, you deal the other weapon's damage as it would be on a hit, leaving out all damage dice (including dice from runes, spells and special abilities, not just weapon dice)."
+  },
+  {
+    "id": "side-by-side-ranger",
+    "label": "Side by Side (Ranger)",
+    "level": 12,
+    "type": "class",
+    "class": "ranger",
+    "prerequisites": {
+      "text": "an animal companion",
+      "feat": "animal-companion-ranger"
+    },
+    "text": "You and your animal companion fight in tandem. When you are both adjacent to the same foe, each of you counts as flanking it with the other, wherever you actually stand."
+  },
+  {
+    "id": "wardens-focus",
+    "label": "Warden's Focus",
+    "level": 12,
+    "type": "class",
+    "class": "ranger",
+    "prerequisites": {
+      "text": "Initiate Warden",
+      "feat": "initiate-warden"
+    },
+    "text": "Your bond with the surroundings deepens. Refocusing refills your entire focus pool instead of restoring just 1 point. The sheet's Refocus rest gives back 1 point, so refill the pool by hand."
+  },
+  {
+    "id": "sense-the-unseen",
+    "label": "Sense the Unseen",
+    "level": 14,
+    "type": "class",
+    "class": "ranger",
+    "text": "Reaction. Trigger: you fail a check to Seek. You pick up the faintest cues, such as small movements or a shift in the air on your skin. Despite the failure, you notice every undetected creature in the area you were Seeking, and each becomes hidden to you."
+  },
+  {
+    "id": "shared-prey",
+    "label": "Shared Prey",
+    "level": 14,
+    "type": "class",
+    "class": "ranger",
+    "prerequisites": {
+      "text": "Double Prey; Warden's Boon",
+      "feat": ["double-prey", "wardens-boon"]
+    },
+    "text": "You hunt as a pair with an ally. When you use Hunt Prey and name just one creature, you can also give an ally the benefits of Hunt Prey and of your hunter's edge, on top of getting them yourself. The ally keeps them until you next use Hunt Prey."
+  },
+  {
+    "id": "stealthy-companion",
+    "label": "Stealthy Companion",
+    "level": 14,
+    "type": "class",
+    "class": "ranger",
+    "prerequisites": {
+      "text": "Animal Companion; Camouflage",
+      "feat": ["animal-companion-ranger", "camouflage"]
+    },
+    "text": "You have taught your companion to blend into its surroundings. It gets the benefit of the Camouflage feat. If it is a specialized ambusher, its Stealth rank rises to master, or to legendary if it was master already."
+  },
+  {
+    "id": "wardens-guidance",
+    "label": "Warden's Guidance",
+    "level": 14,
+    "type": "class",
+    "class": "ranger",
+    "text": "You tell your allies where your prey is, in careful words or gestures. While you can see your hunted prey, any ally who gets a failure or critical failure when Seeking it gets a success instead. The ally must be able to see or hear you, and you must be able to call out or gesture visibly."
+  },
+  {
+    "id": "greater-distracting-shot",
+    "label": "Greater Distracting Shot",
+    "level": 16,
+    "type": "class",
+    "class": "ranger",
+    "prerequisites": {
+      "text": "Distracting Shot",
+      "feat": "distracting-shot"
+    },
+    "text": "Even a single arrow can knock an enemy off balance, and stronger attacks leave it rattled for longer. A ranged hit on your hunted prey leaves it off-guard until your next turn begins. A critical hit, or two ranged hits within one turn, makes that last until your next turn ends instead."
+  },
+  {
+    "id": "improved-twin-riposte-ranger",
+    "label": "Improved Twin Riposte (Ranger)",
+    "level": 16,
+    "type": "class",
+    "class": "ranger",
+    "prerequisites": {
+      "text": "Twin Riposte",
+      "feat": "twin-riposte-ranger"
+    },
+    "text": "You can use Twin Riposte without Twin Parry being active, as long as you hold a melee weapon in each of two hands. Each turn, as it begins, you also get an extra reaction, usable only for a Twin Riposte."
+  },
+  {
+    "id": "legendary-monster-hunter",
+    "label": "Legendary Monster Hunter",
+    "level": 16,
+    "type": "class",
+    "class": "ranger",
+    "prerequisites": {
+      "text": "legendary in Nature; Master Monster Hunter",
+      "skill": {
+        "id": "nature",
+        "rank": "legendary"
+      },
+      "feat": "master-monster-hunter"
+    },
+    "text": "Your lore on monsters is so deep it exposes glaring weaknesses in your prey. The bonus from Monster Hunter rises from +1 to +2 for you and every ally who gets it. Monster Warden's bonus, if you have that feat, stays +2: it is +2 already."
+  },
+  {
+    "id": "specialized-companion-ranger",
+    "label": "Specialized Companion (Ranger)",
+    "level": 16,
+    "type": "class",
+    "class": "ranger",
+    "prerequisites": {
+      "text": "Incredible Companion (Ranger)",
+      "feat": "incredible-companion-ranger"
+    },
+    "repeatable": 3,
+    "text": "Your companion grows in power and is now cunning enough to specialize. It gains one specialization of your choice. You can take this feat up to three times, adding a different specialization each time."
+  },
+  {
+    "id": "wardens-reload",
+    "label": "Warden's Reload",
+    "level": 16,
+    "type": "class",
+    "class": "ranger",
+    "text": "Free action. Frequency: once per round. Requirement: your last action or activity this turn was casting a warden spell. Spell and crossbow come as one to you: Interact to reload a weapon you hold."
+  },
+  {
+    "id": "impossible-flurry",
+    "label": "Impossible Flurry",
+    "level": 18,
+    "type": "class",
+    "class": "ranger",
+    "traits": ["flourish"],
+    "text": "3 actions. Requirement: you wield a melee weapon in each of two hands. Give up precision for sheer speed: make three melee Strikes with each weapon. The first Strike with each weapon takes your multiple attack penalty as if you had already attacked once this turn, and all the rest take the maximum penalty."
+  },
+  {
+    "id": "impossible-volley-ranger",
+    "label": "Impossible Volley",
+    "level": 18,
+    "type": "class",
+    "class": "ranger",
+    "traits": ["flourish"],
+    "text": "3 actions. Requirement: your ranged weapon has the volley trait and reload 0. Shoot into an area: choose a 10-foot-radius burst whose center is at least your weapon's volley range away, and Strike every enemy in it at -2. Roll damage once for everyone. Each Strike counts toward your multiple attack penalty, which increases only after the last."
+  },
+  {
+    "id": "manifold-edge",
+    "label": "Manifold Edge",
+    "level": 18,
+    "type": "class",
+    "class": "ranger",
+    "prerequisites": {
+      "text": "hunter's edge, masterful hunter"
+    },
+    "text": "You have learned to make use of every edge. When you use Hunt Prey, you can take the benefit of a different hunter's edge from the one you chose at 1st level. If you do, you don't get the extra benefit of masterful hunter."
+  },
+  {
+    "id": "masterful-companion",
+    "label": "Masterful Companion",
+    "level": 18,
+    "type": "class",
+    "class": "ranger",
+    "prerequisites": {
+      "text": "masterful hunter; Animal Companion",
+      "feat": "animal-companion-ranger"
+    },
+    "text": "Your companion hunts as well as you do. When you Hunt Prey, it gets the masterful hunter benefit tied to your hunter's edge instead of only the basic one, so your shared prey falls to it easily."
+  },
+  {
+    "id": "perfect-shot",
+    "label": "Perfect Shot",
+    "level": 18,
+    "type": "class",
+    "class": "ranger",
+    "traits": ["flourish"],
+    "text": "3 actions. Requirement: your ranged weapon is loaded, has reload 1 or higher, and hasn't been reloaded since your last turn. After studying the fight with total focus, you shoot at the perfect instant. Make a ranged Strike with that weapon against your hunted prey. A hit deals maximum damage. Your turn ends right after the Strike."
+  },
+  {
+    "id": "shadow-hunter",
+    "label": "Shadow Hunter",
+    "level": 18,
+    "type": "class",
+    "class": "ranger",
+    "prerequisites": {
+      "text": "Camouflage",
+      "feat": "camouflage"
+    },
+    "text": "You merge so well with the terrain that others struggle to pick you out of it. In natural terrain you can choose to be concealed from all foes except your hunted prey."
+  },
+  {
+    "id": "legendary-shot",
+    "label": "Legendary Shot",
+    "level": 20,
+    "type": "class",
+    "class": "ranger",
+    "prerequisites": {
+      "text": "legendary in Perception; Far Shot",
+      "feat": "far-shot"
+    },
+    "text": "You study your hunted prey and take in every angle, every gust and every other factor that bears on a ranged attack. When you shoot your hunted prey with a ranged weapon in which you have master proficiency, you take no range penalty out to five range increments."
+  },
+  {
+    "id": "to-the-ends-of-the-earth",
+    "label": "To the Ends of the Earth",
+    "level": 20,
+    "type": "class",
+    "class": "ranger",
+    "prerequisites": {
+      "text": "legendary in Survival",
+      "skill": {
+        "id": "survival",
+        "rank": "legendary"
+      }
+    },
+    "text": "Your tracking has gone beyond explanation: you reconstruct your prey's movements and predict where it is. Name prey within 100 feet with Hunt Prey and you can follow it from then on, knowing its exact location however far it goes, for as long as it remains your prey. Following it across teleportation or planar travel needs legendary Nature. At legendary Nature this feat also has the detection and primal traits."
+  },
+  {
+    "id": "triple-threat",
+    "label": "Triple Threat",
+    "level": 20,
+    "type": "class",
+    "class": "ranger",
+    "prerequisites": {
+      "text": "Shared Prey",
+      "feat": "shared-prey"
+    },
+    "text": "You can split your attention three ways. When you use Hunt Prey, choose one split: three creatures as prey; two as prey plus one ally given the effect, as Shared Prey does; or one as prey plus two allies given the effect."
+  },
+  {
+    "id": "ultimate-skirmisher",
+    "label": "Ultimate Skirmisher",
+    "level": 20,
+    "type": "class",
+    "class": "ranger",
+    "prerequisites": {
+      "text": "unimpeded journey"
+    },
+    "text": "Terrain of any kind no longer slows you. Difficult terrain, greater difficult terrain and hazardous terrain all have no effect on you. A trap or hazard that goes off when something moves into its area, such as a trip wire or pressure plate, stays quiet for you unless you want it to fire."
+  }
+]
