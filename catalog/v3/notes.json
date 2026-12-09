@@ -434,6 +434,12 @@
     "long-term-memory": {
       "versions": [
         {
+          "version": "1.6.21",
+          "date": "2026-12-09",
+          "notes": "- Reindex no longer fails for good when a memory's text has a very long run of letters with no spaces. That run is left out of the keywords and the memory is indexed with the rest.",
+          "highlight": false
+        },
+        {
           "version": "1.6.20",
           "date": "2026-12-05",
           "notes": "- Editing more than 100 selected memories at once now works. The edit goes out in groups of 100 instead of failing.",
@@ -545,12 +551,6 @@
           "version": "1.6.2",
           "date": "2026-11-16",
           "notes": "- Background import no longer reads a message piece that failed again each time a later piece closes; it is read again on Retry in Chat Settings, after a change of the extraction connection, or on the first reply after ten minutes.",
-          "highlight": false
-        },
-        {
-          "version": "1.6.1",
-          "date": "2026-11-14",
-          "notes": "- \"Checked N of M\" in the three AI checks counts only memories the model actually reviewed, and a check that stops at its limit has a \"Check the next batch\" button, so every memory can be reviewed.",
           "highlight": false
         }
       ]
