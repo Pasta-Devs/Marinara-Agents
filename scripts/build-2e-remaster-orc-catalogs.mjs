@@ -1561,7 +1561,8 @@ function featParts(sourceFeats, context, definition) {
     once(`any:${ids.join(",")}`, () =>
       add({
         id: anyOfId(ids),
-        label: `Has ${labels.get(ids[0]) ?? ids[0]} or ${ids.length - 1} more`,
+        // an option id (assurance-society) has no label of its own: name the first id that does
+        label: `Has ${labels.get(ids.find((each) => labels.has(each)) ?? ids[0]) ?? ids[0]} or ${ids.length - 1} more`,
         op: "max",
         of: ids.map((each) => ({ field: featField(each) })),
       }),

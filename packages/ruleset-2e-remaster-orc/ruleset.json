@@ -5676,7 +5676,7 @@
       },
       {
         "id": "any_assurance_arcana_or_1_more",
-        "label": "Has assurance-arcana or 1 more",
+        "label": "Has Assured Knowledge or 1 more",
         "op": "max",
         "of": [{ "field": "feat_assurance_arcana" }, { "field": "feat_assured_knowledge" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
@@ -5690,7 +5690,7 @@
       },
       {
         "id": "any_assurance_crafting_or_1_more",
-        "label": "Has assurance-crafting or 1 more",
+        "label": "Has Assured Knowledge or 1 more",
         "op": "max",
         "of": [{ "field": "feat_assurance_crafting" }, { "field": "feat_assured_knowledge" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
@@ -5715,7 +5715,7 @@
       },
       {
         "id": "any_assurance_medicine_or_1_more",
-        "label": "Has assurance-medicine or 1 more",
+        "label": "Has Assured Knowledge or 1 more",
         "op": "max",
         "of": [{ "field": "feat_assurance_medicine" }, { "field": "feat_assured_knowledge" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
@@ -5740,7 +5740,7 @@
       },
       {
         "id": "any_assurance_nature_or_1_more",
-        "label": "Has assurance-nature or 1 more",
+        "label": "Has Assured Knowledge or 1 more",
         "op": "max",
         "of": [{ "field": "feat_assurance_nature" }, { "field": "feat_assured_knowledge" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
@@ -5754,7 +5754,7 @@
       },
       {
         "id": "any_assurance_occultism_or_1_more",
-        "label": "Has assurance-occultism or 1 more",
+        "label": "Has Assured Knowledge or 1 more",
         "op": "max",
         "of": [{ "field": "feat_assurance_occultism" }, { "field": "feat_assured_knowledge" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
@@ -5779,7 +5779,7 @@
       },
       {
         "id": "any_assurance_religion_or_1_more",
-        "label": "Has assurance-religion or 1 more",
+        "label": "Has Assured Knowledge or 1 more",
         "op": "max",
         "of": [{ "field": "feat_assurance_religion" }, { "field": "feat_assured_knowledge" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
@@ -5804,7 +5804,7 @@
       },
       {
         "id": "any_assurance_society_or_1_more",
-        "label": "Has assurance-society or 1 more",
+        "label": "Has Assured Knowledge or 1 more",
         "op": "max",
         "of": [{ "field": "feat_assurance_society" }, { "field": "feat_assured_knowledge" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
