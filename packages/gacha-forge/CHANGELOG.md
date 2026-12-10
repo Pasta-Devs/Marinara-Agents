@@ -1,3 +1,7 @@
+## 1.27.8 — 2026-12-10
+
+- An open conversation keeps your place when Home updates around it, for example when a Vigor point comes in. Before, it jumped to the newest message and moved your typing focus to the text box, so you lost your place in older messages and a phone's keyboard could open. It also stays on the newest message when the screen changes size.
+
 ## 1.27.7 — 2026-11-17
 
 - Pictures paint, and the Engine's connections, characters and lorebooks load, when Marinara was installed with its Android app. The Engine there refused Gacha Forge's own requests with "401: Android local authentication required". They now carry the app's local secret, as the `mari` command's do, and only to the Engine on the same device.
