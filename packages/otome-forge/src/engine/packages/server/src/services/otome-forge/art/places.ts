@@ -126,9 +126,13 @@ export async function paintBeatPlaces(
     // gives it, until it is painted; with none it is never painted (an image of nothing in particular).
     const retag = !!existing && !existing.tags.trim() && !!place.tags.trim() && existing.art?.state !== "ready";
     const record: PlaceArt = existing ? (retag ? { ...existing, tags: place.tags } : existing) : place;
+    // #2712: with Use my backgrounds on, a place with no picture is never painted automatically: one with no match
+    // (an empty or unreadable library) is recorded as a story without images records it.
     const action =
-      mine && current.images.library === true && matches.has(key) && unpictured(current, key)
-        ? ("library" as const)
+      current.images.library === true && unpictured(current, key)
+        ? mine && matches.has(key)
+          ? ("library" as const)
+          : "keep"
         : mine && current.images.connectionId && record.tags.trim()
           ? automatic(record.art, current.images.ask || options.review === true)
           : "keep";

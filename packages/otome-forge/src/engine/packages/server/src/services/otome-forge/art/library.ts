@@ -5,7 +5,7 @@
 // story's embedding model (the recall index's: the built-in one unless the story chose a connection) compares the
 // place's name and tags with each background's file name and tags. Without one, when it fails, or when it has not
 // answered within MEMORY_QUERY_MS, the background sharing the most words with the place is taken instead, so a beat is
-// never held up. An empty library leaves the place as a story without images does.
+// never held up. An empty or unreadable library leaves the place as a story without images does: it is not painted.
 // ponytail: the backgrounds' vectors are kept in this process only (by model, url and text, VECTORS_MAX at most), so
 // after a restart the first new place embeds the library again and, past the wait, is matched by words. The upgrade
 // path is a stored index like the recall index's.
@@ -47,8 +47,12 @@ async function byMeaning(
   if (!host) return null;
   const texts = backgrounds.map(backgroundText);
   const keyOf = (index: number) => `${connectionId ?? ""}\n${backgrounds[index]!.url}\n${texts[index]}`;
-  const missing = texts.flatMap((text, index) => (vectors.has(keyOf(index)) ? [] : [{ index, text }]));
-  if (vectors.size + missing.length > VECTORS_MAX) vectors.clear();
+  let missing = texts.flatMap((text, index) => (vectors.has(keyOf(index)) ? [] : [{ index, text }]));
+  if (vectors.size + missing.length > VECTORS_MAX) {
+    // Cleared whole, so the library's own vectors are embedded again with the rest and every background can win.
+    vectors.clear();
+    missing = texts.map((text, index) => ({ index, text }));
+  }
   for (const batch of embedBatches(missing)) {
     const units = await embedAll(
       host,

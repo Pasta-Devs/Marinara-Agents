@@ -1220,4 +1220,14 @@ test("#2712: with Use my backgrounds on, a new place takes the library's closest
   assert.equal(world.places["the-forest-glade"]!.art?.url, BG_GLADE);
   assert.equal(world.places["the-harbour"]!.art?.url, BG_HARBOUR);
   assert.equal(t.paid.length, 0, "nothing is painted");
+  // An empty library, or one that cannot be read, records the place unpainted: the switch never falls back to paying.
+  for (const [i, backgrounds] of [async () => [], async () => Promise.reject(new Error("offline"))].entries()) {
+    t.images.backgrounds = backgrounds;
+    await paintBeatPlaces(t.deps, t.runId, [{ name: `The Cellar ${i}`, tags: "stone cellar, barrels" }], {
+      debugMode: false,
+    });
+    const place = (await t.store.readDoc(worldId(t.runId), normalizeWorld))!.places[`the-cellar-${i}`]!;
+    assert.equal(place.art, undefined, `library ${i}: no picture`);
+  }
+  assert.equal(t.paid.length, 0, "and nothing is painted");
 });
