@@ -1,5 +1,9 @@
 # 2e Remaster (ORC)
 
+## 0.4.0 - 2026-12-09
+
+- Spells for the eight core classes are on the way; this entry is filled in when they land.
+
 ## 0.3.0 - 2026-12-08
 
 - The Class feats step covers all eight classes: 518 feats (69 bard, 69 cleric, 63 druid, 92 fighter, 61 ranger, 81 rogue, 39 witch, 44 wizard).
