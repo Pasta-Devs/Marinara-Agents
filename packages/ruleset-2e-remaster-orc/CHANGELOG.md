@@ -1,5 +1,9 @@
 # 2e Remaster (ORC)
 
+## 0.5.0 - 2026-12-10
+
+- Gear is in progress: the core book's weapons, armor, shields, adventuring gear and kits, and Armor Class on the sheet.
+
 ## 0.4.0 - 2026-12-09
 
 - A Spells list and catalog: the core book's 25 cantrips, 300 spells, 19 rituals and the 147 focus spells of six of its eight classes.

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "2e-remaster-orc",
-  "version": 4,
+  "version": 5,
   "name": "2e Remaster (ORC)",
   "edition": "Second edition, Remaster rules, written from the open ORC-licensed reference",
   "license": {

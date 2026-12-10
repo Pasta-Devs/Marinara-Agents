@@ -5788,13 +5788,13 @@ try {
   console.log(`2e Remaster (ORC) fields: ${fieldCount} of 240`);
   assert.ok(fieldCount <= 240, `${fieldCount} fields, over the limit of 240`);
 
-  // the package asks for the Capability API the builder needs: takesAll (1.766), unansweredAtDefault (1.788)
+  // the package asks for the Capability API the builder needs: takesAll (1.766), unansweredAtDefault (1.788); items (1.791)
   const manifest = JSON.parse(await readFile(join(committedRoot, "manifest.json"), "utf8"));
-  assert.deepEqual(manifest.capabilityApi, { major: 1, minor: 788 });
+  assert.deepEqual(manifest.capabilityApi, { major: 1, minor: 791 });
   assert.equal(manifest.engine.min, "2.5.2");
   // the Engine refuses a changed ruleset under a version it already holds, so each release raises it
   // (0.1.0 shipped version 1); the sheet layout only gained fields, so its version stays
-  assert.equal(definition.version, 4);
+  assert.equal(definition.version, 5);
   assert.equal(definition.sheet.version, 1);
 
   // coined language names are reserved; the catalogs use plain names
