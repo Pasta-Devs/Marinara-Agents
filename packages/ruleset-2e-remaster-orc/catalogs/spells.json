@@ -80,6 +80,26 @@
       "summary": "Rank 1 spell (arcane, divine, occult, primal; concentrate, manipulate). 10 minutes to cast. Range touch; area a 20-foot burst. Duration: 8 hours. You ward the area and pick a password."
     },
     {
+      "filters": { "focus_rank": 0, "kind": "focus", "step": "spells" },
+      "id": "allegro",
+      "label": "Allegro",
+      "offeredWhen": {
+        "listSum": { "count": true, "list": "features", "where": { "column": "name", "equals": "Allegro" } }
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Allegro",
+            "rank": 0,
+            "text": "Cantrip 7. 1 action. Range 30 feet; one ally. Duration: 1 round. Your rapid playing hurries the ally: it is quickened, and can spend the extra action only to Strike, Stride or Step."
+          }
+        }
+      ],
+      "summary": "Focus cantrip (uncommon, composition, concentrate, emotion, mental). Cantrip 7. 1 action. Range 30 feet; one ally. Duration: 1 round. Your rapid playing hurries the ally: it is quickened, and can spend the extra action only to Strike, Stride or Step."
+    },
+    {
       "filters": { "kind": "spell", "rank": 2, "step": "spells", "traditions": ["primal"] },
       "id": "animal-form",
       "label": "Animal Form",
@@ -445,6 +465,24 @@
       "summary": "Rank 2 spell (arcane, divine, occult; curse). Reaction. Trigger: you take piercing, slashing or persistent bleed damage from a creature. Requirement: you can bleed. Range 30 feet; the triggering creature. Defense: Will."
     },
     {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "spells" },
+      "id": "blood-ward",
+      "label": "Blood Ward",
+      "offeredWhen": { "derived": "granted_blood_ward" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Blood Ward",
+            "rank": 1,
+            "text": "1 action. Range 30 feet; one creature. Duration: sustained, 1 minute at most. Hex of the lesson of protection. Your patron shields the target from one kind of foe: name a creature trait (aberration, animal, beast, celestial, construct, dragon, elemental, fey, fiend, fungus, monitor, ooze, plant or undead), and the target gets a +1 status bonus to AC and saving throws against creatures with that trait. Heightened (5th): the bonus is +2."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, hex, manipulate). 1 action. Range 30 feet; one creature. Duration: sustained, 1 minute at most. Hex of the lesson of protection."
+    },
+    {
       "filters": { "kind": "spell", "rank": 2, "step": "spells", "traditions": ["arcane", "occult"] },
       "id": "blur",
       "label": "Blur",
@@ -497,6 +535,26 @@
         }
       ],
       "summary": "Rank 1 spell (arcane, primal; concentrate, fire, manipulate). 2 actions. Area a 15-foot cone. Defense: basic Reflex. Flame pours from your mouth, dealing 2d6 fire damage to each creature in the cone. Heightened (+1): 2d6 more damage."
+    },
+    {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "spells" },
+      "id": "cackle",
+      "label": "Cackle",
+      "offeredWhen": {
+        "listSum": { "count": true, "list": "features", "where": { "column": "name", "equals": "Cackle" } }
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Cackle",
+            "rank": 1,
+            "text": "Free action. A short burst of laughter keeps one of your magical effects going: you Sustain a spell."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, concentrate, hex). Free action. A short burst of laughter keeps one of your magical effects going: you Sustain a spell."
     },
     {
       "filters": { "kind": "ritual", "ritual_rank": 5, "step": "none" },
@@ -624,6 +682,24 @@
       "summary": "Rank 1 spell (arcane, occult, primal; concentrate, emotion, incapacitation, manipulate, mental, subtle). 2 actions. Range 30 feet; one creature. Defense: Will. Duration: 1 hour. Your words turn honeyed and your presence dreamy."
     },
     {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "spells" },
+      "id": "charming-push",
+      "label": "Charming Push",
+      "offeredWhen": { "derived": "is_wizard_school_mentalism" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Charming Push",
+            "rank": 1,
+            "text": "1 action. Range 30 feet; one creature. Defense: Will. Duration: until your next turn starts. School spell of mentalism. You shove at the target's mind to turn its anger away from you. Critical success: no effect. Success: a -1 circumstance penalty to attack and damage rolls against you. Failure: it can't use hostile actions against you. Critical failure: as failure, and it is stunned 1."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, concentrate, incapacitation, mental). 1 action. Range 30 feet; one creature. Defense: Will. Duration: until your next turn starts. School spell of mentalism. You shove at the target's mind to turn its anger away from you. Critical success: no effect."
+    },
+    {
       "filters": { "kind": "spell", "rank": 3, "step": "spells", "traditions": ["divine"] },
       "id": "chilling-darkness",
       "label": "Chilling Darkness",
@@ -732,6 +808,24 @@
       "summary": "Rank 2 spell (divine, occult, primal; concentrate, healing, manipulate, mental). 2 actions. Range touch; one willing creature. You scrub the target's mind clean. Try to counteract one effect of your choice that gives it the fleeing, frightened or stupefied condition."
     },
     {
+      "filters": { "focus_rank": 0, "kind": "focus", "step": "spells" },
+      "id": "clinging-ice",
+      "label": "Clinging Ice",
+      "offeredWhen": { "derived": "is_witch_patron_winter" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Clinging Ice",
+            "rank": 0,
+            "text": "Cantrip 1. 1 action. Range 30 feet; one creature. Defense: Reflex. Duration: sustained, 1 minute at most. Hex cantrip of the Winter patron. Sleet and snow pile onto the target's legs for 1d4 cold damage. Critical success: no effect. Success: half damage. Failure: full damage, and its Speeds take a -5-foot circumstance penalty while the spell lasts. Critical failure: double damage, and the penalty is -10 feet. Heightened (+1): 1d4 more damage."
+          }
+        }
+      ],
+      "summary": "Focus cantrip (uncommon, cold, hex, manipulate). Cantrip 1. 1 action. Range 30 feet; one creature. Defense: Reflex. Duration: sustained, 1 minute at most. Hex cantrip of the Winter patron. Sleet and snow pile onto the target's legs for 1d4 cold damage. Critical success: no effect."
+    },
+    {
       "filters": { "kind": "ritual", "ritual_rank": 7, "step": "none" },
       "id": "collective-memories",
       "label": "Collective Memories",
@@ -782,6 +876,30 @@
         }
       ],
       "summary": "Rank 6 ritual (prediction, uncommon). Cast: 1 day. Cost: rare incense worth 150 gp. 1 secondary caster. Checks: Nature, Occultism or Religion (master), then the same skill. Duration: up to 10 minutes."
+    },
+    {
+      "filters": { "focus_rank": 4, "kind": "focus", "step": "spells" },
+      "id": "community-restoration",
+      "label": "Community Restoration",
+      "offeredWhen": {
+        "listSum": {
+          "count": true,
+          "list": "features",
+          "where": { "column": "name", "equals": "Advanced School Spell (Civic Wizardry)" }
+        }
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Community Restoration",
+            "rank": 4,
+            "text": "Reaction. Trigger: a spell you cast from a wizard spell slot affects one or more willing allies and damages none of them. Advanced school spell of civic wizardry. Helping your allies strengthens you all: you gain temporary Hit Points equal to twice the triggering spell's rank, and may share out that amount again, split as you like, among the allies that spell affects. These temporary Hit Points last 1 minute."
+          }
+        }
+      ],
+      "summary": "Rank 4 focus spell (uncommon, concentrate, healing). Reaction. Trigger: a spell you cast from a wizard spell slot affects one or more willing allies and damages none of them. Advanced school spell of civic wizardry."
     },
     {
       "filters": { "kind": "spell", "rank": 4, "step": "spells", "traditions": ["arcane", "occult"] },
@@ -870,6 +988,42 @@
         }
       ],
       "summary": "Rank 8 ritual (uncommon). Cast: 1 day. 1 secondary caster. Checks: Nature (master), then Survival. Area a circle of 2-mile radius centered on you. Duration: 4d12 hours."
+    },
+    {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "spells" },
+      "id": "counter-performance",
+      "label": "Counter Performance",
+      "offeredWhen": { "derived": "is_bard_muse_0_1_2_3" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Counter Performance",
+            "rank": 1,
+            "text": "Reaction. Trigger: you or an ally within 60 feet must save against an effect that is auditory or visual. Area a 60-foot emanation. You answer the effect with a performance of a kind you know: roll Performance, with an auditory performance against an auditory trigger and a visual one against a visual trigger, and this reaction takes that performance's traits. You and each ally in the area may use your Performance result in place of the saving throw when it is better. Every bard starts with this composition."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, composition, concentrate, fortune, mental). Reaction. Trigger: you or an ally within 60 feet must save against an effect that is auditory or visual. Area a 60-foot emanation."
+    },
+    {
+      "filters": { "focus_rank": 0, "kind": "focus", "step": "spells" },
+      "id": "courageous-anthem",
+      "label": "Courageous Anthem",
+      "offeredWhen": { "derived": "is_bard_muse_0_1_2_3" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Courageous Anthem",
+            "rank": 0,
+            "text": "Cantrip 1. 1 action. Area a 60-foot emanation. Duration: 1 round. Your encouragement lifts your side: you and every ally in the area add a +1 status bonus to attack and damage rolls, and to saves against fear effects. Every bard starts with this composition cantrip."
+          }
+        }
+      ],
+      "summary": "Focus cantrip (uncommon, composition, concentrate, emotion, mental). Cantrip 1. 1 action. Area a 60-foot emanation. Duration: 1 round. Your encouragement lifts your side: you and every ally in the area add a +1 status bonus to attack and damage rolls, and to saves against fear effects."
     },
     {
       "filters": { "kind": "spell", "rank": 3, "step": "spells", "traditions": ["arcane", "occult"] },
@@ -979,6 +1133,30 @@
       "summary": "Rank 3 spell (divine; concentrate, manipulate, mental). 2 actions. Range 30 feet; one creature. Defense: Will. Doubt and turmoil tear at the target's beliefs for 6d6 mental damage, or 6d8 if it can cast divine spells. Critical success: unaffected. Success: half damage."
     },
     {
+      "filters": { "focus_rank": 5, "kind": "focus", "step": "spells" },
+      "id": "curse-of-death",
+      "label": "Curse of Death",
+      "offeredWhen": {
+        "listSum": {
+          "count": true,
+          "list": "features",
+          "where": { "column": "name", "equals": "Major Lesson (Lesson of Death)" }
+        }
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Curse of Death",
+            "rank": 5,
+            "text": "2 actions. Range 30 feet; one creature. Defense: Fortitude. Duration: sustained, 1 minute at most. Hex of the lesson of death. Your patron grips the target's heart; whatever the result, the target is then temporarily immune to this spell for 1 day. Critical success: no effect. Success: the curse at stage 1, and it can't advance past stage 1. Failure: the curse at stage 1. Critical failure: the curse at stage 2. The curse (curse, death, void) ends when the spell does. Stage 1: 4d6 void damage. Stage 2: 8d6 void damage. Stage 3: 12d6 void damage. Each of these three stages also leaves it fatigued for 1 round. Stage 4: death. Heightened (+1): 1d6 more void damage on a success and at stages 1 to 3."
+          }
+        }
+      ],
+      "summary": "Rank 5 focus spell (uncommon, concentrate, curse, death, hex, manipulate, void). 2 actions. Range 30 feet; one creature. Defense: Fortitude. Duration: sustained, 1 minute at most. Hex of the lesson of death."
+    },
+    {
       "filters": { "kind": "spell", "rank": 6, "step": "spells", "traditions": ["arcane", "occult", "primal"] },
       "id": "cursed-metamorphosis",
       "label": "Cursed Metamorphosis",
@@ -1082,6 +1260,44 @@
         }
       ],
       "summary": "Rank 2 spell (arcane, divine, occult, primal; concentrate, manipulate). 2 actions. Range 30 feet; one creature. Defense: Fortitude. The target's hearing fails. After the save it is temporarily immune for 1 minute. Critical success: unaffected. Success: deafened for 1 round."
+    },
+    {
+      "filters": { "focus_rank": 5, "kind": "focus", "step": "spells" },
+      "id": "deathward-ode",
+      "label": "Deathward Ode",
+      "offeredWhen": {
+        "listSum": { "count": true, "list": "features", "where": { "column": "name", "equals": "Deathward Ode" } }
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Deathward Ode",
+            "rank": 5,
+            "text": "Reaction. Trigger: a creature's dying value is about to reach the number at which it dies. Range 60 feet; the triggering creature. Your song holds death back: the target's dying value stays 1 below the number that would kill it. It does nothing against effects that kill without raising the dying value, such as disintegrate and death effects."
+          }
+        }
+      ],
+      "summary": "Rank 5 focus spell (uncommon, composition, concentrate). Reaction. Trigger: a creature's dying value is about to reach the number at which it dies. Range 60 feet; the triggering creature. Your song holds death back: the target's dying value stays 1 below the number that would kill it."
+    },
+    {
+      "filters": { "focus_rank": 3, "kind": "focus", "step": "spells" },
+      "id": "deceivers-cloak",
+      "label": "Deceiver's Cloak",
+      "offeredWhen": { "derived": "granted_deceivers_cloak" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Deceiver's Cloak",
+            "rank": 3,
+            "text": "2 actions. Duration: 1 hour. Hex of the lesson of mischief. Your patron wraps you in illusion so you look like another creature with your body shape and about your height and weight, as a 3rd-rank illusory disguise. Heightened (6th): you can look like any creature of your size, whatever its body shape."
+          }
+        }
+      ],
+      "summary": "Rank 3 focus spell (uncommon, concentrate, hex, illusion, manipulate). 2 actions. Duration: 1 hour. Hex of the lesson of mischief. Your patron wraps you in illusion so you look like another creature with your body shape and about your height and weight, as a 3rd-rank illusory disguise."
     },
     {
       "filters": { "kind": "spell", "rank": 8, "step": "spells", "traditions": ["arcane", "primal"] },
@@ -1197,6 +1413,26 @@
       "summary": "Rank 4 spell (primal; concentrate, manipulate, polymorph). 2 actions. Duration: 1 minute. You become a Large dinosaur battle form (animal, dinosaur traits) and can Dismiss it."
     },
     {
+      "filters": { "focus_rank": 0, "kind": "focus", "step": "spells" },
+      "id": "dirge-of-doom",
+      "label": "Dirge of Doom",
+      "offeredWhen": {
+        "listSum": { "count": true, "list": "features", "where": { "column": "name", "equals": "Dirge of Doom" } }
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Dirge of Doom",
+            "rank": 0,
+            "text": "Cantrip 3. 1 action. Area a 30-foot emanation. Duration: 1 round. Enemies in the area are frightened 1, and while they stay in it their frightened value can't drop below 1."
+          }
+        }
+      ],
+      "summary": "Focus cantrip (uncommon, composition, concentrate, emotion, fear, mental). Cantrip 3. 1 action. Area a 30-foot emanation. Duration: 1 round. Enemies in the area are frightened 1, and while they stay in it their frightened value can't drop below 1."
+    },
+    {
       "filters": { "kind": "spell", "rank": 8, "step": "spells", "traditions": ["arcane", "occult"] },
       "id": "disappearance",
       "label": "Disappearance",
@@ -1213,6 +1449,24 @@
         }
       ],
       "summary": "Rank 8 spell (arcane, occult; illusion, manipulate, subtle). 2 actions. Range touch; one target. Duration: 10 minutes. You hide a creature from every sense: it is invisible to all of an observer's precise senses, not just sight."
+    },
+    {
+      "filters": { "focus_rank": 0, "kind": "focus", "step": "spells" },
+      "id": "discern-secrets",
+      "label": "Discern Secrets",
+      "offeredWhen": { "derived": "is_witch_patron_script" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Discern Secrets",
+            "rank": 0,
+            "text": "Cantrip 1. 1 action. Range 30 feet; one creature. Duration: sustained, 1 minute at most. Hex cantrip of the Written word patron. Your patron whispers a few secrets: the target can at once use a free action to Recall Knowledge, Seek or Sense Motive, with a +1 status bonus to the skill or Perception it rolls, for that roll and for as long as you Sustain the spell. It is then temporarily immune to this spell for 1 minute. Heightened (5th): two targets."
+          }
+        }
+      ],
+      "summary": "Focus cantrip (uncommon, hex, manipulate). Cantrip 1. 1 action. Range 30 feet; one creature. Duration: sustained, 1 minute at most. Hex cantrip of the Written word patron."
     },
     {
       "filters": { "kind": "spell", "rank": 1, "step": "spells", "traditions": ["arcane", "occult"] },
@@ -1531,6 +1785,24 @@
       "summary": "Rank 8 spell (arcane, primal; concentrate, earth, manipulate). 2 actions. Range 500 feet; area a 60-foot burst. Duration: 1 round. The ground heaves, splits and brings buildings down; the GM may add more in places, such as a cliff giving way or a lake draining into new cracks and leaving quicksand."
     },
     {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "spells" },
+      "id": "earthworks",
+      "label": "Earthworks",
+      "offeredWhen": { "derived": "is_wizard_school_civic_wizardry" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Earthworks",
+            "rank": 1,
+            "text": "1 to 3 actions. Range 60 feet; area a 5-foot burst for 1 action, a 10-foot burst for 2, or a 15-foot burst for 3. Duration: 1 minute. School spell of civic wizardry. Low ridges of earth push up and make the area difficult terrain. A creature can Interact to clear one 5-foot square next to it. Heightened (4th): the ridges hover in the air too, so the area is difficult terrain for flying creatures as well."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, concentrate, earth, manipulate). 1 to 3 actions. Range 60 feet; area a 5-foot burst for 1 action, a 10-foot burst for 2, or a 15-foot burst for 3. Duration: 1 minute. School spell of civic wizardry. Low ridges of earth push up and make the area difficult terrain."
+    },
+    {
       "filters": { "kind": "spell", "rank": 7, "step": "spells", "traditions": ["arcane", "divine", "primal"] },
       "id": "eclipse-burst",
       "label": "Eclipse Burst",
@@ -1567,6 +1839,24 @@
       "summary": "Cantrip (arcane, primal; concentrate, electricity, manipulate). 2 actions. Range 30 feet; one or two creatures. Defense: basic Reflex. Lightning jumps between the targets, and each one takes 2d4 electricity damage. Heightened (+1): 1d4 more damage."
     },
     {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "spells" },
+      "id": "elemental-betrayal",
+      "label": "Elemental Betrayal",
+      "offeredWhen": { "derived": "granted_elemental_betrayal" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Elemental Betrayal",
+            "rank": 1,
+            "text": "1 action. Range 30 feet; one creature. Duration: sustained, 1 minute at most. Hex of the lesson of the elements. Your patron turns an element against your foe: pick air, earth, fire, metal, water or wood as you cast it, and the target gets weakness 2 to that trait. Heightened (+2): the weakness rises by 1."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, concentrate, hex). 1 action. Range 30 feet; one creature. Duration: sustained, 1 minute at most. Hex of the lesson of the elements."
+    },
+    {
       "filters": { "kind": "spell", "rank": 5, "step": "spells", "traditions": ["arcane", "primal"] },
       "id": "elemental-form",
       "label": "Elemental Form",
@@ -1601,6 +1891,30 @@
         }
       ],
       "summary": "Rank 2 spell (arcane, occult; concentrate, illusion, manipulate). 2 actions. Range touch; one object or willing creature. Duration: unlimited. Set a trigger and a message of up to 25 words."
+    },
+    {
+      "filters": { "focus_rank": 4, "kind": "focus", "step": "spells" },
+      "id": "energy-absorption",
+      "label": "Energy Absorption",
+      "offeredWhen": {
+        "listSum": {
+          "count": true,
+          "list": "features",
+          "where": { "column": "name", "equals": "Advanced School Spell (Battle Magic)" }
+        }
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Energy Absorption",
+            "rank": 4,
+            "text": "Reaction. Trigger: you are about to take acid, cold, electricity or fire damage from an effect. Advanced school spell of battle magic. Pick acid, cold, electricity or fire: you have resistance 15 to that type against the triggering effect, for its initial damage only. Heightened (+1): the resistance rises by 5."
+          }
+        }
+      ],
+      "summary": "Rank 4 focus spell (uncommon). Reaction. Trigger: you are about to take acid, cold, electricity or fire damage from an effect. Advanced school spell of battle magic. Pick acid, cold, electricity or fire: you have resistance 15 to that type against the triggering effect, for its initial damage only."
     },
     {
       "filters": {
@@ -1660,6 +1974,26 @@
         }
       ],
       "summary": "Rank 2 spell (arcane, primal; concentrate, manipulate, polymorph). 2 actions. Range 30 feet; one willing creature. Duration: 5 minutes. The target grows to Large, along with its gear (which shrinks back if taken off)."
+    },
+    {
+      "filters": { "focus_rank": 10, "kind": "focus", "step": "spells" },
+      "id": "enrapturing-refrain",
+      "label": "Enrapturing Refrain",
+      "offeredWhen": {
+        "listSum": { "count": true, "list": "features", "where": { "column": "name", "equals": "Enrapturing Refrain" } }
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Enrapturing Refrain",
+            "rank": 10,
+            "text": "2 actions. Area a 5-foot emanation. Defense: Will. Duration: 1 minute. Listeners are drawn after your playing. Each creature in the area saves when you cast the spell or when it first enters, and is then temporarily immune for 1 day. Once a turn you can Sustain the spell to widen the emanation by 5 feet, and you can Dismiss it. Critical success: unaffected. Success: fascinated with you. Failure: fascinated, and it spends all its actions moving toward you and praising your performance; a hostile action used against it ends this. Critical failure: it gains the minion trait under your control, until a hostile action is used against it or you direct it to take an action that harms it."
+          }
+        }
+      ],
+      "summary": "Rank 10 focus spell (uncommon, composition, concentrate, incapacitation, mental, sonic). 2 actions. Area a 5-foot emanation. Defense: Will. Duration: 1 minute. Listeners are drawn after your playing."
     },
     {
       "filters": { "kind": "spell", "rank": 2, "step": "spells", "traditions": ["arcane", "primal"] },
@@ -1737,6 +2071,24 @@
         }
       ],
       "summary": "Rank 2 spell (arcane, divine, occult, primal; concentrate, light, manipulate). 3 actions. Range touch; a gemstone worth at least 6 gp. Duration: unlimited. The gem shines bright light in a color you pick out to 20 feet, and dim light 20 feet beyond. The spell ends if the gem breaks."
+    },
+    {
+      "filters": { "focus_rank": 0, "kind": "focus", "step": "spells" },
+      "id": "evil-eye",
+      "label": "Evil Eye",
+      "offeredWhen": { "derived": "is_witch_patron_spite" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Evil Eye",
+            "rank": 0,
+            "text": "Cantrip 1. 1 action. Range 30 feet; one creature. Defense: Will. Duration: sustained, 1 minute at most. Hex cantrip of the Spite patron. A jealous, hateful stare: on a failed save the target is sickened 1 (sickened 2 on a critical failure), and while the spell lasts and you can see the target, its sickened value can't go below 1."
+          }
+        }
+      ],
+      "summary": "Focus cantrip (uncommon, curse, hex, manipulate). Cantrip 1. 1 action. Range 30 feet; one creature. Defense: Will. Duration: sustained, 1 minute at most. Hex cantrip of the Spite patron."
     },
     {
       "filters": { "kind": "spell", "rank": 7, "step": "spells", "traditions": ["divine", "primal"] },
@@ -1827,6 +2179,26 @@
         }
       ],
       "summary": "Rank 2 spell (arcane, occult; concentrate, manipulate). 2 actions. Duration: 8 hours. You turn the energy that drives undead to your own flesh, gaining 10 temporary Hit Points. Heightened (+1): 3 more temporary Hit Points."
+    },
+    {
+      "filters": { "focus_rank": 10, "kind": "focus", "step": "spells" },
+      "id": "fatal-aria",
+      "label": "Fatal Aria",
+      "offeredWhen": {
+        "listSum": { "count": true, "list": "features", "where": { "column": "name", "equals": "Fatal Aria" } }
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Fatal Aria",
+            "rank": 10,
+            "text": "1 action. Range 30 feet; one creature. Your music is so perfect that it can kill with joy or grief; once targeted, the creature is temporarily immune for 1 minute. What happens depends on its level and Hit Points. 16th or lower: it dies at once. 17th: with 50 Hit Points or fewer it dies at once; otherwise it drops to 0 Hit Points and is dying 1. 18th or higher: it takes 50 damage, and dies at once if that leaves it at 0 Hit Points."
+          }
+        }
+      ],
+      "summary": "Rank 10 focus spell (uncommon, composition, concentrate, death, emotion, mental). 1 action. Range 30 feet; one creature. Your music is so perfect that it can kill with joy or grief; once targeted, the creature is temporarily immune for 1 minute. What happens depends on its level and Hit Points."
     },
     {
       "filters": {
@@ -2073,6 +2445,24 @@
       "summary": "Rank 1 spell (arcane, occult; concentrate, force, manipulate). 1 to 3 actions. Range 120 feet; one or more creatures you can see. A shard of solid magic flies at a creature, hits without an attack roll, and deals 1d4+1 force damage."
     },
     {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "spells" },
+      "id": "force-bolt",
+      "label": "Force Bolt",
+      "offeredWhen": { "derived": "is_wizard_school_battle_magic" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Force Bolt",
+            "rank": 1,
+            "text": "1 action. Range 30 feet; one creature. School spell of battle magic. A bolt of force shaped like an arrow strikes the target without fail, for 1d4+1 force damage. Heightened (+2): 1d4+1 more damage."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, force, manipulate). 1 action. Range 30 feet; one creature. School spell of battle magic. A bolt of force shaped like an arrow strikes the target without fail, for 1d4+1 force damage. Heightened (+2): 1d4+1 more damage."
+    },
+    {
       "filters": { "kind": "spell", "rank": 9, "step": "spells", "traditions": ["arcane", "divine", "occult"] },
       "id": "foresight",
       "label": "Foresight",
@@ -2089,6 +2479,48 @@
         }
       ],
       "summary": "Rank 9 spell (arcane, divine, occult; concentrate, manipulate, mental, prediction). 2 actions. Range touch; one creature. Duration: 1 hour. A sixth sense warns you of harm coming to the target; if that's someone else, a psychic link (a mental effect) lets you warn it."
+    },
+    {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "spells" },
+      "id": "fortify-summoning",
+      "label": "Fortify Summoning",
+      "offeredWhen": { "derived": "is_wizard_school_boundary" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Fortify Summoning",
+            "rank": 1,
+            "text": "1 action. Range 30 feet; one creature you summoned. School spell of the boundary. Your magic hardens the creature you called: it gets a +1 status bonus to all its checks and DCs, AC included, for as long as its summoning lasts, up to 1 minute."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, concentrate). 1 action. Range 30 feet; one creature you summoned. School spell of the boundary. Your magic hardens the creature you called: it gets a +1 status bonus to all its checks and DCs, AC included, for as long as its summoning lasts, up to 1 minute."
+    },
+    {
+      "filters": { "focus_rank": 4, "kind": "focus", "step": "spells" },
+      "id": "fortissimo-composition",
+      "label": "Fortissimo Composition",
+      "offeredWhen": {
+        "listSum": {
+          "count": true,
+          "list": "features",
+          "where": { "column": "name", "equals": "Fortissimo Composition" }
+        }
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Fortissimo Composition",
+            "rank": 4,
+            "text": "Free action. If your next action casts courageous anthem, rallying anthem or song of strength, roll Performance. The DC is normally the highest Will DC among the composition's targets, though the GM can set another to suit the moment. Critical success: its status bonus becomes +3. Success: it becomes +2. Failure: the bonus stays +1, and casting this spell costs no Focus Point."
+          }
+        }
+      ],
+      "summary": "Rank 4 focus spell (uncommon, concentrate, spellshape). Free action. If your next action casts courageous anthem, rallying anthem or song of strength, roll Performance. The DC is normally the highest Will DC among the composition's targets, though the GM can set another to suit the moment."
     },
     {
       "filters": { "kind": "spell", "rank": 10, "step": "spells", "traditions": ["arcane", "occult"] },
@@ -2360,6 +2792,24 @@
       "summary": "Rank 5 spell (arcane, occult; illusion, incapacitation, manipulate, mental, subtle). 2 actions. Range 30 feet; one creature. Duration: 1 hour."
     },
     {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "spells" },
+      "id": "hand-of-the-apprentice",
+      "label": "Hand of the Apprentice",
+      "offeredWhen": { "derived": "is_wizard_school_unified_magical_theory" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Hand of the Apprentice",
+            "rank": 1,
+            "text": "1 action. Range 500 feet; one creature. Defense: AC. School spell of unified magical theory. You hurl a melee weapon you hold and are trained with at the target, with a spell attack roll. On a success it deals the weapon's damage as though you had hit with a melee Strike, adding your spellcasting attribute modifier to the damage in place of your Strength modifier. On a critical success the damage is doubled and the weapon's critical specialization effect applies. Hit or miss, the weapon flies back into your hand."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, attack, manipulate). 1 action. Range 500 feet; one creature. Defense: AC. School spell of unified magical theory. You hurl a melee weapon you hold and are trained with at the target, with a spell attack roll."
+    },
+    {
       "filters": { "kind": "spell", "rank": 1, "step": "spells", "traditions": ["divine"] },
       "id": "harm",
       "label": "Harm",
@@ -2486,6 +2936,30 @@
       "summary": "Rank 4 spell (occult; concentrate, manipulate, mental). 2 actions. Duration: 10 minutes. Lies slide off your tongue. Your Deception checks to Lie gain a +4 status bonus, as does your DC against Perception checks to tell whether you speak the truth, with your level added even if you are untrained."
     },
     {
+      "filters": { "focus_rank": 0, "kind": "focus", "step": "spells" },
+      "id": "house-of-imaginary-walls",
+      "label": "House of Imaginary Walls",
+      "offeredWhen": {
+        "listSum": {
+          "count": true,
+          "list": "features",
+          "where": { "column": "name", "equals": "House of Imaginary Walls" }
+        }
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "House of Imaginary Walls",
+            "rank": 0,
+            "text": "Cantrip 5. 1 action. Duration: 1 round. You mime an invisible wall, 10 feet by 10 feet, next to you and within your reach. It is solid to any creature that doesn't disbelieve it, incorporeal ones included, and you and your allies may choose to believe in it and treat it as solid (to climb onto it, say). A creature that disbelieves it is temporarily immune to this spell for 1 minute. It doesn't stop objects, or creatures that didn't see your visual performance. The wall has AC 10, Hardness twice the spell's rank and Hit Points four times the spell's rank."
+          }
+        }
+      ],
+      "summary": "Focus cantrip (uncommon, composition, illusion, manipulate, visual). Cantrip 5. 1 action. Duration: 1 round. You mime an invisible wall, 10 feet by 10 feet, next to you and within your reach."
+    },
+    {
       "filters": { "kind": "spell", "rank": 5, "step": "spells", "traditions": ["arcane", "primal"] },
       "id": "howling-blizzard",
       "label": "Howling Blizzard",
@@ -2556,6 +3030,26 @@
         }
       ],
       "summary": "Rank 4 spell (primal; concentrate, manipulate, water). 2 actions. Area a 60-foot line. Defense: basic Fortitude. A churning torrent of water surges along a straight line, pounding creatures and unattended objects in it for 8d6 bludgeoning damage."
+    },
+    {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "spells" },
+      "id": "hymn-of-healing",
+      "label": "Hymn of Healing",
+      "offeredWhen": {
+        "listSum": { "count": true, "list": "features", "where": { "column": "name", "equals": "Hymn of Healing" } }
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Hymn of Healing",
+            "rank": 1,
+            "text": "2 actions. Range 30 feet; you or one ally. Duration: sustained, 4 rounds at most. Your song knits the target's wounds, giving it fast healing 2. It also gains 2 temporary Hit Points, lasting 1 round, as you cast the spell and on your first Sustain of it each round. Heightened (+1): the fast healing and the temporary Hit Points each rise by 2."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, composition, concentrate, healing, vitality). 2 actions. Range 30 feet; you or one ally. Duration: sustained, 4 rounds at most. Your song knits the target's wounds, giving it fast healing 2."
     },
     {
       "filters": { "kind": "spell", "rank": 3, "step": "spells", "traditions": ["occult"] },
@@ -2797,6 +3291,30 @@
       "summary": "Rank 3 spell (arcane, primal; concentrate, manipulate, polymorph). 2 actions. Duration: 1 minute. You become a Medium insect battle form (animal trait) you pick, and can Dismiss it. AC 18 + level, no armor check penalty or Speed cut; 10 temp HP; low-light vision; Athletics +13 if higher."
     },
     {
+      "filters": { "focus_rank": 4, "kind": "focus", "step": "spells" },
+      "id": "interdisciplinary-incantation",
+      "label": "Interdisciplinary Incantation",
+      "offeredWhen": {
+        "listSum": {
+          "count": true,
+          "list": "features",
+          "where": { "column": "name", "equals": "Advanced School Spell (Unified Magical Theory)" }
+        }
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Interdisciplinary Incantation",
+            "rank": 4,
+            "text": "Reaction. Trigger: an arcane spell is cast by a creature within 30 feet. Advanced school spell of unified magical theory. You read the other caster's formula well enough to copy it for a short while: for the rest of this turn and all of your next, you may cast the triggering spell yourself, spending a wizard spell slot of its rank. That caster's spells can't trigger this spell again for 24 hours."
+          }
+        }
+      ],
+      "summary": "Rank 4 focus spell (uncommon, concentrate). Reaction. Trigger: an arcane spell is cast by a creature within 30 feet. Advanced school spell of unified magical theory."
+    },
+    {
       "filters": {
         "kind": "spell",
         "rank": 7,
@@ -2836,6 +3354,30 @@
         }
       ],
       "summary": "Rank 2 spell (arcane, occult; illusion, manipulate, subtle). 2 actions. Range touch; one creature. Duration: 10 minutes."
+    },
+    {
+      "filters": { "focus_rank": 4, "kind": "focus", "step": "spells" },
+      "id": "invisibility-cloak",
+      "label": "Invisibility Cloak",
+      "offeredWhen": {
+        "listSum": {
+          "count": true,
+          "list": "features",
+          "where": { "column": "name", "equals": "Advanced School Spell (Mentalism)" }
+        }
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Invisibility Cloak",
+            "rank": 4,
+            "text": "2 actions. Duration: 1 minute. Advanced school spell of mentalism. You turn invisible, under the same limits as the 2nd-rank invisibility spell. Heightened (6th): it lasts 10 minutes. Heightened (8th): it lasts 1 hour."
+          }
+        }
+      ],
+      "summary": "Rank 4 focus spell (uncommon, illusion, manipulate). 2 actions. Duration: 1 minute. Advanced school spell of mentalism. You turn invisible, under the same limits as the 2nd-rank invisibility spell. Heightened (6th): it lasts 10 minutes. Heightened (8th): it lasts 1 hour."
     },
     {
       "filters": { "kind": "spell", "rank": 5, "step": "spells", "traditions": ["arcane", "divine", "occult"] },
@@ -2964,6 +3506,24 @@
       "summary": "Rank 3 spell (arcane, occult; concentrate, manipulate). 2 actions. Range touch; one unattended object or willing creature. Duration: 5 minutes. The target floats 5 feet above the ground. You can Sustain the spell to raise or lower it 10 feet."
     },
     {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "spells" },
+      "id": "life-boost",
+      "label": "Life Boost",
+      "offeredWhen": { "derived": "granted_life_boost" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Life Boost",
+            "rank": 1,
+            "text": "1 action. Range 30 feet; one creature. Duration: 4 rounds. Hex of the lesson of life. Your patron's life force fills the target, which gets fast healing 2. Heightened (+1): the fast healing rises by 2."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, healing, hex, manipulate, vitality). 1 action. Range 30 feet; one creature. Duration: 4 rounds. Hex of the lesson of life. Your patron's life force fills the target, which gets fast healing 2. Heightened (+1): the fast healing rises by 2."
+    },
+    {
       "filters": {
         "kind": "cantrip",
         "rank": 0,
@@ -3023,6 +3583,30 @@
       "summary": "Rank 4 spell (arcane, occult; concentrate, extradimensional, manipulate, uncommon). 10 minutes to cast. Range touch. Duration: 8 hours. In chalk, you draw a door on an unbroken surface; it opens onto an extradimensional room."
     },
     {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "spells" },
+      "id": "lingering-composition",
+      "label": "Lingering Composition",
+      "offeredWhen": {
+        "listSum": {
+          "count": true,
+          "list": "features",
+          "where": { "column": "name", "equals": "Lingering Composition" }
+        }
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Lingering Composition",
+            "rank": 1,
+            "text": "Free action. If your next action casts a composition cantrip that lasts 1 round, roll Performance. The DC is normally a standard DC for the level of the composition's highest-level target, though the GM can set another to suit the moment. Critical success: the composition lasts 4 rounds. Success: it lasts 3 rounds. Failure: it lasts 1 round, and casting this spell costs no Focus Point."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, concentrate, spellshape). Free action. If your next action casts a composition cantrip that lasts 1 round, roll Performance. The DC is normally a standard DC for the level of the composition's highest-level target, though the GM can set another to suit the moment."
+    },
+    {
       "filters": { "kind": "spell", "rank": 3, "step": "spells", "traditions": ["arcane", "divine", "occult"] },
       "id": "locate",
       "label": "Locate",
@@ -3059,6 +3643,26 @@
       "summary": "Rank 1 spell (arcane, divine, occult; concentrate, manipulate). 2 actions. Range touch; one lock, or a latched door or container. Duration: until your next daily preparations. The latch snaps shut under a magical ward."
     },
     {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "spells" },
+      "id": "loremasters-etude",
+      "label": "Loremaster's Etude",
+      "offeredWhen": {
+        "listSum": { "count": true, "list": "features", "where": { "column": "name", "equals": "Loremaster's Etude" } }
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Loremaster's Etude",
+            "rank": 1,
+            "text": "Free action. Trigger: you or an ally within range tries a Recall Knowledge check. Range 30 feet; you or the triggering ally. Your muse's secrets sharpen the memory: the target rolls that Recall Knowledge check twice and keeps the better result."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, composition, fortune, manipulate). Free action. Trigger: you or an ally within range tries a Recall Knowledge check. Range 30 feet; you or the triggering ally."
+    },
+    {
       "filters": { "kind": "spell", "rank": 3, "step": "spells", "traditions": ["primal"] },
       "id": "mad-monkeys",
       "label": "Mad Monkeys",
@@ -3093,6 +3697,24 @@
         }
       ],
       "summary": "Rank 5 spell (arcane, primal; concentrate, earth, manipulate, uncommon). 2 actions. Range touch; area a section of wood, plaster or stone wall 5 feet wide, 10 feet tall and 10 feet deep. Duration: 1 hour."
+    },
+    {
+      "filters": { "focus_rank": 3, "kind": "focus", "step": "spells" },
+      "id": "malicious-shadow",
+      "label": "Malicious Shadow",
+      "offeredWhen": { "derived": "granted_malicious_shadow" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Malicious Shadow",
+            "rank": 3,
+            "text": "2 actions. Range 30 feet; one creature. Defense: AC. Duration: sustained, 1 minute at most. Hex of the lesson of shadow. Your patron twists the target's shadow into a deadly shape (choking hands, a blade, biting runes) that stays within reach of it. The shadow Strikes the target as you cast the spell and again on each Sustain: a melee spell attack for 2d10 bludgeoning, piercing or slashing damage (chosen as you cast), which uses and adds to your multiple attack penalty. The shadow takes no space, can't flank and makes no other attack. It vanishes if the target stops casting a shadow (usually in complete darkness or light). If another effect controls the target's shadow, you can try to counteract it to take the shadow for this spell's duration. Heightened (+2): 1d10 more damage."
+          }
+        }
+      ],
+      "summary": "Rank 3 focus spell (uncommon, concentrate, hex, manipulate, shadow). 2 actions. Range 30 feet; one creature. Defense: AC. Duration: sustained, 1 minute at most. Hex of the lesson of shadow."
     },
     {
       "filters": {
@@ -3511,6 +4133,24 @@
       "summary": "Rank 5 spell (primal; concentrate, manipulate, mental, plant, teleportation, uncommon). 1 minute to cast. You enter a living tree whose trunk is wide enough to hold you and at once teleport out of any such tree within 5 miles."
     },
     {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "spells" },
+      "id": "needle-of-vengeance",
+      "label": "Needle of Vengeance",
+      "offeredWhen": { "derived": "granted_needle_of_vengeance" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Needle of Vengeance",
+            "rank": 1,
+            "text": "1 action. Range 30 feet; one enemy. Defense: basic Will. Duration: sustained, 1 minute at most. Hex of the lesson of vengeance. Name yourself or an ally. Each time the target uses a hostile action against that creature, a psychic needle stabs it for 2 mental damage, with a basic Will save. Heightened (+1): 2 more damage."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, hex, manipulate, mental). 1 action. Range 30 feet; one enemy. Defense: basic Will. Duration: sustained, 1 minute at most. Hex of the lesson of vengeance. Name yourself or an ally."
+    },
+    {
       "filters": { "kind": "spell", "rank": 6, "step": "spells", "traditions": ["arcane", "occult"] },
       "id": "never-mind",
       "label": "Never Mind",
@@ -3563,6 +4203,24 @@
         }
       ],
       "summary": "Rank 2 spell (arcane, divine, occult; concentrate, manipulate, sonic). 2 actions. Range 30 feet; area a 10-foot burst. Defense: Fortitude. A deafening burst of sound deals 2d10 sonic damage. Critical success: unaffected. Success: half damage. Failure: full damage, and deafened for 1 round."
+    },
+    {
+      "filters": { "focus_rank": 0, "kind": "focus", "step": "spells" },
+      "id": "nudge-fate",
+      "label": "Nudge Fate",
+      "offeredWhen": { "derived": "is_witch_patron_fate" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Nudge Fate",
+            "rank": 0,
+            "text": "Cantrip 1. 1 action. Range 30 feet; one creature. Duration: 1 minute. Hex cantrip of the Fate patron. If the target fails a save, an attack roll or a skill check where a +1 status bonus would lift a critical failure to a failure or a failure to a success, you give it that bonus after the roll, changing the outcome, and the spell ends. Casting it again ends an earlier casting still running."
+          }
+        }
+      ],
+      "summary": "Focus cantrip (uncommon, concentrate, hex). Cantrip 1. 1 action. Range 30 feet; one creature. Duration: 1 minute. Hex cantrip of the Fate patron."
     },
     {
       "filters": { "kind": "spell", "rank": 2, "step": "spells", "traditions": ["arcane", "primal"] },
@@ -3691,6 +4349,24 @@
       "summary": "Rank 2 spell (occult; concentrate, illusion, manipulate, mental). 2 actions. Range 30 feet; one creature. Defense: Will. Duration: 1 minute. The target comes to see everyone around it as a deadly danger. Critical success: unaffected."
     },
     {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "spells" },
+      "id": "patrons-puppet",
+      "label": "Patron's Puppet",
+      "offeredWhen": { "derived": "is_witch_patron_0_4_5_1_2_6_3" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Patron's Puppet",
+            "rank": 1,
+            "text": "Free action. Trigger: your turn begins. Every witch learns this hex or phase familiar, one of the two. Your patron briefly takes over your familiar: you Command it, and it takes its usual actions this turn. This Command has neither the auditory nor the concentrate trait."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, hex). Free action. Trigger: your turn begins. Every witch learns this hex or phase familiar, one of the two. Your patron briefly takes over your familiar: you Command it, and it takes its usual actions this turn."
+    },
+    {
       "filters": { "kind": "spell", "rank": 4, "step": "spells", "traditions": ["arcane", "occult"] },
       "id": "peaceful-bubble",
       "label": "Peaceful Bubble",
@@ -3730,6 +4406,24 @@
         }
       ],
       "summary": "Rank 2 spell (arcane, divine, occult, primal; concentrate, manipulate). 2 actions. Range touch; one corpse. Duration: until your next daily preparations. The corpse doesn't decay and can't be made into an undead."
+    },
+    {
+      "filters": { "focus_rank": 3, "kind": "focus", "step": "spells" },
+      "id": "personal-blizzard",
+      "label": "Personal Blizzard",
+      "offeredWhen": { "derived": "granted_personal_blizzard" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Personal Blizzard",
+            "rank": 3,
+            "text": "1 action. Range 30 feet; one creature. Defense: Fortitude. Duration: sustained, 1 minute at most. Hex of the lesson of snow. A storm of icy breath from your patron follows the target. Critical success: no effect. Success: 1d6 cold damage, and the spell ends. Failure: 1d6 cold damage and 1d6 persistent cold damage, which stops when the spell ends; the target and other creatures are concealed to each other. Critical failure: as failure, with 2d6 for each. Heightened (+1): both kinds of cold damage rise by 1 (by 2 on a critical failure)."
+          }
+        }
+      ],
+      "summary": "Rank 3 focus spell (uncommon, cold, hex). 1 action. Range 30 feet; one creature. Defense: Fortitude. Duration: sustained, 1 minute at most. Hex of the lesson of snow. A storm of icy breath from your patron follows the target. Critical success: no effect. Success: 1d6 cold damage, and the spell ends."
     },
     {
       "filters": { "kind": "spell", "rank": 1, "step": "spells", "traditions": ["arcane", "primal"] },
@@ -3861,6 +4555,24 @@
         }
       ],
       "summary": "Rank 1 spell (occult; concentrate, illusion, manipulate, mental, nonlethal). 2 actions. Range 30 feet; one creature. Defense: Will. Duration: 1 minute. Imagined agony deals 2d4 mental damage and 1d4 persistent mental damage. Critical success: unaffected."
+    },
+    {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "spells" },
+      "id": "phase-familiar",
+      "label": "Phase Familiar",
+      "offeredWhen": { "derived": "is_witch_patron_0_4_5_1_2_6_3" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Phase Familiar",
+            "rank": 1,
+            "text": "Reaction. Trigger: damage is about to hit your familiar. Range 60 feet; your familiar. Every witch learns this hex or patron's puppet, one of the two. Your patron turns the familiar ghostly for a moment: against the triggering damage it gets resistance 5 to all damage and immunity to precision damage. Heightened (+1): the resistance rises by 2."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, hex, manipulate). Reaction. Trigger: damage is about to hit your familiar. Range 60 feet; your familiar. Every witch learns this hex or patron's puppet, one of the two."
     },
     {
       "filters": { "kind": "spell", "rank": 8, "step": "spells", "traditions": ["arcane", "divine", "occult"] },
@@ -4098,6 +4810,24 @@
       "summary": "Rank 1 spell (divine, occult; concentrate, manipulate). 2 actions. Range touch; one willing creature. Duration: 1 minute. A ward shields the target, giving it a +1 status bonus to AC and saving throws."
     },
     {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "spells" },
+      "id": "protective-wards",
+      "label": "Protective Wards",
+      "offeredWhen": { "derived": "is_wizard_school_ars_grammatica" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Protective Wards",
+            "rank": 1,
+            "text": "1 action. Area a 5-foot emanation around you. Duration: sustained, 1 minute at most. School spell of ars grammatica. A ring of glyphs gives you and your allies in the area a +1 status bonus to AC. Sustaining the spell widens the emanation by 5 feet each time, to at most 30 feet."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, aura, manipulate). 1 action. Area a 5-foot emanation around you. Duration: sustained, 1 minute at most. School spell of ars grammatica. A ring of glyphs gives you and your allies in the area a +1 status bonus to AC."
+    },
+    {
       "filters": { "kind": "spell", "rank": 1, "step": "spells", "traditions": ["arcane", "primal"] },
       "id": "pummeling-rubble",
       "label": "Pummeling Rubble",
@@ -4168,6 +4898,24 @@
         }
       ],
       "summary": "Rank 6 spell (divine; concentrate, healing, manipulate, uncommon). Cast: 10 minutes. Cost: gems worth 200 gp × the target's level (at least 1). Range 10 feet; one dead creature of 13th level or lower."
+    },
+    {
+      "filters": { "focus_rank": 0, "kind": "focus", "step": "spells" },
+      "id": "rallying-anthem",
+      "label": "Rallying Anthem",
+      "offeredWhen": { "field": "feat_rallying_anthem" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Rallying Anthem",
+            "rank": 0,
+            "text": "Cantrip 2. 1 action. Area a 60-foot emanation. Duration: 1 round. Your song spurs your side to guard itself: you and every ally in the area get a +1 status bonus to AC and saves, and resistance to physical damage equal to half the spell's rank."
+          }
+        }
+      ],
+      "summary": "Focus cantrip (uncommon, composition, concentrate, emotion, mental). Cantrip 2. 1 action. Area a 60-foot emanation. Duration: 1 round."
     },
     {
       "filters": {
@@ -4293,6 +5041,30 @@
       "summary": "Rank 2 spell (arcane, divine, occult, primal; concentrate, manipulate). 2 actions. Range touch; one creature. Duration: 10 minutes. Choose acid, cold, electricity, fire or sonic; the target and its gear gain resistance 5 to that damage. Heightened (4th): resistance 10, and up to two creatures."
     },
     {
+      "filters": { "focus_rank": 5, "kind": "focus", "step": "spells" },
+      "id": "restorative-moment",
+      "label": "Restorative Moment",
+      "offeredWhen": {
+        "listSum": {
+          "count": true,
+          "list": "features",
+          "where": { "column": "name", "equals": "Major Lesson (Lesson of Renewal)" }
+        }
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Restorative Moment",
+            "rank": 5,
+            "text": "2 actions. Range 30 feet; one creature. Hex of the lesson of renewal. Your patron winds time around the target to give it part of a day's recovery: its doomed and drained values each drop by 1, and it can at once attempt one save against each affliction it has whose stages last 1 day or less. It is then temporarily immune for 1 day."
+          }
+        }
+      ],
+      "summary": "Rank 5 focus spell (uncommon, concentrate, hex, manipulate). 2 actions. Range 30 feet; one creature. Hex of the lesson of renewal."
+    },
+    {
       "filters": { "kind": "ritual", "ritual_rank": 5, "step": "none" },
       "id": "resurrect",
       "label": "Resurrect",
@@ -4403,6 +5175,30 @@
         }
       ],
       "summary": "Rank 3 spell (divine, occult; concentrate, detection, manipulate, mental, uncommon). 2 actions. Range 30 feet; area a 20-foot burst. Defense: Will. Duration: 10 minutes. Within the area, lies show."
+    },
+    {
+      "filters": { "focus_rank": 4, "kind": "focus", "step": "spells" },
+      "id": "rune-of-observation",
+      "label": "Rune of Observation",
+      "offeredWhen": {
+        "listSum": {
+          "count": true,
+          "list": "features",
+          "where": { "column": "name", "equals": "Advanced School Spell (Ars Grammatica)" }
+        }
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Rune of Observation",
+            "rank": 4,
+            "text": "1 action. Duration: 1 hour. Advanced school spell of ars grammatica. You trace an invisible, eye-shaped rune in the air that works as the sensor of clairvoyance; it must be in your line of sight when you make it. Each time the duration runs out, a free action and 1 Focus Point extend it another hour, but it still ends at your next daily preparations."
+          }
+        }
+      ],
+      "summary": "Rank 4 focus spell (uncommon, concentrate). 1 action. Duration: 1 hour. Advanced school spell of ars grammatica. You trace an invisible, eye-shaped rune in the air that works as the sensor of clairvoyance; it must be in your line of sight when you make it."
     },
     {
       "filters": { "kind": "ritual", "ritual_rank": 3, "step": "none" },
@@ -4520,6 +5316,24 @@
         }
       ],
       "summary": "Rank 5 spell (arcane, divine, occult; concentrate, manipulate, scrying). 1 minute to cast. Range see text. Duration: sustained. An invisible floating eye 1 inch across appears at a spot within 500 feet that you can see. It looks in every direction with your normal vision and sends you what it sees."
+    },
+    {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "spells" },
+      "id": "scramble-body",
+      "label": "Scramble Body",
+      "offeredWhen": { "derived": "is_wizard_school_protean_form" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Scramble Body",
+            "rank": 1,
+            "text": "2 actions. Range 30 feet; one living creature. Defense: Fortitude. School spell of protean form. You throw the target's body into disorder, with nausea and fever. Success: no effect. Failure: sickened 1. Critical failure: sickened 2, and slowed 1 for as long as it stays sickened."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, concentrate, manipulate). 2 actions. Range 30 feet; one living creature. Defense: Fortitude. School spell of protean form. You throw the target's body into disorder, with nausea and fever. Success: no effect. Failure: sickened 1."
     },
     {
       "filters": { "kind": "spell", "rank": 6, "step": "spells", "traditions": ["arcane", "occult"] },
@@ -4702,6 +5516,30 @@
       "summary": "Cantrip (arcane, divine, occult; concentrate, force). 1 action. Duration: until your next turn starts. A floating plane of force guards you. It counts as Raise a Shield, so you gain a +1 circumstance bonus to AC until your next turn starts, and no hand is needed."
     },
     {
+      "filters": { "focus_rank": 4, "kind": "focus", "step": "spells" },
+      "id": "shifting-form",
+      "label": "Shifting Form",
+      "offeredWhen": {
+        "listSum": {
+          "count": true,
+          "list": "features",
+          "where": { "column": "name", "equals": "Advanced School Spell (Protean Form)" }
+        }
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Shifting Form",
+            "rank": 4,
+            "text": "1 action. Duration: 1 minute. Advanced school spell of protean form. You reshape your body for the moment and gain one of these, your choice: a +20-foot status bonus to your Speed; a climb Speed or a swim Speed of half your Speed; darkvision; two claws, agile and finesse unarmed attacks that deal 1d8 slashing damage; or imprecise scent 60 feet. You can Dismiss the spell."
+          }
+        }
+      ],
+      "summary": "Rank 4 focus spell (uncommon, concentrate, morph). 1 action. Duration: 1 minute. Advanced school spell of protean form."
+    },
+    {
       "filters": { "kind": "spell", "rank": 2, "step": "spells", "traditions": ["arcane", "primal"] },
       "id": "shrink",
       "label": "Shrink",
@@ -4718,6 +5556,24 @@
         }
       ],
       "summary": "Rank 2 spell (arcane, primal; concentrate, manipulate, polymorph). 2 actions. Range 30 feet; one willing creature. Duration: 5 minutes. The target shrinks to Tiny, its equipment with it (an item taken off returns to normal size). Its reach becomes 0 feet. No effect on a Tiny creature."
+    },
+    {
+      "filters": { "focus_rank": 0, "kind": "focus", "step": "spells" },
+      "id": "shroud-of-night",
+      "label": "Shroud of Night",
+      "offeredWhen": { "derived": "is_witch_patron_night" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Shroud of Night",
+            "rank": 0,
+            "text": "Cantrip 1. 1 action. Range 30 feet; one creature. Defense: Will. Duration: sustained, 1 minute at most. Hex cantrip of the Night patron. Darkness covers the target's eyes. A willing ally (one with light blindness, say) can choose its result without rolling. Success: no effect. Failure: bright light is dim light to it, and unless it has greater darkvision every creature is concealed to it."
+          }
+        }
+      ],
+      "summary": "Focus cantrip (uncommon, darkness, hex, manipulate). Cantrip 1. 1 action. Range 30 feet; one creature. Defense: Will. Duration: sustained, 1 minute at most. Hex cantrip of the Night patron. Darkness covers the target's eyes."
     },
     {
       "filters": {
@@ -4815,6 +5671,46 @@
       "summary": "Rank 3 spell (arcane, occult, primal; concentrate, manipulate). 2 actions. Range 30 feet; one creature. Defense: Fortitude. Duration: varies. You stretch time around the target, dragging out its actions. Critical success: unaffected. Success: slowed 1 for 1 round. Failure: slowed 1 for 1 minute."
     },
     {
+      "filters": { "focus_rank": 0, "kind": "focus", "step": "spells" },
+      "id": "song-of-marching",
+      "label": "Song of Marching",
+      "offeredWhen": {
+        "listSum": { "count": true, "list": "features", "where": { "column": "name", "equals": "Song of Marching" } }
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Song of Marching",
+            "rank": 0,
+            "text": "Cantrip 3. 1 action. Area a 60-foot emanation. Duration: sustained, 1 hour at most. A steady marching beat keeps your group moving: everyone in the area on your side, you included, can Hustle throughout the spell on top of other exploration activities (yours is Sustaining it), and are then temporarily immune for 1 day. If an encounter starts while you play, you can roll Performance for initiative, and that roll gets a +1 status bonus for you and for the affected allies. Heightened (6th): Sustain it up to 2 hours. Heightened (9th): up to 4 hours."
+          }
+        }
+      ],
+      "summary": "Focus cantrip (uncommon, composition, concentrate, mental). Cantrip 3. 1 action. Area a 60-foot emanation. Duration: sustained, 1 hour at most."
+    },
+    {
+      "filters": { "focus_rank": 0, "kind": "focus", "step": "spells" },
+      "id": "song-of-strength",
+      "label": "Song of Strength",
+      "offeredWhen": {
+        "listSum": { "count": true, "list": "features", "where": { "column": "name", "equals": "Song of Strength" } }
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Song of Strength",
+            "rank": 0,
+            "text": "Cantrip 1. 1 action. Area a 60-foot emanation. Duration: 1 round. A hearty call steels your side: you and your allies add a +1 status bonus to Athletics checks, and the same bonus to their DCs against Athletics actions such as Disarm, Reposition, Shove and Trip."
+          }
+        }
+      ],
+      "summary": "Focus cantrip (uncommon, composition, concentrate, emotion, mental). Cantrip 1. 1 action. Area a 60-foot emanation. Duration: 1 round."
+    },
+    {
       "filters": { "kind": "spell", "rank": 1, "step": "spells", "traditions": ["occult"] },
       "id": "soothe",
       "label": "Soothe",
@@ -4831,6 +5727,26 @@
         }
       ],
       "summary": "Rank 1 spell (occult; concentrate, emotion, healing, manipulate, mental). 2 actions. Range 30 feet; one willing creature. Duration: 1 minute."
+    },
+    {
+      "filters": { "focus_rank": 7, "kind": "focus", "step": "spells" },
+      "id": "soothing-ballad",
+      "label": "Soothing Ballad",
+      "offeredWhen": {
+        "listSum": { "count": true, "list": "features", "where": { "column": "name", "equals": "Soothing Ballad" } }
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Soothing Ballad",
+            "rank": 7,
+            "text": "2 actions. Range 30 feet; you and up to 9 allies. Your muse calms the targets. Choose one effect: the spell tries to counteract fear effects on them; it tries to counteract effects that paralyze them; or it restores 7d8 Hit Points to each of them. Heightened (+1): the healing rises by 1d8."
+          }
+        }
+      ],
+      "summary": "Rank 7 focus spell (uncommon, composition, concentrate, emotion, healing, manipulate, mental). 2 actions. Range 30 feet; you and up to 9 allies. Your muse calms the targets."
     },
     {
       "filters": { "kind": "spell", "rank": 2, "step": "spells", "traditions": ["divine", "occult", "primal"] },
@@ -4941,6 +5857,30 @@
       "summary": "Rank 1 spell (arcane, primal; concentrate, manipulate, poison). 2 actions. Range touch; one creature. Defense: Fortitude. You sting like a spider, dealing 1d4 piercing damage and exposing the target to spider venom. Critical success: unaffected. Success: 1d4 poison damage."
     },
     {
+      "filters": { "focus_rank": 4, "kind": "focus", "step": "spells" },
+      "id": "spiral-of-horrors",
+      "label": "Spiral of Horrors",
+      "offeredWhen": {
+        "listSum": {
+          "count": true,
+          "list": "features",
+          "where": { "column": "name", "equals": "Advanced School Spell (The Boundary)" }
+        }
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Spiral of Horrors",
+            "rank": 4,
+            "text": "2 actions. Area a 30-foot emanation. Duration: sustained, 1 minute at most. Advanced school spell of the boundary. Spirits and shades whirl and wail around you. Enemies in the area are frightened 1, and while the spell lasts their frightened value can't drop below 1."
+          }
+        }
+      ],
+      "summary": "Rank 4 focus spell (uncommon, aura, concentrate, emotion, fear, manipulate, mental). 2 actions. Area a 30-foot emanation. Duration: sustained, 1 minute at most. Advanced school spell of the boundary. Spirits and shades whirl and wail around you."
+    },
+    {
       "filters": { "kind": "spell", "rank": 6, "step": "spells", "traditions": ["divine", "occult"] },
       "id": "spirit-blast",
       "label": "Spirit Blast",
@@ -5047,6 +5987,24 @@
         }
       ],
       "summary": "Rank 2 spell (divine, occult, primal; concentrate, detection, manipulate). 2 actions. Range touch; one living creature that is willing. Duration: until your next daily preparations."
+    },
+    {
+      "filters": { "focus_rank": 0, "kind": "focus", "step": "spells" },
+      "id": "stoke-the-heart",
+      "label": "Stoke the Heart",
+      "offeredWhen": { "derived": "is_witch_patron_faith" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Stoke the Heart",
+            "rank": 0,
+            "text": "Cantrip 1. 1 action. Range 30 feet; one creature. Duration: sustained, 1 minute at most. Hex cantrip of the Faith patron. Zeal fills the target, which gets a +2 status bonus to its damage rolls. Heightened (+2): the bonus rises by 1."
+          }
+        }
+      ],
+      "summary": "Focus cantrip (uncommon, concentrate, emotion, hex). Cantrip 1. 1 action. Range 30 feet; one creature. Duration: sustained, 1 minute at most. Hex cantrip of the Faith patron. Zeal fills the target, which gets a +2 status bonus to its damage rolls. Heightened (+2): the bonus rises by 1."
     },
     {
       "filters": { "kind": "spell", "rank": 2, "step": "spells", "traditions": ["arcane", "occult"] },
@@ -5396,6 +6354,30 @@
       "summary": "Rank 1 spell (arcane, occult; concentrate, fortune). 1 action. Duration: until the end of your turn. Your next attack roll this turn is rolled twice, keeping the better result. That roll disregards circumstance penalties and needs no flat check against a concealed or hidden target."
     },
     {
+      "filters": { "focus_rank": 5, "kind": "focus", "step": "spells" },
+      "id": "symphony-of-the-unfettered-heart",
+      "label": "Symphony of the Unfettered Heart",
+      "offeredWhen": {
+        "listSum": {
+          "count": true,
+          "list": "features",
+          "where": { "column": "name", "equals": "Symphony of the Unfettered Heart" }
+        }
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Symphony of the Unfettered Heart",
+            "rank": 5,
+            "text": "2 actions. Range 30 feet; you or one ally. Your music frees the target: roll Performance to counteract one effect giving it one of these conditions: grabbed, immobilized, paralyzed, restrained, slowed or stunned. The counteract DC comes from the condition's source (the Escape DC for grabbed, for example). If you fail, you can't try against that effect on that target again for 1 day. Heightened (9th): up to four targets."
+          }
+        }
+      ],
+      "summary": "Rank 5 focus spell (uncommon, composition, concentrate). 2 actions. Range 30 feet; you or one ally. Your music frees the target: roll Performance to counteract one effect giving it one of these conditions: grabbed, immobilized, paralyzed, restrained, slowed or stunned."
+    },
+    {
       "filters": { "kind": "spell", "rank": 5, "step": "spells", "traditions": ["occult"] },
       "id": "synaptic-pulse",
       "label": "Synaptic Pulse",
@@ -5684,6 +6666,26 @@
       "summary": "Rank 6 spell (primal; concentrate, manipulate, plant, wood). 2 actions. Range 60 feet. Duration: 1 minute. A Small tree springs from the ground in an empty space, bearing four seedpods, one for each season."
     },
     {
+      "filters": { "focus_rank": 0, "kind": "focus", "step": "spells" },
+      "id": "triple-time",
+      "label": "Triple Time",
+      "offeredWhen": {
+        "listSum": { "count": true, "list": "features", "where": { "column": "name", "equals": "Triple Time" } }
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Triple Time",
+            "rank": 0,
+            "text": "Cantrip 2. 1 action. Area a 60-foot emanation. Duration: 1 round. A quick tempo hurries everyone along: you and every ally in the area get a +10-foot status bonus to all Speeds."
+          }
+        }
+      ],
+      "summary": "Focus cantrip (uncommon, composition, emotion, manipulate, mental). Cantrip 2. 1 action. Area a 60-foot emanation. Duration: 1 round. A quick tempo hurries everyone along: you and every ally in the area get a +10-foot status bonus to all Speeds."
+    },
+    {
       "filters": { "kind": "spell", "rank": 7, "step": "spells", "traditions": ["arcane", "occult"] },
       "id": "true-target",
       "label": "True Target",
@@ -5851,6 +6853,26 @@
       "summary": "Rank 8 spell (arcane, occult; concentrate, manipulate, scrying). 2 actions. Range 100 feet; area a 20-foot burst; up to 5 other willing creatures, and one creature or object to track. Duration: varies. The tracked creature or object, one in the area, becomes the spell's sensor."
     },
     {
+      "filters": { "focus_rank": 0, "kind": "focus", "step": "spells" },
+      "id": "uplifting-overture",
+      "label": "Uplifting Overture",
+      "offeredWhen": {
+        "listSum": { "count": true, "list": "features", "where": { "column": "name", "equals": "Uplifting Overture" } }
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Uplifting Overture",
+            "rank": 0,
+            "text": "Cantrip 1. 1 action. Range 60 feet; one ally. Duration: 1 round. Your cheering counts as readying to Aid the ally on a skill check you name. When you then use the Aid reaction, you may roll Performance in place of the usual skill, and a failure becomes a success; at legendary Performance you critically succeed without rolling. The GM can rule it out when encouragement would spoil the check, as when Sneaking quietly or holding a disguise."
+          }
+        }
+      ],
+      "summary": "Focus cantrip (uncommon, composition, concentrate, emotion, mental). Cantrip 1. 1 action. Range 60 feet; one ally. Duration: 1 round. Your cheering counts as readying to Aid the ally on a skill check you name."
+    },
+    {
       "filters": { "kind": "spell", "rank": 6, "step": "spells", "traditions": ["arcane", "divine", "occult"] },
       "id": "vampiric-exsanguination",
       "label": "Vampiric Exsanguination",
@@ -5921,6 +6943,24 @@
         }
       ],
       "summary": "Rank 4 spell (arcane, occult, primal; air, concentrate, manipulate, polymorph). 2 actions. Range touch; one willing creature. Duration: 5 minutes. The target turns to vapor and becomes amorphous. Armor gives it nothing, not even an item bonus to AC, so it uses its unarmored defense proficiency."
+    },
+    {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "spells" },
+      "id": "veil-of-dreams",
+      "label": "Veil of Dreams",
+      "offeredWhen": { "derived": "granted_veil_of_dreams" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Veil of Dreams",
+            "rank": 1,
+            "text": "1 action. Range 30 feet; one creature. Defense: Will. Duration: sustained, 1 minute at most. Hex of the lesson of dreams. Your patron fogs the target with drowsy daydreams. Critical success: no effect. Success: a -1 status penalty to Will saves, attack rolls and Perception (the Will penalty is -2 against sleep effects). Failure: as success, and each concentrate action it uses is disrupted unless it passes a DC 5 flat check."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, hex, manipulate, mental). 1 action. Range 30 feet; one creature. Defense: Will. Duration: sustained, 1 minute at most. Hex of the lesson of dreams. Your patron fogs the target with drowsy daydreams. Critical success: no effect."
     },
     {
       "filters": { "kind": "spell", "rank": 3, "step": "spells", "traditions": ["arcane", "occult", "primal"] },
@@ -6286,6 +7326,24 @@
         }
       ],
       "summary": "Rank 4 spell (arcane, primal; concentrate, manipulate). 2 actions. Area a 30-foot cone or a 10-foot emanation. Defense: Reflex."
+    },
+    {
+      "filters": { "focus_rank": 0, "kind": "focus", "step": "spells" },
+      "id": "wilding-word",
+      "label": "Wilding Word",
+      "offeredWhen": { "derived": "is_witch_patron_wilds" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Wilding Word",
+            "rank": 0,
+            "text": "Cantrip 1. 1 action. Range 30 feet; one creature. Defense: Will. Duration: sustained, 1 minute at most. Hex cantrip of the Wilds patron. Your patron growls through you, and the target balks at harming you; an animal, fungus or plant takes a -1 circumstance penalty to the save. Critical success: no effect. Success: a -2 status penalty to its attack rolls and skill checks that would harm you. Failure: as success, and it becomes sickened 1 whenever it damages you. Critical failure: as failure, but sickened 2."
+          }
+        }
+      ],
+      "summary": "Focus cantrip (uncommon, hex, mental). Cantrip 1. 1 action. Range 30 feet; one creature. Defense: Will. Duration: sustained, 1 minute at most. Hex cantrip of the Wilds patron."
     },
     {
       "filters": { "kind": "ritual", "ritual_rank": 10, "step": "none" },

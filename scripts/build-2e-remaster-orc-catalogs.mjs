@@ -970,11 +970,13 @@ function advancementEntries(rules, classes, skillLabels, ancestries, classFeats 
 //
 // Focus Points: a feat with focusPoints: 1 adds a point to the focus pool. The pool's maximum is a derived value, the
 // smaller of 3 and focus_max (what the class and subclass picks set) plus a count of the feats' rows on the Features
-// list by name, one term per such feat, so a feat added by hand counts too.
+// list by name, one term per such feat (per option and copy for a feat with options), so a feat added by hand counts
+// too. The focus spells a feat writes go on the Spells list and never count.
 //
 // Another feat: a feat another one names sets a hidden number field, feat_<id>, to 1 when picked, and the feat
 // that needs it reads the field. The features list can't be read for it: a feat's own row goes there, and the
-// Engine refuses an offeredWhen that reads a list its entry writes to.
+// Engine refuses an offeredWhen that reads a list its entry writes to. A focus spell writes the Spells list, not
+// Features, so a spell a feat writes (spells) is gated by a count of that feat's Features rows instead of a new field.
 //
 // An ancestry feat's offer reads a flag per ancestry, is_<id>: a words table on the ancestry field (the label
 // the ancestry pick writes, "Dwarf"), or on the heritage field for a versatile heritage ("Changeling"). A
@@ -1022,6 +1024,8 @@ const OPTION_KEYS = new Set([
   "feat",
   "orFeat",
   "spells",
+  "exclusive",
+  "subclass",
 ]);
 const LATER_KEYS = new Set(["level", "grants", "rows", "skill"]);
 const PREREQUISITE_KEYS = new Set([
@@ -1053,6 +1057,27 @@ const FEAT_STEPS = [
   { id: "skill_feats", label: "Skill feats", schedule: "skillFeats", slots: "slots_skill_feats" },
   { id: "general_feats", label: "General feats", schedule: "generalFeats", slots: "slots_general_feats" },
 ];
+
+/**
+ * The Features rows a feat's entries write: one per option (or the feat itself) and copy, as
+ * { entryId, name, spells }, named as the feat entries name them ("Domain Initiate (2)", "Basic Lesson (Lesson of
+ * Dreams)"), with the spells the entry grants. The focus pool and a spell granted by a feat without a flag count them.
+ */
+function featRows(feat) {
+  return (feat.options ?? [{ repeatable: feat.repeatable }]).flatMap((option) => {
+    const optionId = option.id ? `${feat.id}-${option.id}` : feat.id;
+    const optionLabel = option.label ? `${feat.label} (${option.label})` : feat.label;
+    return Array.from({ length: option.repeatable ?? 1 }, (_, at) => ({
+      entryId: at === 0 ? optionId : `${optionId}-${at + 1}`,
+      name: at === 0 ? optionLabel : `${optionLabel} (${at + 1})`,
+      spells: [...(feat.spells ?? []), ...(option.spells ?? [])],
+    }));
+  });
+}
+/** How many Features rows carry this name: a feat held, read without a flag field. */
+const featRowCount = (name) => ({
+  listSum: { list: "features", count: true, where: { column: "name", equals: name } },
+});
 
 /** A trained choice that replaces a duplicate skill draws the replacement from every skill unless it says otherwise. */
 function withReplacement(grants) {
@@ -1170,10 +1195,27 @@ function checkFeat(file, feat, known) {
         throw new Error(`${at}: orFeat is a known feat that stands in for the option's feat`);
       for (const later of option.later ?? []) checkLater(at, feat, later, known);
       spellGrants(option.spells, at);
+      if (
+        option.exclusive !== undefined &&
+        (typeof option.exclusive !== "string" || !/^[a-z][a-z0-9_]*$/u.test(option.exclusive) || option.repeatable)
+      )
+        throw new Error(`${at}: exclusive is a group id (lowercase, underscores) on an option taken once`);
+      // an option for one subclass only (Advanced School Spell's school)
+      const values = option.subclass === undefined ? [] : known.subclassValues.get(option.subclass?.field);
+      if (
+        option.subclass !== undefined &&
+        (!values || Object.keys(option.subclass).length !== 2 || !values.includes(option.subclass.is))
+      )
+        throw new Error(`${at}: subclass is { field: a subclass field, is: one of its values }`);
     }
+    // Options that name their own exclusive group (a witch's lesson, taken once whichever lesson feat takes it)
+    // leave the feat's own group, and the feat's step keeps the feat to `repeatable` picks (1 if unset) by a quota.
+    const grouped = feat.options.filter((option) => option.exclusive !== undefined).length;
+    if (grouped && grouped !== feat.options.length)
+      throw new Error(`${where}: either every option names its exclusive group or none does`);
     // A repeatable feat with options is taken once per option copy; one without takes one option.
     const copies = feat.options.reduce((total, option) => total + (option.repeatable ?? 1), 0);
-    if (feat.repeatable !== undefined && feat.repeatable !== copies)
+    if (!grouped && feat.repeatable !== undefined && feat.repeatable !== copies)
       throw new Error(`${where}: repeatable must equal its options' copies (${copies})`);
   }
   // A feat without options may write rows and have later steps itself, as one implicit option
@@ -1183,7 +1225,6 @@ function checkFeat(file, feat, known) {
   spellGrants(feat.spells, where);
   if (feat.focusPoints !== undefined && feat.focusPoints !== 1)
     throw new Error(`${where}: focusPoints is 1 (a feat adds one point to the pool)`);
-  if (feat.focusPoints && feat.options) throw new Error(`${where}: focusPoints needs a feat without options`);
   // rankStandIn: while the feat is held, the rank in its skill meets skill feats' rank prerequisites in the others
   // (Versatile Performance: Performance for Deception, Diplomacy and Intimidation)
   const standIn = feat.rankStandIn;
@@ -1210,7 +1251,7 @@ function checkFeat(file, feat, known) {
     const copies = option.repeatable ?? 1;
     const references =
       shared +
-      ["offeredWhen", "skill", "feat"].filter((key) => option[key] !== undefined).length +
+      ["offeredWhen", "skill", "feat", "subclass"].filter((key) => option[key] !== undefined).length +
       (copies > 1 ? 1 + (needed.sameCopy ? 1 : 0) : 0);
     if (references > 6)
       throw new Error(`${where}: its offer would multiply ${references} conditions, over the Engine's 6`);
@@ -1384,6 +1425,15 @@ function featParts(sourceFeats, context, definition) {
       upTo: { filter: "level", value: { field: "level" } },
       when: { derived: slots },
     });
+    // A feat whose options share groups with other feats' (a witch lesson) is held to its own count here: at most
+    // `repeatable` (1 if unset) of its options, counted by the feat_ids filter its option entries carry.
+    const types = [steps.at(-1).filters.type].flat();
+    const quotas = sourceFeats
+      .filter(([, feat]) => types.includes(feat.type) && feat.options?.some((option) => option.exclusive))
+      .map(([, feat]) => ({ filter: "feat_ids", value: feat.id, min: 0, max: feat.repeatable ?? 1 }));
+    if (quotas.length > 12)
+      throw new Error(`the ${label} step would hold ${quotas.length} quotas, over the Engine's 12`);
+    if (quotas.length) steps.at(-1).quotas = quotas;
   }
   steps[0] = {
     $comment:
@@ -1643,6 +1693,7 @@ function featParts(sourceFeats, context, definition) {
   // what a background that grants a first copy of a feat entry needs of it: its name, its feat when the entry is
   // an option of one, and the later steps it carries
   const held = new Map();
+  const offerIds = new Set();
   for (const [, feat] of sourceFeats) {
     const { id, label, level, type, skill, traits, prerequisites: needs, text, grants } = feat;
     const conditions = [
@@ -1689,9 +1740,14 @@ function featParts(sourceFeats, context, definition) {
     const offeredWhenOf = (entryId, entryLabel, more) => {
       const all = [...conditions, ...more];
       return all.length > 1
-        ? once(`offer:${JSON.stringify(all)}`, () =>
-            add({ id: `offer_${snake(entryId)}`, label: `${entryLabel} offered`, op: "multiply", of: all }),
-          )
+        ? once(`offer:${JSON.stringify(all)}`, () => {
+            // an id is 40 characters at most (Advanced School Spell's Unified Magical Theory option is longer): cut,
+            // and two offers the cut makes one name stop the build
+            const offerId = `offer_${snake(entryId)}`.slice(0, 40);
+            if (offerIds.has(offerId)) throw new Error(`two feat offers share the id ${offerId}`);
+            offerIds.add(offerId);
+            return add({ id: offerId, label: `${entryLabel} offered`, op: "multiply", of: all });
+          })
         : all[0];
     };
     const owner = feat.ancestry ? (ancestries.get(feat.ancestry) ?? heritages.get(feat.ancestry)).label : undefined;
@@ -1743,6 +1799,7 @@ function featParts(sourceFeats, context, definition) {
           // an option for a skill is offered only while the character holds the rank in it (trained unless
           // the option says more), and while it holds the feat entry the option names
           ...(option.skill ? [skillAtLeast({ id: option.skill, rank: option.rank ?? "trained" })] : []),
+          ...(option.subclass ? [subclassIs(option.subclass)] : []),
           ...(option.feat && !option.orFeat ? [{ field: featField(option.feat) }] : []),
           ...(option.orFeat ? [anyOfFeats([option.feat, option.orFeat])] : []),
           ...(copy > 1 ? [{ field: featField(copy === 2 ? optionId : `${optionId}-${copy - 1}`) }] : []),
@@ -1773,14 +1830,19 @@ function featParts(sourceFeats, context, definition) {
               level: copyLevel,
               ...(owner ? { ancestry: owner } : {}),
               ...(skill ? { skill: skills.get(skill).label } : {}),
+              // the feat the option belongs to, which its step's quota counts
+              ...(option.exclusive ? { feat_ids: [id] } : {}),
             },
             ...(offeredWhen ? { offeredWhen } : {}),
-            // a lineage feat shares one group with every other: a character keeps one
+            // a lineage feat shares one group with every other: a character keeps one. An option naming its own
+            // group shares it with other feats' options (a witch lesson, taken once by whichever lesson feat).
             ...(traits?.includes("lineage")
               ? { exclusive: "lineage" }
-              : feat.options && !feat.repeatable
-                ? { exclusive: snake(id) }
-                : {}),
+              : option.exclusive
+                ? { exclusive: option.exclusive }
+                : feat.options && !feat.repeatable
+                  ? { exclusive: snake(id) }
+                  : {}),
             ...(Object.keys(allGrants).length ? { grants: allGrants } : {}),
             rows: [
               { list: "features", values: { name, source: FEAT_ROW_SOURCES[type], text: rowText } },
@@ -2123,15 +2185,25 @@ function spellParts(sourceSpells, context, definition, tools) {
   };
   const gateIds = new Map();
   const openers = [];
-  const focusGate = (where, given) => {
+  const focusGate = (where, given, spellId) => {
     const featIds = [given.feat ?? []].flat();
+    // A feat without a flag is read by the Features rows of its entries that write this spell (Hymn of Healing's
+    // row, or each lesson feat's Lesson of Life row), so a spell a feat writes outright shows as held without a
+    // field spent. A feat that neither has a flag nor writes the spell would need a new field: refused.
+    const rowsOf = (id) =>
+      featRows(feats.get(id))
+        .filter((row) => row.spells.includes(spellId))
+        .map((row) => featRowCount(row.name));
     for (const id of featIds) {
       if (!feats.has(id)) throw new Error(`${where}: grantedBy names unknown feat "${id}"`);
-      if (!flags.has(featField(id)))
+      if (!flags.has(featField(id)) && !rowsOf(id).length)
         throw new Error(
-          `${where}: grantedBy reads ${featField(id)}, which the sheet does not have (a new flag spends a field)`,
+          `${where}: grantedBy reads ${featField(id)}, which the sheet does not have (a new flag spends a field), and the feat does not write the spell with spells`,
         );
     }
+    const unflagged = featIds.some((id) => !flags.has(featField(id)));
+    if (unflagged && (given.subclass || given.domain || given.order))
+      throw new Error(`${where}: a feat read by its Features rows goes alone in grantedBy`);
     if (given.subclass !== undefined) {
       const values = subclassValues.get(given.subclass?.field);
       const ids = [given.subclass?.is].flat();
@@ -2177,12 +2249,27 @@ function spellParts(sourceSpells, context, definition, tools) {
           `${where}: grantedBy.order is a druid order, with the one feat that opens other orders' spells`,
         );
     }
+    const rowRefs = featIds.flatMap((id) => (flags.has(featField(id)) ? [{ field: featField(id) }] : rowsOf(id)));
+    if (rowRefs.length > 12) throw new Error(`${where}: grantedBy reads ${rowRefs.length} rows, over a sum's 12`);
     const parts = [
-      ...(featIds.length === 1
-        ? [{ field: featField(featIds[0]) }]
-        : featIds.length
-          ? [anyOfFeats([...featIds].sort())]
-          : []),
+      ...(unflagged
+        ? [
+            rowRefs.length === 1
+              ? rowRefs[0]
+              : once(`rows:${spellId}`, () =>
+                  add({
+                    id: `granted_${snake(spellId)}`.slice(0, 40),
+                    label: `Holds a feat that grants ${spellId}`.slice(0, 80),
+                    op: "sum",
+                    of: rowRefs,
+                  }),
+                ),
+          ]
+        : featIds.length === 1
+          ? [{ field: featField(featIds[0]) }]
+          : featIds.length
+            ? [anyOfFeats([...featIds].sort())]
+            : []),
       ...(given.subclass ? [subclassIs(given.subclass)] : []),
       ...(given.order
         ? [
@@ -2229,7 +2316,7 @@ function spellParts(sourceSpells, context, definition, tools) {
     const { id, label, kind, rank, traditions, traits, grantedBy, text } = spell;
     const where = `spells/${file} entry ${id}`;
     const cast = kind === "cantrip" || kind === "spell";
-    const gate = kind === "focus" ? focusGate(where, grantedBy) : undefined;
+    const gate = kind === "focus" ? focusGate(where, grantedBy, id) : undefined;
     if (gate && gate.step !== "spells") domainSteps.add(gate.step);
     const offeredWhen = cast ? castsAll(where, [...traditions].sort()) : gate?.offeredWhen;
     const kindWords =
@@ -2475,16 +2562,9 @@ export async function buildPackage({ sourceDir = defaultSourceDir, packageRoot =
       if (focusFeats.length) {
         const pool = ruleset.sheet.live.pools.find((each) => each.id === "focus_points");
         if (pool?.max?.field !== "focus_max") throw new Error("rules.json's focus_points pool must read focus_max");
-        // a repeatable feat's copies are rows of their own: "Domain Initiate", "Domain Initiate (2)"
-        const rowCounts = focusFeats.flatMap(([, feat]) =>
-          Array.from({ length: feat.repeatable ?? 1 }, (_, copy) => ({
-            listSum: {
-              list: "features",
-              count: true,
-              where: { column: "name", equals: copy === 0 ? feat.label : `${feat.label} (${copy + 1})` },
-            },
-          })),
-        );
+        // a repeatable feat's copies are rows of their own ("Domain Initiate", "Domain Initiate (2)"), and so are a
+        // feat's options ("Basic Lesson (Lesson of Dreams)")
+        const rowCounts = focusFeats.flatMap(([, feat]) => featRows(feat).map(({ name }) => featRowCount(name)));
         // a derived sum holds at most 12 terms: the row counts go in groups of 10, and the pool sums the groups
         const groups = [];
         for (let at = 0; at < rowCounts.length; at += 10) {

@@ -42,13 +42,13 @@
         "files": [
           {
             "path": "ruleset.json",
-            "sha256": "6eee04529529f98006b441807fc4f48891c762419a97d36b415a7be82b0473d3",
-            "bytes": 271262
+            "sha256": "e84f7592c93090bb2765c04d75356bdc5e0ae7fc7494fc4b5221b9aedc533c8b",
+            "bytes": 291586
           },
           {
             "path": "catalogs/advancement.json",
-            "sha256": "51b8997abd682c4703de8ae46aa0021af7af8915858d65afa1eb2bfcdaa12d44",
-            "bytes": 178857
+            "sha256": "0fe329d4d09064f6d9df1f3bf97925414c7f2410ac5d97607108ad635c05b7d7",
+            "bytes": 180854
           },
           {
             "path": "catalogs/ancestries.json",
@@ -67,8 +67,8 @@
           },
           {
             "path": "catalogs/feats.json",
-            "sha256": "028a02e671a02893af4dd0a7bfb9147e63c769ef5668ff0cd40849c1d7c131eb",
-            "bytes": 972385
+            "sha256": "e89abc2d20b943b6a25e4d9225a94259048c29415819300dfb80ce6b97172429",
+            "bytes": 1007562
           },
           {
             "path": "catalogs/heritages.json",
@@ -77,8 +77,8 @@
           },
           {
             "path": "catalogs/spells.json",
-            "sha256": "ffa01ca5e0c3197d0e0bb0aaeaa15331b447e4995308a97898c536f7d9e294d6",
-            "bytes": 421534
+            "sha256": "d9063efe38cd4580c53884fbffd173657885a3b80d0e65aab146b104e2072b30",
+            "bytes": 480016
           }
         ],
         "permissions": [],
@@ -88,8 +88,8 @@
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/ruleset-2e-remaster-orc.png",
       "artifact": {
         "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/ruleset-2e-remaster-orc-0.4.0.ruleset.json",
-        "sha256": "d6032c01ebb1aedb0bc9fffac61c2909f30a87c1a3f4c42fda956b8f1f6fd9b9",
-        "bytes": 2642498
+        "sha256": "80b80c9b3484f133c378a502ba00cda2a7d05731d8c8a551398c21dc6a3994d0",
+        "bytes": 2797139
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/game/getting-started.md#choosing-rules"
     },

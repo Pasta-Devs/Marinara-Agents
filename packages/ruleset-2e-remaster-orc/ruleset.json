@@ -1678,24 +1678,6 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "id": "feat_major_lesson",
-        "label": "Has Major Lesson",
-        "type": "number",
-        "min": 0,
-        "max": 1,
-        "default": 0,
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "feat_major_lesson_2",
-        "label": "Has major-lesson-2",
-        "type": "number",
-        "min": 0,
-        "max": 1,
-        "default": 0,
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
         "id": "feat_master_monster_hunter",
         "label": "Has Master Monster Hunter",
         "type": "number",
@@ -5106,20 +5088,6 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "id": "offer_major_lesson_2",
-        "label": "Major Lesson (2) offered",
-        "op": "multiply",
-        "of": [{ "derived": "is_class_witch" }, { "field": "feat_major_lesson" }],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "offer_major_lesson_3",
-        "label": "Major Lesson (3) offered",
-        "op": "multiply",
-        "of": [{ "derived": "is_class_witch" }, { "field": "feat_major_lesson_2" }],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
         "id": "offer_witchs_communion",
         "label": "Witch's Communion offered",
         "op": "multiply",
@@ -5213,6 +5181,118 @@
         "label": "Convincing Illusion offered",
         "op": "multiply",
         "of": [{ "derived": "is_class_wizard" }, { "derived": "deception_expert" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_wizard_school_ars_grammatica",
+        "label": "Arcane school is ars-grammatica",
+        "op": "enumTable",
+        "from": { "field": "wizard_school" },
+        "table": { "ars-grammatica": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_advanced_school_spell_ars_grammati",
+        "label": "Advanced School Spell (Ars Grammatica) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_wizard" }, { "derived": "is_wizard_school_ars_grammatica" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_wizard_school_battle_magic",
+        "label": "Arcane school is battle-magic",
+        "op": "enumTable",
+        "from": { "field": "wizard_school" },
+        "table": { "battle-magic": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_advanced_school_spell_battle_magic",
+        "label": "Advanced School Spell (Battle Magic) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_wizard" }, { "derived": "is_wizard_school_battle_magic" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_wizard_school_boundary",
+        "label": "Arcane school is boundary",
+        "op": "enumTable",
+        "from": { "field": "wizard_school" },
+        "table": { "boundary": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_advanced_school_spell_boundary",
+        "label": "Advanced School Spell (The Boundary) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_wizard" }, { "derived": "is_wizard_school_boundary" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_wizard_school_civic_wizardry",
+        "label": "Arcane school is civic-wizardry",
+        "op": "enumTable",
+        "from": { "field": "wizard_school" },
+        "table": { "civic-wizardry": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_advanced_school_spell_civic_wizard",
+        "label": "Advanced School Spell (Civic Wizardry) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_wizard" }, { "derived": "is_wizard_school_civic_wizardry" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_wizard_school_mentalism",
+        "label": "Arcane school is mentalism",
+        "op": "enumTable",
+        "from": { "field": "wizard_school" },
+        "table": { "mentalism": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_advanced_school_spell_mentalism",
+        "label": "Advanced School Spell (Mentalism) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_wizard" }, { "derived": "is_wizard_school_mentalism" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_wizard_school_protean_form",
+        "label": "Arcane school is protean-form",
+        "op": "enumTable",
+        "from": { "field": "wizard_school" },
+        "table": { "protean-form": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_advanced_school_spell_protean_form",
+        "label": "Advanced School Spell (Protean Form) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_wizard" }, { "derived": "is_wizard_school_protean_form" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_wizard_school_unified_magical_theory",
+        "label": "Arcane school is unified-magical-theory",
+        "op": "enumTable",
+        "from": { "field": "wizard_school" },
+        "table": { "unified-magical-theory": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_advanced_school_spell_unified_magi",
+        "label": "Advanced School Spell (Unified Magical Theory) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_wizard" }, { "derived": "is_wizard_school_unified_magical_theory" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
@@ -6359,6 +6439,298 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "is_bard_muse_0_1_2_3",
+        "label": "Bard muse is enigma or maestro or polymath or warrior",
+        "op": "enumTable",
+        "from": { "field": "bard_muse" },
+        "table": { "enigma": 1, "maestro": 1, "polymath": 1, "warrior": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "granted_blood_ward",
+        "label": "Holds a feat that grants blood-ward",
+        "op": "sum",
+        "of": [
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Basic Lesson (Lesson of Protection)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Greater Lesson (Lesson of Protection)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Protection)" }
+            }
+          }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_witch_patron_winter",
+        "label": "Witch patron is winter",
+        "op": "enumTable",
+        "from": { "field": "witch_patron" },
+        "table": { "winter": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_witch_patron_script",
+        "label": "Witch patron is script",
+        "op": "enumTable",
+        "from": { "field": "witch_patron" },
+        "table": { "script": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "granted_elemental_betrayal",
+        "label": "Holds a feat that grants elemental-betrayal",
+        "op": "sum",
+        "of": [
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Basic Lesson (Lesson of the Elements)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Greater Lesson (Lesson of the Elements)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of the Elements)" }
+            }
+          }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_witch_patron_spite",
+        "label": "Witch patron is spite",
+        "op": "enumTable",
+        "from": { "field": "witch_patron" },
+        "table": { "spite": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "granted_life_boost",
+        "label": "Holds a feat that grants life-boost",
+        "op": "sum",
+        "of": [
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Basic Lesson (Lesson of Life)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Greater Lesson (Lesson of Life)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Life)" }
+            }
+          }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "granted_needle_of_vengeance",
+        "label": "Holds a feat that grants needle-of-vengeance",
+        "op": "sum",
+        "of": [
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Basic Lesson (Lesson of Vengeance)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Greater Lesson (Lesson of Vengeance)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Vengeance)" }
+            }
+          }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_witch_patron_fate",
+        "label": "Witch patron is fate",
+        "op": "enumTable",
+        "from": { "field": "witch_patron" },
+        "table": { "fate": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_witch_patron_0_4_5_1_2_6_3",
+        "label": "Witch patron is faith or fate or night or script or spite or wilds or winter",
+        "op": "enumTable",
+        "from": { "field": "witch_patron" },
+        "table": { "faith": 1, "fate": 1, "night": 1, "script": 1, "spite": 1, "wilds": 1, "winter": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_witch_patron_night",
+        "label": "Witch patron is night",
+        "op": "enumTable",
+        "from": { "field": "witch_patron" },
+        "table": { "night": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_witch_patron_faith",
+        "label": "Witch patron is faith",
+        "op": "enumTable",
+        "from": { "field": "witch_patron" },
+        "table": { "faith": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "granted_veil_of_dreams",
+        "label": "Holds a feat that grants veil-of-dreams",
+        "op": "sum",
+        "of": [
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Basic Lesson (Lesson of Dreams)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Greater Lesson (Lesson of Dreams)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Dreams)" }
+            }
+          }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_witch_patron_wilds",
+        "label": "Witch patron is wilds",
+        "op": "enumTable",
+        "from": { "field": "witch_patron" },
+        "table": { "wilds": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "granted_deceivers_cloak",
+        "label": "Holds a feat that grants deceivers-cloak",
+        "op": "sum",
+        "of": [
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Greater Lesson (Lesson of Mischief)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Mischief)" }
+            }
+          }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "granted_malicious_shadow",
+        "label": "Holds a feat that grants malicious-shadow",
+        "op": "sum",
+        "of": [
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Greater Lesson (Lesson of Shadow)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Shadow)" }
+            }
+          }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "granted_personal_blizzard",
+        "label": "Holds a feat that grants personal-blizzard",
+        "op": "sum",
+        "of": [
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Greater Lesson (Lesson of Snow)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Snow)" }
+            }
+          }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "casts_arcane_or_divine_or_primal",
         "label": "Casts arcane, divine or primal spells",
         "op": "max",
@@ -6569,30 +6941,238 @@
             }
           },
           { "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Cackle" } } },
-          { "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Basic Lesson" } } },
-          {
-            "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Greater Lesson" } }
-          },
-          { "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Major Lesson" } } },
           {
             "listSum": {
               "list": "features",
               "count": true,
-              "where": { "column": "name", "equals": "Major Lesson (2)" }
+              "where": { "column": "name", "equals": "Basic Lesson (Lesson of Dreams)" }
             }
           },
           {
             "listSum": {
               "list": "features",
               "count": true,
-              "where": { "column": "name", "equals": "Major Lesson (3)" }
+              "where": { "column": "name", "equals": "Basic Lesson (Lesson of the Elements)" }
             }
           },
           {
             "listSum": {
               "list": "features",
               "count": true,
-              "where": { "column": "name", "equals": "Advanced School Spell" }
+              "where": { "column": "name", "equals": "Basic Lesson (Lesson of Life)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Basic Lesson (Lesson of Protection)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Basic Lesson (Lesson of Vengeance)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Greater Lesson (Lesson of Dreams)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Greater Lesson (Lesson of the Elements)" }
+            }
+          }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "focus_feats_5",
+        "label": "Focus feats held, group 5",
+        "op": "sum",
+        "of": [
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Greater Lesson (Lesson of Life)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Greater Lesson (Lesson of Mischief)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Greater Lesson (Lesson of Protection)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Greater Lesson (Lesson of Shadow)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Greater Lesson (Lesson of Snow)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Greater Lesson (Lesson of Vengeance)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Death)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Dreams)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of the Elements)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Life)" }
+            }
+          }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "focus_feats_6",
+        "label": "Focus feats held, group 6",
+        "op": "sum",
+        "of": [
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Mischief)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Protection)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Renewal)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Shadow)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Snow)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Vengeance)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Advanced School Spell (Ars Grammatica)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Advanced School Spell (Battle Magic)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Advanced School Spell (The Boundary)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Advanced School Spell (Civic Wizardry)" }
+            }
+          }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "focus_feats_7",
+        "label": "Focus feats held, group 7",
+        "op": "sum",
+        "of": [
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Advanced School Spell (Mentalism)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Advanced School Spell (Protean Form)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Advanced School Spell (Unified Magical Theory)" }
             }
           }
         ],
@@ -6607,7 +7187,10 @@
           { "derived": "focus_feats_1" },
           { "derived": "focus_feats_2" },
           { "derived": "focus_feats_3" },
-          { "derived": "focus_feats_4" }
+          { "derived": "focus_feats_4" },
+          { "derived": "focus_feats_5" },
+          { "derived": "focus_feats_6" },
+          { "derived": "focus_feats_7" }
         ],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
@@ -6922,7 +7505,12 @@
           "max": 11,
           "countFrom": { "derived": "slots_class_feats" },
           "upTo": { "filter": "level", "value": { "field": "level" } },
-          "when": { "derived": "slots_class_feats" }
+          "when": { "derived": "slots_class_feats" },
+          "quotas": [
+            { "filter": "feat_ids", "value": "basic-lesson", "min": 0, "max": 1 },
+            { "filter": "feat_ids", "value": "greater-lesson", "min": 0, "max": 1 },
+            { "filter": "feat_ids", "value": "major-lesson", "min": 0, "max": 3 }
+          ]
         },
         {
           "id": "skill_feats",

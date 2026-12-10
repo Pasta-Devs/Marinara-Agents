@@ -26,6 +26,7 @@
   {
     "id": "hymn-of-healing",
     "label": "Hymn of Healing",
+    "spells": ["hymn-of-healing"],
     "level": 1,
     "type": "class",
     "class": "bard",
@@ -35,6 +36,7 @@
   {
     "id": "lingering-composition",
     "label": "Lingering Composition",
+    "spells": ["lingering-composition"],
     "level": 1,
     "type": "class",
     "class": "bard",
@@ -138,6 +140,7 @@
   {
     "id": "loremasters-etude",
     "label": "Loremaster's Etude",
+    "spells": ["loremasters-etude"],
     "level": 2,
     "type": "class",
     "class": "bard",
@@ -164,6 +167,7 @@
   {
     "id": "song-of-strength",
     "label": "Song of Strength",
+    "spells": ["song-of-strength"],
     "level": 2,
     "type": "class",
     "class": "bard",
@@ -179,6 +183,7 @@
   {
     "id": "uplifting-overture",
     "label": "Uplifting Overture",
+    "spells": ["uplifting-overture"],
     "level": 2,
     "type": "class",
     "class": "bard",
@@ -244,6 +249,7 @@
   {
     "id": "rallying-anthem",
     "label": "Rallying Anthem",
+    "spells": ["rallying-anthem"],
     "level": 4,
     "type": "class",
     "class": "bard",
@@ -272,6 +278,7 @@
   {
     "id": "triple-time",
     "label": "Triple Time",
+    "spells": ["triple-time"],
     "level": 4,
     "type": "class",
     "class": "bard",
@@ -328,6 +335,7 @@
   {
     "id": "dirge-of-doom",
     "label": "Dirge of Doom",
+    "spells": ["dirge-of-doom"],
     "level": 6,
     "type": "class",
     "class": "bard",
@@ -364,6 +372,7 @@
   {
     "id": "song-of-marching",
     "label": "Song of Marching",
+    "spells": ["song-of-marching"],
     "level": 6,
     "type": "class",
     "class": "bard",
@@ -416,6 +425,7 @@
   {
     "id": "fortissimo-composition",
     "label": "Fortissimo Composition",
+    "spells": ["fortissimo-composition"],
     "level": 8,
     "type": "class",
     "class": "bard",
@@ -496,6 +506,7 @@
   {
     "id": "house-of-imaginary-walls",
     "label": "House of Imaginary Walls",
+    "spells": ["house-of-imaginary-walls"],
     "level": 10,
     "type": "class",
     "class": "bard",
@@ -504,6 +515,7 @@
   {
     "id": "deathward-ode",
     "label": "Deathward Ode",
+    "spells": ["deathward-ode"],
     "level": 10,
     "type": "class",
     "class": "bard",
@@ -522,6 +534,7 @@
   {
     "id": "symphony-of-the-unfettered-heart",
     "label": "Symphony of the Unfettered Heart",
+    "spells": ["symphony-of-the-unfettered-heart"],
     "level": 10,
     "type": "class",
     "class": "bard",
@@ -599,6 +612,7 @@
   {
     "id": "allegro",
     "label": "Allegro",
+    "spells": ["allegro"],
     "level": 14,
     "type": "class",
     "class": "bard",
@@ -616,6 +630,7 @@
   {
     "id": "soothing-ballad",
     "label": "Soothing Ballad",
+    "spells": ["soothing-ballad"],
     "level": 14,
     "type": "class",
     "class": "bard",
@@ -786,6 +801,7 @@
   {
     "id": "fatal-aria",
     "label": "Fatal Aria",
+    "spells": ["fatal-aria"],
     "level": 20,
     "type": "class",
     "class": "bard",
@@ -811,6 +827,7 @@
   {
     "id": "enrapturing-refrain",
     "label": "Enrapturing Refrain",
+    "spells": ["enrapturing-refrain"],
     "level": 20,
     "type": "class",
     "class": "bard",

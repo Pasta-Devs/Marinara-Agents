@@ -114,7 +114,7 @@ export function evaluateSheet(definition, build) {
 /**
  * What the guided builder makes of a set of choices, restated for the parts of the Engine's builder this
  * package uses (docs/extending/ruleset-character-builder.md): catalog steps with `within`, `upTo`, `when`,
- * `countFrom`, entries' `offeredWhen`, `takesAll` and one pick per `exclusive` group, grants' `add`, `sets`,
+ * `countFrom`, `quotas`, entries' `offeredWhen`, `takesAll` and one pick per `exclusive` group, grants' `add`, `sets`,
  * outright training and rows, entries of another catalog added outright (rows only), and
  * choices of attributes (`from`, `except`, `excludeChoices`, `upTo`, `partialFrom`) and of skills (`tier`,
  * `held`, `countFrom`, `onDuplicate: "replace"`), and `exclusiveDefault`. Choices are keyed `step/entry/choiceId` as the Engine keys them; a trained step's
@@ -155,6 +155,11 @@ export function applyBuilder(definition, catalogs, state) {
       }
       if (ref.derived !== undefined) return derived.get(ref.derived) ?? 0;
       if (ref.abilityMod !== undefined) return current.abilities[ref.abilityMod] ?? 0;
+      // rows counted by a column's value (a feat held, read by its Features row), on the sheet as it stands
+      if (ref.listSum?.count && ref.listSum.where) {
+        const { list, where } = ref.listSum;
+        return current.rows.filter((row) => row.list === list && row.values?.[where.column] === where.equals).length;
+      }
       return fail(`the builder restatement cannot read ${JSON.stringify(ref)}`);
     };
     const visible = steps.filter((step) => !step.when || read(step.when) > 0).map((step) => step.id);
@@ -198,7 +203,17 @@ export function applyBuilder(definition, catalogs, state) {
         // One pick of an exclusive group counts: the latest, as the Engine keeps it.
         const picked = stored.map((id) => offered.find((each) => each.id === id)).filter(Boolean);
         const last = new Map(picked.filter((entry) => entry.exclusive).map((entry) => [entry.exclusive, entry]));
-        const kept = picked.filter((entry) => !entry.exclusive || last.get(entry.exclusive) === entry);
+        const grouped = picked.filter((entry) => !entry.exclusive || last.get(entry.exclusive) === entry);
+        // A step's quotas: of the entries a filter value marks, only the first `max` picks count.
+        const kept = grouped.filter(
+          (entry, at) =>
+            !(step.quotas ?? []).some(
+              (quota) =>
+                [entry.filters?.[quota.filter]].flat().includes(quota.value) &&
+                grouped.slice(0, at).filter((other) => [other.filters?.[quota.filter]].flat().includes(quota.value))
+                  .length >= quota.max,
+            ),
+        );
         // A pick the sheet already holds keeps its slot before one offered only because of it: the Engine
         // settles [Dwarf Follow, Dwarf One] in one slot on Dwarf One, not on a swap each pass.
         const had = held.get(step.id) ?? new Set();

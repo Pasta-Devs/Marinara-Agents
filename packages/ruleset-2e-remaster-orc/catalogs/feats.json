@@ -648,15 +648,131 @@
       "summary": "13th-level Human feat (human). You gain a general feat of 7th level or lower whose prerequisites you meet. The sheet cannot add the extra feat slot, so pick it from the general feats and add it to your Features by hand. You can take this feat more than once, each time for a different general feat."
     },
     {
+      "exclusive": "advanced_school_spell",
       "filters": { "level": 8, "type": "class" },
-      "id": "advanced-school-spell",
-      "label": "Advanced School Spell",
-      "offeredWhen": { "derived": "is_class_wizard" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["rune-of-observation"] }] } },
+      "id": "advanced-school-spell-ars-grammatica",
+      "label": "Advanced School Spell (Ars Grammatica)",
+      "offeredWhen": { "derived": "offer_advanced_school_spell_ars_grammati" },
       "rows": [
         {
           "list": "features",
           "values": {
-            "name": "Advanced School Spell",
+            "name": "Advanced School Spell (Ars Grammatica)",
+            "source": "class_feat",
+            "text": "Your school's deeper teachings give you its advanced school spell, a focus spell. It adds a point to your focus pool, which never holds more than 3."
+          }
+        }
+      ],
+      "summary": "8th-level Wizard feat. Your school's deeper teachings give you its advanced school spell, a focus spell. It adds a point to your focus pool, which never holds more than 3."
+    },
+    {
+      "exclusive": "advanced_school_spell",
+      "filters": { "level": 8, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["energy-absorption"] }] } },
+      "id": "advanced-school-spell-battle-magic",
+      "label": "Advanced School Spell (Battle Magic)",
+      "offeredWhen": { "derived": "offer_advanced_school_spell_battle_magic" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Advanced School Spell (Battle Magic)",
+            "source": "class_feat",
+            "text": "Your school's deeper teachings give you its advanced school spell, a focus spell. It adds a point to your focus pool, which never holds more than 3."
+          }
+        }
+      ],
+      "summary": "8th-level Wizard feat. Your school's deeper teachings give you its advanced school spell, a focus spell. It adds a point to your focus pool, which never holds more than 3."
+    },
+    {
+      "exclusive": "advanced_school_spell",
+      "filters": { "level": 8, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["spiral-of-horrors"] }] } },
+      "id": "advanced-school-spell-boundary",
+      "label": "Advanced School Spell (The Boundary)",
+      "offeredWhen": { "derived": "offer_advanced_school_spell_boundary" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Advanced School Spell (The Boundary)",
+            "source": "class_feat",
+            "text": "Your school's deeper teachings give you its advanced school spell, a focus spell. It adds a point to your focus pool, which never holds more than 3."
+          }
+        }
+      ],
+      "summary": "8th-level Wizard feat. Your school's deeper teachings give you its advanced school spell, a focus spell. It adds a point to your focus pool, which never holds more than 3."
+    },
+    {
+      "exclusive": "advanced_school_spell",
+      "filters": { "level": 8, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["community-restoration"] }] } },
+      "id": "advanced-school-spell-civic-wizardry",
+      "label": "Advanced School Spell (Civic Wizardry)",
+      "offeredWhen": { "derived": "offer_advanced_school_spell_civic_wizard" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Advanced School Spell (Civic Wizardry)",
+            "source": "class_feat",
+            "text": "Your school's deeper teachings give you its advanced school spell, a focus spell. It adds a point to your focus pool, which never holds more than 3."
+          }
+        }
+      ],
+      "summary": "8th-level Wizard feat. Your school's deeper teachings give you its advanced school spell, a focus spell. It adds a point to your focus pool, which never holds more than 3."
+    },
+    {
+      "exclusive": "advanced_school_spell",
+      "filters": { "level": 8, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["invisibility-cloak"] }] } },
+      "id": "advanced-school-spell-mentalism",
+      "label": "Advanced School Spell (Mentalism)",
+      "offeredWhen": { "derived": "offer_advanced_school_spell_mentalism" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Advanced School Spell (Mentalism)",
+            "source": "class_feat",
+            "text": "Your school's deeper teachings give you its advanced school spell, a focus spell. It adds a point to your focus pool, which never holds more than 3."
+          }
+        }
+      ],
+      "summary": "8th-level Wizard feat. Your school's deeper teachings give you its advanced school spell, a focus spell. It adds a point to your focus pool, which never holds more than 3."
+    },
+    {
+      "exclusive": "advanced_school_spell",
+      "filters": { "level": 8, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["shifting-form"] }] } },
+      "id": "advanced-school-spell-protean-form",
+      "label": "Advanced School Spell (Protean Form)",
+      "offeredWhen": { "derived": "offer_advanced_school_spell_protean_form" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Advanced School Spell (Protean Form)",
+            "source": "class_feat",
+            "text": "Your school's deeper teachings give you its advanced school spell, a focus spell. It adds a point to your focus pool, which never holds more than 3."
+          }
+        }
+      ],
+      "summary": "8th-level Wizard feat. Your school's deeper teachings give you its advanced school spell, a focus spell. It adds a point to your focus pool, which never holds more than 3."
+    },
+    {
+      "exclusive": "advanced_school_spell",
+      "filters": { "level": 8, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["interdisciplinary-incantation"] }] } },
+      "id": "advanced-school-spell-unified-magical-theory",
+      "label": "Advanced School Spell (Unified Magical Theory)",
+      "offeredWhen": { "derived": "offer_advanced_school_spell_unified_magi" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Advanced School Spell (Unified Magical Theory)",
             "source": "class_feat",
             "text": "Your school's deeper teachings give you its advanced school spell, a focus spell. It adds a point to your focus pool, which never holds more than 3."
           }
@@ -857,6 +973,7 @@
     },
     {
       "filters": { "level": 14, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["allegro"] }] } },
       "id": "allegro",
       "label": "Allegro",
       "offeredWhen": { "derived": "is_class_bard" },
@@ -1967,21 +2084,99 @@
       "summary": "4th-level Fighter feat (flourish). Prerequisites: trained in Athletics. 2 actions. Stride, trying to shove through enemy-held spaces. For every creature whose space you enter, roll Athletics against its Fortitude DC: on a success you go through, on a failure you halt just before it."
     },
     {
-      "filters": { "level": 2, "type": "class" },
-      "id": "basic-lesson",
-      "label": "Basic Lesson",
+      "exclusive": "lesson_dreams",
+      "filters": { "feat_ids": ["basic-lesson"], "level": 2, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["veil-of-dreams", "sleep"] }] } },
+      "id": "basic-lesson-dreams",
+      "label": "Basic Lesson (Lesson of Dreams)",
       "offeredWhen": { "derived": "is_class_witch" },
       "rows": [
         {
           "list": "features",
           "values": {
-            "name": "Basic Lesson",
+            "name": "Basic Lesson (Lesson of Dreams)",
             "source": "class_feat",
-            "text": "Your patron teaches you a lesson about its nature. Choose a basic lesson. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell."
+            "text": "Your patron teaches you a lesson about its nature. Choose a basic lesson: dreams, elements, life, protection or vengeance. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand."
           }
         }
       ],
-      "summary": "2nd-level Witch feat. Your patron teaches you a lesson about its nature. Choose a basic lesson. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell."
+      "summary": "2nd-level Witch feat. Your patron teaches you a lesson about its nature. Choose a basic lesson: dreams, elements, life, protection or vengeance. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
+    },
+    {
+      "exclusive": "lesson_elements",
+      "filters": { "feat_ids": ["basic-lesson"], "level": 2, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["elemental-betrayal"] }] } },
+      "id": "basic-lesson-elements",
+      "label": "Basic Lesson (Lesson of the Elements)",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Basic Lesson (Lesson of the Elements)",
+            "source": "class_feat",
+            "text": "Your patron teaches you a lesson about its nature. Choose a basic lesson: dreams, elements, life, protection or vengeance. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand."
+          }
+        }
+      ],
+      "summary": "2nd-level Witch feat. Your patron teaches you a lesson about its nature. Choose a basic lesson: dreams, elements, life, protection or vengeance. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
+    },
+    {
+      "exclusive": "lesson_life",
+      "filters": { "feat_ids": ["basic-lesson"], "level": 2, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["life-boost", "spirit-link"] }] } },
+      "id": "basic-lesson-life",
+      "label": "Basic Lesson (Lesson of Life)",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Basic Lesson (Lesson of Life)",
+            "source": "class_feat",
+            "text": "Your patron teaches you a lesson about its nature. Choose a basic lesson: dreams, elements, life, protection or vengeance. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand."
+          }
+        }
+      ],
+      "summary": "2nd-level Witch feat. Your patron teaches you a lesson about its nature. Choose a basic lesson: dreams, elements, life, protection or vengeance. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
+    },
+    {
+      "exclusive": "lesson_protection",
+      "filters": { "feat_ids": ["basic-lesson"], "level": 2, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["blood-ward", "mystic-armor"] }] } },
+      "id": "basic-lesson-protection",
+      "label": "Basic Lesson (Lesson of Protection)",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Basic Lesson (Lesson of Protection)",
+            "source": "class_feat",
+            "text": "Your patron teaches you a lesson about its nature. Choose a basic lesson: dreams, elements, life, protection or vengeance. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand."
+          }
+        }
+      ],
+      "summary": "2nd-level Witch feat. Your patron teaches you a lesson about its nature. Choose a basic lesson: dreams, elements, life, protection or vengeance. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
+    },
+    {
+      "exclusive": "lesson_vengeance",
+      "filters": { "feat_ids": ["basic-lesson"], "level": 2, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["needle-of-vengeance", "phantom-pain"] }] } },
+      "id": "basic-lesson-vengeance",
+      "label": "Basic Lesson (Lesson of Vengeance)",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Basic Lesson (Lesson of Vengeance)",
+            "source": "class_feat",
+            "text": "Your patron teaches you a lesson about its nature. Choose a basic lesson: dreams, elements, life, protection or vengeance. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand."
+          }
+        }
+      ],
+      "summary": "2nd-level Witch feat. Your patron teaches you a lesson about its nature. Choose a basic lesson: dreams, elements, life, protection or vengeance. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
     },
     {
       "filters": { "level": 7, "skill": "Intimidation", "type": "skill" },
@@ -2549,6 +2744,7 @@
     },
     {
       "filters": { "level": 1, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["cackle"] }] } },
       "id": "cackle",
       "label": "Cackle",
       "offeredWhen": { "derived": "is_class_witch" },
@@ -3924,6 +4120,7 @@
     },
     {
       "filters": { "level": 10, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["deathward-ode"] }] } },
       "id": "deathward-ode",
       "label": "Deathward Ode",
       "offeredWhen": { "derived": "is_class_bard" },
@@ -4178,6 +4375,7 @@
     },
     {
       "filters": { "level": 6, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["dirge-of-doom"] }] } },
       "id": "dirge-of-doom",
       "label": "Dirge of Doom",
       "offeredWhen": { "derived": "is_class_bard" },
@@ -5539,6 +5737,7 @@
     },
     {
       "filters": { "level": 20, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["enrapturing-refrain"] }] } },
       "id": "enrapturing-refrain",
       "label": "Enrapturing Refrain",
       "offeredWhen": { "derived": "is_class_bard" },
@@ -5918,6 +6117,7 @@
     },
     {
       "filters": { "level": 20, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["fatal-aria"] }] } },
       "id": "fatal-aria",
       "label": "Fatal Aria",
       "offeredWhen": { "derived": "is_class_bard" },
@@ -6379,6 +6579,7 @@
     },
     {
       "filters": { "level": 8, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["fortissimo-composition"] }] } },
       "id": "fortissimo-composition",
       "label": "Fortissimo Composition",
       "offeredWhen": { "derived": "offer_lingering_composition" },
@@ -6827,21 +7028,156 @@
       "summary": "16th-level Ranger feat. Prerequisites: Distracting Shot. Even a single arrow can knock an enemy off balance, and stronger attacks leave it rattled for longer. A ranged hit on your hunted prey leaves it off-guard until your next turn begins."
     },
     {
-      "filters": { "level": 6, "type": "class" },
-      "id": "greater-lesson",
-      "label": "Greater Lesson",
+      "exclusive": "lesson_dreams",
+      "filters": { "feat_ids": ["greater-lesson"], "level": 6, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["veil-of-dreams", "sleep"] }] } },
+      "id": "greater-lesson-dreams",
+      "label": "Greater Lesson (Lesson of Dreams)",
       "offeredWhen": { "derived": "is_class_witch" },
       "rows": [
         {
           "list": "features",
           "values": {
-            "name": "Greater Lesson",
+            "name": "Greater Lesson (Lesson of Dreams)",
             "source": "class_feat",
-            "text": "Your patron shares deeper knowledge. Choose a greater or basic lesson. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell."
+            "text": "Your patron shares deeper knowledge. Choose a greater lesson (mischief, shadow or snow) or a basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand."
           }
         }
       ],
-      "summary": "6th-level Witch feat. Your patron shares deeper knowledge. Choose a greater or basic lesson. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell."
+      "summary": "6th-level Witch feat. Your patron shares deeper knowledge. Choose a greater lesson (mischief, shadow or snow) or a basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
+    },
+    {
+      "exclusive": "lesson_elements",
+      "filters": { "feat_ids": ["greater-lesson"], "level": 6, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["elemental-betrayal"] }] } },
+      "id": "greater-lesson-elements",
+      "label": "Greater Lesson (Lesson of the Elements)",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Greater Lesson (Lesson of the Elements)",
+            "source": "class_feat",
+            "text": "Your patron shares deeper knowledge. Choose a greater lesson (mischief, shadow or snow) or a basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand."
+          }
+        }
+      ],
+      "summary": "6th-level Witch feat. Your patron shares deeper knowledge. Choose a greater lesson (mischief, shadow or snow) or a basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
+    },
+    {
+      "exclusive": "lesson_life",
+      "filters": { "feat_ids": ["greater-lesson"], "level": 6, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["life-boost", "spirit-link"] }] } },
+      "id": "greater-lesson-life",
+      "label": "Greater Lesson (Lesson of Life)",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Greater Lesson (Lesson of Life)",
+            "source": "class_feat",
+            "text": "Your patron shares deeper knowledge. Choose a greater lesson (mischief, shadow or snow) or a basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand."
+          }
+        }
+      ],
+      "summary": "6th-level Witch feat. Your patron shares deeper knowledge. Choose a greater lesson (mischief, shadow or snow) or a basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
+    },
+    {
+      "exclusive": "lesson_mischief",
+      "filters": { "feat_ids": ["greater-lesson"], "level": 6, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["deceivers-cloak", "mad-monkeys"] }] } },
+      "id": "greater-lesson-mischief",
+      "label": "Greater Lesson (Lesson of Mischief)",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Greater Lesson (Lesson of Mischief)",
+            "source": "class_feat",
+            "text": "Your patron shares deeper knowledge. Choose a greater lesson (mischief, shadow or snow) or a basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand."
+          }
+        }
+      ],
+      "summary": "6th-level Witch feat. Your patron shares deeper knowledge. Choose a greater lesson (mischief, shadow or snow) or a basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
+    },
+    {
+      "exclusive": "lesson_protection",
+      "filters": { "feat_ids": ["greater-lesson"], "level": 6, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["blood-ward", "mystic-armor"] }] } },
+      "id": "greater-lesson-protection",
+      "label": "Greater Lesson (Lesson of Protection)",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Greater Lesson (Lesson of Protection)",
+            "source": "class_feat",
+            "text": "Your patron shares deeper knowledge. Choose a greater lesson (mischief, shadow or snow) or a basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand."
+          }
+        }
+      ],
+      "summary": "6th-level Witch feat. Your patron shares deeper knowledge. Choose a greater lesson (mischief, shadow or snow) or a basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
+    },
+    {
+      "exclusive": "lesson_shadow",
+      "filters": { "feat_ids": ["greater-lesson"], "level": 6, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["malicious-shadow", "chilling-darkness"] }] } },
+      "id": "greater-lesson-shadow",
+      "label": "Greater Lesson (Lesson of Shadow)",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Greater Lesson (Lesson of Shadow)",
+            "source": "class_feat",
+            "text": "Your patron shares deeper knowledge. Choose a greater lesson (mischief, shadow or snow) or a basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand."
+          }
+        }
+      ],
+      "summary": "6th-level Witch feat. Your patron shares deeper knowledge. Choose a greater lesson (mischief, shadow or snow) or a basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
+    },
+    {
+      "exclusive": "lesson_snow",
+      "filters": { "feat_ids": ["greater-lesson"], "level": 6, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["personal-blizzard", "wall-of-wind"] }] } },
+      "id": "greater-lesson-snow",
+      "label": "Greater Lesson (Lesson of Snow)",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Greater Lesson (Lesson of Snow)",
+            "source": "class_feat",
+            "text": "Your patron shares deeper knowledge. Choose a greater lesson (mischief, shadow or snow) or a basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand."
+          }
+        }
+      ],
+      "summary": "6th-level Witch feat. Your patron shares deeper knowledge. Choose a greater lesson (mischief, shadow or snow) or a basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
+    },
+    {
+      "exclusive": "lesson_vengeance",
+      "filters": { "feat_ids": ["greater-lesson"], "level": 6, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["needle-of-vengeance", "phantom-pain"] }] } },
+      "id": "greater-lesson-vengeance",
+      "label": "Greater Lesson (Lesson of Vengeance)",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Greater Lesson (Lesson of Vengeance)",
+            "source": "class_feat",
+            "text": "Your patron shares deeper knowledge. Choose a greater lesson (mischief, shadow or snow) or a basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand."
+          }
+        }
+      ],
+      "summary": "6th-level Witch feat. Your patron shares deeper knowledge. Choose a greater lesson (mischief, shadow or snow) or a basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
     },
     {
       "exclusive": "lineage",
@@ -7606,6 +7942,7 @@
     },
     {
       "filters": { "level": 10, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["house-of-imaginary-walls"] }] } },
       "id": "house-of-imaginary-walls",
       "label": "House of Imaginary Walls",
       "offeredWhen": { "derived": "is_class_bard" },
@@ -7657,6 +7994,7 @@
     },
     {
       "filters": { "level": 1, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["hymn-of-healing"] }] } },
       "id": "hymn-of-healing",
       "label": "Hymn of Healing",
       "offeredWhen": { "derived": "is_class_bard" },
@@ -9148,6 +9486,7 @@
     },
     {
       "filters": { "level": 1, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["lingering-composition"] }] } },
       "id": "lingering-composition",
       "label": "Lingering Composition",
       "offeredWhen": { "derived": "offer_lingering_composition" },
@@ -9182,6 +9521,7 @@
     },
     {
       "filters": { "level": 2, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["loremasters-etude"] }] } },
       "id": "loremasters-etude",
       "label": "Loremaster's Etude",
       "offeredWhen": { "derived": "offer_bardic_lore" },
@@ -9351,57 +9691,194 @@
       "summary": "2nd-level skill feat (general, skill). Prerequisites: expert in Arcana, Nature, Occultism or Religion. Learning a spell takes you 10 minutes whatever its rank, and a success on the check becomes a critical success."
     },
     {
-      "filters": { "level": 10, "type": "class" },
-      "grants": { "sets": { "feat_major_lesson": 1 } },
-      "id": "major-lesson",
-      "label": "Major Lesson",
+      "exclusive": "lesson_death",
+      "filters": { "feat_ids": ["major-lesson"], "level": 10, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["curse-of-death", "raise-dead"] }] } },
+      "id": "major-lesson-death",
+      "label": "Major Lesson (Lesson of Death)",
       "offeredWhen": { "derived": "is_class_witch" },
       "rows": [
         {
           "list": "features",
           "values": {
-            "name": "Major Lesson",
+            "name": "Major Lesson (Lesson of Death)",
             "source": "class_feat",
-            "text": "Your patron reveals still greater secrets. Pick from the major, greater or basic lessons. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time."
+            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time. The sheet stops a fourth copy but does not check those levels."
           }
         }
       ],
-      "summary": "10th-level Witch feat. Your patron reveals still greater secrets. Pick from the major, greater or basic lessons. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell."
+      "summary": "10th-level Witch feat. Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
     },
     {
-      "filters": { "level": 14, "type": "class" },
-      "grants": { "sets": { "feat_major_lesson_2": 1 } },
-      "id": "major-lesson-2",
-      "label": "Major Lesson (2)",
-      "offeredWhen": { "derived": "offer_major_lesson_2" },
+      "exclusive": "lesson_dreams",
+      "filters": { "feat_ids": ["major-lesson"], "level": 10, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["veil-of-dreams", "sleep"] }] } },
+      "id": "major-lesson-dreams",
+      "label": "Major Lesson (Lesson of Dreams)",
+      "offeredWhen": { "derived": "is_class_witch" },
       "rows": [
         {
           "list": "features",
           "values": {
-            "name": "Major Lesson (2)",
+            "name": "Major Lesson (Lesson of Dreams)",
             "source": "class_feat",
-            "text": "Your patron reveals still greater secrets. Pick from the major, greater or basic lessons. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time."
+            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time. The sheet stops a fourth copy but does not check those levels."
           }
         }
       ],
-      "summary": "14th-level Witch feat. Your patron reveals still greater secrets. Pick from the major, greater or basic lessons. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell."
+      "summary": "10th-level Witch feat. Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
     },
     {
-      "filters": { "level": 18, "type": "class" },
-      "id": "major-lesson-3",
-      "label": "Major Lesson (3)",
-      "offeredWhen": { "derived": "offer_major_lesson_3" },
+      "exclusive": "lesson_elements",
+      "filters": { "feat_ids": ["major-lesson"], "level": 10, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["elemental-betrayal"] }] } },
+      "id": "major-lesson-elements",
+      "label": "Major Lesson (Lesson of the Elements)",
+      "offeredWhen": { "derived": "is_class_witch" },
       "rows": [
         {
           "list": "features",
           "values": {
-            "name": "Major Lesson (3)",
+            "name": "Major Lesson (Lesson of the Elements)",
             "source": "class_feat",
-            "text": "Your patron reveals still greater secrets. Pick from the major, greater or basic lessons. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time."
+            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time. The sheet stops a fourth copy but does not check those levels."
           }
         }
       ],
-      "summary": "18th-level Witch feat. Your patron reveals still greater secrets. Pick from the major, greater or basic lessons. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell."
+      "summary": "10th-level Witch feat. Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
+    },
+    {
+      "exclusive": "lesson_life",
+      "filters": { "feat_ids": ["major-lesson"], "level": 10, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["life-boost", "spirit-link"] }] } },
+      "id": "major-lesson-life",
+      "label": "Major Lesson (Lesson of Life)",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Major Lesson (Lesson of Life)",
+            "source": "class_feat",
+            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time. The sheet stops a fourth copy but does not check those levels."
+          }
+        }
+      ],
+      "summary": "10th-level Witch feat. Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
+    },
+    {
+      "exclusive": "lesson_mischief",
+      "filters": { "feat_ids": ["major-lesson"], "level": 10, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["deceivers-cloak", "mad-monkeys"] }] } },
+      "id": "major-lesson-mischief",
+      "label": "Major Lesson (Lesson of Mischief)",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Major Lesson (Lesson of Mischief)",
+            "source": "class_feat",
+            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time. The sheet stops a fourth copy but does not check those levels."
+          }
+        }
+      ],
+      "summary": "10th-level Witch feat. Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
+    },
+    {
+      "exclusive": "lesson_protection",
+      "filters": { "feat_ids": ["major-lesson"], "level": 10, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["blood-ward", "mystic-armor"] }] } },
+      "id": "major-lesson-protection",
+      "label": "Major Lesson (Lesson of Protection)",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Major Lesson (Lesson of Protection)",
+            "source": "class_feat",
+            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time. The sheet stops a fourth copy but does not check those levels."
+          }
+        }
+      ],
+      "summary": "10th-level Witch feat. Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
+    },
+    {
+      "exclusive": "lesson_renewal",
+      "filters": { "feat_ids": ["major-lesson"], "level": 10, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["restorative-moment", "field-of-life"] }] } },
+      "id": "major-lesson-renewal",
+      "label": "Major Lesson (Lesson of Renewal)",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Major Lesson (Lesson of Renewal)",
+            "source": "class_feat",
+            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time. The sheet stops a fourth copy but does not check those levels."
+          }
+        }
+      ],
+      "summary": "10th-level Witch feat. Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
+    },
+    {
+      "exclusive": "lesson_shadow",
+      "filters": { "feat_ids": ["major-lesson"], "level": 10, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["malicious-shadow", "chilling-darkness"] }] } },
+      "id": "major-lesson-shadow",
+      "label": "Major Lesson (Lesson of Shadow)",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Major Lesson (Lesson of Shadow)",
+            "source": "class_feat",
+            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time. The sheet stops a fourth copy but does not check those levels."
+          }
+        }
+      ],
+      "summary": "10th-level Witch feat. Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
+    },
+    {
+      "exclusive": "lesson_snow",
+      "filters": { "feat_ids": ["major-lesson"], "level": 10, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["personal-blizzard", "wall-of-wind"] }] } },
+      "id": "major-lesson-snow",
+      "label": "Major Lesson (Lesson of Snow)",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Major Lesson (Lesson of Snow)",
+            "source": "class_feat",
+            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time. The sheet stops a fourth copy but does not check those levels."
+          }
+        }
+      ],
+      "summary": "10th-level Witch feat. Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
+    },
+    {
+      "exclusive": "lesson_vengeance",
+      "filters": { "feat_ids": ["major-lesson"], "level": 10, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["needle-of-vengeance", "phantom-pain"] }] } },
+      "id": "major-lesson-vengeance",
+      "label": "Major Lesson (Lesson of Vengeance)",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Major Lesson (Lesson of Vengeance)",
+            "source": "class_feat",
+            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time. The sheet stops a fourth copy but does not check those levels."
+          }
+        }
+      ],
+      "summary": "10th-level Witch feat. Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
     },
     {
       "filters": { "level": 20, "type": "class" },
@@ -12411,7 +12888,10 @@
     },
     {
       "filters": { "level": 4, "type": "class" },
-      "grants": { "sets": { "feat_rallying_anthem": 1 } },
+      "grants": {
+        "entries": { "add": [{ "catalog": "spells", "ids": ["rallying-anthem"] }] },
+        "sets": { "feat_rallying_anthem": 1 }
+      },
       "id": "rallying-anthem",
       "label": "Rallying Anthem",
       "offeredWhen": { "derived": "is_class_bard" },
@@ -15044,6 +15524,7 @@
     },
     {
       "filters": { "level": 6, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["song-of-marching"] }] } },
       "id": "song-of-marching",
       "label": "Song of Marching",
       "offeredWhen": { "derived": "is_class_bard" },
@@ -15061,6 +15542,7 @@
     },
     {
       "filters": { "level": 2, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["song-of-strength"] }] } },
       "id": "song-of-strength",
       "label": "Song of Strength",
       "offeredWhen": { "derived": "offer_martial_performance" },
@@ -15078,6 +15560,7 @@
     },
     {
       "filters": { "level": 14, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["soothing-ballad"] }] } },
       "id": "soothing-ballad",
       "label": "Soothing Ballad",
       "offeredWhen": { "derived": "is_class_bard" },
@@ -16358,6 +16841,7 @@
     },
     {
       "filters": { "level": 10, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["symphony-of-the-unfettered-heart"] }] } },
       "id": "symphony-of-the-unfettered-heart",
       "label": "Symphony of the Unfettered Heart",
       "offeredWhen": { "derived": "is_class_bard" },
@@ -16932,6 +17416,7 @@
     },
     {
       "filters": { "level": 4, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["triple-time"] }] } },
       "id": "triple-time",
       "label": "Triple Time",
       "offeredWhen": { "derived": "is_class_bard" },
@@ -17548,6 +18033,7 @@
     },
     {
       "filters": { "level": 2, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["uplifting-overture"] }] } },
       "id": "uplifting-overture",
       "label": "Uplifting Overture",
       "offeredWhen": { "derived": "offer_lingering_composition" },
