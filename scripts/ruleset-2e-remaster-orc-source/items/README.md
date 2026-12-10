@@ -28,6 +28,7 @@ Three item catalogs, so the package would use 10 of the Engine's 12. Every catal
 ## Excluded
 
 - Alchemical Bomb (an alchemical item), Shield Bash and Fist (unarmed attacks and shield bashes wait for a combat block): not items a character buys and carries, so left out of the weapons catalog.
+- Clothing (Explorer's) (Gear): explorer's clothing exists once, as the armor entry `explorers-clothing`; a second copy in the gear catalog would give the picker and the name lookup two items with one meaning. The gear catalog therefore holds 141 entries (106 gear and tools, 8 assistive items, 27 services).
 - Unarmored (`armor-1`, the placeholder row for no armor): not an item. No armor worn reads defaults (AC bonus 0, Dexterity cap 99, category 0).
 - Hearing Aid (Magical) (5 gp): a magical item. The plain Hearing Aid (5 sp) is kept.
 - Every alchemical, magic, GM Core, Player Core 2 and Treasure Vault-only item. The seven item-bonus rows (`...-bonus-NNNN`) under the higher-quality toolkit variants are rules tables and are not items.

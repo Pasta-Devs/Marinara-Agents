@@ -30,6 +30,7 @@
         "catalogs/backgrounds.json",
         "catalogs/classes.json",
         "catalogs/feats.json",
+        "catalogs/gear.json",
         "catalogs/heritages.json",
         "catalogs/spells.json",
         "catalogs/weapons.json"
@@ -39,8 +40,8 @@
   "files": [
     {
       "path": "ruleset.json",
-      "sha256": "28414bc4052e6810c211afc2a801e680f2115d21f5799a1841a561613c132420",
-      "bytes": 361622
+      "sha256": "200f9e58f2eaa18e2ada46d7892c8fcbf253b76e3a07f6822add4254fd0386cd",
+      "bytes": 361862
     },
     {
       "path": "catalogs/advancement.json",
@@ -71,6 +72,11 @@
       "path": "catalogs/feats.json",
       "sha256": "98544ce97f3ec5be9071ecce339987754fda26a28843c9f466a04e0c69ebf3e8",
       "bytes": 1040106
+    },
+    {
+      "path": "catalogs/gear.json",
+      "sha256": "bf1673dc9f9ed2b641bcfb6c4af6dd0d402d1524f39de7fd05de47c9b126d0a3",
+      "bytes": 49361
     },
     {
       "path": "catalogs/heritages.json",
