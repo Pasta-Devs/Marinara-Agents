@@ -267,7 +267,7 @@ const EXPECTED_ANGST: Record<string, string> = {
   bannerMine: "91331a658a94deaf",
   beat: "22918f47835c96f8",
   beatWithCg: "848252b89a28c18b",
-  chapterPlan: "8e125084255a7fdc",
+  chapterPlan: "2323a4555dbceeef",
   closer: "03e10be3a7b4825c",
   // 0.38.3 (#2425): P12's composure line gives each stance its situation, and its disclosure field loses its example.
   confrontation: "2157dbdf624230aa",
@@ -311,6 +311,8 @@ const EXPECTED_ANGST: Record<string, string> = {
 // 2026-12-05 (0.58.3, #2629): the writing rules say an open grievance shows in how its holder treats the other, the
 // scenes' choice effects ask for options that can hurt a love interest, and the confrontation's walkout and the
 // closer's shut say the hurt lasts until it is mended, so every digest in both sets moved.
+// 2026-12-10 (0.71.1): the chapter plan's `ask` is required, 1 to 2 questions about the protagonist, so both
+// chapterPlan digests moved.
 const EXPECTED_GENTLE: Record<string, string> = {
   bannerDates: "cce0a760226c277d",
   bannerHis: "c7ffd0399936f83f",
@@ -318,7 +320,7 @@ const EXPECTED_GENTLE: Record<string, string> = {
   bannerMine: "a3b22a7d00fd5f5f",
   beat: "bc3a700f5b65ef5d",
   beatWithCg: "c279c5bc250cb403",
-  chapterPlan: "b21bb2311b4aecc5",
+  chapterPlan: "8bd40235a0166b28",
   closer: "01861485bdfb6d8b",
   // 0.38.3 (#2425): P12's composure line gives each stance its situation, and its disclosure field loses its example.
   confrontation: "b57fb60c67e4e668",

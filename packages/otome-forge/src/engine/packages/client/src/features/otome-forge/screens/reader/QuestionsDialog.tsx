@@ -1,5 +1,5 @@
 // ──────────────────────────────────────────────
-// Otome Hearth: Before this chapter (#2503). A main chapter's plan may ask the player up to two questions about the
+// Otome Hearth: Before this chapter (#2503). A main chapter's plan asks the player one or two questions about the
 // protagonist; they come before its first scene is written, each with its own field, and Continue sends them only once
 // every one is answered (POST .../chapters/:key/answers, no model call). Each answer reaches only the scene it was asked
 // for. It must be answered: Escape and the backdrop do nothing, and Not now leaves the chapter. Enter starts a new
