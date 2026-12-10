@@ -265,12 +265,12 @@ const EXPECTED_ANGST: Record<string, string> = {
   bannerHis: "546ff1e667a60ca6",
   bannerMemories: "28fc42f9b9ae9daa",
   bannerMine: "91331a658a94deaf",
-  beat: "10bbeacc05864f4b",
-  beatWithCg: "e2cb5433703f89d0",
+  beat: "bf34b93cf7a1c941",
+  beatWithCg: "935521e056ab214f",
   chapterPlan: "2323a4555dbceeef",
-  closer: "0e55c4e3018e64e2",
+  closer: "cafc87c852418e89",
   // 0.38.3 (#2425): P12's composure line gives each stance its situation, and its disclosure field loses its example.
-  confrontation: "ebc6e50a683f78c5",
+  confrontation: "ea6eaa8da9219a01",
   repairPlan: "7adc2d396b7b9b22",
   routePlan: "7c0e096f213b9934",
 };
@@ -315,17 +315,19 @@ const EXPECTED_ANGST: Record<string, string> = {
 // chapterPlan digests moved.
 // 2026-12-10 (0.72.0, #2710): the scene writers lose the saved places list and gain the cached chapter part, so both
 // sets' beat, beatWithCg, confrontation and closer moved.
+// 2026-12-10 (0.73.1, #2714): their expression line no longer repeats the writing rule on faces, so the same four moved
+// again in both sets.
 const EXPECTED_GENTLE: Record<string, string> = {
   bannerDates: "cce0a760226c277d",
   bannerHis: "c7ffd0399936f83f",
   bannerMemories: "5f1b20462c759683",
   bannerMine: "a3b22a7d00fd5f5f",
-  beat: "c4341ba451ba0dca",
-  beatWithCg: "09ba72d5d28a923b",
+  beat: "559960156cf41675",
+  beatWithCg: "7b17da1a8130a154",
   chapterPlan: "8bd40235a0166b28",
-  closer: "2527ce311fcbc1a8",
+  closer: "03ac94036733be58",
   // 0.38.3 (#2425): P12's composure line gives each stance its situation, and its disclosure field loses its example.
-  confrontation: "a12fbba4c97cf38a",
+  confrontation: "a72ef5bc3128eaca",
   repairPlan: "6f6802f31b146f2f",
   routePlan: "8f2ebc48722e47af",
 };

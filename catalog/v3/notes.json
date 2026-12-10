@@ -746,6 +746,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.73.1",
+          "date": "2026-12-10",
+          "notes": "- Scenes, Confrontations and Closers say a few things once instead of twice. When dubious consent or non-consent isn't one of your Lines, the rule that a refusal is the protagonist's own and binds only them is now stated once; the romance and dark-romance lines no longer repeat it. The expression rule no longer repeats the writing rule that a face may contradict the words. A banned phrase you typed that is already on the built-in list is sent once.",
+          "highlight": false
+        },
+        {
           "version": "0.73.0",
           "date": "2026-12-10",
           "notes": "- New in Settings → Images: Use my backgrounds (off by default). A new place gets the closest-matching background from your Engine’s backgrounds instead of a painting, matched by meaning with the story’s embedding model at no model cost, or by shared words when that model is missing or slow. It needs no image connection, places that already have a picture keep it, and Background in a scene still changes any place.",
@@ -858,12 +864,6 @@
           "date": "2026-12-06",
           "notes": "- Love interests now remember their earlier character chapters during Character Stories and route chapters. A Character Story carries that love interest's own previous character chapter in full, and both Character Stories and route or repair chapters put his earlier character chapters' summaries first inside the recall budget, newest first, even without embeddings or an overlapping topic. Route and repair chapters carry that love interest's own newest Character Story instead of another love interest's. Friends' rank and make-up stories do the same. Applies to chapters started after the update.\n- Daily messages, group squabbles, weekly date invitations and friends' weekly messages now space remaining attempts across the time left before reset, capped at 2 hours daily and 24 hours weekly. Previously, a limit of 2 a day waited 12 hours, and 2 a week waited 3.5 days.",
           "highlight": false
-        },
-        {
-          "version": "0.60.0",
-          "date": "2026-12-05",
-          "notes": "- A story can now use your Engine lorebooks to say more about its world than the premise holds. Pick them under Lorebooks in setup or in Settings → Content. Always-on entries go into every prompt that describes the world, right after it. A keyword entry goes in when its keys match the story in that prompt, never Otome's own instructions, and its Whole Words, Case Sensitive, Regex and Selective settings work as in the Engine. In prompts with a cached story context, keyword entries come after the cached part. {{user}} becomes your protagonist's name; other macros stay as written. Each prompt carries up to about 8,000 tokens of entries, always-on first. Switched-off lorebooks and entries are skipped, and so are switched-off folders on an Engine that reports them. A story uses at most 100 lorebooks. Messages, the group chat and memory summaries carry none.",
-          "highlight": true
         }
       ]
     },

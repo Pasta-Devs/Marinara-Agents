@@ -220,7 +220,8 @@ test("the consent framing appears only while dubious consent or non-consent is n
 
 test("#2279: the prompts' refusal and the Dark notice follow one rule; the Allow block names only what is allowed", () => {
   const honours = /the story honours/;
-  const openRefusal = /the other character need not stop at it/;
+  // #2714: said once, by CONSENT, which is sent exactly while a consent limit is open.
+  const openRefusal = /That refusal binds only the protagonist/;
   const allowBlock = "part of what this story may be about";
   const gendered = /\b(?:she|her|hers)\b/i;
   const cases = [
