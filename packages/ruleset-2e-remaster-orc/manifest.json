@@ -37,8 +37,8 @@
   "files": [
     {
       "path": "ruleset.json",
-      "sha256": "e4a9bceadd6e5a431962c8136e3596154970d8858708479da7f33f413cf3aa6d",
-      "bytes": 268339
+      "sha256": "89f72db2b3b732a9ded83b97d8315ffbc3c5d9dcb4d8987fcf30b92f77f7d454",
+      "bytes": 270255
     },
     {
       "path": "catalogs/advancement.json",
@@ -72,8 +72,8 @@
     },
     {
       "path": "catalogs/spells.json",
-      "sha256": "14b87517d3df9b88e0105c7a0c08e976b6f1c826611553ec6ab2e393ce5cdc95",
-      "bytes": 59
+      "sha256": "f6ac3cbc52cddc3560470a4bb1dc5b2f14ba31baaa71dcbbf1c4b9c52ca9a79e",
+      "bytes": 27790
     }
   ],
   "permissions": [],

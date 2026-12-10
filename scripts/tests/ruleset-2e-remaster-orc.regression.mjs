@@ -4932,6 +4932,34 @@ try {
     for (const entry of entriesOf("spells")) assert.ok(entry.rows[0].values.text.length <= 1000, entry.id);
   }
 
+  // cantrips: the inventory's 25, each offered at 1st level to the classes of its traditions and to no other
+  {
+    const cantripSource = JSON.parse(await readFile(join(sourceDir, "spells", "cantrips.json"), "utf8"));
+    assert.equal(cantripSource.length, 25);
+    const cantrips = entriesOf("spells").filter((entry) => entry.filters.kind === "cantrip");
+    assert.equal(cantrips.length, 25);
+    for (const entry of cantrips) assert.equal(entry.filters.rank, 0, entry.id);
+    const offeredTo = (cls, level, picks = {}) =>
+      make({ fields: { level }, picks: { ancestry: ["human"], class: [cls], ...picks } }).offers.spells ?? [];
+    // one cantrip of each tradition, and a two-tradition one offered to both classes
+    for (const [id, yes, no] of [
+      ["caustic-blast", ["wizard", "druid"], ["cleric", "bard"]], // arcane, primal
+      ["divine-lance", ["cleric"], ["wizard", "bard", "druid"]], // divine
+      ["figment", ["bard", "wizard"], ["cleric", "druid"]], // occult, arcane
+      ["vitality-lash", ["cleric", "druid"], ["wizard", "bard"]], // divine, primal
+    ]) {
+      for (const cls of yes) assert.ok(offeredTo(cls, 1).includes(id), `${id} to a 1st-level ${cls}`);
+      for (const cls of no) assert.ok(!offeredTo(cls, 1).includes(id), `${id} not to a ${cls}`);
+    }
+    // a witch by her patron's tradition: spite (occult) gets daze, winter (primal) does not
+    assert.ok(offeredTo("witch", 1, { advancement: ["witch-01-patron-spite"] }).includes("daze"));
+    assert.ok(!offeredTo("witch", 1, { advancement: ["witch-01-patron-winter"] }).includes("daze"));
+    // a non-caster is offered none
+    assert.deepEqual(offeredTo("fighter", 5), []);
+    // the four-tradition cantrips reach every caster
+    for (const cls of ["wizard", "cleric", "bard", "druid"]) assert.ok(offeredTo(cls, 1).includes("detect-magic"), cls);
+  }
+
   // ── the battle block ──
   const { battle } = definition;
   assert.deepEqual(battle.health, { pool: "hp" });

@@ -6317,6 +6317,48 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "casts_arcane_or_primal",
+        "label": "Casts arcane or primal spells",
+        "op": "max",
+        "of": [{ "derived": "casts_arcane" }, { "derived": "casts_primal" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "casts_arcane_or_divine_or_occult",
+        "label": "Casts arcane, divine or occult spells",
+        "op": "max",
+        "of": [{ "derived": "casts_arcane" }, { "derived": "casts_divine" }, { "derived": "casts_occult" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "casts_arcane_or_occult",
+        "label": "Casts arcane or occult spells",
+        "op": "max",
+        "of": [{ "derived": "casts_arcane" }, { "derived": "casts_occult" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "casts_divine_or_occult",
+        "label": "Casts divine or occult spells",
+        "op": "max",
+        "of": [{ "derived": "casts_divine" }, { "derived": "casts_occult" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "casts_divine_or_occult_or_primal",
+        "label": "Casts divine, occult or primal spells",
+        "op": "max",
+        "of": [{ "derived": "casts_divine" }, { "derived": "casts_occult" }, { "derived": "casts_primal" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "casts_divine_or_primal",
+        "label": "Casts divine or primal spells",
+        "op": "max",
+        "of": [{ "derived": "casts_divine" }, { "derived": "casts_primal" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "has_spells",
         "label": "Has spells to pick",
         "op": "max",
