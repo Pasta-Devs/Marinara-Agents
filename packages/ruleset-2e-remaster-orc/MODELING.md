@@ -388,7 +388,7 @@ ancestry's feats).
   Fiendish Magic, Summon Nephilim Kin and Extraplanar Supplication pick theirs from a list, so the player adds
   them by hand. Halo gives a constant glow, not a spell the character casts, so it writes no light row. Scion of Many Planes
   gives an extra lineage feat the sheet has no slot for and whose grants would not apply (the gap listed
-  for Ancestral Paragon in engine-issues.md); the player adds it by hand. Divine Wings, Blessed Blood,
+  for Ancestral Paragon in engine-issues.md); the player adds it by hand. Halo's dimming, Divine Wings, Blessed Blood,
   Skillful Tail and the save bonuses of Lawbringer, Musetouched and Divine Countermeasures are situational
   or temporary, so they are text, and so is Nephilim Eyes' darkvision.
 - **Elf-blooded.** The book calls the heritage Aiuvarin. An elf-blooded character is offered the elf feats and the
