@@ -6215,6 +6215,120 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "witch_patron_arcane",
+        "label": "Patron teaches arcane spells",
+        "op": "enumTable",
+        "from": { "field": "witch_patron" },
+        "table": { "script": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "casts_arcane",
+        "label": "Casts arcane spells",
+        "op": "max",
+        "of": [{ "derived": "is_class_wizard" }, { "derived": "witch_patron_arcane" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "witch_patron_divine",
+        "label": "Patron teaches divine spells",
+        "op": "enumTable",
+        "from": { "field": "witch_patron" },
+        "table": { "faith": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "casts_divine",
+        "label": "Casts divine spells",
+        "op": "max",
+        "of": [{ "derived": "is_class_cleric" }, { "derived": "witch_patron_divine" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "witch_patron_occult",
+        "label": "Patron teaches occult spells",
+        "op": "enumTable",
+        "from": { "field": "witch_patron" },
+        "table": { "spite": 1, "fate": 1, "night": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "casts_occult",
+        "label": "Casts occult spells",
+        "op": "max",
+        "of": [{ "derived": "is_class_bard" }, { "derived": "witch_patron_occult" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "witch_patron_primal",
+        "label": "Patron teaches primal spells",
+        "op": "enumTable",
+        "from": { "field": "witch_patron" },
+        "table": { "winter": 1, "wilds": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "casts_primal",
+        "label": "Casts primal spells",
+        "op": "max",
+        "of": [{ "derived": "is_class_druid" }, { "derived": "witch_patron_primal" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "casts_any_tradition",
+        "label": "Casts spells",
+        "op": "max",
+        "of": [
+          { "derived": "casts_arcane" },
+          { "derived": "casts_divine" },
+          { "derived": "casts_occult" },
+          { "derived": "casts_primal" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "spell_rank_by_level",
+        "label": "Spell rank by level",
+        "op": "stepTable",
+        "from": { "field": "level" },
+        "table": [
+          [1, 1],
+          [3, 2],
+          [5, 3],
+          [7, 4],
+          [9, 5],
+          [11, 6],
+          [13, 7],
+          [15, 8],
+          [17, 9],
+          [19, 10]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "castable_rank",
+        "label": "Highest spell rank to cast",
+        "op": "multiply",
+        "of": [{ "derived": "spell_rank_by_level" }, { "derived": "casts_any_tradition" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_spells",
+        "label": "Has spells to pick",
+        "op": "max",
+        "of": [
+          { "derived": "casts_arcane" },
+          { "derived": "casts_divine" },
+          { "derived": "casts_occult" },
+          { "derived": "casts_primal" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "focus_feats_1",
         "label": "Focus feats held, group 1",
         "op": "sum",
@@ -6526,6 +6640,44 @@
         "section": "about",
         "maxItems": 32,
         "columns": [{ "id": "name", "label": "Language", "type": "text", "maxLength": 40, "required": true }]
+      },
+      {
+        "$comment": "The spells the character knows or has in its spellbook, with their rules text. A row is not a slot: the slot pools count what is cast. The guided builder's Spells steps and the feats and picks that grant a spell write the rows; the list's own picker adds rituals and anything else by hand.",
+        "id": "spells",
+        "label": "Spells",
+        "section": "magic",
+        "maxItems": 80,
+        "display": {
+          "by": {
+            "column": "rank",
+            "labels": [
+              "Cantrips",
+              "Rank 1",
+              "Rank 2",
+              "Rank 3",
+              "Rank 4",
+              "Rank 5",
+              "Rank 6",
+              "Rank 7",
+              "Rank 8",
+              "Rank 9",
+              "Rank 10"
+            ]
+          }
+        },
+        "columns": [
+          { "id": "name", "label": "Name", "type": "text", "maxLength": 80, "required": true },
+          { "id": "rank", "label": "Rank", "type": "number", "min": 0, "max": 10, "default": 0 },
+          {
+            "id": "kind",
+            "label": "Kind",
+            "type": "enum",
+            "values": ["cantrip", "spell", "focus", "ritual"],
+            "valueLabels": { "cantrip": "Cantrip", "spell": "Spell", "focus": "Focus spell", "ritual": "Ritual" },
+            "default": "spell"
+          },
+          { "id": "text", "label": "What it does", "type": "longtext", "maxLength": 1000 }
+        ]
       }
     ],
     "live": {
@@ -6774,6 +6926,18 @@
           "upTo": { "filter": "level", "value": { "field": "level" } }
         },
         {
+          "$comment": "The spells the character can cast, picked by hand: cantrips and spells of the class's tradition (a witch's by the patron) up to the highest rank it casts at its level, and focus spells behind the feat or pick that grants them. A spell a feat or pick grants outright is already on the sheet and shows as held. Rituals are added from the Spells list's own picker.",
+          "id": "spells",
+          "label": "Spells",
+          "kind": "catalog",
+          "catalog": "spells",
+          "min": 0,
+          "max": 60,
+          "filters": { "kind": ["cantrip", "spell", "focus"], "step": "spells" },
+          "upTo": { "filter": "rank", "value": { "derived": "castable_rank" } },
+          "when": { "derived": "has_spells" }
+        },
+        {
           "$comment": "The skills the picks train or let the player choose, and one more trained skill per point of Intelligence modifier as the character finally stands. A skill a class, background, racket, patron or order names is a one-skill choice: picking one the character already has opens a choice of another, as the rules give.",
           "id": "skills",
           "label": "Skills",
@@ -6851,7 +7015,8 @@
         { "list": "lore", "nameColumn": "subject", "columns": ["rank"] },
         { "list": "features", "nameColumn": "name" },
         { "list": "training", "nameColumn": "name", "columns": ["rank"] },
-        { "list": "languages", "nameColumn": "name" }
+        { "list": "languages", "nameColumn": "name" },
+        { "list": "spells", "nameColumn": "name", "columns": ["rank"], "groupBy": "kind" }
       ]
     }
   },
@@ -6929,6 +7094,21 @@
         { "id": "backgrounds", "label": "Background (guided builder)", "type": "tags" }
       ],
       "asset": "catalogs/feats.json"
+    },
+    {
+      "$comment": "The core player book's cantrips, spells, rituals and the focus spells of its classes. The guided builder's Spells step offers cantrips and spells of the character's tradition up to the highest rank it casts, and focus spells behind the feat or pick that grants them; rituals are added here by hand. A pick writes the spell on the Spells list. Generated by scripts/build-2e-remaster-orc-catalogs.mjs from scripts/ruleset-2e-remaster-orc-source/spells/.",
+      "id": "spells",
+      "label": "Spells",
+      "feeds": ["spells"],
+      "filters": [
+        { "id": "kind", "label": "Kind", "type": "text" },
+        { "id": "traditions", "label": "Traditions", "type": "tags" },
+        { "id": "rank", "label": "Rank (cantrips and spells)", "type": "number" },
+        { "id": "focus_rank", "label": "Focus spell rank", "type": "number" },
+        { "id": "ritual_rank", "label": "Ritual rank", "type": "number" },
+        { "id": "step", "label": "Builder step (guided builder)", "type": "text" }
+      ],
+      "asset": "catalogs/spells.json"
     }
   ]
 }

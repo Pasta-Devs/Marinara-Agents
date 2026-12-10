@@ -576,6 +576,7 @@ try {
       "skill_feats_by_level",
       "general_feats_by_level",
       "background_by_level",
+      "spells",
       "skills",
     ],
   );
@@ -4598,6 +4599,301 @@ try {
     const out = await buildPackage({ sourceDir: edge, packageRoot: join(temp, "summary-edge-out") });
     const summary = out.catalogs?.advancement?.entries?.find((each) => each.id === `bard-01-muse-${muse.id}`)?.summary;
     assert.equal(summary, `${"x".repeat(299)}.`);
+  }
+
+  // ── spells: the catalog, the Spells list and the Spells steps, on fixture spells ──
+  // The real spell files fill in later; these fixtures replace them in a copy of the source, which keeps the real
+  // feats and classes (Initiate Warden, Domain Initiate and the wizard schools are what the spells read).
+  {
+    const spell = (id, kind, rank, extra = {}) => ({
+      id,
+      label: id.replace(/-/gu, " "),
+      kind,
+      rank,
+      text: `${id}.`,
+      ...extra,
+    });
+    const fixtureSpells = {
+      "cantrips.json": [spell("fixture-arcane-cantrip", "cantrip", 0, { traditions: ["arcane"] })],
+      "rank-1-2.json": [
+        spell("fixture-arcane-1", "spell", 1, { traditions: ["arcane"] }),
+        spell("fixture-arcane-2", "spell", 2, { traditions: ["arcane"] }),
+        // a row text of exactly the 1000-character limit builds
+        spell("fixture-divine-1", "spell", 1, { traditions: ["divine"], text: `${"d".repeat(999)}.` }),
+        spell("fixture-occult-1", "spell", 1, { traditions: ["occult"] }),
+        spell("fixture-primal-1", "spell", 1, { traditions: ["primal"] }),
+        spell("fixture-occult-primal-1", "spell", 1, { traditions: ["primal", "occult"], traits: ["mental"] }),
+      ],
+      "rituals.json": [spell("fixture-ritual", "ritual", 2)],
+      "focus-wizard.json": [
+        spell("fixture-school-spell", "focus", 1, {
+          grantedBy: { subclass: { field: "wizard_school", is: "battle-magic" } },
+        }),
+      ],
+      "focus-cleric.json": [
+        spell("fixture-domain-spell", "focus", 1, { grantedBy: { feat: "domain-initiate", domain: "fire" } }),
+        spell("fixture-advanced-domain-spell", "focus", 4, { grantedBy: { feat: "advanced-domain", domain: "fire" } }),
+      ],
+      "focus-ranger.json": [spell("fixture-warden-spell", "focus", 1, { grantedBy: { feat: "initiate-warden" } })],
+    };
+    const writeSpells = async (root, files) => {
+      await rm(join(root, "spells"), { recursive: true, force: true });
+      await mkdir(join(root, "spells"));
+      for (const [file, list] of Object.entries(files))
+        await writeFile(join(root, "spells", file), JSON.stringify(list));
+    };
+    const spellSource = await mkdtemp(join(temp, "spells-src-"));
+    await cp(sourceDir, spellSource, { recursive: true });
+    await writeSpells(spellSource, fixtureSpells);
+    // a wizard school grants its school spell outright
+    const classesPath = join(spellSource, "classes.json");
+    const classesSource = JSON.parse(await readFile(classesPath, "utf8"));
+    const wizardSource = classesSource.entries.find((each) => each.id === "wizard");
+    wizardSource.schools.find((each) => each.id === "battle-magic").spells = ["fixture-school-spell"];
+    await writeFile(classesPath, JSON.stringify(classesSource));
+    const sp = await buildPackage({ sourceDir: spellSource, packageRoot: join(temp, "spells-out") });
+    const spCatalogs = Object.fromEntries(Object.entries(sp.catalogs).map(([id, document]) => [id, document.entries]));
+    const spEntry = (catalog, id) => spCatalogs[catalog].find((each) => each.id === id);
+    const caster = (cls, level, picks = {}, fields = {}) =>
+      applyBuilder(sp.ruleset, spCatalogs, {
+        fields: { level, ...fields },
+        picks: { ancestry: ["human"], class: [cls], ...picks },
+      });
+    const offered = (made, step = "spells") => [...(made.offers[step] ?? [])].sort();
+    const stepOf = (id) => sp.ruleset.sheet.builder.steps.find((step) => step.id === id);
+    const spellRows = (made) => made.build.rows.filter((row) => row.list === "spells");
+
+    // the catalog, its filters and its rows
+    const declared = sp.ruleset.catalogs.find((catalog) => catalog.id === "spells");
+    assert.deepEqual(
+      declared.filters.map((filter) => filter.id),
+      ["kind", "traditions", "rank", "focus_rank", "ritual_rank", "step"],
+    );
+    assert.deepEqual(declared.feeds, ["spells"]);
+    assert.equal(spCatalogs.spells.length, 12);
+    assert.deepEqual(spEntry("spells", "fixture-occult-primal-1").filters, {
+      kind: "spell",
+      rank: 1,
+      step: "spells",
+      traditions: ["occult", "primal"],
+    });
+    assert.equal(spEntry("spells", "fixture-arcane-cantrip").filters.rank, 0);
+    assert.deepEqual(spEntry("spells", "fixture-school-spell").filters, {
+      focus_rank: 1,
+      kind: "focus",
+      step: "spells",
+    });
+    assert.deepEqual(spEntry("spells", "fixture-ritual").filters, { kind: "ritual", ritual_rank: 2, step: "none" });
+    assert.equal(spEntry("spells", "fixture-ritual").offeredWhen, undefined);
+    assert.deepEqual(spEntry("spells", "fixture-occult-primal-1").rows, [
+      {
+        list: "spells",
+        values: { kind: "spell", name: "fixture occult primal 1", rank: 1, text: "fixture-occult-primal-1." },
+      },
+    ]);
+    assert.match(spEntry("spells", "fixture-occult-primal-1").summary, /^Rank 1 spell \(occult, primal; mental\)\./u);
+    assert.equal(spEntry("spells", "fixture-divine-1").rows[0].values.text.length, 1000);
+    // a spell of two traditions reads the larger of the two casters' values
+    assert.deepEqual(spEntry("spells", "fixture-occult-primal-1").offeredWhen, { derived: "casts_occult_or_primal" });
+    assert.deepEqual(spEntry("spells", "fixture-arcane-1").offeredWhen, { derived: "casts_arcane" });
+    // the Spells list: a row per spell, its text up to 1000 characters, shown by rank and summed up by kind
+    const list = sp.ruleset.sheet.lists.find((each) => each.id === "spells");
+    assert.equal(list.maxItems, 80);
+    assert.deepEqual(
+      list.columns.map(({ id, type, maxLength, min, max }) => [id, type, maxLength ?? max, min]),
+      [
+        ["name", "text", 80, undefined],
+        ["rank", "number", 10, 0],
+        ["kind", "enum", undefined, undefined],
+        ["text", "longtext", 1000, undefined],
+      ],
+    );
+    assert.deepEqual(list.columns[2].values, ["cantrip", "spell", "focus", "ritual"]);
+    assert.deepEqual(
+      sp.ruleset.gm.sheetSummary.lists.find((each) => each.list === "spells"),
+      { list: "spells", nameColumn: "name", columns: ["rank"], groupBy: "kind" },
+    );
+    // the Spells step: after the feat steps, before skills; rituals are left to the plain list picker
+    const ids = sp.ruleset.sheet.builder.steps.map((step) => step.id);
+    assert.deepEqual(ids.slice(ids.indexOf("background_by_level")), [
+      "background_by_level",
+      "spells",
+      "domain_spells",
+      "advanced_domain_spells",
+      "skills",
+    ]);
+    const { $comment: _spellsComment, ...spellsStep } = stepOf("spells");
+    assert.deepEqual(spellsStep, {
+      id: "spells",
+      label: "Spells",
+      kind: "catalog",
+      catalog: "spells",
+      min: 0,
+      max: 60,
+      filters: { kind: ["cantrip", "spell", "focus"], step: "spells" },
+      upTo: { filter: "rank", value: { derived: "castable_rank" } },
+      when: { derived: "has_spells" },
+    });
+
+    // spells by tradition and rank: a 1st-level wizard gets arcane cantrips and 1st-rank spells, a 3rd-level one
+    // 2nd rank too, and a cleric divine spells only
+    assert.deepEqual(offered(caster("wizard", 1)), ["fixture-arcane-1", "fixture-arcane-cantrip"]);
+    assert.deepEqual(offered(caster("wizard", 3)), ["fixture-arcane-1", "fixture-arcane-2", "fixture-arcane-cantrip"]);
+    assert.deepEqual(offered(caster("cleric", 1)), ["fixture-divine-1"]);
+    assert.equal(
+      evaluateSheet(sp.ruleset, { fields: { class: "wizard", level: 19 } }).derived.get("castable_rank"),
+      10,
+    );
+    assert.equal(
+      evaluateSheet(sp.ruleset, { fields: { class: "fighter", level: 19 } }).derived.get("castable_rank"),
+      0,
+    );
+    // a picked spell writes its row
+    assert.deepEqual(
+      spellRows(caster("wizard", 1, { spells: ["fixture-arcane-1"] })).map((row) => row.values.name),
+      ["fixture arcane 1"],
+    );
+
+    // witch by patron: the patron's tradition is the one offered, and switching it swaps them
+    const witch = (patron) => caster("witch", 1, { advancement: [`witch-01-patron-${patron}`] });
+    assert.deepEqual(offered(witch("spite")), ["fixture-occult-1", "fixture-occult-primal-1"]);
+    assert.deepEqual(offered(witch("winter")), ["fixture-occult-primal-1", "fixture-primal-1"]);
+    assert.deepEqual(offered(witch("script")), ["fixture-arcane-1", "fixture-arcane-cantrip"]);
+    assert.ok(!caster("witch", 1).visible.includes("spells"), "no patron, no tradition yet");
+
+    // non-casters: no Spells step for a fighter, a rogue or a ranger; Initiate Warden opens it to warden spells only
+    for (const cls of ["fighter", "rogue", "ranger"]) assert.ok(!caster(cls, 5).visible.includes("spells"), cls);
+    const warden = caster("ranger", 1, { class_feats: ["initiate-warden"] });
+    assert.ok(warden.visible.includes("spells"));
+    assert.deepEqual(offered(warden), ["fixture-warden-spell"]);
+    assert.equal(evaluateSheet(sp.ruleset, warden.build).derived.get("castable_rank"), 0);
+
+    // a granted spell is held: the school's pick writes one Spells row and the step lists it as known
+    const schoolPick = "wizard-01-school-battle-magic";
+    assert.deepEqual(spEntry("advancement", schoolPick).grants.entries.add, [
+      { catalog: "spells", ids: ["fixture-school-spell"] },
+    ]);
+    const school = caster("wizard", 1, { advancement: [schoolPick] });
+    assert.deepEqual(
+      spellRows(school).map((row) => row._catalog),
+      ["spells/fixture-school-spell"],
+    );
+    assert.ok(school.offers.spells.includes("fixture-school-spell"));
+    assert.deepEqual(school.known.spells, ["fixture-school-spell"]);
+    assert.ok(!caster("wizard", 1).offers.spells.includes("fixture-school-spell"), "another school's spell");
+    // picked at the step as well, it is still one row
+    assert.equal(
+      spellRows(caster("wizard", 1, { advancement: [schoolPick], spells: ["fixture-school-spell"] })).length,
+      1,
+    );
+    // spell rows never count toward the focus pool
+    const poolOf = (rows) => evaluateSheet(sp.ruleset, { ...school.build, rows }).derived.get("focus_pool_max");
+    assert.equal(poolOf(school.build.rows), 1);
+    assert.equal(poolOf(school.build.rows.filter((row) => row.list !== "spells")), 1);
+
+    // choice gated: a domain spell is offered at the Domain spells step only, to a cleric holding Domain Initiate
+    // whose first or second domain is the spell's
+    const cleric = (doctrine, fields, level = 1, picks = {}) =>
+      caster("cleric", level, { advancement: [`cleric-01-doctrine-${doctrine}`], ...picks }, fields);
+    const holder = cleric("cloistered", { domain_1: "fire", domain_2: "air" });
+    assert.ok(holder.visible.includes("domain_spells"));
+    assert.deepEqual(offered(holder, "domain_spells"), ["fixture-domain-spell"]);
+    assert.ok(!holder.offers.spells.includes("fixture-domain-spell"), "not at the Spells step");
+    assert.deepEqual(offered(cleric("cloistered", { domain_1: "air", domain_2: "fire" }), "domain_spells"), [
+      "fixture-domain-spell",
+    ]);
+    assert.deepEqual(offered(cleric("cloistered", { domain_1: "air", domain_2: "earth" }), "domain_spells"), []);
+    assert.ok(!cleric("warpriest", { domain_1: "fire" }).visible.includes("domain_spells"), "no Domain Initiate");
+    assert.deepEqual(spEntry("spells", "fixture-domain-spell").offeredWhen, { derived: "has_domain_fire" });
+    assert.equal(spEntry("spells", "fixture-domain-spell").filters.step, "domain_spells");
+    assert.ok(!cleric("cloistered", { domain_1: "fire" }).visible.includes("advanced_domain_spells"));
+    const advanced = cleric("cloistered", { domain_1: "fire" }, 8, { class_feats: ["advanced-domain"] });
+    assert.deepEqual(offered(advanced, "advanced_domain_spells"), ["fixture-advanced-domain-spell"]);
+    for (const [id, feat] of [
+      ["domain_spells", "feat_domain_initiate"],
+      ["advanced_domain_spells", "feat_advanced_domain"],
+    ]) {
+      const { $comment: _domainComment, label: _domainLabel, ...step } = stepOf(id);
+      assert.deepEqual(step, {
+        id,
+        kind: "catalog",
+        catalog: "spells",
+        min: 0,
+        max: 2,
+        filters: { kind: "focus", step: id },
+        when: { field: feat },
+      });
+    }
+
+    // a source change that should stop the build, and what the message names
+    const refused = async (name, change, pattern) => {
+      const root = await mkdtemp(join(temp, `bad-spells-${name}-`));
+      await cp(spellSource, root, { recursive: true });
+      await change(root);
+      await assert.rejects(
+        () => buildPackage({ sourceDir: root, packageRoot: join(temp, `bad-spells-${name}-out`) }),
+        pattern,
+      );
+    };
+    const withSpell = (changed) => async (root) => writeSpells(root, { ...fixtureSpells, "extra.json": [changed] });
+
+    // spell row text limit: 1001 characters stop the build, naming the spell
+    await refused(
+      "long",
+      withSpell(spell("fixture-too-long", "spell", 1, { traditions: ["arcane"], text: `${"l".repeat(1000)}.` })),
+      /fixture-too-long.*1000/u,
+    );
+    // bad spell input: an unknown spell on a feat, a cantrip without traditions, a focus spell without grantedBy, a
+    // grantedBy feat with no flag, and a spell no class can be offered
+    await refused(
+      "unknown",
+      async (root) => {
+        const path = join(root, "feats", "class-wizard.json");
+        const feats = JSON.parse(await readFile(path, "utf8"));
+        feats[0].spells = ["no-such-spell"];
+        await writeFile(path, JSON.stringify(feats));
+      },
+      /no-such-spell/u,
+    );
+    await refused("bare-cantrip", withSpell(spell("fixture-bare", "cantrip", 0)), /fixture-bare.*traditions/u);
+    await refused("ungranted", withSpell(spell("fixture-loose", "focus", 1)), /fixture-loose.*grantedBy/u);
+    await refused(
+      "no-flag",
+      withSpell(spell("fixture-unflagged", "focus", 1, { grantedBy: { feat: "reach-spell" } })),
+      /fixture-unflagged.*feat_reach_spell/u,
+    );
+    await refused(
+      "nobody",
+      async (root) => {
+        // no class casts primal spells: the druid's tradition and the primal patrons are moved to occult
+        const path = join(root, "classes.json");
+        const source = JSON.parse(await readFile(path, "utf8"));
+        for (const each of source.entries) {
+          if (each.spellcasting?.tradition === "primal") each.spellcasting.tradition = "occult";
+          for (const patron of each.patrons ?? []) if (patron.tradition === "primal") patron.tradition = "occult";
+        }
+        await writeFile(path, JSON.stringify(source));
+      },
+      /fixture-primal-1.*no class/u,
+    );
+  }
+
+  // spell budgets: the real package with its spells
+  {
+    const rulesetBytes = (await readFile(join(first, "ruleset.json"))).length;
+    const spellsBytes = (await readFile(join(first, "catalogs", "spells.json"))).length;
+    const { fields, derived, lists } = definition.sheet;
+    console.log(
+      `2e Remaster (ORC) spells: ${entriesOf("spells").length} entries; fields ${fields.length}, derived ${derived.length}, lists ${lists.length}, steps ${definition.sheet.builder.steps.length}, ruleset.json ${rulesetBytes} bytes, spells.json ${spellsBytes} bytes`,
+    );
+    assert.equal(fields.length, 234);
+    assert.ok(derived.length <= 650, `${derived.length} derived values, over 0.4.0's 650`);
+    assert.ok(lists.length <= 20);
+    assert.ok(definition.sheet.builder.steps.length <= 32);
+    assert.ok(rulesetBytes < 524288);
+    assert.ok(spellsBytes < 2 * 1024 * 1024);
+    assert.ok(entriesOf("spells").length <= 2000);
+    for (const entry of entriesOf("spells")) assert.ok(entry.rows[0].values.text.length <= 1000, entry.id);
   }
 
   // ── the battle block ──

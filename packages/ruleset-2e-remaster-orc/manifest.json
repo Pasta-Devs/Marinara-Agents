@@ -29,15 +29,16 @@
         "catalogs/backgrounds.json",
         "catalogs/classes.json",
         "catalogs/feats.json",
-        "catalogs/heritages.json"
+        "catalogs/heritages.json",
+        "catalogs/spells.json"
       ]
     }
   },
   "files": [
     {
       "path": "ruleset.json",
-      "sha256": "f5e655de2180830224738b745d0b626ad89245cebf44793453c08fa4ce42696a",
-      "bytes": 260854
+      "sha256": "e4a9bceadd6e5a431962c8136e3596154970d8858708479da7f33f413cf3aa6d",
+      "bytes": 268339
     },
     {
       "path": "catalogs/advancement.json",
@@ -68,6 +69,11 @@
       "path": "catalogs/heritages.json",
       "sha256": "7ac3ea51c3fb27c85fa7d38a84be6fb6d911a46d91223a5407b2956b1b7a1fa3",
       "bytes": 33696
+    },
+    {
+      "path": "catalogs/spells.json",
+      "sha256": "14b87517d3df9b88e0105c7a0c08e976b6f1c826611553ec6ab2e393ce5cdc95",
+      "bytes": 59
     }
   ],
   "permissions": [],

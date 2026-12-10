@@ -121,7 +121,7 @@ export function evaluateSheet(definition, build) {
  * own choices `step//choiceId`. Anything else it refuses.
  *
  * `state` is `{ fields, picks: { stepId: [entryId] }, abilityChoices, trainedChoices }`. Returns
- * `{ build: { level, abilities, ranks, fields, rows }, abilitySlots, trainedSlots, offers, visible }`.
+ * `{ build: { level, abilities, ranks, fields, rows }, abilitySlots, trainedSlots, offers, visible, known }`.
  */
 export function applyBuilder(definition, catalogs, state) {
   const { sheet, resolution } = definition;
@@ -341,6 +341,14 @@ export function applyBuilder(definition, catalogs, state) {
       }
     }
     const heldNow = new Map([...picks].map(([id, entries]) => [id, new Set(entries.map((entry) => entry.id))]));
-    return { build, abilitySlots, trainedSlots, offers, visible, held: heldNow };
+    // What each step offers as already known: an entry whose rows are on the sheet by its own mark (a spell a
+    // school grants), as the Engine's rulesetBuilderEntryHeld reads it.
+    const known = Object.fromEntries(
+      Object.entries(offers).map(([stepId, ids]) => {
+        const { catalog } = steps.find((step) => step.id === stepId);
+        return [stepId, ids.filter((id) => build.rows.some((row) => row._catalog === `${catalog}/${id}`))];
+      }),
+    );
+    return { build, abilitySlots, trainedSlots, offers, visible, known, held: heldNow };
   }
 }

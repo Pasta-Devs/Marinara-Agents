@@ -2,7 +2,8 @@
 // scripts/ruleset-2e-remaster-orc-source/ (see the README there):
 //
 //   packages/ruleset-2e-remaster-orc/ruleset.json
-//   packages/ruleset-2e-remaster-orc/catalogs/<id>.json   (one per source file that has entries)
+//   packages/ruleset-2e-remaster-orc/catalogs/<id>.json   (one per source file that has entries; the feats and
+//                                                          spells catalogs come from feats/*.json and spells/*.json)
 //
 // The manifest, artifact and catalog entry are not written here: `npm run build:rulesets` derives
 // them from these files. The build is deterministic, so a rebuild leaves the tree byte-identical.
@@ -22,8 +23,9 @@ const MAX_RULESET_BYTES = 524288;
 // Source files that become catalogs, in the order the ruleset lists them.
 // advancement.json holds only its catalog and the level rules: its entries come from classes.json. feats.json
 // holds only its catalog: its entries come from feats/*.json, and the feats catalog is written even when empty,
-// because the feat steps read it.
-const CATALOG_SOURCES = ["ancestries", "heritages", "backgrounds", "classes", "advancement", "feats"];
+// because the feat steps read it. spells.json likewise: its entries come from spells/*.json, and the Spells step
+// reads it.
+const CATALOG_SOURCES = ["ancestries", "heritages", "backgrounds", "classes", "advancement", "feats", "spells"];
 
 // Names that are Paizo Reserved Material (or the publisher's own setting words) and may not appear in
 // anything this package ships: the setting, its capital, and the core deities. Whole words, any case.
@@ -501,6 +503,8 @@ function byLevelAndRank(increases) {
 // A subclass pick (a bard's muse, a druid's order ...) writes its id to its family's enum field, which a feat's
 // subclass prerequisite reads. A pick may name a class feat of its class (feat: <id>), which it then grants. A
 // class's doctrines (the cleric's) take theirs from classes.json's doctrineFeats: { <doctrine id>: <class feat id> }.
+// A pick with spells: [ids] (a wizard's school spell, a patron's hex cantrip) writes those spells' rows, and so do the
+// spells of the feat it grants, which a granted entry would not write itself.
 const SUBCLASS_FIELDS = {
   muses: "bard_muse",
   orders: "druid_order",
@@ -523,6 +527,16 @@ const wholeSentences = (text, limit = 300) => {
     throw new Error(`the first sentence of "${text.slice(0, 40)}..." is over the ${limit}-character summary limit`);
   return summary;
 };
+// The ids in spells/*.json, which a feat's, a feat option's or a subclass pick's `spells` key names.
+let SPELL_IDS = new Set();
+/** The `entries.add` part that writes the named spells' rows (a fixed focus or innate spell), checked. */
+function spellGrants(ids, where) {
+  if (ids === undefined) return [];
+  if (!Array.isArray(ids) || !ids.length || new Set(ids).size !== ids.length)
+    throw new Error(`${where}: spells is a list of distinct spell ids`);
+  for (const id of ids) if (!SPELL_IDS.has(id)) throw new Error(`${where} grants unknown spell "${id}"`);
+  return [{ catalog: "spells", ids: [...ids] }];
+}
 function subclassGrants(classId, family, option, classFeats, featFlags = new Set()) {
   // a doctrine may also grant a general feat (the warpriest's Shield Block)
   if (
@@ -550,12 +564,20 @@ function subclassGrants(classId, family, option, classFeats, featFlags = new Set
   }
   // a granted feat another feat needs sets its feat_<id> flag, as picking it would
   const flag = `feat_${option.feat?.replace(/-/gu, "_")}`;
+  // the pick's own spells (a wizard's school spell), and those of the feat it grants, which a granted entry
+  // would not write itself
+  const where = `${classId} ${family} "${option.id}"`;
+  const add = [
+    ...(option.feat !== undefined ? [{ catalog: "feats", ids: [option.feat] }] : []),
+    ...spellGrants(option.spells, where),
+    ...spellGrants(linked?.spells, `${where} (through ${option.feat})`),
+  ];
   return {
     sets: {
       [SUBCLASS_FIELDS[family]]: option.id,
       ...(option.feat !== undefined && featFlags.has(flag) ? { [flag]: 1 } : {}),
     },
-    ...(option.feat !== undefined ? { entries: { add: [{ catalog: "feats", ids: [option.feat] }] } } : {}),
+    ...(add.length ? { entries: { add } } : {}),
   };
 }
 
@@ -893,9 +915,10 @@ function advancementEntries(rules, classes, skillLabels, ancestries, classFeats 
 //     (either one) or { feats: [feat ids] } (any one of them), subclass?: { field: <subclass field id>, is: <id> | [ids] },
 //     font?: "heal" | "harm", sanctification?: "holy" | "unholy" or a list of them (any one), sameCopy?: true },
 //     repeatable?: <copies>, text, grants?, rows?, later?: [{ level, grants?, rows?, skill?: { id, rank } }], copyLevels?: [levels],
-//     rankStandIn?: { skill: <skill id>, for: [skill ids] },
+//     rankStandIn?: { skill: <skill id>, for: [skill ids] }, spells?: [spell ids],
 //     options?: [{ id, label, skill?, rank?, feat?: <entry id>, orFeat?: <feat id>, grants?, rows?, offeredWhen?, repeatable?,
-//       later?: [{ level, grants?, rows?, skill? }] }] }
+//       later?: [{ level, grants?, rows?, skill? }], spells?: [spell ids] }] }
+// spells (on the feat or one option): the spells the feat grants outright, written to the Spells list (see Spells).
 //
 // sameCopy: copy n of a repeatable feat needs copy n of its one prerequisite feat, not just the first (Order Magic's
 // second copy needs a second Order Explorer, Advanced Domain's second a second Domain Initiate). Both feats are
@@ -984,6 +1007,7 @@ const FEAT_KEYS = new Set([
   "later",
   "options",
   "rankStandIn",
+  "spells",
 ]);
 const OPTION_KEYS = new Set([
   "id",
@@ -997,6 +1021,7 @@ const OPTION_KEYS = new Set([
   "rank",
   "feat",
   "orFeat",
+  "spells",
 ]);
 const LATER_KEYS = new Set(["level", "grants", "rows", "skill"]);
 const PREREQUISITE_KEYS = new Set([
@@ -1144,6 +1169,7 @@ function checkFeat(file, feat, known) {
       )
         throw new Error(`${at}: orFeat is a known feat that stands in for the option's feat`);
       for (const later of option.later ?? []) checkLater(at, feat, later, known);
+      spellGrants(option.spells, at);
     }
     // A repeatable feat with options is taken once per option copy; one without takes one option.
     const copies = feat.options.reduce((total, option) => total + (option.repeatable ?? 1), 0);
@@ -1154,6 +1180,7 @@ function checkFeat(file, feat, known) {
   if (feat.options && (feat.rows || feat.later))
     throw new Error(`${where}: rows and later belong to the feat or to its options, not both`);
   for (const later of feat.later ?? []) checkLater(where, feat, later, known);
+  spellGrants(feat.spells, where);
   if (feat.focusPoints !== undefined && feat.focusPoints !== 1)
     throw new Error(`${where}: focusPoints is 1 (a feat adds one point to the pool)`);
   if (feat.focusPoints && feat.options) throw new Error(`${where}: focusPoints needs a feat without options`);
@@ -1701,12 +1728,15 @@ function featParts(sourceFeats, context, definition) {
         const entryId = copy === 1 ? optionId : `${optionId}-${copy}`;
         const copyLevel = copy > 1 && feat.copyLevels ? feat.copyLevels[copy - 2] : level;
         const name = copy === 1 ? optionLabel : `${optionLabel} (${copy})`;
+        // the spells the feat or this option grants outright (a fixed focus or innate spell)
+        const spells = [...(feat.spells ?? []), ...(option.spells ?? [])];
         if (copy === 1)
           held.set(entryId, {
             label: name,
             parent: feat.options ? id : undefined,
             parentLabel: label,
             later: option.later,
+            spells,
           });
         const offeredWhen = offeredWhenOf(entryId, name, [
           ...(option.offeredWhen ? [option.offeredWhen] : []),
@@ -1725,10 +1755,14 @@ function featParts(sourceFeats, context, definition) {
           // a feat with options is held through any one of them
           ...(feat.options && flagged(id) ? { [featField(id)]: 1 } : {}),
         };
-        const allGrants = numbered(
+        let allGrants = numbered(
           withReplacement({ ...grants, ...option.grants, ...(Object.keys(sets).length ? { sets } : {}) }),
           copy,
         );
+        if (spells.length) {
+          const add = [...(allGrants.entries?.add ?? []), ...spellGrants(spells, `feats entry ${entryId}`)];
+          allGrants = { ...allGrants, entries: { ...allGrants.entries, add } };
+        }
         entries.push(
           finish("feats", {
             id: entryId,
@@ -1776,6 +1810,13 @@ function featParts(sourceFeats, context, definition) {
   // What a feat gives at a later level, for the background that grants it: a granted entry carries no later
   // steps, so the background has its own entries (Emissary's Multilingual at 7th and 15th level), which the
   // background's by-level step takes. A choice of feats with later steps would need one per option: refused.
+  // A feat granted outright (by a background or another feat) writes its rows only, so its spells would be lost:
+  // refused. A subclass pick takes its granted feat's spells on itself (subclassGrants).
+  for (const entry of entries)
+    for (const given of entry.grants?.entries?.add ?? [])
+      for (const id of given.catalog === "feats" ? given.ids : [])
+        if (held.get(id)?.spells.length)
+          throw new Error(`feats entry ${entry.id} grants ${id}, whose spells a granted entry does not write`);
   let backgroundLater = false;
   for (const background of context.backgroundSources ?? []) {
     const ids = typeof background.feat === "string" ? [background.feat] : (background.feat?.choose ?? []);
@@ -1783,6 +1824,8 @@ function featParts(sourceFeats, context, definition) {
     for (const id of ids) {
       const grantedFeat = held.get(id);
       if (!grantedFeat) throw new Error(`background ${background.id}: ${id} is not a feats entry`);
+      if (grantedFeat.spells.length && typeof background.feat === "string")
+        throw new Error(`background ${background.id} grants ${id}, whose spells a granted entry does not write`);
       if (grantedFeat.later?.length && typeof background.feat !== "string")
         throw new Error(`background ${background.id} picks among feats with later steps; name one feat instead`);
       for (const later of typeof background.feat === "string" ? (grantedFeat.later ?? []) : []) {
@@ -1894,7 +1937,368 @@ function featParts(sourceFeats, context, definition) {
       };
     },
   };
-  return { entries, derived, fields, steps, backgroundFeats, flagFields };
+  // what the spells reuse: the same derived list and cache, so a value the feats made is not made twice
+  const tools = { add, once, isClass, subclassIs, anyOfFeats, featField, feats: known.feats, subclassValues };
+  return { entries, derived, fields, steps, backgroundFeats, flagFields, tools };
+}
+
+// ── Spells: the catalog, the Spells list rows, who can cast what, and the Spells steps ──
+//
+// A source spell, in spells/<file>.json (each file an array; the file names are the source README's):
+//   { id, label, kind: "cantrip" | "spell" | "focus" | "ritual", rank: 0-10, traditions?: ["arcane" | "divine" |
+//     "occult" | "primal"], traits?: [string], grantedBy?: { feat?: <feat id> | [feat ids], subclass?: { field, is },
+//     domain?: <domain id>, order?: <druid order id> }, text }
+// A cantrip is rank 0; a spell and a ritual rank 1 to 10; a focus spell keeps its base rank (0 for a focus cantrip).
+// traditions is required for a cantrip and a spell and refused on the others; grantedBy is required for a focus
+// spell and refused on the others (an innate spell is written by the feat that grants it, with `spells`). text is
+// the Spells-list row's text, at most 1000 characters: the build stops on a longer one, naming the spell.
+//
+// Each entry writes one Spells row (name, rank, kind, text). Its filters: kind, traditions (cantrips and spells),
+// rank (cantrips and spells, which the Spells step's upTo caps), focus_rank or ritual_rank (never capped), and step,
+// the builder step that offers it ("spells", "domain_spells", "advanced_domain_spells", or "none" for a ritual).
+//
+// Who casts what: casts_<tradition> is the larger of the class flag of each class of that tradition (is_class_<id>)
+// and an enum table on witch_patron, 1 for each patron of that tradition. A spell of two or more traditions reads
+// one casts_<a>_or_<b>... value (all four: casts_any_tradition), one per combination that occurs. castable_rank is
+// the highest spell rank from the level (a new rank at each odd level, rank 10 at 19th, from advancement.json's
+// slots) times casts_any_tradition, so a non-caster's is 0.
+//
+// A focus spell is offered by its grantedBy: a feat's feat_<id> flag (the flag must exist: a new one would spend a
+// field) or the larger of several, a subclass value, and for Order Magic a druid order other than the druid's own,
+// multiplied into one value when there are several. A domain spell (grantedBy.domain with Domain Initiate or Advanced
+// Domain) is offered at its own step, which that feat's flag shows, behind has_domain_<id>: the larger of an enum
+// table on domain_1 and one on domain_2. A focus spell whose gate no caster class implies (a ranger's warden spell)
+// also opens the Spells step: has_spells is the larger of casts_<tradition> and those gates.
+//
+// A feat, a feat option or a subclass pick with `spells: [ids]` writes those spells' rows (`grants.entries.add`), so
+// the step shows them as held. A feat granted outright by a background or another feat would not write them: refused.
+const TRADITIONS = ["arcane", "divine", "occult", "primal"];
+const SPELL_KINDS = ["cantrip", "spell", "focus", "ritual"];
+const SPELL_KEYS = new Set(["id", "label", "kind", "rank", "traditions", "traits", "grantedBy", "text"]);
+const GRANTED_BY_KEYS = new Set(["feat", "subclass", "domain", "order"]);
+// The steps a domain spell is offered at, by the feat that grants it; each takes as many as the feat has copies.
+const DOMAIN_STEPS = [
+  { id: "domain_spells", label: "Domain spells", feat: "domain-initiate" },
+  { id: "advanced_domain_spells", label: "Advanced domain spells", feat: "advanced-domain" },
+];
+
+function checkSpell(file, spell, seen) {
+  const where = `spells/${file} entry ${spell?.id}`;
+  if (typeof spell?.id !== "string" || !/^[a-z0-9]+(-[a-z0-9]+)*$/u.test(spell.id))
+    throw new Error(`${where}: an id is lowercase letters, digits and single hyphens`);
+  if (seen.has(spell.id)) throw new Error(`${where} repeats an id`);
+  seen.add(spell.id);
+  for (const key of Object.keys(spell))
+    if (!SPELL_KEYS.has(key)) throw new Error(`${where} has an unknown key "${key}"`);
+  if (typeof spell.label !== "string" || !spell.label.trim() || spell.label.length > 80)
+    throw new Error(`${where} needs a label of at most 80 characters`);
+  if (!SPELL_KINDS.includes(spell.kind)) throw new Error(`${where} has an unknown kind "${spell.kind}"`);
+  const lowest = spell.kind === "spell" || spell.kind === "ritual" ? 1 : 0;
+  const highest = spell.kind === "cantrip" ? 0 : 10;
+  if (!Number.isInteger(spell.rank) || spell.rank < lowest || spell.rank > highest)
+    throw new Error(`${where}: a ${spell.kind}'s rank is ${lowest === highest ? lowest : `${lowest} to ${highest}`}`);
+  if (typeof spell.text !== "string" || !spell.text.trim()) throw new Error(`${where} needs its text`);
+  if (spell.text.length > ROW_TEXT_MAX)
+    throw new Error(`${where}: its text is ${spell.text.length} characters, over the ${ROW_TEXT_MAX} a row holds`);
+  if (
+    spell.traits !== undefined &&
+    !(Array.isArray(spell.traits) && spell.traits.every((each) => typeof each === "string"))
+  )
+    throw new Error(`${where}: traits are a list of words`);
+  const cast = spell.kind === "cantrip" || spell.kind === "spell";
+  if (cast) {
+    const { traditions } = spell;
+    if (
+      !Array.isArray(traditions) ||
+      !traditions.length ||
+      new Set(traditions).size !== traditions.length ||
+      traditions.some((each) => !TRADITIONS.includes(each))
+    )
+      throw new Error(`${where}: a ${spell.kind} needs traditions, a list of ${TRADITIONS.join(", ")}`);
+  } else if (spell.traditions !== undefined) throw new Error(`${where}: a ${spell.kind} has no traditions`);
+  if (spell.kind === "focus") {
+    const given = spell.grantedBy;
+    if (!given || typeof given !== "object" || !Object.keys(given).length)
+      throw new Error(`${where}: a focus spell needs grantedBy, the feat or pick that grants it`);
+    for (const key of Object.keys(given))
+      if (!GRANTED_BY_KEYS.has(key)) throw new Error(`${where} has an unknown grantedBy key "${key}"`);
+  } else if (spell.grantedBy !== undefined)
+    throw new Error(`${where}: only a focus spell has grantedBy (a feat's spells key grants the others)`);
+}
+
+/**
+ * The spells catalog's entries, the derived values that gate them, and the Spells steps. `tools` are the feat
+ * parts' own (featParts), so the class flags and subclass values are shared.
+ */
+function spellParts(sourceSpells, context, definition, tools) {
+  const { sheet } = definition;
+  const { add, once, isClass, subclassIs, anyOfFeats, featField, feats, subclassValues } = tools;
+  const seen = new Set();
+  for (const [file, spell] of sourceSpells) checkSpell(file, spell, seen);
+  const flags = context.featFlags;
+  const fieldValues = (id) => sheet.fields.find((each) => each.id === id)?.values.filter((value) => value !== "none");
+
+  // casts_<tradition>: each class of the tradition, and the witch patrons that teach it
+  const casters = context.classSources.filter((each) => each.spellcasting);
+  const castsOf = new Map();
+  for (const tradition of TRADITIONS) {
+    const classes = casters.filter((each) => each.spellcasting.tradition === tradition);
+    const patrons = casters.flatMap((each) => (each.patrons ?? []).filter((patron) => patron.tradition === tradition));
+    const parts = [
+      ...classes.map((each) => isClass(each.id)),
+      ...(patrons.length
+        ? [
+            add({
+              id: `witch_patron_${tradition}`,
+              label: `Patron teaches ${tradition} spells`,
+              op: "enumTable",
+              from: { field: "witch_patron" },
+              table: Object.fromEntries(patrons.map((patron) => [patron.id, 1])),
+              default: 0,
+            }),
+          ]
+        : []),
+    ];
+    // a max takes two values at least: padded with 0, so a tradition no class casts reads 0 (a spell of only
+    // that tradition stops the build below)
+    const casts = add({
+      id: `casts_${tradition}`,
+      label: `Casts ${tradition} spells`,
+      op: "max",
+      of: [...parts, { const: 0 }, { const: 0 }].slice(0, Math.max(2, parts.length)),
+    });
+    if (parts.length) castsOf.set(tradition, casts);
+  }
+  const castsAny = add({
+    id: "casts_any_tradition",
+    label: "Casts spells",
+    op: "max",
+    of: TRADITIONS.map((each) => ({ derived: `casts_${each}` })),
+  });
+  const castsAll = (where, traditions) => {
+    const nobody = traditions.filter((each) => !castsOf.get(each));
+    if (nobody.length === traditions.length)
+      throw new Error(`${where}: no class casts ${listWords(traditions, "or")} spells, so no class can be offered it`);
+    const sorted = TRADITIONS.filter((each) => traditions.includes(each) && castsOf.get(each));
+    if (sorted.length === 1) return castsOf.get(sorted[0]);
+    if (sorted.length === TRADITIONS.length) return castsAny;
+    return once(`casts:${sorted}`, () =>
+      add({
+        id: `casts_${sorted.join("_or_")}`,
+        label: `Casts ${listWords(sorted, "or")} spells`,
+        op: "max",
+        of: sorted.map((each) => castsOf.get(each)),
+      }),
+    );
+  };
+
+  // castable_rank: the highest rank a caster casts at its level, 0 for a non-caster
+  const { slots } = context.advancementRules;
+  const rankTable = [];
+  for (let rank = 1; rank * 2 - 1 < slots.top.level; rank += 1) rankTable.push([rank * 2 - 1, rank]);
+  rankTable.push([slots.top.level, slots.top.rank]);
+  add({
+    id: "castable_rank",
+    label: "Highest spell rank to cast",
+    op: "multiply",
+    of: [
+      add({
+        id: "spell_rank_by_level",
+        label: "Spell rank by level",
+        op: "stepTable",
+        from: { field: "level" },
+        table: rankTable,
+      }),
+      castsAny,
+    ],
+  });
+
+  // a focus spell's gate: its feat (or the larger of several), its subclass value, and Order Magic's other orders
+  const casterIds = new Set(casters.map((each) => each.id));
+  const fieldOwner = (field) => {
+    const family = Object.keys(SUBCLASS_FIELDS).find((key) => SUBCLASS_FIELDS[key] === field);
+    return context.classSources.find((each) =>
+      family === "doctrines" ? each.progression?.doctrines : each[family]?.length,
+    );
+  };
+  const gateIds = new Map();
+  const openers = [];
+  const focusGate = (where, given) => {
+    const featIds = [given.feat ?? []].flat();
+    for (const id of featIds) {
+      if (!feats.has(id)) throw new Error(`${where}: grantedBy names unknown feat "${id}"`);
+      if (!flags.has(featField(id)))
+        throw new Error(
+          `${where}: grantedBy reads ${featField(id)}, which the sheet does not have (a new flag spends a field)`,
+        );
+    }
+    if (given.subclass !== undefined) {
+      const values = subclassValues.get(given.subclass?.field);
+      const ids = [given.subclass?.is].flat();
+      if (
+        !values ||
+        Object.keys(given.subclass).length !== 2 ||
+        !ids.length ||
+        ids.some((each) => !values.includes(each))
+      )
+        throw new Error(`${where}: grantedBy.subclass is { field: a subclass field, is: one of its values or a list }`);
+    }
+    if (given.domain !== undefined) {
+      const step = DOMAIN_STEPS.find((each) => each.feat === given.feat);
+      if (!step || given.subclass || given.order)
+        throw new Error(
+          `${where}: a domain spell is granted by ${DOMAIN_STEPS.map((each) => each.feat).join(" or ")} and a domain only`,
+        );
+      if (!fieldValues("domain_1")?.includes(given.domain) || !fieldValues("domain_2")?.includes(given.domain))
+        throw new Error(`${where}: grantedBy.domain "${given.domain}" is not a domain`);
+      const domain = snake(given.domain);
+      const on = (field) =>
+        add({
+          id: `${field}_is_${domain}`,
+          label: `${sheet.fields.find((each) => each.id === field).label} is ${given.domain}`,
+          op: "enumTable",
+          from: { field },
+          table: { [given.domain]: 1 },
+          default: 0,
+        });
+      const offeredWhen = once(`domain:${given.domain}`, () =>
+        add({
+          id: `has_domain_${domain}`,
+          label: `Has the ${given.domain} domain`,
+          op: "max",
+          of: [on("domain_1"), on("domain_2")],
+        }),
+      );
+      return { offeredWhen, step: step.id };
+    }
+    if (given.order !== undefined) {
+      if (featIds.length !== 1 || !fieldValues("druid_order")?.includes(given.order))
+        throw new Error(
+          `${where}: grantedBy.order is a druid order, with the one feat that opens other orders' spells`,
+        );
+    }
+    const parts = [
+      ...(featIds.length === 1
+        ? [{ field: featField(featIds[0]) }]
+        : featIds.length
+          ? [anyOfFeats([...featIds].sort())]
+          : []),
+      ...(given.subclass ? [subclassIs(given.subclass)] : []),
+      ...(given.order
+        ? [
+            once(`not-order:${given.order}`, () =>
+              add({
+                id: `druid_order_not_${snake(given.order)}`,
+                label: `Druid order is not ${given.order}`,
+                op: "enumTable",
+                from: { field: "druid_order" },
+                table: { [given.order]: 0 },
+                default: 1,
+              }),
+            ),
+          ]
+        : []),
+    ];
+    const offeredWhen =
+      parts.length === 1
+        ? parts[0]
+        : once(`gate:${JSON.stringify(parts)}`, () => {
+            const id =
+              `gate_${parts.map((part) => (part.field ?? part.derived).replace(/^feat_/u, "")).join("_")}`.slice(0, 40);
+            if (gateIds.has(id)) throw new Error(`${where}: two spell gates share the id ${id}`);
+            gateIds.set(id, true);
+            return add({
+              id,
+              label: `Granted by ${featIds.join(" or ") || "the subclass"}`,
+              op: "multiply",
+              of: parts,
+            });
+          });
+    // a gate no caster class implies opens the Spells step (a ranger's Initiate Warden)
+    const implied =
+      (featIds.length && featIds.every((id) => casterIds.has(feats.get(id).class))) ||
+      (given.subclass && casterIds.has(fieldOwner(given.subclass.field)?.id));
+    if (!implied && !openers.some((each) => JSON.stringify(each) === JSON.stringify(offeredWhen)))
+      openers.push(offeredWhen);
+    return { offeredWhen, step: "spells" };
+  };
+
+  const entries = [];
+  const domainSteps = new Set();
+  for (const [file, spell] of sourceSpells) {
+    const { id, label, kind, rank, traditions, traits, grantedBy, text } = spell;
+    const where = `spells/${file} entry ${id}`;
+    const cast = kind === "cantrip" || kind === "spell";
+    const gate = kind === "focus" ? focusGate(where, grantedBy) : undefined;
+    if (gate && gate.step !== "spells") domainSteps.add(gate.step);
+    const offeredWhen = cast ? castsAll(where, [...traditions].sort()) : gate?.offeredWhen;
+    const kindWords =
+      kind === "cantrip"
+        ? "Cantrip"
+        : kind === "focus" && rank === 0
+          ? "Focus cantrip"
+          : `Rank ${rank} ${kind === "focus" ? "focus spell" : kind}`;
+    const about = [cast ? [...traditions].sort().join(", ") : "", (traits ?? []).join(", ")].filter(Boolean).join("; ");
+    let summary = `${kindWords}${about ? ` (${about})` : ""}.`;
+    for (const part of text.trim().split(/(?<=\.)\s+/u)) {
+      if (summary.length + 1 + part.length > SUMMARY_MAX) break;
+      summary = `${summary} ${part}`;
+    }
+    entries.push(
+      finish("spells", {
+        id,
+        label,
+        summary,
+        filters: {
+          kind,
+          ...(cast ? { traditions: [...traditions].sort(), rank } : {}),
+          ...(kind === "focus" ? { focus_rank: rank } : {}),
+          ...(kind === "ritual" ? { ritual_rank: rank } : {}),
+          step: gate?.step ?? (kind === "ritual" ? "none" : "spells"),
+        },
+        ...(offeredWhen ? { offeredWhen } : {}),
+        rows: [{ list: "spells", values: { name: label, rank, kind, text } }],
+      }),
+    );
+  }
+
+  const hasSpells = add({
+    id: "has_spells",
+    label: "Has spells to pick",
+    op: "max",
+    of: [...TRADITIONS.map((each) => ({ derived: `casts_${each}` })), ...openers],
+  });
+  const steps = [
+    {
+      $comment:
+        "The spells the character can cast, picked by hand: cantrips and spells of the class's tradition (a witch's by the patron) up to the highest rank it casts at its level, and focus spells behind the feat or pick that grants them. A spell a feat or pick grants outright is already on the sheet and shows as held. Rituals are added from the Spells list's own picker.",
+      id: "spells",
+      label: "Spells",
+      kind: "catalog",
+      catalog: "spells",
+      min: 0,
+      max: 60,
+      filters: { kind: ["cantrip", "spell", "focus"], step: "spells" },
+      upTo: { filter: "rank", value: { derived: "castable_rank" } },
+      when: hasSpells,
+    },
+    ...DOMAIN_STEPS.filter((each) => domainSteps.has(each.id)).map(({ id, label, feat }) => {
+      if (!flags.has(featField(feat)))
+        throw new Error(`the ${label} step reads ${featField(feat)}, which the sheet does not have`);
+      return {
+        $comment: `A domain spell for each copy of ${feats.get(feat).label}, offered for the patron's two domains.`,
+        id,
+        label,
+        kind: "catalog",
+        catalog: "spells",
+        min: 0,
+        max: feats.get(feat).repeatable ?? 1,
+        filters: { kind: "focus", step: id },
+        when: { field: featField(feat) },
+      };
+    }),
+  ];
+  return { entries, steps };
 }
 
 /** The catalog entries one source file builds, with what each transform needs from the others. */
@@ -1953,6 +2357,19 @@ async function readFeats(sourceDir) {
     for (const feat of list) feats.push([file, feat]);
   }
   return feats;
+}
+
+/** Every spell file under spells/, in file-name order, as [file, spell] pairs. */
+async function readSpells(sourceDir) {
+  const files = (await readdir(join(sourceDir, "spells"))).filter((file) => file.endsWith(".json")).sort();
+  const spells = [];
+  for (const file of files) {
+    const list = JSON.parse(await readFile(join(sourceDir, "spells", file), "utf8"));
+    if (!Array.isArray(list)) throw new Error(`spells/${file} must be an array of spells`);
+    assertStringsClean(list, `spells/${file}`);
+    for (const spell of list) spells.push([file, spell]);
+  }
+  return spells;
 }
 
 async function readSource(sourceDir, name) {
@@ -2014,6 +2431,10 @@ export async function buildPackage({ sourceDir = defaultSourceDir, packageRoot =
     if (name === "classes") context.classSources = listed ?? [];
     if (name === "backgrounds") context.backgroundSources = listed ?? [];
   }
+  context.advancementRules = await readSource(sourceDir, "advancement");
+  // the spell ids come first: a feat or subclass pick that grants a spell names it
+  const sourceSpells = await readSpells(sourceDir);
+  SPELL_IDS = new Set(sourceSpells.map(([, spell]) => spell?.id));
   const sourceFeats = await readFeats(sourceDir);
   context.classFeats = new Map(
     sourceFeats
@@ -2023,13 +2444,11 @@ export async function buildPackage({ sourceDir = defaultSourceDir, packageRoot =
   context.featParts = featParts(sourceFeats, context, ruleset);
   context.featFlags = context.featParts.flagFields;
   context.feats = context.featParts.backgroundFeats;
+  context.spellParts = spellParts(sourceSpells, context, ruleset, context.featParts.tools);
   for (const name of CATALOG_SOURCES) {
     const { catalog, entries: listed, ...rules } = await readSource(sourceDir, name);
     let sourceEntries = listed;
-    if (name === "advancement") {
-      context.advancementRules = rules;
-      sourceEntries = [];
-    }
+    if (name === "advancement") sourceEntries = [];
     let entries;
     if (name === "feats") {
       const feats = context.featParts;
@@ -2087,12 +2506,14 @@ export async function buildPackage({ sourceDir = defaultSourceDir, packageRoot =
       const steps = ruleset.sheet.builder.steps;
       const skillsAt = steps.findIndex((step) => step.id === "skills");
       if (skillsAt < 0) throw new Error("rules.json's builder needs its skills step");
-      steps.splice(skillsAt, 0, ...feats.steps);
+      // the Spells steps after the feat steps, so a feat that grants a spell or opens a choice of them is picked first
+      steps.splice(skillsAt, 0, ...feats.steps, ...context.spellParts.steps);
       entries = feats.entries;
-    } else entries = Array.isArray(sourceEntries) ? catalogEntries(name, sourceEntries, context) : sourceEntries;
+    } else if (name === "spells") entries = context.spellParts.entries;
+    else entries = Array.isArray(sourceEntries) ? catalogEntries(name, sourceEntries, context) : sourceEntries;
     if (!catalog?.id || !Array.isArray(entries))
       throw new Error(`${name}.json needs a "catalog" with an id and an "entries" array`);
-    if (entries.length === 0 && name !== "feats") continue;
+    if (entries.length === 0 && name !== "feats" && name !== "spells") continue;
     const ids = new Set();
     for (const entry of entries) {
       if (typeof entry?.id !== "string") throw new Error(`${name}.json has an entry with no id`);
