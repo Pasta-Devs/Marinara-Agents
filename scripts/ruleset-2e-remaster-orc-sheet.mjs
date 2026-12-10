@@ -204,16 +204,17 @@ export function applyBuilder(definition, catalogs, state) {
         const picked = stored.map((id) => offered.find((each) => each.id === id)).filter(Boolean);
         const last = new Map(picked.filter((entry) => entry.exclusive).map((entry) => [entry.exclusive, entry]));
         const grouped = picked.filter((entry) => !entry.exclusive || last.get(entry.exclusive) === entry);
-        // A step's quotas: of the entries a filter value marks, only the first `max` picks count.
-        const kept = grouped.filter(
-          (entry, at) =>
+        // A step's quotas: of the entries a filter value marks, only the first `max` picks count. One pass, and
+        // only a pick kept counts toward a quota, as the Engine's limitedEntries walks them.
+        const marks = (entry, quota) => [entry.filters?.[quota.filter]].flat().includes(quota.value);
+        const kept = [];
+        for (const entry of grouped)
+          if (
             !(step.quotas ?? []).some(
-              (quota) =>
-                [entry.filters?.[quota.filter]].flat().includes(quota.value) &&
-                grouped.slice(0, at).filter((other) => [other.filters?.[quota.filter]].flat().includes(quota.value))
-                  .length >= quota.max,
-            ),
-        );
+              (quota) => marks(entry, quota) && kept.filter((other) => marks(other, quota)).length >= quota.max,
+            )
+          )
+            kept.push(entry);
         // A pick the sheet already holds keeps its slot before one offered only because of it: the Engine
         // settles [Dwarf Follow, Dwarf One] in one slot on Dwarf One, not on a swap each pass.
         const had = held.get(step.id) ?? new Set();

@@ -4212,6 +4212,16 @@ try {
     assert.equal(majorsAt(20, [...second, "major-lesson-life-2", "major-lesson-shadow"]).length, 3);
     // two copy-2 picks keep one
     assert.equal(majorsAt(14, ["major-lesson-death-2", "major-lesson-renewal-2"]).length, 1);
+    // a pick a quota turns away does not count toward the next quota: the copy-1 quota keeps death and turns away
+    // renewal and snow, so the three-pick quota has counted one and keeps life's copy 2, as the Engine walks them
+    const keptMajors = new Set(
+      witchAt(14, {
+        class_feats: ["major-lesson-death", "major-lesson-renewal", "major-lesson-snow", "major-lesson-life-2"],
+      })
+        .build.rows.map((row) => row._catalog)
+        .filter((id) => id?.startsWith("feats/major-lesson")),
+    );
+    assert.deepEqual([...keptMajors], ["feats/major-lesson-death", "feats/major-lesson-life-2"]);
     assert.deepEqual(definition.sheet.builder.steps.find((step) => step.id === "class_feats").quotas, [
       { filter: "feat_ids", value: "basic-lesson", min: 0, max: 1 },
       { filter: "feat_ids", value: "greater-lesson", min: 0, max: 1 },
