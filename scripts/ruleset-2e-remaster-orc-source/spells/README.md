@@ -63,37 +63,50 @@ Kinds used in the tables:
 
 | Group                                                    | Reads                                                                                                                                                                                                                                                                                           | Exists      |
 | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
-| Cleric initial domain spell                              | `feat_domain_initiate` (and `feat_domain_initiate_2`), `domain_1`, `domain_2`                                                                                                                                                                                                                   | yes         |
-| Cleric advanced domain spell                             | `feat_advanced_domain`, `domain_1`, `domain_2` (the second copy has no flag; the first copy's flag is enough)                                                                                                                                                                                   | yes         |
+| Cleric initial domain spell                              | the Domain spells step's `when` reads `feat_domain_initiate`; entries read "has domain d" over `domain_1`, `domain_2` (Step 4)                                                                                                                                                                  | yes         |
+| Cleric advanced domain spell                             | the Advanced domain spells step's `when` reads `feat_advanced_domain` (the second copy has no flag; the first is enough); entries read "has domain d"                                                                                                                                           | yes         |
 | Druid Order Magic                                        | `feat_order_magic` (copies 2 and 3 have no flag; copy 1 is enough), `druid_order` (offers every order but the own)                                                                                                                                                                              | yes         |
 | Ranger initial, advanced, master, peerless warden spells | `feat_initiate_warden`, `feat_advanced_warden`, `feat_masterful_warden`, `feat_peerless_warden`                                                                                                                                                                                                 | yes         |
 | Witch patron's puppet or phase familiar                  | `is_class_witch` (every witch picks one at 1st level)                                                                                                                                                                                                                                           | yes         |
 | Witch lessons                                            | option grants on `basic-lesson`, `greater-lesson`, `major-lesson`; no flag needed (`feat_basic_lesson` and `feat_greater_lesson` do not exist; `feat_major_lesson` does)                                                                                                                        | n/a         |
 | Wizard advanced school spell                             | option grant on `advanced-school-spell`, each option gated by a per-school derived value (`is_wizard_school_<id>`, 7 new derived, `enumTable` on `wizard_school`). The gate-instead route would need a `feat_advanced_school_spell` field (235 of 240), so the option route is the one to take. | derived new |
 
-### Innate spells our existing feats grant (Task 8)
+### Spells our existing feats grant (Task 8)
 
-Each feat grants exactly these spells; its `spells` key writes them. None needs a flag.
+Every feat file (ancestry, versatile heritage, general, skill and class) was swept for a feat that grants one exact Player Core spell; a skill or general feat is in scope like an ancestry feat (controller ruling). Each feat below grants exactly these spells, and its `spells` key writes them. None needs a flag, except Plant Shape's condition.
 
-| Feat                     | File                  | Spells (id, rank, AoN)                                                 |
-| ------------------------ | --------------------- | ---------------------------------------------------------------------- |
-| stonewalker              | ancestry-dwarf        | `one-with-stone` (3, spell-1619)                                       |
-| stonegate                | ancestry-dwarf        | `magic-passage` (5, spell-1591)                                        |
-| cautious-curiosity       | ancestry-gnome        | `disguise-magic` (1, spell-1491), `silence` (2, spell-1674)            |
-| fey-realm-adept          | ancestry-gnome        | `invisibility` (2, spell-1577), `revealing-light` (2, spell-1653)      |
-| homeward-bound           | ancestry-gnome        | `interplanar-teleport` (7, spell-1576)                                 |
-| unhampered-passage       | ancestry-halfling     | `unfettered-movement` (4, spell-1732)                                  |
-| bark-and-tendril         | ancestry-leshy        | `entangling-flora` (2, spell-1515), `oaken-resilience` (2, spell-1617) |
-| call-of-the-wild-spirits | ancestry-leshy        | `plant-form` (5, spell-1637)                                           |
-| flourish-and-ruin        | ancestry-leshy        | `field-of-life` (6, spell-1526), `tangling-creepers` (6, spell-1714)   |
-| regrowth                 | ancestry-leshy        | `regenerate` (7, spell-1648)                                           |
-| supernatural-charm       | versatile-elf-blooded | `charm` (1, spell-1463)                                                |
-| halo                     | versatile-nephilim    | `light` (0, spell-1585)                                                |
-| celestial-mercy          | versatile-nephilim    | `cleanse-affliction` (2, spell-1467)                                   |
-| slip-sideways            | versatile-nephilim    | `translocate` (4, spell-1724)                                          |
-| divine-declaration       | versatile-nephilim    | `divine-decree` (7, spell-1495)                                        |
-| grown-of-oak             | class-druid           | `oaken-resilience` (2, spell-1617)                                     |
-| avatars-audience         | class-cleric          | `interplanar-teleport` (7, spell-1576)                                 |
+| Feat                     | File                  | Spells (id, rank, AoN)                                                                                                                                   |
+| ------------------------ | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| stonewalker              | ancestry-dwarf        | `one-with-stone` (3, spell-1619)                                                                                                                         |
+| stonegate                | ancestry-dwarf        | `magic-passage` (5, spell-1591)                                                                                                                          |
+| cautious-curiosity       | ancestry-gnome        | `disguise-magic` (1, spell-1491), `silence` (2, spell-1674)                                                                                              |
+| fey-realm-adept          | ancestry-gnome        | `invisibility` (2, spell-1577), `revealing-light` (2, spell-1653)                                                                                        |
+| homeward-bound           | ancestry-gnome        | `interplanar-teleport` (7, spell-1576)                                                                                                                   |
+| unhampered-passage       | ancestry-halfling     | `unfettered-movement` (4, spell-1732)                                                                                                                    |
+| bark-and-tendril         | ancestry-leshy        | `entangling-flora` (2, spell-1515), `oaken-resilience` (2, spell-1617)                                                                                   |
+| call-of-the-wild-spirits | ancestry-leshy        | `plant-form` (5, spell-1637)                                                                                                                             |
+| flourish-and-ruin        | ancestry-leshy        | `field-of-life` (6, spell-1526), `tangling-creepers` (6, spell-1714)                                                                                     |
+| regrowth                 | ancestry-leshy        | `regenerate` (7, spell-1648)                                                                                                                             |
+| supernatural-charm       | versatile-elf-blooded | `charm` (1, spell-1463)                                                                                                                                  |
+| halo                     | versatile-nephilim    | `light` (0, spell-1585)                                                                                                                                  |
+| celestial-mercy          | versatile-nephilim    | `cleanse-affliction` (2, spell-1467)                                                                                                                     |
+| slip-sideways            | versatile-nephilim    | `translocate` (4, spell-1724)                                                                                                                            |
+| divine-declaration       | versatile-nephilim    | `divine-decree` (7, spell-1495)                                                                                                                          |
+| grown-of-oak             | class-druid           | `oaken-resilience` (2, spell-1617)                                                                                                                       |
+| avatars-audience         | class-cleric          | `interplanar-teleport` (7, spell-1576)                                                                                                                   |
+| rites-of-transfiguration | class-witch           | `cursed-metamorphosis` (6, spell-1479); the familiar learns it even off the witch's tradition, so this grant is its only way onto a divine witch's sheet |
+| true-shapeshifter        | class-druid           | `nature-incarnate` (10, spell-1612)                                                                                                                      |
+| plant-shape              | class-druid           | `plant-form` (5, spell-1637), **conditional**: only without untamed form; with it the shapes join untamed form instead (see below)                       |
+| arcane-sense             | skill                 | `detect-magic` (0, spell-1485)                                                                                                                           |
+
+Plant Shape's condition: a feat's `spells` key writes its rows whatever the sheet holds, so the condition needs feat options. Plant Shape gets one option that writes `plant-form`, gated by a "lacks untamed form" derived value (`stepTable` on `feat_untamed_form`: 0 reads 1, 1 reads 0; 1 derived; the sheet can read it, since `feat_untamed_form` exists), and one that writes nothing, gated by `feat_untamed_form`. The cheaper alternative is to leave Plant Shape's spell as text.
+
+Found in the sweep but not grants of one spell to cast, so they write no row:
+
+- Spell list access, not a known spell: fey-caller (druid; illusory disguise, illusory object, illusory scene join the druid's list). The Spells step reads the class tradition, so it will not offer these three to a druid; MODELING.md should say so.
+- A constant effect, not a spell the character casts: eternal-blessing and eternal-bane (cleric), magic-sense (wizard), and anything that "works like" a spell (perfect-distraction, ritual-reversion).
+- A swap of a prepared spell or a pick from a list: call-of-the-wild, elemental-summons (druid), rites-of-convocation (witch), restorative-channel (cleric).
+- Untamed form shape feats (anthropomorphic-, insect-, ferocious-, soaring-, elemental-, dragon-, monstrosity-shape) add shapes to untamed form; they grant no spell.
 
 These pick from a list, so their spells stay text (design: "innate spells chosen from a list stay text"): otherworldly-magic, otherworldly-acumen (elf), fey-realm-magic (gnome), extraplanar-supplication, celestial-magic, fiendish-magic, summon-nephilim-kin (nephilim), hag-magic (changeling), adapted-cantrip (human). Heritages are not feats and are out of scope; one grants an exact spell (Seer Elf, `detect-magic`), the others (Fey-Touched and Wellspring Gnome) pick from a list.
 
@@ -143,26 +156,37 @@ Tradition combinations among the 325 spells and cantrips (14 in all):
 | arcane, primal | 69    | divine, occult                 | 21    |
 | divine, primal | 13    | occult, primal                 | 2     |
 
-Derived values the release needs (estimate):
+Derived values the release needs (estimate, revised in fix round 1 for Ruling 4: at most 650 derived after 0.4.0, so at most 209 new):
 
-| Purpose                                  | Derived       | How                                                                                                                                                                         |
-| ---------------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| "Casts <tradition>"                      | 8             | 4 `enumTable` on `witch_patron` (the patron's tradition) and 4 `max` with the matching `is_class_<id>` (bard occult, cleric divine, druid primal, wizard arcane)            |
-| Tradition combinations                   | 10            | one `max` per combination of two or more traditions above                                                                                                                   |
-| Castable rank                            | 3             | `stepTable` on `level` (1 at 1st, 2 at 3rd ... 10 at 19th), a caster flag (sum of the five casters' `is_class_<id>`), their `multiply`                                      |
-| Cleric domain spells                     | 185           | per domain (37): `enumTable` on `domain_1` and on `domain_2`, their `sum`, then `multiply` with `feat_domain_initiate` (initial) and with `feat_advanced_domain` (advanced) |
-| Druid Order Magic                        | 8             | per order (4): `enumTable` on `druid_order` (1 unless it is this order), `multiply` with `feat_order_magic`                                                                 |
-| Wizard advanced school spell options     | 7             | `enumTable` on `wizard_school`, one per school                                                                                                                              |
-| Warden tiers                             | 0 to 4        | the four warden feat flags directly, or one pass-through each if `offeredWhen` must name a derived value                                                                    |
-| Witch patron's puppet and phase familiar | 0             | `is_class_witch` exists                                                                                                                                                     |
-| **Total**                                | **about 225** | 441 + 225 = about 666 of 800                                                                                                                                                |
+Engine facts that set the shape (`packages/shared/src/schemas/ruleset.schema.ts` in Marinara-Engine):
 
-- Fields: none added (234 of 240). Every gate reads an existing field or a derived value; lesson and advanced school spell grants are feat options, which set no field.
+- A catalog entry's `offeredWhen` is one value reference (`const`, `field`, `derived` and the like, exactly one); it cannot multiply inline, so a gate that combines two values needs a derived value of its own.
+- `enumTable` reads exactly one field, so "has domain d" over `domain_1` and `domain_2` takes two tables and a `max` (or `sum`): 3 derived. No op reads both fields at once.
+- A builder step has `when` (one value reference) for its visibility, and a catalog step has fixed `filters` and `max`.
+
+Domain gate shape (chosen): one "has domain d" value per domain (`enumTable` on `domain_1`, `enumTable` on `domain_2`, their `max`: 3 derived), shared by the domain's initial and advanced spells as their `offeredWhen`. The feat part of the gate moves to the step: two extra catalog steps on the spells catalog, **Domain spells** (`when`: `feat_domain_initiate`, filter: initial domain spells, `max` 2) and **Advanced domain spells** (`when`: `feat_advanced_domain`, filter: advanced domain spells, `max` 2). The main Spells step's filters leave domain spells out. Cost: 37 x 3 = 111 derived, 2 builder steps (23 of 32), no field. A Domain Initiate cleric sees both patron domains' initial spells, as the design already allows.
+
+Rejected shape: all domain spells in the one Spells step. Each spell then needs its own feat-and-domain value (`multiply` of the feat flag and "has domain d"), so 5 derived per domain, 185 in all, and the total reaches about 666, over 650. With one step, 5 per domain is the minimum: initial and advanced spells read different feats, and "has domain d" alone costs 3.
+
+| Purpose                                  | Derived | How                                                                                                                                                                                    |
+| ---------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| "Casts <tradition>"                      | 8       | 4 `enumTable` on `witch_patron` (the patron's tradition) and 4 `max` with the matching `is_class_<id>` (bard occult, cleric divine, druid primal, wizard arcane)                       |
+| Tradition combinations                   | 10      | one `max` per combination of two or more traditions above                                                                                                                              |
+| Castable rank                            | 3       | `stepTable` on `level` (1 at 1st, 2 at 3rd ... 10 at 19th), a caster flag (sum of the five casters' `is_class_<id>`), their `multiply`                                                 |
+| Cleric domain spells                     | 111     | per domain (37): "has domain d" as above; the feat gate is the two domain steps' `when`                                                                                                |
+| Druid Order Magic                        | 8       | per order (4): `enumTable` on `druid_order` (1 unless it is this order), `multiply` with `feat_order_magic`. Could drop to 4 with a third step gated by `feat_order_magic`; not needed |
+| Wizard advanced school spell options     | 7       | `enumTable` on `wizard_school`, one per school                                                                                                                                         |
+| Plant Shape condition                    | 1       | `stepTable` on `feat_untamed_form` (only if the conditional option route is taken)                                                                                                     |
+| Warden tiers                             | 0       | `offeredWhen` takes a `field` reference, so the four warden feat flags are read directly                                                                                               |
+| Witch patron's puppet and phase familiar | 0       | `is_class_witch` exists                                                                                                                                                                |
+| **Total**                                | **148** | 441 + 148 = 589 of 650 (Ruling 4) and of 800                                                                                                                                           |
+
+- Fields: none added (234 of 240). Every gate reads an existing field or a derived value; lesson, advanced school spell and Plant Shape grants are feat options, which set no field.
 - `spells.json`: 491 entries. At the brief's 1 KB an entry that is about 490 KB; with a 1000-character row text plus a summary of up to 300 characters, about 1.6 KB an entry, so 0.8 MB, and at most about 1.3 MB if every row were full. The limit is 2 MiB and 2000 entries.
-- `ruleset.json`: about 260 KB now; 225 derived values at about 245 bytes each add about 55 KB, the list, step and catalog declaration a few KB more: about 320 KB of 512 KiB.
-- Lists 5 of 20, builder steps 21 of 32, catalogs 7 of 12, one step of at most 60 picks.
+- `ruleset.json`: about 260 KB now, pretty-printed, where a derived value takes about 436 bytes. 148 derived values add about 65 KB and the list, three steps and catalog declaration a few KB more: about 330 KB of 512 KiB.
+- Lists 5 of 20, builder steps 23 of 32 (Spells, Domain spells, Advanced domain spells), catalogs 7 of 12, each step at most 60 picks.
 
-No limit is passed. The domain gates are the largest cost; if the derived budget tightens, an `enumTable` that maps both domain fields at once does not exist, so the cheaper path would be feat options on Domain Initiate and Advanced Domain, which changes the 0.3.0 feats and was not chosen.
+No limit is passed, and the derived total stays under Ruling 4's 650.
 
 ## Inventory by content file
 
