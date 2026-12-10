@@ -7,6 +7,7 @@
       "grants": {
         "abilities": { "add": { "cha": 1 } },
         "sets": {
+          "armor_rank": "trained",
           "armor_trained": 1,
           "class": "bard",
           "class_dc_rank": "trained",
@@ -122,6 +123,7 @@
       "grants": {
         "abilities": { "add": { "wis": 1 } },
         "sets": {
+          "armor_rank": "trained",
           "class": "cleric",
           "class_dc_rank": "trained",
           "class_hp": 8,
@@ -227,6 +229,7 @@
       "grants": {
         "abilities": { "add": { "wis": 1 } },
         "sets": {
+          "armor_rank": "trained",
           "armor_trained": 2,
           "class": "druid",
           "class_dc_rank": "trained",
@@ -332,6 +335,7 @@
       "filters": { "hp": 10, "key": ["Strength", "Dexterity"], "tradition": "none" },
       "grants": {
         "sets": {
+          "armor_rank": "trained",
           "armor_trained": 3,
           "class": "fighter",
           "class_dc_rank": "trained",
@@ -432,6 +436,7 @@
       "filters": { "hp": 10, "key": ["Strength", "Dexterity"], "tradition": "none" },
       "grants": {
         "sets": {
+          "armor_rank": "trained",
           "armor_trained": 2,
           "class": "ranger",
           "class_dc_rank": "trained",
@@ -548,6 +553,7 @@
       "filters": { "hp": 8, "key": ["Dexterity", "Strength", "Intelligence", "Charisma"], "tradition": "none" },
       "grants": {
         "sets": {
+          "armor_rank": "trained",
           "armor_trained": 1,
           "class": "rogue",
           "class_dc_rank": "trained",
@@ -653,6 +659,7 @@
       "grants": {
         "abilities": { "add": { "int": 1 } },
         "sets": {
+          "armor_rank": "trained",
           "class": "witch",
           "class_dc_rank": "trained",
           "class_hp": 6,
@@ -722,6 +729,7 @@
       "grants": {
         "abilities": { "add": { "int": 1 } },
         "sets": {
+          "armor_rank": "trained",
           "class": "wizard",
           "class_dc_rank": "trained",
           "class_hp": 6,

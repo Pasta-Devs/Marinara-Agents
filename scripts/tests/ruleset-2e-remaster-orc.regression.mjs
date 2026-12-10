@@ -580,6 +580,8 @@ try {
       "witch_hex",
       "domain_spells",
       "advanced_domain_spells",
+      // the Gear step comes with the class kits (items/kits.json)
+      ...(definition.items?.startingGear ? ["gear"] : []),
       "skills",
     ],
   );
@@ -5117,10 +5119,11 @@ try {
     console.log(
       `2e Remaster (ORC) spells: ${entriesOf("spells").length} entries; fields ${fields.length}, derived ${derived.length}, lists ${lists.length}, steps ${definition.sheet.builder.steps.length}, ruleset.json ${rulesetBytes} bytes, spells.json ${spellsBytes} bytes`,
     );
-    // 0.4.0 adds no field; Major Lesson's two copy flags went when its lessons became options
-    assert.equal(fields.length, 232);
-    // 0.4.0 adds four steps: Spells, Domain spells, Advanced domain spells and Witch hex
-    assert.equal(definition.sheet.builder.steps.length, 24);
+    // 0.5.0 adds armor_rank and feat_armor_proficiency_heavy (0.4.0 added none)
+    assert.equal(fields.length, 234);
+    // 0.4.0 added four steps: Spells, Domain spells, Advanced domain spells and Witch hex; 0.5.0 adds Gear once
+    // there are kits
+    assert.equal(definition.sheet.builder.steps.length, definition.items?.startingGear ? 25 : 24);
     // the Engine takes ids of 40 characters at most (a generated offer or gate id is cut to fit)
     for (const each of derived) assert.ok(each.id.length <= 40, `derived id ${each.id} is over 40 characters`);
     assert.ok(derived.length <= 650, `${derived.length} derived values, over 0.4.0's 650`);
@@ -5765,6 +5768,356 @@ try {
         name,
       );
     assert.equal(spellRows(oak, "Oaken Resilience"), 1);
+  }
+
+  // ── gear: items, the armor rank, Armor Class, carrying and the Gear step, on fixture items ──
+  // These fixtures replace the item files in a copy of the real source, so these checks don't move with gear content.
+  {
+    const armorItem = (id, label, armor_category, stats, tags) => ({
+      id,
+      label,
+      category: "armor",
+      tags,
+      stats: { armor_category, ...stats },
+      slots: { body: 1 },
+      cost: { amount: 2, unit: "gp" },
+      summary: `${label}, for the tests.`,
+    });
+    const fixtureItems = {
+      "weapons.json": [
+        {
+          id: "fx-staff",
+          label: "Fixture staff",
+          category: "weapon",
+          tags: ["simple", "melee"],
+          stats: { bulk: 1, damage: "1d4", damage_type: "bludgeoning", hands: 1, traits: "Two-Hand d8" },
+          slots: { hands: 1 },
+          cost: { amount: 0, unit: "cp" },
+          summary: "A walking stick.",
+        },
+        {
+          id: "fx-dagger",
+          label: "Fixture dagger",
+          category: "weapon",
+          tags: ["simple", "melee", "agile", "finesse"],
+          stats: { bulk: 0.1, damage: "1d4", damage_type: "piercing", hands: 1 },
+          slots: { hands: 1 },
+          cost: { amount: 2, unit: "sp" },
+          summary: "A short blade.",
+        },
+      ],
+      "armor.json": [
+        armorItem(
+          "fx-full-plate",
+          "Fixture full plate",
+          3,
+          { bulk: 4, ac_bonus: 6, dex_cap: 0, check_penalty: -3, speed_penalty: -10, strength: 4 },
+          ["heavy"],
+        ),
+        armorItem("fx-leather", "Fixture leather", 1, { bulk: 1, ac_bonus: 1, dex_cap: 4, check_penalty: -1 }, [
+          "light",
+        ]),
+        armorItem(
+          "fx-hide",
+          "Fixture hide",
+          2,
+          { bulk: 2, ac_bonus: 3, dex_cap: 2, check_penalty: -2, speed_penalty: -5, strength: 2 },
+          ["medium"],
+        ),
+        {
+          id: "fx-shield",
+          label: "Fixture shield",
+          category: "shield",
+          stats: { bulk: 1, shield_bonus: 2, hands: 1, hardness: 5, shield_hp: 20, shield_bt: 10 },
+          slots: { hands: 1 },
+          cost: { amount: 2, unit: "gp" },
+          summary: "A shield, for the tests.",
+        },
+        {
+          id: "fx-tower",
+          label: "Fixture tower shield",
+          category: "shield",
+          stats: { bulk: 4, shield_bonus: 2, speed_penalty: -5, hands: 1, hardness: 5, shield_hp: 20, shield_bt: 10 },
+          slots: { hands: 1 },
+          cost: { amount: 10, unit: "gp" },
+          summary: "A tall shield, for the tests.",
+        },
+      ],
+      "gear.json": [
+        {
+          id: "fx-rope",
+          label: "Fixture rope",
+          category: "gear",
+          stats: { bulk: 0.1 },
+          cost: { amount: 5, unit: "sp" },
+          summary: "Fifty feet of rope.",
+        },
+        {
+          id: "fx-meal",
+          label: "Fixture meal",
+          category: "service",
+          service: true,
+          cost: { amount: 3, unit: "cp" },
+          summary: "A square meal.",
+        },
+      ],
+      "kits.json": [
+        {
+          id: "wizard-kit",
+          label: "Wizard kit",
+          class: "wizard",
+          lines: [{ item: "fx-staff" }, { item: "fx-rope" }, { coins: "gp", count: 14 }],
+          choices: [
+            {
+              label: "A dagger",
+              options: [
+                { label: "None", lines: [{ coins: "sp", count: 2 }] },
+                { label: "A dagger", lines: [{ item: "fx-dagger" }] },
+              ],
+            },
+          ],
+        },
+        {
+          id: "fighter-kit",
+          label: "Fighter kit",
+          class: "fighter",
+          lines: [
+            { item: "fx-full-plate", equip: true },
+            { oneOf: ["fx-dagger", "fx-staff"] },
+            { coins: "cp", count: 5 },
+          ],
+        },
+        { id: "buy-your-own", label: "Buy your own", lines: [{ coins: "gp", count: 15 }] },
+      ],
+    };
+    const gearSource = await mkdtemp(join(temp, "gear-src-"));
+    await cp(sourceDir, gearSource, { recursive: true });
+    const writeItems = async (root, files) => {
+      for (const [file, list] of Object.entries(files))
+        await writeFile(join(root, "items", file), JSON.stringify(list));
+    };
+    await writeItems(gearSource, fixtureItems);
+    const g = await buildPackage({ sourceDir: gearSource, packageRoot: join(temp, "gear-out") });
+    const gDef = g.ruleset;
+    const gCatalogs = Object.fromEntries(Object.entries(g.catalogs).map(([id, document]) => [id, document.entries]));
+    const gMake = (state) => applyBuilder(gDef, gCatalogs, state);
+    const itemOf = (id) =>
+      ["weapons", "armor", "gear"].map((catalog) => gCatalogs[catalog].find((each) => each.id === id)).find(Boolean);
+    const worn = (...ids) => ids.map((id) => ({ item: itemOf(id).item, quantity: 1, worn: true }));
+    const hero = (cls, level, advancement = []) =>
+      gMake({ fields: { level }, picks: { ancestry: ["human"], class: [cls], advancement } });
+    // the sheet of a built character with its attributes set and items held
+    const sheetOf = (made, { abilities = {}, items = [] } = {}) =>
+      evaluateSheet(gDef, { ...made.build, abilities: { ...made.build.abilities, ...abilities }, items }).derived;
+
+    // the items block, the three item catalogs and the Gear step
+    assert.deepEqual(
+      gDef.catalogs.filter((catalog) => catalog.holds === "items").map((catalog) => catalog.id),
+      ["weapons", "armor", "gear"],
+    );
+    for (const catalog of gDef.catalogs.filter((each) => each.holds === "items"))
+      assert.equal(catalog.feeds, undefined);
+    assert.deepEqual(gDef.items.carry, {
+      stat: "bulk",
+      encumberedAbove: { derived: "bulk_encumbered" },
+      limit: { derived: "bulk_limit" },
+      unit: "Bulk",
+    });
+    assert.deepEqual(
+      gDef.items.currencies.map((family) => [family.perWeight, family.units.map((unit) => [unit.id, unit.value])]),
+      [
+        [
+          1000,
+          [
+            ["cp", 1],
+            ["sp", 10],
+            ["gp", 100],
+            ["pp", 1000],
+          ],
+        ],
+      ],
+    );
+    assert.deepEqual(gDef.items.slots, [
+      { id: "body", label: "Body (armor)", count: 1 },
+      { id: "hands", label: "Hands", count: 2 },
+    ]);
+    const bulkStat = gDef.items.stats.find((stat) => stat.id === "bulk");
+    assert.equal(bulkStat.integer, false);
+    assert.ok(gDef.items.stats.length <= 24 && gDef.items.tags.length <= 48 && gDef.items.categories.length <= 24);
+    assert.deepEqual(
+      gDef.sheet.builder.steps.find((step) => step.kind === "startingGear"),
+      {
+        id: "gear",
+        label: "Gear",
+        kind: "startingGear",
+        strict: true,
+      },
+    );
+    const stepIds = gDef.sheet.builder.steps.map((step) => step.id);
+    assert.deepEqual(stepIds.slice(-3), ["advanced_domain_spells", "gear", "skills"]);
+    // an item entry: its item block, with the armor helper stats the generator works out
+    const plate = itemOf("fx-full-plate");
+    assert.equal(plate.summary, "Fixture full plate, for the tests.");
+    assert.deepEqual(plate.item.cost, { amount: 2, unit: "gp" });
+    assert.deepEqual(plate.item.slots, { body: 1 });
+    assert.equal(plate.item.stats.category_neg, -3);
+    assert.equal(plate.item.stats.strength_neg, -4);
+    assert.equal(plate.item.stats.speed_relief, 5);
+    assert.equal(itemOf("fx-leather").item.stats.speed_relief, undefined);
+    assert.equal(itemOf("fx-tower").item.stats.speed_relief, undefined, "a shield's Speed penalty stays");
+    assert.equal(itemOf("fx-meal").item.service, true);
+    // the kits: class kits fit their class, all in group kit; item lines name their catalog
+    const gear = gDef.items.startingGear;
+    assert.deepEqual(
+      gear.map((each) => [each.id, each.group, each.fits]),
+      [
+        ["wizard_kit", "kit", { value: { derived: "is_class_wizard" }, atLeast: 1 }],
+        ["fighter_kit", "kit", { value: { derived: "is_class_fighter" }, atLeast: 1 }],
+        ["buy_your_own", "kit", undefined],
+      ],
+    );
+    assert.deepEqual(gear[1].lines, [
+      { item: "armor/fx-full-plate", equip: true },
+      { oneOf: ["weapons/fx-dagger", "weapons/fx-staff"] },
+      { coins: "cp", count: 5 },
+    ]);
+    assert.deepEqual(gear[0].choices[0].options[1].lines, [{ item: "weapons/fx-dagger" }]);
+
+    // ac examples: a 1st-level fighter in full plate with Dexterity +0 is AC 19; a 1st-level wizard with
+    // Dexterity +2 is 15 with nothing worn, and 13 in leather armor, untrained in it
+    const fighter1 = hero("fighter", 1, ["fighter-01-key-str"]);
+    const wizard1 = hero("wizard", 1);
+    assert.equal(sheetOf(fighter1, { abilities: { dex: 0 }, items: worn("fx-full-plate") }).get("armor_class"), 19);
+    assert.equal(sheetOf(wizard1, { abilities: { dex: 2 } }).get("armor_class"), 15);
+    assert.equal(sheetOf(wizard1, { abilities: { dex: 2 }, items: worn("fx-leather") }).get("armor_class"), 13);
+    // the Dexterity cap holds, and a fighter is trained in medium armor too
+    assert.equal(sheetOf(fighter1, { abilities: { dex: 4 }, items: worn("fx-hide") }).get("armor_class"), 18);
+    // items only carried count for nothing
+    assert.equal(
+      sheetOf(fighter1, { abilities: { dex: 0 }, items: [{ ...worn("fx-full-plate")[0], worn: false }] }).get(
+        "armor_class",
+      ),
+      13,
+    );
+
+    // ac without armor: 10, Dexterity, the rank's amount and the level
+    for (const [cls, level, advancement, dex, expected] of [
+      ["fighter", 1, ["fighter-01-key-str"], 3, 10 + 3 + 2 + 1],
+      ["fighter", 11, ["fighter-01-key-str"], 3, 10 + 3 + 4 + 11],
+      ["fighter", 17, ["fighter-01-key-str"], 1, 10 + 1 + 6 + 17],
+      ["wizard", 13, [], 2, 10 + 2 + 4 + 13],
+      ["wizard", 12, [], -1, 10 - 1 + 2 + 12],
+    ])
+      assert.equal(
+        sheetOf(hero(cls, level, advancement), { abilities: { dex } }).get("armor_class"),
+        expected,
+        `${cls} ${level}`,
+      );
+
+    // shield raised: AC stays, AC with the shield raised is 2 more, with and without armor
+    for (const items of [[], worn("fx-full-plate")]) {
+      const bare = sheetOf(fighter1, { abilities: { dex: 0 }, items });
+      const shielded = sheetOf(fighter1, { abilities: { dex: 0 }, items: [...items, ...worn("fx-shield")] });
+      assert.equal(shielded.get("armor_class"), bare.get("armor_class"));
+      assert.equal(shielded.get("armor_class_shield"), bare.get("armor_class") + 2);
+      assert.equal(bare.get("armor_class_shield"), bare.get("armor_class"));
+    }
+
+    // armor rank by level: a fighter expert from 11th and master from 17th, a wizard expert from 13th, a ruffian rogue
+    // trained in medium armor at 1st (other rogues are not) and master at 19th
+    const rankAt = (made) => made.build.fields.armor_rank;
+    assert.deepEqual(
+      [1, 10, 11, 16, 17, 20].map((level) => rankAt(hero("fighter", level, ["fighter-01-key-str"]))),
+      ["trained", "trained", "expert", "expert", "master", "master"],
+    );
+    assert.deepEqual(
+      [1, 12, 13, 20].map((level) => rankAt(hero("wizard", level))),
+      ["trained", "trained", "expert", "expert"],
+    );
+    const rogue = (level, racket) =>
+      gMake({
+        fields: { level },
+        picks: { ancestry: ["human"], class: ["rogue"], advancement: [racket] },
+        trainedChoices: { [`advancement/${racket}/${racket.replaceAll("-", "_")}_intimidation`]: ["intimidation"] },
+      });
+    const ruffian = (level) => rogue(level, "rogue-01-racket-ruffian-str");
+    assert.deepEqual(
+      [1, 13, 19].map((level) => rankAt(ruffian(level))),
+      ["trained", "expert", "master"],
+    );
+    assert.equal(sheetOf(ruffian(1), { items: worn("fx-hide") }).get("armor_trained_for_worn"), 1);
+    assert.equal(
+      sheetOf(rogue(1, "rogue-01-racket-thief-dex"), { items: worn("fx-hide") }).get("armor_trained_for_worn"),
+      0,
+    );
+    assert.equal(
+      sheetOf(ruffian(1), { abilities: { dex: 2 }, items: worn("fx-hide") }).get("armor_class"),
+      10 + 2 + 3 + 2 + 1,
+    );
+    // the heavy Armor Proficiency pick sets its flag, and the flag trains the heavy armor worn
+    assert.deepEqual(gCatalogs.feats.find((each) => each.id === "armor-proficiency-heavy").grants, {
+      sets: { feat_armor_proficiency_heavy: 1 },
+    });
+    const ranger = hero("ranger", 1);
+    assert.equal(sheetOf(ranger, { abilities: { dex: 0 }, items: worn("fx-full-plate") }).get("armor_class"), 16);
+    assert.equal(
+      evaluateSheet(gDef, {
+        ...ranger.build,
+        abilities: { ...ranger.build.abilities, dex: 0 },
+        fields: { ...ranger.build.fields, feat_armor_proficiency_heavy: 1 },
+        items: worn("fx-full-plate"),
+      }).derived.get("armor_class"),
+      19,
+    );
+
+    // speed in armor: the penalty, 5 feet less of it once Strength meets the armor's, and a shield's own penalty
+    const speedIn = (str, ...ids) => sheetOf(fighter1, { abilities: { str }, items: worn(...ids) }).get("speed_total");
+    assert.equal(speedIn(0), 25);
+    assert.equal(speedIn(3, "fx-full-plate"), 15);
+    assert.equal(speedIn(4, "fx-full-plate"), 20);
+    assert.equal(speedIn(1, "fx-hide"), 20);
+    assert.equal(speedIn(2, "fx-hide"), 25);
+    assert.equal(speedIn(4, "fx-full-plate", "fx-tower"), 15);
+    assert.equal(speedIn(0, "fx-leather"), 25);
+
+    // bulk limits: 5 and 10 plus Strength
+    const strong = sheetOf(fighter1, { abilities: { str: 2 } });
+    assert.equal(strong.get("bulk_encumbered"), 7);
+    assert.equal(strong.get("bulk_limit"), 12);
+
+    // gear step fits: a wizard is offered the wizard kit and the buy-your-own gear, not the fighter kit
+    assert.deepEqual(wizard1.offers.gear, ["wizard_kit", "buy_your_own"]);
+    assert.deepEqual(fighter1.offers.gear, ["fighter_kit", "buy_your_own"]);
+
+    // bad item input stops the build, naming the entry
+    const badGear = async (change, pattern) => {
+      const root = await mkdtemp(join(temp, "bad-gear-"));
+      await cp(gearSource, root, { recursive: true });
+      const files = structuredClone(fixtureItems);
+      change(files);
+      await writeItems(root, files);
+      await assert.rejects(() => buildPackage({ sourceDir: root, packageRoot: join(root, "out") }), pattern);
+    };
+    await badGear((files) => (files["gear.json"][0].cost.unit = "ep"), /fx-rope.*"ep"/u);
+    await badGear((files) => files["kits.json"][0].lines.push({ item: "fx-nothing" }), /wizard-kit.*fx-nothing/u);
+    await badGear((files) => (files["gear.json"][0].summary = "x".repeat(301)), /fx-rope.*300/u);
+    await badGear((files) => (files["armor.json"][0].stats.category_neg = -3), /fx-full-plate.*category_neg/u);
+    await badGear((files) => (files["kits.json"][1].class = "monk"), /fighter-kit.*monk/u);
+
+    // gear budgets: the real source with the fixture items
+    {
+      const rulesetBytes = (await readFile(join(temp, "gear-out", "ruleset.json"))).length;
+      const { fields, derived } = gDef.sheet;
+      const steps = gDef.sheet.builder.steps.length;
+      console.log(
+        `2e Remaster (ORC) gear: fields ${fields.length}, derived ${derived.length}, steps ${steps}, catalogs ${gDef.catalogs.length}, ruleset.json ${rulesetBytes} bytes`,
+      );
+      assert.equal(fields.length, 234);
+      assert.ok(derived.length <= 650, `${derived.length} derived values, over the 650 cap`);
+      assert.equal(steps, 25);
+      assert.equal(gDef.catalogs.length, 10);
+      assert.ok(rulesetBytes < 524288);
+    }
   }
 
   // ── the battle block ──

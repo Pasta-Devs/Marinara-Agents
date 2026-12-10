@@ -42,13 +42,13 @@
         "files": [
           {
             "path": "ruleset.json",
-            "sha256": "e2720f30f993187f29b54698e82eab1eea004f29a877bfbe460ff41457bc8cd5",
-            "bytes": 347484
+            "sha256": "a6a4e189030abd5b4cb62bbdf549a798dec427b743f10f6d90e51ca80f7fb9a3",
+            "bytes": 361164
           },
           {
             "path": "catalogs/advancement.json",
-            "sha256": "3bfb39ad8328fb14e9a4f8ba4bf78f25a9c386c01d75dd6327724f46c2e71879",
-            "bytes": 181331
+            "sha256": "b20398b6df0e45c1834c91d6aab853d40d49a840ea3543f906ffdd0d440b77bd",
+            "bytes": 182051
           },
           {
             "path": "catalogs/ancestries.json",
@@ -62,13 +62,13 @@
           },
           {
             "path": "catalogs/classes.json",
-            "sha256": "d0c6f3aed2f93030eaa2ee791ba6077bfdcd48318308b279d2ae9d27668e3924",
-            "bytes": 27401
+            "sha256": "0739ee6ceaa5016e44865c93b342e3d7e423c62848cf96393f8139f990e9fc2c",
+            "bytes": 27681
           },
           {
             "path": "catalogs/feats.json",
-            "sha256": "272643adb4d5fec72b00980cb08f36291e86d538bff45c57801b9546cec9b827",
-            "bytes": 1040039
+            "sha256": "98544ce97f3ec5be9071ecce339987754fda26a28843c9f466a04e0c69ebf3e8",
+            "bytes": 1040106
           },
           {
             "path": "catalogs/heritages.json",
@@ -88,8 +88,8 @@
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/ruleset-2e-remaster-orc.png",
       "artifact": {
         "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/ruleset-2e-remaster-orc-0.5.0.ruleset.json",
-        "sha256": "922c7f3fe508913e85b974b0b50b0b59920860ec878b6b9ae4aad184b4bf9398",
-        "bytes": 3059128
+        "sha256": "038edb15b39820e677ae8e2b900b3b582a1bf4e8575d058bfd1378ee1fb0b4d9",
+        "bytes": 3078788
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/game/getting-started.md#choosing-rules"
     },
