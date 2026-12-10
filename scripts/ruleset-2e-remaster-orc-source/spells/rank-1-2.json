@@ -339,7 +339,7 @@
     "rank": 1,
     "traditions": ["arcane", "occult"],
     "traits": ["concentrate", "manipulate", "summon"],
-    "text": "3 actions. Range 60 feet. Duration: sustained. A phantasmal minion, roughly humanoid in shape, appears to serve you. It can be invisible or faintly visible, but either way it is plainly magic, not a real creature."
+    "text": "3 actions. Range 60 feet. Duration: sustained. A phantasmal minion, roughly humanoid in shape, appears to serve you. It can be invisible or faintly visible, but either way it is plainly magic, not a real creature. The minion can't attack; it flies at 30 feet and can move and Interact to do simple jobs such as fetching things, opening unlocked doors and cleaning."
   },
   {
     "id": "phantom-pain",
@@ -438,7 +438,7 @@
     "rank": 1,
     "traditions": ["arcane", "primal"],
     "traits": ["concentrate", "manipulate", "summon"],
-    "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A level -1 creature with the animal trait appears and fights for you. Heightened: its level is 1 at 2nd rank, 2 at 3rd, 3 at 4th, 5 at 5th, 7 at 6th, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
+    "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A common creature with the animal trait, of level -1 or lower, appears and fights for you. Heightened: the highest level is 1 at 2nd rank, 2 at 3rd, 3 at 4th, 5 at 5th, 7 at 6th, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
   },
   {
     "id": "summon-construct",
@@ -447,7 +447,7 @@
     "rank": 1,
     "traditions": ["arcane"],
     "traits": ["concentrate", "manipulate", "summon"],
-    "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A level -1 creature with the construct trait appears and fights for you. Heightened: its level is 1 at 2nd rank, 2 at 3rd, 3 at 4th, 5 at 5th, 7 at 6th, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
+    "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A common creature with the construct trait, of level -1 or lower, appears and fights for you. Heightened: the highest level is 1 at 2nd rank, 2 at 3rd, 3 at 4th, 5 at 5th, 7 at 6th, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
   },
   {
     "id": "summon-fey",
@@ -456,7 +456,7 @@
     "rank": 1,
     "traditions": ["occult", "primal"],
     "traits": ["concentrate", "manipulate", "summon"],
-    "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A level -1 creature with the fey trait appears and fights for you. Heightened: its level is 1 at 2nd rank, 2 at 3rd, 3 at 4th, 5 at 5th, 7 at 6th, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
+    "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A common creature with the fey trait, of level -1 or lower, appears and fights for you. Heightened: the highest level is 1 at 2nd rank, 2 at 3rd, 3 at 4th, 5 at 5th, 7 at 6th, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
   },
   {
     "id": "summon-plant-or-fungus",
@@ -465,7 +465,7 @@
     "rank": 1,
     "traditions": ["primal"],
     "traits": ["concentrate", "manipulate", "summon"],
-    "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A level -1 creature with the plant or fungus trait appears and fights for you. Heightened: its level is 1 at 2nd rank, 2 at 3rd, 3 at 4th, 5 at 5th, 7 at 6th, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
+    "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A common creature with the plant or fungus trait, of level -1 or lower, appears and fights for you. Heightened: the highest level is 1 at 2nd rank, 2 at 3rd, 3 at 4th, 5 at 5th, 7 at 6th, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
   },
   {
     "id": "summon-undead",
@@ -474,7 +474,7 @@
     "rank": 1,
     "traditions": ["arcane", "divine", "occult"],
     "traits": ["concentrate", "manipulate", "summon"],
-    "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A level -1 creature with the undead trait appears and fights for you. Heightened: its level is 1 at 2nd rank, 2 at 3rd, 3 at 4th, 5 at 5th, 7 at 6th, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
+    "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A common creature with the undead trait, of level -1 or lower, appears and fights for you. Heightened: the highest level is 1 at 2nd rank, 2 at 3rd, 3 at 4th, 5 at 5th, 7 at 6th, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
   },
   {
     "id": "sure-strike",
@@ -762,7 +762,7 @@
     "rank": 2,
     "traditions": ["arcane", "occult"],
     "traits": ["illusion", "manipulate", "subtle"],
-    "text": "2 actions. Range touch; one creature. Duration: 10 minutes. Light bends around the target, making it invisible under the invisible condition's rules: it is undetected by all creatures, though they can search for it to make it hidden to them instead. If it uses a hostile action, the spell ends once that action is done. Heightened (4th): it lasts 1 minute but doesn't end on a hostile action."
+    "text": "2 actions. Range touch; one creature. Duration: 10 minutes. Light bends around the target, making it invisible under the invisible condition's rules. A creature that can already see the target when the spell takes hold treats it as hidden instead, until the target Sneaks successfully; to every other creature it is undetected, though they can Seek it to make it hidden to them. If it uses a hostile action, the spell ends once that action is done. Heightened (4th): it lasts 1 minute but doesn't end on a hostile action."
   },
   {
     "id": "knock",
@@ -969,7 +969,7 @@
     "rank": 2,
     "traditions": ["arcane", "primal"],
     "traits": ["concentrate", "manipulate", "summon"],
-    "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A creature with the elemental trait, of level 1 or lower, appears and fights for you. Heightened: its level is 2 at 3rd rank, 3 at 4th, 5 at 5th, 7 at 6th, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
+    "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A common creature with the elemental trait, of level 1 or lower, appears and fights for you. Heightened: the highest level is 2 at 3rd rank, 3 at 4th, 5 at 5th, 7 at 6th, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
   },
   {
     "id": "sure-footing",

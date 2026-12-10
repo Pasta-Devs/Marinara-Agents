@@ -834,7 +834,7 @@
     "rank": 5,
     "traditions": ["divine"],
     "traits": ["concentrate", "holy", "manipulate", "summon"],
-    "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A creature with the celestial trait, of level 5 or lower, appears and fights for you. The GM may rule that your patron bars some kinds of celestials. Heightened: its level is 7 at 6th rank, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
+    "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A common creature with the celestial trait, of level 5 or lower, appears and fights for you. The GM may rule that your patron bars some kinds of celestials. Heightened: the highest level is 7 at 6th rank, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
   },
   {
     "id": "summon-dragon",
@@ -843,7 +843,7 @@
     "rank": 5,
     "traditions": ["arcane", "divine", "occult", "primal"],
     "traits": ["concentrate", "manipulate", "summon"],
-    "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A creature with the dragon trait, of level 5 or lower, appears and fights for you. A dragon with a tradition trait (arcane, divine, occult or primal) answers only when you cast this spell through that tradition. Heightened: its level is 7 at 6th rank, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
+    "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A common creature with the dragon trait, of level 5 or lower, appears and fights for you. A dragon with a tradition trait (arcane, divine, occult or primal) answers only when you cast this spell through that tradition. Heightened: the highest level is 7 at 6th rank, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
   },
   {
     "id": "summon-entity",
@@ -852,7 +852,7 @@
     "rank": 5,
     "traditions": ["occult"],
     "traits": ["concentrate", "manipulate", "summon"],
-    "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A creature with the aberration trait, of level 5 or lower, appears and fights for you. Heightened: its level is 7 at 6th rank, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
+    "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A common creature with the aberration trait, of level 5 or lower, appears and fights for you. Heightened: the highest level is 7 at 6th rank, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
   },
   {
     "id": "summon-fiend",
@@ -861,7 +861,7 @@
     "rank": 5,
     "traditions": ["divine"],
     "traits": ["concentrate", "manipulate", "summon", "unholy"],
-    "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A creature with the fiend trait, of level 5 or lower, appears and fights for you. The GM may rule that your patron bars some kinds of fiends. Heightened: its level is 7 at 6th rank, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
+    "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A common creature with the fiend trait, of level 5 or lower, appears and fights for you. The GM may rule that your patron bars some kinds of fiends. Heightened: the highest level is 7 at 6th rank, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
   },
   {
     "id": "summon-giant",
@@ -870,7 +870,7 @@
     "rank": 5,
     "traditions": ["primal"],
     "traits": ["concentrate", "manipulate", "summon"],
-    "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A creature with the giant trait, of level 5 or lower, appears and fights for you. Heightened: its level is 7 at 6th rank, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
+    "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A common creature with the giant trait, of level 5 or lower, appears and fights for you. Heightened: the highest level is 7 at 6th rank, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
   },
   {
     "id": "summon-monitor",
@@ -879,7 +879,7 @@
     "rank": 5,
     "traditions": ["divine"],
     "traits": ["concentrate", "manipulate", "summon"],
-    "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A creature with the monitor trait, of level 5 or lower, appears and fights for you. The GM may rule that your patron bars some kinds of monitors. Heightened: its level is 7 at 6th rank, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
+    "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A common creature with the monitor trait, of level 5 or lower, appears and fights for you. The GM may rule that your patron bars some kinds of monitors. Heightened: the highest level is 7 at 6th rank, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
   },
   {
     "id": "synaptic-pulse",

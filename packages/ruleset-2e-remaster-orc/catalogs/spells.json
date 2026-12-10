@@ -4047,11 +4047,11 @@
             "kind": "spell",
             "name": "Invisibility",
             "rank": 2,
-            "text": "2 actions. Range touch; one creature. Duration: 10 minutes. Light bends around the target, making it invisible under the invisible condition's rules: it is undetected by all creatures, though they can search for it to make it hidden to them instead. If it uses a hostile action, the spell ends once that action is done. Heightened (4th): it lasts 1 minute but doesn't end on a hostile action."
+            "text": "2 actions. Range touch; one creature. Duration: 10 minutes. Light bends around the target, making it invisible under the invisible condition's rules. A creature that can already see the target when the spell takes hold treats it as hidden instead, until the target Sneaks successfully; to every other creature it is undetected, though they can Seek it to make it hidden to them. If it uses a hostile action, the spell ends once that action is done. Heightened (4th): it lasts 1 minute but doesn't end on a hostile action."
           }
         }
       ],
-      "summary": "Rank 2 spell (arcane, occult; illusion, manipulate, subtle). 2 actions. Range touch; one creature. Duration: 10 minutes."
+      "summary": "Rank 2 spell (arcane, occult; illusion, manipulate, subtle). 2 actions. Range touch; one creature. Duration: 10 minutes. Light bends around the target, making it invisible under the invisible condition's rules."
     },
     {
       "filters": { "focus_rank": 4, "kind": "focus", "step": "spells" },
@@ -5447,7 +5447,7 @@
             "kind": "spell",
             "name": "Phantasmal Minion",
             "rank": 1,
-            "text": "3 actions. Range 60 feet. Duration: sustained. A phantasmal minion, roughly humanoid in shape, appears to serve you. It can be invisible or faintly visible, but either way it is plainly magic, not a real creature."
+            "text": "3 actions. Range 60 feet. Duration: sustained. A phantasmal minion, roughly humanoid in shape, appears to serve you. It can be invisible or faintly visible, but either way it is plainly magic, not a real creature. The minion can't attack; it flies at 30 feet and can move and Interact to do simple jobs such as fetching things, opening unlocked doors and cleaning."
           }
         }
       ],
@@ -7328,11 +7328,11 @@
             "kind": "spell",
             "name": "Summon Animal",
             "rank": 1,
-            "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A level -1 creature with the animal trait appears and fights for you. Heightened: its level is 1 at 2nd rank, 2 at 3rd, 3 at 4th, 5 at 5th, 7 at 6th, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
+            "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A common creature with the animal trait, of level -1 or lower, appears and fights for you. Heightened: the highest level is 1 at 2nd rank, 2 at 3rd, 3 at 4th, 5 at 5th, 7 at 6th, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
           }
         }
       ],
-      "summary": "Rank 1 spell (arcane, primal; concentrate, manipulate, summon). 3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A level -1 creature with the animal trait appears and fights for you."
+      "summary": "Rank 1 spell (arcane, primal; concentrate, manipulate, summon). 3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A common creature with the animal trait, of level -1 or lower, appears and fights for you."
     },
     {
       "filters": { "kind": "spell", "rank": 5, "step": "spells", "traditions": ["divine"] },
@@ -7346,11 +7346,11 @@
             "kind": "spell",
             "name": "Summon Celestial",
             "rank": 5,
-            "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A creature with the celestial trait, of level 5 or lower, appears and fights for you. The GM may rule that your patron bars some kinds of celestials. Heightened: its level is 7 at 6th rank, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
+            "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A common creature with the celestial trait, of level 5 or lower, appears and fights for you. The GM may rule that your patron bars some kinds of celestials. Heightened: the highest level is 7 at 6th rank, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
           }
         }
       ],
-      "summary": "Rank 5 spell (divine; concentrate, holy, manipulate, summon). 3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A creature with the celestial trait, of level 5 or lower, appears and fights for you. The GM may rule that your patron bars some kinds of celestials."
+      "summary": "Rank 5 spell (divine; concentrate, holy, manipulate, summon). 3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A common creature with the celestial trait, of level 5 or lower, appears and fights for you. The GM may rule that your patron bars some kinds of celestials."
     },
     {
       "filters": { "kind": "spell", "rank": 1, "step": "spells", "traditions": ["arcane"] },
@@ -7364,11 +7364,11 @@
             "kind": "spell",
             "name": "Summon Construct",
             "rank": 1,
-            "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A level -1 creature with the construct trait appears and fights for you. Heightened: its level is 1 at 2nd rank, 2 at 3rd, 3 at 4th, 5 at 5th, 7 at 6th, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
+            "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A common creature with the construct trait, of level -1 or lower, appears and fights for you. Heightened: the highest level is 1 at 2nd rank, 2 at 3rd, 3 at 4th, 5 at 5th, 7 at 6th, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
           }
         }
       ],
-      "summary": "Rank 1 spell (arcane; concentrate, manipulate, summon). 3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A level -1 creature with the construct trait appears and fights for you."
+      "summary": "Rank 1 spell (arcane; concentrate, manipulate, summon). 3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A common creature with the construct trait, of level -1 or lower, appears and fights for you."
     },
     {
       "filters": {
@@ -7387,11 +7387,11 @@
             "kind": "spell",
             "name": "Summon Dragon",
             "rank": 5,
-            "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A creature with the dragon trait, of level 5 or lower, appears and fights for you. A dragon with a tradition trait (arcane, divine, occult or primal) answers only when you cast this spell through that tradition. Heightened: its level is 7 at 6th rank, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
+            "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A common creature with the dragon trait, of level 5 or lower, appears and fights for you. A dragon with a tradition trait (arcane, divine, occult or primal) answers only when you cast this spell through that tradition. Heightened: the highest level is 7 at 6th rank, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
           }
         }
       ],
-      "summary": "Rank 5 spell (arcane, divine, occult, primal; concentrate, manipulate, summon). 3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A creature with the dragon trait, of level 5 or lower, appears and fights for you."
+      "summary": "Rank 5 spell (arcane, divine, occult, primal; concentrate, manipulate, summon). 3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A common creature with the dragon trait, of level 5 or lower, appears and fights for you."
     },
     {
       "filters": { "kind": "spell", "rank": 2, "step": "spells", "traditions": ["arcane", "primal"] },
@@ -7405,11 +7405,11 @@
             "kind": "spell",
             "name": "Summon Elemental",
             "rank": 2,
-            "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A creature with the elemental trait, of level 1 or lower, appears and fights for you. Heightened: its level is 2 at 3rd rank, 3 at 4th, 5 at 5th, 7 at 6th, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
+            "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A common creature with the elemental trait, of level 1 or lower, appears and fights for you. Heightened: the highest level is 2 at 3rd rank, 3 at 4th, 5 at 5th, 7 at 6th, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
           }
         }
       ],
-      "summary": "Rank 2 spell (arcane, primal; concentrate, manipulate, summon). 3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A creature with the elemental trait, of level 1 or lower, appears and fights for you."
+      "summary": "Rank 2 spell (arcane, primal; concentrate, manipulate, summon). 3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A common creature with the elemental trait, of level 1 or lower, appears and fights for you."
     },
     {
       "filters": { "kind": "spell", "rank": 5, "step": "spells", "traditions": ["occult"] },
@@ -7423,11 +7423,11 @@
             "kind": "spell",
             "name": "Summon Entity",
             "rank": 5,
-            "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A creature with the aberration trait, of level 5 or lower, appears and fights for you. Heightened: its level is 7 at 6th rank, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
+            "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A common creature with the aberration trait, of level 5 or lower, appears and fights for you. Heightened: the highest level is 7 at 6th rank, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
           }
         }
       ],
-      "summary": "Rank 5 spell (occult; concentrate, manipulate, summon). 3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A creature with the aberration trait, of level 5 or lower, appears and fights for you. Heightened: its level is 7 at 6th rank, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
+      "summary": "Rank 5 spell (occult; concentrate, manipulate, summon). 3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A common creature with the aberration trait, of level 5 or lower, appears and fights for you."
     },
     {
       "filters": { "kind": "spell", "rank": 1, "step": "spells", "traditions": ["occult", "primal"] },
@@ -7441,11 +7441,11 @@
             "kind": "spell",
             "name": "Summon Fey",
             "rank": 1,
-            "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A level -1 creature with the fey trait appears and fights for you. Heightened: its level is 1 at 2nd rank, 2 at 3rd, 3 at 4th, 5 at 5th, 7 at 6th, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
+            "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A common creature with the fey trait, of level -1 or lower, appears and fights for you. Heightened: the highest level is 1 at 2nd rank, 2 at 3rd, 3 at 4th, 5 at 5th, 7 at 6th, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
           }
         }
       ],
-      "summary": "Rank 1 spell (occult, primal; concentrate, manipulate, summon). 3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A level -1 creature with the fey trait appears and fights for you."
+      "summary": "Rank 1 spell (occult, primal; concentrate, manipulate, summon). 3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A common creature with the fey trait, of level -1 or lower, appears and fights for you."
     },
     {
       "filters": { "kind": "spell", "rank": 5, "step": "spells", "traditions": ["divine"] },
@@ -7459,11 +7459,11 @@
             "kind": "spell",
             "name": "Summon Fiend",
             "rank": 5,
-            "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A creature with the fiend trait, of level 5 or lower, appears and fights for you. The GM may rule that your patron bars some kinds of fiends. Heightened: its level is 7 at 6th rank, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
+            "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A common creature with the fiend trait, of level 5 or lower, appears and fights for you. The GM may rule that your patron bars some kinds of fiends. Heightened: the highest level is 7 at 6th rank, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
           }
         }
       ],
-      "summary": "Rank 5 spell (divine; concentrate, manipulate, summon, unholy). 3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A creature with the fiend trait, of level 5 or lower, appears and fights for you. The GM may rule that your patron bars some kinds of fiends."
+      "summary": "Rank 5 spell (divine; concentrate, manipulate, summon, unholy). 3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A common creature with the fiend trait, of level 5 or lower, appears and fights for you. The GM may rule that your patron bars some kinds of fiends."
     },
     {
       "filters": { "kind": "spell", "rank": 5, "step": "spells", "traditions": ["primal"] },
@@ -7477,11 +7477,11 @@
             "kind": "spell",
             "name": "Summon Giant",
             "rank": 5,
-            "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A creature with the giant trait, of level 5 or lower, appears and fights for you. Heightened: its level is 7 at 6th rank, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
+            "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A common creature with the giant trait, of level 5 or lower, appears and fights for you. Heightened: the highest level is 7 at 6th rank, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
           }
         }
       ],
-      "summary": "Rank 5 spell (primal; concentrate, manipulate, summon). 3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A creature with the giant trait, of level 5 or lower, appears and fights for you. Heightened: its level is 7 at 6th rank, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
+      "summary": "Rank 5 spell (primal; concentrate, manipulate, summon). 3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A common creature with the giant trait, of level 5 or lower, appears and fights for you."
     },
     {
       "filters": { "kind": "cantrip", "rank": 0, "step": "spells", "traditions": ["arcane", "divine", "occult"] },
@@ -7513,11 +7513,11 @@
             "kind": "spell",
             "name": "Summon Monitor",
             "rank": 5,
-            "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A creature with the monitor trait, of level 5 or lower, appears and fights for you. The GM may rule that your patron bars some kinds of monitors. Heightened: its level is 7 at 6th rank, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
+            "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A common creature with the monitor trait, of level 5 or lower, appears and fights for you. The GM may rule that your patron bars some kinds of monitors. Heightened: the highest level is 7 at 6th rank, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
           }
         }
       ],
-      "summary": "Rank 5 spell (divine; concentrate, manipulate, summon). 3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A creature with the monitor trait, of level 5 or lower, appears and fights for you. The GM may rule that your patron bars some kinds of monitors."
+      "summary": "Rank 5 spell (divine; concentrate, manipulate, summon). 3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A common creature with the monitor trait, of level 5 or lower, appears and fights for you. The GM may rule that your patron bars some kinds of monitors."
     },
     {
       "filters": { "kind": "spell", "rank": 1, "step": "spells", "traditions": ["primal"] },
@@ -7531,11 +7531,11 @@
             "kind": "spell",
             "name": "Summon Plant or Fungus",
             "rank": 1,
-            "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A level -1 creature with the plant or fungus trait appears and fights for you. Heightened: its level is 1 at 2nd rank, 2 at 3rd, 3 at 4th, 5 at 5th, 7 at 6th, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
+            "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A common creature with the plant or fungus trait, of level -1 or lower, appears and fights for you. Heightened: the highest level is 1 at 2nd rank, 2 at 3rd, 3 at 4th, 5 at 5th, 7 at 6th, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
           }
         }
       ],
-      "summary": "Rank 1 spell (primal; concentrate, manipulate, summon). 3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A level -1 creature with the plant or fungus trait appears and fights for you."
+      "summary": "Rank 1 spell (primal; concentrate, manipulate, summon). 3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A common creature with the plant or fungus trait, of level -1 or lower, appears and fights for you."
     },
     {
       "filters": { "kind": "spell", "rank": 1, "step": "spells", "traditions": ["arcane", "divine", "occult"] },
@@ -7549,11 +7549,11 @@
             "kind": "spell",
             "name": "Summon Undead",
             "rank": 1,
-            "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A level -1 creature with the undead trait appears and fights for you. Heightened: its level is 1 at 2nd rank, 2 at 3rd, 3 at 4th, 5 at 5th, 7 at 6th, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
+            "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A common creature with the undead trait, of level -1 or lower, appears and fights for you. Heightened: the highest level is 1 at 2nd rank, 2 at 3rd, 3 at 4th, 5 at 5th, 7 at 6th, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
           }
         }
       ],
-      "summary": "Rank 1 spell (arcane, divine, occult; concentrate, manipulate, summon). 3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A level -1 creature with the undead trait appears and fights for you."
+      "summary": "Rank 1 spell (arcane, divine, occult; concentrate, manipulate, summon). 3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A common creature with the undead trait, of level -1 or lower, appears and fights for you."
     },
     {
       "filters": { "kind": "spell", "rank": 7, "step": "spells", "traditions": ["divine", "primal"] },
