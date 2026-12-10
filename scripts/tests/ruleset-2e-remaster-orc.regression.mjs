@@ -4632,7 +4632,9 @@ try {
       ],
       "focus-cleric.json": [
         spell("fixture-domain-spell", "focus", 1, { grantedBy: { feat: "domain-initiate", domain: "fire" } }),
+        spell("fixture-sun-domain-spell", "focus", 1, { grantedBy: { feat: "domain-initiate", domain: "sun" } }),
         spell("fixture-advanced-domain-spell", "focus", 4, { grantedBy: { feat: "advanced-domain", domain: "fire" } }),
+        spell("fixture-sun-advanced-spell", "focus", 4, { grantedBy: { feat: "advanced-domain", domain: "sun" } }),
       ],
       "focus-ranger.json": [spell("fixture-warden-spell", "focus", 1, { grantedBy: { feat: "initiate-warden" } })],
     };
@@ -4670,7 +4672,7 @@ try {
       ["kind", "traditions", "rank", "focus_rank", "ritual_rank", "step"],
     );
     assert.deepEqual(declared.feeds, ["spells"]);
-    assert.equal(spCatalogs.spells.length, 12);
+    assert.equal(spCatalogs.spells.length, 14);
     assert.deepEqual(spEntry("spells", "fixture-occult-primal-1").filters, {
       kind: "spell",
       rank: 1,
@@ -4820,10 +4822,44 @@ try {
         catalog: "spells",
         min: 0,
         max: 2,
+        countFrom: { derived: `${id}_count` },
         filters: { kind: "focus", step: id },
         when: { field: feat },
       });
     }
+    // one domain spell per copy held: one Domain Initiate takes one of two, both copies take two
+    const twoDomains = { domain_1: "fire", domain_2: "sun" };
+    const domainPicks = ["fixture-domain-spell", "fixture-sun-domain-spell"];
+    const domainRows = (made) =>
+      spellRows(made)
+        .map((row) => row._catalog)
+        .sort();
+    const oneCopy = cleric("cloistered", twoDomains, 1, { domain_spells: domainPicks });
+    assert.deepEqual(offered(oneCopy, "domain_spells"), domainPicks);
+    assert.equal(evaluateSheet(sp.ruleset, oneCopy.build).derived.get("domain_spells_count"), 1);
+    assert.deepEqual(domainRows(oneCopy), ["spells/fixture-domain-spell"]);
+    // (a cleric's first class feat slot is at 2nd level)
+    const twoCopies = cleric("cloistered", twoDomains, 2, {
+      class_feats: ["domain-initiate-2"],
+      domain_spells: domainPicks,
+    });
+    assert.equal(evaluateSheet(sp.ruleset, twoCopies.build).derived.get("domain_spells_count"), 2);
+    assert.deepEqual(domainRows(twoCopies), ["spells/fixture-domain-spell", "spells/fixture-sun-domain-spell"]);
+    // Advanced Domain likewise, though its second copy has no flag: the copies are counted by their rows
+    const advancedPicks = ["fixture-advanced-domain-spell", "fixture-sun-advanced-spell"];
+    const advancedRows = (made) => domainRows(made).filter((ref) => /advanced/u.test(ref));
+    const oneAdvanced = cleric("cloistered", twoDomains, 8, {
+      class_feats: ["advanced-domain"],
+      advanced_domain_spells: advancedPicks,
+    });
+    assert.equal(evaluateSheet(sp.ruleset, oneAdvanced.build).derived.get("advanced_domain_spells_count"), 1);
+    assert.deepEqual(advancedRows(oneAdvanced), ["spells/fixture-advanced-domain-spell"]);
+    const twoAdvanced = cleric("cloistered", twoDomains, 10, {
+      class_feats: ["domain-initiate-2", "advanced-domain", "advanced-domain-2"],
+      advanced_domain_spells: advancedPicks,
+    });
+    assert.equal(evaluateSheet(sp.ruleset, twoAdvanced.build).derived.get("advanced_domain_spells_count"), 2);
+    assert.equal(advancedRows(twoAdvanced).length, 2);
 
     // a source change that should stop the build, and what the message names
     const refused = async (name, change, pattern) => {

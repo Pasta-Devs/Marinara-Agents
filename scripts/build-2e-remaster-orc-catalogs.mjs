@@ -1976,7 +1976,7 @@ const TRADITIONS = ["arcane", "divine", "occult", "primal"];
 const SPELL_KINDS = ["cantrip", "spell", "focus", "ritual"];
 const SPELL_KEYS = new Set(["id", "label", "kind", "rank", "traditions", "traits", "grantedBy", "text"]);
 const GRANTED_BY_KEYS = new Set(["feat", "subclass", "domain", "order"]);
-// The steps a domain spell is offered at, by the feat that grants it; each takes as many as the feat has copies.
+// The steps a domain spell is offered at, by the feat that grants it; each takes one spell per copy of it held.
 const DOMAIN_STEPS = [
   { id: "domain_spells", label: "Domain spells", feat: "domain-initiate" },
   { id: "advanced_domain_spells", label: "Advanced domain spells", feat: "advanced-domain" },
@@ -2285,14 +2285,31 @@ function spellParts(sourceSpells, context, definition, tools) {
     ...DOMAIN_STEPS.filter((each) => domainSteps.has(each.id)).map(({ id, label, feat }) => {
       if (!flags.has(featField(feat)))
         throw new Error(`the ${label} step reads ${featField(feat)}, which the sheet does not have`);
+      // One spell per copy held. A later copy has no flag of its own unless another feat needs it (Advanced
+      // Domain's second copy has none), so the copies are counted by their Features rows, "Domain Initiate" and
+      // "Domain Initiate (2)", as the focus pool counts them: no field spent, and a copy added by hand counts too.
+      const { label: featLabel, repeatable: copies = 1 } = feats.get(feat);
+      const count = add({
+        id: `${id}_count`,
+        label: `${label} to pick`,
+        op: "sum",
+        of: Array.from({ length: copies }, (_, copy) => ({
+          listSum: {
+            list: "features",
+            count: true,
+            where: { column: "name", equals: copy === 0 ? featLabel : `${featLabel} (${copy + 1})` },
+          },
+        })),
+      });
       return {
-        $comment: `A domain spell for each copy of ${feats.get(feat).label}, offered for the patron's two domains.`,
+        $comment: `A domain spell for each copy of ${featLabel} held, offered for the patron's two domains.`,
         id,
         label,
         kind: "catalog",
         catalog: "spells",
         min: 0,
-        max: feats.get(feat).repeatable ?? 1,
+        max: copies,
+        countFrom: count,
         filters: { kind: "focus", step: id },
         when: { field: featField(feat) },
       };
