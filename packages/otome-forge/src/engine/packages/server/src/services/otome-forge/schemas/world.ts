@@ -125,6 +125,7 @@ export function normalizeImages(data: unknown): ImageSettings {
       style: z.string().max(IMAGE_STYLE_MAX).optional(),
       sideSprites: z.boolean().optional(),
       nameKnownCharacters: z.boolean().optional(),
+      library: z.boolean().optional(),
     },
     () => ({ connectionId: null, rating: DEFAULT_IMAGE_RATING, ask: false, expressions: true }),
     data,

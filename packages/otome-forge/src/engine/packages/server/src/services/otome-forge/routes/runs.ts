@@ -254,6 +254,7 @@ const SettingsBody = z.object({
       style: ImageStyleSchema.optional(),
       sideSprites: z.boolean().optional(),
       nameKnownCharacters: z.boolean().optional(),
+      library: z.boolean().optional(),
     })
     .optional(),
   connections: ConnectionsSchema.optional(),

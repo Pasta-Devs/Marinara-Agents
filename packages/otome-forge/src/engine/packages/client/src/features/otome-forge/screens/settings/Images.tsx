@@ -3,7 +3,8 @@
 // backgrounds' and scene art's own connections (each the image connection unless chosen), its rating (above SFW needs
 // the 18+ confirmation), its image style and image prompt style (the Engine profile), "Ask before painting",
 // expressions and (0.20.0) side character sprites, off by default, with what they cost, and (0.50.0) whether a known
-// side character's sprite prompt names them, on by default.
+// side character's sprite prompt names them, on by default, and (#2712) "Use my backgrounds", off by default, which
+// needs no image connection.
 // ──────────────────────────────────────────────
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -23,6 +24,7 @@ type ImageForm = Pick<ImageSettings, "connectionId" | "rating" | "ask" | "expres
   styleProfileId: string;
   sideSprites: boolean;
   nameKnownCharacters: boolean;
+  library: boolean;
   /** "" for the image connection. */
   backgroundConnectionId: string;
   sceneConnectionId: string;
@@ -37,6 +39,7 @@ const toForm = ({
   styleProfileId,
   sideSprites,
   nameKnownCharacters,
+  library,
   backgroundConnectionId,
   sceneConnectionId,
 }: ImageSettings): ImageForm => ({
@@ -48,6 +51,7 @@ const toForm = ({
   styleProfileId: styleProfileId ?? "",
   sideSprites: sideSprites === true,
   nameKnownCharacters: nameKnownCharacters !== false,
+  library: library === true,
   backgroundConnectionId: backgroundConnectionId ?? "",
   sceneConnectionId: sceneConnectionId ?? "",
 });
@@ -120,6 +124,12 @@ function StoryImages({ run, settings }: { run: RunView; settings: SaveSettings }
             onChange={(nameKnownCharacters) => setForm((current) => ({ ...current, nameKnownCharacters }))}
           />
         ) : null}
+        <Switch
+          label={t("ui.otomeForge.settings.libraryBackgrounds")}
+          hint={t("ui.otomeForge.settings.libraryBackgroundsHint")}
+          checked={form.library}
+          onChange={(library) => setForm((current) => ({ ...current, library }))}
+        />
       </Section>
       <ImageRatingControl
         rating={form.rating}

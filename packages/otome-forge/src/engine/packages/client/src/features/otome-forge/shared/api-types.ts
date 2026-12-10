@@ -181,6 +181,11 @@ export interface ImageSettings {
    * true: named, false: their look alone (for an image service that refuses named characters).
    */
   nameKnownCharacters?: boolean;
+  /**
+   * #2712: "Use my backgrounds": a place with no picture yet takes the closest background in the Engine's library
+   * (S/art/library.ts) and is never painted; absent or false: places are painted as before.
+   */
+  library?: boolean;
 }
 
 export type ForgeStepState = "pending" | "running" | "done" | "failed" | "waiting-consent";
@@ -2277,6 +2282,7 @@ export interface SettingsInput {
       | "style"
       | "sideSprites"
       | "nameKnownCharacters"
+      | "library"
     >
   >;
   connections?: Connections;
