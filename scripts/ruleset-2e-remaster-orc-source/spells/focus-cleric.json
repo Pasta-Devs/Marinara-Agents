@@ -873,7 +873,7 @@
       "feat": "domain-initiate",
       "domain": "zeal"
     },
-    "text": "1 action. Range touch; one weapon you're wielding. Duration: until your next turn starts. Zeal domain spell. You raise the weapon and fill it with divine energy. Your next Strike with it before your next turn starts gets a +1 status bonus to the attack roll, deals 1d6 extra spirit damage and gains the sanctified trait. The spell ends once that Strike is done or the weapon leaves your hands. Heightened (5th): 2d6 extra spirit damage. Heightened (9th): 3d6."
+    "text": "1 action. Range touch; one weapon you're wielding. Duration: until your next turn starts. Zeal domain spell. You raise the weapon and fill it with divine energy. Your next Strike with it before your next turn starts gets a +1 status bonus to the attack roll, deals 1d6 extra spirit damage and gains the sanctified trait. The spell ends once that Strike is done or the weapon leaves your possession (sheathing it does not end the spell). Heightened (5th): 2d6 extra spirit damage. Heightened (9th): 3d6."
   },
   {
     "id": "zeal-for-battle",
