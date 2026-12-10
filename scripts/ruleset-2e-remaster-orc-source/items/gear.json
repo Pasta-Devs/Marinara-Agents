@@ -452,11 +452,7 @@
     "label": "Disguise Kit (Replacement Cosmetics)",
     "category": "tool",
     "stats": {
-      "bulk": 0.1,
-      "hands": 2
-    },
-    "slots": {
-      "hands": 2
+      "bulk": 0.1
     },
     "cost": {
       "amount": 1,
@@ -486,11 +482,7 @@
     "label": "Disguise Kit (Elite Cosmetics)",
     "category": "tool",
     "stats": {
-      "bulk": 0.1,
-      "hands": 2
-    },
-    "slots": {
-      "hands": 2
+      "bulk": 0.1
     },
     "cost": {
       "amount": 5,
@@ -682,7 +674,11 @@
     "label": "Lantern (Bull's-Eye)",
     "category": "gear",
     "stats": {
-      "bulk": 1
+      "bulk": 1,
+      "hands": 1
+    },
+    "slots": {
+      "hands": 1
     },
     "cost": {
       "amount": 1,
@@ -695,7 +691,11 @@
     "label": "Lantern (Hooded)",
     "category": "gear",
     "stats": {
-      "bulk": 0.1
+      "bulk": 0.1,
+      "hands": 1
+    },
+    "slots": {
+      "hands": 1
     },
     "cost": {
       "amount": 7,
@@ -906,7 +906,11 @@
     "label": "Musical Instrument (Handheld)",
     "category": "tool",
     "stats": {
-      "bulk": 1
+      "bulk": 1,
+      "hands": 2
+    },
+    "slots": {
+      "hands": 2
     },
     "cost": {
       "amount": 8,
@@ -919,7 +923,11 @@
     "label": "Musical Instrument (Virtuoso Handheld)",
     "category": "tool",
     "stats": {
-      "bulk": 1
+      "bulk": 1,
+      "hands": 2
+    },
+    "slots": {
+      "hands": 2
     },
     "cost": {
       "amount": 50,
@@ -932,7 +940,11 @@
     "label": "Musical Instrument (Heavy)",
     "category": "tool",
     "stats": {
-      "bulk": 16
+      "bulk": 16,
+      "hands": 2
+    },
+    "slots": {
+      "hands": 2
     },
     "cost": {
       "amount": 2,
@@ -945,7 +957,11 @@
     "label": "Musical Instrument (Virtuoso Heavy)",
     "category": "tool",
     "stats": {
-      "bulk": 16
+      "bulk": 16,
+      "hands": 2
+    },
+    "slots": {
+      "hands": 2
     },
     "cost": {
       "amount": 100,
@@ -1080,7 +1096,11 @@
     "label": "Religious Symbol (Wooden)",
     "category": "gear",
     "stats": {
-      "bulk": 0.1
+      "bulk": 0.1,
+      "hands": 1
+    },
+    "slots": {
+      "hands": 1
     },
     "cost": {
       "amount": 1,
@@ -1093,7 +1113,11 @@
     "label": "Religious Symbol (Silver)",
     "category": "gear",
     "stats": {
-      "bulk": 0.1
+      "bulk": 0.1,
+      "hands": 1
+    },
+    "slots": {
+      "hands": 1
     },
     "cost": {
       "amount": 2,
@@ -1406,7 +1430,11 @@
     "label": "Tool (Long)",
     "category": "gear",
     "stats": {
-      "bulk": 1
+      "bulk": 1,
+      "hands": 2
+    },
+    "slots": {
+      "hands": 2
     },
     "cost": {
       "amount": 1,
@@ -1419,7 +1447,11 @@
     "label": "Tool (Short)",
     "category": "gear",
     "stats": {
-      "bulk": 0.1
+      "bulk": 0.1,
+      "hands": 1
+    },
+    "slots": {
+      "hands": 1
     },
     "cost": {
       "amount": 4,
@@ -1484,11 +1516,7 @@
     "label": "Writing Set (Extra Ink and Paper)",
     "category": "tool",
     "stats": {
-      "bulk": 0.1,
-      "hands": 2
-    },
-    "slots": {
-      "hands": 2
+      "bulk": 0.1
     },
     "cost": {
       "amount": 1,
@@ -1521,10 +1549,10 @@
     "rarity": "uncommon",
     "stats": {
       "bulk": 0.1,
-      "hands": 1
+      "hands": 2
     },
     "slots": {
-      "hands": 1
+      "hands": 2
     },
     "cost": {
       "amount": 30,
@@ -1552,7 +1580,11 @@
     "category": "gear",
     "rarity": "uncommon",
     "stats": {
-      "bulk": 0.1
+      "bulk": 0.1,
+      "hands": 2
+    },
+    "slots": {
+      "hands": 2
     },
     "cost": {
       "amount": 50,

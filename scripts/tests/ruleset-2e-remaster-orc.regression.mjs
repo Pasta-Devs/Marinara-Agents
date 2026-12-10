@@ -6126,7 +6126,7 @@ try {
     const weapon = (id) => weapons.find((each) => each.id === id);
     assert.equal(weapons.length, 85, "weapons count");
     assert.ok(built.ruleset.catalogs.some((catalog) => catalog.id === "weapons" && catalog.holds === "items"));
-    assert.ok(built.ruleset.catalogs.length <= 10, "gear budgets: catalogs stay within 10 of 12");
+    assert.equal(built.ruleset.catalogs.length, 10, "gear budgets: the package has 10 of the 12 catalogs");
     // one simple, one martial and one advanced weapon carry their numbers and traits
     const dagger = weapon("dagger");
     assert.deepEqual(dagger.item.tags, ["simple", "melee", "agile", "finesse"]);
@@ -6196,7 +6196,7 @@ try {
     assert.equal(armors.filter((each) => each.item.category === "armor").length, 12);
     assert.equal(armors.filter((each) => each.item.category === "shield").length, 4);
     assert.ok(built.ruleset.catalogs.some((catalog) => catalog.id === "armor" && catalog.holds === "items"));
-    assert.ok(built.ruleset.catalogs.length <= 10, "gear budgets: catalogs stay within 10 of 12");
+    assert.equal(built.ruleset.catalogs.length, 10, "gear budgets: the package has 10 of the 12 catalogs");
     for (const entry of armors) {
       assert.equal(entry.item.attack, undefined, entry.id);
       assert.equal(entry.item.use, undefined, entry.id);
@@ -6415,6 +6415,106 @@ try {
     assert.equal(speedIn(4, "full-plate", "tower-shield"), base - 10);
     assert.equal(speedIn(0, "tower-shield"), base - 5);
     assert.equal(speedIn(0, "steel-shield"), base);
+  }
+
+  // ── adventuring gear, assistive items and services: the real catalog ──
+  {
+    const gearEntries = entriesOf("gear");
+    const gearOf = (id) => gearEntries.find((each) => each.id === id);
+    // 142 inventory rows, less explorer's clothing, which exists once as the armor entry (Ruling 12)
+    assert.equal(gearEntries.length, 141, "gear count");
+    assert.ok(built.ruleset.catalogs.some((catalog) => catalog.id === "gear" && catalog.holds === "items"));
+    assert.equal(built.ruleset.catalogs.length, 10, "gear budgets: the package has 10 of the 12 catalogs");
+    assert.equal(gearOf("clothing-explorers"), undefined);
+    assert.ok(entriesOf("armor").some((each) => each.id === "explorers-clothing"));
+    const byCategory = (category) => gearEntries.filter((each) => each.item.category === category);
+    assert.equal(byCategory("service").length, 27);
+    assert.equal(byCategory("assistive").length, 8);
+    assert.equal(byCategory("gear").length + byCategory("tool").length, 106);
+    // every service: service true, a cost, and nothing about carrying or using it
+    for (const entry of byCategory("service")) {
+      assert.equal(entry.item.service, true, entry.id);
+      assert.ok(entry.item.cost.amount > 0, entry.id);
+      for (const key of ["slots", "stack", "worn", "carried", "requires", "attack", "use", "charges"])
+        assert.equal(entry.item[key], undefined, entry.id + " has " + key);
+    }
+    assert.equal(gearEntries.filter((each) => each.item.service).length, 27);
+    assert.deepEqual(gearOf("spellcasting-1st-rank").item.cost, { amount: 3, unit: "gp" });
+    assert.deepEqual(gearOf("lodging-bed-for-1").item.cost, { amount: 1, unit: "sp" });
+    // a held item takes its hands, and an item with no hands entry takes none
+    for (const entry of gearEntries.filter((each) => !each.item.service)) {
+      const hands = entry.item.stats?.hands;
+      assert.deepEqual(entry.item.slots, hands ? { hands } : undefined, entry.id + " slots");
+    }
+    // hands follow the book for items used while held, and are left out for what is never held in use
+    for (const [id, hands] of [
+      ["crowbar", 2],
+      ["torch", 1],
+      ["lantern-hooded", 1],
+      ["lantern-bulls-eye", 1],
+      ["musical-instrument-handheld", 2],
+      ["musical-instrument-virtuoso-heavy", 2],
+      ["religious-symbol-wooden", 1],
+      ["tool-long", 2],
+      ["tool-short", 1],
+      ["survey-map-atlas", 2],
+      ["scholarly-journal-compendium", 2],
+    ]) {
+      assert.deepEqual(gearOf(id).item.slots, { hands }, id);
+      assert.equal(gearOf(id).item.stats.hands, hands, id);
+    }
+    for (const id of [
+      "tent-pavilion",
+      "tent-pup",
+      "lock-good",
+      "manacles-poor",
+      "healers-toolkit",
+      "thieves-toolkit",
+      "disguise-kit-elite-cosmetics",
+      "writing-set-extra-ink-and-paper",
+      "backpack",
+    ]) {
+      assert.equal(gearOf(id).item.slots, undefined, id);
+      assert.equal(gearOf(id).item.stats.hands, undefined, id);
+    }
+    // Bulk: light is 0.1 and negligible 0, whole numbers otherwise
+    assert.equal(gearOf("backpack").item.stats.bulk, 0);
+    assert.equal(gearOf("rope").item.stats.bulk, 0.1);
+    assert.equal(gearOf("adventurers-pack").item.stats.bulk, 1);
+    assert.equal(gearOf("tent-pavilion").item.stats.bulk, 12);
+    assert.deepEqual(gearOf("rope").item.cost, { amount: 5, unit: "sp" });
+    assert.deepEqual(gearOf("lock-superior").item.cost, { amount: 4500, unit: "gp" });
+    assert.equal(gearOf("scholarly-journal").item.rarity, "uncommon");
+    // the ids the class kits name
+    for (const id of [
+      "adventurers-pack",
+      "backpack",
+      "bedroll",
+      "chalk",
+      "flint-and-steel",
+      "rope",
+      "rations",
+      "soap",
+      "torch",
+      "waterskin",
+      "religious-symbol-wooden",
+      "primal-symbol",
+      "musical-instrument-handheld",
+      "writing-set",
+      "grappling-hook",
+      "healers-toolkit",
+      "thieves-toolkit",
+      "cookware",
+    ])
+      assert.ok(gearOf(id), id);
+    // no combat or use block, no armor numbers (barding is never worn), summaries within 300 characters
+    for (const entry of gearEntries) {
+      for (const key of ["attack", "use", "binds"]) assert.equal(entry.item[key], undefined, entry.id);
+      assert.ok(entry.summary.length > 0 && entry.summary.length <= 300, entry.id);
+      assert.ok(!/pathfinder/iu.test(entry.summary), entry.id);
+      assert.equal(entry.item.stats?.ac_bonus, undefined, entry.id);
+    }
+    assert.equal(gearEntries.filter((each) => each.id.startsWith("barding-")).length, 4);
   }
 
   // ── the battle block ──

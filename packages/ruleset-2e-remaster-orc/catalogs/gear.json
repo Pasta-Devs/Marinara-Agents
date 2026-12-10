@@ -359,23 +359,13 @@
     },
     {
       "id": "disguise-kit-elite-cosmetics",
-      "item": {
-        "category": "tool",
-        "cost": { "amount": 5, "unit": "sp" },
-        "slots": { "hands": 2 },
-        "stats": { "bulk": 0.1, "hands": 2 }
-      },
+      "item": { "category": "tool", "cost": { "amount": 5, "unit": "sp" }, "stats": { "bulk": 0.1 } },
       "label": "Disguise Kit (Elite Cosmetics)",
       "summary": "A refill of cosmetics for an elite disguise kit."
     },
     {
       "id": "disguise-kit-replacement-cosmetics",
-      "item": {
-        "category": "tool",
-        "cost": { "amount": 1, "unit": "sp" },
-        "slots": { "hands": 2 },
-        "stats": { "bulk": 0.1, "hands": 2 }
-      },
+      "item": { "category": "tool", "cost": { "amount": 1, "unit": "sp" }, "stats": { "bulk": 0.1 } },
       "label": "Disguise Kit (Replacement Cosmetics)",
       "summary": "A refill of cosmetics for a disguise kit that has run low after many disguises."
     },
@@ -498,13 +488,23 @@
     },
     {
       "id": "lantern-bulls-eye",
-      "item": { "category": "gear", "cost": { "amount": 1, "unit": "gp" }, "stats": { "bulk": 1 } },
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 1, "unit": "gp" },
+        "slots": { "hands": 1 },
+        "stats": { "bulk": 1, "hands": 1 }
+      },
       "label": "Lantern (Bull's-Eye)",
       "summary": "Throws bright light in a 60 ft cone and dim light 60 ft past that. Burns a pint of oil for 6 hours."
     },
     {
       "id": "lantern-hooded",
-      "item": { "category": "gear", "cost": { "amount": 7, "unit": "sp" }, "stats": { "bulk": 0.1 } },
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 7, "unit": "sp" },
+        "slots": { "hands": 1 },
+        "stats": { "bulk": 0.1, "hands": 1 }
+      },
       "label": "Lantern (Hooded)",
       "summary": "Bright light in a 30 ft radius and dim light 30 ft beyond, with shutters that an Interact action opens or closes. Burns a pint of oil for 6 hours."
     },
@@ -656,25 +656,45 @@
     },
     {
       "id": "musical-instrument-handheld",
-      "item": { "category": "tool", "cost": { "amount": 8, "unit": "sp" }, "stats": { "bulk": 1 } },
+      "item": {
+        "category": "tool",
+        "cost": { "amount": 8, "unit": "sp" },
+        "slots": { "hands": 2 },
+        "stats": { "bulk": 1, "hands": 2 }
+      },
       "label": "Musical Instrument (Handheld)",
       "summary": "A portable instrument such as pipes, a fiddle, flute, small harp, lute or trumpet. A very large one may weigh more, as the GM rules."
     },
     {
       "id": "musical-instrument-heavy",
-      "item": { "category": "tool", "cost": { "amount": 2, "unit": "gp" }, "stats": { "bulk": 16 } },
+      "item": {
+        "category": "tool",
+        "cost": { "amount": 2, "unit": "gp" },
+        "slots": { "hands": 2 },
+        "stats": { "bulk": 16, "hands": 2 }
+      },
       "label": "Musical Instrument (Heavy)",
       "summary": "A big instrument such as large drums, a full chime set or a keyboard. It is too awkward to carry about and has to be set down to be played."
     },
     {
       "id": "musical-instrument-virtuoso-handheld",
-      "item": { "category": "tool", "cost": { "amount": 50, "unit": "gp" }, "stats": { "bulk": 1 } },
+      "item": {
+        "category": "tool",
+        "cost": { "amount": 50, "unit": "gp" },
+        "slots": { "hands": 2 },
+        "stats": { "bulk": 1, "hands": 2 }
+      },
       "label": "Musical Instrument (Virtuoso Handheld)",
       "summary": "A finely made handheld instrument that adds a +1 item bonus to Performance checks played on it."
     },
     {
       "id": "musical-instrument-virtuoso-heavy",
-      "item": { "category": "tool", "cost": { "amount": 100, "unit": "gp" }, "stats": { "bulk": 16 } },
+      "item": {
+        "category": "tool",
+        "cost": { "amount": 100, "unit": "gp" },
+        "slots": { "hands": 2 },
+        "stats": { "bulk": 16, "hands": 2 }
+      },
       "label": "Musical Instrument (Virtuoso Heavy)",
       "summary": "A finely made heavy instrument that adds a +1 item bonus to Performance checks played on it. It has to be set down to be played."
     },
@@ -766,13 +786,23 @@
     },
     {
       "id": "religious-symbol-silver",
-      "item": { "category": "gear", "cost": { "amount": 2, "unit": "gp" }, "stats": { "bulk": 0.1 } },
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 2, "unit": "gp" },
+        "slots": { "hands": 1 },
+        "stats": { "bulk": 0.1, "hands": 1 }
+      },
       "label": "Religious Symbol (Silver)",
       "summary": "A silver emblem of a deity, worn on a chain or pin or held. Some divine casters, such as clerics, use one to power certain abilities."
     },
     {
       "id": "religious-symbol-wooden",
-      "item": { "category": "gear", "cost": { "amount": 1, "unit": "sp" }, "stats": { "bulk": 0.1 } },
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 1, "unit": "sp" },
+        "slots": { "hands": 1 },
+        "stats": { "bulk": 0.1, "hands": 1 }
+      },
       "label": "Religious Symbol (Wooden)",
       "summary": "A carved wooden emblem of a deity, worn on a chain or pin or held. Some divine casters, such as clerics, use one to power certain abilities."
     },
@@ -850,8 +880,8 @@
         "category": "gear",
         "cost": { "amount": 30, "unit": "gp" },
         "rarity": "uncommon",
-        "slots": { "hands": 1 },
-        "stats": { "bulk": 0.1, "hands": 1 }
+        "slots": { "hands": 2 },
+        "stats": { "bulk": 0.1, "hands": 2 }
       },
       "label": "Scholarly Journal (Compendium)",
       "summary": "A bigger scholarly journal on one narrow topic, a deeper reference that gives a larger item bonus to Recall Knowledge on it after a minute's reading. Uncommon."
@@ -988,7 +1018,8 @@
         "category": "gear",
         "cost": { "amount": 50, "unit": "gp" },
         "rarity": "uncommon",
-        "stats": { "bulk": 0.1 }
+        "slots": { "hands": 2 },
+        "stats": { "bulk": 0.1, "hands": 2 }
       },
       "label": "Survey Map (Atlas)",
       "summary": "A bound set of survey maps covering a region, giving the same +1 item bonus to Survival and Recall Knowledge checks about places in it. Uncommon."
@@ -1060,13 +1091,23 @@
     },
     {
       "id": "tool-long",
-      "item": { "category": "gear", "cost": { "amount": 1, "unit": "gp" }, "stats": { "bulk": 1 } },
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 1, "unit": "gp" },
+        "slots": { "hands": 2 },
+        "stats": { "bulk": 1, "hands": 2 }
+      },
       "label": "Tool (Long)",
       "summary": "Any basic two-handed hand tool with no adventuring use, such as a hoe, shovel or sledgehammer. As an improvised weapon it deals 1d6, with the type the GM sets."
     },
     {
       "id": "tool-short",
-      "item": { "category": "gear", "cost": { "amount": 4, "unit": "sp" }, "stats": { "bulk": 0.1 } },
+      "item": {
+        "category": "gear",
+        "cost": { "amount": 4, "unit": "sp" },
+        "slots": { "hands": 1 },
+        "stats": { "bulk": 0.1, "hands": 1 }
+      },
       "label": "Tool (Short)",
       "summary": "Any basic one-handed hand tool with no adventuring use, such as a hand drill, ice hook or trowel. As an improvised weapon it deals 1d4, with the type the GM sets."
     },
@@ -1148,12 +1189,7 @@
     },
     {
       "id": "writing-set-extra-ink-and-paper",
-      "item": {
-        "category": "tool",
-        "cost": { "amount": 1, "unit": "sp" },
-        "slots": { "hands": 2 },
-        "stats": { "bulk": 0.1, "hands": 2 }
-      },
+      "item": { "category": "tool", "cost": { "amount": 1, "unit": "sp" }, "stats": { "bulk": 0.1 } },
       "label": "Writing Set (Extra Ink and Paper)",
       "summary": "A refill of ink and paper for a writing set that has run low."
     }

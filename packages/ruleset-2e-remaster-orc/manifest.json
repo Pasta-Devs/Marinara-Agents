@@ -75,8 +75,8 @@
     },
     {
       "path": "catalogs/gear.json",
-      "sha256": "bf1673dc9f9ed2b641bcfb6c4af6dd0d402d1524f39de7fd05de47c9b126d0a3",
-      "bytes": 49361
+      "sha256": "a87d8d2e6a1f6b60c76d16e141b032164fd09d15f03dbdb3dcead710dc1f3ad1",
+      "bytes": 49931
     },
     {
       "path": "catalogs/heritages.json",

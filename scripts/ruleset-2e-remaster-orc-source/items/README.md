@@ -263,9 +263,9 @@ Price in copper pieces, for the quantity in Per (blank: one item). Bulk: 0.1 is 
 | Crowbar (Levered)                      | 3     |          | 0.1  | 2000       |           | 2     |
 | Detective's Kit                        | 3     |          | 1    | 2500       |           |       |
 | Disguise Kit                           | 0     |          | 0.1  | 200        |           | 2     |
-| Disguise Kit (Replacement Cosmetics)   | 0     |          | 0.1  | 10         |           | 2     |
+| Disguise Kit (Replacement Cosmetics)   | 0     |          | 0.1  | 10         |           |       |
 | Disguise Kit (Elite)                   | 3     |          | 0.1  | 4000       |           | 2     |
-| Disguise Kit (Elite Cosmetics)         | 3     |          | 0.1  | 50         |           | 2     |
+| Disguise Kit (Elite Cosmetics)         | 3     |          | 0.1  | 50         |           |       |
 | Dueling Cape                           | 0     |          | 0.1  | 50         |           | 1     |
 | Fishing Tackle                         | 0     |          | 1    | 80         |           | 2     |
 | Fishing Tackle (Professional)          | 3     |          | 1    | 2000       |           | 2     |
@@ -277,8 +277,8 @@ Price in copper pieces, for the quantity in Per (blank: one item). Bulk: 0.1 is 
 | Healer's Toolkit (Expanded)            | 3     |          | 1    | 5000       |           |       |
 | Hourglass                              | 0     |          | 0.1  | 300        |           | 1     |
 | Ladder (10 ft.)                        | 0     |          | 3    | 3          |           | 2     |
-| Lantern (Bull's-Eye)                   | 0     |          | 1    | 100        |           |       |
-| Lantern (Hooded)                       | 0     |          | 0.1  | 70         |           |       |
+| Lantern (Bull's-Eye)                   | 0     |          | 1    | 100        |           | 1     |
+| Lantern (Hooded)                       | 0     |          | 0.1  | 70         |           | 1     |
 | Lock (Poor)                            | 0     |          | 0    | 20         |           |       |
 | Lock (Simple)                          | 1     |          | 0    | 200        |           |       |
 | Lock (Average)                         | 3     |          | 0    | 1500       |           |       |
@@ -293,10 +293,10 @@ Price in copper pieces, for the quantity in Per (blank: one item). Bulk: 0.1 is 
 | Merchant's Scale                       | 0     |          | 0.1  | 20         |           | 2     |
 | Mirror                                 | 0     |          | 0    | 100        |           | 1     |
 | Mug                                    | 0     |          | 0    | 1          |           | 1     |
-| Musical Instrument (Handheld)          | 0     |          | 1    | 80         |           |       |
-| Musical Instrument (Virtuoso Handheld) | 3     |          | 1    | 5000       |           |       |
-| Musical Instrument (Heavy)             | 0     |          | 16   | 200        |           |       |
-| Musical Instrument (Virtuoso Heavy)    | 3     |          | 16   | 10000      |           |       |
+| Musical Instrument (Handheld)          | 0     |          | 1    | 80         |           | 2     |
+| Musical Instrument (Virtuoso Handheld) | 3     |          | 1    | 5000       |           | 2     |
+| Musical Instrument (Heavy)             | 0     |          | 16   | 200        |           | 2     |
+| Musical Instrument (Virtuoso Heavy)    | 3     |          | 16   | 10000      |           | 2     |
 | Net                                    | 0     |          | 1    | 100        |           | 2     |
 | Oil                                    | 0     |          | 0    | 1          |           | 2     |
 | Parrying Scabbard                      | 0     |          | 0.1  | 50         |           | 1     |
@@ -304,8 +304,8 @@ Price in copper pieces, for the quantity in Per (blank: one item). Bulk: 0.1 is 
 | Piton                                  | 0     |          | 0    | 1          |           | 1     |
 | Primal Symbol                          | 0     |          | 0    | 0          |           | 1     |
 | Rations                                | 0     |          | 0.1  | 40         | 1 week    | 1     |
-| Religious Symbol (Wooden)              | 0     |          | 0.1  | 10         |           |       |
-| Religious Symbol (Silver)              | 0     |          | 0.1  | 200        |           |       |
+| Religious Symbol (Wooden)              | 0     |          | 0.1  | 10         |           | 1     |
+| Religious Symbol (Silver)              | 0     |          | 0.1  | 200        |           | 1     |
 | Religious Text                         | 0     |          | 0.1  | 100        |           | 1     |
 | Repair Toolkit                         | 0     |          | 1    | 200        |           |       |
 | Repair Toolkit (Superb)                | 3     |          | 1    | 2500       |           |       |
@@ -326,16 +326,16 @@ Price in copper pieces, for the quantity in Per (blank: one item). Bulk: 0.1 is 
 | Thieves' Toolkit (Replacement Picks)   | 0     |          | 0.1  | 30         |           |       |
 | Thieves' Toolkit (Infiltrator)         | 3     |          | 0.1  | 5000       |           |       |
 | Thieves' Toolkit (Infiltrator Picks)   | 3     |          | 0.1  | 300        |           |       |
-| Tool (Long)                            | 0     |          | 1    | 100        |           |       |
-| Tool (Short)                           | 0     |          | 0.1  | 40         |           |       |
+| Tool (Long)                            | 0     |          | 1    | 100        |           | 2     |
+| Tool (Short)                           | 0     |          | 0.1  | 40         |           | 1     |
 | Torch                                  | 0     |          | 0.1  | 1          |           | 1     |
 | Waterskin                              | 0     |          | 0.1  | 5          |           | 1     |
 | Writing Set                            | 0     |          | 0.1  | 100        |           | 2     |
-| Writing Set (Extra Ink and Paper)      | 0     |          | 0.1  | 10         |           | 2     |
+| Writing Set (Extra Ink and Paper)      | 0     |          | 0.1  | 10         |           |       |
 | Scholarly Journal                      | 3     | uncommon | 0.1  | 600        |           | 1     |
-| Scholarly Journal (Compendium)         | 3     | uncommon | 0.1  | 3000       |           | 1     |
+| Scholarly Journal (Compendium)         | 3     | uncommon | 0.1  | 3000       |           | 2     |
 | Survey Map                             | 3     | uncommon | 0.1  | 1000       |           |       |
-| Survey Map (Atlas)                     | 3     | uncommon | 0.1  | 5000       |           |       |
+| Survey Map (Atlas)                     | 3     | uncommon | 0.1  | 5000       |           | 2     |
 | Barding (Light; Small or Medium)       | 0     |          | 2    | 1000       |           |       |
 | Barding (Light; Large)                 | 0     |          | 4    | 2000       |           |       |
 | Barding (Heavy; Small or Medium)       | 2     |          | 4    | 2500       |           |       |
