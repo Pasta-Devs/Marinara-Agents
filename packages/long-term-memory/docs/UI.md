@@ -219,7 +219,8 @@ new morning the text implies. Leave out drops a row from the save, and a folded 
 the reason. Save writes the kept rows, a toast gives the counts, and Check the next batch reads the next batch.
 When the integrity check finds a problem, a warning bar above the memory list reads "N memories need fixing · Fix"
 (`vault/useVaultFix.tsx`; N counts the memories the issues name, and a problem with no memory, such as a stale index,
-reads "Recall data needs fixing"). Fix opens the Vault Maintenance panel under the header: the integrity state, each
+reads "Recall data needs fixing"). A bar raised only because the background reindex had not finished goes away by
+itself once it has. Fix opens the Vault Maintenance panel under the header: the integrity state, each
 issue (a memory's title opens that memory), and the three repair checkboxes (reindex recall data, quarantine malformed
 notes, backfill source titles), each with a hint. Run selected maintenance asks the host "Run maintenance?", locks the
 Vault while it runs, and then raises each action's result as a toast and keeps focus on the panel's Close button; a failed integrity check shows

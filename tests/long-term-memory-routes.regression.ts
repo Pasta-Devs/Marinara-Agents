@@ -1553,6 +1553,10 @@ async function main(routeScenario: RouteScenario) {
         failedSettingsIntegrity.json().issues.find((issue: any) => issue.code === "index_rebuild_failed")?.message,
         fixedRebuildFailure,
       );
+      assert.equal(failedSettingsIntegrity.json().ok, false);
+      const checkedFailedStatus = await app.inject({ method: "GET", url: "/api/long-term-memory/status", headers });
+      assert.equal(checkedFailedStatus.json().indexes.dirty, true, "the check leaves a failed rebuild dirty");
+      assert.equal(checkedFailedStatus.json().indexes.rebuildState, "failed");
       // Restore defaults through the settings route so a later rebuild succeeds without
       // resetting extraction settings mid-scenario (reset rewrites legacy prompt state).
       const restoredSettings = await app.inject({
@@ -1568,6 +1572,35 @@ async function main(routeScenario: RouteScenario) {
       assert.equal(restoredSettings.statusCode, 200, restoredSettings.body);
       assert.equal(restoredSettings.json().rebuild?.status, "complete");
       assert.equal((await readFile(rebuildPath, "utf8")).length > 0, true);
+      {
+        // soup/vault-fix-bar (#2700): a write that leaves the indexed text alone, as resolving or restoring a rejected
+        // suggestion does, marks the index dirty without rebuilding it. The check clears that, and only that.
+        const { markLtmIndexesBuilding, markLtmIndexesClean, markLtmIndexesDirty } =
+          await import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/persistence/index-state.ts");
+        const ltmRoot = join(dataDir, "long-term-memory");
+        const get = async (path: string) =>
+          (await app.inject({ method: "GET", url: `/api/long-term-memory/${path}`, headers })).json();
+        await markLtmIndexesDirty(ltmRoot);
+        assert.equal((await get("status")).indexes.dirty, true);
+        const verified = await get("integrity");
+        assert.equal(verified.ok, true, JSON.stringify(verified.issues));
+        assert.equal((await get("status")).indexes.dirty, false, "a verified index is no longer dirty");
+        const currentIndex = await readFile(rebuildPath, "utf8");
+        await writeFile(rebuildPath, JSON.stringify({ ...JSON.parse(currentIndex), sourceHash: "0".repeat(64) }));
+        await markLtmIndexesDirty(ltmRoot);
+        const outdated = await get("integrity");
+        assert.deepEqual(
+          outdated.issues.map((issue: any) => issue.code),
+          ["index_source_hash_mismatch", "indexes_dirty"],
+        );
+        assert.equal((await get("status")).indexes.dirty, true, "an outdated index stays dirty");
+        await writeFile(rebuildPath, currentIndex);
+        assert.equal((await get("integrity")).ok, true);
+        await markLtmIndexesBuilding(ltmRoot);
+        assert.equal((await get("integrity")).ok, false, "a running rebuild is not reported healthy");
+        assert.equal((await get("status")).indexes.rebuildState, "building");
+        await markLtmIndexesClean(ltmRoot);
+      }
       {
         // A host that cannot show hidden messages must not cost a stop-word save its index rebuild (#1914).
         const { configurePackageRuntime, getPackageRuntime } =
