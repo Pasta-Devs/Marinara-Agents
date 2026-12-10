@@ -36,7 +36,13 @@ for (const packageId of ["world-state", "character-tracker", "custom-tracker", "
     await readFile(new URL(`../packages/${packageId}/manifest.json`, import.meta.url), "utf8"),
   );
   assert.equal(manifest.schemaVersion, 2);
-  assert.deepEqual(manifest.capabilityApi, { major: 1, minor: 852 });
+  // Persona Stats 1.2.0 sends pools, outfit and customFields, which the host saves from capability API 1.854.
+  assert.deepEqual(manifest.capabilityApi, { major: 1, minor: packageId === "persona-stats" ? 854 : 852 });
+  if (packageId === "persona-stats") {
+    // The host cuts a switched-off field by its schema key, so each field keeps its own top-level entry.
+    for (const key of ["stats", "pools", "status", "outfit", "customFields"])
+      assert.match(prompt, new RegExp(`\n  "${key}": `));
+  }
 }
 // #2077: the Engine reads only the group keys, so a bare root envelope is dropped.
 const nestedExample = prompt.match(/lantern: (\{.*?\})\. Every update and removal sits under its group/);
