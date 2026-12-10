@@ -5518,6 +5518,14 @@ try {
       spells: ["tempest-surge"],
     });
     assert.equal(spellRows(tempest, "Tempest Surge"), 1);
+    // a druid of another order is offered the other three: an untamed druid gets cornucopia, not untamed shift
+    const untamedMagic = hero("druid", 4, {
+      advancement: ["druid-01-order-untamed"],
+      class_feats: ["order-explorer", "order-magic"],
+    });
+    assert.deepEqual(focusOffered(untamedMagic), ["cornucopia", "heal-animal", "tempest-surge", "untamed-form"]);
+    assert.ok(held(untamedMagic, "untamed-form") && !held(untamedMagic, "cornucopia"));
+    assert.equal(spellRows(untamedMagic, "Untamed Shift"), 1, "the own order's spell, written once");
     const explorerOnly = hero("druid", 4, { advancement: ["druid-01-order-leaf"], class_feats: ["order-explorer"] });
     assert.deepEqual(focusOffered(explorerOnly), [], "no Order Magic");
     // an order-spell feat writes its spell
@@ -5540,6 +5548,19 @@ try {
       "magic-hide",
       "soothing-mist",
     ]);
+    // each higher tier adds its own spells: Masterful Warden without Advanced Warden adds only the master ones,
+    // Peerless Warden only the peerless ones
+    const initial = ["gravity-weapon", "heal-companion", "magic-hide"];
+    const masterfulWarden = hero("ranger", 6, { class_feats: ["initiate-warden", "masterful-warden"] });
+    assert.deepEqual(
+      [...masterfulWarden.offers.spells].sort(),
+      [...initial, "ephemeral-tracking", "rangers-bramble"].sort(),
+    );
+    const peerlessWarden = hero("ranger", 10, { class_feats: ["initiate-warden", "peerless-warden"] });
+    assert.deepEqual(
+      [...peerlessWarden.offers.spells].sort(),
+      [...initial, "hunters-vision", "terrain-transposition"].sort(),
+    );
     const picked = hero("ranger", 1, { class_feats: ["initiate-warden"], spells: ["gravity-weapon"] });
     assert.equal(spellRows(picked, "Gravity Weapon"), 1);
 
