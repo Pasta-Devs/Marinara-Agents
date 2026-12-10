@@ -73,11 +73,11 @@
             "kind": "cantrip",
             "name": "Divine Lance",
             "rank": 0,
-            "text": "2 actions. Range 60 feet; one creature. Defense: AC. A shaft of holy power leaps at the target: roll a ranged spell attack against its AC. A hit deals 2d4 spirit damage, doubled on a critical hit. Heightened (+1): 1d4 more damage."
+            "text": "2 actions. Range 60 feet; one creature. Defense: AC. A shaft of divine power leaps at the target: roll a ranged spell attack against its AC. A hit deals 2d4 spirit damage, doubled on a critical hit. Heightened (+1): 1d4 more damage."
           }
         }
       ],
-      "summary": "Cantrip (divine; attack, concentrate, manipulate, sanctified, spirit). 2 actions. Range 60 feet; one creature. Defense: AC. A shaft of holy power leaps at the target: roll a ranged spell attack against its AC. A hit deals 2d4 spirit damage, doubled on a critical hit."
+      "summary": "Cantrip (divine; attack, concentrate, manipulate, sanctified, spirit). 2 actions. Range 60 feet; one creature. Defense: AC. A shaft of divine power leaps at the target: roll a ranged spell attack against its AC. A hit deals 2d4 spirit damage, doubled on a critical hit."
     },
     {
       "filters": { "kind": "cantrip", "rank": 0, "step": "spells", "traditions": ["arcane", "primal"] },
@@ -199,7 +199,7 @@
             "kind": "cantrip",
             "name": "Ignition",
             "rank": 0,
-            "text": "2 actions. Range 30 feet; one creature. Defense: AC. With a snap, you set the target smoldering. Roll a ranged spell attack against its AC; a hit deals 2d4 fire damage. Against a target within your melee reach, you may make it a melee spell attack instead, and then every damage die of the spell is a d6. A critical hit doubles the damage and adds 1d4 persistent fire damage. Heightened (+1): 1d4 more initial damage, and 1d4 more persistent fire damage on a critical hit."
+            "text": "2 actions. Range 30 feet; one creature. Defense: AC. With a snap, you set the target smoldering. Roll a ranged spell attack against its AC; a hit deals 2d4 fire damage. Against a target within your melee reach, you may make it a melee spell attack instead, and then every damage die of the spell, persistent and heightened dice included, is a d6. A critical hit doubles the damage and adds 1d4 persistent fire damage (1d6 in melee). Heightened (+1): one more die of initial damage, and one more die of persistent fire damage on a critical hit."
           }
         }
       ],
@@ -281,7 +281,7 @@
             "kind": "cantrip",
             "name": "Prestidigitation",
             "rank": 0,
-            "text": "2 actions. Range 10 feet; one object (only for Cook, Lift or Tidy). Duration: sustained. Small magical tricks, one each time you Sustain the spell. Cook: chill, heat or season up to 1 pound of nonliving matter. Lift: slowly raise an unattended object, light Bulk at most, 1 foot off the ground. Make: shape a short-lived trinket of negligible Bulk from congealed magic; it looks crude and breaks at once, so it serves as no tool, weapon, locus or spell cost. Tidy: color, clean or dirty an object of light Bulk or less; a 1-Bulk object takes 10 rounds of focus, a bigger one 1 minute per Bulk. The spell deals no damage, imposes no harmful condition, and any real change it makes to an object beyond these lasts only while you Sustain it."
+            "text": "2 actions. Range 10 feet; one object (only for Cook, Lift or Tidy). Duration: sustained. Small magical tricks, one each time you Sustain the spell. Cook: chill, heat or season up to 1 pound of nonliving matter. Lift: slowly raise an unattended object, light Bulk at most, 1 foot off the ground. Make: shape a short-lived trinket of negligible Bulk from congealed magic; it looks crude and is extremely fragile, lasts only while you Sustain the spell, and serves as no tool, weapon, locus or spell cost. Tidy: color, clean or dirty an object of light Bulk or less; a 1-Bulk object takes 10 rounds of focus, a bigger one 1 minute per Bulk. The spell deals no damage, imposes no harmful condition, and any real change it makes to an object beyond these lasts only while you Sustain it."
           }
         }
       ],
