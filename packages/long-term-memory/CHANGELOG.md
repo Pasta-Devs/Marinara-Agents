@@ -1,5 +1,9 @@
 # Long-Term Memory changelog
 
+## Unreleased
+
+- The Vault's "need fixing" bar now goes away on its own once the background reindex has finished, and no longer asks for a reindex after a change that left the memories' text as it was, such as restoring a rejected suggestion.
+
 ## 1.6.21 — 2026-12-09
 
 - Reindex no longer fails for good when a memory's text has a very long run of letters with no spaces. That run is left out of the keywords and the memory is indexed with the rest.

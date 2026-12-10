@@ -6,7 +6,7 @@ import type {
   LtmIntegrityResponse,
   LtmNote,
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
-import { errorMessage, invalidateLtmQueries, queryKeys, request } from "../api";
+import { errorMessage, invalidateLtmQueries, queryKeys, request, statusQueryOptions } from "../api";
 import { labelKeys, localizedLabel, memoryLabel } from "../display-labels";
 import { Button, StatusSurface, confirm, lockedActionProps } from "../shared-controls";
 import { selectLtmPluralForm, useLtmTranslation } from "../localization";
@@ -89,6 +89,21 @@ export function useVaultFix({
 
   const data = integrity.isError ? undefined : integrity.data;
   const problems = data && !data.ok ? data : null;
+  // A check that ran ahead of the background reindex is out of date as soon as /status reports the index settled.
+  const status = useQuery(statusQueryOptions);
+  const indexes = status.data?.indexes;
+  const recheck =
+    problems?.issues.some((issue) => issue.code === "indexes_dirty" || issue.code === "index_rebuild_in_progress") &&
+    indexes !== undefined &&
+    !indexes.dirty &&
+    indexes.rebuildState !== "building" &&
+    // Only a status newer than the check says anything about it, and it keeps a disagreement from looping.
+    status.dataUpdatedAt > integrity.dataUpdatedAt &&
+    !integrity.isFetching;
+  const { refetch } = integrity;
+  useEffect(() => {
+    if (recheck) void refetch();
+  }, [recheck, refetch]);
   const memoryCount = problems ? memoriesNeedingFix(problems.issues) : 0;
 
   const run = async () => {

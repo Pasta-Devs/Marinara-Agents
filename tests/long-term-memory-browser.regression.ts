@@ -9677,6 +9677,46 @@ async function main() {
         );
         await backupPage.close();
       }
+      // soup/vault-fix-bar (#2700): a bar raised by an index the background rebuild had not caught up with goes
+      // away once /status settles, with no click on Fix, beside an unrelated warning too. A check that stays
+      // stale is read once more and no further.
+      for (const settles of [true, false]) {
+        const settlePage = await browserContext.newPage();
+        let integrityReads = 0;
+        await settlePage.route("**/api/long-term-memory/integrity", (route) => {
+          integrityReads += 1;
+          const stale = ["index_source_hash_mismatch", "indexes_dirty", "missing_link_target"].map((code) => ({
+            severity: "warning",
+            code,
+            message: "The vault changed after the recall index was built.",
+          }));
+          return route.fulfill({
+            json:
+              settles && integrityReads > 1
+                ? { health: "healthy", ok: true, noteCount: 3, issues: [] }
+                : { health: "stale", ok: false, noteCount: 3, issues: stale },
+          });
+        });
+        pendingRebuildReads = 2;
+        await settlePage.goto(`http://127.0.0.1:${address.port}/`);
+        await settlePage.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
+        await settlePage.evaluate(`(() => {
+          const element = document.createElement("marinara-capability-long-term-memory");
+          element.setAttribute("view", "detail");
+          element.capabilityProps = { confirmAction: () => true };
+          document.body.append(element);
+        })()`);
+        const settleBar = settlePage.locator("[data-ltm-vault-fix-bar]");
+        await settleBar.waitFor();
+        if (settles) await settleBar.waitFor({ state: "detached", timeout: 10_000 });
+        else {
+          // Long enough for the status poll to settle and for any repeat check to show.
+          await settlePage.waitForTimeout(5_000);
+          assert.equal(await settleBar.count(), 1, "a check that stays stale keeps the bar");
+        }
+        assert.equal(integrityReads, 2, "one more check once the index settled");
+        await settlePage.close();
+      }
       // soup/vault-fix-bar: the repair checklist is one "N memories need fixing · Fix" bar over the Vault list.
       // Fix opens the real maintenance actions, a run holds the Vault lock and shows its result, and each
       // memory's info has a History list of its changes. Troubleshooting no longer holds the checklist.

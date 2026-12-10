@@ -15,7 +15,7 @@ import {
   type LtmRepairResponse,
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
 import { chunkNotes, stableJsonHash } from "../recall/chunking.js";
-import { ltmIndexStatePath } from "../persistence/index-state.js";
+import { ltmIndexStatePath, markLtmIndexesVerified } from "../persistence/index-state.js";
 import { isEnoent, nowIso } from "../ltm-utils.js";
 import { logger } from "../package-runtime.js";
 import {
@@ -169,6 +169,10 @@ async function checkRecallIndex(root: string, notes: LtmNote[], issues: LtmInteg
     return "corrupt";
   }
 
+  // A write that left the indexed text alone marks the index dirty all the same: as recall's load does, clear that.
+  if (state.dirty && health === "healthy") {
+    state = (await markLtmIndexesVerified(root, state.revision).catch(() => null)) ?? state;
+  }
   if (state.dirty) {
     health = "stale";
     issues.push({
