@@ -73,7 +73,7 @@ Kinds used in the tables:
 
 ### Spells our existing feats grant (Task 8)
 
-Every feat file (ancestry, versatile heritage, general, skill and class) was swept for a feat that grants one exact Player Core spell; a skill or general feat is in scope like an ancestry feat (controller ruling). Each feat below grants exactly these spells, and its `spells` key writes them. None needs a flag, except Plant Shape's condition.
+Every feat file (ancestry, versatile heritage, general, skill and class) was swept for a feat that grants one exact Player Core spell; a skill or general feat is in scope like an ancestry feat (controller ruling). Each feat below grants exactly these spells, and its `spells` key writes them. None needs a flag.
 
 | Feat                     | File                  | Spells (id, rank, AoN)                                                                                                                                   |
 | ------------------------ | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -96,13 +96,11 @@ Every feat file (ancestry, versatile heritage, general, skill and class) was swe
 | avatars-audience         | class-cleric          | `interplanar-teleport` (7, spell-1576)                                                                                                                   |
 | rites-of-transfiguration | class-witch           | `cursed-metamorphosis` (6, spell-1479); the familiar learns it even off the witch's tradition, so this grant is its only way onto a divine witch's sheet |
 | true-shapeshifter        | class-druid           | `nature-incarnate` (10, spell-1612)                                                                                                                      |
-| plant-shape              | class-druid           | `plant-form` (5, spell-1637), **conditional**: only without untamed form; with it the shapes join untamed form instead (see below)                       |
 | arcane-sense             | skill                 | `detect-magic` (0, spell-1485)                                                                                                                           |
-
-Plant Shape's condition: a feat's `spells` key writes its rows whatever the sheet holds, so the condition needs feat options. Plant Shape gets one option that writes `plant-form`, gated by a "lacks untamed form" derived value (`stepTable` on `feat_untamed_form`: 0 reads 1, 1 reads 0; 1 derived; the sheet can read it, since `feat_untamed_form` exists), and one that writes nothing, gated by `feat_untamed_form`. The cheaper alternative is to leave Plant Shape's spell as text.
 
 Found in the sweep but not grants of one spell to cast, so they write no row:
 
+- Conditional grant, stays text (Ruling 9): plant-shape (druid) gives `plant-form` only to a character without untamed form; with untamed form the shapes join untamed form instead. A `spells` key writes rows whatever the sheet holds, so the condition would need feat options and a derived value; the spell stays in the feat's text.
 - Spell list access, not a known spell: fey-caller (druid; illusory disguise, illusory object, illusory scene join the druid's list). The Spells step reads the class tradition, so it will not offer these three to a druid; MODELING.md should say so.
 - A constant effect, not a spell the character casts: eternal-blessing and eternal-bane (cleric), magic-sense (wizard), and anything that "works like" a spell (perfect-distraction, ritual-reversion).
 - A swap of a prepared spell or a pick from a list: call-of-the-wild, elemental-summons (druid), rites-of-convocation (witch), restorative-channel (cleric).
@@ -176,14 +174,13 @@ Rejected shape: all domain spells in the one Spells step. Each spell then needs 
 | Cleric domain spells                     | 111     | per domain (37): "has domain d" as above; the feat gate is the two domain steps' `when`                                                                                                |
 | Druid Order Magic                        | 8       | per order (4): `enumTable` on `druid_order` (1 unless it is this order), `multiply` with `feat_order_magic`. Could drop to 4 with a third step gated by `feat_order_magic`; not needed |
 | Wizard advanced school spell options     | 7       | `enumTable` on `wizard_school`, one per school                                                                                                                                         |
-| Plant Shape condition                    | 1       | `stepTable` on `feat_untamed_form` (only if the conditional option route is taken)                                                                                                     |
 | Warden tiers                             | 0       | `offeredWhen` takes a `field` reference, so the four warden feat flags are read directly                                                                                               |
 | Witch patron's puppet and phase familiar | 0       | `is_class_witch` exists                                                                                                                                                                |
-| **Total**                                | **148** | 441 + 148 = 589 of 650 (Ruling 4) and of 800                                                                                                                                           |
+| **Total**                                | **147** | 441 + 147 = 588 of 650 (Ruling 4) and of 800                                                                                                                                           |
 
-- Fields: none added (234 of 240). Every gate reads an existing field or a derived value; lesson, advanced school spell and Plant Shape grants are feat options, which set no field.
+- Fields: none added (234 of 240). Every gate reads an existing field or a derived value; lesson and advanced school spell grants are feat options, which set no field.
 - `spells.json`: 491 entries. At the brief's 1 KB an entry that is about 490 KB; with a 1000-character row text plus a summary of up to 300 characters, about 1.6 KB an entry, so 0.8 MB, and at most about 1.3 MB if every row were full. The limit is 2 MiB and 2000 entries.
-- `ruleset.json`: about 260 KB now, pretty-printed, where a derived value takes about 436 bytes. 148 derived values add about 65 KB and the list, three steps and catalog declaration a few KB more: about 330 KB of 512 KiB.
+- `ruleset.json`: about 260 KB now, pretty-printed, where a derived value takes about 436 bytes. 147 derived values add about 65 KB and the list, three steps and catalog declaration a few KB more: about 330 KB of 512 KiB.
 - Lists 5 of 20, builder steps 23 of 32 (Spells, Domain spells, Advanced domain spells), catalogs 7 of 12, each step at most 60 picks.
 
 No limit is passed, and the derived total stays under Ruling 4's 650.
