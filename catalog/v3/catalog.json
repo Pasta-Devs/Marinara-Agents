@@ -2833,8 +2833,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "0c95204d83fafbe8f9021949643d7beab3ea599e7d1914dd5cd0bfb34584b8fe",
-            "bytes": 1189153
+            "sha256": "3a064de29175fa9f67c135c30bc23f13b614fcbf3a20627fbcca3aacbd1a7e4a",
+            "bytes": 1189196
           },
           {
             "path": "assets/onboarding/activity-log-small.webp",
@@ -2991,8 +2991,8 @@
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/long-term-memory.png",
       "artifact": {
         "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/long-term-memory-1.6.22.zip",
-        "sha256": "fd5002b366d79ddbeacf650e324243b5ed034676bab050b9cba5006981075372",
-        "bytes": 3683468
+        "sha256": "5966c24798e7f290673c150ced5058ea7b93835fe8d3b115d96b4d1760179b44",
+        "bytes": 3683511
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents#long-term-memory"
     },

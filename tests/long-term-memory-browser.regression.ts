@@ -9679,12 +9679,14 @@ async function main() {
       }
       // soup/vault-fix-bar (#2700): a bar raised by an index the background rebuild had not caught up with goes
       // away once /status settles, with no click on Fix, beside an unrelated warning too. A check that stays
-      // stale is read once more and no further.
-      for (const settles of [true, false]) {
+      // stale is read once more and no further. A check answering after the index settled is repeated as well.
+      for (const mode of ["settles", "stays", "late"]) {
         const settlePage = await browserContext.newPage();
         let integrityReads = 0;
-        await settlePage.route("**/api/long-term-memory/integrity", (route) => {
+        await settlePage.route("**/api/long-term-memory/integrity", async (route) => {
           integrityReads += 1;
+          // Long enough for the status poll to settle while the first check is still in flight.
+          if (mode === "late" && integrityReads === 1) await settlePage.waitForTimeout(5_000);
           const stale = ["index_source_hash_mismatch", "indexes_dirty", "missing_link_target"].map((code) => ({
             severity: "warning",
             code,
@@ -9692,7 +9694,7 @@ async function main() {
           }));
           return route.fulfill({
             json:
-              settles && integrityReads > 1
+              mode !== "stays" && integrityReads > 1
                 ? { health: "healthy", ok: true, noteCount: 3, issues: [] }
                 : { health: "stale", ok: false, noteCount: 3, issues: stale },
           });
@@ -9707,8 +9709,11 @@ async function main() {
           document.body.append(element);
         })()`);
         const settleBar = settlePage.locator("[data-ltm-vault-fix-bar]");
-        await settleBar.waitFor();
-        if (settles) await settleBar.waitFor({ state: "detached", timeout: 10_000 });
+        // The late check is repeated as soon as it lands, so its bar may never be seen; wait for the repeat instead.
+        if (mode === "late")
+          for (let tries = 0; tries < 150 && integrityReads < 2; tries += 1) await settlePage.waitForTimeout(100);
+        else await settleBar.waitFor();
+        if (mode !== "stays") await settleBar.waitFor({ state: "detached", timeout: 10_000 });
         else {
           // Long enough for the status poll to settle and for any repeat check to show.
           await settlePage.waitForTimeout(5_000);

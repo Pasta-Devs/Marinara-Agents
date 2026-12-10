@@ -73,7 +73,10 @@ export function useVaultFix({
   const queryClient = useQueryClient();
   const integrity = useQuery({
     queryKey: queryKeys.integrity,
-    queryFn: () => request<LtmIntegrityResponse>("/integrity"),
+    queryFn: async () => {
+      const sentAt = Date.now();
+      return { ...(await request<LtmIntegrityResponse>("/integrity")), sentAt };
+    },
     // The scan reads every note under the vault lock; the invalidations after a save or repair keep the bar fresh.
     staleTime: 30_000,
     refetchOnWindowFocus: false,
@@ -97,8 +100,9 @@ export function useVaultFix({
     indexes !== undefined &&
     !indexes.dirty &&
     indexes.rebuildState !== "building" &&
-    // Only a status newer than the check says anything about it, and it keeps a disagreement from looping.
-    status.dataUpdatedAt > integrity.dataUpdatedAt &&
+    // Only a status that answered after the check was sent says anything about it, however slow the check was.
+    // The repeat is sent after that status, which keeps a disagreement from looping.
+    status.dataUpdatedAt > problems.sentAt &&
     !integrity.isFetching;
   const { refetch } = integrity;
   useEffect(() => {
