@@ -1,5 +1,9 @@
 # Otome Hearth release notes
 
+## 0.72.0 — 2026-12-10
+
+- Scenes send far less. A scene no longer lists every place saved in your story: a place the story names again still gets its saved picture, matched by its name, and a place named some other way is painted as a new one. Each love interest's card, what everyone wears and the earlier chapters the story recalls are now picked once per chapter, for everyone in it, and sent in the part of the prompt your connection can cache, so a chapter's later scenes, its Confrontation and its Closer cost less. A look changed during a chapter is still told to the scenes after it. In a story with 194 saved places, a scene went from about 21,600 tokens to about 10,000 before its memory and the chapter's earlier scenes.
+
 ## 0.71.1 — 2026-12-10
 
 - Each main chapter's planner is now told to ask you one or two questions about your protagonist in Before this chapter, before its first scene is written, so the chapter can build on your answers. Before, it usually asked none. A chapter whose plan still asks none, or no question it can use, starts without them. Route, repair, bond and friend chapters still ask nothing.

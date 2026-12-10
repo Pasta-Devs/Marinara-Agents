@@ -1422,154 +1422,6 @@ test("a love interest's thought under his first name alone keeps the stage and o
   assert.equal(check(scene([], [choice(0, [thought("Kai")], [thought("Kai Arden")])])), "[object Object]");
 });
 
-test("an explicit saved-place reference canonicalizes mainline and every branch without merging numbered rooms", () => {
-  const canonical = "Dottore’s wing4";
-  const context = {
-    node: { i: 0, kind: "beat", guide: "The same laboratory.", cast: [KAI] } as ChapterNode,
-    units: [{ id: KAI, name: "Kai" }],
-    state: normalizeState({ lis: { [KAI]: {} } }),
-    last: false,
-    places: {
-      "dottore-s-wing4": {
-        name: canonical,
-        tags: "laboratory, green glass, no humans",
-        art: { state: "ready" as const, at: "old", url: "/saved-lab.png" },
-      },
-    },
-  };
-  const reply = twoChoices();
-  reply.places = [{ name: "dottore’s wing5", tags: "obsolete new tags", reuse: "dottore-s-wing4" }];
-  for (const segment of reply.segments) segment.place = "dottore’s wing5";
-  for (const choice of reply.choices)
-    for (const option of choice.options) for (const segment of option.segments) delete segment.place;
-  const result = normalizeBeatReply(reply, context);
-  assert.equal(typeof result, "object", String(result));
-  if (typeof result === "string") return;
-  assert.deepEqual(result.places, [{ name: canonical, tags: "laboratory, green glass, no humans" }]);
-  for (const segment of [
-    ...result.segments,
-    ...result.choices.flatMap((choice) => choice.options.flatMap((option) => option.segments)),
-  ])
-    assert.equal(segment.place, canonical);
-  assert.equal(JSON.stringify(result).includes('"reuse"'), false, "references are not new saved identity fields");
-  const rawGame = confrontationReply({
-    places: reply.places,
-    opening: [{ speaker: "", text: "The argument begins.", place: "dottore’s wing5" }],
-  });
-  const game = normalizeConfrontationReply(
-    rawGame,
-    { li: KAI, node: context.node, cgOpen: false },
-    segmentLists(context),
-  );
-  assert.equal(typeof game, "object", String(game));
-  if (typeof game !== "string") {
-    assert.deepEqual(game.places, result.places);
-    const lines = [
-      ...game.segments,
-      ...game.confrontation.rounds.flatMap((round) => [
-        ...round.his,
-        ...Object.values(round.options).flatMap((option) => option.segments),
-      ]),
-      ...Object.values(game.confrontation.endings).flat(),
-    ];
-    for (const line of lines)
-      assert.equal(line.place, canonical, "every unchosen Confrontation branch retains the same canonical background");
-  }
-  const untagged = normalizeBeatReply(reply, {
-    ...context,
-    places: { "dottore-s-wing4": { name: canonical, tags: "" } },
-  });
-  assert.equal(typeof untagged, "object");
-  if (typeof untagged !== "string")
-    assert.equal(
-      untagged.places[0]!.tags,
-      "obsolete new tags",
-      "a location without a description can still take its first tags",
-    );
-  const different = normalizeBeatReply(
-    beatReply({
-      places: [{ name: "Room 5", tags: "laboratory, no humans" }],
-      segments: [{ speaker: "", text: "Another room.", place: "Room 5" }],
-    }),
-    { ...context, places: { "room-4": { name: "Room 4", tags: "laboratory, no humans" } } },
-  );
-  assert.equal(typeof different, "object");
-  if (typeof different !== "string") assert.equal(different.places[0]!.name, "Room 5");
-  const unknown = normalizeBeatReply(
-    beatReply({ places: [{ name: "The lab", tags: "laboratory", reuse: "missing-key" }] }),
-    context,
-  );
-  assert.match(String(unknown), /reuse.*existing|unknown.*place/i, "unknown references enter the existing repair path");
-});
-
-test("Confrontation place references retain their specific repair reason without changing segment-list null handling", () => {
-  const context = {
-    node: { i: 0, kind: "confrontation", guide: "The lab.", cast: [KAI] } as ChapterNode,
-    units: [{ id: KAI, name: "Kai" }],
-    state: normalizeState({ lis: { [KAI]: {} } }),
-    last: false,
-    places: {
-      "saved-a": { name: "Laboratory A", tags: "laboratory, no humans" },
-      "saved-b": { name: "Laboratory B", tags: "laboratory, no humans" },
-    },
-  };
-  for (const [places, reason] of [
-    [[{ name: "The lab", reuse: "missing-key" }], /reuse.*existing saved place key/],
-    [[{ name: "", reuse: "saved-a" }], /reused place needs its scene name/],
-    [
-      [
-        { name: "The lab", reuse: "saved-a" },
-        { name: "The lab", reuse: "saved-b" },
-      ],
-      /conflicting reuse references/,
-    ],
-  ] as const) {
-    const reply = confrontationReply({ places });
-    const result = normalizeConfrontationReply(
-      reply,
-      { li: KAI, node: context.node, cgOpen: false },
-      segmentLists(context),
-    );
-    assert.match(String(result), reason);
-    assert.equal(
-      segmentLists(context).list({ segments: reply.opening, places }, ""),
-      null,
-      "the segment-list null contract remains intact",
-    );
-  }
-});
-
-test("optional background reuse treats blank values as omission, trims keys and rejects invalid supplied references", () => {
-  const context = {
-    node: { i: 0, kind: "beat", guide: "A new room.", cast: [] } as ChapterNode,
-    units: [],
-    state: normalizeState({ lis: {} }),
-    last: false,
-    places: { "saved-lab": { name: "The saved laboratory", tags: "laboratory, no humans" } },
-  };
-  const place = { name: "Room 5", tags: "glass room, no humans" };
-  const reply = beatReply({ places: [place], segments: [{ speaker: "", text: "A new room.", place: place.name }] });
-  const baseline = normalizeBeatReply(reply, context);
-  assert.equal(typeof baseline, "object");
-  for (const reuse of [undefined, null, "", " \t\n"]) {
-    assert.deepEqual(
-      normalizeBeatReply({ ...reply, places: [{ ...place, reuse }] }, context),
-      baseline,
-      `omission: ${JSON.stringify(reuse)}`,
-    );
-  }
-  const trimmed = normalizeBeatReply({ ...reply, places: [{ ...place, reuse: "  saved-lab\t " }] }, context);
-  assert.equal(typeof trimmed, "object", String(trimmed));
-  if (typeof trimmed !== "string") assert.deepEqual(trimmed.places, [context.places["saved-lab"]]);
-  for (const reuse of [false, 0, {}, [], "missing-key", "  missing-key  "]) {
-    assert.match(
-      String(normalizeBeatReply({ ...reply, places: [{ ...place, reuse }] }, context)),
-      /reuse.*existing saved place key/,
-      `invalid: ${JSON.stringify(reuse)}`,
-    );
-  }
-});
-
 test("a declined scene can be eased off from the declined panel: no call, read, and the story goes on without it", async () => {
   const t = await storyWorld({
     runKey: "r-decl-bbbbbb",
@@ -1765,48 +1617,47 @@ test("a chapter's plan and scenes share their cached prefix byte for byte; only 
       [messages[0]!.cacheBreakpoint, messages[1]!.cacheBreakpoint],
       [true, messages === plan ? undefined : true],
     );
-    assert.ok(messages.filter((message) => message.cacheBreakpoint).length <= 3, "Anthropic takes four marks at most");
+    assert.ok(messages.filter((message) => message.cacheBreakpoint).length <= 4, "Anthropic takes four marks at most");
     assert.ok(!messages.at(-1)!.cacheBreakpoint, "what changes is never marked");
     assert.match(messages.at(-1)!.content, /Keep to the CONTENT CONTRACT above, silently\.$/u);
   }
-  // The chapter's last scene too (#2091): whether a scene may end on a big choice goes with its task.
-  for (const messages of scenes) assert.equal(messages[1]!.content, scenes[0]![1]!.content, "one set of instructions");
+  // The chapter's last scene too (#2091): whether a scene may end on a big choice goes with its task. #2710: the
+  // chapter's own cached part (its recalls and cast) comes first, the same for each scene.
+  for (const messages of scenes) {
+    assert.equal(messages[1]!.content, scenes[0]![1]!.content, "one chapter part");
+    assert.equal(messages[2]!.content, scenes[0]![2]!.content, "one set of instructions");
+  }
   assert.ok(
-    !scenes[0]![1]!.content.includes("story beat of the chapter") && !/NOT the last/u.test(scenes[0]![1]!.content),
+    !scenes[0]![2]!.content.includes("story beat of the chapter") && !/NOT the last/u.test(scenes[0]![2]!.content),
   );
   assert.ok(scenes.at(-1)!.at(-1)!.content.includes("- This is the LAST story beat of the chapter."));
   for (const messages of scenes.slice(0, -1)) {
     assert.ok(messages.at(-1)!.content.includes("- This is NOT the last story beat."));
   }
-  // Her chapter is never in it: it goes with the task of each scene she is in, and of no other. His goes with the
-  // plan's task and every scene's.
+  // Her chapter is never in the story context. #2710: the scenes recall for everyone in the chapter, as its small
+  // memories are chosen, so hers and his go in the chapter's own cached part of every scene, and with the plan's task.
   assert.ok(!whole(plan).includes("PRIVATE-LEDGER"));
-  for (const messages of [plan, ...scenes]) {
-    assert.ok(!messages[0]!.content.includes("KAI-ROUTE"));
-    assert.ok(
-      messages.at(-1)!.content.includes(`# Canon in full: ${placed("Before chapter 1 ended", KAI_ROUTE)}\nKAI-ROUTE`),
-    );
-  }
+  const kaiRoute = `# Canon in full: ${placed("Before chapter 1 ended", KAI_ROUTE)}\nKAI-ROUTE`;
+  assert.ok(plan.at(-1)!.content.includes(kaiRoute));
+  for (const messages of [plan, ...scenes]) assert.ok(!messages[0]!.content.includes("KAI-ROUTE"));
+  for (const messages of scenes) assert.ok(messages[1]!.content.includes(kaiRoute));
   const nodes = (await readChapter(t.store, t.runId, "main-1"))!.nodes;
   const withHer = [0, 1, 2, 3, 4, 6].map((i) => nodes[i]!.cast.includes(MIR));
   assert.ok(withHer.includes(true) && withHer.includes(false), "she is in some scenes and not others");
-  for (const [index, messages] of scenes.entries()) {
-    assert.ok(!messages.slice(0, -1).some((message) => message.content.includes("PRIVATE-LEDGER")));
-    assert.equal(
-      messages
-        .at(-1)!
-        .content.includes(`# Canon in full: ${placed("Before chapter 1 ended", MIREILLE_LEDGER)}\nPRIVATE-LEDGER`),
-      withHer[index],
-    );
+  const ledger = `# Canon in full: ${placed("Before chapter 1 ended", MIREILLE_LEDGER)}\nPRIVATE-LEDGER`;
+  for (const messages of scenes) {
+    assert.ok(messages[1]!.content.includes(ledger), "in every scene of a chapter she is in");
+    assert.ok(![messages[0]!, ...messages.slice(2)].some((message) => message.content.includes("PRIVATE-LEDGER")));
   }
-  // The Confrontation is given the same story context, marked alone (its instructions are its own), and every marked
-  // prompt asks for the five-minute cache (0.24.1: its reads come within a minute or two, and the hour-long write
-  // costs 2x the input against the five-minute one's 1.25x).
+  // The Confrontation is given the same story context and (#2710) the scenes' own chapter part, those two marked alone
+  // (its instructions are its own), and every marked prompt asks for the five-minute cache (0.24.1: its reads come
+  // within a minute or two, and the hour-long write costs 2x the input against the five-minute one's 1.25x).
   const climax = t.calls.find((call) => isConfrontationPrompt(call.messages))!;
   assert.equal(climax.messages[0]!.content, plan[0]!.content);
+  assert.equal(climax.messages[1]!.content, scenes[0]![1]!.content, "the scenes' chapter part");
   assert.deepEqual(
     climax.messages.map((message) => !!message.cacheBreakpoint),
-    climax.messages.map((_, index) => index === 0),
+    climax.messages.map((_, index) => index <= 1),
   );
   for (const call of t.calls.filter((entry) => entry.messages[0]!.cacheBreakpoint)) {
     assert.equal((call.options as { cacheTtl?: string } | undefined)?.cacheTtl, "5m");
@@ -1816,7 +1667,7 @@ test("a chapter's plan and scenes share their cached prefix byte for byte; only 
   for (let i = 2; i < scenes.length - 1; i += 1) {
     const before = plain(scenes[i - 1]!.slice(0, -1));
     assert.deepEqual(plain(scenes[i]!).slice(0, before.length), before, `node ${i + 1} reuses node ${i}'s prefix`);
-    assert.equal(scenes[i]!.length, i + 2, "a message per settled scene");
+    assert.equal(scenes[i]!.length, i + 3, "a message per settled scene");
     assert.equal(scenes[i]!.at(-2)!.cacheBreakpoint, true, "the newest settled scene carries the mark");
   }
 });
@@ -5391,10 +5242,19 @@ async function sizedWorld(runKey: string, { summaryWords = 900, story = false } 
       const holder = messages.find((message) => message.content.includes("# Canon to date"))!.content;
       return {
         story: holder.slice(holder.indexOf("# Canon to date")),
-        pool: messages.find((message) => message.content.startsWith(POOL_HEADING))?.content ?? "",
+        // #2710: the chapter's cached part holds its recalls and cast after its small memories.
+        pool: poolOf(messages.find((message) => message.content.startsWith(POOL_HEADING))?.content ?? ""),
       };
     },
   };
+}
+
+/** #2710: the small memories of a chapter's cached part, before its recalls and its cast. */
+function poolOf(part: string): string {
+  const end = part
+    .slice(POOL_HEADING.length)
+    .search(/\n\n(?!# Recalled memory: )(?:# |LOVE INTERESTS|WHAT THEY WEAR)/u);
+  return end < 0 ? part : part.slice(0, POOL_HEADING.length + end);
 }
 
 /** sizedWorld's Character Story (`story`). */

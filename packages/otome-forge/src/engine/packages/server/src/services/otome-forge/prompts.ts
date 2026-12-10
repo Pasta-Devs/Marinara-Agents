@@ -1965,21 +1965,7 @@ const briefRule = (world: Pick<World, "content" | "images">) => {
 const cgShape = (world: Pick<World, "content" | "images">) =>
   `, "cg": {"at": 0, "cast": ["..."]${explicitCgAllowed(world) ? ', "explicit": false' : ""}}`;
 
-const PLACE_REUSE_RULE =
-  '- Reuse a saved background only for the same physical location: add optional "reuse":"<saved key>" to its places entry, with the name used by this scene. Omit reuse for a new location. Never invent a key or add a scene/chapter number to a returning location. Real numbered rooms, wings and floors are distinct unless the scene explicitly establishes that they are the same place. Saved backgrounds are visual lookup records, not evidence of events or character knowledge.';
-
-/** No extra model lookup: the writer can select an existing background in its normal scene reply. */
-function savedBackgrounds(world: Pick<World, "places">): string {
-  const places = Object.entries(world.places).map(([key, place]) => ({ key, name: place.name, tags: place.tags }));
-  return places.length ? `SAVED BACKGROUNDS\n${JSON.stringify(places)}` : "";
-}
-
 const liStateOf = (state: RunState, li: LiId): LiState => state.lis[li] ?? defaultLiState();
-/** His card's state with the bond stories he has played (0.23.0), so the card names the rank he stands at. */
-const cardStateOf = (state: RunState, li: LiId): LiState & { bondPlayed: number } => ({
-  ...liStateOf(state, li),
-  bondPlayed: bondStoriesPlayed(state.chapters, li),
-});
 const stageOf = (state: RunState, li: LiId) => liStateOf(state, li).stage;
 
 /**
@@ -2454,8 +2440,11 @@ export function sceneCardBlock(
 // `cached`), the task. Each of the first three parts ends where the provider may cache the prompt (cacheBreakpoint,
 // capability API 1.814; P5, P12 and P12c mark the story context alone, as no later call shares the rest, and P5 on a
 // connection of its own marks nothing), so after a chapter's first call its story context is sent at the cached price.
-// Nothing in the story context may follow the node, its cast or the prompt's kind. 0.20.4: P6, P12 and P12c send the
-// chapter's small memories (S/story/canon.ts `pool`) as a cached part of their own right after it, the same for every
+// Nothing in the story context may follow the node, its cast or the prompt's kind. #2710: P6 sends the chapter's
+// recalls and its cast (chapterCastText: the scene cards of every love interest in the chapter and what everyone wears,
+// saved by its first scene) in the chapter's own cached part below, so its last turn holds only the newest scene and the
+// node; no story prompt lists the saved places (a place is matched by its name, S/art/places.ts). 0.20.4: P6, P12 and
+// P12c send the chapter's small memories (S/story/canon.ts `pool`) as a cached part of their own right after it, the same for every
 // scene of the chapter; P5's own recalls still follow its cached part.
 
 export interface StoryContextInput {
@@ -3404,17 +3393,23 @@ export interface BeatMessagesInput {
   handOff?: string;
   /** 0.34.0: the protagonist's connected toys as S/haptics.ts devicesText lists them, or "" (with haptics on). */
   toys?: string;
-  /** #2509: what the people in the node wear and may change into (S/story/scene-looks.ts); absent: no one may. */
+  /** #2509: what the people in the chapter wear and may change into (S/story/scene-looks.ts); absent: no one may. */
   looks?: SceneLooks;
+  /**
+   * #2710: the chapter's cast as its first scene wrote it (chapterCastText, saved on the chapter), the same for each of
+   * its scenes; absent, it is written from this call's own input.
+   */
+  cast?: string;
 }
 
-/** #2509: the looks of a node's people as the scene writer sees them: names only, never what they look like. */
+/** #2509: the looks of a chapter's people as the scene writer sees them: names only, never what they look like. */
 export interface SceneLooks {
   /** Someone in the chapter may change looks: the writer gets the `wear` rule, the same for each of its scenes. */
   change: boolean;
   /**
-   * The protagonist and the node's love interests with more than one look: the one worn now, all of theirs, the name of
-   * their Underwear among them (tagged "(underwear)"), and (#2646) the name of their alternate form (tagged "(alternate form)").
+   * The protagonist and the chapter's love interests with more than one look, as the chapter opens (#2710): the one
+   * worn then, all of theirs, the name of their Underwear among them (tagged "(underwear)"), and (#2646) the name of
+   * their alternate form (tagged "(alternate form)").
    */
   people: Array<{
     name: string;
@@ -3425,11 +3420,77 @@ export interface SceneLooks {
   }>;
   /** A date's love interests who choose what to wear for it, in its first scene. */
   choosing?: string[];
+  /** #2710: who in this node is in another look than the chapter opened with, and its name. */
+  moved?: Array<{ name: string; now: string }>;
 }
 
 /** #2509, #2646: P6's `wear` (S/story/beats.ts wearOf). */
 const WEAR_RULE =
   '- wear: everyone in this node who is in other clothes than they wear now, changing on the page or coming in already changed: {"<exact name>": "<a look from their list under WHAT THEY WEAR>"}, else {}. Only "wear" dresses them and changes their picture, for this whole node and the ones after, so never write a change of clothes without it. Change clothes only when it makes sense, and when someone undresses in a sex scene, put them in their underwear look. When someone shifts into or out of a disguise, transformation, or alternate form, switch them to their alternate form look (or back to everyday).';
+
+/**
+ * #2710 (the maintainer's, 2026-12-10: cards and looks are picked once per chapter, and cached): the chapter's cast as
+ * P6 sends it in the chapter's cached part. The scene card of every love interest in any of its nodes, beside what they
+ * may know of the protagonist and their tastes, then what everyone wears as it opens (wearingLines). Its first scene
+ * writes it and the chapter keeps it (Chapter.cards, S/story/beats.ts), so every scene of the chapter sends the same
+ * text; a node's own cast, and a look changed since, go with its task.
+ */
+/** The chapter cast's love interests, and each one's card state: a date's holds only what they may know (ownView). */
+function chapterLis({ units, state, chapter }: Pick<BeatMessagesInput, "units" | "state" | "chapter">) {
+  const cast = new Set(chapter.nodes.flatMap((node) => node.cast));
+  // A date (M5) is their own evening, so their card holds only what they may know (ownView), as the date's plan did.
+  const date = chapter.kind === "date";
+  // 0.23.0: with the bond stories he has played, so the card names the rank he stands at (Dottore, #2254).
+  const cardState = (li: LiId): LiState & { bondPlayed: number } => ({
+    ...(date ? ownView(state, li).liState : liStateOf(state, li)),
+    bondPlayed: bondStoriesPlayed(state.chapters, li),
+  });
+  return { present: units.filter((unit) => cast.has(unit.id)), date, cardState };
+}
+
+/**
+ * #2710: the chapter cast's notebooks as chapterCastText writes them. The player may edit or delete an entry at any
+ * time and a delete is final (S/minigames/read-me.ts), so the chapter's saved cards are written again whenever this
+ * changes (S/story/beats.ts).
+ */
+export function chapterNotebooks(input: Pick<BeatMessagesInput, "units" | "state" | "chapter">): string {
+  const { present, cardState } = chapterLis(input);
+  return present.map((unit) => knowsAboutYou(unit, cardState(unit.id))).join("\n");
+}
+
+export function chapterCastText({
+  world,
+  player,
+  units,
+  state,
+  chapter,
+  looks,
+}: Pick<BeatMessagesInput, "world" | "player" | "units" | "state" | "chapter" | "looks">): string {
+  const { present, date, cardState } = chapterLis({ units, state, chapter });
+  // Every grievance any node may resolve, so each one's card shows it (betweenYou).
+  const resolves = chapter.nodes.flatMap((node) => node.resolves ?? []);
+  return [
+    present.length ? "LOVE INTERESTS IN THIS CHAPTER" : "",
+    // Each one's own notebook beside their own card, named as theirs (knowsAboutYou), in a main chapter too.
+    present
+      .map((unit) =>
+        [
+          sceneCardBlock(unit, cardState(unit.id), resolves),
+          // #2156: never a date's scenes, as never its plan (P26).
+          date ? "" : upsetLine(unit, cardState(unit.id)),
+          knowsAboutYou(unit, cardState(unit.id)),
+          intimacyLine(world, unit),
+        ]
+          .filter(Boolean)
+          .join("\n"),
+      )
+      .join("\n\n"),
+    ...wearingLines(player, looks),
+  ]
+    .filter((line, index, lines) => line !== "" || (index > 0 && lines[index - 1] !== ""))
+    .join("\n")
+    .trim();
+}
 
 export function beatMessages({
   world,
@@ -3449,27 +3510,21 @@ export function beatMessages({
   handOff = "",
   toys = "",
   looks,
+  cast,
 }: BeatMessagesInput): OtomeMessage[] {
-  const backgrounds = savedBackgrounds(world);
   // #2155: his side tells one scene again from his point of view: only he thinks, and it offers no choice. Only his
   // side's own messages change; every other chapter's stay as they were.
   const pov = chapter.hisSide ? units.find((unit) => unit.id === chapter.li) : undefined;
   const present = units.filter((unit) => node.cast.includes(unit.id));
   const thinkers = present.filter((unit) => stageOf(state, unit.id) >= 2).map((unit) => unit.name);
   const last = node.i === chapter.nodes.length - 1;
-  // A date (M5) is the protagonist and one love interest; it never ends on a big choice. It is their own evening, so
-  // their card holds only what they may know (ownView), as the date's plan did.
+  // A date (M5) is the protagonist and one love interest; it never ends on a big choice.
   const date = chapter.kind === "date" ? chapter.date : undefined;
   const partner = date ? units.find((unit) => unit.id === date.li) : undefined;
   // #2303: everyone else on a pulled date (a double date's second keeps its scenes as they were written).
   const company = date?.cast
     ? date.cast.slice(1).flatMap((li) => units.filter((unit) => unit.id === li))
     : ([] as Unit[]);
-  // 0.23.0: with the bond stories he has played, so the card names the rank he stands at (Dottore, #2254).
-  const cardState = (li: LiId): LiState & { bondPlayed: number } => ({
-    ...(date ? ownView(state, li).liState : liStateOf(state, li)),
-    bondPlayed: bondStoriesPlayed(state.chapters, li),
-  });
   // The narrator's instructions are the same for every node: what a node changes (who may think aloud, whether it is
   // the chapter's last and may end on a big choice, its key-image rules, a date's or side-with's choice) is told with
   // the task, so a chapter's scenes share one cached prompt (#2066, #2091).
@@ -3530,27 +3585,9 @@ export function beatMessages({
       ? [storyHandOff(handOff, "scene")]
       : []),
     "",
-    ...(backgrounds ? [backgrounds, PLACE_REUSE_RULE, ""] : []),
-    present.length ? "LOVE INTERESTS IN THIS NODE" : "No love interest is in this node.",
-    // Each one's own notebook beside their own card, named as theirs (knowsAboutYou), in a main chapter too.
-    present
-      .map((unit) =>
-        [
-          sceneCardBlock(unit, cardState(unit.id), node.resolves ?? []),
-          // #2156: never a date's scenes, as never its plan (P26).
-          date ? "" : upsetLine(unit, cardState(unit.id)),
-          knowsAboutYou(unit, cardState(unit.id)),
-          intimacyLine(world, unit),
-        ]
-          .filter(Boolean)
-          .join("\n"),
-      )
-      .join("\n\n"),
-    ...wearingLines(player, looks),
+    ...nodeCastLines(present, player, looks),
     "",
     groupIntimacyFor(world, present, state),
-    "",
-    recalls.trim(),
     // A main chapter's own (#2127): no other chapter's scenes ever carry them.
     ...thoughtsLines(player, chapter.kind === "main" ? chapter.thoughts : undefined, "scene"),
     ...answersLines(player, chapter, node.i),
@@ -3616,7 +3653,11 @@ export function beatMessages({
     chapterTexts(chapter, units, storySoFar, opening, friends),
     rest,
     // Only a Rewrite of his side shares its instructions, so they are no cache write of their own (#2091).
-    { ...(pov ? { marks: "context" as const } : {}), pool },
+    // #2710: the chapter's own cached part holds its small memories, its recalls and its cast, the same for each scene.
+    {
+      ...(pov ? { marks: "context" as const } : {}),
+      pool: chapterPart({ world, player, units, state, chapter, looks, cast }, pool, recalls),
+    },
   );
 }
 
@@ -3625,8 +3666,51 @@ const listNames = (names: readonly string[]) =>
   names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : (names[0] ?? "");
 
 /**
- * #2509: what the protagonist wears now (her look left the cached story context, since a scene may change it), and the
- * looks each person in the node may change into, by name. Nothing when there is neither.
+ * #2710: the chapter's own cached part in P6, P12 and P12c, the same for each of its scenes: its small memories, its
+ * recalls (recallText for everyone in the chapter) and its cast (the saved chapterCastText, or written from this input).
+ */
+function chapterPart(
+  input: Pick<BeatMessagesInput, "world" | "player" | "units" | "state" | "chapter" | "looks" | "cast">,
+  pool: string,
+  recalls: string,
+): string {
+  const cast = input.cast ?? chapterCastText(input);
+  return [pool.trim(), recalls.trim(), cast.trim()].filter(Boolean).join("\n\n");
+}
+
+/** #2710: who is in this node (their cards are the chapter's, in its cached part), and who changed looks since. */
+function nodeCastLines(present: readonly Unit[], player: Player, looks: SceneLooks | undefined): string[] {
+  return [
+    present.length
+      ? `LOVE INTERESTS IN THIS NODE: ${listNames(present.map((unit) => unit.name))}`
+      : "No love interest is in this node.",
+    ...movedLines(player, present, looks),
+  ];
+}
+
+/**
+ * #2710: who in this node wears another look than the chapter opened with (SceneLooks `moved`), each with the line of
+ * the look they wear now (the chapter's cards show the one it opened with). Nothing when nobody changed.
+ */
+function movedLines(player: Player, present: readonly Unit[], looks: SceneLooks | undefined): string[] {
+  const moved = looks?.moved ?? [];
+  if (!moved.length) return [];
+  const me = player.name || "the protagonist";
+  return [
+    "",
+    "WHAT THEY WEAR",
+    ...moved.flatMap(({ name, now }) => {
+      const unit = present.find((entry) => entry.name === name);
+      const look = name === me ? protagonistLook(player) : unit ? appearanceLine(unit) : "";
+      return [...(look ? [look] : []), `- ${name}, in ${JSON.stringify(now)} now.`];
+    }),
+  ];
+}
+
+/**
+ * #2509: what the protagonist wears (her look left the cached story context, since a scene may change it), and the
+ * looks each person may change into, by name; #2710: as the chapter opens, in its cast (chapterCastText). Nothing when
+ * there is neither.
  */
 function wearingLines(player: Player, looks: SceneLooks | undefined): string[] {
   const hers = protagonistLook(player);
@@ -4249,7 +4333,6 @@ export function confrontationMessages(input: ConfrontationMessagesInput): OtomeM
     li,
     toys = "",
   } = input;
-  const backgrounds = savedBackgrounds(world);
   const present = units.filter((unit) => node.cast.includes(unit.id) || unit.id === li);
   const him = units.find((unit) => unit.id === li);
   const name = him?.name ?? "the love interest";
@@ -4275,7 +4358,6 @@ export function confrontationMessages(input: ConfrontationMessagesInput): OtomeM
     EXITS_RULE,
     ...hapticRules(world),
     `- places: where it happens (at most ${BEAT_PLACES_MAX}); tags: 4-8 short comma-separated English tags for an image model, with "no humans".`,
-    ...(backgrounds ? [PLACE_REUSE_RULE] : []),
     ...(node.cg
       ? [
           `- cg: one key image of the opening, only when it holds a story-defining moment. at: the index of the opening segment it opens on. cast: the exact names of at most ${CG_PEOPLE_MAX} people in the frame. Omit "cg" otherwise.`,
@@ -4294,26 +4376,9 @@ export function confrontationMessages(input: ConfrontationMessagesInput): OtomeM
     .filter(Boolean)
     .join("\n");
   const rest = [
-    ...(backgrounds ? [backgrounds, ""] : []),
-    "LOVE INTERESTS IN THIS NODE",
-    // The argument is theirs: only the opponent's notebook rides beside their card, never a bystander's.
-    present
-      .map((unit) =>
-        [
-          sceneCardBlock(unit, cardStateOf(state, unit.id), node.resolves ?? []),
-          upsetLine(unit, liStateOf(state, unit.id)),
-          unit.id === li ? knowsAboutYou(unit, liStateOf(state, li)) : "",
-        ]
-          .filter(Boolean)
-          .join("\n"),
-      )
-      .join("\n\n"),
-    // #2509: what she wears now (no look changes in a climax: everyone stays as the scene before left them).
-    ...wearingLines(player, undefined),
+    ...nodeCastLines(present, player, input.looks),
     "",
     groupIntimacyFor(world, present, state),
-    "",
-    recalls.trim(),
     ...thoughtsLines(player, chapter.kind === "main" ? chapter.thoughts : undefined, "scene"),
     ...answersLines(player, chapter, node.i),
     "",
@@ -4337,7 +4402,7 @@ export function confrontationMessages(input: ConfrontationMessagesInput): OtomeM
     system + VOICES_INSTRUCTION,
     chapterTexts(chapter, units, storySoFar, "(This is the chapter's first node.)", friends),
     rest,
-    { marks: "context", pool },
+    { marks: "context", pool: chapterPart(input, pool, recalls) },
   );
 }
 
@@ -4365,7 +4430,6 @@ export function closerMessages(input: ConfrontationMessagesInput): OtomeMessage[
     li,
     toys = "",
   } = input;
-  const backgrounds = savedBackgrounds(world);
   const present = units.filter((unit) => node.cast.includes(unit.id) || unit.id === li);
   const partner = units.find((unit) => unit.id === li);
   const name = partner?.name ?? "the love interest";
@@ -4394,7 +4458,6 @@ export function closerMessages(input: ConfrontationMessagesInput): OtomeMessage[
     EXITS_RULE,
     ...hapticRules(world),
     `- places: where it happens (at most ${BEAT_PLACES_MAX}); tags: 4-8 short comma-separated English tags for an image model, with "no humans".`,
-    ...(backgrounds ? [PLACE_REUSE_RULE] : []),
     ...(node.cg
       ? [
           `- cg: one key image of the opening, only when it holds a story-defining moment. at: the index of the opening segment it opens on. cast: the exact names of at most ${CG_PEOPLE_MAX} people in the frame. Omit "cg" otherwise.`,
@@ -4408,27 +4471,9 @@ export function closerMessages(input: ConfrontationMessagesInput): OtomeMessage[
     .filter(Boolean)
     .join("\n");
   const rest = [
-    ...(backgrounds ? [backgrounds, ""] : []),
-    "LOVE INTERESTS IN THIS NODE",
-    present
-      .map((unit) =>
-        [
-          sceneCardBlock(unit, cardStateOf(state, unit.id), node.resolves ?? []),
-          upsetLine(unit, liStateOf(state, unit.id)),
-          // The partner's notebook (#1945), as P12 gives the opponent theirs; a bystander's is never here.
-          unit.id === li ? knowsAboutYou(unit, liStateOf(state, li)) : "",
-          intimacyLine(world, unit),
-        ]
-          .filter(Boolean)
-          .join("\n"),
-      )
-      .join("\n\n"),
-    // #2509: what she wears now (no look changes in a climax: everyone stays as the scene before left them).
-    ...wearingLines(player, undefined),
+    ...nodeCastLines(present, player, input.looks),
     "",
     groupIntimacyFor(world, present, state),
-    "",
-    recalls.trim(),
     ...thoughtsLines(player, chapter.kind === "main" ? chapter.thoughts : undefined, "scene"),
     ...answersLines(player, chapter, node.i),
     "",
@@ -4452,7 +4497,7 @@ export function closerMessages(input: ConfrontationMessagesInput): OtomeMessage[
     system + VOICES_INSTRUCTION,
     chapterTexts(chapter, units, storySoFar, "(This is the chapter's first node.)", friends),
     rest,
-    { marks: "context", pool },
+    { marks: "context", pool: chapterPart(input, pool, recalls) },
   );
 }
 
