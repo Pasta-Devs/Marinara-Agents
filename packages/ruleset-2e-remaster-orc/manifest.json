@@ -72,8 +72,8 @@
     },
     {
       "path": "catalogs/spells.json",
-      "sha256": "fdbd669b7f11eeb77c83b94253a30735ed18db7ae44937de288140baa37fec3c",
-      "bytes": 421594
+      "sha256": "ffa01ca5e0c3197d0e0bb0aaeaa15331b447e4995308a97898c536f7d9e294d6",
+      "bytes": 421534
     }
   ],
   "permissions": [],
