@@ -9260,6 +9260,7 @@
           "filters": { "kind": "focus", "step": "advanced_domain_spells" },
           "when": { "field": "feat_advanced_domain" }
         },
+        { "id": "gear", "label": "Gear", "kind": "startingGear", "strict": true },
         {
           "$comment": "The skills the picks train or let the player choose, and one more trained skill per point of Intelligence modifier as the character finally stands. A skill a class, background, racket, patron or order names is a one-skill choice: picking one the character already has opens a choice of another, as the rules give.",
           "id": "skills",
@@ -9446,6 +9447,390 @@
           { "id": "pp", "label": "platinum pieces", "one": "platinum piece", "value": 1000 }
         ]
       }
+    ],
+    "startingGear": [
+      {
+        "id": "bard_kit",
+        "label": "Bard kit",
+        "group": "kit",
+        "fits": { "value": { "derived": "is_class_bard" }, "atLeast": 1 },
+        "lines": [
+          { "item": "armor/studded-leather-armor", "equip": true },
+          { "item": "weapons/sling" },
+          { "item": "weapons/sling-bullets", "count": 20 },
+          { "item": "weapons/rapier" },
+          { "item": "weapons/dagger" },
+          { "item": "gear/backpack" },
+          { "item": "gear/bedroll" },
+          { "item": "gear/chalk" },
+          { "item": "gear/flint-and-steel" },
+          { "item": "gear/rope" },
+          { "item": "gear/rations", "count": 2 },
+          { "item": "gear/soap" },
+          { "item": "gear/torch", "count": 5 },
+          { "item": "gear/waterskin" },
+          { "item": "gear/musical-instrument-handheld" },
+          { "coins": "gp", "count": 7 },
+          { "coins": "sp", "count": 4 },
+          { "coins": "cp", "count": 8 }
+        ]
+      },
+      {
+        "id": "cleric_kit",
+        "label": "Cleric kit",
+        "group": "kit",
+        "fits": { "value": { "derived": "is_class_cleric" }, "atLeast": 1 },
+        "lines": [
+          { "item": "armor/explorers-clothing", "equip": true },
+          { "item": "gear/backpack" },
+          { "item": "gear/bedroll" },
+          { "item": "gear/chalk" },
+          { "item": "gear/flint-and-steel" },
+          { "item": "gear/rope" },
+          { "item": "gear/rations", "count": 2 },
+          { "item": "gear/soap" },
+          { "item": "gear/torch", "count": 5 },
+          { "item": "gear/waterskin" },
+          { "item": "gear/religious-symbol-wooden" }
+        ],
+        "choices": [
+          {
+            "label": "Extras",
+            "options": [
+              {
+                "label": "Nothing extra",
+                "lines": [
+                  { "coins": "gp", "count": 13 },
+                  { "coins": "sp", "count": 3 }
+                ]
+              },
+              {
+                "label": "Chain mail",
+                "lines": [{ "item": "armor/chain-mail" }, { "coins": "gp", "count": 7 }, { "coins": "sp", "count": 3 }]
+              },
+              {
+                "label": "Healer's toolkit",
+                "lines": [
+                  { "item": "gear/healers-toolkit" },
+                  { "coins": "gp", "count": 8 },
+                  { "coins": "sp", "count": 3 }
+                ]
+              },
+              {
+                "label": "Chain mail and healer's toolkit",
+                "lines": [
+                  { "item": "armor/chain-mail" },
+                  { "item": "gear/healers-toolkit" },
+                  { "coins": "gp", "count": 2 },
+                  { "coins": "sp", "count": 3 }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "druid_kit",
+        "label": "Druid kit",
+        "group": "kit",
+        "fits": { "value": { "derived": "is_class_druid" }, "atLeast": 1 },
+        "lines": [
+          { "item": "armor/hide-armor", "equip": true },
+          { "item": "weapons/javelin", "count": 4 },
+          { "item": "weapons/spear" },
+          { "item": "gear/backpack" },
+          { "item": "gear/bedroll" },
+          { "item": "gear/chalk" },
+          { "item": "gear/flint-and-steel" },
+          { "item": "gear/rope" },
+          { "item": "gear/rations", "count": 2 },
+          { "item": "gear/soap" },
+          { "item": "gear/torch", "count": 5 },
+          { "item": "gear/waterskin" },
+          { "item": "gear/primal-symbol" }
+        ],
+        "choices": [
+          {
+            "label": "Extras",
+            "options": [
+              { "label": "Nothing extra", "lines": [{ "coins": "gp", "count": 11 }] },
+              {
+                "label": "Healer's toolkit",
+                "lines": [{ "item": "gear/healers-toolkit" }, { "coins": "gp", "count": 6 }]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "fighter_kit",
+        "label": "Fighter kit",
+        "group": "kit",
+        "fits": { "value": { "derived": "is_class_fighter" }, "atLeast": 1 },
+        "lines": [
+          { "item": "armor/scale-mail", "equip": true },
+          { "item": "weapons/dagger" },
+          { "item": "gear/grappling-hook" },
+          { "item": "gear/backpack" },
+          { "item": "gear/bedroll" },
+          { "item": "gear/chalk" },
+          { "item": "gear/flint-and-steel" },
+          { "item": "gear/rope" },
+          { "item": "gear/rations", "count": 2 },
+          { "item": "gear/soap" },
+          { "item": "gear/torch", "count": 5 },
+          { "item": "gear/waterskin" }
+        ],
+        "choices": [
+          {
+            "label": "Extras",
+            "options": [
+              {
+                "label": "Nothing extra",
+                "lines": [
+                  { "coins": "gp", "count": 9 },
+                  { "coins": "sp", "count": 2 }
+                ]
+              },
+              {
+                "label": "Greatsword",
+                "lines": [
+                  { "item": "weapons/greatsword" },
+                  { "coins": "gp", "count": 7 },
+                  { "coins": "sp", "count": 2 }
+                ]
+              },
+              {
+                "label": "Longbow and 20 arrows",
+                "lines": [
+                  { "item": "weapons/longbow" },
+                  { "item": "weapons/arrows", "count": 20 },
+                  { "coins": "gp", "count": 3 }
+                ]
+              },
+              {
+                "label": "Longsword and steel shield",
+                "lines": [
+                  { "item": "weapons/longsword" },
+                  { "item": "armor/steel-shield", "equip": true },
+                  { "coins": "gp", "count": 6 },
+                  { "coins": "sp", "count": 2 }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ranger_kit",
+        "label": "Ranger kit",
+        "group": "kit",
+        "fits": { "value": { "derived": "is_class_ranger" }, "atLeast": 1 },
+        "lines": [
+          { "item": "armor/leather-armor", "equip": true },
+          { "item": "weapons/dagger" },
+          { "item": "gear/backpack" },
+          { "item": "gear/bedroll" },
+          { "item": "gear/chalk" },
+          { "item": "gear/flint-and-steel" },
+          { "item": "gear/rope" },
+          { "item": "gear/rations", "count": 2 },
+          { "item": "gear/soap" },
+          { "item": "gear/torch", "count": 5 },
+          { "item": "gear/waterskin" }
+        ],
+        "choices": [
+          {
+            "label": "Extras",
+            "options": [
+              {
+                "label": "Nothing extra",
+                "lines": [
+                  { "coins": "gp", "count": 11 },
+                  { "coins": "sp", "count": 3 }
+                ]
+              },
+              {
+                "label": "Longbow and 20 arrows",
+                "lines": [
+                  { "item": "weapons/longbow" },
+                  { "item": "weapons/arrows", "count": 20 },
+                  { "coins": "gp", "count": 5 },
+                  { "coins": "sp", "count": 1 }
+                ]
+              },
+              {
+                "label": "Longsword and steel shield",
+                "lines": [
+                  { "item": "weapons/longsword" },
+                  { "item": "armor/steel-shield", "equip": true },
+                  { "coins": "gp", "count": 8 },
+                  { "coins": "sp", "count": 3 }
+                ]
+              },
+              {
+                "label": "Two shortswords",
+                "lines": [
+                  { "item": "weapons/shortsword", "count": 2 },
+                  { "coins": "gp", "count": 9 },
+                  { "coins": "sp", "count": 5 }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "rogue_kit",
+        "label": "Rogue kit",
+        "group": "kit",
+        "fits": { "value": { "derived": "is_class_rogue" }, "atLeast": 1 },
+        "lines": [
+          { "item": "armor/leather-armor", "equip": true },
+          { "item": "weapons/rapier" },
+          { "item": "weapons/dagger" },
+          { "item": "gear/backpack" },
+          { "item": "gear/bedroll" },
+          { "item": "gear/chalk" },
+          { "item": "gear/flint-and-steel" },
+          { "item": "gear/rope" },
+          { "item": "gear/rations", "count": 2 },
+          { "item": "gear/soap" },
+          { "item": "gear/torch", "count": 5 },
+          { "item": "gear/waterskin" }
+        ],
+        "choices": [
+          {
+            "label": "Extras",
+            "options": [
+              {
+                "label": "Nothing extra",
+                "lines": [
+                  { "coins": "gp", "count": 8 },
+                  { "coins": "sp", "count": 8 }
+                ]
+              },
+              {
+                "label": "Thieves' toolkit",
+                "lines": [
+                  { "item": "gear/thieves-toolkit" },
+                  { "coins": "gp", "count": 5 },
+                  { "coins": "sp", "count": 8 }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "witch_kit",
+        "label": "Witch kit",
+        "group": "kit",
+        "fits": { "value": { "derived": "is_class_witch" }, "atLeast": 1 },
+        "lines": [
+          { "item": "armor/explorers-clothing", "equip": true },
+          { "item": "weapons/sickle" },
+          { "item": "weapons/sling" },
+          { "item": "weapons/sling-bullets", "count": 20 },
+          { "item": "weapons/staff" },
+          { "item": "gear/backpack" },
+          { "item": "gear/bedroll" },
+          { "item": "gear/chalk" },
+          { "item": "gear/flint-and-steel" },
+          { "item": "gear/rope" },
+          { "item": "gear/rations", "count": 2 },
+          { "item": "gear/soap" },
+          { "item": "gear/torch", "count": 5 },
+          { "item": "gear/waterskin" }
+        ],
+        "choices": [
+          {
+            "label": "Extras",
+            "options": [
+              {
+                "label": "Nothing extra",
+                "lines": [
+                  { "coins": "gp", "count": 13 },
+                  { "coins": "sp", "count": 1 },
+                  { "coins": "cp", "count": 8 }
+                ]
+              },
+              {
+                "label": "Cookware",
+                "lines": [
+                  { "item": "gear/cookware" },
+                  { "coins": "gp", "count": 12 },
+                  { "coins": "sp", "count": 1 },
+                  { "coins": "cp", "count": 8 }
+                ]
+              },
+              {
+                "label": "Healer's toolkit",
+                "lines": [
+                  { "item": "gear/healers-toolkit" },
+                  { "coins": "gp", "count": 8 },
+                  { "coins": "sp", "count": 1 },
+                  { "coins": "cp", "count": 8 }
+                ]
+              },
+              {
+                "label": "Cookware and healer's toolkit",
+                "lines": [
+                  { "item": "gear/cookware" },
+                  { "item": "gear/healers-toolkit" },
+                  { "coins": "gp", "count": 7 },
+                  { "coins": "sp", "count": 1 },
+                  { "coins": "cp", "count": 8 }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "wizard_kit",
+        "label": "Wizard kit",
+        "group": "kit",
+        "fits": { "value": { "derived": "is_class_wizard" }, "atLeast": 1 },
+        "lines": [
+          { "item": "armor/explorers-clothing", "equip": true },
+          { "item": "weapons/staff" },
+          { "item": "gear/writing-set" },
+          { "item": "gear/backpack" },
+          { "item": "gear/bedroll" },
+          { "item": "gear/chalk" },
+          { "item": "gear/flint-and-steel" },
+          { "item": "gear/rope" },
+          { "item": "gear/rations", "count": 2 },
+          { "item": "gear/soap" },
+          { "item": "gear/torch", "count": 5 },
+          { "item": "gear/waterskin" }
+        ],
+        "choices": [
+          {
+            "label": "Extras",
+            "options": [
+              {
+                "label": "Nothing extra",
+                "lines": [
+                  { "coins": "gp", "count": 12 },
+                  { "coins": "sp", "count": 4 }
+                ]
+              },
+              {
+                "label": "Crossbow and 20 bolts",
+                "lines": [
+                  { "item": "weapons/crossbow" },
+                  { "item": "weapons/bolts", "count": 20 },
+                  { "coins": "gp", "count": 9 },
+                  { "coins": "sp", "count": 2 }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      { "id": "buy_your_own", "label": "Buy your own gear", "group": "kit", "lines": [{ "coins": "gp", "count": 15 }] }
     ]
   },
   "battle": {

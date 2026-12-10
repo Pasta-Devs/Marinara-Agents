@@ -263,6 +263,15 @@ block ships.
   the package keeps free. Domain spells are offered at the **Domain spells** and **Advanced domain
   spells** steps, each shown by its feat.
 
+### Class kits
+
+- **Extras and the change.** The Engine cannot take an option's price out of fixed change, so each kit with optional extras has one choice, Extras, and every option carries its own change in coins: 15 gp less the kit's price less the option's. "Nothing extra" is always first. A kit with two or three extras lists each alone, and the cleric's and witch's pairs together; mixing any other combination is not offered, and a player who wants one buys it from the change.
+- **The cleric's favored weapon** is not in the kit. Its price depends on the patron's weapon, and one pick over every simple and martial weapon is more than a list may hold, so the player buys it from the cleric's change.
+- **Chain mail in the cleric kit** goes in the bag, not on: the kit already wears explorer's clothing.
+- **The rogue kit** follows the printed price, 6 gp 2 sp, and 8 gp 8 sp of change. The listed items add up to 5 gp 7 sp, a gap of 5 sp the book does not explain.
+- **The adventurer's pack** is written as its contents, with the book's counts: a bundle of chalk, one 50 ft rope, two weeks of rations (two week-long portions) and five torches.
+- **Buy your own gear** gives 15 gp and no items, and it shares the kit group, so a character takes it or a class kit.
+
 ### Feats the Engine can't apply yet
 
 These general feats change something the sheet or the builder would need a new Engine feature to

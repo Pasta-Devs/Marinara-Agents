@@ -580,8 +580,7 @@ try {
       "witch_hex",
       "domain_spells",
       "advanced_domain_spells",
-      // the Gear step comes with the class kits (items/kits.json)
-      ...(definition.items?.startingGear ? ["gear"] : []),
+      "gear",
       "skills",
     ],
   );
@@ -1272,6 +1271,8 @@ try {
   };
   const fixtureSource = await mkdtemp(join(temp, "feats-src-"));
   await cp(sourceDir, fixtureSource, { recursive: true });
+  // the fixture classes leave out the sheet values the real kits fit on: no kits here
+  await writeFile(join(fixtureSource, "items", "kits.json"), "[]");
   // only the fixtures: the real feat files must not change what the fixtures are offered
   await rm(join(fixtureSource, "feats"), { recursive: true, force: true });
   await mkdir(join(fixtureSource, "feats"));
@@ -4859,6 +4860,7 @@ try {
       "spells",
       "domain_spells",
       "advanced_domain_spells",
+      "gear",
       "skills",
     ]);
     const { $comment: _spellsComment, ...spellsStep } = stepOf("spells");
@@ -5121,9 +5123,8 @@ try {
     );
     // 0.5.0 adds armor_rank and feat_armor_proficiency_heavy (0.4.0 added none)
     assert.equal(fields.length, 234);
-    // 0.4.0 added four steps: Spells, Domain spells, Advanced domain spells and Witch hex; 0.5.0 adds Gear once
-    // there are kits
-    assert.equal(definition.sheet.builder.steps.length, definition.items?.startingGear ? 25 : 24);
+    // 0.4.0 added four steps: Spells, Domain spells, Advanced domain spells and Witch hex; 0.5.0 adds Gear
+    assert.equal(definition.sheet.builder.steps.length, 25);
     // the Engine takes ids of 40 characters at most (a generated offer or gate id is cut to fit)
     for (const each of derived) assert.ok(each.id.length <= 40, `derived id ${each.id} is over 40 characters`);
     assert.ok(derived.length <= 650, `${derived.length} derived values, over 0.4.0's 650`);
@@ -6515,6 +6516,120 @@ try {
       assert.equal(entry.item.stats?.ac_bonus, undefined, entry.id);
     }
     assert.equal(gearEntries.filter((each) => each.id.startsWith("barding-")).length, 4);
+  }
+
+  // ── class kits and the buy-your-own gear: the real startingGear ──
+  {
+    const gear = definition.items.startingGear;
+    const kitOf = (id) => gear.find((each) => each.id === id);
+    // copper value of a kit's lines: each item at its catalog price (cost units from the money block), coins as given
+    const unitValue = { cp: 1, sp: 10, gp: 100, pp: 1000 };
+    const catalogItem = (ref) => {
+      const [catalogId, id] = ref.split("/");
+      return built.catalogs[catalogId].entries.find((entry) => entry.id === id);
+    };
+    const coinsIn = (lines) =>
+      lines.reduce((sum, line) => (line.coins ? sum + unitValue[line.coins] * (line.count ?? 1) : sum), 0);
+    // Player Core page 268: each kit's printed price, in copper (Ruling 5)
+    const printed = {
+      bard: 752,
+      cleric: 170,
+      druid: 400,
+      fighter: 580,
+      ranger: 370,
+      rogue: 620,
+      witch: 182,
+      wizard: 260,
+    };
+    assert.equal(gear.length, 9, "kits count: eight class kits and the buy-your-own gear");
+    assert.ok(gear.every((each) => each.group === "kit"));
+    // each kit's price plus its coins equals 15 gp, for every option of its Extras (Ruling 14)
+    for (const [cls, price] of Object.entries(printed)) {
+      const kit = kitOf(`${cls}_kit`);
+      assert.deepEqual(kit.fits, { value: { derived: `is_class_${cls}` }, atLeast: 1 }, cls);
+      const optionPrice = (option) =>
+        option.lines.reduce((sum, line) => {
+          if (!line.item) return sum;
+          const { amount, unit } = catalogItem(line.item).item.cost;
+          return sum + amount * unitValue[unit] * (line.count ?? 1);
+        }, 0);
+      if (!kit.choices) {
+        assert.equal(price + coinsIn(kit.lines), 1500, `${cls} kit change`);
+        continue;
+      }
+      assert.equal(kit.choices.length, 1);
+      const [extras] = kit.choices;
+      assert.equal(extras.label, "Extras");
+      assert.ok(extras.options.length >= 2 && extras.options.length <= 6, cls);
+      // the "none" option comes first and adds no item
+      assert.equal(extras.options[0].label, "Nothing extra");
+      assert.ok(
+        extras.options[0].lines.every((line) => line.coins),
+        `${cls} none option is coins only`,
+      );
+      for (const option of extras.options) {
+        assert.equal(price + optionPrice(option) + coinsIn(option.lines), 1500, `${cls} kit change: ${option.label}`);
+      }
+    }
+    // the printed rogue price (620) is 50 cp above its listed items (570); the formula above follows the printed price
+    // change is written as the fewest coins: gp, then sp, then cp, each below the next coin's value
+    for (const kit of gear)
+      for (const lines of [kit.lines, ...(kit.choices ?? []).flatMap((choice) => choice.options.map((o) => o.lines))]) {
+        const coinLines = lines.filter((line) => line.coins);
+        assert.equal(new Set(coinLines.map((line) => line.coins)).size, coinLines.length, kit.id);
+        for (const line of coinLines) {
+          if (line.coins === "sp") assert.ok(line.count < 10, kit.id);
+          if (line.coins === "cp") assert.ok(line.count < 10, kit.id);
+        }
+      }
+    // the adventurer's pack is written as its contents, never as the bundle
+    const packRefs = [
+      "backpack",
+      "bedroll",
+      "chalk",
+      "flint-and-steel",
+      "rope",
+      "rations",
+      "soap",
+      "torch",
+      "waterskin",
+    ];
+    for (const cls of Object.keys(printed)) {
+      const items = kitOf(`${cls}_kit`).lines.filter((line) => line.item);
+      assert.ok(!items.some((line) => line.item === "gear/adventurers-pack"), `${cls} writes the pack as contents`);
+      for (const id of packRefs)
+        assert.ok(
+          items.some((line) => line.item === `gear/${id}`),
+          `${cls} pack holds ${id}`,
+        );
+      const count = (id) => items.find((line) => line.item === `gear/${id}`).count ?? 1;
+      assert.equal(count("torch"), 5, cls);
+      assert.equal(count("rations"), 2, cls);
+    }
+    // armor in a kit is put on; ammunition is counted per piece
+    const wizardLines = kitOf("wizard_kit").lines;
+    assert.deepEqual(
+      wizardLines.find((line) => line.item === "armor/explorers-clothing"),
+      { item: "armor/explorers-clothing", equip: true },
+    );
+    assert.equal(kitOf("bard_kit").lines.find((line) => line.item === "weapons/sling-bullets").count, 20);
+    const bow = kitOf("fighter_kit").choices[0].options.find((option) => option.label === "Longbow and 20 arrows");
+    assert.equal(bow.lines.find((line) => line.item === "weapons/arrows").count, 20);
+    assert.equal(kitOf("fighter_kit").lines.find((line) => line.item === "armor/scale-mail").equip, true);
+    // the buy-your-own gear: 15 gp, no items, no class
+    assert.deepEqual(kitOf("buy_your_own"), {
+      id: "buy_your_own",
+      label: "Buy your own gear",
+      group: "kit",
+      lines: [{ coins: "gp", count: 15 }],
+    });
+    // no kit text carries the setting's reserved names
+    for (const kit of gear) assert.ok(!/pathfinder/iu.test(JSON.stringify(kit)), kit.id);
+    // the gear step: a wizard sees the wizard kit and buy-your-own, not the fighter kit
+    const wizardOffers = make(wizardAt(1)).offers.gear;
+    assert.deepEqual(wizardOffers, ["wizard_kit", "buy_your_own"]);
+    assert.deepEqual(make(fighterAt(1)).offers.gear, ["fighter_kit", "buy_your_own"]);
+    assert.equal(definition.sheet.builder.steps.length, 25, "gear budgets: 25 steps");
   }
 
   // ── the battle block ──
