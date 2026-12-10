@@ -176,8 +176,8 @@ rank the class casts at its level: rank 1 at 1st level, rank 2 at 3rd and one mo
   or the Game Master allows. Add those from the Spells list's own picker. That picker lists every
   spell and checks neither tradition nor rank, so check the spell before you add it.
 - **Sheet size.** The Engine keeps a sheet under 64 KB. A full spellbook of average spells fits, but
-  a sheet with many of the longest spells can reach the limit, and the Engine then refuses the change
-  with a message.
+  a sheet with many of the longest spells can reach the limit, and saving the change then fails with a
+  message from the Engine.
 
 ## Enforced rules and gaps
 
