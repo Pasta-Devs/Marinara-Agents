@@ -532,15 +532,16 @@ test("a gate notes his side in the read's write, once; Read writes it with no ca
     "his thoughts, as many as the scene needs, at any stage",
   );
   const prompt = t.calls.find((call) => isSidePrompt(call.messages))!.messages;
-  const instructions = prompt[1]!.content;
+  // #2710: after the story context and the chapter's own cached part.
+  const instructions = prompt[2]!.content;
   assert.ok(instructions.includes(NO_CHOICES_SENTENCE), "choices stay off");
   assert.ok(!/PLAYER CHOICES|CHOICE EFFECTS/u.test(instructions));
   assert.ok(!instructions.includes("They are a person, not a camera"), "no protagonist thoughts");
   assert.ok(instructions.includes("by Kai only"));
   assert.deepEqual(
     prompt.map((message) => !!message.cacheBreakpoint),
-    [true, ...prompt.slice(1).map(() => false)],
-    "only the story context is a cache write",
+    [true, true, ...prompt.slice(2).map(() => false)],
+    "only the story context and (#2710) the chapter's own part are cache writes",
   );
   const turn = user(prompt);
   assert.ok(
@@ -553,9 +554,13 @@ test("a gate notes his side in the read's write, once; Read writes it with no ca
     ),
   );
   assert.ok(turn.includes("Never retell the scene above"), "a scene the protagonist never saw, not a retelling");
-  assert.ok(turn.includes("Slow burn: Kai does not confess what they feel"), "his card is at the moment's stage");
-  assert.ok(!(system(prompt) + turn).includes("Kai has chosen the protagonist"), "never his stage now");
-  assert.ok(!turn.includes("TOLD-LATER") && !turn.includes("A rupture stands between them"), "nothing later");
+  const part = String(prompt[1]!.content);
+  assert.ok(part.includes("Slow burn: Kai does not confess what they feel"), "his card is at the moment's stage");
+  assert.ok(!(system(prompt) + part + turn).includes("Kai has chosen the protagonist"), "never his stage now");
+  assert.ok(
+    !(part + turn).includes("TOLD-LATER") && !(part + turn).includes("A rupture stands between them"),
+    "nothing later",
+  );
   assert.ok(turn.includes("- Thought lines: Kai only."));
   assert.ok(!turn.includes("big choice"), "no closing decision");
   // #2155: the story's memory is the story as it is now, so his side goes without it rather than read chapters that came
@@ -835,7 +840,7 @@ test("every other chapter's P6 is byte for byte the builder's from before his si
     node: main.nodes[2]!,
     storySoFar: ["Node 1.", "Node 2."],
   });
-  assert.ok(/PLAYER CHOICES/u.test(mainMessages[1]!.content), "the fixture reaches the choice rules");
+  assert.ok(/PLAYER CHOICES/u.test(mainMessages[2]!.content), "the fixture reaches the choice rules");
   // Retaken 2026-11-10: betweenYou's slow burn and affection level lines changed on purpose.
   // Retaken 2026-11-11: the last scene's open-decision rule and the no-assumed-choice rule.
   // Retaken 0.23.0: the affection line reads "of 20" (the bond ranks).
@@ -855,10 +860,11 @@ test("every other chapter's P6 is byte for byte the builder's from before his si
   // Retaken 0.50.0: the scene writer writes no cg brief, so its language line asks for "tags in English" only.
   // Retaken 0.58.3 (#2629): the grievance writing rule says an open one shows, and choice effects ask for options that
   // can hurt a love interest.
-  assert.equal(sha(mainMessages), "d56afb13b1c7527e9ff033e48911328637abb612e744da1290b294885553d520", "a main chapter");
+  // Retaken 0.72.0 (#2710): no saved places list; recalls, cards and looks move to the cached chapter part.
+  assert.equal(sha(mainMessages), "676f02704e48370df0bcb006a3b68ea1c66314c62ca91e64b93d2bd72d4aac71", "a main chapter");
   assert.equal(
     sha(beatMessages({ ...common, chapter: story, node: story.nodes[0]!, storySoFar: [], hisSide: "A SCENE" })),
-    "51e4f7ce35affcfd52c7607599cb787675e2738ec0bb5244fe13f30f94c86049",
+    "8fa10e0608c4079548bf1dd7fc998073a66b346011fb8f22d9c9d207fe6f8c57",
     "a Character Story, even with a scene handed to it",
   );
 });

@@ -250,8 +250,8 @@ test("every scene writer asks the protagonist to sit with what matters to them, 
     }),
     closer: closerMessages({ ...input, chapter: chapter([close]), node: close, storySoFar: [], memory: "", li: KAI }),
   };
-  // In each writer's own instructions, after the story context they share (#2066).
-  for (const [kind, messages] of Object.entries(prompts)) assert.match(messages[1]!.content, THOUGHTS, kind);
+  // In each writer's own instructions, after the story context and (#2710) the chapter part they share (#2066).
+  for (const [kind, messages] of Object.entries(prompts)) assert.match(messages[2]!.content, THOUGHTS, kind);
 });
 
 test("a slow burn through stage 4, a confession when earned in stage 5, and in stage 6 if not yet (#1960, 0.7.5)", () => {
@@ -439,11 +439,13 @@ test("a scene knows what the protagonist wears in it, as it does a love interest
 // 2026-12-05 (0.58.3, #2629): the writing rules say an open grievance shows in how its holder treats the other, the
 // scenes' choice effects ask for options that can hurt a love interest, and the confrontation's walkout and the
 // closer's shut say the hurt lasts until it is mended, so every prompt here moved.
+// 2026-12-10 (0.72.0, #2710): the scene writers lose the saved places list and gain the cached chapter part (recalls,
+// cards, looks), so the scenes, the call scene, the confrontation and the closer moved; nothing else did.
 const STAGING_OTHERS: Record<string, string> = {
-  scene: "1b0391ce59eb7bae",
-  callScene: "e95d1c567ecb3fc9",
-  confrontation: "5c0eb69a87cd55b0",
-  closer: "68b7a85861460288",
+  scene: "fdeb856c9c99c75e",
+  callScene: "4b38048d233f497e",
+  confrontation: "8ea132790b267318",
+  closer: "abee7f6cc8b409f1",
   // #2646 (0.61.0): P3 gained hasAlternateForm / alternateForm for disguises and transformations.
   // #2651 (0.63.0): P3 softened wound stakes ("scaled to the premise's tone").
   bible: "1894566cf9948949",

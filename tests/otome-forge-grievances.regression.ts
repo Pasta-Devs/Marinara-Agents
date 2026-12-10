@@ -944,7 +944,7 @@ test("the memo reaches his messages and the story's plans and scenes after the c
   assert.doesNotMatch(p5[0]!.content, UPSET, "never in the shared story context");
   await t.call("POST", "/runs/:run/chapters/:key/beats/:i", {}, { key: planned.body.chapter.key, i: "0" });
   const p6 = t.calls.filter((call) => /Narrate node 1 of/.test(user(call.messages))).at(-1)!.messages;
-  assert.match(user(p6), UPSET, "P6: beside his scene card");
+  assert.match(p6[1]!.content, UPSET, "P6: beside his scene card, in the chapter's own cached part (#2710)");
   assert.doesNotMatch(p6[0]!.content, UPSET);
 
   const run = (await readRun(t.store, t.runId))!;
@@ -986,11 +986,18 @@ test("the memo reaches his messages and the story's plans and scenes after the c
   assert.doesNotMatch(user(calm), UPSET);
   assert.equal(system(calm), system(chat));
 
-  // P10 and P11 beside his bible, P12 and P12c beside his scene card: each in its last turn, never its first.
+  // P10 and P11 beside his bible, P12 and P12c beside his scene card: never in the first message. #2710: P12's and
+  // P12c's cards are the chapter's, in its own cached part after the story context.
   const base = { world: run.world, player: run.player, units: run.units, state: run.state, memory: "" };
   const climax = (kind: "confrontation" | "closer") => ({
     ...base,
-    chapter: { kind: "main" as const, number: 2, title: "Night 2", lead: KAI, nodes: [] },
+    chapter: {
+      kind: "main" as const,
+      number: 2,
+      title: "Night 2",
+      lead: KAI,
+      nodes: [{ i: 0, kind, guide: "It comes to a head.", cast: [KAI] }],
+    },
     node: { i: 0, kind, guide: "It comes to a head.", cast: [KAI] },
     storySoFar: [],
     li: KAI,
@@ -1001,7 +1008,14 @@ test("the memo reaches his messages and the story's plans and scenes after the c
     ["P12", confrontationMessages(climax("confrontation"))],
     ["P12c", closerMessages(climax("closer"))],
   ] as const) {
-    assert.match(user(messages), UPSET, prompt);
+    assert.match(
+      messages
+        .slice(1)
+        .map((message) => message.content)
+        .join("\n"),
+      UPSET,
+      prompt,
+    );
     assert.doesNotMatch(messages[0]!.content, UPSET, prompt);
   }
   // A date's scenes never carry it, as its plan (P26) never does: only the clear-the-air evening says so.
