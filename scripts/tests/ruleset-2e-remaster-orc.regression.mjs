@@ -5545,6 +5545,10 @@ try {
     assert.equal(spellRows(stonewalker, "One with Stone"), 1);
     assert.ok(!stonewalker.visible.includes("spells"));
     assert.equal(spellRows(hero("fighter", 9, {}, "dwarf"), "One with Stone"), 0);
+    // Halo is a constant glow, not a spell the character casts (Ruling 24): its Features row and no Light row
+    const halo = hero("fighter", 1, { heritage: ["nephilim"], ancestry_feats: ["halo"] });
+    assert.ok(halo.build.rows.some((row) => row.list === "features" && row.values.name === "Halo"));
+    assert.equal(spellRows(halo, "Light"), 0);
     // so does a skill feat: Arcane Sense writes detect magic, and a wizard's Spells step lists it as held
     // (the wizard's Arcana comes from a one-skill class choice, made here)
     const sense = make({

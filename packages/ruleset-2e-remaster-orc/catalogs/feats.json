@@ -7529,7 +7529,6 @@
     },
     {
       "filters": { "ancestry": "Nephilim", "level": 1, "type": "ancestry" },
-      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["light"] }] } },
       "id": "halo",
       "label": "Halo",
       "offeredWhen": { "derived": "is_nephilim" },

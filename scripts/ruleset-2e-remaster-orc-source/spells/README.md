@@ -88,7 +88,6 @@ Every feat file (ancestry, versatile heritage, general, skill and class) was swe
 | flourish-and-ruin        | ancestry-leshy        | `field-of-life` (6, spell-1526), `tangling-creepers` (6, spell-1714)                                                                                     |
 | regrowth                 | ancestry-leshy        | `regenerate` (7, spell-1648)                                                                                                                             |
 | supernatural-charm       | versatile-elf-blooded | `charm` (1, spell-1463)                                                                                                                                  |
-| halo                     | versatile-nephilim    | `light` (0, spell-1585)                                                                                                                                  |
 | celestial-mercy          | versatile-nephilim    | `cleanse-affliction` (2, spell-1467)                                                                                                                     |
 | slip-sideways            | versatile-nephilim    | `translocate` (4, spell-1724)                                                                                                                            |
 | divine-declaration       | versatile-nephilim    | `divine-decree` (7, spell-1495)                                                                                                                          |
@@ -102,7 +101,7 @@ Found in the sweep but not grants of one spell to cast, so they write no row:
 
 - Conditional grant, stays text (Ruling 9): plant-shape (druid) gives `plant-form` only to a character without untamed form; with untamed form the shapes join untamed form instead. A `spells` key writes rows whatever the sheet holds, so the condition would need feat options and a derived value; the spell stays in the feat's text.
 - Spell list access, not a known spell: fey-caller (druid; illusory disguise, illusory object, illusory scene join the druid's list). The Spells step reads the class tradition, so it will not offer these three to a druid; MODELING.md should say so.
-- A constant effect, not a spell the character casts: eternal-blessing and eternal-bane (cleric), magic-sense (wizard), and anything that "works like" a spell (perfect-distraction, ritual-reversion).
+- A constant effect, not a spell the character casts: halo (nephilim; its glow works like light but is never cast, Ruling 24), eternal-blessing and eternal-bane (cleric), magic-sense (wizard), and anything that "works like" a spell (perfect-distraction, ritual-reversion).
 - A swap of a prepared spell or a pick from a list: call-of-the-wild, elemental-summons (druid), rites-of-convocation (witch), restorative-channel (cleric).
 - Untamed form shape feats (anthropomorphic-, insect-, ferocious-, soaring-, elemental-, dragon-, monstrosity-shape) add shapes to untamed form; they grant no spell.
 

@@ -112,7 +112,7 @@ See the [README](README.md) for what the package holds and how to install it.
   **Innate spells.** A feat that grants one exact spell writes that spell's row, the same row the
   Spells step would: Stonewalker, Stonegate, Cautious Curiosity, Fey-Realm Adept, Homeward Bound,
   Unhampered Passage, Bark and Tendril, Call of the Wild Spirits, Flourish and Ruin, Regrowth, Supernatural
-  Charm, Halo, Celestial Mercy, Slip Sideways, Divine Declaration, Grown of Oak, Avatar's Audience, Rites of
+  Charm, Celestial Mercy, Slip Sideways, Divine Declaration, Grown of Oak, Avatar's Audience, Rites of
   Transfiguration, True Shapeshifter and Arcane Sense. The row is the spell's own: it does not say the
   spell is innate, how often it can be cast or at what rank (the feat's Features row says that), and two
   feats granting the same spell leave one row. A spell picked from a list (Otherworldly Magic, Fey-Realm
@@ -353,9 +353,9 @@ ancestry's feats).
   celestial ones, Grimspawn, Infernal Spawn or Pitborn (held through any of its options) for the fiendish ones,
   any of the six for Summon Nephilim Kin. Celestial Mercy, Slip Sideways and Divine Declaration write their innate spells; Celestial Magic,
   Fiendish Magic, Summon Nephilim Kin and Extraplanar Supplication pick theirs from a list, so the player adds
-  them by hand. Halo writes the light cantrip. Scion of Many Planes
+  them by hand. Halo gives a constant glow, not a spell the character casts, so it writes no light row. Scion of Many Planes
   gives an extra lineage feat the sheet has no slot for and whose grants would not apply (the gap listed
-  for Ancestral Paragon in engine-issues.md); the player adds it by hand. Halo's dimming, Divine Wings, Blessed Blood,
+  for Ancestral Paragon in engine-issues.md); the player adds it by hand. Divine Wings, Blessed Blood,
   Skillful Tail and the save bonuses of Lawbringer, Musetouched and Divine Countermeasures are situational
   or temporary, so they are text, and so is Nephilim Eyes' darkvision.
 - **Elf-blooded.** The book calls the heritage Aiuvarin. An elf-blooded character is offered the elf feats and the

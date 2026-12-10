@@ -321,7 +321,6 @@
   {
     "id": "halo",
     "label": "Halo",
-    "spells": ["light"],
     "level": 1,
     "type": "ancestry",
     "ancestry": "nephilim",
