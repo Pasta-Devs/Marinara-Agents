@@ -1206,3 +1206,28 @@ test("a place takes a background from the Engine's library: nothing painted, and
   assert.equal(t.paid.length, 0);
   assert.deepEqual(t.deleted, []);
 });
+
+test("#2712: with Use my backgrounds on, a new place takes the library's closest background and nothing is painted", async () => {
+  const t = await artWorld({ runKey: "r-librarybg-aaaaaa" });
+  engineArt(t, { backgrounds: [BG_HARBOUR, BG_GLADE] });
+  await setImages(t.store, t.runId, { connectionId: "conn-image", ask: false, library: true });
+  const places = [
+    { name: "The Forest Glade", tags: "forest clearing, morning light" },
+    { name: "The Harbour", tags: "harbour at night, boats" },
+  ];
+  await paintBeatPlaces(t.deps, t.runId, places, { debugMode: false });
+  const world = (await t.store.readDoc(worldId(t.runId), normalizeWorld))!;
+  assert.equal(world.places["the-forest-glade"]!.art?.url, BG_GLADE);
+  assert.equal(world.places["the-harbour"]!.art?.url, BG_HARBOUR);
+  assert.equal(t.paid.length, 0, "nothing is painted");
+  // An empty library, or one that cannot be read, records the place unpainted: the switch never falls back to paying.
+  for (const [i, backgrounds] of [async () => [], async () => Promise.reject(new Error("offline"))].entries()) {
+    t.images.backgrounds = backgrounds;
+    await paintBeatPlaces(t.deps, t.runId, [{ name: `The Cellar ${i}`, tags: "stone cellar, barrels" }], {
+      debugMode: false,
+    });
+    const place = (await t.store.readDoc(worldId(t.runId), normalizeWorld))!.places[`the-cellar-${i}`]!;
+    assert.equal(place.art, undefined, `library ${i}: no picture`);
+  }
+  assert.equal(t.paid.length, 0, "and nothing is painted");
+});

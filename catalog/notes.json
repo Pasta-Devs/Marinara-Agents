@@ -746,6 +746,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.73.0",
+          "date": "2026-12-10",
+          "notes": "- New in Settings → Images: Use my backgrounds (off by default). A new place gets the closest-matching background from your Engine’s backgrounds instead of a painting, matched by meaning with the story’s embedding model at no model cost, or by shared words when that model is missing or slow. It needs no image connection, places that already have a picture keep it, and Background in a scene still changes any place.",
+          "highlight": true
+        },
+        {
           "version": "0.72.0",
           "date": "2026-12-10",
           "notes": "- Scenes send far less. A scene no longer lists every place saved in your story: a place the story names again still gets its saved picture, matched by its name, and a place named some other way is painted as a new one. Each love interest's card, what everyone wears and the earlier chapters the story recalls are now picked once per chapter, for everyone in it, and sent in the part of the prompt your connection can cache, so a chapter's later scenes, its Confrontation and its Closer cost less. A look changed during a chapter is still told to the scenes after it. In a story with 194 saved places, a scene went from about 21,600 tokens to about 10,000 before its memory and the chapter's earlier scenes.",
@@ -858,12 +864,6 @@
           "date": "2026-12-05",
           "notes": "- A story can now use your Engine lorebooks to say more about its world than the premise holds. Pick them under Lorebooks in setup or in Settings → Content. Always-on entries go into every prompt that describes the world, right after it. A keyword entry goes in when its keys match the story in that prompt, never Otome's own instructions, and its Whole Words, Case Sensitive, Regex and Selective settings work as in the Engine. In prompts with a cached story context, keyword entries come after the cached part. {{user}} becomes your protagonist's name; other macros stay as written. Each prompt carries up to about 8,000 tokens of entries, always-on first. Switched-off lorebooks and entries are skipped, and so are switched-off folders on an Engine that reports them. A story uses at most 100 lorebooks. Messages, the group chat and memory summaries carry none.",
           "highlight": true
-        },
-        {
-          "version": "0.59.2",
-          "date": "2026-12-05",
-          "notes": "- When a mood has no generated track, it now takes turns through all the Engine library music that fits it, changing track when the mood changes (unless only one fits): calm tracks for calm scenes (never horror), tense and intense ones for tense scenes. Before, the same two tracks played all story long. A music folder laid out like the Engine's library works the same way. A saved generated track still plays for its mood, except while a music folder is chosen with Generate music off.\n- With Generate music on, music that fails to generate is tried again by itself about 30 seconds and 2 minutes later while the Engine's music plays (each try: 1 music call, plus 1 call for the mood's brief if it isn't written yet). A retry waits for its mood to play. After the third failure the reader says so, with Try again and Dismiss. Before, failed music wasn't tried again until the music settings changed.",
-          "highlight": false
         }
       ]
     },

@@ -291,7 +291,7 @@ export async function embeddingHost(
 }
 
 /** The texts' unit vectors, or null when the call gave none for any of them (or vectors of different sizes). */
-async function embedAll(
+export async function embedAll(
   host: CapabilityEmbeddingHost,
   texts: string[],
   inputType: "query" | "document",

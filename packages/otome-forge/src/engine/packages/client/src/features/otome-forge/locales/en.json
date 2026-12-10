@@ -1927,6 +1927,8 @@
   "ui.otomeForge.settings.save": "Save changes",
   "ui.otomeForge.settings.saved": "Saved. New scenes follow it from now on.",
   "ui.otomeForge.settings.saving": "Saving…",
+  "ui.otomeForge.settings.libraryBackgrounds": "Use my backgrounds",
+  "ui.otomeForge.settings.libraryBackgroundsHint": "A new place gets the closest-matching background from your Engine’s backgrounds instead of a painting. It needs no image connection. Places that already have a picture keep it, and Background still changes any place.",
   "ui.otomeForge.settings.sideSprites": "Side character sprites",
   "ui.otomeForge.settings.sideSpritesCostNote": "per recurring side character, plus 1 call on your Messages connection to write their look (none for a character card)",
   "ui.otomeForge.settings.sideSpritesHint": "One full-body sprite for each side character who speaks in two different chapters, shown while they speak. Someone who matches one of your Engine character cards gets theirs at once, painted with that card’s avatar and full-body sprite as references. Turning it on starts the ones already due in the background; Ask before painting holds each for your tap.",
