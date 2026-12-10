@@ -113,6 +113,7 @@
   {
     "id": "patrons-puppet",
     "label": "Patron's Puppet",
+    "exclusive": "witch_familiar_hex",
     "kind": "focus",
     "rank": 1,
     "traits": ["uncommon", "hex"],
@@ -127,6 +128,7 @@
   {
     "id": "phase-familiar",
     "label": "Phase Familiar",
+    "exclusive": "witch_familiar_hex",
     "kind": "focus",
     "rank": 1,
     "traits": ["uncommon", "hex", "manipulate"],

@@ -9692,7 +9692,7 @@
     },
     {
       "exclusive": "lesson_death",
-      "filters": { "feat_ids": ["major-lesson"], "level": 10, "type": "class" },
+      "filters": { "feat_ids": ["major-lesson", "major-lesson-1"], "level": 10, "type": "class" },
       "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["curse-of-death", "raise-dead"] }] } },
       "id": "major-lesson-death",
       "label": "Major Lesson (Lesson of Death)",
@@ -9703,15 +9703,53 @@
           "values": {
             "name": "Major Lesson (Lesson of Death)",
             "source": "class_feat",
-            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time. The sheet stops a fourth copy but does not check those levels."
+            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time."
           }
         }
       ],
       "summary": "10th-level Witch feat. Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
     },
     {
+      "exclusive": "lesson_death",
+      "filters": { "feat_ids": ["major-lesson", "major-lesson-2"], "level": 14, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["curse-of-death", "raise-dead"] }] } },
+      "id": "major-lesson-death-2",
+      "label": "Major Lesson (Lesson of Death) (2)",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Major Lesson (Lesson of Death) (2)",
+            "source": "class_feat",
+            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time."
+          }
+        }
+      ],
+      "summary": "14th-level Witch feat. Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
+    },
+    {
+      "exclusive": "lesson_death",
+      "filters": { "feat_ids": ["major-lesson", "major-lesson-3"], "level": 18, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["curse-of-death", "raise-dead"] }] } },
+      "id": "major-lesson-death-3",
+      "label": "Major Lesson (Lesson of Death) (3)",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Major Lesson (Lesson of Death) (3)",
+            "source": "class_feat",
+            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time."
+          }
+        }
+      ],
+      "summary": "18th-level Witch feat. Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
+    },
+    {
       "exclusive": "lesson_dreams",
-      "filters": { "feat_ids": ["major-lesson"], "level": 10, "type": "class" },
+      "filters": { "feat_ids": ["major-lesson", "major-lesson-1"], "level": 10, "type": "class" },
       "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["veil-of-dreams", "sleep"] }] } },
       "id": "major-lesson-dreams",
       "label": "Major Lesson (Lesson of Dreams)",
@@ -9722,15 +9760,53 @@
           "values": {
             "name": "Major Lesson (Lesson of Dreams)",
             "source": "class_feat",
-            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time. The sheet stops a fourth copy but does not check those levels."
+            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time."
           }
         }
       ],
       "summary": "10th-level Witch feat. Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
     },
     {
+      "exclusive": "lesson_dreams",
+      "filters": { "feat_ids": ["major-lesson", "major-lesson-2"], "level": 14, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["veil-of-dreams", "sleep"] }] } },
+      "id": "major-lesson-dreams-2",
+      "label": "Major Lesson (Lesson of Dreams) (2)",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Major Lesson (Lesson of Dreams) (2)",
+            "source": "class_feat",
+            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time."
+          }
+        }
+      ],
+      "summary": "14th-level Witch feat. Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
+    },
+    {
+      "exclusive": "lesson_dreams",
+      "filters": { "feat_ids": ["major-lesson", "major-lesson-3"], "level": 18, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["veil-of-dreams", "sleep"] }] } },
+      "id": "major-lesson-dreams-3",
+      "label": "Major Lesson (Lesson of Dreams) (3)",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Major Lesson (Lesson of Dreams) (3)",
+            "source": "class_feat",
+            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time."
+          }
+        }
+      ],
+      "summary": "18th-level Witch feat. Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
+    },
+    {
       "exclusive": "lesson_elements",
-      "filters": { "feat_ids": ["major-lesson"], "level": 10, "type": "class" },
+      "filters": { "feat_ids": ["major-lesson", "major-lesson-1"], "level": 10, "type": "class" },
       "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["elemental-betrayal"] }] } },
       "id": "major-lesson-elements",
       "label": "Major Lesson (Lesson of the Elements)",
@@ -9741,15 +9817,53 @@
           "values": {
             "name": "Major Lesson (Lesson of the Elements)",
             "source": "class_feat",
-            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time. The sheet stops a fourth copy but does not check those levels."
+            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time."
           }
         }
       ],
       "summary": "10th-level Witch feat. Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
     },
     {
+      "exclusive": "lesson_elements",
+      "filters": { "feat_ids": ["major-lesson", "major-lesson-2"], "level": 14, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["elemental-betrayal"] }] } },
+      "id": "major-lesson-elements-2",
+      "label": "Major Lesson (Lesson of the Elements) (2)",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Major Lesson (Lesson of the Elements) (2)",
+            "source": "class_feat",
+            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time."
+          }
+        }
+      ],
+      "summary": "14th-level Witch feat. Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
+    },
+    {
+      "exclusive": "lesson_elements",
+      "filters": { "feat_ids": ["major-lesson", "major-lesson-3"], "level": 18, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["elemental-betrayal"] }] } },
+      "id": "major-lesson-elements-3",
+      "label": "Major Lesson (Lesson of the Elements) (3)",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Major Lesson (Lesson of the Elements) (3)",
+            "source": "class_feat",
+            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time."
+          }
+        }
+      ],
+      "summary": "18th-level Witch feat. Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
+    },
+    {
       "exclusive": "lesson_life",
-      "filters": { "feat_ids": ["major-lesson"], "level": 10, "type": "class" },
+      "filters": { "feat_ids": ["major-lesson", "major-lesson-1"], "level": 10, "type": "class" },
       "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["life-boost", "spirit-link"] }] } },
       "id": "major-lesson-life",
       "label": "Major Lesson (Lesson of Life)",
@@ -9760,15 +9874,53 @@
           "values": {
             "name": "Major Lesson (Lesson of Life)",
             "source": "class_feat",
-            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time. The sheet stops a fourth copy but does not check those levels."
+            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time."
           }
         }
       ],
       "summary": "10th-level Witch feat. Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
     },
     {
+      "exclusive": "lesson_life",
+      "filters": { "feat_ids": ["major-lesson", "major-lesson-2"], "level": 14, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["life-boost", "spirit-link"] }] } },
+      "id": "major-lesson-life-2",
+      "label": "Major Lesson (Lesson of Life) (2)",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Major Lesson (Lesson of Life) (2)",
+            "source": "class_feat",
+            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time."
+          }
+        }
+      ],
+      "summary": "14th-level Witch feat. Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
+    },
+    {
+      "exclusive": "lesson_life",
+      "filters": { "feat_ids": ["major-lesson", "major-lesson-3"], "level": 18, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["life-boost", "spirit-link"] }] } },
+      "id": "major-lesson-life-3",
+      "label": "Major Lesson (Lesson of Life) (3)",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Major Lesson (Lesson of Life) (3)",
+            "source": "class_feat",
+            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time."
+          }
+        }
+      ],
+      "summary": "18th-level Witch feat. Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
+    },
+    {
       "exclusive": "lesson_mischief",
-      "filters": { "feat_ids": ["major-lesson"], "level": 10, "type": "class" },
+      "filters": { "feat_ids": ["major-lesson", "major-lesson-1"], "level": 10, "type": "class" },
       "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["deceivers-cloak", "mad-monkeys"] }] } },
       "id": "major-lesson-mischief",
       "label": "Major Lesson (Lesson of Mischief)",
@@ -9779,15 +9931,53 @@
           "values": {
             "name": "Major Lesson (Lesson of Mischief)",
             "source": "class_feat",
-            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time. The sheet stops a fourth copy but does not check those levels."
+            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time."
           }
         }
       ],
       "summary": "10th-level Witch feat. Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
     },
     {
+      "exclusive": "lesson_mischief",
+      "filters": { "feat_ids": ["major-lesson", "major-lesson-2"], "level": 14, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["deceivers-cloak", "mad-monkeys"] }] } },
+      "id": "major-lesson-mischief-2",
+      "label": "Major Lesson (Lesson of Mischief) (2)",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Major Lesson (Lesson of Mischief) (2)",
+            "source": "class_feat",
+            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time."
+          }
+        }
+      ],
+      "summary": "14th-level Witch feat. Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
+    },
+    {
+      "exclusive": "lesson_mischief",
+      "filters": { "feat_ids": ["major-lesson", "major-lesson-3"], "level": 18, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["deceivers-cloak", "mad-monkeys"] }] } },
+      "id": "major-lesson-mischief-3",
+      "label": "Major Lesson (Lesson of Mischief) (3)",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Major Lesson (Lesson of Mischief) (3)",
+            "source": "class_feat",
+            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time."
+          }
+        }
+      ],
+      "summary": "18th-level Witch feat. Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
+    },
+    {
       "exclusive": "lesson_protection",
-      "filters": { "feat_ids": ["major-lesson"], "level": 10, "type": "class" },
+      "filters": { "feat_ids": ["major-lesson", "major-lesson-1"], "level": 10, "type": "class" },
       "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["blood-ward", "mystic-armor"] }] } },
       "id": "major-lesson-protection",
       "label": "Major Lesson (Lesson of Protection)",
@@ -9798,15 +9988,53 @@
           "values": {
             "name": "Major Lesson (Lesson of Protection)",
             "source": "class_feat",
-            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time. The sheet stops a fourth copy but does not check those levels."
+            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time."
           }
         }
       ],
       "summary": "10th-level Witch feat. Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
     },
     {
+      "exclusive": "lesson_protection",
+      "filters": { "feat_ids": ["major-lesson", "major-lesson-2"], "level": 14, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["blood-ward", "mystic-armor"] }] } },
+      "id": "major-lesson-protection-2",
+      "label": "Major Lesson (Lesson of Protection) (2)",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Major Lesson (Lesson of Protection) (2)",
+            "source": "class_feat",
+            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time."
+          }
+        }
+      ],
+      "summary": "14th-level Witch feat. Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
+    },
+    {
+      "exclusive": "lesson_protection",
+      "filters": { "feat_ids": ["major-lesson", "major-lesson-3"], "level": 18, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["blood-ward", "mystic-armor"] }] } },
+      "id": "major-lesson-protection-3",
+      "label": "Major Lesson (Lesson of Protection) (3)",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Major Lesson (Lesson of Protection) (3)",
+            "source": "class_feat",
+            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time."
+          }
+        }
+      ],
+      "summary": "18th-level Witch feat. Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
+    },
+    {
       "exclusive": "lesson_renewal",
-      "filters": { "feat_ids": ["major-lesson"], "level": 10, "type": "class" },
+      "filters": { "feat_ids": ["major-lesson", "major-lesson-1"], "level": 10, "type": "class" },
       "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["restorative-moment", "field-of-life"] }] } },
       "id": "major-lesson-renewal",
       "label": "Major Lesson (Lesson of Renewal)",
@@ -9817,15 +10045,53 @@
           "values": {
             "name": "Major Lesson (Lesson of Renewal)",
             "source": "class_feat",
-            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time. The sheet stops a fourth copy but does not check those levels."
+            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time."
           }
         }
       ],
       "summary": "10th-level Witch feat. Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
     },
     {
+      "exclusive": "lesson_renewal",
+      "filters": { "feat_ids": ["major-lesson", "major-lesson-2"], "level": 14, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["restorative-moment", "field-of-life"] }] } },
+      "id": "major-lesson-renewal-2",
+      "label": "Major Lesson (Lesson of Renewal) (2)",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Major Lesson (Lesson of Renewal) (2)",
+            "source": "class_feat",
+            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time."
+          }
+        }
+      ],
+      "summary": "14th-level Witch feat. Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
+    },
+    {
+      "exclusive": "lesson_renewal",
+      "filters": { "feat_ids": ["major-lesson", "major-lesson-3"], "level": 18, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["restorative-moment", "field-of-life"] }] } },
+      "id": "major-lesson-renewal-3",
+      "label": "Major Lesson (Lesson of Renewal) (3)",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Major Lesson (Lesson of Renewal) (3)",
+            "source": "class_feat",
+            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time."
+          }
+        }
+      ],
+      "summary": "18th-level Witch feat. Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
+    },
+    {
       "exclusive": "lesson_shadow",
-      "filters": { "feat_ids": ["major-lesson"], "level": 10, "type": "class" },
+      "filters": { "feat_ids": ["major-lesson", "major-lesson-1"], "level": 10, "type": "class" },
       "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["malicious-shadow", "chilling-darkness"] }] } },
       "id": "major-lesson-shadow",
       "label": "Major Lesson (Lesson of Shadow)",
@@ -9836,15 +10102,53 @@
           "values": {
             "name": "Major Lesson (Lesson of Shadow)",
             "source": "class_feat",
-            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time. The sheet stops a fourth copy but does not check those levels."
+            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time."
           }
         }
       ],
       "summary": "10th-level Witch feat. Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
     },
     {
+      "exclusive": "lesson_shadow",
+      "filters": { "feat_ids": ["major-lesson", "major-lesson-2"], "level": 14, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["malicious-shadow", "chilling-darkness"] }] } },
+      "id": "major-lesson-shadow-2",
+      "label": "Major Lesson (Lesson of Shadow) (2)",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Major Lesson (Lesson of Shadow) (2)",
+            "source": "class_feat",
+            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time."
+          }
+        }
+      ],
+      "summary": "14th-level Witch feat. Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
+    },
+    {
+      "exclusive": "lesson_shadow",
+      "filters": { "feat_ids": ["major-lesson", "major-lesson-3"], "level": 18, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["malicious-shadow", "chilling-darkness"] }] } },
+      "id": "major-lesson-shadow-3",
+      "label": "Major Lesson (Lesson of Shadow) (3)",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Major Lesson (Lesson of Shadow) (3)",
+            "source": "class_feat",
+            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time."
+          }
+        }
+      ],
+      "summary": "18th-level Witch feat. Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
+    },
+    {
       "exclusive": "lesson_snow",
-      "filters": { "feat_ids": ["major-lesson"], "level": 10, "type": "class" },
+      "filters": { "feat_ids": ["major-lesson", "major-lesson-1"], "level": 10, "type": "class" },
       "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["personal-blizzard", "wall-of-wind"] }] } },
       "id": "major-lesson-snow",
       "label": "Major Lesson (Lesson of Snow)",
@@ -9855,15 +10159,53 @@
           "values": {
             "name": "Major Lesson (Lesson of Snow)",
             "source": "class_feat",
-            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time. The sheet stops a fourth copy but does not check those levels."
+            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time."
           }
         }
       ],
       "summary": "10th-level Witch feat. Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
     },
     {
+      "exclusive": "lesson_snow",
+      "filters": { "feat_ids": ["major-lesson", "major-lesson-2"], "level": 14, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["personal-blizzard", "wall-of-wind"] }] } },
+      "id": "major-lesson-snow-2",
+      "label": "Major Lesson (Lesson of Snow) (2)",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Major Lesson (Lesson of Snow) (2)",
+            "source": "class_feat",
+            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time."
+          }
+        }
+      ],
+      "summary": "14th-level Witch feat. Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
+    },
+    {
+      "exclusive": "lesson_snow",
+      "filters": { "feat_ids": ["major-lesson", "major-lesson-3"], "level": 18, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["personal-blizzard", "wall-of-wind"] }] } },
+      "id": "major-lesson-snow-3",
+      "label": "Major Lesson (Lesson of Snow) (3)",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Major Lesson (Lesson of Snow) (3)",
+            "source": "class_feat",
+            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time."
+          }
+        }
+      ],
+      "summary": "18th-level Witch feat. Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
+    },
+    {
       "exclusive": "lesson_vengeance",
-      "filters": { "feat_ids": ["major-lesson"], "level": 10, "type": "class" },
+      "filters": { "feat_ids": ["major-lesson", "major-lesson-1"], "level": 10, "type": "class" },
       "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["needle-of-vengeance", "phantom-pain"] }] } },
       "id": "major-lesson-vengeance",
       "label": "Major Lesson (Lesson of Vengeance)",
@@ -9874,11 +10216,49 @@
           "values": {
             "name": "Major Lesson (Lesson of Vengeance)",
             "source": "class_feat",
-            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time. The sheet stops a fourth copy but does not check those levels."
+            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time."
           }
         }
       ],
       "summary": "10th-level Witch feat. Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
+    },
+    {
+      "exclusive": "lesson_vengeance",
+      "filters": { "feat_ids": ["major-lesson", "major-lesson-2"], "level": 14, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["needle-of-vengeance", "phantom-pain"] }] } },
+      "id": "major-lesson-vengeance-2",
+      "label": "Major Lesson (Lesson of Vengeance) (2)",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Major Lesson (Lesson of Vengeance) (2)",
+            "source": "class_feat",
+            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time."
+          }
+        }
+      ],
+      "summary": "14th-level Witch feat. Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
+    },
+    {
+      "exclusive": "lesson_vengeance",
+      "filters": { "feat_ids": ["major-lesson", "major-lesson-3"], "level": 18, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["needle-of-vengeance", "phantom-pain"] }] } },
+      "id": "major-lesson-vengeance-3",
+      "label": "Major Lesson (Lesson of Vengeance) (3)",
+      "offeredWhen": { "derived": "is_class_witch" },
+      "rows": [
+        {
+          "list": "features",
+          "values": {
+            "name": "Major Lesson (Lesson of Vengeance) (3)",
+            "source": "class_feat",
+            "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time."
+          }
+        }
+      ],
+      "summary": "18th-level Witch feat. Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list."
     },
     {
       "filters": { "level": 20, "type": "class" },

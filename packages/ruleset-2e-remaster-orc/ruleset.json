@@ -6472,6 +6472,20 @@
               "count": true,
               "where": { "column": "name", "equals": "Major Lesson (Lesson of Protection)" }
             }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Protection) (2)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Protection) (3)" }
+            }
           }
         ],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
@@ -6519,6 +6533,20 @@
               "count": true,
               "where": { "column": "name", "equals": "Major Lesson (Lesson of the Elements)" }
             }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of the Elements) (2)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of the Elements) (3)" }
+            }
           }
         ],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
@@ -6557,6 +6585,20 @@
               "count": true,
               "where": { "column": "name", "equals": "Major Lesson (Lesson of Life)" }
             }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Life) (2)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Life) (3)" }
+            }
           }
         ],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
@@ -6585,6 +6627,20 @@
               "list": "features",
               "count": true,
               "where": { "column": "name", "equals": "Major Lesson (Lesson of Vengeance)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Vengeance) (2)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Vengeance) (3)" }
             }
           }
         ],
@@ -6651,6 +6707,20 @@
               "count": true,
               "where": { "column": "name", "equals": "Major Lesson (Lesson of Dreams)" }
             }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Dreams) (2)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Dreams) (3)" }
+            }
           }
         ],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
@@ -6682,6 +6752,20 @@
               "count": true,
               "where": { "column": "name", "equals": "Major Lesson (Lesson of Mischief)" }
             }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Mischief) (2)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Mischief) (3)" }
+            }
           }
         ],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
@@ -6704,6 +6788,20 @@
               "count": true,
               "where": { "column": "name", "equals": "Major Lesson (Lesson of Shadow)" }
             }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Shadow) (2)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Shadow) (3)" }
+            }
           }
         ],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
@@ -6725,6 +6823,78 @@
               "list": "features",
               "count": true,
               "where": { "column": "name", "equals": "Major Lesson (Lesson of Snow)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Snow) (2)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Snow) (3)" }
+            }
+          }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "granted_curse_of_death",
+        "label": "Holds a feat that grants curse-of-death",
+        "op": "sum",
+        "of": [
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Death)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Death) (2)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Death) (3)" }
+            }
+          }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "granted_restorative_moment",
+        "label": "Holds a feat that grants restorative-moment",
+        "op": "sum",
+        "of": [
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Renewal)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Renewal) (2)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Renewal) (3)" }
             }
           }
         ],
@@ -7051,21 +7221,21 @@
             "listSum": {
               "list": "features",
               "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Death) (2)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Death) (3)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
               "where": { "column": "name", "equals": "Major Lesson (Lesson of Dreams)" }
-            }
-          },
-          {
-            "listSum": {
-              "list": "features",
-              "count": true,
-              "where": { "column": "name", "equals": "Major Lesson (Lesson of the Elements)" }
-            }
-          },
-          {
-            "listSum": {
-              "list": "features",
-              "count": true,
-              "where": { "column": "name", "equals": "Major Lesson (Lesson of Life)" }
             }
           }
         ],
@@ -7080,7 +7250,85 @@
             "listSum": {
               "list": "features",
               "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Dreams) (2)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Dreams) (3)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of the Elements)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of the Elements) (2)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of the Elements) (3)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Life)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Life) (2)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Life) (3)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
               "where": { "column": "name", "equals": "Major Lesson (Lesson of Mischief)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Mischief) (2)" }
+            }
+          }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "focus_feats_7",
+        "label": "Focus feats held, group 7",
+        "op": "sum",
+        "of": [
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Mischief) (3)" }
             }
           },
           {
@@ -7094,7 +7342,35 @@
             "listSum": {
               "list": "features",
               "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Protection) (2)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Protection) (3)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
               "where": { "column": "name", "equals": "Major Lesson (Lesson of Renewal)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Renewal) (2)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Renewal) (3)" }
             }
           },
           {
@@ -7108,6 +7384,28 @@
             "listSum": {
               "list": "features",
               "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Shadow) (2)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Shadow) (3)" }
+            }
+          }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "focus_feats_8",
+        "label": "Focus feats held, group 8",
+        "op": "sum",
+        "of": [
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
               "where": { "column": "name", "equals": "Major Lesson (Lesson of Snow)" }
             }
           },
@@ -7115,7 +7413,35 @@
             "listSum": {
               "list": "features",
               "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Snow) (2)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Snow) (3)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
               "where": { "column": "name", "equals": "Major Lesson (Lesson of Vengeance)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Vengeance) (2)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Vengeance) (3)" }
             }
           },
           {
@@ -7150,8 +7476,8 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "id": "focus_feats_7",
-        "label": "Focus feats held, group 7",
+        "id": "focus_feats_9",
+        "label": "Focus feats held, group 9",
         "op": "sum",
         "of": [
           {
@@ -7190,7 +7516,9 @@
           { "derived": "focus_feats_4" },
           { "derived": "focus_feats_5" },
           { "derived": "focus_feats_6" },
-          { "derived": "focus_feats_7" }
+          { "derived": "focus_feats_7" },
+          { "derived": "focus_feats_8" },
+          { "derived": "focus_feats_9" }
         ],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
@@ -7509,7 +7837,10 @@
           "quotas": [
             { "filter": "feat_ids", "value": "basic-lesson", "min": 0, "max": 1 },
             { "filter": "feat_ids", "value": "greater-lesson", "min": 0, "max": 1 },
-            { "filter": "feat_ids", "value": "major-lesson", "min": 0, "max": 3 }
+            { "filter": "feat_ids", "value": "major-lesson", "min": 0, "max": 3 },
+            { "filter": "feat_ids", "value": "major-lesson-1", "min": 0, "max": 1 },
+            { "filter": "feat_ids", "value": "major-lesson-2", "min": 0, "max": 1 },
+            { "filter": "feat_ids", "value": "major-lesson-3", "min": 0, "max": 1 }
           ]
         },
         {

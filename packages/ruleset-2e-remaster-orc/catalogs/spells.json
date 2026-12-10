@@ -1136,13 +1136,7 @@
       "filters": { "focus_rank": 5, "kind": "focus", "step": "spells" },
       "id": "curse-of-death",
       "label": "Curse of Death",
-      "offeredWhen": {
-        "listSum": {
-          "count": true,
-          "list": "features",
-          "where": { "column": "name", "equals": "Major Lesson (Lesson of Death)" }
-        }
-      },
+      "offeredWhen": { "derived": "granted_curse_of_death" },
       "rows": [
         {
           "list": "spells",
@@ -4349,6 +4343,7 @@
       "summary": "Rank 2 spell (occult; concentrate, illusion, manipulate, mental). 2 actions. Range 30 feet; one creature. Defense: Will. Duration: 1 minute. The target comes to see everyone around it as a deadly danger. Critical success: unaffected."
     },
     {
+      "exclusive": "witch_familiar_hex",
       "filters": { "focus_rank": 1, "kind": "focus", "step": "spells" },
       "id": "patrons-puppet",
       "label": "Patron's Puppet",
@@ -4557,6 +4552,7 @@
       "summary": "Rank 1 spell (occult; concentrate, illusion, manipulate, mental, nonlethal). 2 actions. Range 30 feet; one creature. Defense: Will. Duration: 1 minute. Imagined agony deals 2d4 mental damage and 1d4 persistent mental damage. Critical success: unaffected."
     },
     {
+      "exclusive": "witch_familiar_hex",
       "filters": { "focus_rank": 1, "kind": "focus", "step": "spells" },
       "id": "phase-familiar",
       "label": "Phase Familiar",
@@ -5044,13 +5040,7 @@
       "filters": { "focus_rank": 5, "kind": "focus", "step": "spells" },
       "id": "restorative-moment",
       "label": "Restorative Moment",
-      "offeredWhen": {
-        "listSum": {
-          "count": true,
-          "list": "features",
-          "where": { "column": "name", "equals": "Major Lesson (Lesson of Renewal)" }
-        }
-      },
+      "offeredWhen": { "derived": "granted_restorative_moment" },
       "rows": [
         {
           "list": "spells",

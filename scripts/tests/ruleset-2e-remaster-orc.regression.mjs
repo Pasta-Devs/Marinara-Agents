@@ -4152,7 +4152,7 @@ try {
     // the lessons (ruling 6): options of the three lesson feats, each feat offering its own tier and the ones below
     const lessonsOf = (feat) =>
       entriesOf("feats")
-        .filter((entry) => entry.id.startsWith(`${feat}-`))
+        .filter((entry) => entry.id.startsWith(`${feat}-`) && !/-[23]$/u.test(entry.id))
         .map((entry) => entry.id.slice(feat.length + 1))
         .sort();
     const basic = ["dreams", "elements", "life", "protection", "vengeance"];
@@ -4162,8 +4162,8 @@ try {
     assert.deepEqual(lessonsOf("major-lesson"), [...greater, "death", "renewal"].sort());
     // a lesson is taken once, whichever feat takes it: the three feats' entries for it share one exclusive group,
     // and the later pick replaces the earlier
-    for (const feat of ["basic-lesson", "greater-lesson", "major-lesson"])
-      assert.equal(entryOf("feats", `${feat}-life`).exclusive, "lesson_life", feat);
+    for (const id of ["basic-lesson-life", "greater-lesson-life", "major-lesson-life", "major-lesson-life-3"])
+      assert.equal(entryOf("feats", id).exclusive, "lesson_life", id);
     const lessonsHeld = (picks, level = 10) =>
       witchAt(level, { class_feats: picks })
         .build.rows.filter((row) => /Lesson \(/u.test(row.values?.name ?? ""))
@@ -4175,14 +4175,41 @@ try {
     ]);
     // Basic and Greater Lesson are taken once each, Major Lesson three times (the class feat step's quotas)
     assert.deepEqual(lessonsHeld(["basic-lesson-life", "basic-lesson-dreams"]), ["Basic Lesson (Lesson of Life)"]);
-    assert.equal(
-      lessonsHeld(["major-lesson-death", "major-lesson-renewal", "major-lesson-snow", "major-lesson-life"], 20).length,
-      3,
-    );
+    // Major Lesson's second pick comes at 14th level and its third at 18th: each lesson has a copy entry per pick, at
+    // that pick's level, and the step keeps one pick per copy
+    for (const [id, level] of [
+      ["major-lesson-death", 10],
+      ["major-lesson-death-2", 14],
+      ["major-lesson-death-3", 18],
+    ])
+      assert.equal(entryOf("feats", id).filters.level, level, id);
+    const offersAt = (level) => witchAt(level).offers.class_feats ?? [];
+    const majors = ["major-lesson-death", "major-lesson-renewal", "major-lesson-snow", "major-lesson-life"];
+    const majorsAt = (level, picks) => lessonsHeld(picks, level).filter((name) => name.startsWith("Major"));
+    // at 12th level one Major Lesson, however many are picked: no copy 2 is offered yet, and copy 1 is one pick
+    assert.deepEqual(majorsAt(12, majors.slice(0, 2)), ["Major Lesson (Lesson of Death)"]);
+    assert.ok(!offersAt(12).includes("major-lesson-renewal-2"), "no second Major Lesson at 12th");
+    assert.ok(offersAt(14).includes("major-lesson-renewal-2"), "a second Major Lesson at 14th");
+    assert.ok(!offersAt(16).includes("major-lesson-renewal-3"), "no third Major Lesson at 16th");
+    assert.ok(offersAt(18).includes("major-lesson-renewal-3"), "a third Major Lesson at 18th");
+    // at 14th, two (copies 1 and 2); at 16th still two; at 18th, three; never four
+    const second = ["major-lesson-death", "major-lesson-renewal-2", "major-lesson-snow-3"];
+    assert.deepEqual(majorsAt(14, second).sort(), [
+      "Major Lesson (Lesson of Death)",
+      "Major Lesson (Lesson of Renewal) (2)",
+    ]);
+    assert.equal(majorsAt(16, second).length, 2);
+    assert.equal(majorsAt(18, second).length, 3);
+    assert.equal(majorsAt(20, [...second, "major-lesson-life-2", "major-lesson-shadow"]).length, 3);
+    // two copy-2 picks keep one
+    assert.equal(majorsAt(14, ["major-lesson-death-2", "major-lesson-renewal-2"]).length, 1);
     assert.deepEqual(definition.sheet.builder.steps.find((step) => step.id === "class_feats").quotas, [
       { filter: "feat_ids", value: "basic-lesson", min: 0, max: 1 },
       { filter: "feat_ids", value: "greater-lesson", min: 0, max: 1 },
       { filter: "feat_ids", value: "major-lesson", min: 0, max: 3 },
+      { filter: "feat_ids", value: "major-lesson-1", min: 0, max: 1 },
+      { filter: "feat_ids", value: "major-lesson-2", min: 0, max: 1 },
+      { filter: "feat_ids", value: "major-lesson-3", min: 0, max: 1 },
     ]);
     assert.ok(witchOffer("witchs-armaments-2", { feat_witchs_armaments: 1 }, 2));
     assert.ok(!witchOffer("witchs-armaments-2", {}, 2));
@@ -4984,6 +5011,34 @@ try {
       withSpell(spell("fixture-unflagged", "focus", 1, { grantedBy: { feat: "reach-spell" } })),
       /fixture-unflagged.*feat_reach_spell/u,
     );
+    // a granted_<spell> sum id is cut to 40 characters: two spells the cut gives one id stop the build
+    {
+      const longSpell = (tail) =>
+        spell(`fixture-lesson-granted-spell-with-a-long-${tail}`, "focus", 1, {
+          grantedBy: { feat: ["basic-lesson", "greater-lesson"] },
+        });
+      await refused(
+        "granted-cut",
+        async (root) => {
+          await writeSpells(root, { ...fixtureSpells, "extra.json": [longSpell("one"), longSpell("two")] });
+          const path = join(root, "feats", "class-witch.json");
+          const feats = JSON.parse(await readFile(path, "utf8"));
+          for (const id of ["basic-lesson", "greater-lesson"])
+            feats.find((feat) => feat.id === id).options.find((option) => option.id === "life").spells = [
+              "fixture-lesson-granted-spell-with-a-long-one",
+              "fixture-lesson-granted-spell-with-a-long-two",
+            ];
+          await writeFile(path, JSON.stringify(feats));
+        },
+        /two granted values share the id granted_fixture_lesson_granted_spell_wit/u,
+      );
+    }
+    // an exclusive group on spells is a choice of two or more focus spells
+    await refused(
+      "lone-group",
+      withSpell(spell("fixture-alone", "focus", 1, { grantedBy: { feat: "initiate-warden" }, exclusive: "alone" })),
+      /exclusive group alone holds one spell/u,
+    );
     await refused(
       "nobody",
       async (root) => {
@@ -5257,7 +5312,15 @@ try {
     for (const id of ["patrons-puppet", "phase-familiar"]) {
       assert.ok(offered(winter, id), id);
       assert.ok(!offered(plainBard, id), `${id} not to a bard`);
+      assert.equal(entryOf("spells", id).exclusive, "witch_familiar_hex", id);
     }
+    // one or the other: picking both keeps the later
+    const bothHexes = hero("witch", 1, {
+      advancement: ["witch-01-patron-winter"],
+      spells: ["patrons-puppet", "phase-familiar"],
+    });
+    assert.equal(spellRows(bothHexes, "Phase Familiar"), 1);
+    assert.equal(spellRows(bothHexes, "Patron's Puppet"), 0);
 
     // a witch lesson's hexes come only with the lesson: the option writes its hex and its familiar spell
     const life = hero("witch", 2, { advancement: ["witch-01-patron-faith"], class_feats: ["basic-lesson-life"] });
