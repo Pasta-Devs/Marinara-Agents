@@ -1,5 +1,9 @@
 # Otome Hearth release notes
 
+## 0.71.1 — 2026-12-10
+
+- Each main chapter's planner is now told to ask you one or two questions about your protagonist in Before this chapter, before its first scene is written, so the chapter can build on your answers. Before, it usually asked none. A chapter whose plan still asks none, or no question it can use, starts without them. Route, repair, bond and friend chapters still ask nothing.
+
 ## 0.71.0 — 2026-12-09
 
 - People now change with the story. When an arc ends and you choose how the story goes on, the story first asks, in 1 call on the Planning connection, whether that arc left a lasting change in each love interest and in you, for better or for worse. Whoever changed has those parts of their bible rewritten, their look included, and the story follows the new bible from the next arc on. Nothing announces it: read who they are now in Your cast. Pictures already painted stay as they are, and the story keeps the old text of every part that changed.

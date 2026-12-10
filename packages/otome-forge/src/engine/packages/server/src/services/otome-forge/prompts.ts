@@ -3029,7 +3029,7 @@ export function chapterPlanMessages({
     "- ledger.relationship: one line per love interest present on what moved between them and the protagonist. ledger.conflict: conflict seeds: plant a new one (type from: " +
       ANGST_TYPES.join(", ") +
       "), or escalate, complicate or resolve an open one by its id. ledger.offscreen: one line for every love interest NOT in this chapter: what they were doing meanwhile.",
-    `- ask (optional, usually omitted): at most ${QUESTIONS_MAX} questions for the player about the protagonist, each with the index of the first node that needs the answer, only when a node needs something about the protagonist that nothing given shows (their past, what they like, how they would act) and you would otherwise guess, or when a memory reveal or twist rests on the player's input. Write that node's guide so any answer works.`,
+    `- ask: 1 to ${QUESTIONS_MAX} questions for the player about the protagonist, each with the index of the first node that needs the answer: something a node needs about the protagonist that nothing given shows (their past, what they like, how they would act), or the player's input a memory reveal or twist rests on. Write that node's guide so any answer works.`,
     "RULES",
     `- ${NODES_MIN} to ${NODES_MAX} nodes; 1 or 2 moment nodes; at most one climax node, a confrontation or a closer, as the second-to-last or last node; at most 2 nodes with cg.`,
     "- A climax only when the chapter builds to one; a chapter may go without, and end on an ordinary scene or a moment.",

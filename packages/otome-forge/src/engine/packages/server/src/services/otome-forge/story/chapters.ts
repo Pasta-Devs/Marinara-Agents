@@ -30,8 +30,9 @@
 // lowered since, to which its first scene after the upkeep fits them once (S/story/beats.ts). #2676 (the maintainer's,
 // 2026-12-08): once the plan names its places, they are chosen again with those the story has been to, and that list
 // and its story context are saved when it differs; the plan read the first (S/story/canon.ts recallAtPlaces).
-// #2503: the plan may ask the player up to QUESTIONS_MAX questions about the protagonist, each for the node that first
-// needs the answer; one that names no node of the plan or asks nothing is dropped, never repaired. They are saved on
+// #2503: the plan asks the player 1 to QUESTIONS_MAX questions about the protagonist (required since 0.71.1), each for
+// the node that first needs the answer; one that names no node of the plan or asks nothing is dropped, never repaired,
+// and a plan that asks none still goes ahead. They are saved on
 // the chapter, and its scenes wait for the answers (S/story/beats.ts, S/routes/story.ts).
 import type { CapabilityRuntimeHost } from "@marinara-engine/shared";
 import type {

@@ -12,7 +12,7 @@
 // it; a plan that fails or is refused keeps them, thoughts sent while it is written wait for the chapter after, and a
 // plan without thoughts gets the prompt it got before. The last Character Story's hand-off goes with the task of a
 // main chapter's plan and first scene from chapter 2, never in the cached part, and changes nothing without one.
-// #2503: the plan may ask up to two questions about the protagonist, each on one of its nodes (a bad one is dropped and
+// #2503: the plan asks one or two questions about the protagonist, each on one of its nodes (a bad one is dropped and
 // never fails the plan); they are saved and shown, and POST .../answers takes one answer per question, once, while the
 // chapter is not finished. #2627: a cast of one plans its main chapters without a Foil, and its planner is asked for
 // none; a cast of two or more still needs one, in the words it always had.
@@ -722,7 +722,7 @@ test("#2503: the plan may ask up to two questions about the protagonist, on its 
   assert.ok(instructions.includes(', "ask": [{"node": <node index>, "question": "..."}]}'), "the shape offers it");
   assert.match(
     instructions,
-    /- ask \(optional, usually omitted\): at most 2 questions for the player about the protagonist/,
+    /- ask: 1 to 2 questions for the player about the protagonist, each with the index of the first node that needs the answer: something a node needs about the protagonist/,
   );
   assert.match(instructions, /Write that node's guide so any answer works\./);
   assert.ok(!messages.at(-1)!.content.includes("- ask ("), "in the instructions every plan shares, never the task");
