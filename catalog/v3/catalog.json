@@ -865,7 +865,7 @@
         },
         "id": "gacha-forge",
         "name": "Gacha Forge",
-        "version": "1.27.7",
+        "version": "1.27.8",
         "description": "A complete gacha game mode. Describe a world and Gacha Forge builds the rest: banners to pull on, a cast the model writes and paints for you, story chapters told by a visual-novel narrator, and the battles, gear and events that grow around them. Install it, restart Marinara Engine when prompted, then open Home → Gacha Forge.",
         "engine": {
           "min": "2.5.1",
@@ -1154,8 +1154,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "56dd4dc71a4a8500957b8d9749bce6c7734a4db2a9ab9d908ad327ce9aa5739b",
-            "bytes": 1922146
+            "sha256": "677144903cf093d32484cf08a7c7d3a085288128e3917f975a6d4b284774b063",
+            "bytes": 1926317
           },
           {
             "path": "farm-asc.webp",
@@ -2482,9 +2482,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/gacha-forge.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/gacha-forge-1.27.7.zip",
-        "sha256": "082507153e894529721e663813fe4dc885495fae79f64e530134159d70b30b2f",
-        "bytes": 9195179
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/gacha-forge-1.27.8.zip",
+        "sha256": "e6a2c1ca8de99b867e3741ae3607bae4c1ac92232626ed4d233c7183327beb18",
+        "bytes": 9199350
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/gacha-forge/README.md"
     },

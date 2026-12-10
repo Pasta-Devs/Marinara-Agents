@@ -300,6 +300,8 @@ for (const theme of ["dark", "light"]) {
       const log = f.forge.locator("[data-chat-log]");
       const before = await settledChatGeometry(page, f.forge, true);
       expect(before.scrollHeight).toBeGreaterThan(before.clientHeight + 100);
+      // #2704: an opened conversation shows its newest message, and stays there while the panel settles.
+      expect(before.scrollHeight - before.clientHeight - before.top).toBeLessThanOrEqual(1);
       f.deliveries.push({ id: "controlled-incoming-1", text: "A saved spontaneous lighthouse check-in." });
       await page.clock.fastForward(60_001);
       await expect.poll(() => f.requests.filter((request) => request.path === "/chat/proactive/due").length).toBe(1);
@@ -307,7 +309,11 @@ for (const theme of ["dark", "light"]) {
       await expect(notice.getByText("Arden sent you a message.", { exact: true })).toBeVisible();
       await expect(composer).toHaveValue("A draft I am still writing.");
       await expect(composer).toBeFocused();
-      expect(await log.evaluate((node) => node.scrollTop)).toBeCloseTo(before.top, 0);
+      // A reader on the newest message stays there. The panel may change size under the fake clock's jump (CI's stage
+      // grew 37 px and the rows reflowed, #2704), so the raw scroll offset is not compared.
+      expect(await log.evaluate((node) => node.scrollHeight - node.clientHeight - node.scrollTop)).toBeLessThanOrEqual(
+        1,
+      );
       // The card previews the letter, but it stays out of the open conversation until the player reads it.
       await expect(notice.getByText("A saved spontaneous lighthouse check-in.", { exact: true })).toBeVisible();
       await expect(log.getByText("A saved spontaneous lighthouse check-in.", { exact: true })).toHaveCount(0);
@@ -354,6 +360,66 @@ for (const theme of ["dark", "light"]) {
         ),
         contentType: "application/json",
       });
+    } finally {
+      await f.runtime.close();
+    }
+  });
+
+  test(`a Vigor point keeps the open conversation's place and focus · ${theme}`, async ({ page }, testInfo) => {
+    const f = await openForge(page, testInfo, theme);
+    try {
+      await page.clock.install();
+      await f.forge.evaluate((node, unitId) => {
+        const game = node as any;
+        game._hudView = "home";
+        game._renderBrowser();
+        game._chatWith(unitId);
+      }, f.unitId);
+      const composer = f.forge.locator("[data-chat-text]");
+      const log = f.forge.locator("[data-chat-log]");
+      await expect(composer).toBeVisible();
+      // #2704: a point landing refreshes the state and redraws Home, conversation included. Each round marks the drawn
+      // list and waits for the point's redraw to replace it.
+      const landPoint = async () => {
+        await f.forge.evaluate((node) => {
+          const game = node as any;
+          game._root.querySelector("[data-chat-log]")._forgeOldList = true;
+          game._wallet = { vigor: 0, vigorMax: 10, vigorNextMs: 30_000 };
+          game._renderKey = null;
+        });
+        await page.clock.fastForward(60_001);
+        await expect
+          .poll(() => f.forge.evaluate((node) => !(node as any)._root.querySelector("[data-chat-log]")._forgeOldList))
+          .toBe(true);
+      };
+
+      // Reading older messages, not typing: the list stays where the player is, and nothing takes focus.
+      await composer.evaluate((node: HTMLTextAreaElement) => node.blur());
+      await settledChatGeometry(page, f.forge, false);
+      const older = await log.evaluate((node) => {
+        node.scrollTop = 200;
+        return node.scrollTop;
+      });
+      expect(older).toBeGreaterThan(0);
+      await landPoint();
+      expect(await log.evaluate((node) => node.scrollTop)).toBeCloseTo(older, 0);
+      await expect(composer).not.toBeFocused();
+
+      // Typing on the newest message: the draft, the caret and the place all stay.
+      await composer.fill("Half a thought");
+      await composer.evaluate((node: HTMLTextAreaElement) => node.setSelectionRange(4, 4));
+      await log.evaluate((node) => (node.scrollTop = node.scrollHeight));
+      await settledChatGeometry(page, f.forge, true);
+      await landPoint();
+      await expect(composer).toBeFocused();
+      await expect(composer).toHaveValue("Half a thought");
+      expect(await composer.evaluate((node: HTMLTextAreaElement) => [node.selectionStart, node.selectionEnd])).toEqual([
+        4, 4,
+      ]);
+      expect(await log.evaluate((node) => node.scrollHeight - node.clientHeight - node.scrollTop)).toBeLessThanOrEqual(
+        1,
+      );
+      await page.screenshot({ path: testInfo.outputPath(`unit-message-vigor-redraw-${theme}.png`) });
     } finally {
       await f.runtime.close();
     }

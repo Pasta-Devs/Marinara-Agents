@@ -2332,6 +2332,38 @@
               "replace": "var oy=[{version:null,fixed:[\"Pictures paint and the Engine's connections, characters and lorebooks load when Marinara was installed with its Android app: Gacha Forge's requests to the Engine on the same device now carry the app's local secret.\"]},{version:\"1.27.6\",fixed:["
             }
           ]
+        },
+        {
+          "version": "1.27.8",
+          "commits": [],
+          "edits": [
+            {
+              "find": "function Wd(",
+              "replace": "",
+              "replaceFrom": "src/chat-place-client.mjs",
+              "sourceId": "chat-place-client"
+            },
+            {
+              "find": "_renderBrowser(){wireForgeUnitMessages(this);",
+              "replace": "_renderBrowser(){const forgeChatPlace=captureForgeChatPlace(this);wireForgeUnitMessages(this);"
+            },
+            {
+              "find": "Wd(this._root,{quiet:!!this._forgeChatQuietRefresh,",
+              "replace": "Wd(this._root,{quiet:!!this._forgeChatQuietRefresh||forgeChatPlaceKept(this,forgeChatPlace),"
+            },
+            {
+              "find": "onDraft:S=>{this._chatDraft=String(S||\"\")}}),",
+              "replace": "onDraft:S=>{this._chatDraft=String(S||\"\")}}),keepForgeChatPlace(this,forgeChatPlace),"
+            },
+            {
+              "find": "ds=\"1.27.7\"",
+              "replace": "ds=\"1.27.8\""
+            },
+            {
+              "find": "var oy=[{version:null,fixed:[",
+              "replace": "var oy=[{version:null,fixed:[\"An open conversation keeps your place when Home updates around it, for example when a Vigor point comes in: it no longer jumps to the newest message or moves your typing focus to the text box. It also stays on the newest message when the screen changes size.\"]},{version:\"1.27.7\",fixed:["
+            }
+          ]
         }
       ]
     },

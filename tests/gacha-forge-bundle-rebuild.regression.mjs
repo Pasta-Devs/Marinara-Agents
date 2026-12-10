@@ -91,6 +91,7 @@ try {
     ["seasonal-events-adapter", ["server.mjs"]],
     ["seasonal-events-client", ["client.js"]],
     ["seasonal-events-en", ["client.js"]],
+    ["chat-place-client", ["client.js"]],
   ];
   const listed = new Set(sources.map(([name]) => name));
   for (const name of kitNames) assert.ok(listed.has(name), `forge kit module ${name} has a rebuild proof entry`);
