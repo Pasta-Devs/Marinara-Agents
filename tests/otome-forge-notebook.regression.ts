@@ -48,6 +48,10 @@ import {
   storyPlanMessages,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
 import { serveNote } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/home/note.ts";
+import {
+  runDocTarget,
+  stateId,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/ids.ts";
 import { sendMessage } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/phone/chat.ts";
 import { normalizePlayer } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/player.ts";
 import {
@@ -465,4 +469,22 @@ test("the story routes, the Home note and a Messages reply pass each love intere
   }
   const state: RunState = await t.state();
   assert.deepEqual(state.lis[KAI]!.known, NOTEBOOKS[KAI], "no prompt changed the notebook");
+
+  // #2710: a delete is final, so an entry the player deletes mid-chapter leaves the chapter's saved cards at its next
+  // scene.
+  const fear = NOTEBOOKS[KAI]![1]!;
+  await t.store.updateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, (current) => ({
+    ...current,
+    lis: { ...current.lis, [KAI]: { ...current.lis[KAI]!, known: [NOTEBOOKS[KAI]![0]!] } },
+  }));
+  for (const i of ["1", "2"]) {
+    assert.equal((await t.call("POST", "/runs/:run/chapters/:key/beats/:i", {}, { key: "main-1", i })).status, 200);
+    await t.settle();
+  }
+  const later = t.calls.filter((call) => /Narrate node [34] of/u.test(text(call.messages)));
+  assert.ok(later.length, "a later scene was written");
+  for (const call of later) {
+    assert.ok(!text(call.messages).includes(fear.text), "the deleted entry never reaches a later scene");
+    assert.ok(text(call.messages).includes(NOTEBOOKS[KAI]![0]!.text), "the kept one still does");
+  }
 });

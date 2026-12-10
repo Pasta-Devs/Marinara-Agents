@@ -1455,6 +1455,8 @@ export interface Chapter {
    * everyone wears as it opens), so every scene sends the same text in its cached part (S/story/beats.ts; hidden).
    */
   cards?: string;
+  /** #2710: the fingerprint of the notebooks `cards` was written with; a change writes them again (hidden). */
+  cardsNotebooks?: string;
   /**
    * #2458: her friends as its first scene told them (by id, with the rank the prompts gave), so every scene sends the
    * same HER FRIENDS block; [] when none came into it (S/story/beats.ts; hidden from the client).
@@ -1737,6 +1739,7 @@ export type ChapterView = Omit<
   | "recalled"
   | "memories"
   | "cards"
+  | "cardsNotebooks"
   | "friends"
   | "context"
   | "friendStory"

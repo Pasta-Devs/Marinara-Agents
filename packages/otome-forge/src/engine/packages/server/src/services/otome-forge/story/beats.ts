@@ -129,6 +129,7 @@ import { friendCards, friendsHeard } from "./friends.js";
 import {
   beatMessages,
   chapterCastText,
+  chapterNotebooks,
   closerMessages,
   confrontationMessages,
   explicitCgAllowed,
@@ -176,6 +177,7 @@ import {
   offeredNames,
   withOutfits,
 } from "./scene-looks.js";
+import { fingerprintOf } from "../memory/recall-index.js";
 import { redoUndo, revertUndo, rewriteBlock, stateUndo, type RewriteBlock } from "./rewrite-undo.js";
 import {
   afterRound,
@@ -1363,8 +1365,10 @@ async function generateBeat(
   const state = pov && chapter.hisSide ? stateAtMoment(run.state, pov, chapter.hisSide) : run.state;
   // #2710 (the maintainer's, 2026-12-10): every love interest's card and what everyone wears are picked once per
   // chapter: its first scene writes them and the chapter keeps them (the first save wins), so each of its scenes sends
-  // the same text in its cached part.
-  let cards = chapter.cards;
+  // the same text in its cached part. The notebooks are the player's to edit or delete (a delete is final), so a
+  // change to them since writes the cards again, from the chapter's opening looks and the state now.
+  const notebooks = fingerprintOf(chapterNotebooks({ units: castUnits(startRun), state, chapter }));
+  let cards = chapter.cardsNotebooks === notebooks ? chapter.cards : undefined;
   if (cards === undefined) {
     const written = chapterCastText({
       world: run.world,
@@ -1377,7 +1381,10 @@ async function generateBeat(
     const saved = await deps.store.updateDoc(
       runDocTarget("chapter", chapterId(runId, key)),
       normalizeChapter,
-      (current) => (!current || current.cards !== undefined ? current : { ...current, cards: written }),
+      (current) =>
+        !current || (current.cards !== undefined && current.cardsNotebooks === notebooks)
+          ? current
+          : { ...current, cards: written, cardsNotebooks: notebooks },
     );
     cards = saved?.cards ?? written;
   }

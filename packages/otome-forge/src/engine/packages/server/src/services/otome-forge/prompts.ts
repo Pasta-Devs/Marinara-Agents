@@ -3435,6 +3435,29 @@ const WEAR_RULE =
  * writes it and the chapter keeps it (Chapter.cards, S/story/beats.ts), so every scene of the chapter sends the same
  * text; a node's own cast, and a look changed since, go with its task.
  */
+/** The chapter cast's love interests, and each one's card state: a date's holds only what they may know (ownView). */
+function chapterLis({ units, state, chapter }: Pick<BeatMessagesInput, "units" | "state" | "chapter">) {
+  const cast = new Set(chapter.nodes.flatMap((node) => node.cast));
+  // A date (M5) is their own evening, so their card holds only what they may know (ownView), as the date's plan did.
+  const date = chapter.kind === "date";
+  // 0.23.0: with the bond stories he has played, so the card names the rank he stands at (Dottore, #2254).
+  const cardState = (li: LiId): LiState & { bondPlayed: number } => ({
+    ...(date ? ownView(state, li).liState : liStateOf(state, li)),
+    bondPlayed: bondStoriesPlayed(state.chapters, li),
+  });
+  return { present: units.filter((unit) => cast.has(unit.id)), date, cardState };
+}
+
+/**
+ * #2710: the chapter cast's notebooks as chapterCastText writes them. The player may edit or delete an entry at any
+ * time and a delete is final (S/minigames/read-me.ts), so the chapter's saved cards are written again whenever this
+ * changes (S/story/beats.ts).
+ */
+export function chapterNotebooks(input: Pick<BeatMessagesInput, "units" | "state" | "chapter">): string {
+  const { present, cardState } = chapterLis(input);
+  return present.map((unit) => knowsAboutYou(unit, cardState(unit.id))).join("\n");
+}
+
 export function chapterCastText({
   world,
   player,
@@ -3443,17 +3466,9 @@ export function chapterCastText({
   chapter,
   looks,
 }: Pick<BeatMessagesInput, "world" | "player" | "units" | "state" | "chapter" | "looks">): string {
-  const cast = new Set(chapter.nodes.flatMap((node) => node.cast));
-  const present = units.filter((unit) => cast.has(unit.id));
-  // A date (M5) is their own evening, so their card holds only what they may know (ownView), as the date's plan did.
-  const date = chapter.kind === "date";
+  const { present, date, cardState } = chapterLis({ units, state, chapter });
   // Every grievance any node may resolve, so each one's card shows it (betweenYou).
   const resolves = chapter.nodes.flatMap((node) => node.resolves ?? []);
-  // 0.23.0: with the bond stories he has played, so the card names the rank he stands at (Dottore, #2254).
-  const cardState = (li: LiId): LiState & { bondPlayed: number } => ({
-    ...(date ? ownView(state, li).liState : liStateOf(state, li)),
-    bondPlayed: bondStoriesPlayed(state.chapters, li),
-  });
   return [
     present.length ? "LOVE INTERESTS IN THIS CHAPTER" : "",
     // Each one's own notebook beside their own card, named as theirs (knowsAboutYou), in a main chapter too.
