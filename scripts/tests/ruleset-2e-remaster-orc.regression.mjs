@@ -1066,7 +1066,7 @@ try {
   assert.equal(derivedOf(clericAt(1, "warpriest")).get("focus_pool_max"), 0);
 
   // ── feats: slot counts, the four feat steps, offers and rows, on fixture feats ──
-  // The real feat files fill in later; these fixtures go into a copy of the source and build there.
+  // These fixtures go into a copy of the source and build there, so the tests don't depend on the real feat files.
   const fixtureFeats = {
     "ancestry-dwarf.json": [
       { id: "fx-dwarf-one", label: "Dwarf One", level: 1, type: "ancestry", ancestry: "dwarf", text: "A dwarf feat." },
@@ -1269,7 +1269,7 @@ try {
   };
   const fixtureSource = await mkdtemp(join(temp, "feats-src-"));
   await cp(sourceDir, fixtureSource, { recursive: true });
-  // only the fixtures: the real feat files (filled in later) must not change what the fixtures are offered
+  // only the fixtures: the real feat files must not change what the fixtures are offered
   await rm(join(fixtureSource, "feats"), { recursive: true, force: true });
   await mkdir(join(fixtureSource, "feats"));
   for (const [file, feats] of Object.entries(fixtureFeats)) {
@@ -4157,7 +4157,8 @@ try {
     );
     assert.equal(witchPool(witchAt(10, { class_feats: ["major-lesson-renewal"] })), 2, "a Major Lesson row counts");
 
-    // the lessons (ruling 6): options of the three lesson feats, each feat offering its own tier and the ones below
+    // the lessons are options of the three lesson feats, each feat offering its own tier and the
+    // ones below, so a lesson is one pick with its own spells
     const lessonsOf = (feat) =>
       entriesOf("feats")
         .filter((entry) => entry.id.startsWith(`${feat}-`) && !/-[23]$/u.test(entry.id))
@@ -4461,7 +4462,8 @@ try {
       ),
       2,
     );
-    // ruling 6: Advanced School Spell has one option per school, offered only to a wizard of that school
+    // Advanced School Spell has one option per school, offered only to a wizard of that school,
+    // and it writes that school's spell
     const advancedOffered = (school) =>
       wizardAt(8, { advancement: [`wizard-01-school-${school}`] }).offers.class_feats.filter((id) =>
         id.startsWith("advanced-school-spell"),
@@ -4712,8 +4714,9 @@ try {
   }
 
   // ── spells: the catalog, the Spells list and the Spells steps, on fixture spells ──
-  // The real spell files fill in later; these fixtures replace them in a copy of the source, which keeps the real
-  // feats and classes (Initiate Warden, Domain Initiate and the wizard schools are what the spells read).
+  // These fixtures replace the real spell files in a copy of the source, so these checks don't move with spell
+  // content. The copy keeps the real feats and classes (Initiate Warden, Domain Initiate and the wizard schools are
+  // what the spells read).
   {
     const spell = (id, kind, rank, extra = {}) => ({
       id,
@@ -5039,6 +5042,18 @@ try {
       },
       /has_spells would read 13 values .*over a maximum's 12/u,
     );
+    // the focus pool is a sum of focus_max and one term per 10 focus-feat rows, and a sum takes at most 12 terms:
+    // giving every fighter feat a Focus Point makes more than 110 rows, which stops the build with a named error
+    await refused(
+      "focus-pool",
+      async (root) => {
+        const path = join(root, "feats", "class-fighter.json");
+        const feats = JSON.parse(await readFile(path, "utf8"));
+        for (const feat of feats) feat.focusPoints = 1;
+        await writeFile(path, JSON.stringify(feats));
+      },
+      /focus_pool_sum would add \d+ terms .*over a sum's 12/u,
+    );
     // a granted_<spell> sum id is cut to 40 characters: two spells the cut gives one id stop the build
     {
       const longSpell = (tail) =>
@@ -5091,7 +5106,7 @@ try {
     console.log(
       `2e Remaster (ORC) spells: ${entriesOf("spells").length} entries; fields ${fields.length}, derived ${derived.length}, lists ${lists.length}, steps ${definition.sheet.builder.steps.length}, ruleset.json ${rulesetBytes} bytes, spells.json ${spellsBytes} bytes`,
     );
-    // 0.4.0 adds no field; Major Lesson's two copy flags went when its lessons became options (ruling 6)
+    // 0.4.0 adds no field; Major Lesson's two copy flags went when its lessons became options
     assert.equal(fields.length, 232);
     // the Engine takes ids of 40 characters at most (a generated offer or gate id is cut to fit)
     for (const each of derived) assert.ok(each.id.length <= 40, `derived id ${each.id} is over 40 characters`);
@@ -5272,7 +5287,7 @@ try {
     }
   }
 
-  // bard, witch and wizard focus spells (Task 6): the inventory's 19, 20 and 14, and the picks and feats that grant them
+  // bard, witch and wizard focus spells: the inventory's 19, 20 and 14, and the picks and feats that grant them
   {
     for (const [file, count] of [
       ["focus-bard.json", 19],
@@ -5380,7 +5395,7 @@ try {
     }
   }
 
-  // cleric domain spells (Task 7): the inventory's 74, an initial (rank 1) and an advanced (rank 4) spell for each of
+  // cleric domain spells: the inventory's 74, an initial (rank 1) and an advanced (rank 4) spell for each of
   // the 37 domains, offered at the two domain steps behind "has domain d" and never at the Spells step
   {
     const source = JSON.parse(await readFile(join(sourceDir, "spells", "focus-cleric.json"), "utf8"));
@@ -5536,7 +5551,7 @@ try {
     assert.ok(scriptWitch.offers.spells.includes("discern-secrets"));
   }
 
-  // druid and ranger focus spells and the exact spells our feats grant (Task 8): the inventory's 9 and 11
+  // druid and ranger focus spells and the exact spells our feats grant: the inventory's 9 and 11
   {
     for (const [file, count] of [
       ["focus-druid.json", 9],
@@ -5634,7 +5649,7 @@ try {
     assert.equal(spellRows(stonewalker, "One with Stone"), 1);
     assert.ok(!stonewalker.visible.includes("spells"));
     assert.equal(spellRows(hero("fighter", 9, {}, "dwarf"), "One with Stone"), 0);
-    // Halo is a constant glow, not a spell the character casts (Ruling 24): its Features row and no Light row
+    // Halo is a constant glow, not a spell the character casts: its Features row and no Light row
     const halo = hero("fighter", 1, { heritage: ["nephilim"], ancestry_feats: ["halo"] });
     assert.ok(halo.build.rows.some((row) => row.list === "features" && row.values.name === "Halo"));
     assert.equal(spellRows(halo, "Light"), 0);

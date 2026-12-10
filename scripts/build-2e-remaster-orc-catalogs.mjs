@@ -2048,14 +2048,16 @@ function featParts(sourceFeats, context, definition) {
 // the builder step that offers it ("spells", "domain_spells", "advanced_domain_spells", or "none" for a ritual).
 //
 // Who casts what: casts_<tradition> is the larger of the class flag of each class of that tradition (is_class_<id>)
-// and an enum table on witch_patron, 1 for each patron of that tradition. A spell of two or more traditions reads
+// and witch_casts_<tradition>: an enum table on witch_patron, 1 for each patron of that tradition, times
+// is_class_witch, so a patron left on a sheet that changed class teaches nothing. A spell of two or more traditions reads
 // one casts_<a>_or_<b>... value (all four: casts_any_tradition), one per combination that occurs. castable_rank is
 // the highest spell rank from the level (a new rank at each odd level, rank 10 at 19th, from advancement.json's
 // slots) times casts_any_tradition, so a non-caster's is 0.
 //
-// A focus spell is offered by its grantedBy: a feat's feat_<id> flag (the flag must exist: a new one would spend a
-// field) or the larger of several, a subclass value, and for Order Magic a druid order other than the druid's own,
-// multiplied into one value when there are several. A domain spell (grantedBy.domain with Domain Initiate or Advanced
+// A focus spell is offered by its grantedBy: a feat's feat_<id> flag, or, for a feat without one, the count of
+// its Features rows that write the spell (a new flag would spend a field; a feat with neither is refused), or the
+// larger of several feats; a subclass value times its class flag; and for Order Magic a druid order other than the
+// druid's own. Several parts are multiplied into one value. A domain spell (grantedBy.domain with Domain Initiate or Advanced
 // Domain) is offered at its own step, which that feat's flag shows, behind has_domain_<id>: the larger of an enum
 // table on domain_1 and one on domain_2. A focus spell whose gate no caster class implies (a ranger's warden spell)
 // also opens the Spells step: has_spells is the larger of casts_<tradition> and those gates.
@@ -2653,6 +2655,10 @@ export async function buildPackage({ sourceDir = defaultSourceDir, packageRoot =
             hideWhen: HIDDEN,
           });
         }
+        if (groups.length + 1 > 12)
+          throw new Error(
+            `focus_pool_sum would add ${groups.length + 1} terms (focus_max and ${groups.length} groups of focus feat rows, ${rowCounts.length} rows), over a sum's 12`,
+          );
         ruleset.sheet.derived.push(
           ...groups,
           {
