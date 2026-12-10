@@ -13,7 +13,7 @@
     ["incredibly hard", 10]
   ],
   "id": "2e-remaster-orc",
-  "version": 3,
+  "version": 4,
   "name": "2e Remaster (ORC)",
   "edition": "Second edition, Remaster rules, written from the open ORC-licensed reference",
   "license": {
@@ -1353,6 +1353,44 @@
         "section": "about",
         "maxItems": 32,
         "columns": [{ "id": "name", "label": "Language", "type": "text", "maxLength": 40, "required": true }]
+      },
+      {
+        "$comment": "The spells the character knows or has in its spellbook, with their rules text. A row is not a slot: the slot pools count what is cast. The guided builder's Spells steps and the feats and picks that grant a spell write the rows; the list's own picker adds rituals and anything else by hand.",
+        "id": "spells",
+        "label": "Spells",
+        "section": "magic",
+        "maxItems": 80,
+        "display": {
+          "by": {
+            "column": "rank",
+            "labels": [
+              "Cantrips",
+              "Rank 1",
+              "Rank 2",
+              "Rank 3",
+              "Rank 4",
+              "Rank 5",
+              "Rank 6",
+              "Rank 7",
+              "Rank 8",
+              "Rank 9",
+              "Rank 10"
+            ]
+          }
+        },
+        "columns": [
+          { "id": "name", "label": "Name", "type": "text", "maxLength": 80, "required": true },
+          { "id": "rank", "label": "Rank", "type": "number", "min": 0, "max": 10, "default": 0 },
+          {
+            "id": "kind",
+            "label": "Kind",
+            "type": "enum",
+            "values": ["cantrip", "spell", "focus", "ritual"],
+            "valueLabels": { "cantrip": "Cantrip", "spell": "Spell", "focus": "Focus spell", "ritual": "Ritual" },
+            "default": "spell"
+          },
+          { "id": "text", "label": "What it does", "type": "longtext", "maxLength": 1000 }
+        ]
       }
     ],
     "live": {
@@ -1583,7 +1621,8 @@
         { "list": "lore", "nameColumn": "subject", "columns": ["rank"] },
         { "list": "features", "nameColumn": "name" },
         { "list": "training", "nameColumn": "name", "columns": ["rank"] },
-        { "list": "languages", "nameColumn": "name" }
+        { "list": "languages", "nameColumn": "name" },
+        { "list": "spells", "nameColumn": "name", "columns": ["rank"], "groupBy": "kind" }
       ]
     }
   },

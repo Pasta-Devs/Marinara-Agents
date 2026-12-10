@@ -212,11 +212,12 @@
   {
     "id": "unhampered-passage",
     "label": "Unhampered Passage",
+    "spells": ["unfettered-movement"],
     "level": 9,
     "type": "ancestry",
     "ancestry": "halfling",
     "traits": ["halfling"],
-    "text": "You can cast unfettered movement on yourself once per day as a primal innate spell. The sheet holds no innate spells until spells ship, so track it by hand."
+    "text": "You can cast unfettered movement on yourself once per day as a primal innate spell."
   },
   {
     "id": "ceaseless-shadows",

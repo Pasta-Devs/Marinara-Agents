@@ -1,0 +1,731 @@
+[
+  {
+    "id": "blessed-boundary",
+    "label": "Blessed Boundary",
+    "kind": "spell",
+    "rank": 6,
+    "traditions": ["divine"],
+    "traits": ["concentrate", "force", "manipulate", "sanctified"],
+    "text": "3 actions. Range 120 feet; area a burst of up to 60 feet (you can shrink it by 5-foot steps as you cast). Defense: Reflex. Duration: 1 minute. A hollow sphere of whirling divine force forms, its shell 2 inches thick. The shell gives cover and passes through solid ground harmlessly. A creature in the shell when it forms, or that tries to pass through it, takes 7d8 force damage; a creature in the shell also takes it at the end of its turn unless the shell already hurt it that turn. Critical success: unaffected. Success: half damage. Failure: full damage, and you push it up to 10 feet in a direction you pick, which ends its movement. Critical failure: double damage, pushed up to 20 feet the same way. Heightened (+1): 1d8 more damage."
+  },
+  {
+    "id": "chain-lightning",
+    "label": "Chain Lightning",
+    "kind": "spell",
+    "rank": 6,
+    "traditions": ["arcane", "primal"],
+    "traits": ["concentrate", "electricity", "manipulate"],
+    "text": "2 actions. Range 500 feet; one creature, then any number more. Defense: basic Reflex. A bolt deals 8d12 electricity damage to the target, then leaps to another creature within 30 feet of it, then to another within 30 feet of that one, and so on; you can stop it whenever you like. No creature can be hit twice, and you need line of effect to each. Roll the damage once for all of them; each saves on its own. If any target critically succeeds, the chain stops there. Heightened (+1): 1d12 more damage."
+  },
+  {
+    "id": "cursed-metamorphosis",
+    "label": "Cursed Metamorphosis",
+    "kind": "spell",
+    "rank": 6,
+    "traditions": ["arcane", "occult", "primal"],
+    "traits": ["concentrate", "curse", "incapacitation", "manipulate", "polymorph"],
+    "text": "2 actions. Range 30 feet; one creature. Defense: Fortitude. Duration: varies. You turn the target into a harmless animal that suits the surroundings. Critical success: unaffected. Success: it grows a few of the animal's features and the churning change leaves it sickened 1; the features fade when the sickness does. Failure: it becomes the animal for 1 minute but keeps its own mind; if it spends all its actions on a turn focusing on its true form, it can try a Will save to end the spell at once. Critical failure: it becomes the animal, body and mind, with no end to the duration."
+  },
+  {
+    "id": "disintegrate",
+    "label": "Disintegrate",
+    "kind": "spell",
+    "rank": 6,
+    "traditions": ["arcane"],
+    "traits": ["attack", "concentrate", "manipulate"],
+    "text": "2 actions. Range 120 feet; a creature, a force construct or an unattended object. Defense: AC, then basic Fortitude. Make a spell attack with a black tracer that flares into a ruinous beam. On a hit, an object or force construct (a wall of force, say) is destroyed with no save unless it is an artifact or as mighty; one casting destroys a 10-foot cube of matter at most. A creature hit takes 12d10 damage of no type (basic Fortitude); on a critical hit, its save is one degree worse. A creature brought to 0 HP crumbles to fine dust, leaving its gear behind. Heightened (+1): 2d10 more damage."
+  },
+  {
+    "id": "dominate",
+    "label": "Dominate",
+    "kind": "spell",
+    "rank": 6,
+    "traditions": ["arcane", "divine", "occult"],
+    "traits": ["concentrate", "incapacitation", "manipulate", "mental", "uncommon"],
+    "text": "2 actions. Range 30 feet; one creature. Duration: until your next daily preparations. Defense: Will. The target falls under your command. Given a plainly self-destructive order, it does nothing until you give a new one. Critical success: unaffected. Success: stunned 1 as it resists. Failure: it is controlled, but it can try a Will save as each of its turns ends; success ends the spell. Critical failure: as failure, but it gets a new save only when you order something against its nature (say, to kill its allies). Heightened (10th): unlimited duration."
+  },
+  {
+    "id": "dragon-form",
+    "label": "Dragon Form",
+    "kind": "spell",
+    "rank": 6,
+    "traditions": ["arcane", "divine", "occult", "primal"],
+    "traits": ["concentrate", "manipulate", "polymorph"],
+    "text": "2 actions. Duration: 1 minute. Large dragon battle form, a common or GM-allowed kind, with hands and the dragon trait; you can Dismiss it. AC 18 + level, no armor check or Speed penalty; 10 temp HP; Speed 40 feet, fly 100, and the dragon's burrow 20, climb 40, swim 60; resistance 10 to the breath's type; darkvision, imprecise scent 60 feet; Athletics +23 if higher. Strike only with jaws 2d12 P + 2d6 of the breath's type, agile claw 3d10 S, tail (reach 10) 3d10 B: trained, attack +22 (or your unarmed attack modifier if higher), damage +6, Strength-based. Breath (2 actions; dragon's tradition and damage traits): 10d6, basic save; 30-foot cone or 100-foot line; type and save as the dragon's; recharge 1d4 rounds. Same tradition as the spell: arcane, resistance 5 to spells; divine, 10 to spirit, vitality, void; occult, 10 mental; primal, 5 physical. Heightened (8th): Huge, fly +20 status, reach 10 (tail 15), AC 21 + level, 15 temp HP, attack +28, damage +12, Athletics +28, breath +4d6."
+  },
+  {
+    "id": "field-of-life",
+    "label": "Field of Life",
+    "kind": "spell",
+    "rank": 6,
+    "traditions": ["divine", "primal"],
+    "traits": ["concentrate", "healing", "manipulate", "vitality"],
+    "text": "2 actions. Range 30 feet; area a 20-foot burst. Duration: sustained, 1 minute at most. Warm life energy floods the area. A living creature that starts its turn there regains 1d8 HP; an undead one that starts its turn there takes 1d8 vitality damage. Heightened (8th): 1d10 healing and damage. Heightened (9th): 1d12."
+  },
+  {
+    "id": "mislead",
+    "label": "Mislead",
+    "kind": "spell",
+    "rank": 6,
+    "traditions": ["arcane", "occult"],
+    "traits": ["concentrate", "illusion", "manipulate"],
+    "text": "2 actions. Duration: sustained, 1 minute at most. You turn invisible and an illusory double of you appears. Each time you Sustain, you silently set what the double does that round; it acts with your full actions but can't affect anything. Hostile actions don't end this invisibility (as with 4th-rank invisibility). Spotting the double as fake doesn't tell a creature you're invisible, and seeing you doesn't tell it the double is fake. When you Cast a Spell, attack or otherwise act on a creature, you can fold in a Deception check against onlookers' Perception DCs so they believe the double did it. That fails against anyone who knows the double is an illusion, and when the act plainly couldn't have come from it: a ray can seem to come from a well-placed double, but not a sword blow when the double is across the room."
+  },
+  {
+    "id": "never-mind",
+    "label": "Never Mind",
+    "kind": "spell",
+    "rank": 6,
+    "traditions": ["arcane", "occult"],
+    "traits": ["concentrate", "curse", "incapacitation", "manipulate", "mental"],
+    "text": "2 actions. Range 30 feet; one creature. Defense: Will. Duration: varies. A curse hollows out the target's mind; only effects that target curses can lift it. Critical success: unaffected. Success: stupefied 2 for 1 round. Failure: stupefied 4, unlimited duration. Critical failure: its mind sinks for good below an animal's: its Intelligence, Wisdom and Charisma modifiers count as -5, and it loses every class ability that needs a mind, spellcasting included. A PC becomes an NPC the GM runs."
+  },
+  {
+    "id": "petrify",
+    "label": "Petrify",
+    "kind": "spell",
+    "rank": 6,
+    "traditions": ["arcane", "primal"],
+    "traits": ["concentrate", "earth", "manipulate"],
+    "text": "2 actions. Range 120 feet; one creature made of organic matter. Defense: Fortitude. Duration: varies. The target's body starts to turn to stone. Critical success: unaffected. Success: slowed 1 for 1 round as stone forms on it. Failure: slowed 1, and it saves again as each of its turns ends (a save with the incapacitation trait): a failure raises slowed by 1, a critical failure by 2, and a success lowers it by 1. Once slowed leaves it wholly unable to act, the spell ends in a gray flash and it is a statue, petrified permanently. If the slowed condition is removed, the stone flakes off harmlessly and the spell ends. Critical failure: as failure, but it starts slowed 2."
+  },
+  {
+    "id": "phantasmal-calamity",
+    "label": "Phantasmal Calamity",
+    "kind": "spell",
+    "rank": 6,
+    "traditions": ["arcane", "occult"],
+    "traits": ["concentrate", "illusion", "manipulate", "mental"],
+    "text": "2 actions. Range 500 feet; area a 30-foot burst. Defense: basic Will. Each creature in the area sees the world ending and takes 11d6 mental damage. One that critically fails must also save (Reflex) or believe it is trapped by some fitting fate (in a chasm, lost at sea); failing that save also stuns it for 1 minute. At the end of each of its turns it can try a new Will save; on a success it disbelieves the illusion and is no longer stunned. Heightened (+1): 2d6 more damage."
+  },
+  {
+    "id": "raise-dead",
+    "label": "Raise Dead",
+    "kind": "spell",
+    "rank": 6,
+    "traditions": ["divine"],
+    "traits": ["concentrate", "healing", "manipulate", "uncommon"],
+    "text": "Cast: 10 minutes. Cost: gems worth 200 gp × the target's level (at least 1). Range 10 feet; one dead creature of 13th level or lower. You call the creature's soul back to its body, which must be present and mostly whole; it must have died in the last 3 days. If the powers of death have judged its time come (the GM decides) or it doesn't want to return, the spell fails and the cost isn't used up. On success it lives again at 1 HP, with no spells prepared or slots left, empty pools, no other daily resources, and any lasting afflictions of its old body. Its stay in the afterlife leaves it drained 2, clumsy 2 and enfeebled 2 for 1 week; nothing removes or lowers these before the week is out. It also returns slightly changed, such as a new birthmark, a white streak in its hair or a small shift in personality. Heightened: at 7th rank, targets up to 15th level and 400 gp per level; 8th, 17th and 800 gp; 9th, 19th and 1,600 gp; 10th, 21st and 3,200 gp."
+  },
+  {
+    "id": "repulsion",
+    "label": "Repulsion",
+    "kind": "spell",
+    "rank": 6,
+    "traditions": ["arcane", "divine", "occult"],
+    "traits": ["aura", "concentrate", "manipulate", "mental"],
+    "text": "2 actions. Area an emanation of up to 40 feet (you pick the radius). Defense: Will. Duration: 1 minute. An aura holds creatures off from you. A creature saves when you cast it if it's inside, or when it first enters; it keeps that result for the rest of this casting. The limits apply only when it chooses to move toward you; if you move closer, it needn't back away. Critical success: no limit. Success: each square of the area is difficult terrain for it when it moves closer to you. Failure: it can't move closer to you inside the area."
+  },
+  {
+    "id": "scrying",
+    "label": "Scrying",
+    "kind": "spell",
+    "rank": 6,
+    "traditions": ["arcane", "occult"],
+    "traits": ["concentrate", "manipulate", "scrying", "uncommon"],
+    "text": "Cast: 10 minutes. Range planetary; one creature. Defense: Will. Duration: sustained, 10 minutes at most. You watch a creature from afar. It works as clairvoyance, but the eye forms just above the target and its picture is too vague for teleport and similar spells. You pick the target by name or by touching something it owned or a piece of its body. The DC is 2 lower if you have never met it in person, and 10 lower if you don't know who it is (say, from a stray fang found at a crime scene). Critical success: the spell fails, the target is temporarily immune for 1 week, and it glimpses you and learns roughly how far away you are and which way. Success: the spell fails; temporary immunity 1 day. Failure: the spell works. Critical failure: it works, and the eye follows the target as it moves, up to 60 feet a round."
+  },
+  {
+    "id": "spellwrack",
+    "label": "Spellwrack",
+    "kind": "spell",
+    "rank": 6,
+    "traditions": ["arcane", "divine", "occult"],
+    "traits": ["concentrate", "curse", "force", "manipulate"],
+    "text": "2 actions. Range 30 feet; one creature. Defense: Will. Spells on the target spill their power as painful surges. Critical success: unaffected. Success: whenever a spell with a duration starts affecting it, it takes 2d12 persistent force damage, and each time that damage hurts it, the spells on it lose 1 round of duration. Only an Arcana check that beats your spell DC helps it recover from this damage; both curse and damage stop after 1 minute. Failure: like success, but they never end on their own. Critical failure: as failure, with 4d12 persistent force damage."
+  },
+  {
+    "id": "spirit-blast",
+    "label": "Spirit Blast",
+    "kind": "spell",
+    "rank": 6,
+    "traditions": ["divine", "occult"],
+    "traits": ["concentrate", "manipulate", "spirit"],
+    "text": "2 actions. Range 30 feet; one creature. Defense: basic Fortitude. You gather ethereal power and strike at the target's spirit for 16d6 spirit damage. Heightened (+1): 2d6 more damage."
+  },
+  {
+    "id": "tangling-creepers",
+    "label": "Tangling Creepers",
+    "kind": "spell",
+    "rank": 6,
+    "traditions": ["arcane", "primal"],
+    "traits": ["concentrate", "manipulate", "plant", "wood"],
+    "text": "3 actions. Range 500 feet; area a 40-foot burst. Duration: 10 minutes. Thick, writhing vines cover every surface and fill any water there. A creature moving over land, or Climbing or Swimming through the vines, has a -10-foot circumstance penalty to its Speeds in the area. Once a round you can Sustain to have a vine lash out, with 15-foot reach, from any square of the creepers: make a melee spell attack; on a hit it drags the target into the vines and immobilizes it for 1 round or until it Escapes against your spell DC, whichever is first."
+  },
+  {
+    "id": "teleport",
+    "label": "Teleport",
+    "kind": "spell",
+    "rank": 6,
+    "traditions": ["arcane", "occult"],
+    "traits": ["concentrate", "manipulate", "teleportation", "uncommon"],
+    "text": "Cast: 10 minutes. Range 100 miles; you and up to 4 willing creatures or creature-sized objects you touch. You all vanish and reappear anywhere in range that you can pin down exactly, both where it lies from your start and what it looks like. Getting its look wrong usually makes the spell fail, though the GM may instead send you somewhere unwanted or rule another mishap. Long trips drift: you land about 1% of the distance traveled away, in a direction the GM picks, which matters little on short trips but can reach 1 mile on long ones. Heightened (7th): anywhere within 1,000 miles. Heightened (8th): anywhere on the same planet; past 1,000 miles you land only 10 miles off. Heightened (9th): another planet in the same solar system, landing 100 miles off if you know the place's position and look accurately. Heightened (10th): as 9th, but any planet in the galaxy."
+  },
+  {
+    "id": "tree-of-seasons",
+    "label": "Tree of Seasons",
+    "kind": "spell",
+    "rank": 6,
+    "traditions": ["primal"],
+    "traits": ["concentrate", "manipulate", "plant", "wood"],
+    "text": "2 actions. Range 60 feet. Duration: 1 minute. A Small tree springs from the ground in an empty space, bearing four seedpods, one for each season. A creature can Interact to pick a pod and throw it up to 30 feet in that same action, or keep it and throw it later with another Interact. A thrown pod bursts in 5 feet for 6d6 damage, basic Reflex save against your spell DC: spring electricity, summer fire, autumn poison, winter cold. When the spell ends the tree withers and any pods left rot into ordinary seeds. Heightened (+1): 1d6 more damage."
+  },
+  {
+    "id": "truesight",
+    "label": "Truesight",
+    "kind": "spell",
+    "rank": 6,
+    "traditions": ["arcane", "divine", "occult", "primal"],
+    "traits": ["concentrate", "manipulate", "revelation"],
+    "text": "2 actions. Duration: 10 minutes. You see what is really there within 60 feet. Against each illusion, morph or polymorph effect in that range, the GM secretly rolls a counteract check that only decides whether you see past it: a polymorph you beat shows you the true form, but the polymorph stays in place."
+  },
+  {
+    "id": "vampiric-exsanguination",
+    "label": "Vampiric Exsanguination",
+    "kind": "spell",
+    "rank": 6,
+    "traditions": ["arcane", "divine", "occult"],
+    "traits": ["concentrate", "death", "manipulate", "void"],
+    "text": "2 actions. Area a 30-foot cone. Defense: basic Fortitude. Arms outstretched, you draw blood and life from the living creatures in the area: 12d6 void damage. You gain temp HP equal to half the damage dealt to the creature that took the most; any left after 1 minute are lost. Heightened (+1): 2d6 more damage."
+  },
+  {
+    "id": "vibrant-pattern",
+    "label": "Vibrant Pattern",
+    "kind": "spell",
+    "rank": 6,
+    "traditions": ["arcane", "occult"],
+    "traits": ["illusion", "incapacitation", "manipulate", "subtle", "visual"],
+    "text": "2 actions. Range 120 feet; area a 10-foot burst. Defense: Will. Duration: sustained, 1 minute at most. A throbbing pattern of light fills the area; creatures inside are dazzled. A creature saves when it's inside as you cast, when it enters, when it ends its turn inside, and when it Seeks or Interacts with the pattern; one already blinded by it doesn't save again. Success: unaffected. Failure: blinded by the pattern; once outside it, it can save again as each of its turns ends to recover, and the blindness lasts 1 minute at most. Critical failure: blinded for 1 minute."
+  },
+  {
+    "id": "wall-of-force",
+    "label": "Wall of Force",
+    "kind": "spell",
+    "rank": 6,
+    "traditions": ["arcane", "occult"],
+    "traits": ["concentrate", "force", "manipulate"],
+    "text": "3 actions. Range 30 feet. Duration: 1 minute. An unseen wall of force appears, up to 50 feet long and 20 feet high, with no real thickness. Its edges can't pass through creatures or objects, or the spell is lost. AC 10, Hardness 30, 60 HP, immune to critical hits and precision damage. It stops physical effects, incorporeal and ethereal creatures included, but not teleportation or sight. Counteract attempts of its rank or lower fail against it; disintegrate of any rank destroys it. Heightened (+2): 20 more HP."
+  },
+  {
+    "id": "zealous-conviction",
+    "label": "Zealous Conviction",
+    "kind": "spell",
+    "rank": 6,
+    "traditions": ["divine", "occult"],
+    "traits": ["concentrate", "emotion", "manipulate", "mental"],
+    "text": "2 actions. Duration: 10 minutes. Range 30 feet; up to 10 willing creatures. You override the targets' reason with fervent zeal. Each gets 12 temp HP and a +2 status bonus to Will saves versus mental effects. A target must do what you tell it; if the order is repugnant to it, it can try a Will save at the end of each of its turns, and a success ends the spell for it. Heightened (9th): 18 temp HP and a +3 bonus."
+  },
+  {
+    "id": "contingency",
+    "label": "Contingency",
+    "kind": "spell",
+    "rank": 7,
+    "traditions": ["arcane"],
+    "traits": ["concentrate", "manipulate"],
+    "text": "Cast: 10 minutes; lasts until your next daily preparations. As part of the casting you also cast a companion spell of 4th rank or lower that takes 3 actions or fewer and can affect you; settle every choice for it now (such as resist energy's damage type). Name a trigger, with the same limits as a Ready trigger. Afterward, when the trigger happens, you can bring the companion spell into effect as a reaction; it affects only you, even if it could affect more. A trigger the GM judges too complicated may not fire. A new casting replaces the old one. Heightened (8th): a companion of 5th rank or lower. Heightened (9th): 6th. Heightened (10th): 7th."
+  },
+  {
+    "id": "divine-decree",
+    "label": "Divine Decree",
+    "kind": "spell",
+    "rank": 7,
+    "traditions": ["divine"],
+    "traits": ["concentrate", "manipulate", "sanctified", "spirit"],
+    "text": "2 actions. Area a 40-foot emanation. Defense: Fortitude. Duration: varies. You speak a mandate of your faith that strikes your enemies in the area for 7d10 spirit damage. Critical success: unaffected. Success: half damage. Failure: full damage and enfeebled 2 for 1 minute. Critical failure: double damage and enfeebled 2 for 1 minute; if you are on your home plane and it isn't, it is sent back to its own. A creature of 10th level or lower must then also save (Will) or be paralyzed for 1 minute, and it dies on a critical failure (a death effect). Heightened (+1): 1d10 more damage, and the level for the second save rises by 2."
+  },
+  {
+    "id": "duplicate-foe",
+    "label": "Duplicate Foe",
+    "kind": "spell",
+    "rank": 7,
+    "traditions": ["arcane", "occult"],
+    "traits": ["concentrate", "manipulate"],
+    "text": "3 actions. Range 30 feet; one enemy of level 15 or lower. Duration: sustained, 1 minute at most. Defense: Fortitude. A copy of the enemy appears next to it and fights for you. It has the target's attack modifier, AC, saves, Perception and skills, but only 70 HP, none of its special abilities (immunities, resistances and weaknesses included) and no magic items but weapon potency runes. A minion, it can only Stride and Strike, dealing the target's usual Strike damage without added effects. It attacks your foes as best it can; when you Sustain you can also Command a Minion, though the GM decides if it obeys. It is unstable: after its actions each turn it loses 4d6 HP. It isn't alive and can't regain HP; at 0 HP the spell ends. Critical success: no copy forms. Success: its Strikes deal half damage, and it lasts 2 rounds at most. Failure: it works as described. Heightened (+1): the target's level limit rises by 2, and the copy has 10 more HP."
+  },
+  {
+    "id": "eclipse-burst",
+    "label": "Eclipse Burst",
+    "kind": "spell",
+    "rank": 7,
+    "traditions": ["arcane", "divine", "primal"],
+    "traits": ["cold", "concentrate", "darkness", "manipulate", "void"],
+    "text": "2 actions. Range 500 feet; area a 60-foot burst. Defense: Reflex. A ball of icy darkness bursts, dealing 8d10 cold damage to each creature in the area and 8d4 more void damage to each living one. It tries to counteract any magical light it overlaps or that is on a creature it affects. Critical success: unaffected. Success: half damage. Failure: full damage. Critical failure: double damage, and blinded by the darkness with no end. Heightened (+1): 1d10 more cold and 1d4 more void."
+  },
+  {
+    "id": "energy-aegis",
+    "label": "Energy Aegis",
+    "kind": "spell",
+    "rank": 7,
+    "traditions": ["arcane", "divine", "occult", "primal"],
+    "traits": ["concentrate", "manipulate"],
+    "text": "Cast: 1 minute. Range touch; one creature. Duration: until your next daily preparations. A lasting shield of energy gives the target resistance 5 to acid, cold, electricity, fire and sonic damage, and to force, vitality and void. Heightened (9th): resistance 10."
+  },
+  {
+    "id": "execute",
+    "label": "Execute",
+    "kind": "spell",
+    "rank": 7,
+    "traditions": ["divine", "primal"],
+    "traits": ["concentrate", "death", "manipulate", "void"],
+    "text": "2 actions. Range 30 feet; one creature. Defense: basic Fortitude. You point and call down the end of all things: 70 void damage. Against an undead creature or another with void healing, the spell trades its death and void traits for vitality and deals 70 vitality damage instead. Heightened (+1): 10 more damage."
+  },
+  {
+    "id": "fiery-body",
+    "label": "Fiery Body",
+    "kind": "spell",
+    "rank": 7,
+    "traditions": ["arcane", "primal"],
+    "traits": ["concentrate", "fire", "manipulate", "polymorph"],
+    "text": "2 actions. Duration: 1 minute. You turn into living fire: immune to fire, resistance 10 to precision damage, weakness 5 to cold and to water. A creature that touches you, or hurts you with an unarmed attack or a melee weapon without reach, takes 3d6 fire damage. Your unarmed attacks deal 1d4 extra fire damage, and your fire spells deal one more die of fire damage (the spell's own die). You can cast ignition as an innate spell with 1 action instead of 2. You don't need to breathe, and you can fly at a Speed of 40 feet. Heightened (9th): 4d6 to those touching you, 2d4 extra unarmed fire damage, fly 60 feet."
+  },
+  {
+    "id": "interplanar-teleport",
+    "label": "Interplanar Teleport",
+    "kind": "spell",
+    "rank": 7,
+    "traditions": ["arcane", "divine", "occult", "primal"],
+    "traits": ["concentrate", "manipulate", "teleportation", "uncommon"],
+    "text": "Cast: 10 minutes. Requirement: the destination plane's planar key, used as the spell's locus. Range 5 feet; up to 8 willing creatures. You and your companions cross to another plane, one you know exists. Keys to the best-known planes are uncommon, as this spell is; those to lesser planes and demiplanes are often rare or one of a kind. Arrival is far from exact: 1d20×25 miles from where one target (your pick) was the last time it came to that plane, or a random spot if none of you has been there. The spell gives no way back, but casting it again usually returns you to the plane you left."
+  },
+  {
+    "id": "mask-of-terror",
+    "label": "Mask of Terror",
+    "kind": "spell",
+    "rank": 7,
+    "traditions": ["arcane", "occult", "primal"],
+    "traits": ["concentrate", "emotion", "fear", "illusion", "manipulate", "mental", "visual"],
+    "text": "2 actions. Range 30 feet; one creature. Duration: 1 minute. The target seems a hideous horror, different for each viewer (a human might see a bloody-fanged demon, a demon a shining angelic face). A creature that tries a hostile action against the target must first save (Will), then is temporarily immune through the end of its next turn. Success: unaffected. Failure: frightened 2 before it acts. Critical failure: frightened 2, and the action fails and is wasted. Heightened (8th): up to 5 targets; a hostile action or reaction affecting several of them at once calls for only one save."
+  },
+  {
+    "id": "planar-palace",
+    "label": "Planar Palace",
+    "kind": "spell",
+    "rank": 7,
+    "traditions": ["arcane", "occult"],
+    "traits": ["concentrate", "extradimensional", "manipulate", "uncommon"],
+    "text": "Cast: 1 minute. Range 30 feet. Until your next daily preparations, you have a demiplane holding a roomy house with one way in: a faint, shimmering upright doorway 5 feet wide and 10 feet tall, placed anywhere in range on the plane where you cast it. You name who may enter as you cast. From inside you can close the door, which then turns invisible; you and those you named can open it at will. Inside is a mansion with a grand foyer and many lavish rooms, laid out as you picture it, within 40 feet wide, 40 deep and 30 tall. With the door shut, nothing crosses in either direction except interplanar teleport, which can bring you in; scrying and the like reach outside only if they can cross planes. Up to 24 servants wait on everyone inside, visible versions of phantasmal minion's servant that look as you choose, and there is food enough for a nine-course feast for 150."
+  },
+  {
+    "id": "planar-seal",
+    "label": "Planar Seal",
+    "kind": "spell",
+    "rank": 7,
+    "traditions": ["arcane", "divine", "occult"],
+    "traits": ["concentrate", "manipulate", "uncommon"],
+    "text": "2 actions. Range 120 feet; area a 60-foot burst, until your next daily preparations. A visible barrier tries to counteract teleportation and planar travel that would enter or leave the area, items that open extradimensional spaces included. It also tries to counteract any summoning of a creature into the area, though a summoned creature can still leave when its summoning ends."
+  },
+  {
+    "id": "possession",
+    "label": "Possession",
+    "kind": "spell",
+    "rank": 7,
+    "traditions": ["occult"],
+    "traits": ["concentrate", "incapacitation", "manipulate", "mental", "possession", "uncommon"],
+    "text": "2 actions. Range 30 feet; one living creature. Defense: Will. Duration: 1 minute. Your mind and soul enter the target to take it over; you may use any result kinder to it than its roll. Meanwhile your body lies unconscious and can't wake normally; you sense all the host does, and you can Dismiss the spell. If the host dies, the spell ends and you save (Fortitude against your spell DC) or are paralyzed 1 hour (24 on a critical failure). If the spell ends in an encounter, you act just before the host's initiative. Critical success: unaffected. Success: you ride inside it, without control. Failure: partial control; you lose your own turn, and at the start of each of its turns it saves again (Will): failure, you control it that turn; success, it acts freely; critical success, it ejects you and the spell ends. Critical failure: it is controlled, and can only watch as you work it like a puppet. Heightened (9th): 10 minutes, and your body enters the host, safe for the duration."
+  },
+  {
+    "id": "project-image",
+    "label": "Project Image",
+    "kind": "spell",
+    "rank": 7,
+    "traditions": ["arcane", "occult"],
+    "traits": ["concentrate", "illusion", "manipulate", "mental"],
+    "text": "2 actions. Range 30 feet. Duration: sustained, 1 minute at most. An illusory copy of you appears. You must stay in range, and the spell ends if you ever lose sight of it. When you Cast a Spell whose area isn't an emanation, it can start from you or from the image. Being an illusion, the image gains nothing from spells, though their visible signs show on it. It shares your AC and saves; a hit or a failed save ends the spell. Heightened (+2): you can Sustain it for up to 10 minutes."
+  },
+  {
+    "id": "regenerate",
+    "label": "Regenerate",
+    "kind": "spell",
+    "rank": 7,
+    "traditions": ["divine", "primal"],
+    "traits": ["concentrate", "healing", "manipulate", "vitality"],
+    "text": "2 actions. Range touch; one willing living creature. Duration: 1 minute. Life energy floods the target, giving it regeneration 15: it regains 15 HP at the start of each of its turns. Meanwhile HP damage can't kill it and its dying value can't rise high enough to kill it (most stop at dying 3); if its wounded value reaches 4 or more, it stays unconscious until its wounds are treated. Acid or fire damage switches the regeneration off until its next turn has ended. Each time it regenerates, it also regrows one damaged or lost organ, if it has one, and during the spell it can reattach a severed part by holding it in place with an Interact action. Heightened (9th): regeneration 20."
+  },
+  {
+    "id": "retrocognition",
+    "label": "Retrocognition",
+    "kind": "spell",
+    "rank": 7,
+    "traditions": ["arcane", "occult"],
+    "traits": ["concentrate", "manipulate"],
+    "text": "Cast: 1 minute. Duration: sustained. You pick up psychic echoes of what happened where you stand. The first minute shows the last day, the second minute the day before, and so on back. The echoes come as feelings and images, cryptic hints, not a clear vision. Meeting a traumatic or violent event ends the spell unless you succeed at a Will save; the GM judges which events count and sets the DC from 30 up to 50 by how severe it was. Heightened (8th): each minute covers a year instead of a day, with less detail, so only major events stand out. Heightened (9th): each minute covers a century, and little but the greatest events can be told apart."
+  },
+  {
+    "id": "sunburst",
+    "label": "Sunburst",
+    "kind": "spell",
+    "rank": 7,
+    "traditions": ["divine", "primal"],
+    "traits": ["concentrate", "fire", "light", "manipulate", "vitality"],
+    "text": "2 actions. Range 500 feet; area a 60-foot burst. Defense: Reflex. A ball of blazing sunlight explodes, dealing 8d10 fire damage to every creature in the area and 8d10 more vitality damage to undead. It tries to counteract any magical darkness it overlaps. Critical success: unaffected. Success: half damage. Failure: full damage. Critical failure: full damage and blinded permanently. Heightened (+1): 1d10 more fire, and 1d10 more vitality to undead."
+  },
+  {
+    "id": "true-target",
+    "label": "True Target",
+    "kind": "spell",
+    "rank": 7,
+    "traditions": ["arcane", "occult"],
+    "traits": ["concentrate", "fortune", "prediction"],
+    "text": "1 action. Range 60 feet; 4 creatures. Duration: until your next turn starts. You glimpse every way a foe might slip harm in the next moments and share it. Name a creature. The first attack roll each target makes against it during the spell is rolled twice, taking the better, and ignores circumstance penalties and any flat check for that creature being concealed or hidden."
+  },
+  {
+    "id": "unfettered-pack",
+    "label": "Unfettered Pack",
+    "kind": "spell",
+    "rank": 7,
+    "traditions": ["primal"],
+    "traits": ["concentrate", "manipulate"],
+    "text": "2 actions. Range 30 feet; up to 10 creatures. Duration: 1 hour. The targets travel free of the land's hindrances: no circumstance penalties to Speed from plants, rubble, wind or similar features of the environment, and they ignore difficult terrain those features cause. Heightened (9th): they also ignore greater difficult terrain from them."
+  },
+  {
+    "id": "volcanic-eruption",
+    "label": "Volcanic Eruption",
+    "kind": "spell",
+    "rank": 7,
+    "traditions": ["primal"],
+    "traits": ["concentrate", "fire", "manipulate"],
+    "text": "2 actions. Range 120 feet; area a cylinder 5 feet in radius and 80 feet tall. Defense: Reflex. Lava blasts up from the ground for 14d6 fire damage to creatures in the area, then cools fast around them. An encased creature is clumsy 1 and has a -10-foot status penalty to its Speeds; a flier treats all normal terrain as difficult and drops 20 feet at once, unharmed by the fall. It breaks free by Escaping against your spell DC or once it has taken 50 damage in all. Whatever their saves, creatures in the area and within 5 feet of the column take 3d6 fire damage from the heat. Critical success: unaffected. Success: half damage. Failure: full damage and encased. Critical failure: double damage and encased. Heightened (+1): 2d6 more in the area and 1d6 more heat damage."
+  },
+  {
+    "id": "warp-mind",
+    "label": "Warp Mind",
+    "kind": "spell",
+    "rank": 7,
+    "traditions": ["arcane", "occult"],
+    "traits": ["concentrate", "emotion", "incapacitation", "manipulate", "mental"],
+    "text": "2 actions. Range 120 feet; one creature. Defense: Will. You jumble the target's mind and senses; whatever its save, it is then temporarily immune for 10 minutes. The effect is instant, so dispel magic and other counteracting of spells can't undo it, but wish and abilities that remove nonmagical effects can. Critical success: unaffected. Success: confused for the first action of its next turn. Failure: confused for 1 minute. Critical failure: confused permanently."
+  },
+  {
+    "id": "arctic-rift",
+    "label": "Arctic Rift",
+    "kind": "spell",
+    "rank": 8,
+    "traditions": ["arcane", "primal"],
+    "traits": ["cold", "concentrate", "manipulate"],
+    "text": "2 actions. Area a 120-foot line. Defense: Fortitude. A jagged crack splits the air and drains the heat from everything along it: 12d8 cold damage. Critical success: unaffected. Success: half damage. Failure: full damage, and slowed 1 until your next turn starts. Critical failure: double damage, and ice pins it: immobilized, and slowed 1 while it stays so. The ice is an object with 60 HP, Hardness 5, immunity to cold and weakness 10 to fire, with the usual object immunities; it shatters if the target Escapes. Heightened (+1): 1d8 more damage, and the ice has 5 more HP."
+  },
+  {
+    "id": "canticle-of-everlasting-grief",
+    "label": "Canticle of Everlasting Grief",
+    "kind": "spell",
+    "rank": 8,
+    "traditions": ["divine", "occult"],
+    "traits": ["auditory", "concentrate", "curse", "emotion", "fear", "manipulate", "mental"],
+    "text": "2 actions. Range 120 feet; one creature. Defense: Will. Duration: varies. A tune of pure grief, heard only by the target, tells of the certain loss of all it holds dear: 10d6 mental damage. While cursed by it, a creature gains nothing from circumstance or status bonuses. Critical success: unaffected. Success: half damage, frightened 1, cursed for 1 round. Failure: full damage, frightened 3, cursed for 1 week. Critical failure: double damage, frightened 4, cursed with no end; while the curse lasts, its allies within 15 feet of it are cursed too."
+  },
+  {
+    "id": "desiccate",
+    "label": "Desiccate",
+    "kind": "spell",
+    "rank": 8,
+    "traditions": ["arcane", "primal"],
+    "traits": ["concentrate", "manipulate", "void"],
+    "text": "2 actions. Range 500 feet; any number of living creatures. Defense: basic Fortitude. The targets' bodies are wrung dry for 10d10 void damage. Plant creatures and creatures made of water (water elementals, say) take the result one degree worse than they rolled. Creatures with no real moisture in them (earth elementals, say) are immune. Heightened (+1): 1d10 more damage."
+  },
+  {
+    "id": "disappearance",
+    "label": "Disappearance",
+    "kind": "spell",
+    "rank": 8,
+    "traditions": ["arcane", "occult"],
+    "traits": ["illusion", "manipulate", "subtle"],
+    "text": "2 actions. Range touch; one target. Duration: 10 minutes. You hide a creature from every sense: it is invisible to all of an observer's precise senses, not just sight. A creature can still find it by Seeking with other senses, spotting stirred dust, hearing a hole in the sound around it, or some other clue to a presence it can't perceive directly."
+  },
+  {
+    "id": "divine-inspiration",
+    "label": "Divine Inspiration",
+    "kind": "spell",
+    "rank": 8,
+    "traditions": ["divine"],
+    "traits": ["concentrate", "manipulate", "mental"],
+    "text": "2 actions. Range touch; one willing creature. Spiritual power renews the target's magic. A prepared caster regains one spell of 6th rank or lower that it already cast today and can cast it again; a spontaneous caster regains one spell slot of 6th rank or lower; a creature with a focus pool has its Focus Points restored as though it had Refocused."
+  },
+  {
+    "id": "earthquake",
+    "label": "Earthquake",
+    "kind": "spell",
+    "rank": 8,
+    "traditions": ["arcane", "primal"],
+    "traits": ["concentrate", "earth", "manipulate"],
+    "text": "2 actions. Range 500 feet; area a 60-foot burst. Duration: 1 round. The ground heaves, splits and brings buildings down; the GM may add more in places, such as a cliff giving way or a lake draining into new cracks and leaving quicksand. Shaking: those on the ground, which is difficult terrain, take a -2 circumstance penalty to AC, attack rolls and skill checks. Fissures: at the start of its turn, each creature on the ground saves (Reflex) to keep its feet and stay out of the 40-foot-deep cracks opening beneath it; the cracks stay, and Climbing their sides takes a DC 15 Athletics check. Collapse: each structure or ceiling gets a GM flat check (DC 16 sturdy, 14 average or most natural formations, 9 shoddy, or as the GM adjusts); a collapse deals 11d6 bludgeoning damage, basic Reflex, to each creature under it, which falls prone unless it critically succeeds and drops into a fissure on a critical failure. Heightened (10th): range half a mile, area a quarter-mile burst."
+  },
+  {
+    "id": "hidden-mind",
+    "label": "Hidden Mind",
+    "kind": "spell",
+    "rank": 8,
+    "traditions": ["arcane", "occult"],
+    "traits": ["concentrate", "manipulate", "uncommon"],
+    "text": "2 actions. Range 30 feet; one creature. Duration: until your next daily preparations. Strong wards shield the target from prying and mind-bending magic. Its saves against mental effects get a +4 status bonus. The spell tries to counteract every detection, revelation and scrying effect as if its rank were 1 higher. When it succeeds, that effect works as normal but finds nothing of the target or its belongings: detect magic still notices other magic around, but none on the target."
+  },
+  {
+    "id": "migration",
+    "label": "Migration",
+    "kind": "spell",
+    "rank": 8,
+    "traditions": ["primal"],
+    "traits": ["concentrate", "manipulate", "polymorph"],
+    "text": "Cast: 10 minutes. Range 20 feet; up to 5 willing creatures and you. Duration: 8 hours. The targets gain Speeds of 40 feet on land and for burrowing, climbing, flying and swimming, and each can turn into whatever Tiny or Small animal best suits the way it's moving and the place. They become immune to mild, severe and extreme cold and heat, and to anything else the local wildlife is commonly immune to (GM's call). In exploration mode they travel at 20 miles per hour. In animal form a target can't Strike or cast spells, and most manipulate actions are beyond it; it can Sustain the spell to change back, and Sustain again to take animal form once more."
+  },
+  {
+    "id": "moment-of-renewal",
+    "label": "Moment of Renewal",
+    "kind": "spell",
+    "rank": 8,
+    "traditions": ["divine", "primal"],
+    "traits": ["concentrate", "healing", "manipulate"],
+    "text": "2 actions. Range touch; up to 6 creatures. The targets get a full day's recovery in a moment. Harmful effects that would have ended within 24 hours end now, though active spells on them keep their durations. They regain HP and recover from conditions as if they had rested 24 hours, but they don't make daily preparations again or get any other benefit of rest beyond healing. Then they are temporarily immune for 1 day."
+  },
+  {
+    "id": "monstrosity-form",
+    "label": "Monstrosity Form",
+    "kind": "spell",
+    "rank": 8,
+    "traditions": ["arcane", "primal"],
+    "traits": ["concentrate", "manipulate", "polymorph"],
+    "text": "2 actions. Duration: 1 minute. Huge battle form you can Dismiss. AC 20 + level, no armor check or Speed penalty; 20 temp HP; darkvision; Athletics +30 if higher. Only these Strikes: trained, attack +28 (or your unarmed attack modifier if higher), Strength-based. Phoenix (beast trait): Speed 30, fly 90; all reach 15: beak 2d6+12 P + 2d4 fire + 2d4 persistent fire, agile talon 2d8+12 S; fire aura 20 (Sustain toggles): 2d6 fire once a turn on entry or turn's end in it. Cave worm (animal): Speed 40, burrow 30, swim 20; all reach 10: jaws 2d12+20 P, agile stinger 2d8+15 P + 2d6 persistent poison, body 2d8+20 B; shed paralyzed, slowed, stunned at each turn's end; immune to immobilized; ignore all difficult terrain. Sea serpent (animal): Speed 20, swim 90; jaws (reach 15) 2d12+20 P; tail (reach 25) 2d8+20 B; Spine Rake (2 actions, move): Stride or Swim; 4d8+10 S, basic Reflex, to each one you pass next to. Heightened (9th): AC 22 + level, 25 temp HP, attack +31, +1 damage die, Athletics +33."
+  },
+  {
+    "id": "pinpoint",
+    "label": "Pinpoint",
+    "kind": "spell",
+    "rank": 8,
+    "traditions": ["arcane", "divine", "occult"],
+    "traits": ["concentrate", "detection", "manipulate", "uncommon"],
+    "text": "Cast: 10 minutes. Range unlimited; one creature or object. The spell names the exact place where the target is (building, community and country) and which plane it's on. You can target a creature only if you've met it in person or hold a significant belonging or a bit of its body (a lock of hair, say); an object only if you've touched it or hold a fragment of it. Protections against detection of a lower rank than this spell can't stop it, even ones that would normally get a chance to."
+  },
+  {
+    "id": "punishing-winds",
+    "label": "Punishing Winds",
+    "kind": "spell",
+    "rank": 8,
+    "traditions": ["primal"],
+    "traits": ["air", "concentrate", "manipulate"],
+    "text": "3 actions. Range 100 feet; area a cylinder 30 feet in radius and 100 feet tall. Duration: sustained, 1 minute at most. A cyclone with a fierce downdraft fills the area. Flying creatures in it drop 40 feet. For fliers the area is greater difficult terrain; for those on the ground or Climbing, difficult terrain. A creature that ends its turn Flying there drops 20 feet. One the winds push into a surface takes bludgeoning damage as if it had fallen. The outermost squares of the cylinder's walls hold creatures in: they are greater difficult terrain, and crossing them takes a success against your spell DC with Athletics, or with Acrobatics to Maneuver in Flight; a failure ends that action, but the creature can try again."
+  },
+  {
+    "id": "quandary",
+    "label": "Quandary",
+    "kind": "spell",
+    "rank": 8,
+    "traditions": ["arcane", "occult"],
+    "traits": ["concentrate", "extradimensional", "manipulate", "teleportation"],
+    "text": "2 actions. Range 30 feet; one creature. Duration: sustained. You shut the target away in a puzzle room on another plane. Once a turn, as a single action, it can try an Occultism, Perception or Thievery check against your spell DC to work out the puzzle. Teleportation can't take it out unless it also crosses planes (as interplanar teleport does). When the spell ends, it returns to the space it left, or the nearest open one. Critical success: it solves the puzzle and escapes. Success: it finds the right track; if already on it, it solves the puzzle and escapes. Failure: no progress. Critical failure: no progress, and it loses the right track if it had it."
+  },
+  {
+    "id": "uncontrollable-dance",
+    "label": "Uncontrollable Dance",
+    "kind": "spell",
+    "rank": 8,
+    "traditions": ["arcane", "occult"],
+    "traits": ["concentrate", "incapacitation", "manipulate", "mental"],
+    "text": "2 actions. Range touch; one creature. Defense: Will. Duration: varies. The target is seized by a need to dance. While the spell lasts it is off-guard, can't use reactions, and can't use move actions except to dance, Striding up to half its Speed. Critical success: unaffected. Success: 3 rounds, dancing with at least 1 action each turn. Failure: 1 minute, at least 2 actions each turn. Critical failure: 1 minute, all its actions each turn."
+  },
+  {
+    "id": "unrelenting-observation",
+    "label": "Unrelenting Observation",
+    "kind": "spell",
+    "rank": 8,
+    "traditions": ["arcane", "occult"],
+    "traits": ["concentrate", "manipulate", "scrying"],
+    "text": "2 actions. Range 100 feet; area a 20-foot burst; up to 5 other willing creatures, and one creature or object to track. Duration: varies. The tracked creature or object, one in the area, becomes the spell's sensor. Up to five willing creatures you choose in the area see a ghostly image of it whenever it's out of their sight, perceiving it perfectly: they ignore its concealed and invisible conditions, though walls and the like still give it cover. They see it through any barrier but lead or running water, at any distance, though it may get too far away to make out. They see nothing of its surroundings, only what it wears or carries, and they notice if it sets something down. A willing target is tracked for 1 hour; an unwilling one saves (Will). Critical success: unaffected. Success: it works, for 1 minute. Failure: it works, for 1 hour."
+  },
+  {
+    "id": "detonate-magic",
+    "label": "Detonate Magic",
+    "kind": "spell",
+    "rank": 9,
+    "traditions": ["arcane", "primal"],
+    "traits": ["concentrate", "manipulate", "uncommon"],
+    "text": "2 actions. Range 120 feet; one spell effect or magic item. Defense: basic Reflex (see text). You try to counteract the target, turning its magic into a blast. If you succeed, a burst of force deals 8d6 force damage (basic Reflex). An item counteracted is deactivated for 1 week (destroyed on a critical success), and the blast is a 5-foot emanation around it. A spell counteracted ends, and the blast hits either every creature in that spell's area or the spell's target and every creature within 5 feet of it."
+  },
+  {
+    "id": "falling-stars",
+    "label": "Falling Stars",
+    "kind": "spell",
+    "rank": 9,
+    "traditions": ["arcane", "primal"],
+    "traits": ["concentrate", "manipulate"],
+    "text": "2 actions. Range 500 feet; area four 40-foot bursts. Defense: basic Reflex. You call down four stars that burst on impact. Pick their kind, and the spell takes its trait: asteroids (fire), comets (cold), airbursts (sonic) or plasma (electricity). The 10-foot bursts at the stars' centers can't overlap. Each star deals 6d10 bludgeoning damage to every creature in its central 10-foot burst, then explodes for 14d6 damage of your chosen type to every creature in its 40-foot burst. A creature saves once however many blasts catch it and takes each damage type only once. Heightened (+1): 1d10 more bludgeoning and 2d6 more of the chosen type."
+  },
+  {
+    "id": "foresight",
+    "label": "Foresight",
+    "kind": "spell",
+    "rank": 9,
+    "traditions": ["arcane", "divine", "occult"],
+    "traits": ["concentrate", "manipulate", "mental", "prediction"],
+    "text": "2 actions. Range touch; one creature. Duration: 1 hour. A sixth sense warns you of harm coming to the target; if that's someone else, a psychic link (a mental effect) lets you warn it. Only one foresight of yours can be active; a new casting ends the old. The target gets a +2 status bonus to initiative and isn't off-guard to undetected creatures or when flanked. You gain a reaction. Foresight. Trigger: the target must defend itself from a foe or other danger. Effect: if the danger makes the target roll (a saving throw, say), it rolls twice and takes the higher, and the spell gains the fortune trait; if the danger rolls against the target (with a skill check or attack roll, say), that roll is made twice and takes the lower, and the spell gains the misfortune trait."
+  },
+  {
+    "id": "implosion",
+    "label": "Implosion",
+    "kind": "spell",
+    "rank": 9,
+    "traditions": ["arcane", "primal"],
+    "traits": ["concentrate", "manipulate"],
+    "text": "2 actions. Range 30 feet; one corporeal creature. Defense: basic Fortitude. Duration: sustained, 1 minute at most. The target crumples in on itself for 75 damage. The first time you Sustain each round, you must pick a new target for the same effect; no creature can be hit twice by one casting, and no more than one creature a turn. Incorporeal, gaseous, liquid or other formless creatures can't be targeted. Heightened (+1): 10 more damage."
+  },
+  {
+    "id": "massacre",
+    "label": "Massacre",
+    "kind": "spell",
+    "rank": 9,
+    "traditions": ["arcane", "divine", "primal"],
+    "traits": ["concentrate", "death", "manipulate", "void"],
+    "text": "2 actions. Area a 60-foot line. Defense: Fortitude. A wave of death sweeps the line; each living creature there of 17th level or lower saves. A creature its damage brings to 0 HP dies at once. If it kills no one, the void energy turns back: every living creature in the line, of any level, takes 30 more void damage, and so do you. Critical success: unaffected. Success: 9d6 void damage. Failure: 100 void damage. Critical failure: it dies. Heightened (10th): creatures up to 19th level; 10d6 on a success and 115 on a failure."
+  },
+  {
+    "id": "metamorphosis",
+    "label": "Metamorphosis",
+    "kind": "spell",
+    "rank": 9,
+    "traditions": ["arcane", "primal"],
+    "traits": ["concentrate", "manipulate", "polymorph"],
+    "text": "2 actions. Duration: 1 minute. You take any form that a polymorph spell of 8th rank or lower could give you, if that spell is in your repertoire or you could prepare it (heightened versions of your spells up to 8th rank included). You get 40 temp HP instead of the form's usual amount. You can Sustain the spell to take a new form you haven't yet used during this casting, which refills those temp HP."
+  },
+  {
+    "id": "overwhelming-presence",
+    "label": "Overwhelming Presence",
+    "kind": "spell",
+    "rank": 9,
+    "traditions": ["divine", "occult"],
+    "traits": ["auditory", "concentrate", "incapacitation", "manipulate", "mental", "visual"],
+    "text": "2 actions. Area a 40-foot burst; any number of creatures. Defense: Will. It lasts until full tribute is paid. You wrap yourself in unearthly majesty, appearing as a god or something as grand, with looks, regalia and symbols you choose. Whatever its save, each target is then temporarily immune for 1 minute. To pay tribute, a target spends a single action that has the move trait (bowing) or the manipulate trait (holding out an offering); it must pay at least once on each of its turns if it can. Until it has paid in full, it is fascinated by you and can't take hostile actions against you. Critical success: unaffected. Success: it must pay tribute 2 times. Failure: 6 times. Critical failure: 6 times, spending every action on tribute and taking no other actions until done."
+  },
+  {
+    "id": "phantasmagoria",
+    "label": "Phantasmagoria",
+    "kind": "spell",
+    "rank": 9,
+    "traditions": ["arcane", "occult"],
+    "traits": ["concentrate", "death", "illusion", "manipulate", "mental"],
+    "text": "2 actions. Range 120 feet; any number of creatures. Defense: Will. You flood the targets' minds with an endless rush of images, like countless dreams and lives crashing together: 16d6 mental damage. Critical success: unaffected. Success: half damage, and no reactions until your next turn starts. Failure: full damage, and confused until your next turn starts. Critical failure: double damage, and confused for 1 minute."
+  },
+  {
+    "id": "seize-soul",
+    "label": "Seize Soul",
+    "kind": "spell",
+    "rank": 9,
+    "traditions": ["divine", "occult"],
+    "traits": ["concentrate", "manipulate", "uncommon", "unholy"],
+    "text": "2 actions. Requirement: an item worth at least 100 gp × the target's level. Range 30 feet; one creature dead no more than a minute. Duration: unlimited. You catch the target's soul in the item before it can move on to the afterlife. Any item of enough value will do; it has AC 16 and its usual Hardness and HP. While the soul is held, nothing can bring the target back to life, not even a wish ritual. Destroying the item (breaking isn't enough) or counteracting the spell frees the soul to the afterlife. An item holds one soul; trying to put in a second wastes the spell. Casting this spell again on an item that holds a soul destroys the item and frees the soul or moves it to another item, as you choose; this fails on an artifact or if the soul is of a creature of 19th level or higher."
+  },
+  {
+    "id": "unfathomable-song",
+    "label": "Unfathomable Song",
+    "kind": "spell",
+    "rank": 9,
+    "traditions": ["occult"],
+    "traits": ["auditory", "concentrate", "emotion", "fear", "incapacitation", "manipulate", "mental"],
+    "text": "2 actions. Range 120 feet; up to 5 creatures. Defense: Will. Duration: sustained, 1 minute at most. Snatches of a strange, alien song swamp the mind. Each target saves when you cast it and again the first time you Sustain each round, no more than once a round; you can't change targets when you Sustain. Critical success: unaffected, safe from later rounds, and temporarily immune for 1 minute. Success: unaffected this round only. Failure: roll 1d4 on the list below. Critical failure: roll 1d4+1. 1: frightened 2. 2: confused for 1 round. 3: stupefied 4 for 1 round. 4: blinded for 1 round. 5: stunned for 1 round, and stupefied 1 with no end."
+  },
+  {
+    "id": "wails-of-the-damned",
+    "label": "Wails of the Damned",
+    "kind": "spell",
+    "rank": 9,
+    "traditions": ["divine", "occult"],
+    "traits": ["auditory", "concentrate", "death", "manipulate", "void"],
+    "text": "2 actions. Area a 40-foot emanation. Defense: Fortitude. You howl the lament of the damned; 8d10 void damage strikes each living enemy in the area. Critical success: unaffected. Success: full damage. Failure: full damage and drained 1d4. Critical failure: double damage and drained 4."
+  },
+  {
+    "id": "wrathful-storm",
+    "label": "Wrathful Storm",
+    "kind": "spell",
+    "rank": 9,
+    "traditions": ["primal"],
+    "traits": ["air", "cold", "electricity", "manipulate"],
+    "text": "3 actions. Range 800 feet; area a 400-foot burst. Duration: sustained, 1 minute at most. A vast storm cloud forms above the area, driving rain and wind. Physical ranged attacks take a -4 circumstance penalty there, and the air is greater difficult terrain for fliers. When you cast it and the first time you Sustain each later round, pick a storm effect, never the same one twice running. Blizzard: 4d8 cold damage, no save, to each creature in or under the cloud; everything in or under it is concealed by the snow, and the ground is difficult terrain. Hail: 4d10 bludgeoning damage, basic Fortitude, to each creature in or under the cloud. Lightning: up to 10 creatures you pick in or under it take 7d6 electricity damage, basic Reflex. Tornado: a whirlwind of about 30-foot radius forms in or under the cloud and flings each creature in it 40 feet up. Heightened (10th): range 2,000 feet, a 1,000-foot burst."
+  },
+  {
+    "id": "avatar",
+    "label": "Avatar",
+    "kind": "spell",
+    "rank": 10,
+    "traditions": ["divine"],
+    "traits": ["concentrate", "manipulate", "polymorph"],
+    "text": "2 actions. Duration: 1 minute. You take the Huge battle form of your patron's avatar; you have hands for manipulate actions, and you can Dismiss it. AC 25 + level, no armor check penalty or Speed cut; 30 temp HP; darkvision; Athletics +35 if higher. You Strike only with the form's attacks: trained, attack +33, listed damage; melee attacks are Strength-based unless they have finesse, and ranged attacks are Dexterity-based. The form follows your patron, and the GM sets it on this pattern: a land Speed of 30 to 80 feet, often with fly 70 (or burrow 30 instead, or fly and swim with no land Speed); a melee weapon of the patron's favored kind, reach 15 feet, dealing six of its weapon dice + 6, a ranged attack (range 120 feet, 6d6+3 of a fitting damage type), or both. Some forms ignore difficult and greater difficult terrain, are immune to immobilized, or bear a shield with Hardness 15 that can't be damaged."
+  },
+  {
+    "id": "cataclysm",
+    "label": "Cataclysm",
+    "kind": "spell",
+    "rank": 10,
+    "traditions": ["arcane", "primal"],
+    "traits": ["acid", "air", "cold", "concentrate", "earth", "electricity", "fire", "manipulate", "water"],
+    "text": "2 actions. Range 1,000 feet; area a 60-foot burst. Defense: basic Reflex. You tear a shard from each of the world's great disasters and hurl them all at once. Every creature in the area is struck by each, saving once against all of the damage, and its resistances count as 10 lower against it: acid rain, 3d10 acid; an earthquake, 3d10 bludgeoning to those on the ground; freezing wind, 3d10 cold; lightning, 3d10 electricity; storm winds, 3d10 bludgeoning to fliers; a sudden tsunami, 3d10 bludgeoning (doubled for swimmers); a wildfire, 3d10 fire."
+  },
+  {
+    "id": "fabricated-truth",
+    "label": "Fabricated Truth",
+    "kind": "spell",
+    "rank": 10,
+    "traditions": ["occult"],
+    "traits": ["concentrate", "incapacitation", "manipulate", "mental"],
+    "text": "3 actions. Range 100 feet; up to 5 creatures. Defense: Will. Duration: varies. Pick one statement for the targets to believe: narrow (a dragon circling above wants me dead), sweeping (every humanoid is a monster in disguise) or abstract (I'll be punished after death unless I live more kindly). Each reacts to this truth as its own past shapes it, and if it changes what the target perceives, the target takes the change as a sudden revelation. If a target already believes another fabricated truth, you first try to counteract that one; if you fail, the target's save can't come out worse than a success. Critical success: it doesn't believe, and knows you tried to fool it. Success: it doesn't believe, and doesn't notice the attempt. Failure: it believes for 1 week. Critical failure: it believes with no end."
+  },
+  {
+    "id": "freeze-time",
+    "label": "Freeze Time",
+    "kind": "spell",
+    "rank": 10,
+    "traditions": ["arcane", "occult"],
+    "traits": ["concentrate", "manipulate"],
+    "text": "3 actions. You halt time for all but yourself. Right after casting, you can take up to 9 actions: three sets of no more than 3. After each set, 1 round passes, but only for you, for effects that target or affect you, and for effects you make during the pause. Nothing else can be harmed by your attacks, or targeted or affected by you in any way. When you're done, time resumes for the world. An effect you made that lasts past the spell, such as wall of fire, affects others again at once, without any effects that happen only when it is first cast."
+  },
+  {
+    "id": "gate",
+    "label": "Gate",
+    "kind": "spell",
+    "rank": 10,
+    "traditions": ["arcane", "divine", "occult"],
+    "traits": ["concentrate", "manipulate", "teleportation", "uncommon"],
+    "text": "2 actions. Range 120 feet. Duration: sustained, 1 minute at most. You rip open a round, upright portal 40 feet in radius to another plane, passable both ways. It opens where you choose on the destination plane, as long as you clearly know both where that place lies on the plane and how it looks. A deity or being of similar power can stop a gate from opening into or out of its realm."
+  },
+  {
+    "id": "indestructibility",
+    "label": "Indestructibility",
+    "kind": "spell",
+    "rank": 10,
+    "traditions": ["arcane", "divine", "occult", "primal"],
+    "traits": ["concentrate", "manipulate"],
+    "text": "2 actions. Duration: until your next turn starts. You cut yourself loose from cause and effect: you are immune to every effect and all damage that would harm you, except from artifacts, divine power and sources of like might. You can let in anything you're willing to have affect you."
+  },
+  {
+    "id": "manifestation",
+    "label": "Manifestation",
+    "kind": "spell",
+    "rank": 10,
+    "traditions": ["arcane", "divine", "occult", "primal"],
+    "traits": ["concentrate", "manipulate"],
+    "text": "3 actions. You draw on magic's deepest secrets to shape a power of near-limitless reach: you copy any spell up to 9th rank from the tradition you cast this with, or up to 7th rank from any tradition. Normally you can pick only common spells or ones you have access to, but the GM may allow more."
+  },
+  {
+    "id": "nature-incarnate",
+    "label": "Nature Incarnate",
+    "kind": "spell",
+    "rank": 10,
+    "traditions": ["primal"],
+    "traits": ["concentrate", "manipulate", "polymorph"],
+    "text": "2 actions. Duration: 1 minute. You become a Medium plant incarnation (plant trait) or a Gargantuan kaiju (beast trait, 30-by-30-foot space), and can Dismiss it. AC 25 + level, no armor check penalty or Speed cut; 30 temp HP; darkvision; Athletics +36 if higher. You Strike only with its attacks: trained, attack +34 (or your unarmed attack modifier if higher), Strength-based. Feet throughout. Plant incarnation: Speed 40, climb 40; vines (reach 30, versatile P) 6d8+12 B; thorns (range 100) 6d6+6 P; primal aura 60: enemies that aren't plants save (Fortitude, your spell DC) or are clumsy 1 for 1 round (2 on a critical failure). Kaiju: Speed 50; resistance 5 to physical; jaws (reach 30) 6d10+10 P; agile claws (reach 30) 6d8+8 S; agile foot (reach 15) 6d6+10 B; can't be immobilized; ignores difficult and greater difficult terrain; Trample (3 actions): move up to double your Speed through Huge or smaller creatures' spaces, each one entered taking foot damage (basic Reflex)."
+  },
+  {
+    "id": "remake",
+    "label": "Remake",
+    "kind": "spell",
+    "rank": 10,
+    "traditions": ["arcane", "divine", "occult", "primal"],
+    "traits": ["concentrate", "manipulate", "uncommon"],
+    "text": "Cast: 1 hour. Range 5 feet. Cost: some remnant of the item. You rebuild an object whole from nothing, even one that was destroyed, as long as you can picture it. The remnant can be tiny (a speck of dust left by disintegrate will do). The spell fails if your picture leans on too much guessing, if the object wouldn't fit in a 5-foot cube, if it still exists and you just didn't know, or if it is an artifact, above 20th level or of like great power. It returns in perfect shape, even if you pictured it worn or broken. A magic item usually gets back its constant magic but not temporary magic like charges or single uses: one with charges or daily uses comes back with them spent, and refills them as normal afterward."
+  },
+  {
+    "id": "revival",
+    "label": "Revival",
+    "kind": "spell",
+    "rank": 10,
+    "traditions": ["divine", "primal"],
+    "traits": ["concentrate", "healing", "manipulate", "vitality"],
+    "text": "2 actions. Range 30 feet; any dead and living creatures you choose in range. Duration: sustained, 1 minute at most. A wave of healing soothes the living and briefly lifts the recently slain. Living targets regain 10d8+40 HP. Any number of dead targets return to life for a time, with raise dead's effects and limits; each has temp HP equal to the HP you restored to the living, and no normal HP. They can't regain HP or gain temp HP any other way, and when the spell ends they lose all those temp HP and die. It can't bring back a creature killed by disintegrate or a death effect, and it does nothing to undead."
+  }
+]

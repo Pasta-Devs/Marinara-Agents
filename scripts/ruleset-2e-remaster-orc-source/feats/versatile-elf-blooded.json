@@ -51,10 +51,11 @@
   {
     "id": "supernatural-charm",
     "label": "Supernatural Charm",
+    "spells": ["charm"],
     "level": 5,
     "type": "ancestry",
     "ancestry": "elf-blooded",
     "traits": ["elf-blooded"],
-    "text": "Elven magic in your blood makes you more alluring. You can cast charm once per day as a 1st-rank arcane innate spell. The sheet holds no innate spells until spells ship, so track it by hand."
+    "text": "Elven magic in your blood makes you more alluring. You can cast charm once per day as a 1st-rank arcane innate spell."
   }
 ]

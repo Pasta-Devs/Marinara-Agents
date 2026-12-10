@@ -1,0 +1,105 @@
+[
+  {
+    "id": "cornucopia",
+    "label": "Cornucopia",
+    "kind": "focus",
+    "rank": 1,
+    "traits": ["uncommon", "concentrate", "healing", "manipulate", "plant", "vitality"],
+    "grantedBy": {
+      "feat": "order-magic",
+      "order": "leaf"
+    },
+    "text": "2 actions. Duration: 10 minutes. Leaf order spell. A horn of woven vines forms in your hands and drops one piece of produce, a fruit, a nut or the like. A creature that eats it with an Interact action regains 1d6+4 Hit Points. When the spell ends, the horn and any produce still uneaten shrivel away. Heightened (+1): one more piece of produce. A creature can eat any number of pieces from one casting with a single Interact, and six pieces feed a typical human as well as a full meal."
+  },
+  {
+    "id": "heal-animal",
+    "label": "Heal Animal",
+    "kind": "focus",
+    "rank": 1,
+    "traits": ["uncommon", "healing", "manipulate", "vitality"],
+    "grantedBy": {
+      "feat": "order-magic",
+      "order": "animal"
+    },
+    "text": "1 or 2 actions. Range varies; one willing living animal. Animal order spell. You mend an animal's injuries: it regains 1d8 Hit Points. 1 action: range touch. 2 actions (concentrate): range 30 feet, and it regains 8 more Hit Points. Heightened (+1): 1d8 more, and the 2-action version's extra healing grows by 8."
+  },
+  {
+    "id": "tempest-surge",
+    "label": "Tempest Surge",
+    "kind": "focus",
+    "rank": 1,
+    "traits": ["uncommon", "air", "concentrate", "electricity", "manipulate"],
+    "grantedBy": {
+      "feat": "order-magic",
+      "order": "storm"
+    },
+    "text": "2 actions. Range 30 feet; one creature. Defense: basic Reflex. Storm order spell. A small storm of wind, cloud and lightning wraps around the target and deals 1d12 electricity damage. If it fails the save, it is also clumsy 2 for 1 round. Heightened (+1): 1d12 more damage."
+  },
+  {
+    "id": "untamed-form",
+    "label": "Untamed Form",
+    "kind": "focus",
+    "rank": 1,
+    "traits": ["uncommon", "concentrate", "manipulate", "polymorph"],
+    "grantedBy": {
+      "feat": "untamed-form"
+    },
+    "text": "2 actions. Duration: varies. Order spell (Untamed Form feat). You let a wilder part of yourself loose and polymorph into another shape. Pest form's shapes are on your list from the start and last 10 minutes; every other untamed form shape lasts 1 minute. Druid feats add shapes to the list, some or all of a polymorph spell's forms; a shape taken from a spell gives that spell's effects for the shape, heightened to untamed form's rank. If you use your own attack modifier in a shape instead of the shape's default one, you get a +2 status bonus to attack rolls. Heightened (2nd): animal form's shapes join your list."
+  },
+  {
+    "id": "untamed-shift",
+    "label": "Untamed Shift",
+    "kind": "focus",
+    "rank": 1,
+    "traits": ["uncommon", "concentrate", "manipulate", "morph"],
+    "grantedBy": {
+      "feat": "order-magic",
+      "order": "untamed"
+    },
+    "text": "1 or 2 actions. Duration: 1 minute. Untamed order spell. You change one part of your body: pick one effect below for an untamed order feat you hold. Untamed Form: razor claws, an agile, finesse unarmed attack for 1d6 slashing; you can still hold and use items in those hands, but need a hand free to attack with the claws. Insect Shape: deadly jaws, an unarmed attack for 1d8 piercing. Elemental Shape: partly elemental flesh, with resistance 5 against precision damage and critical hits. Plant Shape: vine arms, reach 10 feet (15 with a reach weapon). Soaring Shape (2 actions only): wings, a fly Speed of 30 feet. Heightened (6th): up to two effects; a claw hit adds 2d6 persistent bleed damage, and a jaws hit 2d6 persistent poison damage. Heightened (10th): up to three effects; that bleed and poison become 4d6."
+  },
+  {
+    "id": "stormwind-flight",
+    "label": "Stormwind Flight",
+    "kind": "focus",
+    "rank": 4,
+    "traits": ["uncommon", "air", "concentrate", "manipulate"],
+    "grantedBy": {
+      "feat": "wind-caller"
+    },
+    "text": "2 actions. Duration: 1 minute. Order spell (Wind Caller). Strong winds bear you up, so you have a fly Speed that matches your Speed. If you are still in the air when the spell would end, you drift down to the ground as with gentle landing. Heightened (6th): while you fly with this spell, difficult terrain from wind does not hinder you."
+  },
+  {
+    "id": "primal-summons",
+    "label": "Primal Summons",
+    "kind": "focus",
+    "rank": 6,
+    "traits": ["uncommon", "concentrate"],
+    "grantedBy": {
+      "feat": "primal-summons"
+    },
+    "text": "Free action. Order spell (Primal Summons). If your next action is casting summon animal or summon plant or fungus, pick air, earth, fire, metal, water or wood, and the creature you summon gains that element's gifts. Air: fly Speed 60 feet. Earth: burrow Speed 20 feet, land Speed 10 feet lower (5 feet at least), resistance 5 to physical damage. Fire: its Strikes deal 1d6 extra fire damage; resistance 10 to fire, weakness 5 to cold and to water. Metal: its Strikes deal 1d6 extra electricity damage; resistance 5 to electricity. Water: swim Speed 60 feet; after a melee attack it can spend 1 action to Shove with no multiple attack penalty; resistance 5 to fire. Wood: climb Speed 30 feet; resistance 2 to bludgeoning and piercing damage."
+  },
+  {
+    "id": "impaling-briars",
+    "label": "Impaling Briars",
+    "kind": "focus",
+    "rank": 8,
+    "traits": ["uncommon", "concentrate", "manipulate", "plant", "wood"],
+    "grantedBy": {
+      "feat": "impaling-briars"
+    },
+    "text": "3 actions. Area the ground in a 100-foot emanation. Duration: sustained, 1 minute at most. Order spell (Impaling Briars). The ground turns into a mass of hostile briars. As you cast it, and on your first Sustain each later round, pick one effect for the area. Ensnare: each foe in the area or flying at most 20 feet over it attempts a Reflex save. A failure gives its Speeds a -10-foot circumstance penalty for 1 round; a critical failure leaves it immobilized for 1 round, or until it Escapes. Impede: the whole area is difficult terrain. Wall: a wall of thorns stands in the area for 1 round, greater difficult terrain rather than difficult terrain. Also, once per round, a single action (concentrate, manipulate) drives the briars into a target you can see in the area or up to 20 feet above it: make a spell attack roll. Success: 10d6 piercing damage, and its Speeds take a -10-foot circumstance penalty for 1 round. Critical success: it is also immobilized for 1 round, or until it Escapes."
+  },
+  {
+    "id": "storm-lord",
+    "label": "Storm Lord",
+    "kind": "focus",
+    "rank": 9,
+    "traits": ["uncommon", "air", "concentrate", "electricity", "manipulate"],
+    "grantedBy": {
+      "feat": "invoke-disaster"
+    },
+    "text": "2 actions. Requirement: you are outdoors and above ground. Area a 100-foot emanation that includes you. Duration: sustained, 1 minute at most. Order spell (Invoke Disaster). Dark clouds churn overhead within moments, lit by lightning. As you cast it, and on your first Sustain each later round, pick one weather for the area. Calm: nothing more. Fog: thick fog, as the mist spell. Rain: a downpour puts out ordinary fires, and creatures there take a -2 circumstance penalty on Perception and Acrobatics checks. Wind: gusts from every side give ranged attacks a -4 circumstance penalty and make the area difficult terrain for fliers. Also, once per round, a single action (concentrate, manipulate) calls a lightning bolt down on a target you can see in the area: 10d6 electricity damage, basic Reflex; if it fails the save, it is also deafened for 1 round."
+  }
+]

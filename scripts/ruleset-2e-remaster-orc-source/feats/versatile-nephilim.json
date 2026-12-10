@@ -416,7 +416,7 @@
     "type": "ancestry",
     "ancestry": "nephilim",
     "traits": ["nephilim"],
-    "text": "You can call on divine power to favor your allies or hinder your foes. Pick bless or bane, and cast it once per day as a 1st-rank divine innate spell. The sheet holds no innate spells until spells ship, so track them by hand."
+    "text": "You can call on divine power to favor your allies or hinder your foes. Pick bless or bane, and cast it once per day as a 1st-rank divine innate spell. Add the spell you pick to the Spells list by hand."
   },
   {
     "id": "nephilim-resistance",
@@ -480,7 +480,7 @@
         "feats": ["angelkin", "lawbringer", "musetouched"]
       }
     },
-    "text": "Pick two of clear mind, everlight, humanoid form, revealing light, share life and sure footing. You cast each once per day as a 2nd-rank divine innate spell. Angelkin tend to pick clear mind and humanoid form, Lawbringers everlight and share life, Musetouched revealing light and sure footing. The sheet holds no innate spells until spells ship, so track them by hand."
+    "text": "Pick two of clear mind, everlight, humanoid form, revealing light, share life and sure footing. You cast each once per day as a 2nd-rank divine innate spell. Angelkin tend to pick clear mind and humanoid form, Lawbringers everlight and share life, Musetouched revealing light and sure footing. Add the spells you pick to the Spells list by hand."
   },
   {
     "id": "divine-countermeasures",
@@ -513,11 +513,12 @@
         "feats": ["grimspawn", "infernal-spawn", "pitborn"]
       }
     },
-    "text": "Pick two of disguise magic, false vitality, invisibility, see the unseen, shatter and paranoia. You cast each once per day as a 2nd-rank divine innate spell. Grimspawn tend to pick false vitality and see the unseen, Pitborn paranoia and shatter, Infernal Spawn invisibility and disguise magic. The sheet holds no innate spells until spells ship, so track them by hand."
+    "text": "Pick two of disguise magic, false vitality, invisibility, see the unseen, shatter and paranoia. You cast each once per day as a 2nd-rank divine innate spell. Grimspawn tend to pick false vitality and see the unseen, Pitborn paranoia and shatter, Infernal Spawn invisibility and disguise magic. Add the spells you pick to the Spells list by hand."
   },
   {
     "id": "celestial-mercy",
     "label": "Celestial Mercy",
+    "spells": ["cleanse-affliction"],
     "level": 13,
     "type": "ancestry",
     "ancestry": "nephilim",
@@ -528,11 +529,12 @@
         "feats": ["angelkin", "lawbringer", "musetouched"]
       }
     },
-    "text": "Your celestial power lifts lesser afflictions. You can cast cleanse affliction twice per day as a 4th-rank divine innate spell. The sheet holds no innate spells until spells ship, so track them by hand."
+    "text": "Your celestial power lifts lesser afflictions. You can cast cleanse affliction twice per day as a 4th-rank divine innate spell."
   },
   {
     "id": "slip-sideways",
     "label": "Slip Sideways",
+    "spells": ["translocate"],
     "level": 13,
     "type": "ancestry",
     "ancestry": "nephilim",
@@ -543,7 +545,7 @@
         "feats": ["grimspawn", "infernal-spawn", "pitborn"]
       }
     },
-    "text": "Like many fiends, you can teleport out of danger. Once per day you can cast translocate as a 5th-rank divine innate spell. The sheet holds no innate spells until spells ship, so track them by hand."
+    "text": "Like many fiends, you can teleport out of danger. Once per day you can cast translocate as a 5th-rank divine innate spell."
   },
   {
     "id": "summon-nephilim-kin",
@@ -558,16 +560,17 @@
         "feats": ["angelkin", "lawbringer", "musetouched", "grimspawn", "infernal-spawn", "pitborn"]
       }
     },
-    "text": "Your link to the outer planes lets you call a divine ally. Pick summon celestial, summon fiend, or another 5th-rank spell that summons an extraplanar creature fitting your lineage. You cast it once per day as a 5th-rank divine innate spell, and the creature must be of your lineage's kind (an angel for an Angelkin). The sheet holds no innate spells until spells ship, so track them by hand."
+    "text": "Your link to the outer planes lets you call a divine ally. Pick summon celestial, summon fiend, or another 5th-rank spell that summons an extraplanar creature fitting your lineage. You cast it once per day as a 5th-rank divine innate spell, and the creature must be of your lineage's kind (an angel for an Angelkin). Add the spell you pick to the Spells list by hand."
   },
   {
     "id": "divine-declaration",
     "label": "Divine Declaration",
+    "spells": ["divine-decree"],
     "level": 17,
     "type": "ancestry",
     "ancestry": "nephilim",
     "traits": ["nephilim"],
-    "text": "You can speak a holy or unholy word from the realms beyond to punish your foes. Once per day you can cast divine decree as a 7th-rank divine innate spell. The sheet holds no innate spells until spells ship, so track them by hand."
+    "text": "You can speak a holy or unholy word from the realms beyond to punish your foes. Once per day you can cast divine decree as a 7th-rank divine innate spell."
   },
   {
     "id": "eternal-wings",

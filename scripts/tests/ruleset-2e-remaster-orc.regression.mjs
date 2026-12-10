@@ -576,6 +576,10 @@ try {
       "skill_feats_by_level",
       "general_feats_by_level",
       "background_by_level",
+      "spells",
+      "witch_hex",
+      "domain_spells",
+      "advanced_domain_spells",
       "skills",
     ],
   );
@@ -1063,7 +1067,7 @@ try {
   assert.equal(derivedOf(clericAt(1, "warpriest")).get("focus_pool_max"), 0);
 
   // ── feats: slot counts, the four feat steps, offers and rows, on fixture feats ──
-  // The real feat files fill in later; these fixtures go into a copy of the source and build there.
+  // These fixtures go into a copy of the source and build there, so the tests don't depend on the real feat files.
   const fixtureFeats = {
     "ancestry-dwarf.json": [
       { id: "fx-dwarf-one", label: "Dwarf One", level: 1, type: "ancestry", ancestry: "dwarf", text: "A dwarf feat." },
@@ -1266,7 +1270,7 @@ try {
   };
   const fixtureSource = await mkdtemp(join(temp, "feats-src-"));
   await cp(sourceDir, fixtureSource, { recursive: true });
-  // only the fixtures: the real feat files (filled in later) must not change what the fixtures are offered
+  // only the fixtures: the real feat files must not change what the fixtures are offered
   await rm(join(fixtureSource, "feats"), { recursive: true, force: true });
   await mkdir(join(fixtureSource, "feats"));
   for (const [file, feats] of Object.entries(fixtureFeats)) {
@@ -1277,14 +1281,21 @@ try {
   const fixtureBackgrounds = JSON.parse(await readFile(backgroundsFile, "utf8"));
   for (const background of fixtureBackgrounds.entries) background.feat = "fx-skill-again";
   await writeFile(backgroundsFile, JSON.stringify(fixtureBackgrounds));
-  // likewise a muse or other subclass names a real class feat the fixtures leave out: drop the links
+  // likewise a muse or other subclass names a real class feat the fixtures leave out: drop the links, and the focus
+  // spells (granted by real feats and picks) with the subclass picks' spell grants
   const classesFile = join(fixtureSource, "classes.json");
   const fixtureClasses = JSON.parse(await readFile(classesFile, "utf8"));
   for (const each of fixtureClasses.entries) {
     delete each.doctrineFeats;
     for (const options of Object.values(each))
-      if (Array.isArray(options)) for (const option of options) if (option?.feat !== undefined) delete option.feat;
+      if (Array.isArray(options))
+        for (const option of options) {
+          if (option?.feat !== undefined) delete option.feat;
+          if (option?.spells !== undefined) delete option.spells;
+        }
   }
+  for (const file of await readdir(join(fixtureSource, "spells")))
+    if (file.startsWith("focus-")) await writeFile(join(fixtureSource, "spells", file), "[]");
   await writeFile(classesFile, JSON.stringify(fixtureClasses, null, 2));
   const fx = await buildPackage({ sourceDir: fixtureSource, packageRoot: join(temp, "feats-out") });
   const entryOfIn = (pkg, catalog, id) => pkg.catalogs[catalog].entries.find((each) => each.id === id);
@@ -1386,7 +1397,10 @@ try {
   assert.deepEqual(featHero({ level: 4, cls: "witch" }).offers.class_feats, []);
   assert.equal(fxDerived({ level: 4, class: "fighter" }).get("is_class_fighter"), 1);
   assert.equal(fxDerived({ level: 4, class: "rogue" }).get("is_class_fighter"), 0);
-  assert.ok(!fx.ruleset.sheet.derived.some((each) => each.id === "is_class_witch"), "only classes with feats");
+  assert.ok(
+    !fx.ruleset.sheet.derived.some((each) => each.id === "is_class_other"),
+    "only classes with feats or spells",
+  );
   // class feat rows: source "Class feat", and the row's text opens with the level and class
   const classPicked = featHero({ level: 2, picks: { class_feats: ["fx-fighter-two"] } });
   const classRow = classPicked.build.rows.find((row) => row.values.name === "Fighter Two");
@@ -3400,14 +3414,17 @@ try {
     };
     const featRowCount = (made, name) =>
       made.build.rows.filter((row) => row.list === "features" && row.values.name === name).length;
-    for (const [order, feat, label] of [
-      ["animal", "animal-companion", "Animal Companion"],
-      ["leaf", "leshy-familiar", "Leshy Familiar"],
-      ["storm", "storm-born", "Storm Born"],
-      ["untamed", "untamed-form", "Untamed Form"],
+    // (the order's spell, and Untamed Form's own spell, are written beside it: see the druid focus spells below)
+    for (const [order, feat, label, spells] of [
+      ["animal", "animal-companion", "Animal Companion", ["heal-animal"]],
+      ["leaf", "leshy-familiar", "Leshy Familiar", ["cornucopia"]],
+      ["storm", "storm-born", "Storm Born", ["tempest-surge"]],
+      ["untamed", "untamed-form", "Untamed Form", ["untamed-shift"]],
     ]) {
       assert.deepEqual(entryOf("advancement", `druid-01-order-${order}`).grants.entries.add, [
         { catalog: "feats", ids: [feat] },
+        { catalog: "spells", ids: spells },
+        ...(feat === "untamed-form" ? [{ catalog: "spells", ids: ["untamed-form"] }] : []),
       ]);
       const given = druidAt(2, order);
       assert.equal(featRowCount(given, label), 1, `${order}: one row`);
@@ -4018,7 +4035,9 @@ try {
       assert.equal(feat.class, "witch");
       assert.ok(!/\[/u.test(feat.label + feat.id), `${feat.id} keeps a bracket`);
       assert.ok(!/concentrate|manipulate/u.test((feat.traits ?? []).join()), `${feat.id} keeps a dropped trait`);
-      assert.ok(entryOf("feats", feat.id), `${feat.id} is in the catalog`);
+      // a lesson feat is one entry per lesson
+      const ids = feat.options ? feat.options.map((option) => `${feat.id}-${option.id}`) : [feat.id];
+      for (const id of ids) assert.ok(entryOf("feats", id), `${id} is in the catalog`);
       assert.equal(feat.mechanics, undefined, feat.id);
     }
     // Patron's Truth is the one feat that changes a sheet value: one more 10th-rank slot
@@ -4062,11 +4081,13 @@ try {
 
     // the first witch feat is at 2nd level (the class has no 1st-level slot)
     assert.deepEqual(witchAt(1).offers.class_feats ?? [], []);
-    assert.ok(witchAt(2).offers.class_feats.includes("basic-lesson"));
-    assert.ok(!witchAt(2).offers.class_feats.includes("greater-lesson"), "level 6");
+    assert.ok(witchAt(2).offers.class_feats.includes("basic-lesson-dreams"));
+    assert.ok(!witchAt(2).offers.class_feats.some((id) => id.startsWith("greater-lesson")), "level 6");
     assert.ok(!witchAt(2).offers.class_feats.includes("lunge"), "no other class's feats");
     assert.ok(
-      witchAt(2, { class_feats: ["basic-lesson"] }).build.rows.some((row) => row.values?.name === "Basic Lesson"),
+      witchAt(2, { class_feats: ["basic-lesson-dreams"] }).build.rows.some(
+        (row) => row.values?.name === "Basic Lesson (Lesson of Dreams)",
+      ),
     );
 
     // a patron gates its familiar feats, both ways: divine and occult patrons, or arcane and primal ones
@@ -4104,7 +4125,7 @@ try {
     assert.equal(witchAt(20).build.fields.slots_10_max, 1);
     assert.equal(witchAt(20, { class_feats: ["patrons-truth"] }).build.fields.slots_10_max, 2);
 
-    // the hex feats add a Focus Point each (Cackle, the three lessons and every copy of Major Lesson), at most 3
+    // the hex feats add a Focus Point each (Cackle and each lesson, whichever lesson feat takes it), at most 3
     assert.deepEqual(
       witchSource
         .filter((feat) => feat.focusPoints)
@@ -4124,38 +4145,101 @@ try {
     );
     const witchPool = (made) => derivedOf(made).get("focus_pool_max");
     assert.equal(witchPool(witchAt(2)), 1, "a witch starts with 1 Focus Point");
-    assert.equal(witchPool(witchAt(2, { class_feats: ["basic-lesson"] })), 2);
-    assert.equal(witchPool(witchAt(4, { class_feats: ["basic-lesson", "cackle"] })), 3);
+    assert.equal(witchPool(witchAt(2, { class_feats: ["basic-lesson-dreams"] })), 2);
+    assert.equal(witchPool(witchAt(4, { class_feats: ["basic-lesson-dreams", "cackle"] })), 3);
     assert.equal(
-      witchPool(witchAt(10, { class_feats: ["basic-lesson", "cackle", "greater-lesson", "major-lesson"] })),
+      witchPool(
+        witchAt(10, {
+          class_feats: ["basic-lesson-dreams", "cackle", "greater-lesson-shadow", "major-lesson-death"],
+        }),
+      ),
       3,
       "capped at 3",
     );
-    // a repeat copy is offered once the one before it is held
-    assert.ok(!witchOffer("major-lesson-2", {}, 14), "copy 2 needs copy 1");
-    assert.ok(witchOffer("major-lesson-2", { feat_major_lesson: 1 }, 14));
-    assert.ok(witchOffer("major-lesson-3", { feat_major_lesson_2: 1 }, 18));
-    // the copies carry their own minimum level: the second at 14, the third at 18 (the step's level filter)
-    assert.deepEqual(
-      ["major-lesson", "major-lesson-2", "major-lesson-3"].map((id) => entryOf("feats", id).filters.level),
-      [10, 14, 18],
+    assert.equal(witchPool(witchAt(10, { class_feats: ["major-lesson-renewal"] })), 2, "a Major Lesson row counts");
+
+    // the lessons are options of the three lesson feats, each feat offering its own tier and the
+    // ones below, so a lesson is one pick with its own spells
+    const lessonsOf = (feat) =>
+      entriesOf("feats")
+        .filter((entry) => entry.id.startsWith(`${feat}-`) && !/-[23]$/u.test(entry.id))
+        .map((entry) => entry.id.slice(feat.length + 1))
+        .sort();
+    const basic = ["dreams", "elements", "life", "protection", "vengeance"];
+    const greater = [...basic, "mischief", "shadow", "snow"].sort();
+    assert.deepEqual(lessonsOf("basic-lesson"), basic);
+    assert.deepEqual(lessonsOf("greater-lesson"), greater);
+    assert.deepEqual(lessonsOf("major-lesson"), [...greater, "death", "renewal"].sort());
+    // a lesson is taken once, whichever feat takes it: the three feats' entries for it share one exclusive group,
+    // and the later pick replaces the earlier
+    for (const id of ["basic-lesson-life", "greater-lesson-life", "major-lesson-life", "major-lesson-life-3"])
+      assert.equal(entryOf("feats", id).exclusive, "lesson_life", id);
+    const lessonsHeld = (picks, level = 10) =>
+      witchAt(level, { class_feats: picks })
+        .build.rows.filter((row) => /Lesson \(/u.test(row.values?.name ?? ""))
+        .map((row) => row.values.name);
+    assert.deepEqual(lessonsHeld(["basic-lesson-life", "greater-lesson-life"]), ["Greater Lesson (Lesson of Life)"]);
+    assert.deepEqual(lessonsHeld(["basic-lesson-life", "greater-lesson-shadow"]).sort(), [
+      "Basic Lesson (Lesson of Life)",
+      "Greater Lesson (Lesson of Shadow)",
+    ]);
+    // Basic and Greater Lesson are taken once each, Major Lesson three times (the class feat step's quotas)
+    assert.deepEqual(lessonsHeld(["basic-lesson-life", "basic-lesson-dreams"]), ["Basic Lesson (Lesson of Life)"]);
+    // Major Lesson's second pick comes at 14th level and its third at 18th: each lesson has a copy entry per pick, at
+    // that pick's level, and the step keeps one pick per copy
+    for (const [id, level] of [
+      ["major-lesson-death", 10],
+      ["major-lesson-death-2", 14],
+      ["major-lesson-death-3", 18],
+    ])
+      assert.equal(entryOf("feats", id).filters.level, level, id);
+    const offersAt = (level) => witchAt(level).offers.class_feats ?? [];
+    const majors = ["major-lesson-death", "major-lesson-renewal", "major-lesson-snow", "major-lesson-life"];
+    const majorsAt = (level, picks) => lessonsHeld(picks, level).filter((name) => name.startsWith("Major"));
+    // at 12th level one Major Lesson, however many are picked: no copy 2 is offered yet, and copy 1 is one pick
+    assert.deepEqual(majorsAt(12, majors.slice(0, 2)), ["Major Lesson (Lesson of Death)"]);
+    assert.ok(!offersAt(12).includes("major-lesson-renewal-2"), "no second Major Lesson at 12th");
+    assert.ok(offersAt(14).includes("major-lesson-renewal-2"), "a second Major Lesson at 14th");
+    assert.ok(!offersAt(16).includes("major-lesson-renewal-3"), "no third Major Lesson at 16th");
+    assert.ok(offersAt(18).includes("major-lesson-renewal-3"), "a third Major Lesson at 18th");
+    // at 14th, two (copies 1 and 2); at 16th still two; at 18th, three; never four
+    const second = ["major-lesson-death", "major-lesson-renewal-2", "major-lesson-snow-3"];
+    assert.deepEqual(majorsAt(14, second).sort(), [
+      "Major Lesson (Lesson of Death)",
+      "Major Lesson (Lesson of Renewal) (2)",
+    ]);
+    assert.equal(majorsAt(16, second).length, 2);
+    assert.equal(majorsAt(18, second).length, 3);
+    assert.equal(majorsAt(20, [...second, "major-lesson-life-2", "major-lesson-shadow"]).length, 3);
+    // two copy-2 picks keep one
+    assert.equal(majorsAt(14, ["major-lesson-death-2", "major-lesson-renewal-2"]).length, 1);
+    // a pick a quota turns away does not count toward the next quota: the copy-1 quota keeps death and turns away
+    // renewal and snow, so the three-pick quota has counted one and keeps life's copy 2, as the Engine walks them
+    const keptMajors = new Set(
+      witchAt(14, {
+        class_feats: ["major-lesson-death", "major-lesson-renewal", "major-lesson-snow", "major-lesson-life-2"],
+      })
+        .build.rows.map((row) => row._catalog)
+        .filter((id) => id?.startsWith("feats/major-lesson")),
     );
-    const lessonCopies = (level, held) =>
-      witchAt(level, { class_feats: held }).offers.class_feats.filter((id) => id.startsWith("major-lesson"));
-    assert.ok(!lessonCopies(12, ["major-lesson"]).includes("major-lesson-2"), "copy 2 refused at 12");
-    assert.ok(lessonCopies(14, ["major-lesson"]).includes("major-lesson-2"), "copy 2 offered at 14");
-    assert.ok(!lessonCopies(16, ["major-lesson", "major-lesson-2"]).includes("major-lesson-3"), "copy 3 refused at 16");
-    assert.ok(lessonCopies(18, ["major-lesson", "major-lesson-2"]).includes("major-lesson-3"), "copy 3 offered at 18");
+    assert.deepEqual([...keptMajors], ["feats/major-lesson-death", "feats/major-lesson-life-2"]);
+    assert.deepEqual(definition.sheet.builder.steps.find((step) => step.id === "class_feats").quotas, [
+      { filter: "feat_ids", value: "basic-lesson", min: 0, max: 1 },
+      { filter: "feat_ids", value: "greater-lesson", min: 0, max: 1 },
+      { filter: "feat_ids", value: "major-lesson", min: 0, max: 3 },
+      { filter: "feat_ids", value: "major-lesson-1", min: 0, max: 1 },
+      { filter: "feat_ids", value: "major-lesson-2", min: 0, max: 1 },
+      { filter: "feat_ids", value: "major-lesson-3", min: 0, max: 1 },
+    ]);
     assert.ok(witchOffer("witchs-armaments-2", { feat_witchs_armaments: 1 }, 2));
     assert.ok(!witchOffer("witchs-armaments-2", {}, 2));
 
-    // the flags the feats read: eight new feat fields (the druid's Enhanced Familiar flag is a different one)
+    // the flags the feats read: six new feat fields (the druid's Enhanced Familiar flag is a different one); Major
+    // Lesson's copy flags went with its copies when its lessons became options
     for (const flag of [
       "cauldron",
       "counterspell",
       "enhanced_familiar_witch",
-      "major_lesson",
-      "major_lesson_2",
       "witchs_armaments",
       "witchs_armaments_2",
       "witchs_charge",
@@ -4187,7 +4271,9 @@ try {
       assert.equal(feat.class, "wizard");
       assert.ok(!/\[/u.test(feat.label + feat.id), `${feat.id} keeps a bracket`);
       assert.ok(!/concentrate|manipulate/u.test((feat.traits ?? []).join()), `${feat.id} keeps a dropped trait`);
-      assert.ok(entryOf("feats", feat.id), `${feat.id} is in the catalog`);
+      // Advanced School Spell is one entry per school
+      const ids = feat.options ? feat.options.map((option) => `${feat.id}-${option.id}`) : [feat.id];
+      for (const id of ids) assert.ok(entryOf("feats", id), `${id} is in the catalog`);
       assert.equal(feat.mechanics, undefined, feat.id);
     }
     // two feats change the sheet or the rows: Archwizard's Might sets the 10th-rank slots, Spellbook Prodigy grants a feat
@@ -4290,7 +4376,8 @@ try {
       1,
       "picked too, one row",
     );
-    // no other thesis and no school grants a feat; the school and thesis fields are set as before
+    // no other thesis and no school grants a feat (a school writes only its school spell); the school and thesis
+    // fields are set as before
     for (const thesis of ["experimental-spellshaping", "spell-blending", "spell-substitution", "staff-nexus"])
       assert.equal(entryOf("advancement", `wizard-01-thesis-${thesis}`).grants.entries, undefined, thesis);
     for (const school of [
@@ -4302,7 +4389,11 @@ try {
       "protean-form",
       "unified-magical-theory",
     ])
-      assert.equal(entryOf("advancement", `wizard-01-school-${school}`).grants.entries, undefined, school);
+      assert.deepEqual(
+        entryOf("advancement", `wizard-01-school-${school}`).grants.entries.add.map((each) => each.catalog),
+        ["spells"],
+        school,
+      );
     // the two grants the Engine can't express (an extra 1st-level slot, a chosen spellshape feat) are text
     assert.match(
       entryOf("advancement", "wizard-01-school-unified-magical-theory").rows[0].values.text,
@@ -4373,7 +4464,24 @@ try {
     // Advanced School Spell adds a Focus Point: the pool goes from the school spell's 1 to 2
     const wizardPool = (made) => derivedOf(made).get("focus_pool_max");
     assert.equal(wizardPool(wizardAt(8)), 1);
-    assert.equal(wizardPool(wizardAt(8, { class_feats: ["advanced-school-spell"] })), 2);
+    assert.equal(
+      wizardPool(
+        wizardAt(8, {
+          advancement: ["wizard-01-school-battle-magic"],
+          class_feats: ["advanced-school-spell-battle-magic"],
+        }),
+      ),
+      2,
+    );
+    // Advanced School Spell has one option per school, offered only to a wizard of that school,
+    // and it writes that school's spell
+    const advancedOffered = (school) =>
+      wizardAt(8, { advancement: [`wizard-01-school-${school}`] }).offers.class_feats.filter((id) =>
+        id.startsWith("advanced-school-spell"),
+      );
+    assert.deepEqual(advancedOffered("battle-magic"), ["advanced-school-spell-battle-magic"]);
+    assert.deepEqual(advancedOffered("unified-magical-theory"), ["advanced-school-spell-unified-magical-theory"]);
+    assert.deepEqual(advancedOffered("mentalism"), ["advanced-school-spell-mentalism"]);
 
     // no feat of the wizard is repeatable
     assert.ok(wizardSource.every((feat) => !feat.repeatable));
@@ -4419,19 +4527,29 @@ try {
     }
     // Dazing Blow's traits are the book's: press only (incapacitation is in the text)
     assert.deepEqual(byClass.get("fighter").find((feat) => feat.id === "dazing-blow").traits, ["press"]);
-    // a copy of a repeatable feat reads its own level in the summary (Major Lesson: 10th, 14th, 18th)
-    for (const [id, level] of [
-      ["major-lesson", "10th"],
-      ["major-lesson-2", "14th"],
-      ["major-lesson-3", "18th"],
-    ])
-      assert.ok(
-        entryOf("feats", id).summary.startsWith(`${level}-level`),
-        `${id} summary: ${entryOf("feats", id).summary}`,
-      );
+    // copyLevels (no source feat uses it since Major Lesson's lessons became options): on a copy of the source, a
+    // repeatable feat's copies carry their own level, in the summary and the step's level filter
+    {
+      const leveled = await mkdtemp(join(temp, "copy-levels-"));
+      await cp(sourceDir, leveled, { recursive: true });
+      const path = join(leveled, "feats", "class-witch.json");
+      const feats = JSON.parse(await readFile(path, "utf8"));
+      feats.find((feat) => feat.id === "witchs-armaments").copyLevels = [4, 8];
+      await writeFile(path, JSON.stringify(feats));
+      const pkg = await buildPackage({ sourceDir: leveled, packageRoot: join(temp, "copy-levels-out") });
+      for (const [id, level, said] of [
+        ["witchs-armaments", 1, "1st"],
+        ["witchs-armaments-2", 4, "4th"],
+        ["witchs-armaments-3", 8, "8th"],
+      ]) {
+        const entry = pkg.catalogs.feats.entries.find((each) => each.id === id);
+        assert.equal(entry.filters.level, level, id);
+        assert.ok(entry.summary.startsWith(`${said}-level`), `${id} summary: ${entry.summary}`);
+      }
+    }
     // copyLevels: no level past 20, and only on a repeatable feat
     for (const [file, id, change, message] of [
-      ["class-witch.json", "major-lesson", { copyLevels: [14, 21] }, /copyLevels stop at 20th level/u],
+      ["class-witch.json", "witchs-armaments", { copyLevels: [14, 21] }, /copyLevels stop at 20th level/u],
       ["class-rogue.json", "trap-finder", { copyLevels: [12] }, /copyLevels needs a repeatable feat/u],
     ]) {
       const badLevels = await mkdtemp(join(temp, "bad-copy-levels-"));
@@ -4450,7 +4568,8 @@ try {
     }
   }
 
-  // generator checks: bad subclass links, focus points on options, empty summaries and a patron without familiar text
+  // generator checks: bad subclass links, bad shared option groups and option subclasses, empty summaries and a patron
+  // without familiar text
   {
     const badInputs = [
       [
@@ -4474,16 +4593,21 @@ try {
         },
         /which has options, later steps or grants/u,
       ],
+      // a feat's options name their own exclusive groups all together or not at all
       [
         "feats/class-witch.json",
         (feats) => {
-          const feat = feats.find((each) => each.focusPoints);
-          feat.options = [
-            { id: "one", label: "One" },
-            { id: "two", label: "Two" },
-          ];
+          delete feats.find((each) => each.id === "basic-lesson").options[0].exclusive;
         },
-        /focusPoints needs a feat without options/u,
+        /either every option names its exclusive group or none does/u,
+      ],
+      // an option's subclass is one value of a subclass field
+      [
+        "feats/class-wizard.json",
+        (feats) => {
+          feats.find((each) => each.id === "advanced-school-spell").options[0].subclass.is = "necromancy";
+        },
+        /subclass is \{ field: a subclass field, is: one of its values \}/u,
       ],
       [
         "classes.json",
@@ -4600,6 +4724,1049 @@ try {
     assert.equal(summary, `${"x".repeat(299)}.`);
   }
 
+  // ── spells: the catalog, the Spells list and the Spells steps, on fixture spells ──
+  // These fixtures replace the real spell files in a copy of the source, so these checks don't move with spell
+  // content. The copy keeps the real feats and classes (Initiate Warden, Domain Initiate and the wizard schools are
+  // what the spells read).
+  {
+    const spell = (id, kind, rank, extra = {}) => ({
+      id,
+      label: id.replace(/-/gu, " "),
+      kind,
+      rank,
+      text: `${id}.`,
+      ...extra,
+    });
+    const fixtureSpells = {
+      "cantrips.json": [spell("fixture-arcane-cantrip", "cantrip", 0, { traditions: ["arcane"] })],
+      "rank-1-2.json": [
+        spell("fixture-arcane-1", "spell", 1, { traditions: ["arcane"] }),
+        spell("fixture-arcane-2", "spell", 2, { traditions: ["arcane"] }),
+        // a row text of exactly the 1000-character limit builds
+        spell("fixture-divine-1", "spell", 1, { traditions: ["divine"], text: `${"d".repeat(999)}.` }),
+        spell("fixture-occult-1", "spell", 1, { traditions: ["occult"] }),
+        spell("fixture-primal-1", "spell", 1, { traditions: ["primal"] }),
+        spell("fixture-occult-primal-1", "spell", 1, { traditions: ["primal", "occult"], traits: ["mental"] }),
+      ],
+      "rituals.json": [spell("fixture-ritual", "ritual", 2)],
+      "focus-wizard.json": [
+        spell("fixture-school-spell", "focus", 1, {
+          grantedBy: { subclass: { field: "wizard_school", is: "battle-magic" } },
+        }),
+      ],
+      "focus-cleric.json": [
+        spell("fixture-domain-spell", "focus", 1, { grantedBy: { feat: "domain-initiate", domain: "fire" } }),
+        spell("fixture-sun-domain-spell", "focus", 1, { grantedBy: { feat: "domain-initiate", domain: "sun" } }),
+        spell("fixture-advanced-domain-spell", "focus", 4, { grantedBy: { feat: "advanced-domain", domain: "fire" } }),
+        spell("fixture-sun-advanced-spell", "focus", 4, { grantedBy: { feat: "advanced-domain", domain: "sun" } }),
+      ],
+      "focus-ranger.json": [spell("fixture-warden-spell", "focus", 1, { grantedBy: { feat: "initiate-warden" } })],
+    };
+    const writeSpells = async (root, files) => {
+      await rm(join(root, "spells"), { recursive: true, force: true });
+      await mkdir(join(root, "spells"));
+      for (const [file, list] of Object.entries(files))
+        await writeFile(join(root, "spells", file), JSON.stringify(list));
+    };
+    const spellSource = await mkdtemp(join(temp, "spells-src-"));
+    await cp(sourceDir, spellSource, { recursive: true });
+    await writeSpells(spellSource, fixtureSpells);
+    // the real feats' and subclass picks' spell grants name real spells, which the fixtures replace: dropped
+    for (const file of await readdir(join(spellSource, "feats"))) {
+      if (!file.endsWith(".json")) continue;
+      const path = join(spellSource, "feats", file);
+      const feats = JSON.parse(await readFile(path, "utf8"));
+      for (const feat of feats) for (const each of [feat, ...(feat.options ?? [])]) delete each.spells;
+      await writeFile(path, JSON.stringify(feats));
+    }
+    // a wizard school grants its school spell outright
+    const classesPath = join(spellSource, "classes.json");
+    const classesSource = JSON.parse(await readFile(classesPath, "utf8"));
+    for (const each of classesSource.entries)
+      for (const options of Object.values(each))
+        if (Array.isArray(options)) for (const option of options) delete option?.spells;
+    const wizardSource = classesSource.entries.find((each) => each.id === "wizard");
+    wizardSource.schools.find((each) => each.id === "battle-magic").spells = ["fixture-school-spell"];
+    await writeFile(classesPath, JSON.stringify(classesSource));
+    const sp = await buildPackage({ sourceDir: spellSource, packageRoot: join(temp, "spells-out") });
+    const spCatalogs = Object.fromEntries(Object.entries(sp.catalogs).map(([id, document]) => [id, document.entries]));
+    const spEntry = (catalog, id) => spCatalogs[catalog].find((each) => each.id === id);
+    const caster = (cls, level, picks = {}, fields = {}) =>
+      applyBuilder(sp.ruleset, spCatalogs, {
+        fields: { level, ...fields },
+        picks: { ancestry: ["human"], class: [cls], ...picks },
+      });
+    const offered = (made, step = "spells") => [...(made.offers[step] ?? [])].sort();
+    const stepOf = (id) => sp.ruleset.sheet.builder.steps.find((step) => step.id === id);
+    const spellRows = (made) => made.build.rows.filter((row) => row.list === "spells");
+
+    // the catalog, its filters and its rows
+    const declared = sp.ruleset.catalogs.find((catalog) => catalog.id === "spells");
+    assert.deepEqual(
+      declared.filters.map((filter) => filter.id),
+      ["kind", "traditions", "rank", "focus_rank", "ritual_rank", "step"],
+    );
+    assert.deepEqual(declared.feeds, ["spells"]);
+    assert.equal(spCatalogs.spells.length, 14);
+    assert.deepEqual(spEntry("spells", "fixture-occult-primal-1").filters, {
+      kind: "spell",
+      rank: 1,
+      step: "spells",
+      traditions: ["occult", "primal"],
+    });
+    assert.equal(spEntry("spells", "fixture-arcane-cantrip").filters.rank, 0);
+    assert.deepEqual(spEntry("spells", "fixture-school-spell").filters, {
+      focus_rank: 1,
+      kind: "focus",
+      step: "spells",
+    });
+    assert.deepEqual(spEntry("spells", "fixture-ritual").filters, { kind: "ritual", ritual_rank: 2, step: "none" });
+    assert.equal(spEntry("spells", "fixture-ritual").offeredWhen, undefined);
+    assert.deepEqual(spEntry("spells", "fixture-occult-primal-1").rows, [
+      {
+        list: "spells",
+        values: { kind: "spell", name: "fixture occult primal 1", rank: 1, text: "fixture-occult-primal-1." },
+      },
+    ]);
+    assert.match(spEntry("spells", "fixture-occult-primal-1").summary, /^Rank 1 spell \(occult, primal; mental\)\./u);
+    assert.equal(spEntry("spells", "fixture-divine-1").rows[0].values.text.length, 1000);
+    // a spell of two traditions reads the larger of the two casters' values
+    assert.deepEqual(spEntry("spells", "fixture-occult-primal-1").offeredWhen, { derived: "casts_occult_or_primal" });
+    assert.deepEqual(spEntry("spells", "fixture-arcane-1").offeredWhen, { derived: "casts_arcane" });
+    // the Spells list: a row per spell, its text up to 1000 characters, shown by rank and summed up by kind
+    const list = sp.ruleset.sheet.lists.find((each) => each.id === "spells");
+    assert.equal(list.maxItems, 80);
+    assert.deepEqual(
+      list.columns.map(({ id, type, maxLength, min, max }) => [id, type, maxLength ?? max, min]),
+      [
+        ["name", "text", 80, undefined],
+        ["rank", "number", 10, 0],
+        ["kind", "enum", undefined, undefined],
+        ["text", "longtext", 1000, undefined],
+      ],
+    );
+    assert.deepEqual(list.columns[2].values, ["cantrip", "spell", "focus", "ritual"]);
+    assert.deepEqual(
+      sp.ruleset.gm.sheetSummary.lists.find((each) => each.list === "spells"),
+      { list: "spells", nameColumn: "name", columns: ["rank"], groupBy: "kind" },
+    );
+    // the Spells step: after the feat steps, before skills; rituals are left to the plain list picker
+    const ids = sp.ruleset.sheet.builder.steps.map((step) => step.id);
+    assert.deepEqual(ids.slice(ids.indexOf("background_by_level")), [
+      "background_by_level",
+      "spells",
+      "domain_spells",
+      "advanced_domain_spells",
+      "skills",
+    ]);
+    const { $comment: _spellsComment, ...spellsStep } = stepOf("spells");
+    assert.deepEqual(spellsStep, {
+      id: "spells",
+      label: "Spells",
+      kind: "catalog",
+      catalog: "spells",
+      min: 0,
+      max: 60,
+      filters: { kind: ["cantrip", "spell", "focus"], step: "spells" },
+      upTo: { filter: "rank", value: { derived: "castable_rank" } },
+      when: { derived: "has_spells" },
+    });
+
+    // spells by tradition and rank: a 1st-level wizard gets arcane cantrips and 1st-rank spells, a 3rd-level one
+    // 2nd rank too, and a cleric divine spells only
+    assert.deepEqual(offered(caster("wizard", 1)), ["fixture-arcane-1", "fixture-arcane-cantrip"]);
+    assert.deepEqual(offered(caster("wizard", 3)), ["fixture-arcane-1", "fixture-arcane-2", "fixture-arcane-cantrip"]);
+    assert.deepEqual(offered(caster("cleric", 1)), ["fixture-divine-1"]);
+    assert.equal(
+      evaluateSheet(sp.ruleset, { fields: { class: "wizard", level: 19 } }).derived.get("castable_rank"),
+      10,
+    );
+    assert.equal(
+      evaluateSheet(sp.ruleset, { fields: { class: "fighter", level: 19 } }).derived.get("castable_rank"),
+      0,
+    );
+    // a picked spell writes its row
+    assert.deepEqual(
+      spellRows(caster("wizard", 1, { spells: ["fixture-arcane-1"] })).map((row) => row.values.name),
+      ["fixture arcane 1"],
+    );
+
+    // witch by patron: the patron's tradition is the one offered, and switching it swaps them
+    const witch = (patron) => caster("witch", 1, { advancement: [`witch-01-patron-${patron}`] });
+    assert.deepEqual(offered(witch("spite")), ["fixture-occult-1", "fixture-occult-primal-1"]);
+    assert.deepEqual(offered(witch("winter")), ["fixture-occult-primal-1", "fixture-primal-1"]);
+    assert.deepEqual(offered(witch("script")), ["fixture-arcane-1", "fixture-arcane-cantrip"]);
+    assert.ok(!caster("witch", 1).visible.includes("spells"), "no patron, no tradition yet");
+
+    // non-casters: no Spells step for a fighter, a rogue or a ranger; Initiate Warden opens it to warden spells only
+    for (const cls of ["fighter", "rogue", "ranger"]) assert.ok(!caster(cls, 5).visible.includes("spells"), cls);
+    const warden = caster("ranger", 1, { class_feats: ["initiate-warden"] });
+    assert.ok(warden.visible.includes("spells"));
+    assert.deepEqual(offered(warden), ["fixture-warden-spell"]);
+    assert.equal(evaluateSheet(sp.ruleset, warden.build).derived.get("castable_rank"), 0);
+
+    // a granted spell is held: the school's pick writes one Spells row and the step lists it as known
+    const schoolPick = "wizard-01-school-battle-magic";
+    assert.deepEqual(spEntry("advancement", schoolPick).grants.entries.add, [
+      { catalog: "spells", ids: ["fixture-school-spell"] },
+    ]);
+    const school = caster("wizard", 1, { advancement: [schoolPick] });
+    assert.deepEqual(
+      spellRows(school).map((row) => row._catalog),
+      ["spells/fixture-school-spell"],
+    );
+    assert.ok(school.offers.spells.includes("fixture-school-spell"));
+    assert.deepEqual(school.known.spells, ["fixture-school-spell"]);
+    assert.ok(!caster("wizard", 1).offers.spells.includes("fixture-school-spell"), "another school's spell");
+    // picked at the step as well, it is still one row
+    assert.equal(
+      spellRows(caster("wizard", 1, { advancement: [schoolPick], spells: ["fixture-school-spell"] })).length,
+      1,
+    );
+    // spell rows never count toward the focus pool
+    const poolOf = (rows) => evaluateSheet(sp.ruleset, { ...school.build, rows }).derived.get("focus_pool_max");
+    assert.equal(poolOf(school.build.rows), 1);
+    assert.equal(poolOf(school.build.rows.filter((row) => row.list !== "spells")), 1);
+
+    // choice gated: a domain spell is offered at the Domain spells step only, to a cleric holding Domain Initiate
+    // whose first or second domain is the spell's
+    const cleric = (doctrine, fields, level = 1, picks = {}) =>
+      caster("cleric", level, { advancement: [`cleric-01-doctrine-${doctrine}`], ...picks }, fields);
+    const holder = cleric("cloistered", { domain_1: "fire", domain_2: "air" });
+    assert.ok(holder.visible.includes("domain_spells"));
+    assert.deepEqual(offered(holder, "domain_spells"), ["fixture-domain-spell"]);
+    assert.ok(!holder.offers.spells.includes("fixture-domain-spell"), "not at the Spells step");
+    assert.deepEqual(offered(cleric("cloistered", { domain_1: "air", domain_2: "fire" }), "domain_spells"), [
+      "fixture-domain-spell",
+    ]);
+    assert.deepEqual(offered(cleric("cloistered", { domain_1: "air", domain_2: "earth" }), "domain_spells"), []);
+    assert.ok(!cleric("warpriest", { domain_1: "fire" }).visible.includes("domain_spells"), "no Domain Initiate");
+    assert.deepEqual(spEntry("spells", "fixture-domain-spell").offeredWhen, { derived: "has_domain_fire" });
+    assert.equal(spEntry("spells", "fixture-domain-spell").filters.step, "domain_spells");
+    assert.ok(!cleric("cloistered", { domain_1: "fire" }).visible.includes("advanced_domain_spells"));
+    const advanced = cleric("cloistered", { domain_1: "fire" }, 8, { class_feats: ["advanced-domain"] });
+    assert.deepEqual(offered(advanced, "advanced_domain_spells"), ["fixture-advanced-domain-spell"]);
+    for (const [id, feat] of [
+      ["domain_spells", "feat_domain_initiate"],
+      ["advanced_domain_spells", "feat_advanced_domain"],
+    ]) {
+      const { $comment: _domainComment, label: _domainLabel, ...step } = stepOf(id);
+      assert.deepEqual(step, {
+        id,
+        kind: "catalog",
+        catalog: "spells",
+        min: 0,
+        max: 2,
+        countFrom: { derived: `${id}_count` },
+        filters: { kind: "focus", step: id },
+        when: { field: feat },
+      });
+    }
+    // one domain spell per copy held: one Domain Initiate takes one of two, both copies take two
+    const twoDomains = { domain_1: "fire", domain_2: "sun" };
+    const domainPicks = ["fixture-domain-spell", "fixture-sun-domain-spell"];
+    const domainRows = (made) =>
+      spellRows(made)
+        .map((row) => row._catalog)
+        .sort();
+    const oneCopy = cleric("cloistered", twoDomains, 1, { domain_spells: domainPicks });
+    assert.deepEqual(offered(oneCopy, "domain_spells"), domainPicks);
+    assert.equal(evaluateSheet(sp.ruleset, oneCopy.build).derived.get("domain_spells_count"), 1);
+    assert.deepEqual(domainRows(oneCopy), ["spells/fixture-domain-spell"]);
+    // (a cleric's first class feat slot is at 2nd level)
+    const twoCopies = cleric("cloistered", twoDomains, 2, {
+      class_feats: ["domain-initiate-2"],
+      domain_spells: domainPicks,
+    });
+    assert.equal(evaluateSheet(sp.ruleset, twoCopies.build).derived.get("domain_spells_count"), 2);
+    assert.deepEqual(domainRows(twoCopies), ["spells/fixture-domain-spell", "spells/fixture-sun-domain-spell"]);
+    // Advanced Domain likewise, though its second copy has no flag: the copies are counted by their rows
+    const advancedPicks = ["fixture-advanced-domain-spell", "fixture-sun-advanced-spell"];
+    const advancedRows = (made) => domainRows(made).filter((ref) => /advanced/u.test(ref));
+    const oneAdvanced = cleric("cloistered", twoDomains, 8, {
+      class_feats: ["advanced-domain"],
+      advanced_domain_spells: advancedPicks,
+    });
+    assert.equal(evaluateSheet(sp.ruleset, oneAdvanced.build).derived.get("advanced_domain_spells_count"), 1);
+    assert.deepEqual(advancedRows(oneAdvanced), ["spells/fixture-advanced-domain-spell"]);
+    const twoAdvanced = cleric("cloistered", twoDomains, 10, {
+      class_feats: ["domain-initiate-2", "advanced-domain", "advanced-domain-2"],
+      advanced_domain_spells: advancedPicks,
+    });
+    assert.equal(evaluateSheet(sp.ruleset, twoAdvanced.build).derived.get("advanced_domain_spells_count"), 2);
+    assert.equal(advancedRows(twoAdvanced).length, 2);
+
+    // a source change that should stop the build, and what the message names
+    const refused = async (name, change, pattern) => {
+      const root = await mkdtemp(join(temp, `bad-spells-${name}-`));
+      await cp(spellSource, root, { recursive: true });
+      await change(root);
+      await assert.rejects(
+        () => buildPackage({ sourceDir: root, packageRoot: join(temp, `bad-spells-${name}-out`) }),
+        pattern,
+      );
+    };
+    const withSpell = (changed) => async (root) => writeSpells(root, { ...fixtureSpells, "extra.json": [changed] });
+
+    // spell row text limit: 1001 characters stop the build, naming the spell
+    await refused(
+      "long",
+      withSpell(spell("fixture-too-long", "spell", 1, { traditions: ["arcane"], text: `${"l".repeat(1000)}.` })),
+      /fixture-too-long.*1000/u,
+    );
+    // bad spell input: an unknown spell on a feat, a cantrip without traditions, a focus spell without grantedBy, a
+    // grantedBy feat with no flag, and a spell no class can be offered
+    await refused(
+      "unknown",
+      async (root) => {
+        const path = join(root, "feats", "class-wizard.json");
+        const feats = JSON.parse(await readFile(path, "utf8"));
+        feats[0].spells = ["no-such-spell"];
+        await writeFile(path, JSON.stringify(feats));
+      },
+      /no-such-spell/u,
+    );
+    await refused("bare-cantrip", withSpell(spell("fixture-bare", "cantrip", 0)), /fixture-bare.*traditions/u);
+    await refused("ungranted", withSpell(spell("fixture-loose", "focus", 1)), /fixture-loose.*grantedBy/u);
+    await refused(
+      "no-flag",
+      withSpell(spell("fixture-unflagged", "focus", 1, { grantedBy: { feat: "reach-spell" } })),
+      /fixture-unflagged.*feat_reach_spell/u,
+    );
+    // has_spells is the Engine's maximum of at most 12 values: the 4 traditions, the fixture warden spell's gate and 8
+    // more from fighter feats' flags make 13, which stops the build with a named error
+    await refused(
+      "openers",
+      async (root) => {
+        const featIds = [
+          "aggressive-block",
+          "barreling-charge",
+          "brutish-shove",
+          "double-shot",
+          "double-slice",
+          "lunge",
+          "slam-down",
+          "vicious-swing",
+        ];
+        const openers = featIds.map((feat) => spell(`fixture-opener-${feat}`, "focus", 1, { grantedBy: { feat } }));
+        await writeSpells(root, { ...fixtureSpells, "extra.json": openers });
+      },
+      /has_spells would read 13 values .*over a maximum's 12/u,
+    );
+    // the focus pool is a sum of focus_max and one term per 10 focus-feat rows, and a sum takes at most 12 terms:
+    // giving every fighter feat a Focus Point makes more than 110 rows, which stops the build with a named error
+    await refused(
+      "focus-pool",
+      async (root) => {
+        const path = join(root, "feats", "class-fighter.json");
+        const feats = JSON.parse(await readFile(path, "utf8"));
+        for (const feat of feats) feat.focusPoints = 1;
+        await writeFile(path, JSON.stringify(feats));
+      },
+      /focus_pool_sum would add \d+ terms .*over a sum's 12/u,
+    );
+    // a granted_<spell> sum id is cut to 40 characters: two spells the cut gives one id stop the build
+    {
+      const longSpell = (tail) =>
+        spell(`fixture-lesson-granted-spell-with-a-long-${tail}`, "focus", 1, {
+          grantedBy: { feat: ["basic-lesson", "greater-lesson"] },
+        });
+      await refused(
+        "granted-cut",
+        async (root) => {
+          await writeSpells(root, { ...fixtureSpells, "extra.json": [longSpell("one"), longSpell("two")] });
+          const path = join(root, "feats", "class-witch.json");
+          const feats = JSON.parse(await readFile(path, "utf8"));
+          for (const id of ["basic-lesson", "greater-lesson"])
+            feats.find((feat) => feat.id === id).options.find((option) => option.id === "life").spells = [
+              "fixture-lesson-granted-spell-with-a-long-one",
+              "fixture-lesson-granted-spell-with-a-long-two",
+            ];
+          await writeFile(path, JSON.stringify(feats));
+        },
+        /two granted values share the id granted_fixture_lesson_granted_spell_wit/u,
+      );
+    }
+    // an exclusive group on spells is a choice of two or more focus spells
+    await refused(
+      "lone-group",
+      withSpell(spell("fixture-alone", "focus", 1, { grantedBy: { feat: "initiate-warden" }, exclusive: "alone" })),
+      /exclusive group alone holds one spell/u,
+    );
+    await refused(
+      "nobody",
+      async (root) => {
+        // no class casts primal spells: the druid's tradition and the primal patrons are moved to occult
+        const path = join(root, "classes.json");
+        const source = JSON.parse(await readFile(path, "utf8"));
+        for (const each of source.entries) {
+          if (each.spellcasting?.tradition === "primal") each.spellcasting.tradition = "occult";
+          for (const patron of each.patrons ?? []) if (patron.tradition === "primal") patron.tradition = "occult";
+        }
+        await writeFile(path, JSON.stringify(source));
+      },
+      /fixture-primal-1.*no class/u,
+    );
+  }
+
+  // spell budgets: the real package with its spells
+  {
+    const rulesetBytes = (await readFile(join(first, "ruleset.json"))).length;
+    const spellsBytes = (await readFile(join(first, "catalogs", "spells.json"))).length;
+    const { fields, derived, lists } = definition.sheet;
+    console.log(
+      `2e Remaster (ORC) spells: ${entriesOf("spells").length} entries; fields ${fields.length}, derived ${derived.length}, lists ${lists.length}, steps ${definition.sheet.builder.steps.length}, ruleset.json ${rulesetBytes} bytes, spells.json ${spellsBytes} bytes`,
+    );
+    // 0.4.0 adds no field; Major Lesson's two copy flags went when its lessons became options
+    assert.equal(fields.length, 232);
+    // 0.4.0 adds four steps: Spells, Domain spells, Advanced domain spells and Witch hex
+    assert.equal(definition.sheet.builder.steps.length, 24);
+    // the Engine takes ids of 40 characters at most (a generated offer or gate id is cut to fit)
+    for (const each of derived) assert.ok(each.id.length <= 40, `derived id ${each.id} is over 40 characters`);
+    assert.ok(derived.length <= 650, `${derived.length} derived values, over 0.4.0's 650`);
+    assert.ok(lists.length <= 20);
+    assert.ok(definition.sheet.builder.steps.length <= 32);
+    assert.ok(rulesetBytes < 524288);
+    assert.ok(spellsBytes < 2 * 1024 * 1024);
+    assert.ok(entriesOf("spells").length <= 2000);
+    for (const entry of entriesOf("spells")) assert.ok(entry.rows[0].values.text.length <= 1000, entry.id);
+    // the caster's divine source is "your patron", as in the cleric's feats: the sheet holds no deity
+    for (const entry of entriesOf("spells"))
+      assert.doesNotMatch(entry.rows[0].values.text, /\byour (?:\w+ )?deity/iu, entry.id);
+  }
+
+  // a stored sheet stays under the Engine's 64 KiB (RULESET_SHEET_MAX_BYTES, the UTF-8 bytes of the stored
+  // envelope): a 20th-level wizard with every feat step filled and the Spells step's 60 picks, the offered spells
+  // whose rows are nearest the catalog's mean row size
+  {
+    const bytes = (value) => Buffer.byteLength(JSON.stringify(value), "utf8");
+    const rowOf = (row) => ({ ...row.values, _catalog: row._catalog });
+    const spellRowBytes = (entry) => bytes(rowOf({ ...entry.rows[0], _catalog: `spells/${entry.id}` }));
+    const mean = entriesOf("spells").reduce((sum, entry) => sum + spellRowBytes(entry), 0) / entriesOf("spells").length;
+    let picks = {
+      ancestry: ["human"],
+      heritage: ["human-skilled"],
+      background: ["acrobat"],
+      class: ["wizard"],
+      advancement: ["wizard-01-school-battle-magic", "wizard-01-thesis-staff-nexus"],
+    };
+    const wizard = () => make({ fields: { level: 20 }, picks });
+    // each feat step filled from what it offers, twice over (a feat can open another)
+    const featSteps = ["background_feat", "ancestry_feats", "class_feats", "skill_feats", "general_feats"];
+    for (let round = 0; round < 2; round += 1) {
+      const made = wizard();
+      for (const step of definition.sheet.builder.steps.filter((each) => featSteps.includes(each.id)))
+        if (made.visible.includes(step.id))
+          picks = {
+            ...picks,
+            [step.id]: [...new Set([...(picks[step.id] ?? []), ...(made.offers[step.id] ?? [])])].slice(
+              0,
+              2 * (step.max ?? 1),
+            ),
+          };
+    }
+    const before = wizard();
+    const offeredSpells = before.offers.spells
+      .filter((id) => !before.known.spells.includes(id))
+      .map((id) => entryOf("spells", id));
+    assert.ok(offeredSpells.length >= 60);
+    picks.spells = offeredSpells
+      .sort((a, b) => Math.abs(spellRowBytes(a) - mean) - Math.abs(spellRowBytes(b) - mean))
+      .slice(0, 60)
+      .map((entry) => entry.id);
+    const made = wizard();
+    const rows = made.build.rows;
+    assert.equal(rows.filter((row) => row.list === "spells").length, 60 + before.known.spells.length);
+    const lists = {};
+    for (const row of rows) (lists[row.list] ??= []).push(rowOf(row));
+    const saveIds = new Set(sheet.saves.map((each) => each.id));
+    const ranked = Object.entries(made.build.ranks);
+    const envelope = {
+      v: definition.version,
+      build: {
+        abilities: made.build.abilities,
+        skills: Object.fromEntries(ranked.filter(([id]) => !saveIds.has(id))),
+        saves: Object.fromEntries(ranked.filter(([id]) => saveIds.has(id))),
+        bonuses: {},
+        fields: made.build.fields,
+        lists,
+      },
+    };
+    // the builder's picks travel in the envelope too
+    const stored = bytes({ ...envelope, builder: { picks } });
+    console.log(
+      `2e Remaster (ORC) sheet size: a 20th-level wizard with ${rows.length} rows (${lists.features.length} features) (${lists.spells.length} spells, mean spell row ${Math.round(mean)} bytes) is ${bytes(envelope)} bytes as { v, build }, ${stored} bytes with its picks, of 65536`,
+    );
+    assert.ok(stored < 64 * 1024, `${stored} bytes, over the Engine's 64 KiB`);
+  }
+
+  // cantrips: the inventory's 25, each offered at 1st level to the classes of its traditions and to no other
+  {
+    const cantripSource = JSON.parse(await readFile(join(sourceDir, "spells", "cantrips.json"), "utf8"));
+    assert.equal(cantripSource.length, 25);
+    const cantrips = entriesOf("spells").filter((entry) => entry.filters.kind === "cantrip");
+    assert.equal(cantrips.length, 25);
+    for (const entry of cantrips) assert.equal(entry.filters.rank, 0, entry.id);
+    const offeredTo = (cls, level, picks = {}) =>
+      make({ fields: { level }, picks: { ancestry: ["human"], class: [cls], ...picks } }).offers.spells ?? [];
+    // one cantrip of each tradition, and a two-tradition one offered to both classes
+    for (const [id, yes, no] of [
+      ["caustic-blast", ["wizard", "druid"], ["cleric", "bard"]], // arcane, primal
+      ["divine-lance", ["cleric"], ["wizard", "bard", "druid"]], // divine
+      ["figment", ["bard", "wizard"], ["cleric", "druid"]], // occult, arcane
+      ["vitality-lash", ["cleric", "druid"], ["wizard", "bard"]], // divine, primal
+    ]) {
+      for (const cls of yes) assert.ok(offeredTo(cls, 1).includes(id), `${id} to a 1st-level ${cls}`);
+      for (const cls of no) assert.ok(!offeredTo(cls, 1).includes(id), `${id} not to a ${cls}`);
+    }
+    // a witch by her patron's tradition: spite (occult) gets daze, winter (primal) does not
+    assert.ok(offeredTo("witch", 1, { advancement: ["witch-01-patron-spite"] }).includes("daze"));
+    assert.ok(!offeredTo("witch", 1, { advancement: ["witch-01-patron-winter"] }).includes("daze"));
+    // a non-caster is offered none
+    assert.deepEqual(offeredTo("fighter", 5), []);
+    // the four-tradition cantrips reach every caster
+    for (const cls of ["wizard", "cleric", "bard", "druid"]) assert.ok(offeredTo(cls, 1).includes("detect-magic"), cls);
+  }
+
+  // rank 1 and 2 spells: the inventory's 113 (58 + 55); rank 1 is offered at 1st level, rank 2 at 3rd and not at 2nd
+  {
+    const rankSource = JSON.parse(await readFile(join(sourceDir, "spells", "rank-1-2.json"), "utf8"));
+    assert.equal(rankSource.length, 113);
+    const ranked = entriesOf("spells").filter((entry) => entry.filters.kind === "spell" && entry.filters.rank <= 2);
+    assert.equal(ranked.filter((entry) => entry.filters.rank === 1).length, 58);
+    assert.equal(ranked.filter((entry) => entry.filters.rank === 2).length, 55);
+    const offeredTo = (cls, level, picks = {}) =>
+      make({ fields: { level }, picks: { ancestry: ["human"], class: [cls], ...picks } }).offers.spells ?? [];
+    // one single-tradition rank 1 spell of each tradition, at 1st level, to its class only; a two-tradition one to both
+    for (const [id, yes, no] of [
+      ["summon-construct", ["wizard"], ["cleric", "bard", "druid"]], // arcane
+      ["harm", ["cleric"], ["wizard", "bard", "druid"]], // divine
+      ["ill-omen", ["bard"], ["wizard", "cleric", "druid"]], // occult
+      ["vanishing-tracks", ["druid"], ["wizard", "cleric", "bard"]], // primal
+      ["bless", ["cleric", "bard"], ["wizard", "druid"]], // divine, occult
+    ]) {
+      for (const cls of yes) assert.ok(offeredTo(cls, 1).includes(id), `${id} to a 1st-level ${cls}`);
+      for (const cls of no) assert.ok(!offeredTo(cls, 1).includes(id), `${id} not to a ${cls}`);
+    }
+    // the level edge, per tradition: a rank 2 spell at 3rd level and not at 2nd; a two-tradition one reaches both
+    for (const [id, classes] of [
+      ["blazing-bolt", ["wizard", "druid"]], // arcane, primal
+      ["share-life", ["cleric"]], // divine
+      ["paranoia", ["bard"]], // occult
+      ["animal-form", ["druid"]], // primal
+    ]) {
+      for (const cls of classes) {
+        assert.ok(offeredTo(cls, 3).includes(id), `${id} to a 3rd-level ${cls}`);
+        assert.ok(!offeredTo(cls, 2).includes(id), `${id} not to a 2nd-level ${cls}`);
+      }
+    }
+    assert.ok(!offeredTo("cleric", 3).includes("paranoia"));
+    // a witch by her patron: phantom pain (occult) through spite, not through winter (primal)
+    assert.ok(offeredTo("witch", 1, { advancement: ["witch-01-patron-spite"] }).includes("phantom-pain"));
+    assert.ok(!offeredTo("witch", 1, { advancement: ["witch-01-patron-winter"] }).includes("phantom-pain"));
+    assert.deepEqual(offeredTo("rogue", 5), []);
+  }
+
+  // rank 3 to 5 spells: the inventory's 106 (34 + 33 + 39); rank 3 is offered at 5th level and not at 4th,
+  // rank 5 at 9th and not at 8th
+  {
+    const rankSource = JSON.parse(await readFile(join(sourceDir, "spells", "rank-3-5.json"), "utf8"));
+    assert.equal(rankSource.length, 106);
+    const ranked = entriesOf("spells").filter(
+      (entry) => entry.filters.kind === "spell" && entry.filters.rank >= 3 && entry.filters.rank <= 5,
+    );
+    assert.equal(ranked.filter((entry) => entry.filters.rank === 3).length, 34);
+    assert.equal(ranked.filter((entry) => entry.filters.rank === 4).length, 33);
+    assert.equal(ranked.filter((entry) => entry.filters.rank === 5).length, 39);
+    const offeredTo = (cls, level) =>
+      make({ fields: { level }, picks: { ancestry: ["human"], class: [cls] } }).offers.spells ?? [];
+    // the level edge, per tradition; fireball (arcane, primal) reaches both classes
+    for (const [id, classes, level] of [
+      ["fireball", ["wizard", "druid"], 5], // arcane, primal
+      ["crisis-of-faith", ["cleric"], 5], // divine
+      ["hypercognition", ["bard"], 5], // occult
+      ["mad-monkeys", ["druid"], 5], // primal
+      ["banishment", ["wizard", "cleric", "bard", "druid"], 9], // all four, rank 5
+    ]) {
+      for (const cls of classes) {
+        assert.ok(offeredTo(cls, level).includes(id), `${id} to a ${level}th-level ${cls}`);
+        assert.ok(!offeredTo(cls, level - 1).includes(id), `${id} not to a ${level - 1}th-level ${cls}`);
+      }
+    }
+    for (const [id, cls] of [
+      ["crisis-of-faith", "wizard"],
+      ["hypercognition", "druid"],
+      ["fireball", "cleric"],
+      ["mad-monkeys", "bard"],
+    ]) {
+      assert.ok(!offeredTo(cls, 9).includes(id), `${id} not to a ${cls}`);
+    }
+  }
+
+  // rank 6 to 10 spells and rituals: the inventory's 81 (24 + 20 + 15 + 12 + 10) and 19; rank 6 is offered at 11th
+  // level and not at 10th, rank 9 at 17th and not 16th, rank 10 at 19th and not 18th; rituals are in the catalog but
+  // never offered by the Spells step
+  {
+    const rankSource = JSON.parse(await readFile(join(sourceDir, "spells", "rank-6-10.json"), "utf8"));
+    const ritualSource = JSON.parse(await readFile(join(sourceDir, "spells", "rituals.json"), "utf8"));
+    assert.equal(rankSource.length, 81);
+    assert.equal(ritualSource.length, 19);
+    const ranked = entriesOf("spells").filter((entry) => entry.filters.kind === "spell" && entry.filters.rank >= 6);
+    assert.deepEqual(
+      [6, 7, 8, 9, 10].map((rank) => ranked.filter((entry) => entry.filters.rank === rank).length),
+      [24, 20, 15, 12, 10],
+    );
+    const rituals = entriesOf("spells").filter((entry) => entry.filters.kind === "ritual");
+    assert.equal(rituals.length, 19);
+    for (const entry of rituals) {
+      assert.equal(entry.filters.step, "none", `${entry.id} is offered by no step`);
+      assert.equal(entry.filters.traditions, undefined, `${entry.id} has no traditions`);
+      assert.equal(entry.filters.rank, undefined, `${entry.id} is not capped by castable_rank`);
+      assert.ok(entry.filters.ritual_rank >= 1, `${entry.id} has a ritual rank`);
+      assert.equal(entry.offeredWhen, undefined, `${entry.id} has no gate`);
+    }
+    assert.equal(rituals.find((entry) => entry.id === "wish")?.filters.ritual_rank, 10);
+    const offeredTo = (cls, level) =>
+      make({ fields: { level }, picks: { ancestry: ["human"], class: [cls] } }).offers.spells ?? [];
+    // the level edge, per tradition; chain lightning (arcane, primal) reaches both classes
+    for (const [id, classes, level] of [
+      ["chain-lightning", ["wizard", "druid"], 11], // arcane, primal
+      ["disintegrate", ["wizard"], 11], // arcane
+      ["raise-dead", ["cleric"], 11], // divine
+      ["spirit-blast", ["cleric", "bard"], 11], // divine, occult
+      ["tree-of-seasons", ["druid"], 11], // primal
+      ["detonate-magic", ["wizard", "druid"], 17], // arcane, primal, rank 9
+      ["seize-soul", ["cleric", "bard"], 17], // divine, occult
+      ["unfathomable-song", ["bard"], 17], // occult
+      ["wrathful-storm", ["druid"], 17], // primal
+      ["cataclysm", ["wizard", "druid"], 19], // arcane, primal, rank 10
+      ["avatar", ["cleric"], 19], // divine
+      ["fabricated-truth", ["bard"], 19], // occult
+      ["nature-incarnate", ["druid"], 19], // primal
+    ]) {
+      for (const cls of classes) {
+        assert.ok(offeredTo(cls, level).includes(id), `${id} to a ${level}th-level ${cls}`);
+        assert.ok(!offeredTo(cls, level - 1).includes(id), `${id} not to a ${level - 1}th-level ${cls}`);
+      }
+    }
+    for (const [id, cls] of [
+      ["disintegrate", "cleric"],
+      ["raise-dead", "bard"],
+      ["unfathomable-song", "druid"],
+      ["tree-of-seasons", "wizard"],
+    ]) {
+      assert.ok(!offeredTo(cls, 20).includes(id), `${id} not to a ${cls}`);
+    }
+    // no class is offered a ritual at the Spells step, even at 20th level
+    for (const cls of ["wizard", "cleric", "bard", "druid"]) {
+      const offered = offeredTo(cls, 20);
+      assert.ok(offered.length > 0, `a 20th-level ${cls} is offered spells`);
+      for (const entry of rituals) assert.ok(!offered.includes(entry.id), `${entry.id} not offered to a ${cls}`);
+    }
+  }
+
+  // bard, witch and wizard focus spells: the inventory's 19, 20 and 14, and the picks and feats that grant them
+  {
+    for (const [file, count] of [
+      ["focus-bard.json", 19],
+      ["focus-witch.json", 20],
+      ["focus-wizard.json", 14],
+    ]) {
+      const source = JSON.parse(await readFile(join(sourceDir, "spells", file), "utf8"));
+      assert.equal(source.length, count, file);
+      for (const spell of source) {
+        const entry = entryOf("spells", spell.id);
+        assert.equal(entry.filters.kind, "focus", spell.id);
+        assert.equal(entry.filters.step, spell.exclusive === "witch_familiar_hex" ? "witch_hex" : "spells", spell.id);
+        assert.ok(entry.offeredWhen, `${spell.id} is offered only behind what grants it`);
+      }
+    }
+    // a focus cantrip is rank 0 and says so; its AoN level opens its text
+    assert.equal(entryOf("spells", "dirge-of-doom").filters.focus_rank, 0);
+    assert.match(entryOf("spells", "dirge-of-doom").rows[0].values.text, /^Cantrip 3\./u);
+    assert.match(entryOf("spells", "dirge-of-doom").summary, /^Focus cantrip/u);
+
+    const hero = (cls, level, picks = {}) =>
+      make({ fields: { level }, picks: { ancestry: ["human"], class: [cls], ...picks } });
+    const spellRows = (made, name) =>
+      made.build.rows.filter((row) => row.list === "spells" && row.values?.name === name).length;
+    const held = (made, id) => (made.known?.spells ?? []).includes(id);
+    const offered = (made, id, step = "spells") => (made.offers[step] ?? []).includes(id);
+
+    // a wizard's school grants its school spell: one row, held at the Spells step; another school's is not offered
+    const battle = hero("wizard", 1, { advancement: ["wizard-01-school-battle-magic"] });
+    assert.equal(spellRows(battle, "Force Bolt"), 1);
+    assert.ok(held(battle, "force-bolt"), "force bolt held");
+    assert.ok(!offered(battle, "charming-push"), "another school's spell");
+    assert.equal(spellRows(hero("wizard", 1, { advancement: ["wizard-01-school-mentalism"] }), "Force Bolt"), 0);
+    // its advanced school spell comes with Advanced School Spell's option for that school
+    const advanced = hero("wizard", 8, {
+      advancement: ["wizard-01-school-battle-magic"],
+      class_feats: ["advanced-school-spell-battle-magic"],
+    });
+    assert.equal(spellRows(advanced, "Energy Absorption"), 1);
+    assert.ok(held(advanced, "energy-absorption"));
+    assert.ok(!offered(hero("wizard", 8, { advancement: ["wizard-01-school-battle-magic"] }), "energy-absorption"));
+
+    // a bard's composition feat grants its composition; without the feat it is neither written nor offered (the
+    // bard's first class feat slot is at 2nd level: the muse gives the 1st-level one)
+    const hymn = hero("bard", 2, { advancement: ["bard-01-muse-enigma"], class_feats: ["hymn-of-healing"] });
+    assert.equal(spellRows(hymn, "Hymn of Healing"), 1);
+    assert.ok(held(hymn, "hymn-of-healing"));
+    const plainBard = hero("bard", 1, { advancement: ["bard-01-muse-enigma"] });
+    assert.equal(spellRows(plainBard, "Hymn of Healing"), 0);
+    assert.ok(!offered(plainBard, "hymn-of-healing"));
+    // every bard's muse writes counter performance and courageous anthem, and its muse spell, held
+    for (const id of ["counter-performance", "courageous-anthem", "sure-strike"]) assert.ok(held(plainBard, id), id);
+    // the maestro's Lingering Composition, granted with the muse, writes its spell too
+    const maestro = hero("bard", 1, { advancement: ["bard-01-muse-maestro"] });
+    assert.equal(spellRows(maestro, "Lingering Composition"), 1);
+    assert.ok(held(maestro, "lingering-composition"));
+    assert.ok(held(maestro, "soothe"), "the maestro's muse spell");
+    // Rallying Anthem's composition reads the feat's existing flag
+    assert.deepEqual(entryOf("spells", "rallying-anthem").offeredWhen, { field: "feat_rallying_anthem" });
+
+    // a witch patron grants its hex cantrip and its familiar's spell, held; another patron's are not offered
+    const winter = hero("witch", 1, { advancement: ["witch-01-patron-winter"] });
+    assert.equal(spellRows(winter, "Clinging Ice"), 1);
+    assert.equal(spellRows(winter, "Gust of Wind"), 1);
+    assert.ok(held(winter, "clinging-ice") && held(winter, "gust-of-wind"));
+    assert.ok(!offered(winter, "evil-eye"), "the spite patron's hex cantrip");
+    // patron's puppet and phase familiar: every witch picks one of the two at the Witch hex step, which needs one
+    // pick and offers exactly those two; the Spells step no longer offers them, and no other class sees the step
+    const hexStep = definition.sheet.builder.steps.find((step) => step.id === "witch_hex");
+    assert.equal(hexStep.min, 1);
+    assert.equal(hexStep.max, 1);
+    assert.ok(winter.visible.includes("witch_hex"));
+    assert.deepEqual([...winter.offers.witch_hex].sort(), ["patrons-puppet", "phase-familiar"]);
+    for (const id of ["patrons-puppet", "phase-familiar"]) {
+      assert.ok(!offered(winter, id), `${id} not at the Spells step`);
+      assert.equal(entryOf("spells", id).exclusive, "witch_familiar_hex", id);
+    }
+    for (const cls of ["bard", "cleric", "druid", "wizard", "fighter", "ranger", "rogue"])
+      assert.ok(!hero(cls, 1).visible.includes("witch_hex"), `no Witch hex step for a ${cls}`);
+    const puppet = hero("witch", 1, { advancement: ["witch-01-patron-winter"], witch_hex: ["patrons-puppet"] });
+    assert.equal(spellRows(puppet, "Patron's Puppet"), 1);
+    // one or the other: picking both keeps the later
+    const bothHexes = hero("witch", 1, {
+      advancement: ["witch-01-patron-winter"],
+      witch_hex: ["patrons-puppet", "phase-familiar"],
+    });
+    assert.equal(spellRows(bothHexes, "Phase Familiar"), 1);
+    assert.equal(spellRows(bothHexes, "Patron's Puppet"), 0);
+
+    // a witch lesson's hexes come only with the lesson: the option writes its hex and its familiar spell
+    const life = hero("witch", 2, { advancement: ["witch-01-patron-faith"], class_feats: ["basic-lesson-life"] });
+    assert.equal(spellRows(life, "Life Boost"), 1);
+    assert.equal(spellRows(life, "Spirit Link"), 1);
+    assert.ok(held(life, "life-boost"));
+    const dreams = hero("witch", 2, { advancement: ["witch-01-patron-faith"], class_feats: ["basic-lesson-dreams"] });
+    assert.ok(!offered(dreams, "life-boost") && spellRows(dreams, "Life Boost") === 0, "another lesson's hex");
+    assert.ok(!offered(hero("witch", 2, { advancement: ["witch-01-patron-faith"] }), "life-boost"), "no lesson");
+    // any of the three lesson feats grants it, and a lesson taken twice keeps one row
+    const greaterLife = hero("witch", 6, {
+      advancement: ["witch-01-patron-faith"],
+      class_feats: ["basic-lesson-life", "greater-lesson-life"],
+    });
+    assert.equal(spellRows(greaterLife, "Life Boost"), 1);
+    assert.ok(held(greaterLife, "life-boost"));
+    assert.equal(spellRows(hero("witch", 10, { class_feats: ["major-lesson-death"] }), "Curse of Death"), 1);
+
+    // the focus pool counts the feats' Features rows, never the spell rows they write
+    const pool = (made, rows) =>
+      evaluateSheet(definition, { ...made.build, rows: rows ?? made.build.rows }).derived.get("focus_pool_max");
+    for (const made of [life, hymn, advanced]) {
+      const without = made.build.rows.filter((row) => row.list !== "spells");
+      assert.equal(pool(made), pool(made, without));
+      assert.equal(pool(made), 2);
+    }
+  }
+
+  // cleric domain spells: the inventory's 74, an initial (rank 1) and an advanced (rank 4) spell for each of
+  // the 37 domains, offered at the two domain steps behind "has domain d" and never at the Spells step
+  {
+    const source = JSON.parse(await readFile(join(sourceDir, "spells", "focus-cleric.json"), "utf8"));
+    assert.equal(source.length, 74);
+    const domainIds = definition.sheet.fields.find((field) => field.id === "domain_1").values.slice(1);
+    assert.equal(domainIds.length, 37);
+    for (const domain of domainIds) {
+      const mine = source.filter((spell) => spell.grantedBy.domain === domain);
+      assert.deepEqual(
+        mine.map((spell) => [spell.grantedBy.feat, spell.rank]).sort(),
+        [
+          ["advanced-domain", 4],
+          ["domain-initiate", 1],
+        ],
+        domain,
+      );
+    }
+    for (const spell of source) {
+      const entry = entryOf("spells", spell.id);
+      assert.equal(entry.filters.kind, "focus", spell.id);
+      assert.equal(entry.filters.step, spell.rank === 1 ? "domain_spells" : "advanced_domain_spells", spell.id);
+      assert.deepEqual(entry.offeredWhen, { derived: `has_domain_${spell.grantedBy.domain}` }, spell.id);
+    }
+
+    const cleric = (level, doctrine, fields = {}, picks = {}) =>
+      make({
+        fields: { level, ...fields },
+        picks: {
+          ancestry: ["human"],
+          class: ["cleric"],
+          advancement: doctrine ? [`cleric-01-doctrine-${doctrine}`] : [],
+          ...picks,
+        },
+      });
+    const offered = (made, step) => [...(made.offers[step] ?? [])].sort();
+    const domainRows = (made) =>
+      made.build.rows
+        .filter((row) => row.list === "spells" && row._catalog)
+        .map((row) => row._catalog.replace(/^spells\//u, ""))
+        .filter((id) => source.some((spell) => spell.id === id))
+        .sort();
+    const fireSun = { domain_1: "fire", domain_2: "sun" };
+
+    // Domain Initiate (the cloistered doctrine's) offers only the initial spells of the patron's two domains
+    const initiate = cleric(1, "cloistered", fireSun);
+    assert.ok(initiate.visible.includes("domain_spells"));
+    assert.deepEqual(offered(initiate, "domain_spells"), ["dazzling-flash", "fire-ray"]);
+    assert.ok(!initiate.visible.includes("advanced_domain_spells"), "no Advanced Domain yet");
+    for (const spell of source) assert.ok(!(initiate.offers.spells ?? []).includes(spell.id), `${spell.id} at Spells`);
+    // either domain field counts
+    assert.deepEqual(offered(cleric(1, "cloistered", { domain_1: "sun", domain_2: "air" }), "domain_spells"), [
+      "dazzling-flash",
+      "pushing-gust",
+    ]);
+    // one copy of Domain Initiate takes one of the two
+    const oneCopy = cleric(1, "cloistered", fireSun, { domain_spells: ["dazzling-flash", "fire-ray"] });
+    assert.equal(evaluateSheet(definition, oneCopy.build).derived.get("domain_spells_count"), 1);
+    assert.equal(domainRows(oneCopy).length, 1);
+    // both copies take both (a cleric's first class feat slot is at 2nd level)
+    const twoCopies = cleric(2, "cloistered", fireSun, {
+      class_feats: ["domain-initiate-2"],
+      domain_spells: ["dazzling-flash", "fire-ray"],
+    });
+    assert.deepEqual(domainRows(twoCopies), ["dazzling-flash", "fire-ray"]);
+    // a cleric whose domains are unset is offered none
+    assert.deepEqual(offered(cleric(1, "cloistered"), "domain_spells"), []);
+    // a warpriest without Domain Initiate, and a non-cleric, see neither domain step
+    for (const made of [
+      cleric(8, "warpriest", fireSun),
+      make({ fields: { level: 10, ...fireSun }, picks: { ancestry: ["human"], class: ["fighter"] } }),
+      make({ fields: { level: 10, ...fireSun }, picks: { ancestry: ["human"], class: ["wizard"] } }),
+    ]) {
+      assert.ok(!made.visible.includes("domain_spells"));
+      assert.ok(!made.visible.includes("advanced_domain_spells"));
+    }
+
+    // Advanced Domain offers the advanced spells of the same two domains, one per copy held
+    const advanced = cleric(8, "cloistered", fireSun, {
+      class_feats: ["advanced-domain"],
+      advanced_domain_spells: ["flame-barrier", "vital-luminance"],
+    });
+    assert.ok(advanced.visible.includes("advanced_domain_spells"));
+    assert.deepEqual(offered(advanced, "advanced_domain_spells"), ["flame-barrier", "vital-luminance"]);
+    assert.ok(!offered(advanced, "domain_spells").includes("flame-barrier"), "an advanced spell at the initial step");
+    assert.equal(evaluateSheet(definition, advanced.build).derived.get("advanced_domain_spells_count"), 1);
+    assert.equal(domainRows(advanced).length, 1);
+    const twoAdvanced = cleric(10, "cloistered", fireSun, {
+      class_feats: ["domain-initiate-2", "advanced-domain", "advanced-domain-2"],
+      domain_spells: ["dazzling-flash", "fire-ray"],
+      advanced_domain_spells: ["flame-barrier", "vital-luminance"],
+    });
+    assert.equal(evaluateSheet(definition, twoAdvanced.build).derived.get("advanced_domain_spells_count"), 2);
+    assert.deepEqual(domainRows(twoAdvanced), ["dazzling-flash", "fire-ray", "flame-barrier", "vital-luminance"]);
+
+    // the focus pool counts the feats' Features rows, never the domain spell rows
+    const pool = (made, rows) =>
+      evaluateSheet(definition, { ...made.build, rows: rows ?? made.build.rows }).derived.get("focus_pool_max");
+    for (const [made, expected] of [
+      [oneCopy, 1],
+      [twoCopies, 2],
+      [twoAdvanced, 3],
+    ]) {
+      assert.equal(pool(made), expected);
+      assert.equal(
+        pool(
+          made,
+          made.build.rows.filter((row) => row.list !== "spells"),
+        ),
+        expected,
+      );
+    }
+  }
+
+  // a hidden subclass field keeps its value after a class change: a cleric or fighter whose stored sheet still says
+  // witch_patron (or wizard_school) is offered no witch or school focus spell and no other tradition's spells
+  {
+    const focusOf = async (file) =>
+      JSON.parse(await readFile(join(sourceDir, "spells", file), "utf8")).map((s) => s.id);
+    const witchFocus = await focusOf("focus-witch.json");
+    const wizardFocus = await focusOf("focus-wizard.json");
+    const leftover = (cls, fields, picks = {}) =>
+      make({ fields: { level: 5, ...fields }, picks: { ancestry: ["human"], class: [cls], ...picks } });
+    // every cast spell offered is of the tradition, and some are
+    const onlyTradition = (made, tradition) => {
+      const cast = (made.offers.spells ?? []).filter((id) => entryOf("spells", id).filters.traditions);
+      assert.ok(cast.length, `${tradition} spells offered`);
+      for (const id of cast)
+        assert.ok(entryOf("spells", id).filters.traditions.includes(tradition), `${id}: ${tradition}`);
+    };
+    for (const { id: patron } of witchPatrons) {
+      const cleric = leftover("cleric", { witch_patron: patron });
+      assert.equal(cleric.build.fields.witch_patron, patron, "the leftover stays on the stored sheet");
+      const witchy = (cleric.offers.spells ?? []).filter((id) => witchFocus.includes(id));
+      assert.deepEqual(witchy, [], `cleric with a leftover ${patron} patron`);
+      onlyTradition(cleric, "divine");
+      const fighter = leftover("fighter", { witch_patron: patron });
+      assert.ok(!fighter.visible.includes("spells"), `fighter with a leftover ${patron} patron has no Spells step`);
+      assert.deepEqual(fighter.offers.spells ?? [], [], `fighter + ${patron}`);
+      for (const made of [cleric, fighter])
+        assert.ok(!made.visible.includes("witch_hex"), `a leftover ${patron} patron opens no Witch hex step`);
+    }
+    const schooled = leftover("cleric", { wizard_school: "battle-magic", bard_muse: "maestro", druid_order: "leaf" });
+    assert.deepEqual(
+      (schooled.offers.spells ?? []).filter((id) => entryOf("spells", id).filters.kind === "focus"),
+      [],
+      "no school, muse or order focus spell for a cleric",
+    );
+    assert.ok(!wizardFocus.some((id) => (schooled.offers.spells ?? []).includes(id)));
+    // a real witch is unchanged: its patron's tradition and hex
+    const witch = leftover("witch", {}, { advancement: ["witch-01-patron-winter"] });
+    onlyTradition(witch, "primal");
+    assert.ok(witch.offers.spells.includes("clinging-ice") && witch.offers.witch_hex.includes("phase-familiar"));
+    const scriptWitch = leftover("witch", {}, { advancement: ["witch-01-patron-script"] });
+    onlyTradition(scriptWitch, "arcane");
+    assert.ok(scriptWitch.offers.spells.includes("discern-secrets"));
+  }
+
+  // druid and ranger focus spells and the exact spells our feats grant: the inventory's 9 and 11
+  {
+    for (const [file, count] of [
+      ["focus-druid.json", 9],
+      ["focus-ranger.json", 11],
+    ]) {
+      const source = JSON.parse(await readFile(join(sourceDir, "spells", file), "utf8"));
+      assert.equal(source.length, count, file);
+      for (const spell of source) {
+        const entry = entryOf("spells", spell.id);
+        assert.equal(entry.filters.kind, "focus", spell.id);
+        assert.equal(entry.filters.step, "spells", spell.id);
+        assert.ok(entry.offeredWhen, `${spell.id} is offered only behind what grants it`);
+      }
+    }
+    const hero = (cls, level, picks = {}, ancestry = "human") =>
+      make({ fields: { level }, picks: { ancestry: [ancestry], class: [cls], ...picks } });
+    const spellRows = (made, name) =>
+      made.build.rows.filter((row) => row.list === "spells" && row.values?.name === name).length;
+    const held = (made, id) => (made.known?.spells ?? []).includes(id);
+    const focusOffered = (made) =>
+      [...(made.offers.spells ?? [])].filter((id) => entryOf("spells", id).filters.kind === "focus").sort();
+
+    // an untamed druid's order grants untamed shift, and the Untamed Form feat it brings grants untamed form: one
+    // row each. Untamed form is offered behind its feat's flag, so the step lists it as held; the own order's spell
+    // is not offered at all (Order Magic offers only the other orders'), so it is just the row
+    const untamed = hero("druid", 1, { advancement: ["druid-01-order-untamed"] });
+    assert.equal(spellRows(untamed, "Untamed Shift"), 1);
+    assert.equal(spellRows(untamed, "Untamed Form"), 1);
+    assert.ok(held(untamed, "untamed-form"), "untamed form held");
+    assert.deepEqual(focusOffered(untamed), ["untamed-form"], "no order spell offered without Order Magic");
+    assert.equal(spellRows(hero("druid", 1, { advancement: ["druid-01-order-leaf"] }), "Untamed Shift"), 0);
+    assert.equal(spellRows(hero("druid", 1, { advancement: ["druid-01-order-storm"] }), "Tempest Surge"), 1);
+    // Order Magic offers the order spells of the orders other than the druid's own
+    const orderMagic = hero("druid", 4, {
+      advancement: ["druid-01-order-leaf"],
+      class_feats: ["order-explorer", "order-magic"],
+    });
+    assert.deepEqual(focusOffered(orderMagic), ["heal-animal", "tempest-surge", "untamed-shift"]);
+    assert.equal(spellRows(orderMagic, "Cornucopia"), 1, "the own order's spell, written once");
+    // a spell picked through Order Magic writes its row
+    const tempest = hero("druid", 4, {
+      advancement: ["druid-01-order-leaf"],
+      class_feats: ["order-explorer", "order-magic"],
+      spells: ["tempest-surge"],
+    });
+    assert.equal(spellRows(tempest, "Tempest Surge"), 1);
+    // a druid of another order is offered the other three: an untamed druid gets cornucopia, not untamed shift
+    const untamedMagic = hero("druid", 4, {
+      advancement: ["druid-01-order-untamed"],
+      class_feats: ["order-explorer", "order-magic"],
+    });
+    assert.deepEqual(focusOffered(untamedMagic), ["cornucopia", "heal-animal", "tempest-surge", "untamed-form"]);
+    assert.ok(held(untamedMagic, "untamed-form") && !held(untamedMagic, "cornucopia"));
+    assert.equal(spellRows(untamedMagic, "Untamed Shift"), 1, "the own order's spell, written once");
+    const explorerOnly = hero("druid", 4, { advancement: ["druid-01-order-leaf"], class_feats: ["order-explorer"] });
+    assert.deepEqual(focusOffered(explorerOnly), [], "no Order Magic");
+    // an order-spell feat writes its spell
+    const windCaller = hero("druid", 8, { advancement: ["druid-01-order-storm"], class_feats: ["wind-caller"] });
+    assert.equal(spellRows(windCaller, "Stormwind Flight"), 1);
+    assert.ok(held(windCaller, "stormwind-flight"));
+
+    // a ranger sees the Spells step only with Initiate Warden, which offers the initial warden spells and no others
+    assert.ok(!hero("ranger", 1).visible.includes("spells"), "no warden feat");
+    const warden = hero("ranger", 1, { class_feats: ["initiate-warden"] });
+    assert.ok(warden.visible.includes("spells"));
+    assert.deepEqual([...warden.offers.spells].sort(), ["gravity-weapon", "heal-companion", "magic-hide"]);
+    const advancedWarden = hero("ranger", 4, { class_feats: ["initiate-warden", "advanced-warden"] });
+    assert.deepEqual([...advancedWarden.offers.spells].sort(), [
+      "animal-feature",
+      "enlarge-companion",
+      "gravity-weapon",
+      "heal-companion",
+      "hunters-luck",
+      "magic-hide",
+      "soothing-mist",
+    ]);
+    // each higher tier adds its own spells: Masterful Warden without Advanced Warden adds only the master ones,
+    // Peerless Warden only the peerless ones
+    const initial = ["gravity-weapon", "heal-companion", "magic-hide"];
+    const masterfulWarden = hero("ranger", 6, { class_feats: ["initiate-warden", "masterful-warden"] });
+    assert.deepEqual(
+      [...masterfulWarden.offers.spells].sort(),
+      [...initial, "ephemeral-tracking", "rangers-bramble"].sort(),
+    );
+    const peerlessWarden = hero("ranger", 10, { class_feats: ["initiate-warden", "peerless-warden"] });
+    assert.deepEqual(
+      [...peerlessWarden.offers.spells].sort(),
+      [...initial, "hunters-vision", "terrain-transposition"].sort(),
+    );
+    const picked = hero("ranger", 1, { class_feats: ["initiate-warden"], spells: ["gravity-weapon"] });
+    assert.equal(spellRows(picked, "Gravity Weapon"), 1);
+
+    // an ancestry feat that grants an exact innate spell writes that spell's row; it opens no Spells step
+    const stonewalker = hero("fighter", 9, { ancestry_feats: ["stonewalker"] }, "dwarf");
+    assert.equal(spellRows(stonewalker, "One with Stone"), 1);
+    assert.ok(!stonewalker.visible.includes("spells"));
+    assert.equal(spellRows(hero("fighter", 9, {}, "dwarf"), "One with Stone"), 0);
+    // Halo is a constant glow, not a spell the character casts: its Features row and no Light row
+    const halo = hero("fighter", 1, { heritage: ["nephilim"], ancestry_feats: ["halo"] });
+    assert.ok(halo.build.rows.some((row) => row.list === "features" && row.values.name === "Halo"));
+    assert.equal(spellRows(halo, "Light"), 0);
+    // so does a skill feat: Arcane Sense writes detect magic, and a wizard's Spells step lists it as held
+    // (the wizard's Arcana comes from a one-skill class choice, made here)
+    const sense = make({
+      fields: { level: 2 },
+      picks: { ancestry: ["human"], class: ["wizard"], skill_feats: ["arcane-sense"] },
+      trainedChoices: { "class/wizard/wizard_arcana": ["arcana"] },
+    });
+    assert.equal(spellRows(sense, "Detect Magic"), 1);
+    assert.ok(held(sense, "detect-magic"));
+    assert.equal(spellRows(hero("wizard", 2), "Detect Magic"), 0);
+    // two feats granting the same spell keep one row (a leshy leaf druid's Bark and Tendril and Grown of Oak)
+    const oak = hero(
+      "druid",
+      9,
+      { advancement: ["druid-01-order-leaf"], ancestry_feats: ["bark-and-tendril"], class_feats: ["grown-of-oak"] },
+      "leshy",
+    );
+    for (const name of ["Bark and Tendril", "Grown of Oak"])
+      assert.ok(
+        oak.build.rows.some((row) => row.list === "features" && row.values.name === name),
+        name,
+      );
+    assert.equal(spellRows(oak, "Oaken Resilience"), 1);
+  }
+
   // ── the battle block ──
   const { battle } = definition;
   assert.deepEqual(battle.health, { pool: "hp" });
@@ -4627,7 +5794,7 @@ try {
   assert.equal(manifest.engine.min, "2.5.2");
   // the Engine refuses a changed ruleset under a version it already holds, so each release raises it
   // (0.1.0 shipped version 1); the sheet layout only gained fields, so its version stays
-  assert.equal(definition.version, 3);
+  assert.equal(definition.version, 4);
   assert.equal(definition.sheet.version, 1);
 
   // coined language names are reserved; the catalogs use plain names

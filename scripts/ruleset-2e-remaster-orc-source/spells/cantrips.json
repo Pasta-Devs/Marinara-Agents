@@ -1,0 +1,227 @@
+[
+  {
+    "id": "caustic-blast",
+    "label": "Caustic Blast",
+    "kind": "cantrip",
+    "rank": 0,
+    "traditions": ["arcane", "primal"],
+    "traits": ["acid", "concentrate", "manipulate"],
+    "text": "2 actions. Range 30 feet; area a 5-foot burst. Defense: basic Reflex. A ball of acid bursts where you aim it, splattering everyone in the burst for 1d8 acid damage. A creature that critically fails is also left with 1 persistent acid damage. Heightened (+2): 1d8 more initial damage, and 1 more persistent damage on a critical failure."
+  },
+  {
+    "id": "daze",
+    "label": "Daze",
+    "kind": "cantrip",
+    "rank": 0,
+    "traditions": ["arcane", "divine", "occult"],
+    "traits": ["concentrate", "manipulate", "mental", "nonlethal"],
+    "text": "2 actions. Range 60 feet; one creature. Defense: basic Will. Duration 1 round. A psychic jolt rattles the target's thoughts for 1d6 mental damage. On a critical failure it is stunned 1 as well. Heightened (+2): 1d6 more damage."
+  },
+  {
+    "id": "detect-magic",
+    "label": "Detect Magic",
+    "kind": "cantrip",
+    "rank": 0,
+    "traditions": ["arcane", "divine", "occult", "primal"],
+    "traits": ["concentrate", "detection", "manipulate"],
+    "text": "2 actions. Area a 30-foot emanation. A pulse goes out from you and tells you only whether magic is present nearby, nothing more. You may leave out magic you already know about, such as your party's items and running spells. Illusion magic registers only if its rank is below this spell's rank, though an item that merely carries an illusion aura without disguising itself is usually found as normal. Heightened (3rd): the GM tells you the rank or level of the strongest magic found. Heightened (4th): as 3rd, and you also narrow the strongest source down to a 5-foot cube (or the nearest whole object if it is bigger), the way an imprecise sense locates things."
+  },
+  {
+    "id": "divine-lance",
+    "label": "Divine Lance",
+    "kind": "cantrip",
+    "rank": 0,
+    "traditions": ["divine"],
+    "traits": ["attack", "concentrate", "manipulate", "sanctified", "spirit"],
+    "text": "2 actions. Range 60 feet; one creature. Defense: AC. A shaft of divine power leaps at the target: roll a ranged spell attack against its AC. A hit deals 2d4 spirit damage, doubled on a critical hit. Heightened (+1): 1d4 more damage."
+  },
+  {
+    "id": "electric-arc",
+    "label": "Electric Arc",
+    "kind": "cantrip",
+    "rank": 0,
+    "traditions": ["arcane", "primal"],
+    "traits": ["concentrate", "electricity", "manipulate"],
+    "text": "2 actions. Range 30 feet; one or two creatures. Defense: basic Reflex. Lightning jumps between the targets, and each one takes 2d4 electricity damage. Heightened (+1): 1d4 more damage."
+  },
+  {
+    "id": "figment",
+    "label": "Figment",
+    "kind": "cantrip",
+    "rank": 0,
+    "traditions": ["arcane", "occult"],
+    "traits": ["concentrate", "illusion", "manipulate", "subtle"],
+    "text": "2 actions. Range 30 feet. Duration: sustained. You conjure one simple false sound or image. A sound gains the auditory trait and holds no understandable speech or complex music. An image gains the visual trait, fits inside a 5-foot cube, and looks rough and obviously fake to anyone within 15 feet. Whenever you cast or Sustain it, you may try to Create a Diversion using the illusion, with a +2 circumstance bonus on the Deception check; any creature the attempt fails against sees through the figment."
+  },
+  {
+    "id": "forbidding-ward",
+    "label": "Forbidding Ward",
+    "kind": "cantrip",
+    "rank": 0,
+    "traditions": ["divine", "occult"],
+    "traits": ["concentrate", "manipulate"],
+    "text": "2 actions. Range 30 feet; one ally and one enemy. Duration: sustained, up to 1 minute. You shelter the ally from the chosen foe: the ally has a +1 status bonus to AC and to saving throws against attacks, spells and other effects that enemy uses. Heightened (6th): the bonus becomes +2."
+  },
+  {
+    "id": "frostbite",
+    "label": "Frostbite",
+    "kind": "cantrip",
+    "rank": 0,
+    "traditions": ["arcane", "primal"],
+    "traits": ["cold", "concentrate", "manipulate"],
+    "text": "2 actions. Range 60 feet; one creature. Defense: basic Fortitude. Freezing cold closes over the target for 2d4 cold damage. On a critical failure it also has weakness 1 to bludgeoning until your next turn starts. Heightened (+1): 1d4 more damage, and the weakness grows by 1."
+  },
+  {
+    "id": "gouging-claw",
+    "label": "Gouging Claw",
+    "kind": "cantrip",
+    "rank": 0,
+    "traditions": ["arcane", "primal"],
+    "traits": ["attack", "concentrate", "manipulate", "morph"],
+    "text": "2 actions. Range touch; one creature. Defense: AC. Your arm briefly reshapes into a talon. Roll a melee spell attack against the target's AC; on a hit it takes 2d6 slashing or 2d6 piercing damage (you pick) and 2 persistent bleed damage. A critical hit doubles both the damage and the bleed. Heightened (+1): 1d6 more damage and 1 more bleed."
+  },
+  {
+    "id": "guidance",
+    "label": "Guidance",
+    "kind": "cantrip",
+    "rank": 0,
+    "traditions": ["divine", "occult", "primal"],
+    "traits": ["concentrate"],
+    "text": "1 action. Range 30 feet; one creature. Duration: until your next turn starts. You call on higher powers to steady the target. Once before the spell ends, it may add a +1 status bonus to one saving throw, skill check, attack roll or Perception check, choosing to do so before it rolls; using the bonus ends the spell. Afterward the target cannot benefit from guidance again for 1 hour."
+  },
+  {
+    "id": "ignition",
+    "label": "Ignition",
+    "kind": "cantrip",
+    "rank": 0,
+    "traditions": ["arcane", "primal"],
+    "traits": ["attack", "concentrate", "fire", "manipulate"],
+    "text": "2 actions. Range 30 feet; one creature. Defense: AC. With a snap, you set the target smoldering. Roll a ranged spell attack against its AC; a hit deals 2d4 fire damage. Against a target within your melee reach, you may make it a melee spell attack instead, and then every damage die of the spell, persistent and heightened dice included, is a d6. A critical hit doubles the damage and adds 1d4 persistent fire damage (1d6 in melee). Heightened (+1): one more die of initial damage, and one more die of persistent fire damage on a critical hit."
+  },
+  {
+    "id": "know-the-way",
+    "label": "Know the Way",
+    "kind": "cantrip",
+    "rank": 0,
+    "traditions": ["divine", "occult", "primal"],
+    "traits": ["concentrate", "detection", "manipulate"],
+    "text": "2 actions. Your sense of direction snaps into place. You learn which way north lies, where there is a north, and you may name a spot you stood in during the past 24 hours to learn its direction from you. Heightened (3rd): the spot may be from the past week. Heightened (7th): any spot you have ever been to."
+  },
+  {
+    "id": "light",
+    "label": "Light",
+    "kind": "cantrip",
+    "rank": 0,
+    "traditions": ["arcane", "divine", "occult", "primal"],
+    "traits": ["concentrate", "light", "manipulate"],
+    "text": "2 actions. Range 120 feet. It lasts until your next daily preparations. A glowing orb in the color of your choice gives bright light to 20 feet and dim light 20 feet past that. Create it in a willing creature's space and it can follow that creature around. Sustaining the spell moves the orb up to 60 feet, attaching it to or freeing it from a creature as it goes. You can Dismiss it. You may have four of these orbs at once; casting a fifth makes you end one of the others. Heightened (4th): bright light to 60 feet, and dim light 60 feet beyond."
+  },
+  {
+    "id": "message",
+    "label": "Message",
+    "kind": "cantrip",
+    "rank": 0,
+    "traditions": ["arcane", "divine", "occult"],
+    "traits": ["auditory", "concentrate", "illusion", "linguistic", "mental", "subtle"],
+    "text": "1 action. Range 120 feet; one creature. Duration: see below. You form words silently, and the target hears them as clearly as if you stood beside it, while anyone else hears no more than your lips would give away. The target may answer briefly, as a reaction, or on its next turn as a free action, if it can see you and is within range; its answer reaches only your ear in the same way. Heightened (3rd): range 500 feet."
+  },
+  {
+    "id": "prestidigitation",
+    "label": "Prestidigitation",
+    "kind": "cantrip",
+    "rank": 0,
+    "traditions": ["arcane", "divine", "occult", "primal"],
+    "traits": ["concentrate", "manipulate"],
+    "text": "2 actions. Range 10 feet; one object (only for Cook, Lift or Tidy). Duration: sustained. Small magical tricks, one each time you Sustain the spell. Cook: chill, heat or season up to 1 pound of nonliving matter. Lift: slowly raise an unattended object, light Bulk at most, 1 foot off the ground. Make: shape a short-lived trinket of negligible Bulk from congealed magic; it looks crude and is extremely fragile, lasts only while you Sustain the spell, and serves as no tool, weapon, locus or spell cost. Tidy: color, clean or dirty an object of light Bulk or less; a 1-Bulk object takes 10 rounds of focus, a bigger one 1 minute per Bulk. The spell deals no damage, imposes no harmful condition, and any real change it makes to an object beyond these lasts only while you Sustain it."
+  },
+  {
+    "id": "read-aura",
+    "label": "Read Aura",
+    "kind": "cantrip",
+    "rank": 0,
+    "traditions": ["arcane", "divine", "occult", "primal"],
+    "traits": ["concentrate", "detection", "manipulate"],
+    "text": "1 minute to cast. Range 30 feet; one object. You study the object's aura, and when the casting ends you know whether it is magical. You, and anyone you tell about the aura, have a +2 circumstance bonus to Identify Magic on it. An illusory object is revealed only if its effect's rank is below this spell's rank. Heightened (3rd): up to 10 objects. Heightened (6th): any number of objects."
+  },
+  {
+    "id": "shield",
+    "label": "Shield",
+    "kind": "cantrip",
+    "rank": 0,
+    "traditions": ["arcane", "divine", "occult"],
+    "traits": ["concentrate", "force"],
+    "text": "1 action. Duration: until your next turn starts. A floating plane of force guards you. It counts as Raise a Shield, so you gain a +1 circumstance bonus to AC until your next turn starts, and no hand is needed. While it lasts you can use Shield Block with it; it has Hardness 5, and its block works even against a spell or magical effect that deals no physical damage. Once you Shield Block with it, the spell ends and you cannot cast it again for 10 minutes. Heightened (+2): Hardness 5 higher."
+  },
+  {
+    "id": "sigil",
+    "label": "Sigil",
+    "kind": "cantrip",
+    "rank": 0,
+    "traditions": ["arcane", "divine", "occult", "primal"],
+    "traits": ["concentrate", "manipulate"],
+    "text": "2 actions. Range touch; one creature or object. Duration: unlimited (see below). You leave your personal mark, about a square inch, on the target without harming it. The mark is visible or invisible, and an Interact action touching the target switches it. Five minutes of scrubbing removes it. On a creature it wears away after a week; casting the spell at a higher rank makes it last longer. Heightened (3rd): it wears away after a month. Heightened (5th): after a year. Heightened (7th): it never wears away."
+  },
+  {
+    "id": "stabilize",
+    "label": "Stabilize",
+    "kind": "cantrip",
+    "rank": 0,
+    "traditions": ["divine", "primal"],
+    "traits": ["concentrate", "healing", "manipulate", "vitality"],
+    "text": "2 actions. Range 30 feet; one dying creature. Vital energy pulls the target back from the brink: it is no longer dying, but stays unconscious at 0 Hit Points."
+  },
+  {
+    "id": "summon-instrument",
+    "label": "Summon Instrument",
+    "kind": "cantrip",
+    "rank": 0,
+    "traditions": ["arcane", "divine", "occult"],
+    "traits": ["concentrate", "manipulate"],
+    "text": "3 actions. Duration 1 hour. An ordinary handheld musical instrument of your choice appears in your hand. It plays only for you and disappears when the spell ends, or when you cast the spell again. Heightened (5th): it is a virtuoso handheld instrument."
+  },
+  {
+    "id": "tangle-vine",
+    "label": "Tangle Vine",
+    "kind": "cantrip",
+    "rank": 0,
+    "traditions": ["arcane", "primal"],
+    "traits": ["attack", "concentrate", "manipulate", "plant", "wood"],
+    "text": "2 actions. Range 30 feet; one creature. Defense: AC. A vine whips out of nowhere from your hand to bind the target; roll a spell attack against it. Critical success: it is immobilized and its Speeds drop by 10 feet (a circumstance penalty) for 1 round. Success: only the Speed penalty, for 1 round. Failure: no effect. Escaping against your spell DC ends the penalty and the immobilization. Heightened (2nd): the effects last 2 rounds. Heightened (4th): they last 1 minute."
+  },
+  {
+    "id": "telekinetic-hand",
+    "label": "Telekinetic Hand",
+    "kind": "cantrip",
+    "rank": 0,
+    "traditions": ["arcane", "occult"],
+    "traits": ["concentrate", "manipulate"],
+    "text": "2 actions. Range 30 feet; one unattended object, light Bulk at most. Duration: sustained. An unseen or ghostly hand takes hold of the object and floats it up to 20 feet in whatever direction you like, and another 20 feet each time you Sustain the spell. If the object is still aloft when the spell ends, it drops. Heightened (3rd): an object of up to 1 Bulk. Heightened (5th): range 60 feet, up to 1 Bulk. Heightened (7th): range 60 feet, up to 2 Bulk."
+  },
+  {
+    "id": "telekinetic-projectile",
+    "label": "Telekinetic Projectile",
+    "kind": "cantrip",
+    "rank": 0,
+    "traditions": ["arcane", "occult"],
+    "traits": ["attack", "concentrate", "manipulate"],
+    "text": "2 actions. Range 30 feet; one creature. Defense: AC. You fling an unattended loose object of 1 Bulk or less, within range, at the target. Roll a spell attack against its AC: a hit deals 2d6 bludgeoning, piercing or slashing damage, whichever suits the object, and a critical hit doubles it. The object's own traits and magic play no part in the attack or damage. Heightened (+1): 1d6 more damage."
+  },
+  {
+    "id": "vitality-lash",
+    "label": "Vitality Lash",
+    "kind": "cantrip",
+    "rank": 0,
+    "traditions": ["divine", "primal"],
+    "traits": ["concentrate", "manipulate", "vitality"],
+    "text": "2 actions. Range 30 feet; one undead creature or other creature with void healing. Defense: basic Fortitude. Raw life energy tears at the target's twisted essence for 2d6 vitality damage. On a critical failure it is also enfeebled 1 until your next turn starts. Heightened (+1): 1d6 more damage."
+  },
+  {
+    "id": "void-warp",
+    "label": "Void Warp",
+    "kind": "cantrip",
+    "rank": 0,
+    "traditions": ["arcane", "divine", "occult"],
+    "traits": ["concentrate", "manipulate", "void"],
+    "text": "2 actions. Range 30 feet; one living creature. Defense: basic Fortitude. Void energy gnaws at the target's life for 2d4 void damage. On a critical failure it is also enfeebled 1 until your next turn starts. Heightened (+1): 1d4 more damage."
+  }
+]

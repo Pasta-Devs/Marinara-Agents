@@ -72,6 +72,7 @@
   {
     "id": "untamed-form",
     "label": "Untamed Form",
+    "spells": ["untamed-form"],
     "level": 1,
     "type": "class",
     "class": "druid",
@@ -257,6 +258,7 @@
   {
     "id": "grown-of-oak",
     "label": "Grown of Oak",
+    "spells": ["oaken-resilience"],
     "level": 6,
     "type": "class",
     "class": "druid",
@@ -402,6 +404,7 @@
   {
     "id": "wind-caller",
     "label": "Wind Caller",
+    "spells": ["stormwind-flight"],
     "level": 8,
     "type": "class",
     "class": "druid",
@@ -554,6 +557,7 @@
   {
     "id": "primal-summons",
     "label": "Primal Summons",
+    "spells": ["primal-summons"],
     "level": 12,
     "type": "class",
     "class": "druid",
@@ -650,6 +654,7 @@
   {
     "id": "impaling-briars",
     "label": "Impaling Briars",
+    "spells": ["impaling-briars"],
     "level": 16,
     "type": "class",
     "class": "druid",
@@ -693,6 +698,7 @@
   {
     "id": "invoke-disaster",
     "label": "Invoke Disaster",
+    "spells": ["storm-lord"],
     "level": 18,
     "type": "class",
     "class": "druid",
@@ -752,6 +758,7 @@
   {
     "id": "true-shapeshifter",
     "label": "True Shapeshifter",
+    "spells": ["nature-incarnate"],
     "level": 20,
     "type": "class",
     "class": "druid",

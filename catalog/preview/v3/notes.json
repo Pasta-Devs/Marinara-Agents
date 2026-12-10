@@ -68,6 +68,12 @@
     "ruleset-2e-remaster-orc": {
       "versions": [
         {
+          "version": "0.4.0",
+          "date": "2026-12-09",
+          "notes": "- A Spells list and catalog: the core book's 25 cantrips, 300 spells, 19 rituals and the 147 focus spells of six of its eight classes.\n- The builder's Spells step offers the cantrips and spells of the class's tradition (a witch's by its patron) up to the rank it casts. A ranger gets warden spells with the warden feats. Clerics pick domain spells at two steps of their own, and a witch picks its first hex at a Witch hex step.\n- A muse, patron, school, order or feat that gives a focus or innate spell writes it, shown as held. Rituals and other spells are added from the Spells list's own picker, which doesn't check them.\n- A chat moving to version 4 gains the Spells step; run the builder again to get granted spells. A 0.3.0 witch or wizard loses its lesson picks or its Advanced School Spell pick, as each lesson and school is now its own entry, and picks them again once under Class feats.",
+          "highlight": true
+        },
+        {
           "version": "0.3.0",
           "date": "2026-12-08",
           "notes": "- The Class feats step covers all eight classes: 518 feats (69 bard, 69 cleric, 63 druid, 92 fighter, 61 ranger, 81 rogue, 39 witch, 44 wizard).\n- New subclass picks: a bard's muse, a ranger's hunter's edge, a wizard's school and thesis. Doctrine, order and racket are now recorded too.\n- The builder checks prerequisites on another feat, a subclass, a divine font, a sanctification, a skill rank and an attribute.\n- A muse, order, doctrine or the familiar thesis grants its feat, shown as held. Feats that give a Focus Point raise the pool, up to 3. Five feats (such as Hierophant's Power) set 10th-rank slots to 2. A ruffian's medium armor rises with light armor.\n- A chat moving to version 3 keeps its built rows. The builder asks for the new muse, hunter's edge, school or thesis pick under Class advancement. A cleric, druid or rogue built before 0.3.0 removes its doctrine, order or racket there and picks it again, which records it and grants its feat.",

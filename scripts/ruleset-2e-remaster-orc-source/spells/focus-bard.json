@@ -1,0 +1,217 @@
+[
+  {
+    "id": "counter-performance",
+    "label": "Counter Performance",
+    "kind": "focus",
+    "rank": 1,
+    "traits": ["uncommon", "composition", "concentrate", "fortune", "mental"],
+    "grantedBy": {
+      "subclass": {
+        "field": "bard_muse",
+        "is": ["enigma", "maestro", "polymath", "warrior"]
+      }
+    },
+    "text": "Reaction. Trigger: you or an ally within 60 feet must save against an effect that is auditory or visual. Area a 60-foot emanation. You answer the effect with a performance of a kind you know: roll Performance, with an auditory performance against an auditory trigger and a visual one against a visual trigger, and this reaction takes that performance's traits. You and each ally in the area may use your Performance result in place of the saving throw when it is better. Every bard starts with this composition."
+  },
+  {
+    "id": "courageous-anthem",
+    "label": "Courageous Anthem",
+    "kind": "focus",
+    "rank": 0,
+    "traits": ["uncommon", "composition", "concentrate", "emotion", "mental"],
+    "grantedBy": {
+      "subclass": {
+        "field": "bard_muse",
+        "is": ["enigma", "maestro", "polymath", "warrior"]
+      }
+    },
+    "text": "Cantrip 1. 1 action. Area a 60-foot emanation. Duration: 1 round. Your encouragement lifts your side: you and every ally in the area add a +1 status bonus to attack and damage rolls, and to saves against fear effects. Every bard starts with this composition cantrip."
+  },
+  {
+    "id": "hymn-of-healing",
+    "label": "Hymn of Healing",
+    "kind": "focus",
+    "rank": 1,
+    "traits": ["uncommon", "composition", "concentrate", "healing", "vitality"],
+    "grantedBy": {
+      "feat": "hymn-of-healing"
+    },
+    "text": "2 actions. Range 30 feet; you or one ally. Duration: sustained, 4 rounds at most. Your song knits the target's wounds, giving it fast healing 2. It also gains 2 temporary Hit Points, lasting 1 round, as you cast the spell and on your first Sustain of it each round. Heightened (+1): the fast healing and the temporary Hit Points each rise by 2."
+  },
+  {
+    "id": "lingering-composition",
+    "label": "Lingering Composition",
+    "kind": "focus",
+    "rank": 1,
+    "traits": ["uncommon", "concentrate", "spellshape"],
+    "grantedBy": {
+      "feat": "lingering-composition"
+    },
+    "text": "Free action. If your next action casts a composition cantrip that lasts 1 round, roll Performance. The DC is normally a standard DC for the level of the composition's highest-level target, though the GM can set another to suit the moment. Critical success: the composition lasts 4 rounds. Success: it lasts 3 rounds. Failure: it lasts 1 round, and casting this spell costs no Focus Point."
+  },
+  {
+    "id": "loremasters-etude",
+    "label": "Loremaster's Etude",
+    "kind": "focus",
+    "rank": 1,
+    "traits": ["uncommon", "composition", "fortune", "manipulate"],
+    "grantedBy": {
+      "feat": "loremasters-etude"
+    },
+    "text": "Free action. Trigger: you or an ally within range tries a Recall Knowledge check. Range 30 feet; you or the triggering ally. Your muse's secrets sharpen the memory: the target rolls that Recall Knowledge check twice and keeps the better result."
+  },
+  {
+    "id": "song-of-strength",
+    "label": "Song of Strength",
+    "kind": "focus",
+    "rank": 0,
+    "traits": ["uncommon", "composition", "concentrate", "emotion", "mental"],
+    "grantedBy": {
+      "feat": "song-of-strength"
+    },
+    "text": "Cantrip 1. 1 action. Area a 60-foot emanation. Duration: 1 round. A hearty call steels your side: you and your allies add a +1 status bonus to Athletics checks, and the same bonus to their DCs against Athletics actions such as Disarm, Reposition, Shove and Trip."
+  },
+  {
+    "id": "uplifting-overture",
+    "label": "Uplifting Overture",
+    "kind": "focus",
+    "rank": 0,
+    "traits": ["uncommon", "composition", "concentrate", "emotion", "mental"],
+    "grantedBy": {
+      "feat": "uplifting-overture"
+    },
+    "text": "Cantrip 1. 1 action. Range 60 feet; one ally. Duration: 1 round. Your cheering counts as readying to Aid the ally on a skill check you name. When you then use the Aid reaction, you may roll Performance in place of the usual skill, and a failure becomes a success; at legendary Performance you critically succeed without rolling. The GM can rule it out when encouragement would spoil the check, as when Sneaking quietly or holding a disguise."
+  },
+  {
+    "id": "rallying-anthem",
+    "label": "Rallying Anthem",
+    "kind": "focus",
+    "rank": 0,
+    "traits": ["uncommon", "composition", "concentrate", "emotion", "mental"],
+    "grantedBy": {
+      "feat": "rallying-anthem"
+    },
+    "text": "Cantrip 2. 1 action. Area a 60-foot emanation. Duration: 1 round. Your song spurs your side to guard itself: you and every ally in the area get a +1 status bonus to AC and saves, and resistance to physical damage equal to half the spell's rank."
+  },
+  {
+    "id": "triple-time",
+    "label": "Triple Time",
+    "kind": "focus",
+    "rank": 0,
+    "traits": ["uncommon", "composition", "emotion", "manipulate", "mental"],
+    "grantedBy": {
+      "feat": "triple-time"
+    },
+    "text": "Cantrip 2. 1 action. Area a 60-foot emanation. Duration: 1 round. A quick tempo hurries everyone along: you and every ally in the area get a +10-foot status bonus to all Speeds."
+  },
+  {
+    "id": "dirge-of-doom",
+    "label": "Dirge of Doom",
+    "kind": "focus",
+    "rank": 0,
+    "traits": ["uncommon", "composition", "concentrate", "emotion", "fear", "mental"],
+    "grantedBy": {
+      "feat": "dirge-of-doom"
+    },
+    "text": "Cantrip 3. 1 action. Area a 30-foot emanation. Duration: 1 round. Enemies in the area are frightened 1, and while they stay in it their frightened value can't drop below 1."
+  },
+  {
+    "id": "song-of-marching",
+    "label": "Song of Marching",
+    "kind": "focus",
+    "rank": 0,
+    "traits": ["uncommon", "composition", "concentrate", "mental"],
+    "grantedBy": {
+      "feat": "song-of-marching"
+    },
+    "text": "Cantrip 3. 1 action. Area a 60-foot emanation. Duration: sustained, 1 hour at most. A steady marching beat keeps your group moving: everyone in the area on your side, you included, can Hustle throughout the spell on top of other exploration activities (yours is Sustaining it), and are then temporarily immune for 1 day. If an encounter starts while you play, you can roll Performance for initiative, and that roll gets a +1 status bonus for you and for the affected allies. Heightened (6th): Sustain it up to 2 hours. Heightened (9th): up to 4 hours."
+  },
+  {
+    "id": "fortissimo-composition",
+    "label": "Fortissimo Composition",
+    "kind": "focus",
+    "rank": 4,
+    "traits": ["uncommon", "concentrate", "spellshape"],
+    "grantedBy": {
+      "feat": "fortissimo-composition"
+    },
+    "text": "Free action. If your next action casts courageous anthem, rallying anthem or song of strength, roll Performance. The DC is normally the highest Will DC among the composition's targets, though the GM can set another to suit the moment. Critical success: its status bonus becomes +3. Success: it becomes +2. Failure: the bonus stays +1, and casting this spell costs no Focus Point."
+  },
+  {
+    "id": "deathward-ode",
+    "label": "Deathward Ode",
+    "kind": "focus",
+    "rank": 5,
+    "traits": ["uncommon", "composition", "concentrate"],
+    "grantedBy": {
+      "feat": "deathward-ode"
+    },
+    "text": "Reaction. Trigger: a creature's dying value is about to reach the number at which it dies. Range 60 feet; the triggering creature. Your song holds death back: the target's dying value stays 1 below the number that would kill it. It does nothing against effects that kill without raising the dying value, such as disintegrate and death effects."
+  },
+  {
+    "id": "house-of-imaginary-walls",
+    "label": "House of Imaginary Walls",
+    "kind": "focus",
+    "rank": 0,
+    "traits": ["uncommon", "composition", "illusion", "manipulate", "visual"],
+    "grantedBy": {
+      "feat": "house-of-imaginary-walls"
+    },
+    "text": "Cantrip 5. 1 action. Duration: 1 round. You mime an invisible wall, 10 feet by 10 feet, next to you and within your reach. It is solid to any creature that doesn't disbelieve it, incorporeal ones included, and you and your allies may choose to believe in it and treat it as solid (to climb onto it, say). A creature that disbelieves it is temporarily immune to this spell for 1 minute. It doesn't stop objects, or creatures that didn't see your visual performance. The wall has AC 10, Hardness twice the spell's rank and Hit Points four times the spell's rank."
+  },
+  {
+    "id": "symphony-of-the-unfettered-heart",
+    "label": "Symphony of the Unfettered Heart",
+    "kind": "focus",
+    "rank": 5,
+    "traits": ["uncommon", "composition", "concentrate"],
+    "grantedBy": {
+      "feat": "symphony-of-the-unfettered-heart"
+    },
+    "text": "2 actions. Range 30 feet; you or one ally. Your music frees the target: roll Performance to counteract one effect giving it one of these conditions: grabbed, immobilized, paralyzed, restrained, slowed or stunned. The counteract DC comes from the condition's source (the Escape DC for grabbed, for example). If you fail, you can't try against that effect on that target again for 1 day. Heightened (9th): up to four targets."
+  },
+  {
+    "id": "allegro",
+    "label": "Allegro",
+    "kind": "focus",
+    "rank": 0,
+    "traits": ["uncommon", "composition", "concentrate", "emotion", "mental"],
+    "grantedBy": {
+      "feat": "allegro"
+    },
+    "text": "Cantrip 7. 1 action. Range 30 feet; one ally. Duration: 1 round. Your rapid playing hurries the ally: it is quickened, and can spend the extra action only to Strike, Stride or Step."
+  },
+  {
+    "id": "soothing-ballad",
+    "label": "Soothing Ballad",
+    "kind": "focus",
+    "rank": 7,
+    "traits": ["uncommon", "composition", "concentrate", "emotion", "healing", "manipulate", "mental"],
+    "grantedBy": {
+      "feat": "soothing-ballad"
+    },
+    "text": "2 actions. Range 30 feet; you and up to 9 allies. Your muse calms the targets. Choose one effect: the spell tries to counteract fear effects on them; it tries to counteract effects that paralyze them; or it restores 7d8 Hit Points to each of them. Heightened (+1): the healing rises by 1d8."
+  },
+  {
+    "id": "enrapturing-refrain",
+    "label": "Enrapturing Refrain",
+    "kind": "focus",
+    "rank": 10,
+    "traits": ["uncommon", "composition", "concentrate", "incapacitation", "mental", "sonic"],
+    "grantedBy": {
+      "feat": "enrapturing-refrain"
+    },
+    "text": "2 actions. Area a 5-foot emanation. Defense: Will. Duration: 1 minute. Listeners are drawn after your playing. Each creature in the area saves when you cast the spell or when it first enters, and is then temporarily immune for 1 day. Once a turn you can Sustain the spell to widen the emanation by 5 feet, and you can Dismiss it. Critical success: unaffected. Success: fascinated with you. Failure: fascinated, and it spends all its actions moving toward you and praising your performance; a hostile action used against it ends this. Critical failure: it gains the minion trait under your control, until a hostile action is used against it or you direct it to take an action that harms it."
+  },
+  {
+    "id": "fatal-aria",
+    "label": "Fatal Aria",
+    "kind": "focus",
+    "rank": 10,
+    "traits": ["uncommon", "composition", "concentrate", "death", "emotion", "mental"],
+    "grantedBy": {
+      "feat": "fatal-aria"
+    },
+    "text": "1 action. Range 30 feet; one creature. Your music is so perfect that it can kill with joy or grief; once targeted, the creature is temporarily immune for 1 minute. What happens depends on its level and Hit Points. 16th or lower: it dies at once. 17th: with 50 Hit Points or fewer it dies at once; otherwise it drops to 0 Hit Points and is dying 1. 18th or higher: it takes 50 damage, and dies at once if that leaves it at 0 Hit Points."
+  }
+]

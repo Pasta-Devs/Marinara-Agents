@@ -686,6 +686,7 @@
   {
     "id": "avatars-audience",
     "label": "Avatar's Audience",
+    "spells": ["interplanar-teleport"],
     "level": 20,
     "type": "class",
     "class": "cleric",

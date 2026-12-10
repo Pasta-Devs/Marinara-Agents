@@ -36,24 +36,28 @@
         {
           "id": "enigma",
           "label": "Enigma",
+          "spells": ["counter-performance", "courageous-anthem", "sure-strike"],
           "feat": "bardic-lore",
           "text": "A muse of hidden truths and unanswered questions. Your 1st-level bard feat is Bardic Lore, and sure strike joins your repertoire."
         },
         {
           "id": "maestro",
           "label": "Maestro",
+          "spells": ["counter-performance", "courageous-anthem", "soothe"],
           "feat": "lingering-composition",
           "text": "A muse of craft, teachers and rivals, urging you to outdo the great composers. Your 1st-level bard feat is Lingering Composition, and soothe joins your repertoire."
         },
         {
           "id": "polymath",
           "label": "Polymath",
+          "spells": ["counter-performance", "courageous-anthem", "phantasmal-minion"],
           "feat": "versatile-performance",
           "text": "A muse of many interests that keeps you moving between pursuits. Your 1st-level bard feat is Versatile Performance, and phantasmal minion joins your repertoire."
         },
         {
           "id": "warrior",
           "label": "Warrior",
+          "spells": ["counter-performance", "courageous-anthem", "fear"],
           "feat": "martial-performance",
           "text": "A muse that has seen many battles and makes the battlefield your stage. Your 1st-level bard feat is Martial Performance, and fear joins your repertoire."
         }
@@ -259,6 +263,7 @@
         {
           "id": "animal",
           "label": "Animal",
+          "spells": ["heal-animal"],
           "skill": "athletics",
           "feat": "animal-companion",
           "text": "An animal companion fights beside you, and your order spell heals it."
@@ -266,6 +271,7 @@
         {
           "id": "leaf",
           "label": "Leaf",
+          "spells": ["cornucopia"],
           "skill": "diplomacy",
           "feat": "leshy-familiar",
           "text": "A leshy familiar keeps you company, and your order spell grows healing fruit."
@@ -273,6 +279,7 @@
         {
           "id": "storm",
           "label": "Storm",
+          "spells": ["tempest-surge"],
           "skill": "acrobatics",
           "feat": "storm-born",
           "text": "Wind and rain do not hinder you (Storm Born), and your order spell calls lightning."
@@ -280,6 +287,7 @@
         {
           "id": "untamed",
           "label": "Untamed",
+          "spells": ["untamed-shift"],
           "skill": "intimidation",
           "feat": "untamed-form",
           "text": "You can take the shape of a beast (Untamed Form), and your order spell, untamed shift, changes part of your body, such as growing claws."
@@ -619,6 +627,7 @@
         {
           "id": "faith",
           "label": "Faith",
+          "spells": ["stoke-the-heart", "command"],
           "tradition": "divine",
           "skill": "religion",
           "hexCantrip": "Stoke the Heart",
@@ -632,6 +641,7 @@
         {
           "id": "script",
           "label": "Written word",
+          "spells": ["discern-secrets", "runic-weapon"],
           "tradition": "arcane",
           "skill": "arcana",
           "hexCantrip": "Discern Secrets",
@@ -645,6 +655,7 @@
         {
           "id": "spite",
           "label": "Spite",
+          "spells": ["evil-eye", "enfeeble"],
           "tradition": "occult",
           "skill": "occultism",
           "hexCantrip": "Evil Eye",
@@ -658,6 +669,7 @@
         {
           "id": "winter",
           "label": "Winter",
+          "spells": ["clinging-ice", "gust-of-wind"],
           "tradition": "primal",
           "skill": "nature",
           "hexCantrip": "Clinging Ice",
@@ -671,6 +683,7 @@
         {
           "id": "fate",
           "label": "Fate",
+          "spells": ["nudge-fate", "sure-strike"],
           "tradition": "occult",
           "skill": "occultism",
           "hexCantrip": "Nudge Fate",
@@ -684,6 +697,7 @@
         {
           "id": "night",
           "label": "Night",
+          "spells": ["shroud-of-night", "fear"],
           "tradition": "occult",
           "skill": "occultism",
           "hexCantrip": "Shroud of Night",
@@ -697,6 +711,7 @@
         {
           "id": "wilds",
           "label": "Wilds",
+          "spells": ["wilding-word"],
           "tradition": "primal",
           "skill": "nature",
           "hexCantrip": "Wilding Word",
@@ -783,36 +798,43 @@
         {
           "id": "ars-grammatica",
           "label": "Ars Grammatica",
+          "spells": ["protective-wards"],
           "text": "Words, runes and wards are the base of all magic: compel others, ward your friends and disrupt enemy spells. School focus spell: protective wards, with 1 Focus Point. Each day you prepare one more cantrip, from the curriculum. Its curriculum spells go in your spellbook, and you get an extra slot of each spell rank from 1 to 9 that you can cast, each day, for them alone (the 10th-rank slot gets none; the sheet's slot counts leave these out, so keep track of them yourself)."
         },
         {
           "id": "battle-magic",
           "label": "Battle Magic",
+          "spells": ["force-bolt"],
           "text": "Destructive energy for armies and soldiers, with shields and countermeasures for battlefield problems. School focus spell: force bolt, with 1 Focus Point. Each day you prepare one more cantrip, from the curriculum. Its curriculum spells go in your spellbook, and you get an extra slot of each spell rank from 1 to 9 that you can cast, each day, for them alone (the 10th-rank slot gets none; the sheet's slot counts leave these out, so keep track of them yourself)."
         },
         {
           "id": "boundary",
           "label": "The Boundary",
+          "spells": ["fortify-summoning"],
           "text": "Reach past the physical world to summon spirits and the dead and to work with dimensions. School focus spell: fortify summoning, with 1 Focus Point. Each day you prepare one more cantrip, from the curriculum. Its curriculum spells go in your spellbook, and you get an extra slot of each spell rank from 1 to 9 that you can cast, each day, for them alone (the 10th-rank slot gets none; the sheet's slot counts leave these out, so keep track of them yourself)."
         },
         {
           "id": "civic-wizardry",
           "label": "Civic Wizardry",
+          "spells": ["earthworks"],
           "text": "Magic for ordinary citizens: building, finding lost people and things, and easier travel, or knocking it all down. School focus spell: earthworks, with 1 Focus Point. Each day you prepare one more cantrip, from the curriculum. Its curriculum spells go in your spellbook, and you get an extra slot of each spell rank from 1 to 9 that you can cast, each day, for them alone (the 10th-rank slot gets none; the sheet's slot counts leave these out, so keep track of them yourself)."
         },
         {
           "id": "mentalism",
           "label": "Mentalism",
+          "spells": ["charming-push"],
           "text": "Guard minds and confuse lesser ones with figments, illusions and false sensations and memories. School focus spell: charming push, with 1 Focus Point. Each day you prepare one more cantrip, from the curriculum. Its curriculum spells go in your spellbook, and you get an extra slot of each spell rank from 1 to 9 that you can cast, each day, for them alone (the 10th-rank slot gets none; the sheet's slot counts leave these out, so keep track of them yourself)."
         },
         {
           "id": "protean-form",
           "label": "Protean Form",
+          "spells": ["scramble-body"],
           "text": "Treat the body as clay that magic can reshape, from a seed into a vine to a person into a beast. School focus spell: scramble body, with 1 Focus Point. Each day you prepare one more cantrip, from the curriculum. Its curriculum spells go in your spellbook, and you get an extra slot of each spell rank from 1 to 9 that you can cast, each day, for them alone (the 10th-rank slot gets none; the sheet's slot counts leave these out, so keep track of them yourself)."
         },
         {
           "id": "unified-magical-theory",
           "label": "Unified Magical Theory",
+          "spells": ["hand-of-the-apprentice"],
           "text": "You study every tradition in search of one theory of magic, and give up the curriculum and its extra slots. You get an extra 1st-level wizard class feat and one 1st-rank spell of your choice in your spellbook, and your focus spell is hand of the apprentice, with 1 Focus Point. Drain Bonded Item works once a day for each spell rank you can cast, each use recalling a spell of that rank."
         }
       ],

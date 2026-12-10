@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "2e-remaster-orc",
-  "version": 3,
+  "version": 4,
   "name": "2e Remaster (ORC)",
   "edition": "Second edition, Remaster rules, written from the open ORC-licensed reference",
   "license": {
@@ -1671,24 +1671,6 @@
       {
         "id": "feat_lunge",
         "label": "Has Lunge",
-        "type": "number",
-        "min": 0,
-        "max": 1,
-        "default": 0,
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "feat_major_lesson",
-        "label": "Has Major Lesson",
-        "type": "number",
-        "min": 0,
-        "max": 1,
-        "default": 0,
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "feat_major_lesson_2",
-        "label": "Has major-lesson-2",
         "type": "number",
         "min": 0,
         "max": 1,
@@ -5106,20 +5088,6 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
-        "id": "offer_major_lesson_2",
-        "label": "Major Lesson (2) offered",
-        "op": "multiply",
-        "of": [{ "derived": "is_class_witch" }, { "field": "feat_major_lesson" }],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
-        "id": "offer_major_lesson_3",
-        "label": "Major Lesson (3) offered",
-        "op": "multiply",
-        "of": [{ "derived": "is_class_witch" }, { "field": "feat_major_lesson_2" }],
-        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
-      },
-      {
         "id": "offer_witchs_communion",
         "label": "Witch's Communion offered",
         "op": "multiply",
@@ -5213,6 +5181,118 @@
         "label": "Convincing Illusion offered",
         "op": "multiply",
         "of": [{ "derived": "is_class_wizard" }, { "derived": "deception_expert" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_wizard_school_ars_grammatica",
+        "label": "Arcane school is ars-grammatica",
+        "op": "enumTable",
+        "from": { "field": "wizard_school" },
+        "table": { "ars-grammatica": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_advanced_school_spell_ars_grammati",
+        "label": "Advanced School Spell (Ars Grammatica) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_wizard" }, { "derived": "is_wizard_school_ars_grammatica" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_wizard_school_battle_magic",
+        "label": "Arcane school is battle-magic",
+        "op": "enumTable",
+        "from": { "field": "wizard_school" },
+        "table": { "battle-magic": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_advanced_school_spell_battle_magic",
+        "label": "Advanced School Spell (Battle Magic) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_wizard" }, { "derived": "is_wizard_school_battle_magic" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_wizard_school_boundary",
+        "label": "Arcane school is boundary",
+        "op": "enumTable",
+        "from": { "field": "wizard_school" },
+        "table": { "boundary": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_advanced_school_spell_boundary",
+        "label": "Advanced School Spell (The Boundary) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_wizard" }, { "derived": "is_wizard_school_boundary" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_wizard_school_civic_wizardry",
+        "label": "Arcane school is civic-wizardry",
+        "op": "enumTable",
+        "from": { "field": "wizard_school" },
+        "table": { "civic-wizardry": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_advanced_school_spell_civic_wizard",
+        "label": "Advanced School Spell (Civic Wizardry) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_wizard" }, { "derived": "is_wizard_school_civic_wizardry" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_wizard_school_mentalism",
+        "label": "Arcane school is mentalism",
+        "op": "enumTable",
+        "from": { "field": "wizard_school" },
+        "table": { "mentalism": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_advanced_school_spell_mentalism",
+        "label": "Advanced School Spell (Mentalism) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_wizard" }, { "derived": "is_wizard_school_mentalism" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_wizard_school_protean_form",
+        "label": "Arcane school is protean-form",
+        "op": "enumTable",
+        "from": { "field": "wizard_school" },
+        "table": { "protean-form": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_advanced_school_spell_protean_form",
+        "label": "Advanced School Spell (Protean Form) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_wizard" }, { "derived": "is_wizard_school_protean_form" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_wizard_school_unified_magical_theory",
+        "label": "Arcane school is unified-magical-theory",
+        "op": "enumTable",
+        "from": { "field": "wizard_school" },
+        "table": { "unified-magical-theory": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "offer_advanced_school_spell_unified_magi",
+        "label": "Advanced School Spell (Unified Magical Theory) offered",
+        "op": "multiply",
+        "of": [{ "derived": "is_class_wizard" }, { "derived": "is_wizard_school_unified_magical_theory" }],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
@@ -6215,6 +6295,1782 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "witch_patron_arcane",
+        "label": "Patron teaches arcane spells",
+        "op": "enumTable",
+        "from": { "field": "witch_patron" },
+        "table": { "script": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "witch_casts_arcane",
+        "label": "Witch whose patron teaches arcane spells",
+        "op": "multiply",
+        "of": [{ "derived": "witch_patron_arcane" }, { "derived": "is_class_witch" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "casts_arcane",
+        "label": "Casts arcane spells",
+        "op": "max",
+        "of": [{ "derived": "is_class_wizard" }, { "derived": "witch_casts_arcane" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "witch_patron_divine",
+        "label": "Patron teaches divine spells",
+        "op": "enumTable",
+        "from": { "field": "witch_patron" },
+        "table": { "faith": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "witch_casts_divine",
+        "label": "Witch whose patron teaches divine spells",
+        "op": "multiply",
+        "of": [{ "derived": "witch_patron_divine" }, { "derived": "is_class_witch" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "casts_divine",
+        "label": "Casts divine spells",
+        "op": "max",
+        "of": [{ "derived": "is_class_cleric" }, { "derived": "witch_casts_divine" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "witch_patron_occult",
+        "label": "Patron teaches occult spells",
+        "op": "enumTable",
+        "from": { "field": "witch_patron" },
+        "table": { "spite": 1, "fate": 1, "night": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "witch_casts_occult",
+        "label": "Witch whose patron teaches occult spells",
+        "op": "multiply",
+        "of": [{ "derived": "witch_patron_occult" }, { "derived": "is_class_witch" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "casts_occult",
+        "label": "Casts occult spells",
+        "op": "max",
+        "of": [{ "derived": "is_class_bard" }, { "derived": "witch_casts_occult" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "witch_patron_primal",
+        "label": "Patron teaches primal spells",
+        "op": "enumTable",
+        "from": { "field": "witch_patron" },
+        "table": { "winter": 1, "wilds": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "witch_casts_primal",
+        "label": "Witch whose patron teaches primal spells",
+        "op": "multiply",
+        "of": [{ "derived": "witch_patron_primal" }, { "derived": "is_class_witch" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "casts_primal",
+        "label": "Casts primal spells",
+        "op": "max",
+        "of": [{ "derived": "is_class_druid" }, { "derived": "witch_casts_primal" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "casts_any_tradition",
+        "label": "Casts spells",
+        "op": "max",
+        "of": [
+          { "derived": "casts_arcane" },
+          { "derived": "casts_divine" },
+          { "derived": "casts_occult" },
+          { "derived": "casts_primal" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "spell_rank_by_level",
+        "label": "Spell rank by level",
+        "op": "stepTable",
+        "from": { "field": "level" },
+        "table": [
+          [1, 1],
+          [3, 2],
+          [5, 3],
+          [7, 4],
+          [9, 5],
+          [11, 6],
+          [13, 7],
+          [15, 8],
+          [17, 9],
+          [19, 10]
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "castable_rank",
+        "label": "Highest spell rank to cast",
+        "op": "multiply",
+        "of": [{ "derived": "spell_rank_by_level" }, { "derived": "casts_any_tradition" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "casts_arcane_or_primal",
+        "label": "Casts arcane or primal spells",
+        "op": "max",
+        "of": [{ "derived": "casts_arcane" }, { "derived": "casts_primal" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "casts_arcane_or_divine_or_occult",
+        "label": "Casts arcane, divine or occult spells",
+        "op": "max",
+        "of": [{ "derived": "casts_arcane" }, { "derived": "casts_divine" }, { "derived": "casts_occult" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "casts_arcane_or_occult",
+        "label": "Casts arcane or occult spells",
+        "op": "max",
+        "of": [{ "derived": "casts_arcane" }, { "derived": "casts_occult" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "casts_divine_or_occult",
+        "label": "Casts divine or occult spells",
+        "op": "max",
+        "of": [{ "derived": "casts_divine" }, { "derived": "casts_occult" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "casts_divine_or_occult_or_primal",
+        "label": "Casts divine, occult or primal spells",
+        "op": "max",
+        "of": [{ "derived": "casts_divine" }, { "derived": "casts_occult" }, { "derived": "casts_primal" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "casts_divine_or_primal",
+        "label": "Casts divine or primal spells",
+        "op": "max",
+        "of": [{ "derived": "casts_divine" }, { "derived": "casts_primal" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_air",
+        "label": "First domain is air",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "air": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_air",
+        "label": "Second domain is air",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "air": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_air",
+        "label": "Has the air domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_air" }, { "derived": "domain_2_is_air" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_ambition",
+        "label": "First domain is ambition",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "ambition": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_ambition",
+        "label": "Second domain is ambition",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "ambition": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_ambition",
+        "label": "Has the ambition domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_ambition" }, { "derived": "domain_2_is_ambition" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_cities",
+        "label": "First domain is cities",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "cities": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_cities",
+        "label": "Second domain is cities",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "cities": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_cities",
+        "label": "Has the cities domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_cities" }, { "derived": "domain_2_is_cities" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_confidence",
+        "label": "First domain is confidence",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "confidence": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_confidence",
+        "label": "Second domain is confidence",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "confidence": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_confidence",
+        "label": "Has the confidence domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_confidence" }, { "derived": "domain_2_is_confidence" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_creation",
+        "label": "First domain is creation",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "creation": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_creation",
+        "label": "Second domain is creation",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "creation": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_creation",
+        "label": "Has the creation domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_creation" }, { "derived": "domain_2_is_creation" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_darkness",
+        "label": "First domain is darkness",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "darkness": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_darkness",
+        "label": "Second domain is darkness",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "darkness": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_darkness",
+        "label": "Has the darkness domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_darkness" }, { "derived": "domain_2_is_darkness" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_death",
+        "label": "First domain is death",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "death": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_death",
+        "label": "Second domain is death",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "death": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_death",
+        "label": "Has the death domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_death" }, { "derived": "domain_2_is_death" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_destruction",
+        "label": "First domain is destruction",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "destruction": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_destruction",
+        "label": "Second domain is destruction",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "destruction": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_destruction",
+        "label": "Has the destruction domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_destruction" }, { "derived": "domain_2_is_destruction" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_dreams",
+        "label": "First domain is dreams",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "dreams": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_dreams",
+        "label": "Second domain is dreams",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "dreams": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_dreams",
+        "label": "Has the dreams domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_dreams" }, { "derived": "domain_2_is_dreams" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_earth",
+        "label": "First domain is earth",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "earth": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_earth",
+        "label": "Second domain is earth",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "earth": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_earth",
+        "label": "Has the earth domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_earth" }, { "derived": "domain_2_is_earth" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_family",
+        "label": "First domain is family",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "family": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_family",
+        "label": "Second domain is family",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "family": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_family",
+        "label": "Has the family domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_family" }, { "derived": "domain_2_is_family" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_fate",
+        "label": "First domain is fate",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "fate": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_fate",
+        "label": "Second domain is fate",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "fate": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_fate",
+        "label": "Has the fate domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_fate" }, { "derived": "domain_2_is_fate" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_fire",
+        "label": "First domain is fire",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "fire": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_fire",
+        "label": "Second domain is fire",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "fire": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_fire",
+        "label": "Has the fire domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_fire" }, { "derived": "domain_2_is_fire" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_freedom",
+        "label": "First domain is freedom",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "freedom": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_freedom",
+        "label": "Second domain is freedom",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "freedom": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_freedom",
+        "label": "Has the freedom domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_freedom" }, { "derived": "domain_2_is_freedom" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_healing",
+        "label": "First domain is healing",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "healing": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_healing",
+        "label": "Second domain is healing",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "healing": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_healing",
+        "label": "Has the healing domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_healing" }, { "derived": "domain_2_is_healing" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_indulgence",
+        "label": "First domain is indulgence",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "indulgence": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_indulgence",
+        "label": "Second domain is indulgence",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "indulgence": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_indulgence",
+        "label": "Has the indulgence domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_indulgence" }, { "derived": "domain_2_is_indulgence" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_knowledge",
+        "label": "First domain is knowledge",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "knowledge": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_knowledge",
+        "label": "Second domain is knowledge",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "knowledge": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_knowledge",
+        "label": "Has the knowledge domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_knowledge" }, { "derived": "domain_2_is_knowledge" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_luck",
+        "label": "First domain is luck",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "luck": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_luck",
+        "label": "Second domain is luck",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "luck": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_luck",
+        "label": "Has the luck domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_luck" }, { "derived": "domain_2_is_luck" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_magic",
+        "label": "First domain is magic",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "magic": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_magic",
+        "label": "Second domain is magic",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "magic": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_magic",
+        "label": "Has the magic domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_magic" }, { "derived": "domain_2_is_magic" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_might",
+        "label": "First domain is might",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "might": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_might",
+        "label": "Second domain is might",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "might": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_might",
+        "label": "Has the might domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_might" }, { "derived": "domain_2_is_might" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_moon",
+        "label": "First domain is moon",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "moon": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_moon",
+        "label": "Second domain is moon",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "moon": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_moon",
+        "label": "Has the moon domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_moon" }, { "derived": "domain_2_is_moon" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_nature",
+        "label": "First domain is nature",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "nature": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_nature",
+        "label": "Second domain is nature",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "nature": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_nature",
+        "label": "Has the nature domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_nature" }, { "derived": "domain_2_is_nature" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_nightmares",
+        "label": "First domain is nightmares",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "nightmares": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_nightmares",
+        "label": "Second domain is nightmares",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "nightmares": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_nightmares",
+        "label": "Has the nightmares domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_nightmares" }, { "derived": "domain_2_is_nightmares" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_pain",
+        "label": "First domain is pain",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "pain": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_pain",
+        "label": "Second domain is pain",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "pain": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_pain",
+        "label": "Has the pain domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_pain" }, { "derived": "domain_2_is_pain" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_passion",
+        "label": "First domain is passion",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "passion": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_passion",
+        "label": "Second domain is passion",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "passion": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_passion",
+        "label": "Has the passion domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_passion" }, { "derived": "domain_2_is_passion" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_perfection",
+        "label": "First domain is perfection",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "perfection": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_perfection",
+        "label": "Second domain is perfection",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "perfection": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_perfection",
+        "label": "Has the perfection domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_perfection" }, { "derived": "domain_2_is_perfection" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_protection",
+        "label": "First domain is protection",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "protection": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_protection",
+        "label": "Second domain is protection",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "protection": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_protection",
+        "label": "Has the protection domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_protection" }, { "derived": "domain_2_is_protection" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_secrecy",
+        "label": "First domain is secrecy",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "secrecy": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_secrecy",
+        "label": "Second domain is secrecy",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "secrecy": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_secrecy",
+        "label": "Has the secrecy domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_secrecy" }, { "derived": "domain_2_is_secrecy" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_sun",
+        "label": "First domain is sun",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "sun": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_sun",
+        "label": "Second domain is sun",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "sun": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_sun",
+        "label": "Has the sun domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_sun" }, { "derived": "domain_2_is_sun" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_travel",
+        "label": "First domain is travel",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "travel": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_travel",
+        "label": "Second domain is travel",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "travel": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_travel",
+        "label": "Has the travel domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_travel" }, { "derived": "domain_2_is_travel" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_trickery",
+        "label": "First domain is trickery",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "trickery": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_trickery",
+        "label": "Second domain is trickery",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "trickery": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_trickery",
+        "label": "Has the trickery domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_trickery" }, { "derived": "domain_2_is_trickery" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_truth",
+        "label": "First domain is truth",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "truth": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_truth",
+        "label": "Second domain is truth",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "truth": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_truth",
+        "label": "Has the truth domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_truth" }, { "derived": "domain_2_is_truth" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_tyranny",
+        "label": "First domain is tyranny",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "tyranny": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_tyranny",
+        "label": "Second domain is tyranny",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "tyranny": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_tyranny",
+        "label": "Has the tyranny domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_tyranny" }, { "derived": "domain_2_is_tyranny" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_undeath",
+        "label": "First domain is undeath",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "undeath": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_undeath",
+        "label": "Second domain is undeath",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "undeath": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_undeath",
+        "label": "Has the undeath domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_undeath" }, { "derived": "domain_2_is_undeath" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_water",
+        "label": "First domain is water",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "water": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_water",
+        "label": "Second domain is water",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "water": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_water",
+        "label": "Has the water domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_water" }, { "derived": "domain_2_is_water" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_wealth",
+        "label": "First domain is wealth",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "wealth": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_wealth",
+        "label": "Second domain is wealth",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "wealth": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_wealth",
+        "label": "Has the wealth domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_wealth" }, { "derived": "domain_2_is_wealth" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_1_is_zeal",
+        "label": "First domain is zeal",
+        "op": "enumTable",
+        "from": { "field": "domain_1" },
+        "table": { "zeal": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_2_is_zeal",
+        "label": "Second domain is zeal",
+        "op": "enumTable",
+        "from": { "field": "domain_2" },
+        "table": { "zeal": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_domain_zeal",
+        "label": "Has the zeal domain",
+        "op": "max",
+        "of": [{ "derived": "domain_1_is_zeal" }, { "derived": "domain_2_is_zeal" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "druid_order_not_leaf",
+        "label": "Druid order is not leaf",
+        "op": "enumTable",
+        "from": { "field": "druid_order" },
+        "table": { "leaf": 0 },
+        "default": 1,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "gate_order_magic_druid_order_not_leaf",
+        "label": "Granted by order-magic",
+        "op": "multiply",
+        "of": [{ "field": "feat_order_magic" }, { "derived": "druid_order_not_leaf" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "druid_order_not_animal",
+        "label": "Druid order is not animal",
+        "op": "enumTable",
+        "from": { "field": "druid_order" },
+        "table": { "animal": 0 },
+        "default": 1,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "gate_order_magic_druid_order_not_animal",
+        "label": "Granted by order-magic",
+        "op": "multiply",
+        "of": [{ "field": "feat_order_magic" }, { "derived": "druid_order_not_animal" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "druid_order_not_storm",
+        "label": "Druid order is not storm",
+        "op": "enumTable",
+        "from": { "field": "druid_order" },
+        "table": { "storm": 0 },
+        "default": 1,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "gate_order_magic_druid_order_not_storm",
+        "label": "Granted by order-magic",
+        "op": "multiply",
+        "of": [{ "field": "feat_order_magic" }, { "derived": "druid_order_not_storm" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "druid_order_not_untamed",
+        "label": "Druid order is not untamed",
+        "op": "enumTable",
+        "from": { "field": "druid_order" },
+        "table": { "untamed": 0 },
+        "default": 1,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "gate_order_magic_druid_order_not_untamed",
+        "label": "Granted by order-magic",
+        "op": "multiply",
+        "of": [{ "field": "feat_order_magic" }, { "derived": "druid_order_not_untamed" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "granted_blood_ward",
+        "label": "Holds a feat that grants blood-ward",
+        "op": "sum",
+        "of": [
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Basic Lesson (Lesson of Protection)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Greater Lesson (Lesson of Protection)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Protection)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Protection) (2)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Protection) (3)" }
+            }
+          }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_witch_patron_winter",
+        "label": "Witch patron is winter",
+        "op": "enumTable",
+        "from": { "field": "witch_patron" },
+        "table": { "winter": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "gate_is_witch_patron_winter",
+        "label": "Granted by the subclass",
+        "op": "multiply",
+        "of": [{ "derived": "is_witch_patron_winter" }, { "derived": "is_class_witch" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_witch_patron_script",
+        "label": "Witch patron is script",
+        "op": "enumTable",
+        "from": { "field": "witch_patron" },
+        "table": { "script": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "gate_is_witch_patron_script",
+        "label": "Granted by the subclass",
+        "op": "multiply",
+        "of": [{ "derived": "is_witch_patron_script" }, { "derived": "is_class_witch" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "granted_elemental_betrayal",
+        "label": "Holds a feat that grants elemental-betrayal",
+        "op": "sum",
+        "of": [
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Basic Lesson (Lesson of the Elements)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Greater Lesson (Lesson of the Elements)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of the Elements)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of the Elements) (2)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of the Elements) (3)" }
+            }
+          }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_witch_patron_spite",
+        "label": "Witch patron is spite",
+        "op": "enumTable",
+        "from": { "field": "witch_patron" },
+        "table": { "spite": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "gate_is_witch_patron_spite",
+        "label": "Granted by the subclass",
+        "op": "multiply",
+        "of": [{ "derived": "is_witch_patron_spite" }, { "derived": "is_class_witch" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "granted_life_boost",
+        "label": "Holds a feat that grants life-boost",
+        "op": "sum",
+        "of": [
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Basic Lesson (Lesson of Life)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Greater Lesson (Lesson of Life)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Life)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Life) (2)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Life) (3)" }
+            }
+          }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "granted_needle_of_vengeance",
+        "label": "Holds a feat that grants needle-of-vengeance",
+        "op": "sum",
+        "of": [
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Basic Lesson (Lesson of Vengeance)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Greater Lesson (Lesson of Vengeance)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Vengeance)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Vengeance) (2)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Vengeance) (3)" }
+            }
+          }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_witch_patron_fate",
+        "label": "Witch patron is fate",
+        "op": "enumTable",
+        "from": { "field": "witch_patron" },
+        "table": { "fate": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "gate_is_witch_patron_fate",
+        "label": "Granted by the subclass",
+        "op": "multiply",
+        "of": [{ "derived": "is_witch_patron_fate" }, { "derived": "is_class_witch" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_witch_patron_night",
+        "label": "Witch patron is night",
+        "op": "enumTable",
+        "from": { "field": "witch_patron" },
+        "table": { "night": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "gate_is_witch_patron_night",
+        "label": "Granted by the subclass",
+        "op": "multiply",
+        "of": [{ "derived": "is_witch_patron_night" }, { "derived": "is_class_witch" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_witch_patron_faith",
+        "label": "Witch patron is faith",
+        "op": "enumTable",
+        "from": { "field": "witch_patron" },
+        "table": { "faith": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "gate_is_witch_patron_faith",
+        "label": "Granted by the subclass",
+        "op": "multiply",
+        "of": [{ "derived": "is_witch_patron_faith" }, { "derived": "is_class_witch" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "granted_veil_of_dreams",
+        "label": "Holds a feat that grants veil-of-dreams",
+        "op": "sum",
+        "of": [
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Basic Lesson (Lesson of Dreams)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Greater Lesson (Lesson of Dreams)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Dreams)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Dreams) (2)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Dreams) (3)" }
+            }
+          }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "is_witch_patron_wilds",
+        "label": "Witch patron is wilds",
+        "op": "enumTable",
+        "from": { "field": "witch_patron" },
+        "table": { "wilds": 1 },
+        "default": 0,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "gate_is_witch_patron_wilds",
+        "label": "Granted by the subclass",
+        "op": "multiply",
+        "of": [{ "derived": "is_witch_patron_wilds" }, { "derived": "is_class_witch" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "granted_deceivers_cloak",
+        "label": "Holds a feat that grants deceivers-cloak",
+        "op": "sum",
+        "of": [
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Greater Lesson (Lesson of Mischief)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Mischief)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Mischief) (2)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Mischief) (3)" }
+            }
+          }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "granted_malicious_shadow",
+        "label": "Holds a feat that grants malicious-shadow",
+        "op": "sum",
+        "of": [
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Greater Lesson (Lesson of Shadow)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Shadow)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Shadow) (2)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Shadow) (3)" }
+            }
+          }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "granted_personal_blizzard",
+        "label": "Holds a feat that grants personal-blizzard",
+        "op": "sum",
+        "of": [
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Greater Lesson (Lesson of Snow)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Snow)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Snow) (2)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Snow) (3)" }
+            }
+          }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "granted_curse_of_death",
+        "label": "Holds a feat that grants curse-of-death",
+        "op": "sum",
+        "of": [
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Death)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Death) (2)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Death) (3)" }
+            }
+          }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "granted_restorative_moment",
+        "label": "Holds a feat that grants restorative-moment",
+        "op": "sum",
+        "of": [
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Renewal)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Renewal) (2)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Renewal) (3)" }
+            }
+          }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "gate_is_wizard_school_mentalism",
+        "label": "Granted by the subclass",
+        "op": "multiply",
+        "of": [{ "derived": "is_wizard_school_mentalism" }, { "derived": "is_class_wizard" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "gate_is_wizard_school_civic_wizardry",
+        "label": "Granted by the subclass",
+        "op": "multiply",
+        "of": [{ "derived": "is_wizard_school_civic_wizardry" }, { "derived": "is_class_wizard" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "gate_is_wizard_school_battle_magic",
+        "label": "Granted by the subclass",
+        "op": "multiply",
+        "of": [{ "derived": "is_wizard_school_battle_magic" }, { "derived": "is_class_wizard" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "gate_is_wizard_school_boundary",
+        "label": "Granted by the subclass",
+        "op": "multiply",
+        "of": [{ "derived": "is_wizard_school_boundary" }, { "derived": "is_class_wizard" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "gate_is_wizard_school_unified_magical_th",
+        "label": "Granted by the subclass",
+        "op": "multiply",
+        "of": [{ "derived": "is_wizard_school_unified_magical_theory" }, { "derived": "is_class_wizard" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "gate_is_wizard_school_ars_grammatica",
+        "label": "Granted by the subclass",
+        "op": "multiply",
+        "of": [{ "derived": "is_wizard_school_ars_grammatica" }, { "derived": "is_class_wizard" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "gate_is_wizard_school_protean_form",
+        "label": "Granted by the subclass",
+        "op": "multiply",
+        "of": [{ "derived": "is_wizard_school_protean_form" }, { "derived": "is_class_wizard" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "casts_arcane_or_divine_or_primal",
+        "label": "Casts arcane, divine or primal spells",
+        "op": "max",
+        "of": [{ "derived": "casts_arcane" }, { "derived": "casts_divine" }, { "derived": "casts_primal" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "casts_arcane_or_occult_or_primal",
+        "label": "Casts arcane, occult or primal spells",
+        "op": "max",
+        "of": [{ "derived": "casts_arcane" }, { "derived": "casts_occult" }, { "derived": "casts_primal" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "casts_occult_or_primal",
+        "label": "Casts occult or primal spells",
+        "op": "max",
+        "of": [{ "derived": "casts_occult" }, { "derived": "casts_primal" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "has_spells",
+        "label": "Has spells to pick",
+        "op": "max",
+        "of": [
+          { "derived": "casts_arcane" },
+          { "derived": "casts_divine" },
+          { "derived": "casts_occult" },
+          { "derived": "casts_primal" },
+          { "field": "feat_initiate_warden" },
+          { "field": "feat_advanced_warden" },
+          { "field": "feat_masterful_warden" },
+          { "field": "feat_peerless_warden" }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "domain_spells_count",
+        "label": "Domain spells to pick",
+        "op": "sum",
+        "of": [
+          {
+            "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Domain Initiate" } }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Domain Initiate (2)" }
+            }
+          }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "advanced_domain_spells_count",
+        "label": "Advanced domain spells to pick",
+        "op": "sum",
+        "of": [
+          {
+            "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Advanced Domain" } }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Advanced Domain (2)" }
+            }
+          }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "focus_feats_1",
         "label": "Focus feats held, group 1",
         "op": "sum",
@@ -6392,30 +8248,394 @@
             }
           },
           { "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Cackle" } } },
-          { "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Basic Lesson" } } },
-          {
-            "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Greater Lesson" } }
-          },
-          { "listSum": { "list": "features", "count": true, "where": { "column": "name", "equals": "Major Lesson" } } },
           {
             "listSum": {
               "list": "features",
               "count": true,
-              "where": { "column": "name", "equals": "Major Lesson (2)" }
+              "where": { "column": "name", "equals": "Basic Lesson (Lesson of Dreams)" }
             }
           },
           {
             "listSum": {
               "list": "features",
               "count": true,
-              "where": { "column": "name", "equals": "Major Lesson (3)" }
+              "where": { "column": "name", "equals": "Basic Lesson (Lesson of the Elements)" }
             }
           },
           {
             "listSum": {
               "list": "features",
               "count": true,
-              "where": { "column": "name", "equals": "Advanced School Spell" }
+              "where": { "column": "name", "equals": "Basic Lesson (Lesson of Life)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Basic Lesson (Lesson of Protection)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Basic Lesson (Lesson of Vengeance)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Greater Lesson (Lesson of Dreams)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Greater Lesson (Lesson of the Elements)" }
+            }
+          }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "focus_feats_5",
+        "label": "Focus feats held, group 5",
+        "op": "sum",
+        "of": [
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Greater Lesson (Lesson of Life)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Greater Lesson (Lesson of Mischief)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Greater Lesson (Lesson of Protection)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Greater Lesson (Lesson of Shadow)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Greater Lesson (Lesson of Snow)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Greater Lesson (Lesson of Vengeance)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Death)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Death) (2)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Death) (3)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Dreams)" }
+            }
+          }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "focus_feats_6",
+        "label": "Focus feats held, group 6",
+        "op": "sum",
+        "of": [
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Dreams) (2)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Dreams) (3)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of the Elements)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of the Elements) (2)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of the Elements) (3)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Life)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Life) (2)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Life) (3)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Mischief)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Mischief) (2)" }
+            }
+          }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "focus_feats_7",
+        "label": "Focus feats held, group 7",
+        "op": "sum",
+        "of": [
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Mischief) (3)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Protection)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Protection) (2)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Protection) (3)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Renewal)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Renewal) (2)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Renewal) (3)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Shadow)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Shadow) (2)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Shadow) (3)" }
+            }
+          }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "focus_feats_8",
+        "label": "Focus feats held, group 8",
+        "op": "sum",
+        "of": [
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Snow)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Snow) (2)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Snow) (3)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Vengeance)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Vengeance) (2)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Major Lesson (Lesson of Vengeance) (3)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Advanced School Spell (Ars Grammatica)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Advanced School Spell (Battle Magic)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Advanced School Spell (The Boundary)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Advanced School Spell (Civic Wizardry)" }
+            }
+          }
+        ],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "focus_feats_9",
+        "label": "Focus feats held, group 9",
+        "op": "sum",
+        "of": [
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Advanced School Spell (Mentalism)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Advanced School Spell (Protean Form)" }
+            }
+          },
+          {
+            "listSum": {
+              "list": "features",
+              "count": true,
+              "where": { "column": "name", "equals": "Advanced School Spell (Unified Magical Theory)" }
             }
           }
         ],
@@ -6430,7 +8650,12 @@
           { "derived": "focus_feats_1" },
           { "derived": "focus_feats_2" },
           { "derived": "focus_feats_3" },
-          { "derived": "focus_feats_4" }
+          { "derived": "focus_feats_4" },
+          { "derived": "focus_feats_5" },
+          { "derived": "focus_feats_6" },
+          { "derived": "focus_feats_7" },
+          { "derived": "focus_feats_8" },
+          { "derived": "focus_feats_9" }
         ],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
@@ -6526,6 +8751,44 @@
         "section": "about",
         "maxItems": 32,
         "columns": [{ "id": "name", "label": "Language", "type": "text", "maxLength": 40, "required": true }]
+      },
+      {
+        "$comment": "The spells the character knows or has in its spellbook, with their rules text. A row is not a slot: the slot pools count what is cast. The guided builder's Spells steps and the feats and picks that grant a spell write the rows; the list's own picker adds rituals and anything else by hand.",
+        "id": "spells",
+        "label": "Spells",
+        "section": "magic",
+        "maxItems": 80,
+        "display": {
+          "by": {
+            "column": "rank",
+            "labels": [
+              "Cantrips",
+              "Rank 1",
+              "Rank 2",
+              "Rank 3",
+              "Rank 4",
+              "Rank 5",
+              "Rank 6",
+              "Rank 7",
+              "Rank 8",
+              "Rank 9",
+              "Rank 10"
+            ]
+          }
+        },
+        "columns": [
+          { "id": "name", "label": "Name", "type": "text", "maxLength": 80, "required": true },
+          { "id": "rank", "label": "Rank", "type": "number", "min": 0, "max": 10, "default": 0 },
+          {
+            "id": "kind",
+            "label": "Kind",
+            "type": "enum",
+            "values": ["cantrip", "spell", "focus", "ritual"],
+            "valueLabels": { "cantrip": "Cantrip", "spell": "Spell", "focus": "Focus spell", "ritual": "Ritual" },
+            "default": "spell"
+          },
+          { "id": "text", "label": "What it does", "type": "longtext", "maxLength": 1000 }
+        ]
       }
     ],
     "live": {
@@ -6707,7 +8970,15 @@
           "max": 11,
           "countFrom": { "derived": "slots_class_feats" },
           "upTo": { "filter": "level", "value": { "field": "level" } },
-          "when": { "derived": "slots_class_feats" }
+          "when": { "derived": "slots_class_feats" },
+          "quotas": [
+            { "filter": "feat_ids", "value": "basic-lesson", "min": 0, "max": 1 },
+            { "filter": "feat_ids", "value": "greater-lesson", "min": 0, "max": 1 },
+            { "filter": "feat_ids", "value": "major-lesson", "min": 0, "max": 3 },
+            { "filter": "feat_ids", "value": "major-lesson-1", "min": 0, "max": 1 },
+            { "filter": "feat_ids", "value": "major-lesson-2", "min": 0, "max": 1 },
+            { "filter": "feat_ids", "value": "major-lesson-3", "min": 0, "max": 1 }
+          ]
         },
         {
           "id": "skill_feats",
@@ -6772,6 +9043,53 @@
           "takesAll": true,
           "within": { "step": "background", "filter": "feat_ids" },
           "upTo": { "filter": "level", "value": { "field": "level" } }
+        },
+        {
+          "$comment": "The spells the character can cast, picked by hand: cantrips and spells of the class's tradition (a witch's by the patron) up to the highest rank it casts at its level, and focus spells behind the feat or pick that grants them. A spell a feat or pick grants outright is already on the sheet and shows as held. Rituals are added from the Spells list's own picker.",
+          "id": "spells",
+          "label": "Spells",
+          "kind": "catalog",
+          "catalog": "spells",
+          "min": 0,
+          "max": 60,
+          "filters": { "kind": ["cantrip", "spell", "focus"], "step": "spells" },
+          "upTo": { "filter": "rank", "value": { "derived": "castable_rank" } },
+          "when": { "derived": "has_spells" }
+        },
+        {
+          "$comment": "Every witch picks one of these focus spells; another class never sees the step.",
+          "id": "witch_hex",
+          "label": "Witch hex",
+          "kind": "catalog",
+          "catalog": "spells",
+          "min": 1,
+          "max": 1,
+          "filters": { "kind": "focus", "step": "witch_hex" },
+          "when": { "derived": "is_class_witch" }
+        },
+        {
+          "$comment": "A domain spell for each copy of Domain Initiate held, offered for the patron's two domains.",
+          "id": "domain_spells",
+          "label": "Domain spells",
+          "kind": "catalog",
+          "catalog": "spells",
+          "min": 0,
+          "max": 2,
+          "countFrom": { "derived": "domain_spells_count" },
+          "filters": { "kind": "focus", "step": "domain_spells" },
+          "when": { "field": "feat_domain_initiate" }
+        },
+        {
+          "$comment": "A domain spell for each copy of Advanced Domain held, offered for the patron's two domains.",
+          "id": "advanced_domain_spells",
+          "label": "Advanced domain spells",
+          "kind": "catalog",
+          "catalog": "spells",
+          "min": 0,
+          "max": 2,
+          "countFrom": { "derived": "advanced_domain_spells_count" },
+          "filters": { "kind": "focus", "step": "advanced_domain_spells" },
+          "when": { "field": "feat_advanced_domain" }
         },
         {
           "$comment": "The skills the picks train or let the player choose, and one more trained skill per point of Intelligence modifier as the character finally stands. A skill a class, background, racket, patron or order names is a one-skill choice: picking one the character already has opens a choice of another, as the rules give.",
@@ -6851,7 +9169,8 @@
         { "list": "lore", "nameColumn": "subject", "columns": ["rank"] },
         { "list": "features", "nameColumn": "name" },
         { "list": "training", "nameColumn": "name", "columns": ["rank"] },
-        { "list": "languages", "nameColumn": "name" }
+        { "list": "languages", "nameColumn": "name" },
+        { "list": "spells", "nameColumn": "name", "columns": ["rank"], "groupBy": "kind" }
       ]
     }
   },
@@ -6929,6 +9248,21 @@
         { "id": "backgrounds", "label": "Background (guided builder)", "type": "tags" }
       ],
       "asset": "catalogs/feats.json"
+    },
+    {
+      "$comment": "The core player book's cantrips, spells, rituals and the focus spells of its classes. The guided builder's Spells step offers cantrips and spells of the character's tradition up to the highest rank it casts, and focus spells behind the feat or pick that grants them; rituals are added here by hand. A pick writes the spell on the Spells list. Generated by scripts/build-2e-remaster-orc-catalogs.mjs from scripts/ruleset-2e-remaster-orc-source/spells/.",
+      "id": "spells",
+      "label": "Spells",
+      "feeds": ["spells"],
+      "filters": [
+        { "id": "kind", "label": "Kind", "type": "text" },
+        { "id": "traditions", "label": "Traditions", "type": "tags" },
+        { "id": "rank", "label": "Rank (cantrips and spells)", "type": "number" },
+        { "id": "focus_rank", "label": "Focus spell rank", "type": "number" },
+        { "id": "ritual_rank", "label": "Ritual rank", "type": "number" },
+        { "id": "step", "label": "Builder step (guided builder)", "type": "text" }
+      ],
+      "asset": "catalogs/spells.json"
     }
   ]
 }

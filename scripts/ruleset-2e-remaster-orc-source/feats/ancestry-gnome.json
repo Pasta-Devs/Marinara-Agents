@@ -33,7 +33,7 @@
     "type": "ancestry",
     "ancestry": "gnome",
     "traits": ["gnome"],
-    "text": "Choose one cantrip from the primal list. You cast it at will as a primal innate spell, heightened to half your level rounded up. (Spells come to the sheet later; note the cantrip here.)"
+    "text": "Choose one cantrip from the primal list. You cast it at will as a primal innate spell, heightened to half your level rounded up. Add the cantrip you pick to the Spells list by hand."
   },
   {
     "id": "gnome-obsession",
@@ -127,6 +127,7 @@
   {
     "id": "cautious-curiosity",
     "label": "Cautious Curiosity",
+    "spells": ["disguise-magic", "silence"],
     "level": 9,
     "type": "ancestry",
     "ancestry": "gnome",
@@ -139,6 +140,7 @@
   {
     "id": "fey-realm-adept",
     "label": "Fey-Realm Adept",
+    "spells": ["invisibility", "revealing-light"],
     "level": 9,
     "type": "ancestry",
     "ancestry": "gnome",
@@ -181,6 +183,7 @@
   {
     "id": "homeward-bound",
     "label": "Homeward Bound",
+    "spells": ["interplanar-teleport"],
     "level": 17,
     "type": "ancestry",
     "ancestry": "gnome",

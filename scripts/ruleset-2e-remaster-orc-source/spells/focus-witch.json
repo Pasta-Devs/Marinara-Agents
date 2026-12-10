@@ -1,0 +1,251 @@
+[
+  {
+    "id": "blood-ward",
+    "label": "Blood Ward",
+    "kind": "focus",
+    "rank": 1,
+    "traits": ["uncommon", "hex", "manipulate"],
+    "grantedBy": {
+      "feat": ["basic-lesson", "greater-lesson", "major-lesson"]
+    },
+    "text": "1 action. Range 30 feet; one creature. Duration: sustained, 1 minute at most. Hex of the lesson of protection. Your patron shields the target from one kind of foe: name a creature trait (aberration, animal, beast, celestial, construct, dragon, elemental, fey, fiend, fungus, monitor, ooze, plant or undead), and the target gets a +1 status bonus to AC and saving throws against creatures with that trait. Heightened (5th): the bonus is +2."
+  },
+  {
+    "id": "cackle",
+    "label": "Cackle",
+    "kind": "focus",
+    "rank": 1,
+    "traits": ["uncommon", "concentrate", "hex"],
+    "grantedBy": {
+      "feat": "cackle"
+    },
+    "text": "Free action. A short burst of laughter keeps one of your magical effects going: you Sustain a spell."
+  },
+  {
+    "id": "clinging-ice",
+    "label": "Clinging Ice",
+    "kind": "focus",
+    "rank": 0,
+    "traits": ["uncommon", "cold", "hex", "manipulate"],
+    "grantedBy": {
+      "subclass": {
+        "field": "witch_patron",
+        "is": "winter"
+      }
+    },
+    "text": "Cantrip 1. 1 action. Range 30 feet; one creature. Defense: Reflex. Duration: sustained, 1 minute at most. Hex cantrip of the Winter patron. Sleet and snow pile onto the target's legs for 1d4 cold damage. Critical success: no effect. Success: half damage. Failure: full damage, and its Speeds take a -5-foot circumstance penalty while the spell lasts. Critical failure: double damage, and the penalty is -10 feet. Heightened (+1): 1d4 more damage."
+  },
+  {
+    "id": "discern-secrets",
+    "label": "Discern Secrets",
+    "kind": "focus",
+    "rank": 0,
+    "traits": ["uncommon", "hex", "manipulate"],
+    "grantedBy": {
+      "subclass": {
+        "field": "witch_patron",
+        "is": "script"
+      }
+    },
+    "text": "Cantrip 1. 1 action. Range 30 feet; one creature. Duration: sustained, 1 minute at most. Hex cantrip of the Written word patron. Your patron whispers a few secrets: the target can at once use a free action to Recall Knowledge, Seek or Sense Motive, with a +1 status bonus to the skill or Perception it rolls, for that roll and for as long as you Sustain the spell. It is then temporarily immune to this spell for 1 minute. Heightened (5th): two targets."
+  },
+  {
+    "id": "elemental-betrayal",
+    "label": "Elemental Betrayal",
+    "kind": "focus",
+    "rank": 1,
+    "traits": ["uncommon", "concentrate", "hex"],
+    "grantedBy": {
+      "feat": ["basic-lesson", "greater-lesson", "major-lesson"]
+    },
+    "text": "1 action. Range 30 feet; one creature. Duration: sustained, 1 minute at most. Hex of the lesson of the elements. Your patron turns an element against your foe: pick air, earth, fire, metal, water or wood as you cast it, and the target gets weakness 2 to that trait. Heightened (+2): the weakness rises by 1."
+  },
+  {
+    "id": "evil-eye",
+    "label": "Evil Eye",
+    "kind": "focus",
+    "rank": 0,
+    "traits": ["uncommon", "curse", "hex", "manipulate"],
+    "grantedBy": {
+      "subclass": {
+        "field": "witch_patron",
+        "is": "spite"
+      }
+    },
+    "text": "Cantrip 1. 1 action. Range 30 feet; one creature. Defense: Will. Duration: sustained, 1 minute at most. Hex cantrip of the Spite patron. A jealous, hateful stare: on a failed save the target is sickened 1 (sickened 2 on a critical failure), and while the spell lasts and you can see the target, its sickened value can't go below 1."
+  },
+  {
+    "id": "life-boost",
+    "label": "Life Boost",
+    "kind": "focus",
+    "rank": 1,
+    "traits": ["uncommon", "healing", "hex", "manipulate", "vitality"],
+    "grantedBy": {
+      "feat": ["basic-lesson", "greater-lesson", "major-lesson"]
+    },
+    "text": "1 action. Range 30 feet; one creature. Duration: 4 rounds. Hex of the lesson of life. Your patron's life force fills the target, which gets fast healing 2. Heightened (+1): the fast healing rises by 2."
+  },
+  {
+    "id": "needle-of-vengeance",
+    "label": "Needle of Vengeance",
+    "kind": "focus",
+    "rank": 1,
+    "traits": ["uncommon", "hex", "manipulate", "mental"],
+    "grantedBy": {
+      "feat": ["basic-lesson", "greater-lesson", "major-lesson"]
+    },
+    "text": "1 action. Range 30 feet; one enemy. Defense: basic Will. Duration: sustained, 1 minute at most. Hex of the lesson of vengeance. Name yourself or an ally. Each time the target uses a hostile action against that creature, a psychic needle stabs it for 2 mental damage, with a basic Will save. Heightened (+1): 2 more damage."
+  },
+  {
+    "id": "nudge-fate",
+    "label": "Nudge Fate",
+    "kind": "focus",
+    "rank": 0,
+    "traits": ["uncommon", "concentrate", "hex"],
+    "grantedBy": {
+      "subclass": {
+        "field": "witch_patron",
+        "is": "fate"
+      }
+    },
+    "text": "Cantrip 1. 1 action. Range 30 feet; one creature. Duration: 1 minute. Hex cantrip of the Fate patron. If the target fails a save, an attack roll or a skill check where a +1 status bonus would lift a critical failure to a failure or a failure to a success, you give it that bonus after the roll, changing the outcome, and the spell ends. Casting it again ends an earlier casting still running."
+  },
+  {
+    "id": "patrons-puppet",
+    "label": "Patron's Puppet",
+    "exclusive": "witch_familiar_hex",
+    "kind": "focus",
+    "rank": 1,
+    "traits": ["uncommon", "hex"],
+    "grantedBy": {
+      "subclass": {
+        "field": "witch_patron",
+        "is": ["faith", "script", "spite", "winter", "fate", "night", "wilds"]
+      }
+    },
+    "text": "Free action. Trigger: your turn begins. Every witch learns this hex or phase familiar, one of the two. Your patron briefly takes over your familiar: you Command it, and it takes its usual actions this turn. This Command has neither the auditory nor the concentrate trait."
+  },
+  {
+    "id": "phase-familiar",
+    "label": "Phase Familiar",
+    "exclusive": "witch_familiar_hex",
+    "kind": "focus",
+    "rank": 1,
+    "traits": ["uncommon", "hex", "manipulate"],
+    "grantedBy": {
+      "subclass": {
+        "field": "witch_patron",
+        "is": ["faith", "script", "spite", "winter", "fate", "night", "wilds"]
+      }
+    },
+    "text": "Reaction. Trigger: damage is about to hit your familiar. Range 60 feet; your familiar. Every witch learns this hex or patron's puppet, one of the two. Your patron turns the familiar ghostly for a moment: against the triggering damage it gets resistance 5 to all damage and immunity to precision damage. Heightened (+1): the resistance rises by 2."
+  },
+  {
+    "id": "shroud-of-night",
+    "label": "Shroud of Night",
+    "kind": "focus",
+    "rank": 0,
+    "traits": ["uncommon", "darkness", "hex", "manipulate"],
+    "grantedBy": {
+      "subclass": {
+        "field": "witch_patron",
+        "is": "night"
+      }
+    },
+    "text": "Cantrip 1. 1 action. Range 30 feet; one creature. Defense: Will. Duration: sustained, 1 minute at most. Hex cantrip of the Night patron. Darkness covers the target's eyes. A willing ally (one with light blindness, say) can choose its result without rolling. Success: no effect. Failure: bright light is dim light to it, and unless it has greater darkvision every creature is concealed to it."
+  },
+  {
+    "id": "stoke-the-heart",
+    "label": "Stoke the Heart",
+    "kind": "focus",
+    "rank": 0,
+    "traits": ["uncommon", "concentrate", "emotion", "hex"],
+    "grantedBy": {
+      "subclass": {
+        "field": "witch_patron",
+        "is": "faith"
+      }
+    },
+    "text": "Cantrip 1. 1 action. Range 30 feet; one creature. Duration: sustained, 1 minute at most. Hex cantrip of the Faith patron. Zeal fills the target, which gets a +2 status bonus to its damage rolls. Heightened (+2): the bonus rises by 1."
+  },
+  {
+    "id": "veil-of-dreams",
+    "label": "Veil of Dreams",
+    "kind": "focus",
+    "rank": 1,
+    "traits": ["uncommon", "hex", "manipulate", "mental"],
+    "grantedBy": {
+      "feat": ["basic-lesson", "greater-lesson", "major-lesson"]
+    },
+    "text": "1 action. Range 30 feet; one creature. Defense: Will. Duration: sustained, 1 minute at most. Hex of the lesson of dreams. Your patron fogs the target with drowsy daydreams. Critical success: no effect. Success: a -1 status penalty to Will saves, attack rolls and Perception (the Will penalty is -2 against sleep effects). Failure: as success, and each concentrate action it uses is disrupted unless it passes a DC 5 flat check."
+  },
+  {
+    "id": "wilding-word",
+    "label": "Wilding Word",
+    "kind": "focus",
+    "rank": 0,
+    "traits": ["uncommon", "hex", "mental"],
+    "grantedBy": {
+      "subclass": {
+        "field": "witch_patron",
+        "is": "wilds"
+      }
+    },
+    "text": "Cantrip 1. 1 action. Range 30 feet; one creature. Defense: Will. Duration: sustained, 1 minute at most. Hex cantrip of the Wilds patron. Your patron growls through you, and the target balks at harming you; an animal, fungus or plant takes a -1 circumstance penalty to the save. Critical success: no effect. Success: a -2 status penalty to its attack rolls and skill checks that would harm you. Failure: as success, and it becomes sickened 1 whenever it damages you. Critical failure: as failure, but sickened 2."
+  },
+  {
+    "id": "deceivers-cloak",
+    "label": "Deceiver's Cloak",
+    "kind": "focus",
+    "rank": 3,
+    "traits": ["uncommon", "concentrate", "hex", "illusion", "manipulate"],
+    "grantedBy": {
+      "feat": ["greater-lesson", "major-lesson"]
+    },
+    "text": "2 actions. Duration: 1 hour. Hex of the lesson of mischief. Your patron wraps you in illusion so you look like another creature with your body shape and about your height and weight, as a 3rd-rank illusory disguise. Heightened (6th): you can look like any creature of your size, whatever its body shape."
+  },
+  {
+    "id": "malicious-shadow",
+    "label": "Malicious Shadow",
+    "kind": "focus",
+    "rank": 3,
+    "traits": ["uncommon", "concentrate", "hex", "manipulate", "shadow"],
+    "grantedBy": {
+      "feat": ["greater-lesson", "major-lesson"]
+    },
+    "text": "2 actions. Range 30 feet; one creature. Defense: AC. Duration: sustained, 1 minute at most. Hex of the lesson of shadow. Your patron twists the target's shadow into a deadly shape (choking hands, a blade, biting runes) that stays within reach of it. The shadow Strikes the target as you cast the spell and again on each Sustain: a melee spell attack for 2d10 bludgeoning, piercing or slashing damage (chosen as you cast), which uses and adds to your multiple attack penalty. The shadow takes no space, can't flank and makes no other attack. It vanishes if the target stops casting a shadow (usually in complete darkness or light). If another effect controls the target's shadow, you can try to counteract it to take the shadow for this spell's duration. Heightened (+2): 1d10 more damage."
+  },
+  {
+    "id": "personal-blizzard",
+    "label": "Personal Blizzard",
+    "kind": "focus",
+    "rank": 3,
+    "traits": ["uncommon", "cold", "hex"],
+    "grantedBy": {
+      "feat": ["greater-lesson", "major-lesson"]
+    },
+    "text": "1 action. Range 30 feet; one creature. Defense: Fortitude. Duration: sustained, 1 minute at most. Hex of the lesson of snow. A storm of icy breath from your patron follows the target. Critical success: no effect. Success: 1d6 cold damage, and the spell ends. Failure: 1d6 cold damage and 1d6 persistent cold damage, which stops when the spell ends; the target and other creatures are concealed to each other. Critical failure: as failure, with 2d6 for each. Heightened (+1): both kinds of cold damage rise by 1 (by 2 on a critical failure)."
+  },
+  {
+    "id": "curse-of-death",
+    "label": "Curse of Death",
+    "kind": "focus",
+    "rank": 5,
+    "traits": ["uncommon", "concentrate", "curse", "death", "hex", "manipulate", "void"],
+    "grantedBy": {
+      "feat": "major-lesson"
+    },
+    "text": "2 actions. Range 30 feet; one creature. Defense: Fortitude. Duration: sustained, 1 minute at most. Hex of the lesson of death. Your patron grips the target's heart; whatever the result, the target is then temporarily immune to this spell for 1 day. Critical success: no effect. Success: the curse at stage 1, and it can't advance past stage 1. Failure: the curse at stage 1. Critical failure: the curse at stage 2. The curse (curse, death, void) ends when the spell does. Stage 1: 4d6 void damage. Stage 2: 8d6 void damage. Stage 3: 12d6 void damage. Each of these three stages also leaves it fatigued for 1 round. Stage 4: death. Heightened (+1): 1d6 more void damage on a success and at stages 1 to 3."
+  },
+  {
+    "id": "restorative-moment",
+    "label": "Restorative Moment",
+    "kind": "focus",
+    "rank": 5,
+    "traits": ["uncommon", "concentrate", "hex", "manipulate"],
+    "grantedBy": {
+      "feat": "major-lesson"
+    },
+    "text": "2 actions. Range 30 feet; one creature. Hex of the lesson of renewal. Your patron winds time around the target to give it part of a day's recovery: its doomed and drained values each drop by 1, and it can at once attempt one save against each affliction it has whose stages last 1 day or less. It is then temporarily immune for 1 day."
+  }
+]

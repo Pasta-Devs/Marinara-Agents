@@ -204,7 +204,72 @@
     "type": "class",
     "class": "wizard",
     "focusPoints": 1,
-    "text": "Your school's deeper teachings give you its advanced school spell, a focus spell. It adds a point to your focus pool, which never holds more than 3."
+    "text": "Your school's deeper teachings give you its advanced school spell, a focus spell. It adds a point to your focus pool, which never holds more than 3.",
+    "options": [
+      {
+        "id": "ars-grammatica",
+        "label": "Ars Grammatica",
+        "subclass": {
+          "field": "wizard_school",
+          "is": "ars-grammatica"
+        },
+        "spells": ["rune-of-observation"]
+      },
+      {
+        "id": "battle-magic",
+        "label": "Battle Magic",
+        "subclass": {
+          "field": "wizard_school",
+          "is": "battle-magic"
+        },
+        "spells": ["energy-absorption"]
+      },
+      {
+        "id": "boundary",
+        "label": "The Boundary",
+        "subclass": {
+          "field": "wizard_school",
+          "is": "boundary"
+        },
+        "spells": ["spiral-of-horrors"]
+      },
+      {
+        "id": "civic-wizardry",
+        "label": "Civic Wizardry",
+        "subclass": {
+          "field": "wizard_school",
+          "is": "civic-wizardry"
+        },
+        "spells": ["community-restoration"]
+      },
+      {
+        "id": "mentalism",
+        "label": "Mentalism",
+        "subclass": {
+          "field": "wizard_school",
+          "is": "mentalism"
+        },
+        "spells": ["invisibility-cloak"]
+      },
+      {
+        "id": "protean-form",
+        "label": "Protean Form",
+        "subclass": {
+          "field": "wizard_school",
+          "is": "protean-form"
+        },
+        "spells": ["shifting-form"]
+      },
+      {
+        "id": "unified-magical-theory",
+        "label": "Unified Magical Theory",
+        "subclass": {
+          "field": "wizard_school",
+          "is": "unified-magical-theory"
+        },
+        "spells": ["interdisciplinary-incantation"]
+      }
+    ]
   },
   {
     "id": "bond-conservation",

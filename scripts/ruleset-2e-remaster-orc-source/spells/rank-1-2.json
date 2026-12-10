@@ -1,0 +1,1019 @@
+[
+  {
+    "id": "air-bubble",
+    "label": "Air Bubble",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["arcane", "divine", "primal"],
+    "traits": ["air", "concentrate"],
+    "text": "Reaction. Trigger: a creature within range moves into a place where it cannot breathe. Range 60 feet; the triggering creature. Duration: 1 minute. A pocket of clean air forms around the creature's head, and it breathes as usual. The spell ends early once the creature is back somewhere with breathable air."
+  },
+  {
+    "id": "alarm",
+    "label": "Alarm",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["arcane", "divine", "occult", "primal"],
+    "traits": ["concentrate", "manipulate"],
+    "text": "10 minutes to cast. Range touch; area a 20-foot burst. Duration: 8 hours. You ward the area and pick a password. When a Small or larger corporeal creature comes in without saying it, the ward warns you the way you chose at casting: a silent mental alert (the spell gains the mental trait) or a ringing like a hand bell (it gains the auditory trait). Either one wakes you; the bell also lets each creature in the area try a DC 15 Perception check to wake. A creature that knows the ward is there can sneak in by succeeding at a Stealth check against your spell DC. Heightened (3rd): you can also set which kinds of creatures set it off."
+  },
+  {
+    "id": "ant-haul",
+    "label": "Ant Haul",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["arcane", "primal"],
+    "traits": ["concentrate", "manipulate"],
+    "text": "2 actions. Range touch; one creature. Duration: 8 hours. The target's frame is braced to bear weight: it carries 3 more Bulk before it becomes encumbered, and the most it can carry rises by 6 Bulk."
+  },
+  {
+    "id": "bane",
+    "label": "Bane",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["divine", "occult"],
+    "traits": ["aura", "concentrate", "manipulate", "mental"],
+    "text": "2 actions. Area a 10-foot emanation. Defense: Will. Duration: 1 minute. Doubt seeps into your foes. An enemy in the area that fails its Will save takes a -1 status penalty to attack rolls while it stays in the area. Once a round on a later turn, you can Sustain the spell to widen the emanation by 10 feet; enemies newly inside it that weren't affected yet must save. Bane can counteract bless."
+  },
+  {
+    "id": "bless",
+    "label": "Bless",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["divine", "occult"],
+    "traits": ["aura", "concentrate", "manipulate", "mental"],
+    "text": "2 actions. Area a 15-foot emanation. Duration: 1 minute. A blessing steadies your side: you and your allies have a +1 status bonus to attack rolls while inside the emanation. Once a round on a later turn, you can Sustain the spell to widen the emanation by 10 feet. Bless can counteract bane."
+  },
+  {
+    "id": "breathe-fire",
+    "label": "Breathe Fire",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["arcane", "primal"],
+    "traits": ["concentrate", "fire", "manipulate"],
+    "text": "2 actions. Area a 15-foot cone. Defense: basic Reflex. Flame pours from your mouth, dealing 2d6 fire damage to each creature in the cone. Heightened (+1): 2d6 more damage."
+  },
+  {
+    "id": "charm",
+    "label": "Charm",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["arcane", "occult", "primal"],
+    "traits": ["concentrate", "emotion", "incapacitation", "manipulate", "mental", "subtle"],
+    "text": "2 actions. Range 30 feet; one creature. Defense: Will. Duration: 1 hour. Your words turn honeyed and your presence dreamy. If you or your allies have recently threatened the target or acted with hostility toward it, its save has a +4 circumstance bonus. A hostile action you take against it ends the spell, and you can Dismiss it. Afterwards the target need not realize it was charmed unless the friendship, or what it was talked into, clashes with what it expects, so ordinary persuasion may keep it friendly. Critical success: unaffected, and it knows you tried to charm it. Success: unaffected, and it takes the spell for something harmless unless it identifies it. Failure: its attitude toward you becomes friendly (helpful if already friendly), and hostile actions against you are off-limits to it. Critical failure: it becomes helpful, again with no hostile actions against you. Heightened (4th): lasts until your next daily preparations. Heightened (8th): as 4th, and up to 10 creatures."
+  },
+  {
+    "id": "cleanse-cuisine",
+    "label": "Cleanse Cuisine",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["divine", "primal"],
+    "traits": ["concentrate", "manipulate"],
+    "text": "2 actions. Range 10 feet; area 1 cubic foot. All the food and drink in the area turns delicious: water becomes wine or another fine drink, and food tastes as if made from the best ingredients. You may also strip every toxin and contaminant from it. It doesn't stop later contamination, decay or spoilage, and it adds no nourishment. Heightened (+2): one more cubic foot of area, touching the rest."
+  },
+  {
+    "id": "command",
+    "label": "Command",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["arcane", "divine", "occult"],
+    "traits": ["auditory", "concentrate", "linguistic", "manipulate", "mental"],
+    "text": "2 actions. Range 30 feet; one creature. Defense: Will. Duration: until the target's next turn ends. You bark an order it struggles to ignore: come to you, run away (as if fleeing), drop what it holds, drop prone, or stay where it is. Until it has obeyed, it can't Delay or use reactions. Success: unaffected. Failure: its first action on its next turn goes to obeying. Critical failure: it spends every action of its next turn obeying. Heightened (5th): up to 10 creatures."
+  },
+  {
+    "id": "create-water",
+    "label": "Create Water",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["arcane", "divine", "primal"],
+    "traits": ["concentrate", "manipulate", "water"],
+    "text": "2 actions. Range 0 feet. Water streams from your cupped hands, 2 gallons in all. Any that nobody drinks evaporates after 1 day."
+  },
+  {
+    "id": "detect-poison",
+    "label": "Detect Poison",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["divine", "primal"],
+    "traits": ["concentrate", "detection", "manipulate", "uncommon"],
+    "text": "2 actions. Range 30 feet; one object or creature. You learn whether a creature is venomous or poisonous, or whether an object is a poison or has been poisoned. You don't learn the poison's type, or whether the target is poisonous in more than one way. Some substances, such as lead and alcohol, are themselves poisons and hide any others. Heightened (2nd): you learn how many poisons there are and their types."
+  },
+  {
+    "id": "disguise-magic",
+    "label": "Disguise Magic",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["arcane", "occult"],
+    "traits": ["concentrate", "illusion", "manipulate"],
+    "text": "1 minute to cast. Range 30 feet; one spell effect or item. Duration: until your next daily preparations. You change what the target's magic aura shows to spells like detect magic: hide it completely, make an item read as a common item of a lower level, or make a spell read as a common spell of the same or a lower rank. You can Dismiss it. Someone casting a higher-rank detect magic or read aura than this spell can try to disbelieve it with the skill of the spell's tradition (Arcana for arcane, Nature for primal, Occultism for occult, Religion for divine); that caster's later tries get the same result as the first. Heightened (2nd): you can cast it on a creature, disguising every item and spell effect on it."
+  },
+  {
+    "id": "dizzying-colors",
+    "label": "Dizzying Colors",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["arcane", "occult"],
+    "traits": ["concentrate", "illusion", "incapacitation", "manipulate", "visual"],
+    "text": "2 actions. Area a 15-foot cone. Duration: 1 round or longer. Defense: Will. A whirl of colors floods each creature in the cone. Critical success: unaffected. Success: dazzled for 1 round. Failure: blinded for 1 round, stunned 1, and dazzled for 1 minute. Critical failure: blinded for 1 minute and stunned for 1 round."
+  },
+  {
+    "id": "enfeeble",
+    "label": "Enfeeble",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["arcane", "divine", "occult"],
+    "traits": ["concentrate", "manipulate"],
+    "text": "2 actions. Range 30 feet; one creature. Defense: Fortitude. You drain the target's strength. Critical success: unaffected. Success: enfeebled 1 until your next turn begins. Failure: enfeebled 2 for 1 minute. Critical failure: enfeebled 3 for 1 minute."
+  },
+  {
+    "id": "fear",
+    "label": "Fear",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["arcane", "divine", "occult", "primal"],
+    "traits": ["concentrate", "emotion", "fear", "manipulate", "mental"],
+    "text": "2 actions. Range 30 feet; one creature. Defense: Will. Terror takes root in the target. Critical success: unaffected. Success: frightened 1. Failure: frightened 2. Critical failure: fleeing for 1 round and frightened 3. Heightened (3rd): up to five creatures."
+  },
+  {
+    "id": "fleet-step",
+    "label": "Fleet Step",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["arcane", "primal"],
+    "traits": ["concentrate", "manipulate"],
+    "text": "2 actions. Duration: 1 minute. Your feet quicken: your Speed has a +30-foot status bonus."
+  },
+  {
+    "id": "force-barrage",
+    "label": "Force Barrage",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["arcane", "occult"],
+    "traits": ["concentrate", "force", "manipulate"],
+    "text": "1 to 3 actions. Range 120 feet; one or more creatures you can see. A shard of solid magic flies at a creature, hits without an attack roll, and deals 1d4+1 force damage. Each extra action spent casting adds one shard (three at most, for 3 actions), and you pick each shard's target. Shards that hit the same creature have their damage added together before bonuses, penalties, resistances and weaknesses apply. Heightened (+2): each action you spend fires one more shard."
+  },
+  {
+    "id": "gentle-landing",
+    "label": "Gentle Landing",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["arcane", "primal"],
+    "traits": ["air", "concentrate"],
+    "text": "Reaction. Trigger: a creature within 60 feet is falling. Range 60 feet; that creature. Duration: 1 minute. An updraft catches the creature, slowing its fall to 60 feet a round. The distance it falls while the spell lasts doesn't count toward falling damage, and if it lands while the spell lasts it takes no falling damage. The spell ends when the creature lands."
+  },
+  {
+    "id": "goblin-pox",
+    "label": "Goblin Pox",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["arcane", "primal"],
+    "traits": ["concentrate", "disease", "manipulate"],
+    "text": "2 actions. Range touch; one creature. Defense: Fortitude. Your touch passes on goblin pox, an itchy allergic rash. Critical success: unaffected. Success: sickened 1. Failure: infected at stage 1. Critical failure: infected at stage 2. Goblin pox (disease, level 1; immune: goblin dogs and creatures with the goblin trait). Stage 1: sickened 1, for 1 round. Stage 2: sickened 1 plus slowed 1, for 1 round. Stage 3: sickened 1 that can't drop below 1, for 1 day."
+  },
+  {
+    "id": "grease",
+    "label": "Grease",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["arcane", "primal"],
+    "traits": ["concentrate", "manipulate"],
+    "text": "2 actions. Range 30 feet; area four touching 5-foot squares, or one object of up to 1 Bulk. Duration: 1 minute. Area: grease covers all solid ground there. Anyone standing on it falls prone unless it succeeds at a Reflex save or Acrobatics check against your spell DC, and a creature that uses an action to move onto it later must attempt one of the two to Balance; a creature that Steps or Crawls needs no roll. Object: lifting it while unattended takes a successful Reflex save or Acrobatics check against your spell DC. If someone holds it, they attempt that check or save; on a failure they take a -2 circumstance penalty to checks using it, and on a critical failure they let go, and it lands in an adjacent square the GM picks. On a worn object, the wearer instead gets a +2 circumstance bonus on Fortitude saves against grapples."
+  },
+  {
+    "id": "grim-tendrils",
+    "label": "Grim Tendrils",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["arcane", "occult"],
+    "traits": ["concentrate", "manipulate", "void"],
+    "text": "2 actions. Area a 30-foot line. Defense: Fortitude. Shadowy tendrils lash along the line, hitting each living creature in it for 2d4 void damage and 1 persistent bleed damage. Critical success: unaffected. Success: half the void damage, no bleed. Failure: full damage. Critical failure: double the void damage and double the bleed. Heightened (+1): 2d4 more void damage and 1 more bleed."
+  },
+  {
+    "id": "gust-of-wind",
+    "label": "Gust of Wind",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["arcane", "primal"],
+    "traits": ["air", "concentrate", "manipulate"],
+    "text": "2 actions. Area a 60-foot line. Defense: Fortitude. Duration: until your next turn starts. Wind roars from your palm down the line, away from where you stood when you cast it. It snuffs small non-magical fires, scatters fog and mist, tosses objects of light Bulk or less about and pushes bigger ones. Each Large or smaller creature in the line saves, and one that enters the line later saves on entering. Critical success: unaffected. Success: it can't move against the wind. Failure: knocked prone; a flying creature suffers the critical failure instead. Critical failure: pushed 30 feet with the wind, knocked prone, and 2d6 bludgeoning damage."
+  },
+  {
+    "id": "harm",
+    "label": "Harm",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["divine"],
+    "traits": ["manipulate", "void"],
+    "text": "1 to 3 actions. Range varies; one living creature or one willing undead creature. Void energy wounds the living and mends the undead. A living target takes 1d8 void damage (basic Fortitude); a willing undead target regains that many Hit Points instead. 1 action: range touch. 2 actions (concentrate): range 30 feet, and healing an undead creature restores 8 more Hit Points. 3 actions (concentrate): a 30-foot emanation instead, reaching every living and undead creature in it. Heightened (+1): 1d8 more, and the 2-action version's extra healing grows by 8."
+  },
+  {
+    "id": "heal",
+    "label": "Heal",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["divine", "primal"],
+    "traits": ["healing", "manipulate", "vitality"],
+    "text": "1 to 3 actions. Range varies; one willing living creature or one undead creature. Vital energy mends the living and burns the undead. A willing living target regains 1d8 Hit Points; an undead target takes that much vitality damage instead (basic Fortitude). 1 action: range touch. 2 actions (concentrate): range 30 feet, and healing a living creature restores 8 more Hit Points. 3 actions (concentrate): a 30-foot emanation instead, reaching every living and undead creature in it. Heightened (+1): 1d8 more, and the 2-action version's extra healing grows by 8."
+  },
+  {
+    "id": "hydraulic-push",
+    "label": "Hydraulic Push",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["arcane", "primal"],
+    "traits": ["attack", "concentrate", "manipulate", "water"],
+    "text": "2 actions. Range 60 feet; one creature or unattended object. Defense: AC. A jet of high-pressure water slams the target; make a ranged spell attack. Critical success: 6d6 bludgeoning damage, and it is knocked back 10 feet. Success: 3d6 bludgeoning damage, and it is knocked back 5 feet. Heightened (+1): 2d6 more damage."
+  },
+  {
+    "id": "ill-omen",
+    "label": "Ill Omen",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["occult"],
+    "traits": ["concentrate", "curse", "manipulate", "misfortune"],
+    "text": "2 actions. Range 30 feet; one creature. Defense: Will. Duration: 1 round. Bad luck dogs the target. Success: unaffected. Failure: the first attack roll or skill check it attempts while the spell lasts is rolled twice, keeping the worse result. Critical failure: every attack roll and skill check it attempts while the spell lasts is rolled twice, keeping the worse result."
+  },
+  {
+    "id": "illusory-disguise",
+    "label": "Illusory Disguise",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["arcane", "occult"],
+    "traits": ["concentrate", "illusion", "manipulate", "visual"],
+    "text": "2 actions. Range 30 feet; one willing creature. Duration: 1 hour. The target looks like another creature of its body shape, within about 6 inches of its height and 50 pounds of its weight. Its looks and voice change, not its mannerisms, and you can restyle its clothes and worn gear; held items stay as they are, and anything taken off shows its true look. It hides who the target is but can't copy a particular person. It counts as setting up a disguise to Impersonate: no circumstance penalties for posing as an unlike creature, a +4 status bonus to Deception checks against being seen through, and the target adds its level to them even if untrained. You can Dismiss it. Heightened (3rd): any creature of its size, even a particular person you have seen (and heard, to copy the voice). Heightened (4th): up to 10 willing creatures, each disguised differently, none as a particular person; dismiss them singly or all at once. Heightened (7th): as 4th, and particular people too."
+  },
+  {
+    "id": "illusory-object",
+    "label": "Illusory Object",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["arcane", "occult"],
+    "traits": ["concentrate", "illusion", "manipulate", "visual"],
+    "text": "2 actions. Range 500 feet; area a 20-foot burst. Duration: 10 minutes. You create the image of an object that stays in one place and fits within the area. It moves as it naturally would but makes no sound or smell, so an illusory waterfall pours in silence. A creature that touches it or Seeks to examine it can try to disbelieve. Heightened (2nd): it also sounds, smells and feels right, gains the auditory and olfactory traits, and lasts 1 hour. Heightened (5th): as 2nd, but the duration is unlimited."
+  },
+  {
+    "id": "infuse-vitality",
+    "label": "Infuse Vitality",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["divine"],
+    "traits": ["concentrate", "manipulate", "vitality"],
+    "text": "1 to 3 actions. Range 30 feet; one willing creature per action spent. Duration: 1 minute. Each target's unarmed and weapon Strikes deal 1d4 extra vitality damage, which usually hurts only undead. A caster with the holy trait may lend it to the spell and to those Strikes. Heightened (3rd): 2d4 extra damage. Heightened (5th): 3d4 extra damage."
+  },
+  {
+    "id": "item-facade",
+    "label": "Item Facade",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["arcane", "occult"],
+    "traits": ["concentrate", "illusion", "manipulate", "visual"],
+    "text": "2 actions. Range touch; one object no bigger than 10 feet on each side. Duration: 1 hour. The object looks and feels in much better or much worse shape, as you choose. Made shabby, it seems broken and badly made. Made better, an intact item seems brand new or lovingly kept, and a broken one seems whole and working. A destroyed item can't be affected. A creature that Interacts with the item can try to disbelieve. Heightened (2nd): 24 hours. Heightened (3rd): unlimited duration."
+  },
+  {
+    "id": "jump",
+    "label": "Jump",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["arcane", "primal"],
+    "traits": ["manipulate", "move"],
+    "text": "1 action. Strength floods your legs, and you bound up to 30 feet any way you like, never touching the ground on the way. Land on solid ground within 30 feet of you, or you fall after your next action. Heightened (3rd): range touch, one creature, duration 1 minute; the target can jump this way each time it uses the Leap action."
+  },
+  {
+    "id": "lock",
+    "label": "Lock",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["arcane", "divine", "occult"],
+    "traits": ["concentrate", "manipulate"],
+    "text": "2 actions. Range touch; one lock, or a latched door or container. Duration: until your next daily preparations. The latch snaps shut under a magical ward. The Athletics or Thievery DC to open it becomes your spell DC or the lock's own DC plus a +4 status bonus, whichever is higher. Keys and combinations that opened it no longer do while the spell lasts, though they give a +4 circumstance bonus to checks to open it. The spell ends if the target is opened. If nothing else bars or locks it, you can open it with an Interact action that touches it, which doesn't end the spell. You can Dismiss the spell at any time, from any distance. Heightened (2nd): unlimited duration, at an extra cost of 6 gp of precious metals."
+  },
+  {
+    "id": "mending",
+    "label": "Mending",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["arcane", "divine", "occult", "primal"],
+    "traits": ["concentrate", "manipulate"],
+    "text": "10 minutes to cast. Range touch; one non-magical object, light Bulk at most. You repair the item, restoring 5 Hit Points per spell rank, which removes the broken condition if it lifts the item past its Broken Threshold. Lost pieces aren't replaced, and a destroyed object can't be fixed. Heightened (2nd): a non-magical object up to 1 Bulk. Heightened (3rd): a non-magical object up to 2 Bulk, or a magical object up to 1 Bulk."
+  },
+  {
+    "id": "mindlink",
+    "label": "Mindlink",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["arcane", "occult"],
+    "traits": ["concentrate", "manipulate", "mental"],
+    "text": "2 actions. Range touch; one willing creature. Your mind touches the target's, and in an instant you pass it as much information as you could tell it in 10 minutes."
+  },
+  {
+    "id": "mystic-armor",
+    "label": "Mystic Armor",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["arcane", "divine", "occult", "primal"],
+    "traits": ["concentrate", "manipulate"],
+    "text": "2 actions. Duration: until your next daily preparations. Shimmering magic wraps you, giving a +1 item bonus to AC with a Dexterity cap of +5; your AC uses your unarmored proficiency while it lasts. Heightened (4th): saving throws gain a +1 item bonus too. Heightened (6th): +2 to AC and +1 to saves. Heightened (8th): +2 to AC and +2 to saves. Heightened (10th): +3 to AC and +3 to saves."
+  },
+  {
+    "id": "pest-form",
+    "label": "Pest Form",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["arcane", "primal"],
+    "traits": ["concentrate", "manipulate", "polymorph"],
+    "text": "2 actions. Duration: 10 minutes. You take the battle form of a Tiny animal (a rat, a cat, a lizard, an insect and so on); the exact animal doesn't change your size or statistics. You gain the animal trait, can't make Strikes, and can Dismiss the spell. In this form: AC = 15 + your level, and your armor's check penalty and Speed reduction don't apply; Speed 20 feet; weakness 5 against physical damage; imprecise scent 30 feet and low-light vision; Stealth and Acrobatics +10 unless your own modifiers are higher; Athletics modifier -4. Heightened (4th): you can become a flier such as a bird, with a fly Speed of 20 feet."
+  },
+  {
+    "id": "pet-cache",
+    "label": "Pet Cache",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["arcane", "divine", "occult", "primal"],
+    "traits": ["extradimensional", "manipulate"],
+    "text": "1 action. Range touch; your companion, if willing. Duration: 8 hours. With a sweep of your cloak or cupped hands, you draw the companion into a pocket dimension just big enough to be comfortable. Nothing else can enter, and it brings only objects made to be worn by its kind. The space holds air, food and water enough for the duration. You can Dismiss it; your death, or your entering an extradimensional space, also ends it. Then the companion reappears in the closest open space (outside any extradimensional space you entered)."
+  },
+  {
+    "id": "phantasmal-minion",
+    "label": "Phantasmal Minion",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["arcane", "occult"],
+    "traits": ["concentrate", "manipulate", "summon"],
+    "text": "3 actions. Range 60 feet. Duration: sustained. A phantasmal minion, roughly humanoid in shape, appears to serve you. It can be invisible or faintly visible, but either way it is plainly magic, not a real creature. The minion can't attack; it flies at 30 feet and can move and Interact to do simple jobs such as fetching things, opening unlocked doors and cleaning."
+  },
+  {
+    "id": "phantom-pain",
+    "label": "Phantom Pain",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["occult"],
+    "traits": ["concentrate", "illusion", "manipulate", "mental", "nonlethal"],
+    "text": "2 actions. Range 30 feet; one creature. Defense: Will. Duration: 1 minute. Imagined agony deals 2d4 mental damage and 1d4 persistent mental damage. Critical success: unaffected. Success: it takes the initial damage in full, skips the persistent damage, and the spell ends. Failure: full initial and persistent damage, and sickened 1; when the target stops being sickened, the persistent damage and the spell both end. Critical failure: as failure, but sickened 2. Heightened (+1): 2d4 more damage and 1d4 more persistent damage."
+  },
+  {
+    "id": "protection",
+    "label": "Protection",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["divine", "occult"],
+    "traits": ["concentrate", "manipulate"],
+    "text": "2 actions. Range touch; one willing creature. Duration: 1 minute. A ward shields the target, giving it a +1 status bonus to AC and saving throws. Heightened (3rd): the bonus can also cover every ally of yours in a 10-foot emanation centered on the target."
+  },
+  {
+    "id": "pummeling-rubble",
+    "label": "Pummeling Rubble",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["arcane", "primal"],
+    "traits": ["concentrate", "earth", "manipulate"],
+    "text": "2 actions. Area a 15-foot cone. Defense: Reflex. A hail of heavy stones bursts from you, dealing 2d4 bludgeoning damage. Critical success: unaffected. Success: half damage. Failure: full damage, and pushed 5 feet away from you. Critical failure: double damage, and pushed 10 feet away from you. Heightened (+1): 2d4 more damage."
+  },
+  {
+    "id": "runic-body",
+    "label": "Runic Body",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["arcane", "divine", "occult", "primal"],
+    "traits": ["concentrate", "manipulate"],
+    "text": "2 actions. Range touch; one willing creature. Duration: 1 minute. Shining runes cover the target, making all its unarmed attacks +1 striking: a +1 item bonus to attack rolls and two damage dice. Heightened (6th): +2 greater striking. Heightened (9th): +3 major striking."
+  },
+  {
+    "id": "runic-weapon",
+    "label": "Runic Weapon",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["arcane", "divine", "occult", "primal"],
+    "traits": ["concentrate", "manipulate"],
+    "text": "2 actions. Range touch; one weapon, unattended or held by a willing creature. Duration: 1 minute. Temporary runes glow along the weapon, making it a +1 striking weapon: a +1 item bonus to attack rolls and two weapon damage dice. Heightened (6th): +2 greater striking. Heightened (9th): +3 major striking."
+  },
+  {
+    "id": "sanctuary",
+    "label": "Sanctuary",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["divine", "occult"],
+    "traits": ["concentrate", "manipulate"],
+    "text": "2 actions. Range touch; one creature. Duration: 1 minute. A ward discourages attacks on the target: a creature must attempt a Will save each time it tries to attack the target. The spell ends if the target uses a hostile action. Critical success: the spell ends. Success: the creature may make this attack and any others against the target this turn. Failure: the action is wasted, and the creature can't attack the target again this turn. Critical failure: the action is wasted, and the creature can't try to attack the target for the rest of the spell."
+  },
+  {
+    "id": "sleep",
+    "label": "Sleep",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["arcane", "occult"],
+    "traits": ["concentrate", "incapacitation", "manipulate", "mental", "sleep"],
+    "text": "2 actions. Range 30 feet; area a 5-foot burst. Defense: Will. Drowsiness rolls over each creature in the area. One knocked unconscious by this spell neither falls prone nor drops what it holds, and a successful Perception check still wakes it, so it is of little use in a fight. Critical success: unaffected. Success: for 1 round, a -1 status penalty to Perception checks. Failure: it falls unconscious, waking on its own if still out after 1 minute. Critical failure: it falls unconscious, waking on its own if still out after 1 hour. Heightened (4th): a failure knocks a creature out for 1 round, a critical failure for 1 minute; creatures fall prone, drop what they hold and can't wake with Perception checks, and when it ends they are sleeping normally rather than waking."
+  },
+  {
+    "id": "soothe",
+    "label": "Soothe",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["occult"],
+    "traits": ["concentrate", "emotion", "healing", "manipulate", "mental"],
+    "text": "2 actions. Range 30 feet; one willing creature. Duration: 1 minute. Calm settles on the target's mind: it regains 1d10+4 Hit Points when you cast, and while the spell lasts its saves against mental effects have a +2 status bonus. Heightened (+1): 1d10+4 more healing."
+  },
+  {
+    "id": "spider-sting",
+    "label": "Spider Sting",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["arcane", "primal"],
+    "traits": ["concentrate", "manipulate", "poison"],
+    "text": "2 actions. Range touch; one creature. Defense: Fortitude. You sting like a spider, dealing 1d4 piercing damage and exposing the target to spider venom. Critical success: unaffected. Success: 1d4 poison damage. Failure: stage 1 of the venom. Critical failure: stage 2 of the venom. The venom is a level 1 poison lasting at most 4 rounds. Stage 1: enfeebled 1 plus 1d4 poison damage (1 round). Stage 2: enfeebled 2 plus 1d4 poison damage (1 round)."
+  },
+  {
+    "id": "spirit-link",
+    "label": "Spirit Link",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["divine", "occult"],
+    "traits": ["concentrate", "healing", "manipulate", "spirit"],
+    "text": "2 actions. Range 30 feet; one willing creature. Duration: 10 minutes. You take the target's pain into yourself. On casting, and again as each of your turns starts, a target short of its maximum Hit Points regains 2 (or as many as it is missing, if fewer), and you lose as many as it regained. Nothing raises what it gains or lowers what you lose, temporary Hit Points on either side are ignored, and since no vitality or void energy is involved it works for undead too. While it lasts you get no benefit from fast healing or regeneration. You can Dismiss it, and it ends at once if you reach 0 Hit Points. Heightened (+1): 2 more Hit Points move each time."
+  },
+  {
+    "id": "summon-animal",
+    "label": "Summon Animal",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["arcane", "primal"],
+    "traits": ["concentrate", "manipulate", "summon"],
+    "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A common creature with the animal trait, of level -1 or lower, appears and fights for you. Heightened: the highest level is 1 at 2nd rank, 2 at 3rd, 3 at 4th, 5 at 5th, 7 at 6th, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
+  },
+  {
+    "id": "summon-construct",
+    "label": "Summon Construct",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["arcane"],
+    "traits": ["concentrate", "manipulate", "summon"],
+    "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A common creature with the construct trait, of level -1 or lower, appears and fights for you. Heightened: the highest level is 1 at 2nd rank, 2 at 3rd, 3 at 4th, 5 at 5th, 7 at 6th, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
+  },
+  {
+    "id": "summon-fey",
+    "label": "Summon Fey",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["occult", "primal"],
+    "traits": ["concentrate", "manipulate", "summon"],
+    "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A common creature with the fey trait, of level -1 or lower, appears and fights for you. Heightened: the highest level is 1 at 2nd rank, 2 at 3rd, 3 at 4th, 5 at 5th, 7 at 6th, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
+  },
+  {
+    "id": "summon-plant-or-fungus",
+    "label": "Summon Plant or Fungus",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["primal"],
+    "traits": ["concentrate", "manipulate", "summon"],
+    "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A common creature with the plant or fungus trait, of level -1 or lower, appears and fights for you. Heightened: the highest level is 1 at 2nd rank, 2 at 3rd, 3 at 4th, 5 at 5th, 7 at 6th, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
+  },
+  {
+    "id": "summon-undead",
+    "label": "Summon Undead",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["arcane", "divine", "occult"],
+    "traits": ["concentrate", "manipulate", "summon"],
+    "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A common creature with the undead trait, of level -1 or lower, appears and fights for you. Heightened: the highest level is 1 at 2nd rank, 2 at 3rd, 3 at 4th, 5 at 5th, 7 at 6th, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
+  },
+  {
+    "id": "sure-strike",
+    "label": "Sure Strike",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["arcane", "occult"],
+    "traits": ["concentrate", "fortune"],
+    "text": "1 action. Duration: until the end of your turn. Your next attack roll this turn is rolled twice, keeping the better result. That roll disregards circumstance penalties and needs no flat check against a concealed or hidden target. Afterwards you are temporarily immune to sure strike for 10 minutes."
+  },
+  {
+    "id": "tailwind",
+    "label": "Tailwind",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["arcane", "primal"],
+    "traits": ["air", "concentrate", "manipulate"],
+    "text": "2 actions. Duration: 1 hour. A wind at your back carries you along, and your Speed gains a +10-foot status bonus. Heightened (2nd): 8 hours."
+  },
+  {
+    "id": "thunderstrike",
+    "label": "Thunderstrike",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["arcane", "primal"],
+    "traits": ["concentrate", "electricity", "manipulate", "sonic"],
+    "text": "2 actions. Range 120 feet; one creature. Defense: basic Reflex. Lightning cracks down on the target with a clap of thunder: 1d12 electricity damage plus 1d4 sonic damage. If the target is made of metal or wears metal armor, it takes a -1 circumstance penalty to the save and, if the spell damages it, is clumsy 1 for 1 round. Heightened (+1): 1d12 more electricity damage and 1d4 more sonic damage."
+  },
+  {
+    "id": "vanishing-tracks",
+    "label": "Vanishing Tracks",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["primal"],
+    "traits": ["concentrate", "manipulate"],
+    "text": "2 actions. Duration: 1 hour. Your trail fades behind you. The DC to Track you is your spell DC or the usual DC with a +4 status bonus, whichever is higher. Heightened (2nd): 8 hours. Heightened (4th): 8 hours, range 20 feet, and up to 10 creatures."
+  },
+  {
+    "id": "ventriloquism",
+    "label": "Ventriloquism",
+    "kind": "spell",
+    "rank": 1,
+    "traditions": ["arcane", "divine", "occult", "primal"],
+    "traits": ["auditory", "concentrate", "illusion", "manipulate"],
+    "text": "2 actions. Duration: 10 minutes. Any sound you make with your voice can seem to come from a point of your choice within 60 feet, and you can shift that point freely as you go. A creature that hears it can try to disbelieve. Heightened (2nd): it lasts 1 hour, you can also alter your voice's tone and quality, and a creature must actively try a Perception check or otherwise spend actions on the sound before it can try to disbelieve."
+  },
+  {
+    "id": "acid-grip",
+    "label": "Acid Grip",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["arcane", "primal"],
+    "traits": ["acid", "concentrate", "manipulate"],
+    "text": "2 actions. Range 120 feet; one creature. Defense: Reflex. A ghostly clawed hand seizes the target and burns it with acid for 2d8 acid damage and 1d6 persistent acid damage. While this spell's persistent damage lasts, the creature's Speeds take a -10-foot status penalty. Critical success: unaffected. Success: half damage, no persistent damage, and the claw drags it up to 5 feet in a direction you pick. Failure: full damage and the persistent damage, and it is dragged up to 10 feet. Critical failure: double damage and the full persistent damage, and it is dragged up to 20 feet. Heightened (+2): 2d8 more initial damage and 1d6 more persistent damage."
+  },
+  {
+    "id": "animal-form",
+    "label": "Animal Form",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["primal"],
+    "traits": ["concentrate", "manipulate", "polymorph"],
+    "text": "2 actions. Duration: 1 minute. You become a Medium animal battle form (animal trait) and can Dismiss it. AC 16 + level, with no armor check penalty or Speed reduction; 5 temp HP; low-light vision; imprecise scent 30 ft.; Athletics +9 if higher. You Strike only with its unarmed melee attacks: trained, attack +9 (or your unarmed attack modifier if higher), damage +1, Strength-based. Forms (Speeds in feet; B/P/S damage): ape 25, climb 20, 2d6 B; bear 30, 2d8 P and agile 1d8 S; bull 30, 2d8 P; canine 40, 2d8 P; cat 40, 2d6 P and agile 1d10 S; deer 50, 2d6 P; frog 25, swim 25, 2d6 B and a 15-ft.-reach tongue 2d4 B; shark swim 35, 2d8 P, breathes water not air; snake 20, climb 20, swim 20, 2d4 P plus 1d6 poison. Heightened (3rd): 10 temp HP, AC 17 + level, attack +14, damage +5, Athletics +14. (4th): Large, reach 10 ft., 15 temp HP, AC 18 + level, attack +16, damage +9, Athletics +16. (5th): Huge, reach 15 ft., 20 temp HP, AC 18 + level, attack +18, damage +7 and double dice, Athletics +20."
+  },
+  {
+    "id": "animal-messenger",
+    "label": "Animal Messenger",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["primal"],
+    "traits": ["concentrate", "manipulate", "mental"],
+    "text": "1 minute to cast. Range 120 feet. Duration: see below. You hold out food, and an ordinary Tiny animal in range comes to eat it. You fix in its mind the look, direction and distance of a clear place or landmark you know well, and may tie on a small object or note of light Bulk at most. It does its best to get there and, if it arrives, waits close by and lets nonhostile creatures take what it carries. The spell ends once the message arrives or after 24 hours, whichever is sooner. If no Tiny wild animal is in range, the spell is lost."
+  },
+  {
+    "id": "augury",
+    "label": "Augury",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["divine", "occult"],
+    "traits": ["concentrate", "manipulate", "prediction"],
+    "text": "10 minutes to cast. You glimpse what is coming. While casting, ask about the outcome of one course of action up to 30 minutes ahead; the GM answers with a best guess of good, bad, mixed (some of each) or nothing (no notably good or bad result). The GM secretly rolls a DC 6 flat check; if it fails, the answer is nothing regardless, so a nothing can't be trusted. A later casting about the topic of the first uses that first secret roll, though changed circumstances can change the answer."
+  },
+  {
+    "id": "blazing-bolt",
+    "label": "Blazing Bolt",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["arcane", "primal"],
+    "traits": ["attack", "concentrate", "fire", "manipulate"],
+    "text": "1 to 3 actions. Range 60 feet; one or more creatures. Defense: AC. A ray of fire leaps out; make a spell attack against one creature. A hit deals 2d6 fire damage, double on a critical hit. Each extra action adds a ray at a different target (three rays and three targets at most, for 3 actions). Every ray's attack counts toward your multiple attack penalty, but the penalty doesn't rise until all of this spell's attacks are rolled. Cast with 2 or more actions, each hit deals 4d6 fire damage instead (still doubled on a critical hit). Heightened (+1): 1d6 more per target for the 1-action version, 2d6 more for the 2- and 3-action versions."
+  },
+  {
+    "id": "blood-vendetta",
+    "label": "Blood Vendetta",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["arcane", "divine", "occult"],
+    "traits": ["curse"],
+    "text": "Reaction. Trigger: you take piercing, slashing or persistent bleed damage from a creature. Requirement: you can bleed. Range 30 feet; the triggering creature. Defense: Will. You curse the creature for spilling your blood, dealing 2d6 persistent bleed damage. Critical success: unaffected. Success: half the persistent bleed damage. Failure: full persistent bleed damage, and weakness 1 to piercing and slashing damage until the bleeding stops. Critical failure: as failure, but double persistent bleed damage. Heightened (+2): 2d6 more persistent bleed damage."
+  },
+  {
+    "id": "blur",
+    "label": "Blur",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["arcane", "occult"],
+    "traits": ["concentrate", "illusion", "manipulate", "visual"],
+    "text": "2 actions. Range touch; one creature. Duration: 1 minute. The target's outline smears and wavers, making it concealed. Its position is still plain to see, so it can't use this concealment to Hide or Sneak."
+  },
+  {
+    "id": "calm",
+    "label": "Calm",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["divine", "occult"],
+    "traits": ["concentrate", "emotion", "incapacitation", "manipulate", "mental"],
+    "text": "2 actions. Range 120 feet; area a 10-foot burst. Duration: sustained, up to 1 minute. Defense: Will. You press a peaceful mood on each creature in the area. Critical success: unaffected. Success: -1 status penalty to attack rolls. Failure: emotion effects on it are suppressed, and it can't use hostile actions; if any other creature acts with hostility toward it, it is freed from the spell. Critical failure: as failure, but hostility doesn't free it."
+  },
+  {
+    "id": "cleanse-affliction",
+    "label": "Cleanse Affliction",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["divine", "occult", "primal"],
+    "traits": ["concentrate", "healing", "manipulate"],
+    "text": "2 actions. Range touch; one willing creature. Gentle healing pushes back poisons and stranger ills. Pick one affliction troubling the target (a curse, disease, poison or the like); if it is past stage 1, lower its stage by one. This reduction works only once on a given case of an affliction (until that case is fully cured), but heightened castings try to counteract every time. Heightened (3rd): if the affliction is a disease or poison, you also attempt to counteract it. Heightened (4th): the same for a curse, disease or poison."
+  },
+  {
+    "id": "clear-mind",
+    "label": "Clear Mind",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["divine", "occult", "primal"],
+    "traits": ["concentrate", "healing", "manipulate", "mental"],
+    "text": "2 actions. Range touch; one willing creature. You scrub the target's mind clean. Try to counteract one effect of your choice that gives it the fleeing, frightened or stupefied condition. If you fail but would have succeeded against a counteract rank 2 lower, the effect is suppressed until the start of your next turn instead, and its duration doesn't run while suppressed. It can't counteract or suppress conditions from curses, diseases or the target's natural state. Heightened (4th): add confused, controlled and slowed. Heightened (6th): as 4th, plus doomed. Heightened (8th): as 4th, plus doomed and stunned."
+  },
+  {
+    "id": "create-food",
+    "label": "Create Food",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["arcane", "divine", "primal"],
+    "traits": ["concentrate", "manipulate"],
+    "text": "1 hour to cast. Range 30 feet. You make a day's worth of plain, dull but nourishing food for six Medium creatures. If no one eats it within 1 day, it rots. A Small creature usually eats a quarter of a Medium one's share (a Tiny one a sixteenth), a Large creature ten times as much, a Huge one a hundred times, and so on. Heightened (4th): 12 Medium creatures. Heightened (6th): 50. Heightened (8th): 200."
+  },
+  {
+    "id": "darkness",
+    "label": "Darkness",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["arcane", "divine", "occult", "primal"],
+    "traits": ["concentrate", "darkness", "manipulate"],
+    "text": "3 actions. Range 120 feet; area a 20-foot burst. Duration: 1 minute. A shroud of darkness keeps light from entering or shining in the area. Light from outside stops at its edge, mundane sources such as torches and lanterns give no light inside even if their radius would reach past it, and magical light of this spell's rank or lower is suppressed. Creatures inside can't see out, and from outside it looks like a sphere of pure black. Heightened (4th): even creatures with darkvision (not greater darkvision) barely see through it, treating anything seen through it as concealed."
+  },
+  {
+    "id": "darkvision",
+    "label": "Darkvision",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["arcane", "divine", "occult", "primal"],
+    "traits": ["concentrate", "manipulate"],
+    "text": "2 actions. Duration: 1 hour. Your eyes pierce the dark: you gain darkvision. Heightened (3rd): range touch, one willing creature. Heightened (5th): range touch, one willing creature, and it lasts until your next daily preparations."
+  },
+  {
+    "id": "deafness",
+    "label": "Deafness",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["arcane", "divine", "occult", "primal"],
+    "traits": ["concentrate", "manipulate"],
+    "text": "2 actions. Range 30 feet; one creature. Defense: Fortitude. The target's hearing fails. After the save it is temporarily immune for 1 minute. Critical success: unaffected. Success: deafened for 1 round. Failure: deafened for 10 minutes. Critical failure: deafened permanently."
+  },
+  {
+    "id": "dispel-magic",
+    "label": "Dispel Magic",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["arcane", "divine", "occult", "primal"],
+    "traits": ["concentrate", "manipulate"],
+    "text": "2 actions. Range 120 feet; one spell effect or unattended magic item. You unpick the magic in the target with a counteract check. A magic item you counteract becomes an ordinary item of its type for 10 minutes, keeping its mundane properties. Against an artifact or a similar item you fail automatically."
+  },
+  {
+    "id": "embed-message",
+    "label": "Embed Message",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["arcane", "occult"],
+    "traits": ["concentrate", "illusion", "manipulate"],
+    "text": "2 actions. Range touch; one object or willing creature. Duration: unlimited. Set a trigger and a message of up to 25 words. When the trigger happens within 30 feet of the target, the message appears as illusory writing circling the target while a bodiless voice speaks it, in a language you know and a voice you choose. When the message is done, the spell ends. Heightened (4th): add a simple, plainly illusory sensory touch such as a smell, a visual effect or a feeling, lasting only while the message plays. Heightened (6th): as 4th, and you choose how many times it repeats before ending, with no limit."
+  },
+  {
+    "id": "enlarge",
+    "label": "Enlarge",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["arcane", "primal"],
+    "traits": ["concentrate", "manipulate", "polymorph"],
+    "text": "2 actions. Range 30 feet; one willing creature. Duration: 5 minutes. The target grows to Large, along with its gear (which shrinks back if taken off). It is clumsy 1, its reach grows by 5 feet (10 feet if it was Tiny), and its melee Strikes get a +2 status bonus to damage. No effect on a Large or bigger creature. Heightened (4th): it becomes Huge instead, with a +4 status bonus to melee damage and reach 10 feet longer (15 if it was Tiny); no effect on a Huge or bigger creature. Heightened (6th): the 2nd- or 4th-rank version, on up to 10 willing creatures."
+  },
+  {
+    "id": "entangling-flora",
+    "label": "Entangling Flora",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["arcane", "primal"],
+    "traits": ["concentrate", "manipulate", "plant", "wood"],
+    "text": "2 actions. Range 120 feet; area every square of a 20-foot burst. Duration: 1 minute. Fungi and plants surge up across the area, making every surface difficult terrain. A creature that starts its turn in the area attempts a Reflex save. Failure: until it gets out of the area, its Speeds take a -10-foot circumstance penalty. Critical failure: that, and immobilized for 1 round. A creature can Escape to shake off these effects."
+  },
+  {
+    "id": "environmental-endurance",
+    "label": "Environmental Endurance",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["arcane", "divine", "primal"],
+    "traits": ["concentrate", "manipulate"],
+    "text": "10 minutes to cast. Range touch; one willing creature. Duration: until your next daily preparations. Choose severe cold or severe heat; the target is protected from it (not from extreme cold or heat). Heightened (3rd): it protects from both severe cold and severe heat. Heightened (5th): it protects from severe and extreme cold and heat alike."
+  },
+  {
+    "id": "everlight",
+    "label": "Everlight",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["arcane", "divine", "occult", "primal"],
+    "traits": ["concentrate", "light", "manipulate"],
+    "text": "3 actions. Range touch; a gemstone worth at least 6 gp. Duration: unlimited. The gem shines bright light in a color you pick out to 20 feet, and dim light 20 feet beyond. The spell ends if the gem breaks."
+  },
+  {
+    "id": "false-vitality",
+    "label": "False Vitality",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["arcane", "occult"],
+    "traits": ["concentrate", "manipulate"],
+    "text": "2 actions. Duration: 8 hours. You turn the energy that drives undead to your own flesh, gaining 10 temporary Hit Points. Heightened (+1): 3 more temporary Hit Points."
+  },
+  {
+    "id": "floating-flame",
+    "label": "Floating Flame",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["arcane", "primal"],
+    "traits": ["concentrate", "fire", "manipulate"],
+    "text": "2 actions. Range 30 feet; area one 5-foot square. Defense: basic Reflex. Duration: sustained, up to 1 minute. A flame that needs no fuel appears and obeys you, dealing 3d6 fire damage to each creature in its square. Each time you Sustain the spell, you can float it up to 10 feet, and it burns every creature whose space it passed through, with the same damage and save (one damage roll per Sustain). A creature takes damage from it at most once a round. Heightened (+1): 1d6 more damage."
+  },
+  {
+    "id": "gecko-grip",
+    "label": "Gecko Grip",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["arcane", "primal"],
+    "traits": ["concentrate", "manipulate"],
+    "text": "2 actions. Range touch; one creature. Duration: 10 minutes. Fine clinging hairs sprout on the target's hands and feet, giving it a climb Speed equal to its land Speed. Heightened (5th): 1 hour."
+  },
+  {
+    "id": "ghostly-carrier",
+    "label": "Ghostly Carrier",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["arcane", "occult"],
+    "traits": ["concentrate", "manipulate"],
+    "text": "2 actions. Range 120 feet. Duration: 1 minute. You make a Tiny, half-real figure in any form you like, which hovers beside you. When you cast a spell with a range of touch, the carrier can bear it to a creature within range, touch it there, and return. It uses your normal bonuses for spell attack rolls and has your AC and saves, but any damage destroys it."
+  },
+  {
+    "id": "humanoid-form",
+    "label": "Humanoid Form",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["arcane", "occult", "primal"],
+    "traits": ["concentrate", "manipulate", "polymorph"],
+    "text": "2 actions. Duration: 10 minutes. You take the look of a Small or Medium humanoid (an elf, human, dwarf, orc, goblin or halfling, say), gaining the humanoid trait and that kind's trait. Shrinking reduces your reach to match (usually 5 feet). Your statistics don't change and you gain none of the form's abilities. Your gear resizes to fit and returns to normal size if it leaves you. Your Deception checks to pass as an ordinary member of that ancestry get a +4 status bonus, and you add your level to them even if untrained, but you can't copy a particular person; to Impersonate someone you still need a disguise, though the GM ignores the ancestry difference when setting the DC. You can Dismiss it. Heightened (3rd): if the form has darkvision or low-light vision, so do you. Heightened (5th): you can look like a Large humanoid, gaining the effects of enlarge if that makes you bigger."
+  },
+  {
+    "id": "illusory-creature",
+    "label": "Illusory Creature",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["arcane", "occult"],
+    "traits": ["auditory", "concentrate", "illusion", "manipulate", "olfactory", "visual"],
+    "text": "2 actions. Range 500 feet. Duration: sustained. You make an image of a Large or smaller creature that sounds, smells and feels real; it ends if you and it are ever over 500 feet apart. It can't talk, but you can speak through it in a fitting voice (mimicry may take Deception or Performance). In combat it acts with 2 actions when you Sustain the spell, attacks with your spell attack modifier, has your spell DC as its AC, saves at your spell DC - 10, and can flank; a hit or a failed save ends it. Its Strikes deal 3d4 nonlethal mental damage to a target that believes them; damage that doesn't fit the image may let the GM allow a Perception check to disbelieve. Resistances and weaknesses apply as the target believes, but it can't stop regeneration or trigger damage-type effects. Touching it or Seeking to examine it allows a disbelief attempt; a disbeliever recovers half the damage it took, and takes no more. Heightened (+1): 1d4 more damage; size limit one step up (Gargantuan at most)."
+  },
+  {
+    "id": "invisibility",
+    "label": "Invisibility",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["arcane", "occult"],
+    "traits": ["illusion", "manipulate", "subtle"],
+    "text": "2 actions. Range touch; one creature. Duration: 10 minutes. Light bends around the target, making it invisible under the invisible condition's rules. A creature that can already see the target when the spell takes hold treats it as hidden instead, until the target Sneaks successfully; to every other creature it is undetected, though they can Seek it to make it hidden to them. If it uses a hostile action, the spell ends once that action is done. Heightened (4th): it lasts 1 minute but doesn't end on a hostile action."
+  },
+  {
+    "id": "knock",
+    "label": "Knock",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["arcane", "occult"],
+    "traits": ["concentrate", "manipulate"],
+    "text": "2 actions. Range 30 feet; one door, lock or container. Duration: 1 minute. The target gives way more easily: anyone trying to open it with Athletics or Thievery gets a +4 status bonus. As part of casting, you can try a Thievery check to open it, adding your level even if untrained. Knock counteracts lock."
+  },
+  {
+    "id": "laughing-fit",
+    "label": "Laughing Fit",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["arcane", "occult"],
+    "traits": ["concentrate", "emotion", "manipulate", "mental"],
+    "text": "2 actions. Range 30 feet; one living creature. Duration: sustained. Defense: Will. Helpless laughter seizes the target. Critical success: unaffected. Success: it laughs and can't use reactions. Failure: slowed 1, and it can't use reactions. Critical failure: it collapses prone, unable to act or react for 1 round, then suffers the failure effect."
+  },
+  {
+    "id": "marvelous-mount",
+    "label": "Marvelous Mount",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["arcane", "divine", "occult", "primal"],
+    "traits": ["concentrate", "manipulate"],
+    "text": "10 minutes to cast. Range 30 feet; one creature. Duration: 8 hours. You conjure a Large fantastic beast as the target's mount. The mount, the target's minion, moves at a Speed of 40 feet and carries the target and its belongings but no other creature. It uses the target's AC and saves, and more than 10 damage at once destroys it, ending the spell. Heightened (3rd): it can walk on water but sinks unless it ends its turn on solid ground. Heightened (4th): Speed 60 feet, and it walks on water. Heightened (5th): as 4th, plus a fly Speed of 60 feet; it falls unless it ends its turn on a surface. Heightened (6th): Speed and fly Speed 80 feet."
+  },
+  {
+    "id": "mist",
+    "label": "Mist",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["arcane", "primal"],
+    "traits": ["concentrate", "manipulate", "water"],
+    "text": "3 actions. Range 120 feet; area a 20-foot burst. Duration: 1 minute. A cloud of mist rises. Creatures inside it are concealed, and creatures outside it are concealed to those inside. You can Dismiss it."
+  },
+  {
+    "id": "noise-blast",
+    "label": "Noise Blast",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["arcane", "divine", "occult"],
+    "traits": ["concentrate", "manipulate", "sonic"],
+    "text": "2 actions. Range 30 feet; area a 10-foot burst. Defense: Fortitude. A deafening burst of sound deals 2d10 sonic damage. Critical success: unaffected. Success: half damage. Failure: full damage, and deafened for 1 round. Critical failure: double damage, stunned 1, and deafened for 1 minute. Heightened (+1): 1d10 more damage."
+  },
+  {
+    "id": "oaken-resilience",
+    "label": "Oaken Resilience",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["arcane", "primal"],
+    "traits": ["concentrate", "manipulate", "plant", "wood"],
+    "text": "2 actions. Range touch; one willing creature. Duration: 10 minutes. The target's skin hardens like bark, granting resistance 2 against bludgeoning and piercing damage, but weakness 3 to fire. Fire damage lets it end the spell at once with a free action (a Dismiss), though the fire damage still lands in full. Heightened (+2): the resistances grow by 2 and the weakness by 3."
+  },
+  {
+    "id": "one-with-plants",
+    "label": "One with Plants",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["primal"],
+    "traits": ["concentrate", "manipulate", "plant", "polymorph", "wood"],
+    "text": "2 actions. Duration: 10 minutes or 8 hours. You merge with a plant or become one. Either way you can't move or affect the world outside the plant, though you can still cast spells that need no line of effect beyond it, and you can Dismiss the spell. Merge (10 minutes): while casting you must touch a plant big enough to hold you and your gear, or the spell is disrupted. Inside, you hear but can't see outside. If the plant is damaged while you are in it, you are thrown out and take 10d6 damage; passage-making magic expels you unharmed. The spell ends if you are ever outside the plant. Become a plant (8 hours): you turn into a Large plant, usually a tree, and still perceive around you. Perception checks don't give you away, but someone who succeeds at a Survival or Nature check against your spell DC spots a plant that seems new to the place. Your AC is 20, only status and circumstance bonuses and penalties apply to you, and your Reflex successes and critical successes are failures."
+  },
+  {
+    "id": "paranoia",
+    "label": "Paranoia",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["occult"],
+    "traits": ["concentrate", "illusion", "manipulate", "mental"],
+    "text": "2 actions. Range 30 feet; one creature. Defense: Will. Duration: 1 minute. The target comes to see everyone around it as a deadly danger. Critical success: unaffected. Success: it thinks everyone it sees might threaten it, turning unfriendly to every creature it wasn't already hostile to, allies included, and treating no one as an ally; this ends after 1 round. Failure: as success, lasting 1 minute. Critical failure: as failure, but it believes everyone it sees is a sworn enemy and uses its reactions and free actions against anyone, former allies included, as the GM decides; otherwise it acts as sensibly as usual and likely goes after those attacking or hindering it before those leaving it alone. Heightened (6th): up to 5 creatures."
+  },
+  {
+    "id": "peaceful-rest",
+    "label": "Peaceful Rest",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["arcane", "divine", "occult", "primal"],
+    "traits": ["concentrate", "manipulate"],
+    "text": "2 actions. Range touch; one corpse. Duration: until your next daily preparations. The corpse doesn't decay and can't be made into an undead. Time under this spell doesn't count against a spell that needs the body to have died recently (such as raise dead), and ordinary vermin such as maggots can't eat it. Heightened (5th): unlimited duration, but casting takes one more action and costs embalming fluid worth 6 gp."
+  },
+  {
+    "id": "resist-energy",
+    "label": "Resist Energy",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["arcane", "divine", "occult", "primal"],
+    "traits": ["concentrate", "manipulate"],
+    "text": "2 actions. Range touch; one creature. Duration: 10 minutes. Choose acid, cold, electricity, fire or sonic; the target and its gear gain resistance 5 to that damage. Heightened (4th): resistance 10, and up to two creatures. Heightened (7th): resistance 15, and up to five creatures."
+  },
+  {
+    "id": "revealing-light",
+    "label": "Revealing Light",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["arcane", "divine", "occult", "primal"],
+    "traits": ["concentrate", "light", "manipulate"],
+    "text": "2 actions. Range 120 feet; area a 10-foot burst. Defense: Reflex. Duration: varies. A wash of magical light, in whatever look you choose, fills the area. An affected creature is dazzled; an invisible one becomes concealed instead, and one concealed for any other reason loses that concealment. Critical success: unaffected. Success: affected for 2 rounds. Failure: affected for 1 minute. Critical failure: affected for 10 minutes."
+  },
+  {
+    "id": "see-the-unseen",
+    "label": "See the Unseen",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["arcane", "divine", "occult"],
+    "traits": ["concentrate", "manipulate", "revelation"],
+    "text": "2 actions. Duration: 10 minutes. You see invisible creatures, though blurred, so they are concealed to you and hard to identify. You also see incorporeal creatures such as ghosts that are inside an object within 10 feet of its surface, as blurry shapes through it. You gain a +2 status bonus to checks to disbelieve illusions. Heightened (5th): 8 hours."
+  },
+  {
+    "id": "shape-wood",
+    "label": "Shape Wood",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["arcane", "primal"],
+    "traits": ["concentrate", "manipulate", "plant", "wood"],
+    "text": "2 actions. Range touch; one piece of unworked wood up to 20 cubic feet. You work the wood into whatever rough form you like, too crude for fine details, intricate or moving parts. It can't raise the wood's value."
+  },
+  {
+    "id": "share-life",
+    "label": "Share Life",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["divine"],
+    "traits": ["concentrate", "manipulate"],
+    "text": "2 actions. Range 30 feet; one creature. Duration: 10 minutes. You bind the target's life to yours. It takes half of any Hit Point damage, and you take the rest, applying none of your resistances, weaknesses or other abilities to it. The spell ends if the target gets more than 30 feet from you; if either of you drops to 0 Hit Points, the damage is settled and then the spell ends."
+  },
+  {
+    "id": "shatter",
+    "label": "Shatter",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["occult", "primal"],
+    "traits": ["concentrate", "manipulate", "sonic"],
+    "text": "2 actions. Range 30 feet; one unattended object. A piercing tone deals 2d10 sonic damage to the object, ignoring its Hardness if that is 4 or less. Heightened (+1): 1d10 more damage, and it ignores 2 more Hardness."
+  },
+  {
+    "id": "shrink",
+    "label": "Shrink",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["arcane", "primal"],
+    "traits": ["concentrate", "manipulate", "polymorph"],
+    "text": "2 actions. Range 30 feet; one willing creature. Duration: 5 minutes. The target shrinks to Tiny, its equipment with it (an item taken off returns to normal size). Its reach becomes 0 feet. No effect on a Tiny creature. Heightened (6th): up to 10 creatures."
+  },
+  {
+    "id": "silence",
+    "label": "Silence",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["divine", "occult"],
+    "traits": ["illusion", "manipulate", "subtle"],
+    "text": "2 actions. Range touch; one willing creature. Duration: 1 minute. No sound comes from the target, so nothing can notice it by hearing alone. It can't use sonic attacks or auditory actions, and it can cast only subtle spells, since casting needs spoken words. Heightened (4th): a 10-foot emanation around the target silences all sound in or through it, and creatures inside are affected as the target is; someone may notice that no sound is reaching them."
+  },
+  {
+    "id": "sound-body",
+    "label": "Sound Body",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["divine", "occult", "primal"],
+    "traits": ["concentrate", "healing", "manipulate", "vitality"],
+    "text": "2 actions. Range touch; one willing creature. Healing energy surges through the target's body. Try to counteract one effect of your choice that gives it the blinded, dazzled, deafened, enfeebled or sickened condition. If you fail but would have succeeded against a counteract rank 2 lower, the effect is suppressed until the start of your next turn instead, and its duration doesn't run while suppressed. Curses, diseases and conditions native to the target are beyond it, whether to counteract or to suppress. Heightened (4th): the list gains drained and slowed. Heightened (6th): as 4th, plus petrified. Heightened (8th): as 4th, plus petrified and stunned."
+  },
+  {
+    "id": "speak-with-animals",
+    "label": "Speak with Animals",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["primal"],
+    "traits": ["concentrate", "manipulate"],
+    "text": "2 actions. Duration: 1 hour. You can question animals, understand their answers and use Diplomacy on them. They are no friendlier than usual; clever ones tend to be curt and evasive, duller ones prone to silly remarks."
+  },
+  {
+    "id": "spiritual-armament",
+    "label": "Spiritual Armament",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["divine", "occult"],
+    "traits": ["concentrate", "manipulate", "sanctified", "spirit"],
+    "text": "2 actions. Range 120 feet; one target. Duration: sustained, up to 1 minute. Defense: AC. You hurl a ghostly copy of a weapon you are wielding or wearing. Make a spell attack against the target's AC; a hit deals 2d8 damage of the weapon's type (any of its types if versatile), doubled on a critical hit, or spirit damage instead if the GM rules that is worse for the target. The attack uses and adds to your multiple attack penalty, and the weapon then returns to you. If you sanctify the spell, its attacks are sanctified too. Each time you Sustain it, you can attack again, against any creature within 120 feet. Heightened (+2): 1d8 more damage."
+  },
+  {
+    "id": "status",
+    "label": "Status",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["divine", "occult", "primal"],
+    "traits": ["concentrate", "detection", "manipulate"],
+    "text": "2 actions. Range touch; one living creature that is willing. Duration: until your next daily preparations. While you and the target are both alive and on the same plane, you know its direction and distance from you and any conditions on it. Heightened (4th): range 30 feet, and up to 10 creatures."
+  },
+  {
+    "id": "stupefy",
+    "label": "Stupefy",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["arcane", "occult"],
+    "traits": ["concentrate", "manipulate", "mental"],
+    "text": "2 actions. Range 30 feet; one creature. Defense: Will. You cloud the target's thinking. Critical success: unaffected. Success: stupefied 1 until your next turn begins. Failure: stupefied 2 for 1 minute. Critical failure: stupefied 3 for 1 minute."
+  },
+  {
+    "id": "summon-elemental",
+    "label": "Summon Elemental",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["arcane", "primal"],
+    "traits": ["concentrate", "manipulate", "summon"],
+    "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A common creature with the elemental trait, of level 1 or lower, appears and fights for you. Heightened: the highest level is 2 at 3rd rank, 3 at 4th, 5 at 5th, 7 at 6th, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
+  },
+  {
+    "id": "sure-footing",
+    "label": "Sure Footing",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["divine", "occult", "primal"],
+    "traits": ["concentrate", "healing", "manipulate"],
+    "text": "2 actions. Range touch; one willing creature. You free the target's limbs from what binds them. Try to counteract one effect of your choice that gives it the clumsy, grabbed or paralyzed condition. If you fail but would have succeeded against a counteract rank 2 lower, the effect is suppressed until the start of your next turn instead, and its duration doesn't run while suppressed. Curses, diseases and conditions native to the target are beyond it, whether to counteract or to suppress. Heightened (4th): the list gains immobilized, restrained and slowed. Heightened (6th): as 4th, plus petrified. Heightened (8th): as 4th, plus petrified and stunned."
+  },
+  {
+    "id": "telekinetic-maneuver",
+    "label": "Telekinetic Maneuver",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["arcane", "occult"],
+    "traits": ["attack", "concentrate", "force", "manipulate"],
+    "text": "2 actions. Range 60 feet; one creature. A shove of mental force moves a foe or what it holds: you try to Disarm, Reposition, Shove or Trip the target, rolling a spell attack instead of an Athletics check."
+  },
+  {
+    "id": "translate",
+    "label": "Translate",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["arcane", "divine", "occult"],
+    "traits": ["concentrate", "manipulate"],
+    "text": "2 actions. Range 30 feet; one creature. Duration: 1 hour. The target understands one language it hears or reads at the moment of casting. Codes, metaphor-heavy speech and the like stay unclear (the GM decides). If it hears several languages and knows it, it picks one; otherwise one is chosen at random. Heightened (3rd): it can also speak the language. Heightened (4th): up to 10 creatures, and they can also speak it."
+  },
+  {
+    "id": "water-breathing",
+    "label": "Water Breathing",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["arcane", "divine", "primal"],
+    "traits": ["concentrate", "manipulate", "water"],
+    "text": "1 minute to cast. Range 30 feet; up to 5 creatures. Duration: 1 hour. Each target can breathe water as easily as air. Heightened (3rd): 8 hours. Heightened (4th): until your next daily preparations."
+  },
+  {
+    "id": "water-walk",
+    "label": "Water Walk",
+    "kind": "spell",
+    "rank": 2,
+    "traditions": ["arcane", "divine", "primal"],
+    "traits": ["concentrate", "manipulate", "water"],
+    "text": "2 actions. Range touch; one creature. Duration: 10 minutes. The target walks on water and other liquids without sinking. It can go under on purpose, but then it must Swim, and the spell doesn't let it breathe water. Heightened (4th): range 30 feet, 1 hour, and up to 10 creatures."
+  }
+]

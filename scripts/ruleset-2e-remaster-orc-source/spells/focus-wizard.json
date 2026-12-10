@@ -1,0 +1,177 @@
+[
+  {
+    "id": "charming-push",
+    "label": "Charming Push",
+    "kind": "focus",
+    "rank": 1,
+    "traits": ["uncommon", "concentrate", "incapacitation", "mental"],
+    "grantedBy": {
+      "subclass": {
+        "field": "wizard_school",
+        "is": "mentalism"
+      }
+    },
+    "text": "1 action. Range 30 feet; one creature. Defense: Will. Duration: until your next turn starts. School spell of mentalism. You shove at the target's mind to turn its anger away from you. Critical success: no effect. Success: a -1 circumstance penalty to attack and damage rolls against you. Failure: it can't use hostile actions against you. Critical failure: as failure, and it is stunned 1."
+  },
+  {
+    "id": "earthworks",
+    "label": "Earthworks",
+    "kind": "focus",
+    "rank": 1,
+    "traits": ["uncommon", "concentrate", "earth", "manipulate"],
+    "grantedBy": {
+      "subclass": {
+        "field": "wizard_school",
+        "is": "civic-wizardry"
+      }
+    },
+    "text": "1 to 3 actions. Range 60 feet; area a 5-foot burst for 1 action, a 10-foot burst for 2, or a 15-foot burst for 3. Duration: 1 minute. School spell of civic wizardry. Low ridges of earth push up and make the area difficult terrain. A creature can Interact to clear one 5-foot square next to it. Heightened (4th): the ridges hover in the air too, so the area is difficult terrain for flying creatures as well."
+  },
+  {
+    "id": "force-bolt",
+    "label": "Force Bolt",
+    "kind": "focus",
+    "rank": 1,
+    "traits": ["uncommon", "force", "manipulate"],
+    "grantedBy": {
+      "subclass": {
+        "field": "wizard_school",
+        "is": "battle-magic"
+      }
+    },
+    "text": "1 action. Range 30 feet; one creature. School spell of battle magic. A bolt of force shaped like an arrow strikes the target without fail, for 1d4+1 force damage. Heightened (+2): 1d4+1 more damage."
+  },
+  {
+    "id": "fortify-summoning",
+    "label": "Fortify Summoning",
+    "kind": "focus",
+    "rank": 1,
+    "traits": ["uncommon", "concentrate"],
+    "grantedBy": {
+      "subclass": {
+        "field": "wizard_school",
+        "is": "boundary"
+      }
+    },
+    "text": "1 action. Range 30 feet; one creature you summoned. School spell of the boundary. Your magic hardens the creature you called: it gets a +1 status bonus to all its checks and DCs, AC included, for as long as its summoning lasts, up to 1 minute."
+  },
+  {
+    "id": "hand-of-the-apprentice",
+    "label": "Hand of the Apprentice",
+    "kind": "focus",
+    "rank": 1,
+    "traits": ["uncommon", "attack", "manipulate"],
+    "grantedBy": {
+      "subclass": {
+        "field": "wizard_school",
+        "is": "unified-magical-theory"
+      }
+    },
+    "text": "1 action. Range 500 feet; one creature. Defense: AC. School spell of unified magical theory. You hurl a melee weapon you hold and are trained with at the target, with a spell attack roll. On a success it deals the weapon's damage as though you had hit with a melee Strike, adding your spellcasting attribute modifier to the damage in place of your Strength modifier. On a critical success the damage is doubled and the weapon's critical specialization effect applies. Hit or miss, the weapon flies back into your hand."
+  },
+  {
+    "id": "protective-wards",
+    "label": "Protective Wards",
+    "kind": "focus",
+    "rank": 1,
+    "traits": ["uncommon", "aura", "manipulate"],
+    "grantedBy": {
+      "subclass": {
+        "field": "wizard_school",
+        "is": "ars-grammatica"
+      }
+    },
+    "text": "1 action. Area a 5-foot emanation around you. Duration: sustained, 1 minute at most. School spell of ars grammatica. A ring of glyphs gives you and your allies in the area a +1 status bonus to AC. Sustaining the spell widens the emanation by 5 feet each time, to at most 30 feet."
+  },
+  {
+    "id": "scramble-body",
+    "label": "Scramble Body",
+    "kind": "focus",
+    "rank": 1,
+    "traits": ["uncommon", "concentrate", "manipulate"],
+    "grantedBy": {
+      "subclass": {
+        "field": "wizard_school",
+        "is": "protean-form"
+      }
+    },
+    "text": "2 actions. Range 30 feet; one living creature. Defense: Fortitude. School spell of protean form. You throw the target's body into disorder, with nausea and fever. Success: no effect. Failure: sickened 1. Critical failure: sickened 2, and slowed 1 for as long as it stays sickened."
+  },
+  {
+    "id": "community-restoration",
+    "label": "Community Restoration",
+    "kind": "focus",
+    "rank": 4,
+    "traits": ["uncommon", "concentrate", "healing"],
+    "grantedBy": {
+      "feat": "advanced-school-spell"
+    },
+    "text": "Reaction. Trigger: a spell you cast from a wizard spell slot affects one or more willing allies and damages none of them. Advanced school spell of civic wizardry. Helping your allies strengthens you all: you gain temporary Hit Points equal to twice the triggering spell's rank, and may share out that amount again, split as you like, among the allies that spell affects. These temporary Hit Points last 1 minute."
+  },
+  {
+    "id": "energy-absorption",
+    "label": "Energy Absorption",
+    "kind": "focus",
+    "rank": 4,
+    "traits": ["uncommon"],
+    "grantedBy": {
+      "feat": "advanced-school-spell"
+    },
+    "text": "Reaction. Trigger: you are about to take acid, cold, electricity or fire damage from an effect. Advanced school spell of battle magic. Pick acid, cold, electricity or fire: you have resistance 15 to that type against the triggering effect, for its initial damage only. Heightened (+1): the resistance rises by 5."
+  },
+  {
+    "id": "interdisciplinary-incantation",
+    "label": "Interdisciplinary Incantation",
+    "kind": "focus",
+    "rank": 4,
+    "traits": ["uncommon", "concentrate"],
+    "grantedBy": {
+      "feat": "advanced-school-spell"
+    },
+    "text": "Reaction. Trigger: an arcane spell is cast by a creature within 30 feet. Advanced school spell of unified magical theory. You read the other caster's formula well enough to copy it for a short while: for the rest of this turn and all of your next, you may cast the triggering spell yourself, spending a wizard spell slot of its rank. That caster's spells can't trigger this spell again for 24 hours."
+  },
+  {
+    "id": "invisibility-cloak",
+    "label": "Invisibility Cloak",
+    "kind": "focus",
+    "rank": 4,
+    "traits": ["uncommon", "illusion", "manipulate"],
+    "grantedBy": {
+      "feat": "advanced-school-spell"
+    },
+    "text": "2 actions. Duration: 1 minute. Advanced school spell of mentalism. You turn invisible, under the same limits as the 2nd-rank invisibility spell. Heightened (6th): it lasts 10 minutes. Heightened (8th): it lasts 1 hour."
+  },
+  {
+    "id": "rune-of-observation",
+    "label": "Rune of Observation",
+    "kind": "focus",
+    "rank": 4,
+    "traits": ["uncommon", "concentrate"],
+    "grantedBy": {
+      "feat": "advanced-school-spell"
+    },
+    "text": "1 action. Duration: 1 hour. Advanced school spell of ars grammatica. You trace an invisible, eye-shaped rune in the air that works as the sensor of clairvoyance; it must be in your line of sight when you make it. Each time the duration runs out, a free action and 1 Focus Point extend it another hour, but it still ends at your next daily preparations."
+  },
+  {
+    "id": "shifting-form",
+    "label": "Shifting Form",
+    "kind": "focus",
+    "rank": 4,
+    "traits": ["uncommon", "concentrate", "morph"],
+    "grantedBy": {
+      "feat": "advanced-school-spell"
+    },
+    "text": "1 action. Duration: 1 minute. Advanced school spell of protean form. You reshape your body for the moment and gain one of these, your choice: a +20-foot status bonus to your Speed; a climb Speed or a swim Speed of half your Speed; darkvision; two claws, agile and finesse unarmed attacks that deal 1d8 slashing damage; or imprecise scent 60 feet. You can Dismiss the spell."
+  },
+  {
+    "id": "spiral-of-horrors",
+    "label": "Spiral of Horrors",
+    "kind": "focus",
+    "rank": 4,
+    "traits": ["uncommon", "aura", "concentrate", "emotion", "fear", "manipulate", "mental"],
+    "grantedBy": {
+      "feat": "advanced-school-spell"
+    },
+    "text": "2 actions. Area a 30-foot emanation. Duration: sustained, 1 minute at most. Advanced school spell of the boundary. Spirits and shades whirl and wail around you. Enemies in the area are frightened 1, and while the spell lasts their frightened value can't drop below 1."
+  }
+]

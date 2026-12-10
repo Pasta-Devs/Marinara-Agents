@@ -13,7 +13,12 @@
       "exclusive": "bard_muse",
       "filters": { "class_ids": ["bard"], "kind": "choice", "level": 1 },
       "grants": {
-        "entries": { "add": [{ "catalog": "feats", "ids": ["bardic-lore"] }] },
+        "entries": {
+          "add": [
+            { "catalog": "feats", "ids": ["bardic-lore"] },
+            { "catalog": "spells", "ids": ["counter-performance", "courageous-anthem", "sure-strike"] }
+          ]
+        },
         "sets": { "bard_muse": "enigma" }
       },
       "id": "bard-01-muse-enigma",
@@ -34,7 +39,13 @@
       "exclusive": "bard_muse",
       "filters": { "class_ids": ["bard"], "kind": "choice", "level": 1 },
       "grants": {
-        "entries": { "add": [{ "catalog": "feats", "ids": ["lingering-composition"] }] },
+        "entries": {
+          "add": [
+            { "catalog": "feats", "ids": ["lingering-composition"] },
+            { "catalog": "spells", "ids": ["counter-performance", "courageous-anthem", "soothe"] },
+            { "catalog": "spells", "ids": ["lingering-composition"] }
+          ]
+        },
         "sets": { "bard_muse": "maestro" }
       },
       "id": "bard-01-muse-maestro",
@@ -55,7 +66,12 @@
       "exclusive": "bard_muse",
       "filters": { "class_ids": ["bard"], "kind": "choice", "level": 1 },
       "grants": {
-        "entries": { "add": [{ "catalog": "feats", "ids": ["versatile-performance"] }] },
+        "entries": {
+          "add": [
+            { "catalog": "feats", "ids": ["versatile-performance"] },
+            { "catalog": "spells", "ids": ["counter-performance", "courageous-anthem", "phantasmal-minion"] }
+          ]
+        },
         "sets": { "bard_muse": "polymath", "feat_versatile_performance": 1 }
       },
       "id": "bard-01-muse-polymath",
@@ -76,7 +92,12 @@
       "exclusive": "bard_muse",
       "filters": { "class_ids": ["bard"], "kind": "choice", "level": 1 },
       "grants": {
-        "entries": { "add": [{ "catalog": "feats", "ids": ["martial-performance"] }] },
+        "entries": {
+          "add": [
+            { "catalog": "feats", "ids": ["martial-performance"] },
+            { "catalog": "spells", "ids": ["counter-performance", "courageous-anthem", "fear"] }
+          ]
+        },
         "sets": { "bard_muse": "warrior" }
       },
       "id": "bard-01-muse-warrior",
@@ -473,7 +494,12 @@
       "exclusive": "druid_order",
       "filters": { "class_ids": ["druid"], "kind": "choice", "level": 1 },
       "grants": {
-        "entries": { "add": [{ "catalog": "feats", "ids": ["animal-companion"] }] },
+        "entries": {
+          "add": [
+            { "catalog": "feats", "ids": ["animal-companion"] },
+            { "catalog": "spells", "ids": ["heal-animal"] }
+          ]
+        },
         "sets": { "druid_order": "animal", "feat_animal_companion": 1 },
         "trained": {
           "choose": [
@@ -524,7 +550,12 @@
       "exclusive": "druid_order",
       "filters": { "class_ids": ["druid"], "kind": "choice", "level": 1 },
       "grants": {
-        "entries": { "add": [{ "catalog": "feats", "ids": ["leshy-familiar"] }] },
+        "entries": {
+          "add": [
+            { "catalog": "feats", "ids": ["leshy-familiar"] },
+            { "catalog": "spells", "ids": ["cornucopia"] }
+          ]
+        },
         "sets": { "druid_order": "leaf" },
         "trained": {
           "choose": [
@@ -575,7 +606,12 @@
       "exclusive": "druid_order",
       "filters": { "class_ids": ["druid"], "kind": "choice", "level": 1 },
       "grants": {
-        "entries": { "add": [{ "catalog": "feats", "ids": ["storm-born"] }] },
+        "entries": {
+          "add": [
+            { "catalog": "feats", "ids": ["storm-born"] },
+            { "catalog": "spells", "ids": ["tempest-surge"] }
+          ]
+        },
         "sets": { "druid_order": "storm" },
         "trained": {
           "choose": [
@@ -626,7 +662,13 @@
       "exclusive": "druid_order",
       "filters": { "class_ids": ["druid"], "kind": "choice", "level": 1 },
       "grants": {
-        "entries": { "add": [{ "catalog": "feats", "ids": ["untamed-form"] }] },
+        "entries": {
+          "add": [
+            { "catalog": "feats", "ids": ["untamed-form"] },
+            { "catalog": "spells", "ids": ["untamed-shift"] },
+            { "catalog": "spells", "ids": ["untamed-form"] }
+          ]
+        },
         "sets": { "druid_order": "untamed", "feat_untamed_form": 1 },
         "trained": {
           "choose": [
@@ -4310,6 +4352,7 @@
       "exclusive": "witch_patron",
       "filters": { "class_ids": ["witch"], "kind": "choice", "level": 1 },
       "grants": {
+        "entries": { "add": [{ "catalog": "spells", "ids": ["stoke-the-heart", "command"] }] },
         "sets": { "witch_patron": "faith" },
         "trained": {
           "choose": [
@@ -4360,6 +4403,7 @@
       "exclusive": "witch_patron",
       "filters": { "class_ids": ["witch"], "kind": "choice", "level": 1 },
       "grants": {
+        "entries": { "add": [{ "catalog": "spells", "ids": ["nudge-fate", "sure-strike"] }] },
         "sets": { "witch_patron": "fate" },
         "trained": {
           "choose": [
@@ -4410,6 +4454,7 @@
       "exclusive": "witch_patron",
       "filters": { "class_ids": ["witch"], "kind": "choice", "level": 1 },
       "grants": {
+        "entries": { "add": [{ "catalog": "spells", "ids": ["shroud-of-night", "fear"] }] },
         "sets": { "witch_patron": "night" },
         "trained": {
           "choose": [
@@ -4460,6 +4505,7 @@
       "exclusive": "witch_patron",
       "filters": { "class_ids": ["witch"], "kind": "choice", "level": 1 },
       "grants": {
+        "entries": { "add": [{ "catalog": "spells", "ids": ["discern-secrets", "runic-weapon"] }] },
         "sets": { "witch_patron": "script" },
         "trained": {
           "choose": [
@@ -4510,6 +4556,7 @@
       "exclusive": "witch_patron",
       "filters": { "class_ids": ["witch"], "kind": "choice", "level": 1 },
       "grants": {
+        "entries": { "add": [{ "catalog": "spells", "ids": ["evil-eye", "enfeeble"] }] },
         "sets": { "witch_patron": "spite" },
         "trained": {
           "choose": [
@@ -4560,6 +4607,7 @@
       "exclusive": "witch_patron",
       "filters": { "class_ids": ["witch"], "kind": "choice", "level": 1 },
       "grants": {
+        "entries": { "add": [{ "catalog": "spells", "ids": ["wilding-word"] }] },
         "sets": { "witch_patron": "wilds" },
         "trained": {
           "choose": [
@@ -4610,6 +4658,7 @@
       "exclusive": "witch_patron",
       "filters": { "class_ids": ["witch"], "kind": "choice", "level": 1 },
       "grants": {
+        "entries": { "add": [{ "catalog": "spells", "ids": ["clinging-ice", "gust-of-wind"] }] },
         "sets": { "witch_patron": "winter" },
         "trained": {
           "choose": [
@@ -4723,7 +4772,10 @@
     {
       "exclusive": "wizard_school",
       "filters": { "class_ids": ["wizard"], "kind": "choice", "level": 1 },
-      "grants": { "sets": { "wizard_school": "ars-grammatica" } },
+      "grants": {
+        "entries": { "add": [{ "catalog": "spells", "ids": ["protective-wards"] }] },
+        "sets": { "wizard_school": "ars-grammatica" }
+      },
       "id": "wizard-01-school-ars-grammatica",
       "label": "Arcane school: Ars Grammatica",
       "rows": [
@@ -4741,7 +4793,10 @@
     {
       "exclusive": "wizard_school",
       "filters": { "class_ids": ["wizard"], "kind": "choice", "level": 1 },
-      "grants": { "sets": { "wizard_school": "battle-magic" } },
+      "grants": {
+        "entries": { "add": [{ "catalog": "spells", "ids": ["force-bolt"] }] },
+        "sets": { "wizard_school": "battle-magic" }
+      },
       "id": "wizard-01-school-battle-magic",
       "label": "Arcane school: Battle Magic",
       "rows": [
@@ -4759,7 +4814,10 @@
     {
       "exclusive": "wizard_school",
       "filters": { "class_ids": ["wizard"], "kind": "choice", "level": 1 },
-      "grants": { "sets": { "wizard_school": "boundary" } },
+      "grants": {
+        "entries": { "add": [{ "catalog": "spells", "ids": ["fortify-summoning"] }] },
+        "sets": { "wizard_school": "boundary" }
+      },
       "id": "wizard-01-school-boundary",
       "label": "Arcane school: The Boundary",
       "rows": [
@@ -4777,7 +4835,10 @@
     {
       "exclusive": "wizard_school",
       "filters": { "class_ids": ["wizard"], "kind": "choice", "level": 1 },
-      "grants": { "sets": { "wizard_school": "civic-wizardry" } },
+      "grants": {
+        "entries": { "add": [{ "catalog": "spells", "ids": ["earthworks"] }] },
+        "sets": { "wizard_school": "civic-wizardry" }
+      },
       "id": "wizard-01-school-civic-wizardry",
       "label": "Arcane school: Civic Wizardry",
       "rows": [
@@ -4795,7 +4856,10 @@
     {
       "exclusive": "wizard_school",
       "filters": { "class_ids": ["wizard"], "kind": "choice", "level": 1 },
-      "grants": { "sets": { "wizard_school": "mentalism" } },
+      "grants": {
+        "entries": { "add": [{ "catalog": "spells", "ids": ["charming-push"] }] },
+        "sets": { "wizard_school": "mentalism" }
+      },
       "id": "wizard-01-school-mentalism",
       "label": "Arcane school: Mentalism",
       "rows": [
@@ -4813,7 +4877,10 @@
     {
       "exclusive": "wizard_school",
       "filters": { "class_ids": ["wizard"], "kind": "choice", "level": 1 },
-      "grants": { "sets": { "wizard_school": "protean-form" } },
+      "grants": {
+        "entries": { "add": [{ "catalog": "spells", "ids": ["scramble-body"] }] },
+        "sets": { "wizard_school": "protean-form" }
+      },
       "id": "wizard-01-school-protean-form",
       "label": "Arcane school: Protean Form",
       "rows": [
@@ -4831,7 +4898,10 @@
     {
       "exclusive": "wizard_school",
       "filters": { "class_ids": ["wizard"], "kind": "choice", "level": 1 },
-      "grants": { "sets": { "wizard_school": "unified-magical-theory" } },
+      "grants": {
+        "entries": { "add": [{ "catalog": "spells", "ids": ["hand-of-the-apprentice"] }] },
+        "sets": { "wizard_school": "unified-magical-theory" }
+      },
       "id": "wizard-01-school-unified-magical-theory",
       "label": "Arcane school: Unified Magical Theory",
       "rows": [

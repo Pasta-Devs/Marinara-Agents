@@ -1,0 +1,123 @@
+[
+  {
+    "id": "gravity-weapon",
+    "label": "Gravity Weapon",
+    "kind": "focus",
+    "rank": 1,
+    "traits": ["uncommon"],
+    "grantedBy": {
+      "feat": "initiate-warden"
+    },
+    "text": "1 action. Duration: 1 minute. Initiate warden spell. You gather the pull of gravity into your attacks, with blade or bow alike. Your first weapon Strike each round gets a status bonus to damage of 2 for each of the weapon's damage dice."
+  },
+  {
+    "id": "heal-companion",
+    "label": "Heal Companion",
+    "kind": "focus",
+    "rank": 1,
+    "traits": ["uncommon", "healing", "vitality"],
+    "grantedBy": {
+      "feat": "initiate-warden"
+    },
+    "text": "1 or 2 actions. Range varies; your animal companion. Initiate warden spell. Your companion's wounds close: it regains 1d10 Hit Points. 1 action (manipulate): range touch. 2 actions (concentrate, manipulate): range 30 feet, and it regains 8 more Hit Points. Heightened (+1): 1d10 more, and the 2-action version's extra healing grows by 8."
+  },
+  {
+    "id": "magic-hide",
+    "label": "Magic Hide",
+    "kind": "focus",
+    "rank": 1,
+    "traits": ["uncommon", "manipulate"],
+    "grantedBy": {
+      "feat": "initiate-warden"
+    },
+    "text": "1 action. Range 30 feet; your animal companion. Duration: 1 minute. Initiate warden spell. Your companion's hide thickens, its fur mats or its shell hardens: it gets a +1 status bonus to AC."
+  },
+  {
+    "id": "animal-feature",
+    "label": "Animal Feature",
+    "kind": "focus",
+    "rank": 2,
+    "traits": ["uncommon", "concentrate", "manipulate", "morph"],
+    "grantedBy": {
+      "feat": "advanced-warden"
+    },
+    "text": "1 action. Duration: 1 minute. Advanced warden spell. One part of you takes on an animal trait, chosen from the list each time you cast it. Cat eyes: low-light vision. Claws: a claw unarmed attack, agile and finesse, for 1d6 slashing. Jaws: a jaws unarmed attack for 1d8 piercing. Heightened (4th): three more choices, owl eyes (darkvision), a fish tail (you swim at your land Speed) or wings (you fly at your land Speed)."
+  },
+  {
+    "id": "enlarge-companion",
+    "label": "Enlarge Companion",
+    "kind": "focus",
+    "rank": 2,
+    "traits": ["uncommon", "concentrate", "manipulate", "polymorph"],
+    "grantedBy": {
+      "feat": "advanced-warden"
+    },
+    "text": "2 actions. Range 30 feet; your animal companion. Duration: 1 minute. Advanced warden spell. Your companion swells to Large and towers over its foes, with the effects of a 2nd-rank enlarge. Heightened (4th): it becomes Huge instead, with a 4th-rank enlarge's effects."
+  },
+  {
+    "id": "hunters-luck",
+    "label": "Hunter's Luck",
+    "kind": "focus",
+    "rank": 2,
+    "traits": ["uncommon", "concentrate", "fortune"],
+    "grantedBy": {
+      "feat": "advanced-warden"
+    },
+    "text": "Free action. Trigger: you are about to roll a check to Recall Knowledge about a creature. Advanced warden spell. Your memory for your quarry's details is uncanny: roll the check twice and take the better result."
+  },
+  {
+    "id": "soothing-mist",
+    "label": "Soothing Mist",
+    "kind": "focus",
+    "rank": 2,
+    "traits": ["uncommon", "concentrate", "healing", "manipulate", "vitality"],
+    "grantedBy": {
+      "feat": "advanced-warden"
+    },
+    "text": "2 actions. Range 30 feet; one willing living creature or one undead creature. Advanced warden spell. A healing mist wraps the target. A living target regains 2d8 Hit Points, and one persistent acid, bleed, fire, poison or void damage on it ends (you pick which if there are several). An undead target takes 2d8 vitality damage (basic Fortitude) and, if it fails the save, 2 persistent vitality damage as well. Heightened (+1): 1d8 more healing or damage, and 1 more persistent vitality damage."
+  },
+  {
+    "id": "ephemeral-tracking",
+    "label": "Ephemeral Tracking",
+    "kind": "focus",
+    "rank": 3,
+    "traits": ["uncommon", "concentrate", "manipulate"],
+    "grantedBy": {
+      "feat": "masterful-warden"
+    },
+    "text": "2 actions. Duration: 1 hour. Master warden spell. You read the currents of air and water and follow trails through them as you would on land: use Survival to Track through air or water, picking up any creature that passed nearby in the last hour. Such tracking is hard: the DC is 30 at least, and higher after rain or wind in the air, or strong tides or currents in the water. A creature can Cover Tracks against this spell, though it may not know it needs to."
+  },
+  {
+    "id": "rangers-bramble",
+    "label": "Ranger's Bramble",
+    "kind": "focus",
+    "rank": 3,
+    "traits": ["uncommon", "concentrate", "manipulate", "plant"],
+    "grantedBy": {
+      "feat": "masterful-warden"
+    },
+    "text": "2 actions. Range 100 feet; area a 5-foot burst, only its squares that hold plants. Duration: 1 minute. Master warden spell. The plants there grab at your foes, as entangling flora. A creature that critically fails its save is immobilized and also takes 2d4 persistent bleed damage, which goes on even if it Escapes the bramble. Heightened (+1): the bleed on a critical failure grows by 1d4."
+  },
+  {
+    "id": "hunters-vision",
+    "label": "Hunter's Vision",
+    "kind": "focus",
+    "rank": 5,
+    "traits": ["uncommon", "concentrate"],
+    "grantedBy": {
+      "feat": "peerless-warden"
+    },
+    "text": "1 action. Range 30 feet; one creature you hunt as your prey. Duration: 10 minutes. Peerless warden spell. A glow that only you and those sharing your Hunt Prey benefits can see outlines the target. You and they see it despite poor light or the concealed or invisible conditions, though opaque cover still blocks sight. You skip the flat check for its concealment, and darkness or invisibility no longer leaves it hidden from you on its own."
+  },
+  {
+    "id": "terrain-transposition",
+    "label": "Terrain Transposition",
+    "kind": "focus",
+    "rank": 5,
+    "traits": ["uncommon", "concentrate", "manipulate", "teleportation"],
+    "grantedBy": {
+      "feat": "peerless-warden"
+    },
+    "text": "2 actions. Range 90 feet. Peerless warden spell. You trade the spot you stand on for another. In a wilderness setting, you and what you hold teleport to a clear space you can see in range; with Favored Terrain, if your start and end are both in that terrain, the range is 180 feet. An adjacent animal companion of yours can come too, landing next to you, but if the spell would carry any other creature, even one inside an extradimensional container, the spell is lost."
+  }
+]

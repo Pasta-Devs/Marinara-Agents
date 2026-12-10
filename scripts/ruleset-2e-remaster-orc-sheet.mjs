@@ -114,14 +114,14 @@ export function evaluateSheet(definition, build) {
 /**
  * What the guided builder makes of a set of choices, restated for the parts of the Engine's builder this
  * package uses (docs/extending/ruleset-character-builder.md): catalog steps with `within`, `upTo`, `when`,
- * `countFrom`, entries' `offeredWhen`, `takesAll` and one pick per `exclusive` group, grants' `add`, `sets`,
+ * `countFrom`, `quotas`, entries' `offeredWhen`, `takesAll` and one pick per `exclusive` group, grants' `add`, `sets`,
  * outright training and rows, entries of another catalog added outright (rows only), and
  * choices of attributes (`from`, `except`, `excludeChoices`, `upTo`, `partialFrom`) and of skills (`tier`,
  * `held`, `countFrom`, `onDuplicate: "replace"`), and `exclusiveDefault`. Choices are keyed `step/entry/choiceId` as the Engine keys them; a trained step's
  * own choices `step//choiceId`. Anything else it refuses.
  *
  * `state` is `{ fields, picks: { stepId: [entryId] }, abilityChoices, trainedChoices }`. Returns
- * `{ build: { level, abilities, ranks, fields, rows }, abilitySlots, trainedSlots, offers, visible }`.
+ * `{ build: { level, abilities, ranks, fields, rows }, abilitySlots, trainedSlots, offers, visible, known }`.
  */
 export function applyBuilder(definition, catalogs, state) {
   const { sheet, resolution } = definition;
@@ -155,6 +155,11 @@ export function applyBuilder(definition, catalogs, state) {
       }
       if (ref.derived !== undefined) return derived.get(ref.derived) ?? 0;
       if (ref.abilityMod !== undefined) return current.abilities[ref.abilityMod] ?? 0;
+      // rows counted by a column's value (a feat held, read by its Features row), on the sheet as it stands
+      if (ref.listSum?.count && ref.listSum.where) {
+        const { list, where } = ref.listSum;
+        return current.rows.filter((row) => row.list === list && row.values?.[where.column] === where.equals).length;
+      }
       return fail(`the builder restatement cannot read ${JSON.stringify(ref)}`);
     };
     const visible = steps.filter((step) => !step.when || read(step.when) > 0).map((step) => step.id);
@@ -198,7 +203,18 @@ export function applyBuilder(definition, catalogs, state) {
         // One pick of an exclusive group counts: the latest, as the Engine keeps it.
         const picked = stored.map((id) => offered.find((each) => each.id === id)).filter(Boolean);
         const last = new Map(picked.filter((entry) => entry.exclusive).map((entry) => [entry.exclusive, entry]));
-        const kept = picked.filter((entry) => !entry.exclusive || last.get(entry.exclusive) === entry);
+        const grouped = picked.filter((entry) => !entry.exclusive || last.get(entry.exclusive) === entry);
+        // A step's quotas: of the entries a filter value marks, only the first `max` picks count. One pass, and
+        // only a pick kept counts toward a quota, as the Engine's limitedEntries walks them.
+        const marks = (entry, quota) => [entry.filters?.[quota.filter]].flat().includes(quota.value);
+        const kept = [];
+        for (const entry of grouped)
+          if (
+            !(step.quotas ?? []).some(
+              (quota) => marks(entry, quota) && kept.filter((other) => marks(other, quota)).length >= quota.max,
+            )
+          )
+            kept.push(entry);
         // A pick the sheet already holds keeps its slot before one offered only because of it: the Engine
         // settles [Dwarf Follow, Dwarf One] in one slot on Dwarf One, not on a swap each pass.
         const had = held.get(step.id) ?? new Set();
@@ -341,6 +357,14 @@ export function applyBuilder(definition, catalogs, state) {
       }
     }
     const heldNow = new Map([...picks].map(([id, entries]) => [id, new Set(entries.map((entry) => entry.id))]));
-    return { build, abilitySlots, trainedSlots, offers, visible, held: heldNow };
+    // What each step offers as already known: an entry whose rows are on the sheet by its own mark (a spell a
+    // school grants), as the Engine's rulesetBuilderEntryHeld reads it.
+    const known = Object.fromEntries(
+      Object.entries(offers).map(([stepId, ids]) => {
+        const { catalog } = steps.find((step) => step.id === stepId);
+        return [stepId, ids.filter((id) => build.rows.some((row) => row._catalog === `${catalog}/${id}`))];
+      }),
+    );
+    return { build, abilitySlots, trainedSlots, offers, visible, known, held: heldNow };
   }
 }

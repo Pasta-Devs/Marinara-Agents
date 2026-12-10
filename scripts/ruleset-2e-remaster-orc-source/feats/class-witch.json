@@ -2,6 +2,7 @@
   {
     "id": "cackle",
     "label": "Cackle",
+    "spells": ["cackle"],
     "level": 1,
     "type": "class",
     "class": "witch",
@@ -58,7 +59,39 @@
     "type": "class",
     "class": "witch",
     "focusPoints": 1,
-    "text": "Your patron teaches you a lesson about its nature. Choose a basic lesson. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell."
+    "text": "Your patron teaches you a lesson about its nature. Choose a basic lesson: dreams, elements, life, protection or vengeance. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand.",
+    "options": [
+      {
+        "id": "dreams",
+        "label": "Lesson of Dreams",
+        "exclusive": "lesson_dreams",
+        "spells": ["veil-of-dreams", "sleep"]
+      },
+      {
+        "id": "elements",
+        "label": "Lesson of the Elements",
+        "exclusive": "lesson_elements",
+        "spells": ["elemental-betrayal"]
+      },
+      {
+        "id": "life",
+        "label": "Lesson of Life",
+        "exclusive": "lesson_life",
+        "spells": ["life-boost", "spirit-link"]
+      },
+      {
+        "id": "protection",
+        "label": "Lesson of Protection",
+        "exclusive": "lesson_protection",
+        "spells": ["blood-ward", "mystic-armor"]
+      },
+      {
+        "id": "vengeance",
+        "label": "Lesson of Vengeance",
+        "exclusive": "lesson_vengeance",
+        "spells": ["needle-of-vengeance", "phantom-pain"]
+      }
+    ]
   },
   {
     "id": "cantrip-expansion-witch",
@@ -134,7 +167,57 @@
     "type": "class",
     "class": "witch",
     "focusPoints": 1,
-    "text": "Your patron shares deeper knowledge. Choose a greater or basic lesson. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell."
+    "text": "Your patron shares deeper knowledge. Choose a greater lesson (mischief, shadow or snow) or a basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand.",
+    "options": [
+      {
+        "id": "dreams",
+        "label": "Lesson of Dreams",
+        "exclusive": "lesson_dreams",
+        "spells": ["veil-of-dreams", "sleep"]
+      },
+      {
+        "id": "elements",
+        "label": "Lesson of the Elements",
+        "exclusive": "lesson_elements",
+        "spells": ["elemental-betrayal"]
+      },
+      {
+        "id": "life",
+        "label": "Lesson of Life",
+        "exclusive": "lesson_life",
+        "spells": ["life-boost", "spirit-link"]
+      },
+      {
+        "id": "mischief",
+        "label": "Lesson of Mischief",
+        "exclusive": "lesson_mischief",
+        "spells": ["deceivers-cloak", "mad-monkeys"]
+      },
+      {
+        "id": "protection",
+        "label": "Lesson of Protection",
+        "exclusive": "lesson_protection",
+        "spells": ["blood-ward", "mystic-armor"]
+      },
+      {
+        "id": "shadow",
+        "label": "Lesson of Shadow",
+        "exclusive": "lesson_shadow",
+        "spells": ["malicious-shadow", "chilling-darkness"]
+      },
+      {
+        "id": "snow",
+        "label": "Lesson of Snow",
+        "exclusive": "lesson_snow",
+        "spells": ["personal-blizzard", "wall-of-wind"]
+      },
+      {
+        "id": "vengeance",
+        "label": "Lesson of Vengeance",
+        "exclusive": "lesson_vengeance",
+        "spells": ["needle-of-vengeance", "phantom-pain"]
+      }
+    ]
   },
   {
     "id": "steady-spellcasting-witch",
@@ -236,7 +319,69 @@
     "repeatable": 3,
     "copyLevels": [14, 18],
     "focusPoints": 1,
-    "text": "Your patron reveals still greater secrets. Pick from the major, greater or basic lessons. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time."
+    "text": "Your patron reveals still greater secrets. Pick a major lesson (death or renewal), or a greater or basic one. You learn its hex, which is a focus spell and so adds a point to your focus pool, and your familiar learns its spell; both go on your Spells list. With the elements lesson the familiar's spell is your pick of breathe fire, gust of wind, hydraulic push or pummeling rubble; add it by hand. You can take this feat a second time at 14th level or higher and a third time at 18th level or higher, choosing a different lesson each time. For the second pick, take an entry marked (2), and for the third, one marked (3).",
+    "options": [
+      {
+        "id": "death",
+        "label": "Lesson of Death",
+        "exclusive": "lesson_death",
+        "spells": ["curse-of-death", "raise-dead"]
+      },
+      {
+        "id": "dreams",
+        "label": "Lesson of Dreams",
+        "exclusive": "lesson_dreams",
+        "spells": ["veil-of-dreams", "sleep"]
+      },
+      {
+        "id": "elements",
+        "label": "Lesson of the Elements",
+        "exclusive": "lesson_elements",
+        "spells": ["elemental-betrayal"]
+      },
+      {
+        "id": "life",
+        "label": "Lesson of Life",
+        "exclusive": "lesson_life",
+        "spells": ["life-boost", "spirit-link"]
+      },
+      {
+        "id": "mischief",
+        "label": "Lesson of Mischief",
+        "exclusive": "lesson_mischief",
+        "spells": ["deceivers-cloak", "mad-monkeys"]
+      },
+      {
+        "id": "protection",
+        "label": "Lesson of Protection",
+        "exclusive": "lesson_protection",
+        "spells": ["blood-ward", "mystic-armor"]
+      },
+      {
+        "id": "renewal",
+        "label": "Lesson of Renewal",
+        "exclusive": "lesson_renewal",
+        "spells": ["restorative-moment", "field-of-life"]
+      },
+      {
+        "id": "shadow",
+        "label": "Lesson of Shadow",
+        "exclusive": "lesson_shadow",
+        "spells": ["malicious-shadow", "chilling-darkness"]
+      },
+      {
+        "id": "snow",
+        "label": "Lesson of Snow",
+        "exclusive": "lesson_snow",
+        "spells": ["personal-blizzard", "wall-of-wind"]
+      },
+      {
+        "id": "vengeance",
+        "label": "Lesson of Vengeance",
+        "exclusive": "lesson_vengeance",
+        "spells": ["needle-of-vengeance", "phantom-pain"]
+      }
+    ]
   },
   {
     "id": "quickened-casting-witch",
@@ -307,6 +452,7 @@
   {
     "id": "rites-of-transfiguration",
     "label": "Rites of Transfiguration",
+    "spells": ["cursed-metamorphosis"],
     "level": 14,
     "type": "class",
     "class": "witch",
