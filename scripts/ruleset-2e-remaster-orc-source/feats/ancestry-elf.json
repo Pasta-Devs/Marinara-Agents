@@ -107,7 +107,7 @@
     "type": "ancestry",
     "ancestry": "elf",
     "traits": ["elf"],
-    "text": "Choose one cantrip from the arcane list. You cast it at will as an arcane innate spell, heightened to half your level rounded up, even without magical training. (Spells come to the sheet later; note the cantrip here.)"
+    "text": "Choose one cantrip from the arcane list. You cast it at will as an arcane innate spell, heightened to half your level rounded up, even without magical training. Add the cantrip you pick to the Spells list by hand."
   },
   {
     "id": "unwavering-mien",

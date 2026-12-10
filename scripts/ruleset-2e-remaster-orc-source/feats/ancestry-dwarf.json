@@ -199,6 +199,7 @@
   {
     "id": "stonewalker",
     "label": "Stonewalker",
+    "spells": ["one-with-stone"],
     "level": 9,
     "type": "ancestry",
     "ancestry": "dwarf",
@@ -226,6 +227,7 @@
   {
     "id": "stonegate",
     "label": "Stonegate",
+    "spells": ["magic-passage"],
     "level": 17,
     "type": "ancestry",
     "ancestry": "dwarf",

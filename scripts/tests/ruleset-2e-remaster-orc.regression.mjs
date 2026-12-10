@@ -3410,14 +3410,17 @@ try {
     };
     const featRowCount = (made, name) =>
       made.build.rows.filter((row) => row.list === "features" && row.values.name === name).length;
-    for (const [order, feat, label] of [
-      ["animal", "animal-companion", "Animal Companion"],
-      ["leaf", "leshy-familiar", "Leshy Familiar"],
-      ["storm", "storm-born", "Storm Born"],
-      ["untamed", "untamed-form", "Untamed Form"],
+    // (the order's spell, and Untamed Form's own spell, are written beside it: see the druid focus spells below)
+    for (const [order, feat, label, spells] of [
+      ["animal", "animal-companion", "Animal Companion", ["heal-animal"]],
+      ["leaf", "leshy-familiar", "Leshy Familiar", ["cornucopia"]],
+      ["storm", "storm-born", "Storm Born", ["tempest-surge"]],
+      ["untamed", "untamed-form", "Untamed Form", ["untamed-shift"]],
     ]) {
       assert.deepEqual(entryOf("advancement", `druid-01-order-${order}`).grants.entries.add, [
         { catalog: "feats", ids: [feat] },
+        { catalog: "spells", ids: spells },
+        ...(feat === "untamed-form" ? [{ catalog: "spells", ids: ["untamed-form"] }] : []),
       ]);
       const given = druidAt(2, order);
       assert.equal(featRowCount(given, label), 1, `${order}: one row`);
@@ -5463,6 +5466,108 @@ try {
         expected,
       );
     }
+  }
+
+  // druid and ranger focus spells and the exact spells our feats grant (Task 8): the inventory's 9 and 11
+  {
+    for (const [file, count] of [
+      ["focus-druid.json", 9],
+      ["focus-ranger.json", 11],
+    ]) {
+      const source = JSON.parse(await readFile(join(sourceDir, "spells", file), "utf8"));
+      assert.equal(source.length, count, file);
+      for (const spell of source) {
+        const entry = entryOf("spells", spell.id);
+        assert.equal(entry.filters.kind, "focus", spell.id);
+        assert.equal(entry.filters.step, "spells", spell.id);
+        assert.ok(entry.offeredWhen, `${spell.id} is offered only behind what grants it`);
+      }
+    }
+    const hero = (cls, level, picks = {}, ancestry = "human") =>
+      make({ fields: { level }, picks: { ancestry: [ancestry], class: [cls], ...picks } });
+    const spellRows = (made, name) =>
+      made.build.rows.filter((row) => row.list === "spells" && row.values?.name === name).length;
+    const held = (made, id) => (made.known?.spells ?? []).includes(id);
+    const focusOffered = (made) =>
+      [...(made.offers.spells ?? [])].filter((id) => entryOf("spells", id).filters.kind === "focus").sort();
+
+    // an untamed druid's order grants untamed shift, and the Untamed Form feat it brings grants untamed form: one
+    // row each. Untamed form is offered behind its feat's flag, so the step lists it as held; the own order's spell
+    // is not offered at all (Order Magic offers only the other orders'), so it is just the row
+    const untamed = hero("druid", 1, { advancement: ["druid-01-order-untamed"] });
+    assert.equal(spellRows(untamed, "Untamed Shift"), 1);
+    assert.equal(spellRows(untamed, "Untamed Form"), 1);
+    assert.ok(held(untamed, "untamed-form"), "untamed form held");
+    assert.deepEqual(focusOffered(untamed), ["untamed-form"], "no order spell offered without Order Magic");
+    assert.equal(spellRows(hero("druid", 1, { advancement: ["druid-01-order-leaf"] }), "Untamed Shift"), 0);
+    assert.equal(spellRows(hero("druid", 1, { advancement: ["druid-01-order-storm"] }), "Tempest Surge"), 1);
+    // Order Magic offers the order spells of the orders other than the druid's own
+    const orderMagic = hero("druid", 4, {
+      advancement: ["druid-01-order-leaf"],
+      class_feats: ["order-explorer", "order-magic"],
+    });
+    assert.deepEqual(focusOffered(orderMagic), ["heal-animal", "tempest-surge", "untamed-shift"]);
+    assert.equal(spellRows(orderMagic, "Cornucopia"), 1, "the own order's spell, written once");
+    // a spell picked through Order Magic writes its row
+    const tempest = hero("druid", 4, {
+      advancement: ["druid-01-order-leaf"],
+      class_feats: ["order-explorer", "order-magic"],
+      spells: ["tempest-surge"],
+    });
+    assert.equal(spellRows(tempest, "Tempest Surge"), 1);
+    const explorerOnly = hero("druid", 4, { advancement: ["druid-01-order-leaf"], class_feats: ["order-explorer"] });
+    assert.deepEqual(focusOffered(explorerOnly), [], "no Order Magic");
+    // an order-spell feat writes its spell
+    const windCaller = hero("druid", 8, { advancement: ["druid-01-order-storm"], class_feats: ["wind-caller"] });
+    assert.equal(spellRows(windCaller, "Stormwind Flight"), 1);
+    assert.ok(held(windCaller, "stormwind-flight"));
+
+    // a ranger sees the Spells step only with Initiate Warden, which offers the initial warden spells and no others
+    assert.ok(!hero("ranger", 1).visible.includes("spells"), "no warden feat");
+    const warden = hero("ranger", 1, { class_feats: ["initiate-warden"] });
+    assert.ok(warden.visible.includes("spells"));
+    assert.deepEqual([...warden.offers.spells].sort(), ["gravity-weapon", "heal-companion", "magic-hide"]);
+    const advancedWarden = hero("ranger", 4, { class_feats: ["initiate-warden", "advanced-warden"] });
+    assert.deepEqual([...advancedWarden.offers.spells].sort(), [
+      "animal-feature",
+      "enlarge-companion",
+      "gravity-weapon",
+      "heal-companion",
+      "hunters-luck",
+      "magic-hide",
+      "soothing-mist",
+    ]);
+    const picked = hero("ranger", 1, { class_feats: ["initiate-warden"], spells: ["gravity-weapon"] });
+    assert.equal(spellRows(picked, "Gravity Weapon"), 1);
+
+    // an ancestry feat that grants an exact innate spell writes that spell's row; it opens no Spells step
+    const stonewalker = hero("fighter", 9, { ancestry_feats: ["stonewalker"] }, "dwarf");
+    assert.equal(spellRows(stonewalker, "One with Stone"), 1);
+    assert.ok(!stonewalker.visible.includes("spells"));
+    assert.equal(spellRows(hero("fighter", 9, {}, "dwarf"), "One with Stone"), 0);
+    // so does a skill feat: Arcane Sense writes detect magic, and a wizard's Spells step lists it as held
+    // (the wizard's Arcana comes from a one-skill class choice, made here)
+    const sense = make({
+      fields: { level: 2 },
+      picks: { ancestry: ["human"], class: ["wizard"], skill_feats: ["arcane-sense"] },
+      trainedChoices: { "class/wizard/wizard_arcana": ["arcana"] },
+    });
+    assert.equal(spellRows(sense, "Detect Magic"), 1);
+    assert.ok(held(sense, "detect-magic"));
+    assert.equal(spellRows(hero("wizard", 2), "Detect Magic"), 0);
+    // two feats granting the same spell keep one row (a leshy leaf druid's Bark and Tendril and Grown of Oak)
+    const oak = hero(
+      "druid",
+      9,
+      { advancement: ["druid-01-order-leaf"], ancestry_feats: ["bark-and-tendril"], class_feats: ["grown-of-oak"] },
+      "leshy",
+    );
+    for (const name of ["Bark and Tendril", "Grown of Oak"])
+      assert.ok(
+        oak.build.rows.some((row) => row.list === "features" && row.values.name === name),
+        name,
+      );
+    assert.equal(spellRows(oak, "Oaken Resilience"), 1);
   }
 
   // ── the battle block ──

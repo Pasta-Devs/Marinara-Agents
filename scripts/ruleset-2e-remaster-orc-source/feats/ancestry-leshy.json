@@ -171,11 +171,12 @@
   {
     "id": "bark-and-tendril",
     "label": "Bark and Tendril",
+    "spells": ["entangling-flora", "oaken-resilience"],
     "level": 9,
     "type": "ancestry",
     "ancestry": "leshy",
     "traits": ["leshy"],
-    "text": "Once per day each, you can cast entangling flora and oaken resilience as 2nd-rank primal innate spells. The sheet holds no innate spells until spells ship, so track them by hand."
+    "text": "Once per day each, you can cast entangling flora and oaken resilience as 2nd-rank primal innate spells."
   },
   {
     "id": "lucky-keepsake",
@@ -215,11 +216,12 @@
   {
     "id": "call-of-the-wild-spirits",
     "label": "Call of the Wild Spirits",
+    "spells": ["plant-form"],
     "level": 13,
     "type": "ancestry",
     "ancestry": "leshy",
     "traits": ["leshy"],
-    "text": "Once per day you can cast plant form as a 5th-rank primal innate spell, calling on nearby nature spirits. From 17th level you can heighten it to 6th rank. The sheet holds no innate spells until spells ship, so track it by hand."
+    "text": "Once per day you can cast plant form as a 5th-rank primal innate spell, calling on nearby nature spirits. From 17th level you can heighten it to 6th rank."
   },
   {
     "id": "cloak-of-poison",
@@ -233,19 +235,21 @@
   {
     "id": "flourish-and-ruin",
     "label": "Flourish and Ruin",
+    "spells": ["field-of-life", "tangling-creepers"],
     "level": 17,
     "type": "ancestry",
     "ancestry": "leshy",
     "traits": ["leshy"],
-    "text": "Once per day each, you can cast field of life and tangling creepers as 6th-rank primal innate spells. The sheet holds no innate spells until spells ship, so track them by hand."
+    "text": "Once per day each, you can cast field of life and tangling creepers as 6th-rank primal innate spells."
   },
   {
     "id": "regrowth",
     "label": "Regrowth",
+    "spells": ["regenerate"],
     "level": 17,
     "type": "ancestry",
     "ancestry": "leshy",
     "traits": ["leshy"],
-    "text": "Once per day you can cast regenerate as a 7th-rank primal innate spell, on yourself or an ally. The sheet holds no innate spells until spells ship, so track it by hand."
+    "text": "Once per day you can cast regenerate as a 7th-rank primal innate spell, on yourself or an ally."
   }
 ]

@@ -7373,6 +7373,70 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "druid_order_not_leaf",
+        "label": "Druid order is not leaf",
+        "op": "enumTable",
+        "from": { "field": "druid_order" },
+        "table": { "leaf": 0 },
+        "default": 1,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "gate_order_magic_druid_order_not_leaf",
+        "label": "Granted by order-magic",
+        "op": "multiply",
+        "of": [{ "field": "feat_order_magic" }, { "derived": "druid_order_not_leaf" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "druid_order_not_animal",
+        "label": "Druid order is not animal",
+        "op": "enumTable",
+        "from": { "field": "druid_order" },
+        "table": { "animal": 0 },
+        "default": 1,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "gate_order_magic_druid_order_not_animal",
+        "label": "Granted by order-magic",
+        "op": "multiply",
+        "of": [{ "field": "feat_order_magic" }, { "derived": "druid_order_not_animal" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "druid_order_not_storm",
+        "label": "Druid order is not storm",
+        "op": "enumTable",
+        "from": { "field": "druid_order" },
+        "table": { "storm": 0 },
+        "default": 1,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "gate_order_magic_druid_order_not_storm",
+        "label": "Granted by order-magic",
+        "op": "multiply",
+        "of": [{ "field": "feat_order_magic" }, { "derived": "druid_order_not_storm" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "druid_order_not_untamed",
+        "label": "Druid order is not untamed",
+        "op": "enumTable",
+        "from": { "field": "druid_order" },
+        "table": { "untamed": 0 },
+        "default": 1,
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "gate_order_magic_druid_order_not_untamed",
+        "label": "Granted by order-magic",
+        "op": "multiply",
+        "of": [{ "field": "feat_order_magic" }, { "derived": "druid_order_not_untamed" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "granted_blood_ward",
         "label": "Holds a feat that grants blood-ward",
         "op": "sum",
@@ -7854,7 +7918,11 @@
           { "derived": "casts_arcane" },
           { "derived": "casts_divine" },
           { "derived": "casts_occult" },
-          { "derived": "casts_primal" }
+          { "derived": "casts_primal" },
+          { "field": "feat_initiate_warden" },
+          { "field": "feat_advanced_warden" },
+          { "field": "feat_masterful_warden" },
+          { "field": "feat_peerless_warden" }
         ],
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },

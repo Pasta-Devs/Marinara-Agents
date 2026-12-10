@@ -49,6 +49,7 @@
   {
     "id": "arcane-sense",
     "label": "Arcane Sense",
+    "spells": ["detect-magic"],
     "level": 1,
     "type": "skill",
     "skill": "arcana",

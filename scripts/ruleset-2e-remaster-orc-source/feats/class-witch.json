@@ -452,6 +452,7 @@
   {
     "id": "rites-of-transfiguration",
     "label": "Rites of Transfiguration",
+    "spells": ["cursed-metamorphosis"],
     "level": 14,
     "type": "class",
     "class": "witch",

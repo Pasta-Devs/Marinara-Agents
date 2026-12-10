@@ -118,6 +118,24 @@
       "summary": "Focus cantrip (uncommon, composition, concentrate, emotion, mental). Cantrip 7. 1 action. Range 30 feet; one ally. Duration: 1 round. Your rapid playing hurries the ally: it is quickened, and can spend the extra action only to Strike, Stride or Step."
     },
     {
+      "filters": { "focus_rank": 2, "kind": "focus", "step": "spells" },
+      "id": "animal-feature",
+      "label": "Animal Feature",
+      "offeredWhen": { "field": "feat_advanced_warden" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Animal Feature",
+            "rank": 2,
+            "text": "1 action. Duration: 1 minute. Advanced warden spell. One part of you takes on an animal trait, chosen from the list each time you cast it. Cat eyes: low-light vision. Claws: a claw unarmed attack, agile and finesse, for 1d6 slashing. Jaws: a jaws unarmed attack for 1d8 piercing. Heightened (4th): three more choices, owl eyes (darkvision), a fish tail (you swim at your land Speed) or wings (you fly at your land Speed)."
+          }
+        }
+      ],
+      "summary": "Rank 2 focus spell (uncommon, concentrate, manipulate, morph). 1 action. Duration: 1 minute. Advanced warden spell. One part of you takes on an animal trait, chosen from the list each time you cast it. Cat eyes: low-light vision. Claws: a claw unarmed attack, agile and finesse, for 1d6 slashing."
+    },
+    {
       "filters": { "kind": "spell", "rank": 2, "step": "spells", "traditions": ["primal"] },
       "id": "animal-form",
       "label": "Animal Form",
@@ -1168,6 +1186,24 @@
         }
       ],
       "summary": "Rank 8 ritual (uncommon). Cast: 1 day. 1 secondary caster. Checks: Nature (master), then Survival. Area a circle of 2-mile radius centered on you. Duration: 4d12 hours."
+    },
+    {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "spells" },
+      "id": "cornucopia",
+      "label": "Cornucopia",
+      "offeredWhen": { "derived": "gate_order_magic_druid_order_not_leaf" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Cornucopia",
+            "rank": 1,
+            "text": "2 actions. Duration: 10 minutes. Leaf order spell. A horn of woven vines forms in your hands and drops one piece of produce, a fruit, a nut or the like. A creature that eats it with an Interact action regains 1d6+4 Hit Points. When the spell ends, the horn and any produce still uneaten shrivel away. Heightened (+1): one more piece of produce. A creature can eat any number of pieces from one casting with a single Interact, and six pieces feed a typical human as well as a full meal."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, concentrate, healing, manipulate, plant, vitality). 2 actions. Duration: 10 minutes. Leaf order spell. A horn of woven vines forms in your hands and drops one piece of produce, a fruit, a nut or the like."
     },
     {
       "filters": { "focus_rank": 1, "kind": "focus", "step": "spells" },
@@ -2348,6 +2384,24 @@
       "summary": "Rank 2 spell (arcane, primal; concentrate, manipulate, polymorph). 2 actions. Range 30 feet; one willing creature. Duration: 5 minutes. The target grows to Large, along with its gear (which shrinks back if taken off)."
     },
     {
+      "filters": { "focus_rank": 2, "kind": "focus", "step": "spells" },
+      "id": "enlarge-companion",
+      "label": "Enlarge Companion",
+      "offeredWhen": { "field": "feat_advanced_warden" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Enlarge Companion",
+            "rank": 2,
+            "text": "2 actions. Range 30 feet; your animal companion. Duration: 1 minute. Advanced warden spell. Your companion swells to Large and towers over its foes, with the effects of a 2nd-rank enlarge. Heightened (4th): it becomes Huge instead, with a 4th-rank enlarge's effects."
+          }
+        }
+      ],
+      "summary": "Rank 2 focus spell (uncommon, concentrate, manipulate, polymorph). 2 actions. Range 30 feet; your animal companion. Duration: 1 minute. Advanced warden spell. Your companion swells to Large and towers over its foes, with the effects of a 2nd-rank enlarge."
+    },
+    {
       "filters": { "focus_rank": 10, "kind": "focus", "step": "spells" },
       "id": "enrapturing-refrain",
       "label": "Enrapturing Refrain",
@@ -2420,6 +2474,24 @@
         }
       ],
       "summary": "Rank 2 spell (arcane, divine, primal; concentrate, manipulate). 10 minutes to cast. Range touch; one willing creature. Duration: until your next daily preparations. Choose severe cold or severe heat; the target is protected from it (not from extreme cold or heat)."
+    },
+    {
+      "filters": { "focus_rank": 3, "kind": "focus", "step": "spells" },
+      "id": "ephemeral-tracking",
+      "label": "Ephemeral Tracking",
+      "offeredWhen": { "field": "feat_masterful_warden" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Ephemeral Tracking",
+            "rank": 3,
+            "text": "2 actions. Duration: 1 hour. Master warden spell. You read the currents of air and water and follow trails through them as you would on land: use Survival to Track through air or water, picking up any creature that passed nearby in the last hour. Such tracking is hard: the DC is 30 at least, and higher after rain or wind in the air, or strong tides or currents in the water. A creature can Cover Tracks against this spell, though it may not know it needs to."
+          }
+        }
+      ],
+      "summary": "Rank 3 focus spell (uncommon, concentrate, manipulate). 2 actions. Duration: 1 hour. Master warden spell."
     },
     {
       "filters": { "focus_rank": 4, "kind": "focus", "step": "advanced_domain_spells" },
@@ -3164,6 +3236,24 @@
       "summary": "Cantrip (arcane, primal; attack, concentrate, manipulate, morph). 2 actions. Range touch; one creature. Defense: AC. Your arm briefly reshapes into a talon."
     },
     {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "spells" },
+      "id": "gravity-weapon",
+      "label": "Gravity Weapon",
+      "offeredWhen": { "field": "feat_initiate_warden" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Gravity Weapon",
+            "rank": 1,
+            "text": "1 action. Duration: 1 minute. Initiate warden spell. You gather the pull of gravity into your attacks, with blade or bow alike. Your first weapon Strike each round gets a status bonus to damage of 2 for each of the weapon's damage dice."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon). 1 action. Duration: 1 minute. Initiate warden spell. You gather the pull of gravity into your attacks, with blade or bow alike. Your first weapon Strike each round gets a status bonus to damage of 2 for each of the weapon's damage dice."
+    },
+    {
       "filters": { "kind": "spell", "rank": 1, "step": "spells", "traditions": ["arcane", "primal"] },
       "id": "grease",
       "label": "Grease",
@@ -3326,6 +3416,42 @@
       "summary": "Rank 1 spell (divine, primal; healing, manipulate, vitality). 1 to 3 actions. Range varies; one willing living creature or one undead creature. Vital energy mends the living and burns the undead."
     },
     {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "spells" },
+      "id": "heal-animal",
+      "label": "Heal Animal",
+      "offeredWhen": { "derived": "gate_order_magic_druid_order_not_animal" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Heal Animal",
+            "rank": 1,
+            "text": "1 or 2 actions. Range varies; one willing living animal. Animal order spell. You mend an animal's injuries: it regains 1d8 Hit Points. 1 action: range touch. 2 actions (concentrate): range 30 feet, and it regains 8 more Hit Points. Heightened (+1): 1d8 more, and the 2-action version's extra healing grows by 8."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, healing, manipulate, vitality). 1 or 2 actions. Range varies; one willing living animal. Animal order spell. You mend an animal's injuries: it regains 1d8 Hit Points. 1 action: range touch. 2 actions (concentrate): range 30 feet, and it regains 8 more Hit Points."
+    },
+    {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "spells" },
+      "id": "heal-companion",
+      "label": "Heal Companion",
+      "offeredWhen": { "field": "feat_initiate_warden" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Heal Companion",
+            "rank": 1,
+            "text": "1 or 2 actions. Range varies; your animal companion. Initiate warden spell. Your companion's wounds close: it regains 1d10 Hit Points. 1 action (manipulate): range touch. 2 actions (concentrate, manipulate): range 30 feet, and it regains 8 more Hit Points. Heightened (+1): 1d10 more, and the 2-action version's extra healing grows by 8."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, healing, vitality). 1 or 2 actions. Range varies; your animal companion. Initiate warden spell. Your companion's wounds close: it regains 1d10 Hit Points. 1 action (manipulate): range touch."
+    },
+    {
       "filters": { "focus_rank": 1, "kind": "focus", "step": "domain_spells" },
       "id": "healers-blessing",
       "label": "Healer's Blessing",
@@ -3474,6 +3600,42 @@
         }
       ],
       "summary": "Rank 2 spell (arcane, occult, primal; concentrate, manipulate, polymorph). 2 actions. Duration: 10 minutes. You take the look of a Small or Medium humanoid (an elf, human, dwarf, orc, goblin or halfling, say), gaining the humanoid trait and that kind's trait."
+    },
+    {
+      "filters": { "focus_rank": 2, "kind": "focus", "step": "spells" },
+      "id": "hunters-luck",
+      "label": "Hunter's Luck",
+      "offeredWhen": { "field": "feat_advanced_warden" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Hunter's Luck",
+            "rank": 2,
+            "text": "Free action. Trigger: you are about to roll a check to Recall Knowledge about a creature. Advanced warden spell. Your memory for your quarry's details is uncanny: roll the check twice and take the better result."
+          }
+        }
+      ],
+      "summary": "Rank 2 focus spell (uncommon, concentrate, fortune). Free action. Trigger: you are about to roll a check to Recall Knowledge about a creature. Advanced warden spell. Your memory for your quarry's details is uncanny: roll the check twice and take the better result."
+    },
+    {
+      "filters": { "focus_rank": 5, "kind": "focus", "step": "spells" },
+      "id": "hunters-vision",
+      "label": "Hunter's Vision",
+      "offeredWhen": { "field": "feat_peerless_warden" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Hunter's Vision",
+            "rank": 5,
+            "text": "1 action. Range 30 feet; one creature you hunt as your prey. Duration: 10 minutes. Peerless warden spell. A glow that only you and those sharing your Hunt Prey benefits can see outlines the target. You and they see it despite poor light or the concealed or invisible conditions, though opaque cover still blocks sight. You skip the flat check for its concealment, and darkness or invisibility no longer leaves it hidden from you on its own."
+          }
+        }
+      ],
+      "summary": "Rank 5 focus spell (uncommon, concentrate). 1 action. Range 30 feet; one creature you hunt as your prey. Duration: 10 minutes. Peerless warden spell. A glow that only you and those sharing your Hunt Prey benefits can see outlines the target."
     },
     {
       "filters": { "focus_rank": 1, "kind": "focus", "step": "domain_spells" },
@@ -3710,6 +3872,26 @@
         }
       ],
       "summary": "Rank 5 spell (arcane, occult; auditory, concentrate, illusion, manipulate, olfactory, visual). 10 minutes to cast. Range 500 feet; area a 30-foot burst. Duration: 1 hour."
+    },
+    {
+      "filters": { "focus_rank": 8, "kind": "focus", "step": "spells" },
+      "id": "impaling-briars",
+      "label": "Impaling Briars",
+      "offeredWhen": {
+        "listSum": { "count": true, "list": "features", "where": { "column": "name", "equals": "Impaling Briars" } }
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Impaling Briars",
+            "rank": 8,
+            "text": "3 actions. Area the ground in a 100-foot emanation. Duration: sustained, 1 minute at most. Order spell (Impaling Briars). The ground turns into a mass of hostile briars. As you cast it, and on your first Sustain each later round, pick one effect for the area. Ensnare: each foe in the area or flying at most 20 feet over it attempts a Reflex save. A failure gives its Speeds a -10-foot circumstance penalty for 1 round; a critical failure leaves it immobilized for 1 round, or until it Escapes. Impede: the whole area is difficult terrain. Wall: a wall of thorns stands in the area for 1 round, greater difficult terrain rather than difficult terrain. Also, once per round, a single action (concentrate, manipulate) drives the briars into a target you can see in the area or up to 20 feet above it: make a spell attack roll. Success: 10d6 piercing damage, and its Speeds take a -10-foot circumstance penalty for 1 round. Critical success: it is also immobilized for 1 round, or until it Escapes."
+          }
+        }
+      ],
+      "summary": "Rank 8 focus spell (uncommon, concentrate, manipulate, plant, wood). 3 actions. Area the ground in a 100-foot emanation. Duration: sustained, 1 minute at most. Order spell (Impaling Briars). The ground turns into a mass of hostile briars."
     },
     {
       "filters": { "kind": "spell", "rank": 5, "step": "spells", "traditions": ["arcane", "primal"] },
@@ -4249,6 +4431,24 @@
         }
       ],
       "summary": "Rank 3 spell (primal; concentrate, manipulate). 2 actions. Range 30 feet; area a 5-foot burst. Duration: sustained, 1 minute at most. Unharmable monkey spirits fill it; calm or the like ends their mischief."
+    },
+    {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "spells" },
+      "id": "magic-hide",
+      "label": "Magic Hide",
+      "offeredWhen": { "field": "feat_initiate_warden" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Magic Hide",
+            "rank": 1,
+            "text": "1 action. Range 30 feet; your animal companion. Duration: 1 minute. Initiate warden spell. Your companion's hide thickens, its fur mats or its shell hardens: it gets a +1 status bonus to AC."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, manipulate). 1 action. Range 30 feet; your animal companion. Duration: 1 minute. Initiate warden spell. Your companion's hide thickens, its fur mats or its shell hardens: it gets a +1 status bonus to AC."
     },
     {
       "filters": { "kind": "spell", "rank": 5, "step": "spells", "traditions": ["arcane", "primal"] },
@@ -5508,6 +5708,26 @@
       "summary": "Rank 6 ritual (uncommon). Cast: 1 day. Cost: faerie-circle materials worth 1 gp × the ritual's rank × the creature's level. 4 secondary casters. Checks: Nature (master), then Crafting, Diplomacy and Survival. Range 100 miles; one animal, beast, fey, fungus or plant, for as long as the deal runs."
     },
     {
+      "filters": { "focus_rank": 6, "kind": "focus", "step": "spells" },
+      "id": "primal-summons",
+      "label": "Primal Summons",
+      "offeredWhen": {
+        "listSum": { "count": true, "list": "features", "where": { "column": "name", "equals": "Primal Summons" } }
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Primal Summons",
+            "rank": 6,
+            "text": "Free action. Order spell (Primal Summons). If your next action is casting summon animal or summon plant or fungus, pick air, earth, fire, metal, water or wood, and the creature you summon gains that element's gifts. Air: fly Speed 60 feet. Earth: burrow Speed 20 feet, land Speed 10 feet lower (5 feet at least), resistance 5 to physical damage. Fire: its Strikes deal 1d6 extra fire damage; resistance 10 to fire, weakness 5 to cold and to water. Metal: its Strikes deal 1d6 extra electricity damage; resistance 5 to electricity. Water: swim Speed 60 feet; after a melee attack it can spend 1 action to Shove with no multiple attack penalty; resistance 5 to fire. Wood: climb Speed 30 feet; resistance 2 to bludgeoning and piercing damage."
+          }
+        }
+      ],
+      "summary": "Rank 6 focus spell (uncommon, concentrate). Free action. Order spell (Primal Summons). If your next action is casting summon animal or summon plant or fungus, pick air, earth, fire, metal, water or wood, and the creature you summon gains that element's gifts. Air: fly Speed 60 feet."
+    },
+    {
       "filters": { "kind": "spell", "rank": 7, "step": "spells", "traditions": ["arcane", "occult"] },
       "id": "project-image",
       "label": "Project Image",
@@ -5722,6 +5942,24 @@
         }
       ],
       "summary": "Focus cantrip (uncommon, composition, concentrate, emotion, mental). Cantrip 2. 1 action. Area a 60-foot emanation. Duration: 1 round."
+    },
+    {
+      "filters": { "focus_rank": 3, "kind": "focus", "step": "spells" },
+      "id": "rangers-bramble",
+      "label": "Ranger's Bramble",
+      "offeredWhen": { "field": "feat_masterful_warden" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Ranger's Bramble",
+            "rank": 3,
+            "text": "2 actions. Range 100 feet; area a 5-foot burst, only its squares that hold plants. Duration: 1 minute. Master warden spell. The plants there grab at your foes, as entangling flora. A creature that critically fails its save is immobilized and also takes 2d4 persistent bleed damage, which goes on even if it Escapes the bramble. Heightened (+1): the bleed on a critical failure grows by 1d4."
+          }
+        }
+      ],
+      "summary": "Rank 3 focus spell (uncommon, concentrate, manipulate, plant). 2 actions. Range 100 feet; area a 5-foot burst, only its squares that hold plants. Duration: 1 minute. Master warden spell. The plants there grab at your foes, as entangling flora."
     },
     {
       "filters": {
@@ -6675,6 +6913,24 @@
       "summary": "Rank 7 focus spell (uncommon, composition, concentrate, emotion, healing, manipulate, mental). 2 actions. Range 30 feet; you and up to 9 allies. Your muse calms the targets."
     },
     {
+      "filters": { "focus_rank": 2, "kind": "focus", "step": "spells" },
+      "id": "soothing-mist",
+      "label": "Soothing Mist",
+      "offeredWhen": { "field": "feat_advanced_warden" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Soothing Mist",
+            "rank": 2,
+            "text": "2 actions. Range 30 feet; one willing living creature or one undead creature. Advanced warden spell. A healing mist wraps the target. A living target regains 2d8 Hit Points, and one persistent acid, bleed, fire, poison or void damage on it ends (you pick which if there are several). An undead target takes 2d8 vitality damage (basic Fortitude) and, if it fails the save, 2 persistent vitality damage as well. Heightened (+1): 1d8 more healing or damage, and 1 more persistent vitality damage."
+          }
+        }
+      ],
+      "summary": "Rank 2 focus spell (uncommon, concentrate, healing, manipulate, vitality). 2 actions. Range 30 feet; one willing living creature or one undead creature. Advanced warden spell. A healing mist wraps the target."
+    },
+    {
       "filters": { "focus_rank": 1, "kind": "focus", "step": "domain_spells" },
       "id": "soothing-words",
       "label": "Soothing Words",
@@ -6949,6 +7205,44 @@
         }
       ],
       "summary": "Focus cantrip (uncommon, concentrate, emotion, hex). Cantrip 1. 1 action. Range 30 feet; one creature. Duration: sustained, 1 minute at most. Hex cantrip of the Faith patron. Zeal fills the target, which gets a +2 status bonus to its damage rolls. Heightened (+2): the bonus rises by 1."
+    },
+    {
+      "filters": { "focus_rank": 9, "kind": "focus", "step": "spells" },
+      "id": "storm-lord",
+      "label": "Storm Lord",
+      "offeredWhen": {
+        "listSum": { "count": true, "list": "features", "where": { "column": "name", "equals": "Invoke Disaster" } }
+      },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Storm Lord",
+            "rank": 9,
+            "text": "2 actions. Requirement: you are outdoors and above ground. Area a 100-foot emanation that includes you. Duration: sustained, 1 minute at most. Order spell (Invoke Disaster). Dark clouds churn overhead within moments, lit by lightning. As you cast it, and on your first Sustain each later round, pick one weather for the area. Calm: nothing more. Fog: thick fog, as the mist spell. Rain: a downpour puts out ordinary fires, and creatures there take a -2 circumstance penalty on Perception and Acrobatics checks. Wind: gusts from every side give ranged attacks a -4 circumstance penalty and make the area difficult terrain for fliers. Also, once per round, a single action (concentrate, manipulate) calls a lightning bolt down on a target you can see in the area: 10d6 electricity damage, basic Reflex; if it fails the save, it is also deafened for 1 round."
+          }
+        }
+      ],
+      "summary": "Rank 9 focus spell (uncommon, air, concentrate, electricity, manipulate). 2 actions. Requirement: you are outdoors and above ground. Area a 100-foot emanation that includes you. Duration: sustained, 1 minute at most. Order spell (Invoke Disaster)."
+    },
+    {
+      "filters": { "focus_rank": 4, "kind": "focus", "step": "spells" },
+      "id": "stormwind-flight",
+      "label": "Stormwind Flight",
+      "offeredWhen": { "field": "feat_wind_caller" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Stormwind Flight",
+            "rank": 4,
+            "text": "2 actions. Duration: 1 minute. Order spell (Wind Caller). Strong winds bear you up, so you have a fly Speed that matches your Speed. If you are still in the air when the spell would end, you drift down to the ground as with gentle landing. Heightened (6th): while you fly with this spell, difficult terrain from wind does not hinder you."
+          }
+        }
+      ],
+      "summary": "Rank 4 focus spell (uncommon, air, concentrate, manipulate). 2 actions. Duration: 1 minute. Order spell (Wind Caller). Strong winds bear you up, so you have a fly Speed that matches your Speed. If you are still in the air when the spell would end, you drift down to the ground as with gentle landing."
     },
     {
       "filters": { "kind": "spell", "rank": 2, "step": "spells", "traditions": ["arcane", "occult"] },
@@ -7574,6 +7868,24 @@
       "summary": "Rank 6 spell (arcane, occult; concentrate, manipulate, teleportation, uncommon). Cast: 10 minutes. Range 100 miles; you and up to 4 willing creatures or creature-sized objects you touch."
     },
     {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "spells" },
+      "id": "tempest-surge",
+      "label": "Tempest Surge",
+      "offeredWhen": { "derived": "gate_order_magic_druid_order_not_storm" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Tempest Surge",
+            "rank": 1,
+            "text": "2 actions. Range 30 feet; one creature. Defense: basic Reflex. Storm order spell. A small storm of wind, cloud and lightning wraps around the target and deals 1d12 electricity damage. If it fails the save, it is also clumsy 2 for 1 round. Heightened (+1): 1d12 more damage."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, air, concentrate, electricity, manipulate). 2 actions. Range 30 feet; one creature. Defense: basic Reflex. Storm order spell. A small storm of wind, cloud and lightning wraps around the target and deals 1d12 electricity damage."
+    },
+    {
       "filters": { "focus_rank": 4, "kind": "focus", "step": "advanced_domain_spells" },
       "id": "tempt-fate",
       "label": "Tempt Fate",
@@ -7590,6 +7902,24 @@
         }
       ],
       "summary": "Rank 4 focus spell (uncommon, fortune, manipulate). Reaction. Trigger: you or an ally in range attempts a save. Range 120 feet; the triggering creature. Advanced fate domain spell. You push fate to an extreme, good or bad."
+    },
+    {
+      "filters": { "focus_rank": 5, "kind": "focus", "step": "spells" },
+      "id": "terrain-transposition",
+      "label": "Terrain Transposition",
+      "offeredWhen": { "field": "feat_peerless_warden" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Terrain Transposition",
+            "rank": 5,
+            "text": "2 actions. Range 90 feet. Peerless warden spell. You trade the spot you stand on for another. In a wilderness setting, you and what you hold teleport to a clear space you can see in range; with Favored Terrain, if your start and end are both in that terrain, the range is 180 feet. An adjacent animal companion of yours can come too, landing next to you, but if the spell would carry any other creature, even one inside an extradimensional container, the spell is lost."
+          }
+        }
+      ],
+      "summary": "Rank 5 focus spell (uncommon, concentrate, manipulate, teleportation). 2 actions. Range 90 feet. Peerless warden spell. You trade the spot you stand on for another."
     },
     {
       "filters": { "kind": "spell", "rank": 1, "step": "spells", "traditions": ["arcane", "primal"] },
@@ -8011,6 +8341,42 @@
         }
       ],
       "summary": "Rank 8 spell (arcane, occult; concentrate, manipulate, scrying). 2 actions. Range 100 feet; area a 20-foot burst; up to 5 other willing creatures, and one creature or object to track. Duration: varies. The tracked creature or object, one in the area, becomes the spell's sensor."
+    },
+    {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "spells" },
+      "id": "untamed-form",
+      "label": "Untamed Form",
+      "offeredWhen": { "field": "feat_untamed_form" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Untamed Form",
+            "rank": 1,
+            "text": "2 actions. Duration: varies. Order spell (Untamed Form feat). You let a wilder part of yourself loose and polymorph into another shape. Pest form's shapes are on your list from the start and last 10 minutes; every other untamed form shape lasts 1 minute. Druid feats add shapes to the list, some or all of a polymorph spell's forms; a shape taken from a spell gives that spell's effects for the shape, heightened to untamed form's rank. If you use your own attack modifier in a shape instead of the shape's default one, you get a +2 status bonus to attack rolls. Heightened (2nd): animal form's shapes join your list."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, concentrate, manipulate, polymorph). 2 actions. Duration: varies. Order spell (Untamed Form feat). You let a wilder part of yourself loose and polymorph into another shape."
+    },
+    {
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "spells" },
+      "id": "untamed-shift",
+      "label": "Untamed Shift",
+      "offeredWhen": { "derived": "gate_order_magic_druid_order_not_untamed" },
+      "rows": [
+        {
+          "list": "spells",
+          "values": {
+            "kind": "focus",
+            "name": "Untamed Shift",
+            "rank": 1,
+            "text": "1 or 2 actions. Duration: 1 minute. Untamed order spell. You change one part of your body: pick one effect below for an untamed order feat you hold. Untamed Form: razor claws, an agile, finesse unarmed attack for 1d6 slashing; you can still hold and use items in those hands, but need a hand free to attack with the claws. Insect Shape: deadly jaws, an unarmed attack for 1d8 piercing. Elemental Shape: partly elemental flesh, with resistance 5 against precision damage and critical hits. Plant Shape: vine arms, reach 10 feet (15 with a reach weapon). Soaring Shape (2 actions only): wings, a fly Speed of 30 feet. Heightened (6th): up to two effects; a claw hit adds 2d6 persistent bleed damage, and a jaws hit 2d6 persistent poison damage. Heightened (10th): up to three effects; that bleed and poison become 4d6."
+          }
+        }
+      ],
+      "summary": "Rank 1 focus spell (uncommon, concentrate, manipulate, morph). 1 or 2 actions. Duration: 1 minute. Untamed order spell. You change one part of your body: pick one effect below for an untamed order feat you hold."
     },
     {
       "filters": { "focus_rank": 0, "kind": "focus", "step": "spells" },

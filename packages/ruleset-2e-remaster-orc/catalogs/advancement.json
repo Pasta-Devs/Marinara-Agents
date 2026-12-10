@@ -494,7 +494,12 @@
       "exclusive": "druid_order",
       "filters": { "class_ids": ["druid"], "kind": "choice", "level": 1 },
       "grants": {
-        "entries": { "add": [{ "catalog": "feats", "ids": ["animal-companion"] }] },
+        "entries": {
+          "add": [
+            { "catalog": "feats", "ids": ["animal-companion"] },
+            { "catalog": "spells", "ids": ["heal-animal"] }
+          ]
+        },
         "sets": { "druid_order": "animal", "feat_animal_companion": 1 },
         "trained": {
           "choose": [
@@ -545,7 +550,12 @@
       "exclusive": "druid_order",
       "filters": { "class_ids": ["druid"], "kind": "choice", "level": 1 },
       "grants": {
-        "entries": { "add": [{ "catalog": "feats", "ids": ["leshy-familiar"] }] },
+        "entries": {
+          "add": [
+            { "catalog": "feats", "ids": ["leshy-familiar"] },
+            { "catalog": "spells", "ids": ["cornucopia"] }
+          ]
+        },
         "sets": { "druid_order": "leaf" },
         "trained": {
           "choose": [
@@ -596,7 +606,12 @@
       "exclusive": "druid_order",
       "filters": { "class_ids": ["druid"], "kind": "choice", "level": 1 },
       "grants": {
-        "entries": { "add": [{ "catalog": "feats", "ids": ["storm-born"] }] },
+        "entries": {
+          "add": [
+            { "catalog": "feats", "ids": ["storm-born"] },
+            { "catalog": "spells", "ids": ["tempest-surge"] }
+          ]
+        },
         "sets": { "druid_order": "storm" },
         "trained": {
           "choose": [
@@ -647,7 +662,13 @@
       "exclusive": "druid_order",
       "filters": { "class_ids": ["druid"], "kind": "choice", "level": 1 },
       "grants": {
-        "entries": { "add": [{ "catalog": "feats", "ids": ["untamed-form"] }] },
+        "entries": {
+          "add": [
+            { "catalog": "feats", "ids": ["untamed-form"] },
+            { "catalog": "spells", "ids": ["untamed-shift"] },
+            { "catalog": "spells", "ids": ["untamed-form"] }
+          ]
+        },
         "sets": { "druid_order": "untamed", "feat_untamed_form": 1 },
         "trained": {
           "choose": [

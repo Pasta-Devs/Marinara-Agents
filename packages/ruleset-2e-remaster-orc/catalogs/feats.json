@@ -48,7 +48,7 @@
           "values": {
             "name": "Adapted Cantrip",
             "source": "ancestry_feat",
-            "text": "Prerequisites: spellcasting class feature. Pick a cantrip from a magical tradition other than your class's. If you prepare spells, you can prepare it with your cantrips; with a spell repertoire, it replaces one cantrip you know. You cast it as a spell of your class's tradition. When you swap or retrain it later, the replacement can come from the same other tradition or a different one. Spells come to the sheet later, so keep the cantrip in your notes."
+            "text": "Prerequisites: spellcasting class feature. Pick a cantrip from a magical tradition other than your class's. If you prepare spells, you can prepare it with your cantrips; with a spell repertoire, it replaces one cantrip you know. You cast it as a spell of your class's tradition. When you swap or retrain it later, the replacement can come from the same other tradition or a different one. Add the cantrip you pick to the Spells list by hand."
           }
         }
       ],
@@ -1301,6 +1301,7 @@
     },
     {
       "filters": { "level": 1, "skill": "Arcana", "type": "skill" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["detect-magic"] }] } },
       "id": "arcane-sense",
       "label": "Arcane Sense",
       "offeredWhen": { "derived": "arcana_trained" },
@@ -1964,6 +1965,7 @@
     },
     {
       "filters": { "level": 20, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["interplanar-teleport"] }] } },
       "id": "avatars-audience",
       "label": "Avatar's Audience",
       "offeredWhen": { "derived": "is_class_cleric" },
@@ -2050,6 +2052,7 @@
     },
     {
       "filters": { "ancestry": "Leshy", "level": 9, "type": "ancestry" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["entangling-flora", "oaken-resilience"] }] } },
       "id": "bark-and-tendril",
       "label": "Bark and Tendril",
       "offeredWhen": { "derived": "is_leshy" },
@@ -2059,11 +2062,11 @@
           "values": {
             "name": "Bark and Tendril",
             "source": "ancestry_feat",
-            "text": "Once per day each, you can cast entangling flora and oaken resilience as 2nd-rank primal innate spells. The sheet holds no innate spells until spells ship, so track them by hand."
+            "text": "Once per day each, you can cast entangling flora and oaken resilience as 2nd-rank primal innate spells."
           }
         }
       ],
-      "summary": "9th-level Leshy feat (leshy). Once per day each, you can cast entangling flora and oaken resilience as 2nd-rank primal innate spells. The sheet holds no innate spells until spells ship, so track them by hand."
+      "summary": "9th-level Leshy feat (leshy). Once per day each, you can cast entangling flora and oaken resilience as 2nd-rank primal innate spells."
     },
     {
       "filters": { "level": 4, "type": "class" },
@@ -2797,6 +2800,7 @@
     },
     {
       "filters": { "ancestry": "Leshy", "level": 13, "type": "ancestry" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["plant-form"] }] } },
       "id": "call-of-the-wild-spirits",
       "label": "Call of the Wild Spirits",
       "offeredWhen": { "derived": "is_leshy" },
@@ -2806,11 +2810,11 @@
           "values": {
             "name": "Call of the Wild Spirits",
             "source": "ancestry_feat",
-            "text": "Once per day you can cast plant form as a 5th-rank primal innate spell, calling on nearby nature spirits. From 17th level you can heighten it to 6th rank. The sheet holds no innate spells until spells ship, so track it by hand."
+            "text": "Once per day you can cast plant form as a 5th-rank primal innate spell, calling on nearby nature spirits. From 17th level you can heighten it to 6th rank."
           }
         }
       ],
-      "summary": "13th-level Leshy feat (leshy). Once per day you can cast plant form as a 5th-rank primal innate spell, calling on nearby nature spirits. From 17th level you can heighten it to 6th rank. The sheet holds no innate spells until spells ship, so track it by hand."
+      "summary": "13th-level Leshy feat (leshy). Once per day you can cast plant form as a 5th-rank primal innate spell, calling on nearby nature spirits. From 17th level you can heighten it to 6th rank."
     },
     {
       "filters": { "level": 4, "type": "class" },
@@ -3123,6 +3127,7 @@
     },
     {
       "filters": { "ancestry": "Gnome", "level": 9, "type": "ancestry" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["disguise-magic", "silence"] }] } },
       "id": "cautious-curiosity",
       "label": "Cautious Curiosity",
       "offeredWhen": { "derived": "is_gnome" },
@@ -3179,7 +3184,7 @@
           "values": {
             "name": "Celestial Magic",
             "source": "ancestry_feat",
-            "text": "Prerequisites: Angelkin, Lawbringer, Musetouched, or another lineage feat tied to celestials. Pick two of clear mind, everlight, humanoid form, revealing light, share life and sure footing. You cast each once per day as a 2nd-rank divine innate spell. Angelkin tend to pick clear mind and humanoid form, Lawbringers everlight and share life, Musetouched revealing light and sure footing. The sheet holds no innate spells until spells ship, so track them by hand."
+            "text": "Prerequisites: Angelkin, Lawbringer, Musetouched, or another lineage feat tied to celestials. Pick two of clear mind, everlight, humanoid form, revealing light, share life and sure footing. You cast each once per day as a 2nd-rank divine innate spell. Angelkin tend to pick clear mind and humanoid form, Lawbringers everlight and share life, Musetouched revealing light and sure footing. Add the spells you pick to the Spells list by hand."
           }
         }
       ],
@@ -3187,6 +3192,7 @@
     },
     {
       "filters": { "ancestry": "Nephilim", "level": 13, "type": "ancestry" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["cleanse-affliction"] }] } },
       "id": "celestial-mercy",
       "label": "Celestial Mercy",
       "offeredWhen": { "derived": "offer_celestial_magic" },
@@ -3196,7 +3202,7 @@
           "values": {
             "name": "Celestial Mercy",
             "source": "ancestry_feat",
-            "text": "Prerequisites: Angelkin, Lawbringer, Musetouched, or another lineage feat tied to celestials. Your celestial power lifts lesser afflictions. You can cast cleanse affliction twice per day as a 4th-rank divine innate spell. The sheet holds no innate spells until spells ship, so track them by hand."
+            "text": "Prerequisites: Angelkin, Lawbringer, Musetouched, or another lineage feat tied to celestials. Your celestial power lifts lesser afflictions. You can cast cleanse affliction twice per day as a 4th-rank divine innate spell."
           }
         }
       ],
@@ -4617,6 +4623,7 @@
     },
     {
       "filters": { "ancestry": "Nephilim", "level": 17, "type": "ancestry" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["divine-decree"] }] } },
       "id": "divine-declaration",
       "label": "Divine Declaration",
       "offeredWhen": { "derived": "is_nephilim" },
@@ -4626,11 +4633,11 @@
           "values": {
             "name": "Divine Declaration",
             "source": "ancestry_feat",
-            "text": "You can speak a holy or unholy word from the realms beyond to punish your foes. Once per day you can cast divine decree as a 7th-rank divine innate spell. The sheet holds no innate spells until spells ship, so track them by hand."
+            "text": "You can speak a holy or unholy word from the realms beyond to punish your foes. Once per day you can cast divine decree as a 7th-rank divine innate spell."
           }
         }
       ],
-      "summary": "17th-level Nephilim feat (nephilim). You can speak a holy or unholy word from the realms beyond to punish your foes. Once per day you can cast divine decree as a 7th-rank divine innate spell. The sheet holds no innate spells until spells ship, so track them by hand."
+      "summary": "17th-level Nephilim feat (nephilim). You can speak a holy or unholy word from the realms beyond to punish your foes. Once per day you can cast divine decree as a 7th-rank divine innate spell."
     },
     {
       "filters": { "level": 15, "skill": "Religion", "type": "skill" },
@@ -5970,11 +5977,11 @@
           "values": {
             "name": "Extraplanar Supplication",
             "source": "ancestry_feat",
-            "text": "You can call on divine power to favor your allies or hinder your foes. Pick bless or bane, and cast it once per day as a 1st-rank divine innate spell. The sheet holds no innate spells until spells ship, so track them by hand."
+            "text": "You can call on divine power to favor your allies or hinder your foes. Pick bless or bane, and cast it once per day as a 1st-rank divine innate spell. Add the spell you pick to the Spells list by hand."
           }
         }
       ],
-      "summary": "5th-level Nephilim feat (nephilim). You can call on divine power to favor your allies or hinder your foes. Pick bless or bane, and cast it once per day as a 1st-rank divine innate spell. The sheet holds no innate spells until spells ship, so track them by hand."
+      "summary": "5th-level Nephilim feat (nephilim). You can call on divine power to favor your allies or hinder your foes. Pick bless or bane, and cast it once per day as a 1st-rank divine innate spell. Add the spell you pick to the Spells list by hand."
     },
     {
       "filters": { "level": 1, "type": "class" },
@@ -6306,6 +6313,7 @@
     },
     {
       "filters": { "ancestry": "Gnome", "level": 9, "type": "ancestry" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["invisibility", "revealing-light"] }] } },
       "id": "fey-realm-adept",
       "label": "Fey-Realm Adept",
       "offeredWhen": { "derived": "is_gnome" },
@@ -6332,11 +6340,11 @@
           "values": {
             "name": "Fey-Realm Magic",
             "source": "ancestry_feat",
-            "text": "Choose one cantrip from the primal list. You cast it at will as a primal innate spell, heightened to half your level rounded up. (Spells come to the sheet later; note the cantrip here.)"
+            "text": "Choose one cantrip from the primal list. You cast it at will as a primal innate spell, heightened to half your level rounded up. Add the cantrip you pick to the Spells list by hand."
           }
         }
       ],
-      "summary": "1st-level Gnome feat (gnome). Choose one cantrip from the primal list. You cast it at will as a primal innate spell, heightened to half your level rounded up. (Spells come to the sheet later; note the cantrip here.)"
+      "summary": "1st-level Gnome feat (gnome). Choose one cantrip from the primal list. You cast it at will as a primal innate spell, heightened to half your level rounded up. Add the cantrip you pick to the Spells list by hand."
     },
     {
       "filters": { "ancestry": "Nephilim", "level": 9, "type": "ancestry" },
@@ -6349,7 +6357,7 @@
           "values": {
             "name": "Fiendish Magic",
             "source": "ancestry_feat",
-            "text": "Prerequisites: Grimspawn, Infernal Spawn, Pitborn, or another lineage feat tied to fiends. Pick two of disguise magic, false vitality, invisibility, see the unseen, shatter and paranoia. You cast each once per day as a 2nd-rank divine innate spell. Grimspawn tend to pick false vitality and see the unseen, Pitborn paranoia and shatter, Infernal Spawn invisibility and disguise magic. The sheet holds no innate spells until spells ship, so track them by hand."
+            "text": "Prerequisites: Grimspawn, Infernal Spawn, Pitborn, or another lineage feat tied to fiends. Pick two of disguise magic, false vitality, invisibility, see the unseen, shatter and paranoia. You cast each once per day as a 2nd-rank divine innate spell. Grimspawn tend to pick false vitality and see the unseen, Pitborn paranoia and shatter, Infernal Spawn invisibility and disguise magic. Add the spells you pick to the Spells list by hand."
           }
         }
       ],
@@ -6425,6 +6433,7 @@
     },
     {
       "filters": { "ancestry": "Leshy", "level": 17, "type": "ancestry" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["field-of-life", "tangling-creepers"] }] } },
       "id": "flourish-and-ruin",
       "label": "Flourish and Ruin",
       "offeredWhen": { "derived": "is_leshy" },
@@ -6434,11 +6443,11 @@
           "values": {
             "name": "Flourish and Ruin",
             "source": "ancestry_feat",
-            "text": "Once per day each, you can cast field of life and tangling creepers as 6th-rank primal innate spells. The sheet holds no innate spells until spells ship, so track them by hand."
+            "text": "Once per day each, you can cast field of life and tangling creepers as 6th-rank primal innate spells."
           }
         }
       ],
-      "summary": "17th-level Leshy feat (leshy). Once per day each, you can cast field of life and tangling creepers as 6th-rank primal innate spells. The sheet holds no innate spells until spells ship, so track them by hand."
+      "summary": "17th-level Leshy feat (leshy). Once per day each, you can cast field of life and tangling creepers as 6th-rank primal innate spells."
     },
     {
       "filters": { "level": 7, "skill": "Stealth", "type": "skill" },
@@ -7251,6 +7260,7 @@
     },
     {
       "filters": { "level": 6, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["oaken-resilience"] }] } },
       "id": "grown-of-oak",
       "label": "Grown of Oak",
       "offeredWhen": { "derived": "offer_leshy_familiar" },
@@ -7362,7 +7372,7 @@
           "values": {
             "name": "Hag Magic",
             "source": "ancestry_feat",
-            "text": "You can borrow a hag's spellcraft. Pick one common spell of 4th rank or lower that a coven can use, then cast it once per day as a 4th-rank occult innate spell. Every coven has augury, charm, clairaudience, clairvoyance, dream message and illusory disguise. Your mother's kind adds more: a cuckoo hag nightmare and spellwrack, an iron hag earthbind and spellwrack, a sea hag humanoid form, mariner's curse and water walk, a sweet hag honeyed words and outcast's curse. The sheet holds no innate spells until spells ship, so track it by hand."
+            "text": "You can borrow a hag's spellcraft. Pick one common spell of 4th rank or lower that a coven can use, then cast it once per day as a 4th-rank occult innate spell. Every coven has augury, charm, clairaudience, clairvoyance, dream message and illusory disguise. Your mother's kind adds more: a cuckoo hag nightmare and spellwrack, an iron hag earthbind and spellwrack, a sea hag humanoid form, mariner's curse and water walk, a sweet hag honeyed words and outcast's curse. Add the spell you pick to the Spells list by hand."
           }
         }
       ],
@@ -7519,6 +7529,7 @@
     },
     {
       "filters": { "ancestry": "Nephilim", "level": 1, "type": "ancestry" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["light"] }] } },
       "id": "halo",
       "label": "Halo",
       "offeredWhen": { "derived": "is_nephilim" },
@@ -7718,7 +7729,7 @@
           "values": {
             "name": "Heroic Presence",
             "source": "ancestry_feat",
-            "text": "1 action, once per day. Up to 10 willing creatures within 30 feet get the effect of a 6th-rank zealous conviction, which ends on a creature at once if you give it a command it finds repugnant. The action is auditory or visual, depending on how you rally them. (Spells are not on the sheet yet.)"
+            "text": "1 action, once per day. Up to 10 willing creatures within 30 feet get the effect of a 6th-rank zealous conviction, which ends on a creature at once if you give it a command it finds repugnant. The action is auditory or visual, depending on how you rally them."
           }
         }
       ],
@@ -7925,6 +7936,7 @@
     },
     {
       "filters": { "ancestry": "Gnome", "level": 17, "type": "ancestry" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["interplanar-teleport"] }] } },
       "id": "homeward-bound",
       "label": "Homeward Bound",
       "offeredWhen": { "derived": "is_gnome" },
@@ -8029,6 +8041,7 @@
     },
     {
       "filters": { "level": 16, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["impaling-briars"] }] } },
       "id": "impaling-briars",
       "label": "Impaling Briars",
       "offeredWhen": { "derived": "offer_leshy_familiar" },
@@ -8800,6 +8813,7 @@
     },
     {
       "filters": { "level": 18, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["storm-lord"] }] } },
       "id": "invoke-disaster",
       "label": "Invoke Disaster",
       "offeredWhen": { "derived": "offer_invoke_disaster" },
@@ -11800,11 +11814,11 @@
           "values": {
             "name": "Otherworldly Magic",
             "source": "ancestry_feat",
-            "text": "Choose one cantrip from the arcane list. You cast it at will as an arcane innate spell, heightened to half your level rounded up, even without magical training. (Spells come to the sheet later; note the cantrip here.)"
+            "text": "Choose one cantrip from the arcane list. You cast it at will as an arcane innate spell, heightened to half your level rounded up, even without magical training. Add the cantrip you pick to the Spells list by hand."
           }
         }
       ],
-      "summary": "1st-level Elf feat (elf). Choose one cantrip from the arcane list. You cast it at will as an arcane innate spell, heightened to half your level rounded up, even without magical training. (Spells come to the sheet later; note the cantrip here.)"
+      "summary": "1st-level Elf feat (elf). Choose one cantrip from the arcane list. You cast it at will as an arcane innate spell, heightened to half your level rounded up, even without magical training. Add the cantrip you pick to the Spells list by hand."
     },
     {
       "filters": { "level": 1, "type": "class" },
@@ -12875,6 +12889,7 @@
     },
     {
       "filters": { "level": 12, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["primal-summons"] }] } },
       "id": "primal-summons",
       "label": "Primal Summons",
       "offeredWhen": { "derived": "offer_primal_summons" },
@@ -13698,6 +13713,7 @@
     },
     {
       "filters": { "ancestry": "Leshy", "level": 17, "type": "ancestry" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["regenerate"] }] } },
       "id": "regrowth",
       "label": "Regrowth",
       "offeredWhen": { "derived": "is_leshy" },
@@ -13707,11 +13723,11 @@
           "values": {
             "name": "Regrowth",
             "source": "ancestry_feat",
-            "text": "Once per day you can cast regenerate as a 7th-rank primal innate spell, on yourself or an ally. The sheet holds no innate spells until spells ship, so track it by hand."
+            "text": "Once per day you can cast regenerate as a 7th-rank primal innate spell, on yourself or an ally."
           }
         }
       ],
-      "summary": "17th-level Leshy feat (leshy). Once per day you can cast regenerate as a 7th-rank primal innate spell, on yourself or an ally. The sheet holds no innate spells until spells ship, so track it by hand."
+      "summary": "17th-level Leshy feat (leshy). Once per day you can cast regenerate as a 7th-rank primal innate spell, on yourself or an ally."
     },
     {
       "filters": { "level": 16, "type": "class" },
@@ -13971,6 +13987,7 @@
     },
     {
       "filters": { "level": 14, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["cursed-metamorphosis"] }] } },
       "id": "rites-of-transfiguration",
       "label": "Rites of Transfiguration",
       "offeredWhen": { "derived": "is_class_witch" },
@@ -15715,6 +15732,7 @@
     },
     {
       "filters": { "ancestry": "Nephilim", "level": 13, "type": "ancestry" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["translocate"] }] } },
       "id": "slip-sideways",
       "label": "Slip Sideways",
       "offeredWhen": { "derived": "offer_fiendish_magic" },
@@ -15724,7 +15742,7 @@
           "values": {
             "name": "Slip Sideways",
             "source": "ancestry_feat",
-            "text": "Prerequisites: Grimspawn, Infernal Spawn, or Pitborn, or another lineage feat tied to fiends or to chaotic planes. Like many fiends, you can teleport out of danger. Once per day you can cast translocate as a 5th-rank divine innate spell. The sheet holds no innate spells until spells ship, so track them by hand."
+            "text": "Prerequisites: Grimspawn, Infernal Spawn, or Pitborn, or another lineage feat tied to fiends or to chaotic planes. Like many fiends, you can teleport out of danger. Once per day you can cast translocate as a 5th-rank divine innate spell."
           }
         }
       ],
@@ -16736,6 +16754,7 @@
     },
     {
       "filters": { "ancestry": "Dwarf", "level": 17, "type": "ancestry" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["magic-passage"] }] } },
       "id": "stonegate",
       "label": "Stonegate",
       "offeredWhen": { "derived": "offer_stonegate" },
@@ -16776,7 +16795,10 @@
     },
     {
       "filters": { "ancestry": "Dwarf", "level": 9, "type": "ancestry" },
-      "grants": { "sets": { "feat_stonewalker": 1 } },
+      "grants": {
+        "entries": { "add": [{ "catalog": "spells", "ids": ["one-with-stone"] }] },
+        "sets": { "feat_stonewalker": 1 }
+      },
       "id": "stonewalker",
       "label": "Stonewalker",
       "offeredWhen": { "derived": "is_dwarf" },
@@ -16990,7 +17012,7 @@
           "values": {
             "name": "Summon Nephilim Kin",
             "source": "ancestry_feat",
-            "text": "Prerequisites: any nephilim lineage feat. Your link to the outer planes lets you call a divine ally. Pick summon celestial, summon fiend, or another 5th-rank spell that summons an extraplanar creature fitting your lineage. You cast it once per day as a 5th-rank divine innate spell, and the creature must be of your lineage's kind (an angel for an Angelkin). The sheet holds no innate spells until spells ship, so track them by hand."
+            "text": "Prerequisites: any nephilim lineage feat. Your link to the outer planes lets you call a divine ally. Pick summon celestial, summon fiend, or another 5th-rank spell that summons an extraplanar creature fitting your lineage. You cast it once per day as a 5th-rank divine innate spell, and the creature must be of your lineage's kind (an angel for an Angelkin). Add the spell you pick to the Spells list by hand."
           }
         }
       ],
@@ -17015,6 +17037,7 @@
     },
     {
       "filters": { "ancestry": "Elf-Blooded", "level": 5, "type": "ancestry" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["charm"] }] } },
       "id": "supernatural-charm",
       "label": "Supernatural Charm",
       "offeredWhen": { "derived": "is_elf_blooded" },
@@ -17024,11 +17047,11 @@
           "values": {
             "name": "Supernatural Charm",
             "source": "ancestry_feat",
-            "text": "Elven magic in your blood makes you more alluring. You can cast charm once per day as a 1st-rank arcane innate spell. The sheet holds no innate spells until spells ship, so track it by hand."
+            "text": "Elven magic in your blood makes you more alluring. You can cast charm once per day as a 1st-rank arcane innate spell."
           }
         }
       ],
-      "summary": "5th-level Elf-Blooded feat (elf-blooded). Elven magic in your blood makes you more alluring. You can cast charm once per day as a 1st-rank arcane innate spell. The sheet holds no innate spells until spells ship, so track it by hand."
+      "summary": "5th-level Elf-Blooded feat (elf-blooded). Elven magic in your blood makes you more alluring. You can cast charm once per day as a 1st-rank arcane innate spell."
     },
     {
       "filters": { "ancestry": "Halfling", "level": 1, "type": "ancestry" },
@@ -17848,6 +17871,7 @@
     },
     {
       "filters": { "level": 20, "type": "class" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["nature-incarnate"] }] } },
       "id": "true-shapeshifter",
       "label": "True Shapeshifter",
       "offeredWhen": { "derived": "offer_true_shapeshifter" },
@@ -18260,6 +18284,7 @@
     },
     {
       "filters": { "ancestry": "Halfling", "level": 9, "type": "ancestry" },
+      "grants": { "entries": { "add": [{ "catalog": "spells", "ids": ["unfettered-movement"] }] } },
       "id": "unhampered-passage",
       "label": "Unhampered Passage",
       "offeredWhen": { "derived": "is_halfling" },
@@ -18269,11 +18294,11 @@
           "values": {
             "name": "Unhampered Passage",
             "source": "ancestry_feat",
-            "text": "You can cast unfettered movement on yourself once per day as a primal innate spell. The sheet holds no innate spells until spells ship, so track it by hand."
+            "text": "You can cast unfettered movement on yourself once per day as a primal innate spell."
           }
         }
       ],
-      "summary": "9th-level Halfling feat (halfling). You can cast unfettered movement on yourself once per day as a primal innate spell. The sheet holds no innate spells until spells ship, so track it by hand."
+      "summary": "9th-level Halfling feat (halfling). You can cast unfettered movement on yourself once per day as a primal innate spell."
     },
     {
       "filters": { "level": 15, "skill": "Arcana", "type": "skill" },
@@ -18327,7 +18352,10 @@
     },
     {
       "filters": { "level": 1, "type": "class" },
-      "grants": { "sets": { "feat_untamed_form": 1 } },
+      "grants": {
+        "entries": { "add": [{ "catalog": "spells", "ids": ["untamed-form"] }] },
+        "sets": { "feat_untamed_form": 1 }
+      },
       "id": "untamed-form",
       "label": "Untamed Form",
       "offeredWhen": { "derived": "offer_untamed_form" },
@@ -19322,7 +19350,10 @@
     },
     {
       "filters": { "level": 8, "type": "class" },
-      "grants": { "sets": { "feat_wind_caller": 1 } },
+      "grants": {
+        "entries": { "add": [{ "catalog": "spells", "ids": ["stormwind-flight"] }] },
+        "sets": { "feat_wind_caller": 1 }
+      },
       "id": "wind-caller",
       "label": "Wind Caller",
       "offeredWhen": { "derived": "offer_storm_born" },

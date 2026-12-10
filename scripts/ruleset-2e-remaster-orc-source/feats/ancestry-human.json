@@ -9,7 +9,7 @@
     "prerequisites": {
       "text": "spellcasting class feature"
     },
-    "text": "Pick a cantrip from a magical tradition other than your class's. If you prepare spells, you can prepare it with your cantrips; with a spell repertoire, it replaces one cantrip you know. You cast it as a spell of your class's tradition. When you swap or retrain it later, the replacement can come from the same other tradition or a different one. Spells come to the sheet later, so keep the cantrip in your notes."
+    "text": "Pick a cantrip from a magical tradition other than your class's. If you prepare spells, you can prepare it with your cantrips; with a spell repertoire, it replaces one cantrip you know. You cast it as a spell of your class's tradition. When you swap or retrain it later, the replacement can come from the same other tradition or a different one. Add the cantrip you pick to the Spells list by hand."
   },
   {
     "id": "cooperative-nature",
@@ -220,6 +220,6 @@
     "type": "ancestry",
     "ancestry": "human",
     "traits": ["emotion", "human", "mental"],
-    "text": "1 action, once per day. Up to 10 willing creatures within 30 feet get the effect of a 6th-rank zealous conviction, which ends on a creature at once if you give it a command it finds repugnant. The action is auditory or visual, depending on how you rally them. (Spells are not on the sheet yet.)"
+    "text": "1 action, once per day. Up to 10 willing creatures within 30 feet get the effect of a 6th-rank zealous conviction, which ends on a creature at once if you give it a command it finds repugnant. The action is auditory or visual, depending on how you rally them."
   }
 ]
