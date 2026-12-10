@@ -315,6 +315,8 @@ test.describe("package-owned Noodle interface", () => {
 
   test("timeline posts can be edited, cancelled, and saved", async ({ page }, testInfo) => {
     const errors = collectUnexpectedErrors(page);
+    // Its own persona: an unpinned Noodle can pick another worker's persona, which 404s once that test deletes it.
+    const personaId = await prepareNoodlePersona(page, "Noodle Post Editing Persona");
     const bootstrapResponse = await page.request.get("/api/noodle");
     expect(bootstrapResponse.ok()).toBe(true);
     const bootstrap = (await bootstrapResponse.json()) as {
@@ -395,6 +397,7 @@ test.describe("package-owned Noodle interface", () => {
       expect(errors).toEqual([]);
     } finally {
       await page.request.delete(`/api/noodle/posts/${post.id}`, { timeout: 5_000 }).catch(() => undefined);
+      await page.request.delete(`/api/characters/personas/${personaId}`, { timeout: 5_000 }).catch(() => undefined);
     }
   });
 
@@ -471,6 +474,8 @@ test.describe("package-owned Noodle interface", () => {
     expect(savedTranslator.translationDeeplApiKey).toBe("••••••••");
     // Engine resolves this placeholder from its encrypted defaults. Its stored-secrets regression checks
     // the real /translate route's outbound Authorization; a browser never receives the saved key.
+    // Its own persona: an unpinned Noodle can pick another worker's persona, which 404s once that test deletes it.
+    const personaId = await prepareNoodlePersona(page, "Noodle Translator Defaults Persona");
     await page.request.get("/api/noodle");
     const postResponse = await page.request.post("/api/noodle/posts", {
       data: {
@@ -559,6 +564,7 @@ test.describe("package-owned Noodle interface", () => {
       expect(errors.filter((error) => !error.includes("400"))).toEqual([]);
     } finally {
       await page.request.delete(`/api/noodle/posts/${post.id}`, { timeout: 5_000 }).catch(() => undefined);
+      await page.request.delete(`/api/characters/personas/${personaId}`, { timeout: 5_000 }).catch(() => undefined);
       await page.request
         .put("/api/app-settings/translator-defaults", { data: { value: "" }, timeout: 5_000 })
         .catch(() => undefined);
