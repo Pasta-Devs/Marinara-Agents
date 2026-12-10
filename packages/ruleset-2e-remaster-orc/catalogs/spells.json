@@ -307,11 +307,11 @@
             "kind": "ritual",
             "name": "Atone",
             "rank": 4,
-            "text": "Cast: 1 day. Cost: offerings and rare incense worth 20 gp × the target's level. 1 secondary caster, the target. Checks: Religion (expert), or Nature for a druid, then the same skill. Range 10 feet; another creature of up to 8th level of your deity or philosophy. You help a truly repentant creature atone for its misdeeds; if it isn't truly sorry, the result is a critical failure. Critical success: it is forgiven, regaining your deity's favor and lost abilities after a quest the deity sets to fit the misdeeds (1 month or more in downtime), and for 1 month divine warnings precede any act anathema to your deity. Success: as critical success, without the warning. Failure: no forgiveness yet; later atone rituals for the same misdeeds cost half and give a +4 circumstance bonus to every check. Critical failure: your offended deity casts it out of the faith for good, barring a more direct intervention. Heightened (+1): level limit 2 higher, base cost 20 gp more."
+            "text": "Cast: 1 day. Cost: offerings and rare incense worth 20 gp × the target's level. 1 secondary caster, the target. Checks: Religion (expert), or Nature for a druid, then the same skill. Range 10 feet; another creature of up to 8th level of your patron or philosophy. You help a truly repentant creature atone for its misdeeds; if it isn't truly sorry, the result is a critical failure. Critical success: it is forgiven, regaining your patron's favor and lost abilities after a quest the patron sets to fit the misdeeds (1 month or more in downtime), and for 1 month divine warnings precede any act anathema to your patron. Success: as critical success, without the warning. Failure: no forgiveness yet; later atone rituals for the same misdeeds cost half and give a +4 circumstance bonus to every check. Critical failure: your offended patron casts it out of the faith for good, barring a more direct intervention. Heightened (+1): level limit 2 higher, base cost 20 gp more."
           }
         }
       ],
-      "summary": "Rank 4 ritual (uncommon). Cast: 1 day. Cost: offerings and rare incense worth 20 gp × the target's level. 1 secondary caster, the target. Checks: Religion (expert), or Nature for a druid, then the same skill. Range 10 feet; another creature of up to 8th level of your deity or philosophy."
+      "summary": "Rank 4 ritual (uncommon). Cast: 1 day. Cost: offerings and rare incense worth 20 gp × the target's level. 1 secondary caster, the target. Checks: Religion (expert), or Nature for a druid, then the same skill. Range 10 feet; another creature of up to 8th level of your patron or philosophy."
     },
     {
       "filters": { "kind": "spell", "rank": 2, "step": "spells", "traditions": ["divine", "occult"] },
@@ -343,11 +343,11 @@
             "kind": "spell",
             "name": "Avatar",
             "rank": 10,
-            "text": "2 actions. Duration: 1 minute. You take the Huge battle form of your deity's avatar; you have hands for manipulate actions, and you can Dismiss it. AC 25 + level, no armor check penalty or Speed cut; 30 temp HP; darkvision; Athletics +35 if higher. You Strike only with the form's attacks: trained, attack +33, listed damage; melee attacks are Strength-based unless they have finesse, and ranged attacks are Dexterity-based. The form follows your deity, and the GM sets it on this pattern: a land Speed of 30 to 80 feet, often with fly 70 (or burrow 30 instead, or fly and swim with no land Speed); a melee weapon of the deity's favored kind, reach 15 feet, dealing six of its weapon dice + 6, a ranged attack (range 120 feet, 6d6+3 of a fitting damage type), or both. Some forms ignore difficult and greater difficult terrain, are immune to immobilized, or bear a shield with Hardness 15 that can't be damaged."
+            "text": "2 actions. Duration: 1 minute. You take the Huge battle form of your patron's avatar; you have hands for manipulate actions, and you can Dismiss it. AC 25 + level, no armor check penalty or Speed cut; 30 temp HP; darkvision; Athletics +35 if higher. You Strike only with the form's attacks: trained, attack +33, listed damage; melee attacks are Strength-based unless they have finesse, and ranged attacks are Dexterity-based. The form follows your patron, and the GM sets it on this pattern: a land Speed of 30 to 80 feet, often with fly 70 (or burrow 30 instead, or fly and swim with no land Speed); a melee weapon of the patron's favored kind, reach 15 feet, dealing six of its weapon dice + 6, a ranged attack (range 120 feet, 6d6+3 of a fitting damage type), or both. Some forms ignore difficult and greater difficult terrain, are immune to immobilized, or bear a shield with Hardness 15 that can't be damaged."
           }
         }
       ],
-      "summary": "Rank 10 spell (divine; concentrate, manipulate, polymorph). 2 actions. Duration: 1 minute. You take the Huge battle form of your deity's avatar; you have hands for manipulate actions, and you can Dismiss it."
+      "summary": "Rank 10 spell (divine; concentrate, manipulate, polymorph). 2 actions. Duration: 1 minute. You take the Huge battle form of your patron's avatar; you have hands for manipulate actions, and you can Dismiss it."
     },
     {
       "filters": { "kind": "ritual", "ritual_rank": 6, "step": "none" },
@@ -1051,7 +1051,7 @@
             "kind": "ritual",
             "name": "Commune",
             "rank": 6,
-            "text": "Cast: 1 day. Cost: rare incense worth 150 gp. 1 secondary caster. Checks: Nature, Occultism or Religion (master), then the same skill. Duration: up to 10 minutes. An unknown, mighty being answers up to seven yes-or-no questions in one word (yes, no, likely, unknown), serving its own ends and maybe lying. The skill picks it. Nature: primal spirits who know the animals, beasts, fey, fungi, plants, land and resources within 3 miles. Occultism: elementals, forgotten spirits, monitors and other planar or strange beings who know lost lore, the planes and secrets. Religion: celestials, fiends and other divine beings who know their gods and those gods' spheres. Critical success: a stronger being near your interests, maybe your deity, answers; it won't lie, though it may not know, and may use up to five words when clarity matters. Success: you get answers. Failure: no fitting being answers. Critical failure: the vastness of the cosmos leaves you stupefied 4 for 1 week; nothing removes it."
+            "text": "Cast: 1 day. Cost: rare incense worth 150 gp. 1 secondary caster. Checks: Nature, Occultism or Religion (master), then the same skill. Duration: up to 10 minutes. An unknown, mighty being answers up to seven yes-or-no questions in one word (yes, no, likely, unknown), serving its own ends and maybe lying. The skill picks it. Nature: primal spirits who know the animals, beasts, fey, fungi, plants, land and resources within 3 miles. Occultism: elementals, forgotten spirits, monitors and other planar or strange beings who know lost lore, the planes and secrets. Religion: celestials, fiends and other divine beings who know their gods and those gods' spheres. Critical success: a stronger being near your interests, maybe your patron, answers; it won't lie, though it may not know, and may use up to five words when clarity matters. Success: you get answers. Failure: no fitting being answers. Critical failure: the vastness of the cosmos leaves you stupefied 4 for 1 week; nothing removes it."
           }
         }
       ],
@@ -1128,11 +1128,11 @@
             "kind": "ritual",
             "name": "Consecrate",
             "rank": 2,
-            "text": "Cast: 3 days. Cost: offerings and rare incense worth 20 gp × the rank. 2 secondary casters of your religion. Checks: Religion, then Crafting and Performance. Range 40 feet; area a 40-foot-radius burst around a fixed altar, shrine or fixture of your deity. Duration: 1 year. There your deity's worshippers get a +1 status bonus to saves, attack rolls, skill checks and Perception checks, and creatures anathema to it take a -1 status penalty to them. If its sanctification must be holy or unholy, so is the site; if it may be either, you may make it either. Its worshippers' Strikes there gain that trait. Critical success: it lasts 10 years, or its radius doubles; with divine favor, sometimes more. Success: it works. Failure: it fails. Critical failure: your angered deity sends a sign of displeasure, and the site can't be consecrated for 1 year at least. Heightened (7th): the site also has planar seal, sparing your deity's worshippers' teleportation; cost 200 gp × the rank."
+            "text": "Cast: 3 days. Cost: offerings and rare incense worth 20 gp × the rank. 2 secondary casters of your religion. Checks: Religion, then Crafting and Performance. Range 40 feet; area a 40-foot-radius burst around a fixed altar, shrine or fixture of your patron. Duration: 1 year. There your patron's worshippers get a +1 status bonus to saves, attack rolls, skill checks and Perception checks, and creatures anathema to it take a -1 status penalty to them. If its sanctification must be holy or unholy, so is the site; if it may be either, you may make it either. Its worshippers' Strikes there gain that trait. Critical success: it lasts 10 years, or its radius doubles; with divine favor, sometimes more. Success: it works. Failure: it fails. Critical failure: your angered patron sends a sign of displeasure, and the site can't be consecrated for 1 year at least. Heightened (7th): the site also has planar seal, sparing your patron's worshippers' teleportation; cost 200 gp × the rank."
           }
         }
       ],
-      "summary": "Rank 2 ritual (consecration, uncommon). Cast: 3 days. Cost: offerings and rare incense worth 20 gp × the rank. 2 secondary casters of your religion. Checks: Religion, then Crafting and Performance. Range 40 feet; area a 40-foot-radius burst around a fixed altar, shrine or fixture of your deity."
+      "summary": "Rank 2 ritual (consecration, uncommon). Cast: 3 days. Cost: offerings and rare incense worth 20 gp × the rank. 2 secondary casters of your religion. Checks: Religion, then Crafting and Performance. Range 40 feet; area a 40-foot-radius burst around a fixed altar, shrine or fixture of your patron."
     },
     {
       "filters": { "kind": "spell", "rank": 7, "step": "spells", "traditions": ["arcane"] },
@@ -5572,11 +5572,11 @@
             "kind": "ritual",
             "name": "Planar Servitor",
             "rank": 5,
-            "text": "Cast: 1 day. Cost: incense and offerings worth 2 gp × the rank × the servitor's level, plus payment. 2 secondary casters. Checks: Religion (expert), then Diplomacy. A deity or other divine power sends a servitor it picks, of level up to double the rank. The secondary casters state the help you need and why; a task that suits the deity may earn a circumstance bonus to their checks or make them critical successes. Calling without good cause is a critical failure. The servitor wants pay fit to the task's length and danger: at least a consumable of its level, often a permanent item of its level for it to fight. You may instead name a native of the deity's realm you know, within the limit; it may name its price. Critical success: half pay; one you name likely comes unless busy. Success: a servitor comes. Failure: none. Critical failure: the offended deity sends a sign of displeasure or a servitor to scold or attack you, and may strip divine powers from those who took part until they atone."
+            "text": "Cast: 1 day. Cost: incense and offerings worth 2 gp × the rank × the servitor's level, plus payment. 2 secondary casters. Checks: Religion (expert), then Diplomacy. Your patron or another divine power sends a servitor it picks, of level up to double the rank. The secondary casters state the help you need and why; a task suiting the power may earn a circumstance bonus to their checks or make them critical successes. Calling without cause is a critical failure. The servitor wants pay fit to the task's length and danger: at least a consumable of its level, often a permanent item of its level for it to fight. You may instead name a native of the power's realm you know, within the limit; it may name its price. Critical success: half pay; one you name likely comes unless busy. Success: a servitor comes. Failure: none. Critical failure: the offended power sends a sign of displeasure or a servitor to scold or attack you, and may strip divine powers from those who took part until they atone."
           }
         }
       ],
-      "summary": "Rank 5 ritual (uncommon). Cast: 1 day. Cost: incense and offerings worth 2 gp × the rank × the servitor's level, plus payment. 2 secondary casters. Checks: Religion (expert), then Diplomacy. A deity or other divine power sends a servitor it picks, of level up to double the rank."
+      "summary": "Rank 5 ritual (uncommon). Cast: 1 day. Cost: incense and offerings worth 2 gp × the rank × the servitor's level, plus payment. 2 secondary casters. Checks: Religion (expert), then Diplomacy. Your patron or another divine power sends a servitor it picks, of level up to double the rank."
     },
     {
       "filters": { "kind": "spell", "rank": 4, "step": "spells", "traditions": ["arcane", "divine", "occult"] },
@@ -7146,7 +7146,7 @@
             "kind": "spell",
             "name": "Spiritual Guardian",
             "rank": 5,
-            "text": "2 actions. Range 120 feet. Duration: sustained, 1 minute at most. A Medium, see-through force guardian appears in an unoccupied space in range, holding a ghostly copy of a weapon you wield or wear (shaped as your deity's servant, if any). A sanctified casting sanctifies its attacks. Creatures can pass through but not stop in its space; you and allies flank with it. Its only statistic: 50 HP, never restored, lost only while protecting. When you cast and each time you Sustain, it can shift to an empty space within 120 feet of you, then attack or protect. Attack: a melee spell attack on an adjacent creature for 3d8 damage of the weapon's type (any of a versatile one's), double on a critical hit, or spirit damage if the GM rules it worse; it uses and adds to your multiple attack penalty. Protect: while adjacent to a creature you pick, it soaks the first 10 of each instance of damage that creature takes, until reassigned or destroyed. Heightened (+2): 1d8 more damage and 20 more HP."
+            "text": "2 actions. Range 120 feet. Duration: sustained, 1 minute at most. A Medium, see-through force guardian appears in an unoccupied space in range, holding a ghostly copy of a weapon you wield or wear (shaped as your patron's servant, if any). A sanctified casting sanctifies its attacks. Creatures can pass through but not stop in its space; you and allies flank with it. Its only statistic: 50 HP, never restored, lost only while protecting. When you cast and each time you Sustain, it can shift to an empty space within 120 feet of you, then attack or protect. Attack: a melee spell attack on an adjacent creature for 3d8 damage of the weapon's type (any of a versatile one's), double on a critical hit, or spirit damage if the GM rules it worse; it uses and adds to your multiple attack penalty. Protect: while adjacent to a creature you pick, it soaks the first 10 of each instance of damage that creature takes, until reassigned or destroyed. Heightened (+2): 1d8 more damage and 20 more HP."
           }
         }
       ],
@@ -7346,11 +7346,11 @@
             "kind": "spell",
             "name": "Summon Celestial",
             "rank": 5,
-            "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A creature with the celestial trait, of level 5 or lower, appears and fights for you. The GM may rule that your deity bars some kinds of celestials. Heightened: its level is 7 at 6th rank, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
+            "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A creature with the celestial trait, of level 5 or lower, appears and fights for you. The GM may rule that your patron bars some kinds of celestials. Heightened: its level is 7 at 6th rank, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
           }
         }
       ],
-      "summary": "Rank 5 spell (divine; concentrate, holy, manipulate, summon). 3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A creature with the celestial trait, of level 5 or lower, appears and fights for you. The GM may rule that your deity bars some kinds of celestials."
+      "summary": "Rank 5 spell (divine; concentrate, holy, manipulate, summon). 3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A creature with the celestial trait, of level 5 or lower, appears and fights for you. The GM may rule that your patron bars some kinds of celestials."
     },
     {
       "filters": { "kind": "spell", "rank": 1, "step": "spells", "traditions": ["arcane"] },
@@ -7459,11 +7459,11 @@
             "kind": "spell",
             "name": "Summon Fiend",
             "rank": 5,
-            "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A creature with the fiend trait, of level 5 or lower, appears and fights for you. The GM may rule that your deity bars some kinds of fiends. Heightened: its level is 7 at 6th rank, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
+            "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A creature with the fiend trait, of level 5 or lower, appears and fights for you. The GM may rule that your patron bars some kinds of fiends. Heightened: its level is 7 at 6th rank, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
           }
         }
       ],
-      "summary": "Rank 5 spell (divine; concentrate, manipulate, summon, unholy). 3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A creature with the fiend trait, of level 5 or lower, appears and fights for you. The GM may rule that your deity bars some kinds of fiends."
+      "summary": "Rank 5 spell (divine; concentrate, manipulate, summon, unholy). 3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A creature with the fiend trait, of level 5 or lower, appears and fights for you. The GM may rule that your patron bars some kinds of fiends."
     },
     {
       "filters": { "kind": "spell", "rank": 5, "step": "spells", "traditions": ["primal"] },
@@ -7513,11 +7513,11 @@
             "kind": "spell",
             "name": "Summon Monitor",
             "rank": 5,
-            "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A creature with the monitor trait, of level 5 or lower, appears and fights for you. The GM may rule that your deity bars some kinds of monitors. Heightened: its level is 7 at 6th rank, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
+            "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A creature with the monitor trait, of level 5 or lower, appears and fights for you. The GM may rule that your patron bars some kinds of monitors. Heightened: its level is 7 at 6th rank, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
           }
         }
       ],
-      "summary": "Rank 5 spell (divine; concentrate, manipulate, summon). 3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A creature with the monitor trait, of level 5 or lower, appears and fights for you. The GM may rule that your deity bars some kinds of monitors."
+      "summary": "Rank 5 spell (divine; concentrate, manipulate, summon). 3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A creature with the monitor trait, of level 5 or lower, appears and fights for you. The GM may rule that your patron bars some kinds of monitors."
     },
     {
       "filters": { "kind": "spell", "rank": 1, "step": "spells", "traditions": ["primal"] },

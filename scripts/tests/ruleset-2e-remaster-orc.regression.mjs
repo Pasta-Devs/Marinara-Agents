@@ -5079,6 +5079,9 @@ try {
     assert.ok(spellsBytes < 2 * 1024 * 1024);
     assert.ok(entriesOf("spells").length <= 2000);
     for (const entry of entriesOf("spells")) assert.ok(entry.rows[0].values.text.length <= 1000, entry.id);
+    // the caster's divine source is "your patron", as in the cleric's feats: the sheet holds no deity
+    for (const entry of entriesOf("spells"))
+      assert.doesNotMatch(entry.rows[0].values.text, /\byour (?:\w+ )?deity/iu, entry.id);
   }
 
   // cantrips: the inventory's 25, each offered at 1st level to the classes of its traditions and to no other

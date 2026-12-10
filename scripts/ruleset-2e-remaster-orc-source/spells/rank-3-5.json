@@ -816,7 +816,7 @@
     "rank": 5,
     "traditions": ["divine"],
     "traits": ["concentrate", "manipulate", "sanctified", "spirit"],
-    "text": "2 actions. Range 120 feet. Duration: sustained, 1 minute at most. A Medium, see-through force guardian appears in an unoccupied space in range, holding a ghostly copy of a weapon you wield or wear (shaped as your deity's servant, if any). A sanctified casting sanctifies its attacks. Creatures can pass through but not stop in its space; you and allies flank with it. Its only statistic: 50 HP, never restored, lost only while protecting. When you cast and each time you Sustain, it can shift to an empty space within 120 feet of you, then attack or protect. Attack: a melee spell attack on an adjacent creature for 3d8 damage of the weapon's type (any of a versatile one's), double on a critical hit, or spirit damage if the GM rules it worse; it uses and adds to your multiple attack penalty. Protect: while adjacent to a creature you pick, it soaks the first 10 of each instance of damage that creature takes, until reassigned or destroyed. Heightened (+2): 1d8 more damage and 20 more HP."
+    "text": "2 actions. Range 120 feet. Duration: sustained, 1 minute at most. A Medium, see-through force guardian appears in an unoccupied space in range, holding a ghostly copy of a weapon you wield or wear (shaped as your patron's servant, if any). A sanctified casting sanctifies its attacks. Creatures can pass through but not stop in its space; you and allies flank with it. Its only statistic: 50 HP, never restored, lost only while protecting. When you cast and each time you Sustain, it can shift to an empty space within 120 feet of you, then attack or protect. Attack: a melee spell attack on an adjacent creature for 3d8 damage of the weapon's type (any of a versatile one's), double on a critical hit, or spirit damage if the GM rules it worse; it uses and adds to your multiple attack penalty. Protect: while adjacent to a creature you pick, it soaks the first 10 of each instance of damage that creature takes, until reassigned or destroyed. Heightened (+2): 1d8 more damage and 20 more HP."
   },
   {
     "id": "subconscious-suggestion",
@@ -834,7 +834,7 @@
     "rank": 5,
     "traditions": ["divine"],
     "traits": ["concentrate", "holy", "manipulate", "summon"],
-    "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A creature with the celestial trait, of level 5 or lower, appears and fights for you. The GM may rule that your deity bars some kinds of celestials. Heightened: its level is 7 at 6th rank, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
+    "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A creature with the celestial trait, of level 5 or lower, appears and fights for you. The GM may rule that your patron bars some kinds of celestials. Heightened: its level is 7 at 6th rank, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
   },
   {
     "id": "summon-dragon",
@@ -861,7 +861,7 @@
     "rank": 5,
     "traditions": ["divine"],
     "traits": ["concentrate", "manipulate", "summon", "unholy"],
-    "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A creature with the fiend trait, of level 5 or lower, appears and fights for you. The GM may rule that your deity bars some kinds of fiends. Heightened: its level is 7 at 6th rank, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
+    "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A creature with the fiend trait, of level 5 or lower, appears and fights for you. The GM may rule that your patron bars some kinds of fiends. Heightened: its level is 7 at 6th rank, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
   },
   {
     "id": "summon-giant",
@@ -879,7 +879,7 @@
     "rank": 5,
     "traditions": ["divine"],
     "traits": ["concentrate", "manipulate", "summon"],
-    "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A creature with the monitor trait, of level 5 or lower, appears and fights for you. The GM may rule that your deity bars some kinds of monitors. Heightened: its level is 7 at 6th rank, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
+    "text": "3 actions. Range 30 feet. Duration: sustained, 1 minute at most. A creature with the monitor trait, of level 5 or lower, appears and fights for you. The GM may rule that your patron bars some kinds of monitors. Heightened: its level is 7 at 6th rank, 9 at 7th, 11 at 8th, 13 at 9th and 15 at 10th."
   },
   {
     "id": "synaptic-pulse",
