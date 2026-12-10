@@ -2,8 +2,8 @@
 
 A downloadable Game Mode **ruleset** (capability package, `ruleset` kind). It plays the 2e Remaster
 rules, written in this package's own words from material released under the ORC License. "The core
-book" below means the Remaster's Player Core. This version (0.3.0) covers checks, the character sheet, rests, the core book's ancestries,
-heritages, backgrounds and classes, its ancestry, general, skill and class feats, and a guided builder. Combat by the 2e rules comes later: for now
+book" below means the Remaster's Player Core. This version (0.4.0) covers checks, the character sheet, rests, the core book's ancestries,
+heritages, backgrounds and classes, its ancestry, general, skill and class feats, its spells, and a guided builder. Combat by the 2e rules comes later: for now
 a fight uses the Engine's generic battle rules.
 
 It is pure data: no server entrypoint, no client entrypoint and no Agent, so nothing here runs code
@@ -44,6 +44,8 @@ failure or critical failure.
 - A character sheet: six attributes, Fortitude, Reflex and Will, Perception and the sixteen skills,
   Lore, class DC, spell attack and spell DC, hit points from ancestry, class and level, Speed and
   size, a cleric's patron and a witch's patron.
+- A **Spells** list: each spell the character knows or keeps in a spellbook, with its rank, kind and
+  rules text, grouped by rank.
 - Live play state: hit points, hero points, focus points, spell slots for ranks 1 to 10, and the
   dying, wounded and doomed tracks.
 - Two rests. **Rest for 8 hours** restores spell slots and focus points and lowers doomed by 1.
@@ -59,7 +61,7 @@ There is no `combat` block yet, so a fight is not played by the 2e rules. See
 ## Catalogs
 
 A catalog is a collection of ready-made entries the sheet editor offers in a picker, so you do not
-type a class's features row by row. This package ships six:
+type a class's features row by row. This package ships seven:
 
 | Catalog           | Entries | Fills                               | Ships as                    |
 | ----------------- | ------- | ----------------------------------- | --------------------------- |
@@ -68,7 +70,8 @@ type a class's features row by row. This package ships six:
 | Backgrounds       | 40      | Features, Lore                      | `catalogs/backgrounds.json` |
 | Classes           | 8       | Features, Weapon and armor training | `catalogs/classes.json`     |
 | Class advancement | 233     | Features, Weapon and armor training | `catalogs/advancement.json` |
-| Feats             | 987     | Features, Languages, skills         | `catalogs/feats.json`       |
+| Feats             | 1031    | Features, Languages, skills         | `catalogs/feats.json`       |
+| Spells            | 491     | Spells                              | `catalogs/spells.json`      |
 
 - **Ancestries**: the core book's eight, with their boosts and flaw, hit points, size, Speed,
   languages and senses.
@@ -87,18 +90,24 @@ type a class's features row by row. This package ships six:
 
 - **Feats**: the core book's ancestry, general, skill and class feats, plus the entries the builder
   writes for a feat's later steps and for background picks. Counting options and numbered copies as
-  entries, that is 206 ancestry, 188 skill, 35 general and 541 class entries, and 17 entries for later
-  steps. The 541 class entries are 518 feats and 23 numbered copies of repeatable feats. The feats are 69 bard, 69 cleric, 63 druid, 92 fighter,
+  entries, that is 206 ancestry, 188 skill, 35 general and 585 class entries, and 17 entries for later
+  steps. The 585 class entries are 514 feats, 50 entries for the lessons of Basic, Greater and Major
+  Lesson and the schools of Advanced School Spell (Major Lesson's later picks included), and 21 numbered
+  copies of repeatable feats. The book's 518 class feats are 69 bard, 69 cleric, 63 druid, 92 fighter,
   61 ranger, 81 rogue, 39 witch and 44 wizard.
+- **Spells**: the core book's 25 cantrips, 300 spells of ranks 1 to 10, 19 rituals and the 147 focus
+  spells of its classes (19 bard, 74 cleric, 9 druid, 11 ranger, 20 witch and 14 wizard). Each fills
+  one row of the Spells list.
 
-There are no spells, equipment or creatures yet.
+There is no equipment and there are no creatures yet.
 
 ## The guided builder
 
 The sheet editor opens on a **Guided** view (beside **All fields**) that makes a character at any
 level from 1 to 20. Its steps are **Ancestry**, **Heritage**, **Ancestry boosts**, **Background**,
 **Class**, **Level**, **Cleric patron** (clerics only), **Class advancement**, **Subclass features**,
-**Attribute boosts**, the feat steps (including **Class feats**) and **Skills**. Each step says how many choices it still waits on, and none of
+**Attribute boosts**, the feat steps (including **Class feats**), **Spells**, **Domain spells** and
+**Advanced domain spells** (clerics only) and **Skills**. Each step says how many choices it still waits on, and none of
 them blocks the next.
 
 - **Ancestry boosts** offers the standard boosts and flaw, or two free boosts and no flaw.
@@ -145,6 +154,26 @@ Call of the Wild Spirits's stronger spell from 17th level, stays in the feat's t
 - **Speed.** **Base Speed (feet)** is the field you set, from the ancestry or heritage. The Speed
   shown in play is the derived total, which adds feats such as Fleet.
 
+### Spells
+
+The **Spells** step offers the cantrips and spells of the character's tradition, up to the highest
+rank the class casts at its level: rank 1 at 1st level, rank 2 at 3rd and one more every two levels.
+
+- **Who is offered what.** A wizard is offered arcane spells, a cleric divine, a bard occult and a
+  druid primal. A witch is offered the tradition of its patron. A fighter or rogue gets no Spells
+  step, and a ranger gets one only with Initiate Warden, for warden spells alone.
+- **How many.** The step does not count how many spells a class knows or prepares at a level. Pick
+  the repertoire or spellbook you want, and the spell slots count what you cast.
+- **Spells you already have.** A muse, patron, school, order or feat that gives a focus spell or an
+  innate spell writes it on the Spells list, and the step shows it as held.
+- **Focus spells you pick.** With Order Magic the step offers the other orders' spells, and the warden
+  feats offer their warden spells. Take one spell for each copy of the feat; the step doesn't check
+  this. A cleric picks domain spells at **Domain spells** (with Domain Initiate) and **Advanced domain
+  spells** (with Advanced Domain), one for each copy of the feat, from the patron's two domains.
+- **Rituals and other spells.** No step offers a ritual, or a spell of another tradition that a feat
+  or the Game Master allows. Add those from the Spells list's own picker. That picker lists every
+  spell and checks neither tradition nor rank, so check the spell before you add it.
+
 ## Enforced rules and gaps
 
 Outside a fight, the Engine rolls and grades every skill check, Perception check and save that comes from the sheet. It works out the
@@ -161,6 +190,7 @@ cannot hold them yet. The main ones:
 - Lore checks, which the Game Master calls as the closest skill.
 - Focus pools past 3 points, and Inspirational Focus refilling the pool on Refocus.
 - A negative Intelligence modifier costing a trained skill.
+- What a spell does. Its row on the Spells list holds the text, and the Game Master applies it.
 
 **Fights use the Engine's generic battle rules.** A battle borrows hit points, focus points and
 spell slots from the sheet, but it does not play by the 2e combat rules. These are missing:
@@ -173,6 +203,15 @@ spell slots from the sheet, but it does not play by the 2e combat rules. These a
 - Actions that cost one, two or three actions.
 
 Each needs an Engine feature first. MODELING.md has the full list.
+
+## Sheets made before 0.4.0
+
+A chat moving to version 4 keeps its built rows and gains the **Spells** step. Run the builder again:
+the focus spells and innate spells your muse, patron, school, order and feats give appear on the
+Spells list, and the step offers the rest.
+
+A witch or wizard built on 0.3.0 loses its lesson picks or its Advanced School Spell pick, because each
+lesson and each school is now its own entry. Pick them again once under **Class feats**.
 
 ## Sheets made before 0.3.0
 

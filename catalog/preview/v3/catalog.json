@@ -16,7 +16,7 @@
         "id": "ruleset-2e-remaster-orc",
         "name": "2e Remaster (ORC)",
         "version": "0.4.0",
-        "description": "Play Game Mode by a first slice of the 2e Remaster rules: d20 checks with proficiency ranks against a DC, read as four degrees of success; a character sheet with saves, Perception, the sixteen skills, class and spell DCs, hit, hero and focus points, spell slots and the dying track; the 8-hour rest and Refocus; the core book's ancestries, heritages, backgrounds and classes, with its ancestry, general, skill and class feats; and a guided builder that makes a character at any level from 1 to 20. Fights use the Engine's generic battle rules for now: they borrow hit points, focus points and spell slots from the sheet, but the 2e combat rules are not enforced yet. This product is licensed under the ORC License located at the Library of Congress at TX 9-307-067 and available online at various locations. All warranties are disclaimed as set forth therein. This product is based on the following Licensed Material: Pathfinder Player Core, © 2023 Paizo Inc., Designed by Logan Bonner, Jason Bulmahn, Stephen Radney-MacFarland, and Mark Seifter; Pathfinder GM Core, © 2023 Paizo Inc., Designed by Logan Bonner and Mark Seifter. Not affiliated with or endorsed by Paizo Inc. After installing, choose it under Rules in the Game Mode setup wizard when you create a new game.",
+        "description": "Play Game Mode by a first slice of the 2e Remaster rules: d20 checks with proficiency ranks against a DC, read as four degrees of success; a character sheet with saves, Perception, the sixteen skills, class and spell DCs, hit, hero and focus points, spell slots and the dying track; the 8-hour rest and Refocus; the core book's ancestries, heritages, backgrounds and classes, with its ancestry, general, skill and class feats and its spells, focus spells and rituals; and a guided builder that makes a character at any level from 1 to 20. Fights use the Engine's generic battle rules for now: they borrow hit points, focus points and spell slots from the sheet, but the 2e combat rules are not enforced yet. This product is licensed under the ORC License located at the Library of Congress at TX 9-307-067 and available online at various locations. All warranties are disclaimed as set forth therein. This product is based on the following Licensed Material: Pathfinder Player Core, © 2023 Paizo Inc., Designed by Logan Bonner, Jason Bulmahn, Stephen Radney-MacFarland, and Mark Seifter; Pathfinder GM Core, © 2023 Paizo Inc., Designed by Logan Bonner and Mark Seifter. Not affiliated with or endorsed by Paizo Inc. After installing, choose it under Rules in the Game Mode setup wizard when you create a new game.",
         "engine": {
           "min": "2.5.2",
           "maxExclusive": "4.0.0"
@@ -88,8 +88,8 @@
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/ruleset-2e-remaster-orc.png",
       "artifact": {
         "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/ruleset-2e-remaster-orc-0.4.0.ruleset.json",
-        "sha256": "d60c4adf12321e1507fc34bf4de591d17edb7970aed73236f2003fec9389cdec",
-        "bytes": 3047751
+        "sha256": "5e6095942c919088c7b32903641bdee0df465f9d4b47ecdf76fe6ceecc24237e",
+        "bytes": 3047792
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/game/getting-started.md#choosing-rules"
     },

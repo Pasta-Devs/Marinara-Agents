@@ -60,10 +60,10 @@ See the [README](README.md) for what the package holds and how to install it.
 
 ### Feats
 
-- **Feats with mechanics.** Some feats change the sheet: 225 entries set a flag or a value a
-  derived value reads (Fleet's Speed, Toughness's hit points, a class feat another feat needs), 50 train a skill, save or Perception, and
+- **Feats with mechanics.** Some feats change the sheet: 227 entries set a flag or a value a
+  derived value reads (Fleet's Speed, Toughness's hit points, a class feat another feat needs), 50 train a skill, save or Perception,
   17 add the entries a feat's later steps write or a feat grants (Multilingual's languages, Canny Acumen's master rank, Spellbook Prodigy's feat),
-  and 48 write the focus spells they give (see Focus spells).
+  and 92 write spells: 73 the focus spells they give and 19 an innate spell (see Spells and Focus spells).
   The rest are text on the feat's row, and the Game Master applies them. The lists under "Feats the
   Engine can't apply yet" name the ones whose effect the sheet cannot hold.
 - **Enforced prerequisites.** A feat is offered only when the sheet meets what it can read: a skill
@@ -81,6 +81,18 @@ See the [README](README.md) for what the package holds and how to install it.
   (Basic and Greater once, Major three times). Major Lesson has an entry per lesson for each of its
   three picks, at 10th, 14th and 18th level, and the step keeps one pick of each: a 12th-level witch
   holds one Major Lesson, a 14th-level one two.
+- **Spells.** A spell is a row on the **Spells** list: its name, rank, kind and rules text, grouped by
+  rank, up to 80 rows. The **Spells** step comes after the feat steps and offers the cantrips and spells
+  of the character's tradition: arcane for a wizard, divine for a cleric, occult for a bard, primal for a
+  druid, and the patron's tradition for a witch, so a new patron changes what is offered. A spell is
+  offered up to the highest rank the class casts at the character's level: rank 1 at 1st level, rank 2
+  at 3rd, one more every two levels, rank 10 at 19th. A spell on several traditions' lists is offered to
+  each of them. The step takes up to 60 picks and does not count how many spells a class knows or
+  prepares at a level: the player picks the repertoire or spellbook, and the slot pools count what is
+  cast. A fighter or rogue gets no Spells step, and a ranger gets one only with Initiate Warden (see
+  Focus spells). No step offers a ritual, or a spell of another tradition that a feat or the Game
+  Master allows: the player adds those from the Spells list's own picker. That picker lists every
+  entry and checks none of this (see Known gaps in the guided builder).
 - **Focus spells.** A focus spell is a row on the **Spells** list. What grants it writes it, and the Spells
   step shows it as held:
   - a bard's muse writes counter performance, courageous anthem and its muse spell;
@@ -127,10 +139,19 @@ See the [README](README.md) for what the package holds and how to install it.
   domains (`domain_1`, `domain_2`); **Advanced domain spells** shows with Advanced Domain and offers those
   domains' advanced spells. Each step takes one spell per copy of its feat, counted by the feat's Features
   rows, so a cleric with one Domain Initiate picks one of the two. A cleric whose domains are unset is
-  offered none, and the Spells step never offers a domain spell. The step does not check that an advanced
-  spell's domain is one whose initial spell the cleric knows: the player keeps the two matched. The
-  patron has no deity, so a spell's "symbol of your deity" is the patron's symbol, and Pulse of
-  Civilization's Lore is the one named for the settlement.
+  offered none, and the Spells step never offers a domain spell. These choices need no sheet field: a
+  cleric with one copy of Domain Initiate is offered both domains' spells and takes one. The step does
+  not check that an advanced spell's domain is one whose initial spell the cleric knows: the player
+  keeps the two matched. The patron has no deity, so spell text says "your patron" where the book names
+  the deity (a religious symbol is the patron's symbol), and Pulse of Civilization's Lore is the one
+  named for the settlement.
+
+  **Added by hand.** A spell added from the Spells list's picker is not checked against the tradition,
+  the rank or what grants it. A feat added by hand from the Features picker writes no spell row, so
+  the player adds its spell from the Spells list's picker too.
+
+  **No combat mechanics.** A spell's row is text, and no spell carries combat mechanics. In a fight the
+  Game Master reads the spell's text, and the battle borrows only the slot and focus pools.
 
 ## Game Master text for now
 
@@ -164,6 +185,8 @@ Master guidance in `ruleset.json` or as text on a catalog entry.
 - **Weapon and armor ranks.** Each increase adds a row to the **Weapon and armor training** list.
   The earlier row stays, and the highest rank listed applies.
 - **Class features and feats.** Features are text rows on the **Features** list.
+- **Spell effects.** A spell's effect, heightening, duration and save are text on its row. The Game
+  Master's sheet summary lists the spells by kind and rank, and the row holds the text.
 
 ## Waiting on an Engine feature
 
@@ -227,6 +250,16 @@ block ships.
   Spellshaping's 1st-level spellshape feat are text: the player adds the feat by hand.
 - **A second subclass for prerequisites.** Multifarious Muse and Order Explorer cannot open the feats of
   another muse or order, since the sheet reads one value (see Class feats).
+- **The Spells list's own picker.** It reads neither an entry's `offeredWhen` nor the Spells step's rank
+  cap. It lists all 491 entries and checks no spell added from it. The package relies on it for rituals
+  and for spells of another tradition.
+- **Spells by copy.** The Spells step does not count Order Magic or warden spells by copies held: the
+  player takes one spell per copy of the feat. A quota's maximum is a fixed number, so it cannot read
+  the copies (see engine-issues.md).
+- **Domain spells on their own steps.** An entry's offer reads one value, and folding "holds Domain
+  Initiate" and "has this domain" into one value for every domain would cost more derived values than
+  the package keeps free. Domain spells are offered at the **Domain spells** and **Advanced domain
+  spells** steps, each shown by its feat.
 
 ### Feats the Engine can't apply yet
 
