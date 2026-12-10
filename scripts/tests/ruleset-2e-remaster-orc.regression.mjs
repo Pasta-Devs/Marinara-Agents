@@ -4999,6 +4999,42 @@ try {
     assert.deepEqual(offeredTo("rogue", 5), []);
   }
 
+  // rank 3 to 5 spells: the inventory's 106 (34 + 33 + 39); rank 3 is offered at 5th level and not at 4th,
+  // rank 5 at 9th and not at 8th
+  {
+    const rankSource = JSON.parse(await readFile(join(sourceDir, "spells", "rank-3-5.json"), "utf8"));
+    assert.equal(rankSource.length, 106);
+    const ranked = entriesOf("spells").filter(
+      (entry) => entry.filters.kind === "spell" && entry.filters.rank >= 3 && entry.filters.rank <= 5,
+    );
+    assert.equal(ranked.filter((entry) => entry.filters.rank === 3).length, 34);
+    assert.equal(ranked.filter((entry) => entry.filters.rank === 4).length, 33);
+    assert.equal(ranked.filter((entry) => entry.filters.rank === 5).length, 39);
+    const offeredTo = (cls, level) =>
+      make({ fields: { level }, picks: { ancestry: ["human"], class: [cls] } }).offers.spells ?? [];
+    // the level edge, per tradition; fireball (arcane, primal) reaches both classes
+    for (const [id, classes, level] of [
+      ["fireball", ["wizard", "druid"], 5], // arcane, primal
+      ["crisis-of-faith", ["cleric"], 5], // divine
+      ["hypercognition", ["bard"], 5], // occult
+      ["mad-monkeys", ["druid"], 5], // primal
+      ["banishment", ["wizard", "cleric", "bard", "druid"], 9], // all four, rank 5
+    ]) {
+      for (const cls of classes) {
+        assert.ok(offeredTo(cls, level).includes(id), `${id} to a ${level}th-level ${cls}`);
+        assert.ok(!offeredTo(cls, level - 1).includes(id), `${id} not to a ${level - 1}th-level ${cls}`);
+      }
+    }
+    for (const [id, cls] of [
+      ["crisis-of-faith", "wizard"],
+      ["hypercognition", "druid"],
+      ["fireball", "cleric"],
+      ["mad-monkeys", "bard"],
+    ]) {
+      assert.ok(!offeredTo(cls, 9).includes(id), `${id} not to a ${cls}`);
+    }
+  }
+
   // ── the battle block ──
   const { battle } = definition;
   assert.deepEqual(battle.health, { pool: "hp" });
