@@ -4960,6 +4960,45 @@ try {
     for (const cls of ["wizard", "cleric", "bard", "druid"]) assert.ok(offeredTo(cls, 1).includes("detect-magic"), cls);
   }
 
+  // rank 1 and 2 spells: the inventory's 113 (58 + 55); rank 1 is offered at 1st level, rank 2 at 3rd and not at 2nd
+  {
+    const rankSource = JSON.parse(await readFile(join(sourceDir, "spells", "rank-1-2.json"), "utf8"));
+    assert.equal(rankSource.length, 113);
+    const ranked = entriesOf("spells").filter((entry) => entry.filters.kind === "spell" && entry.filters.rank <= 2);
+    assert.equal(ranked.filter((entry) => entry.filters.rank === 1).length, 58);
+    assert.equal(ranked.filter((entry) => entry.filters.rank === 2).length, 55);
+    const offeredTo = (cls, level, picks = {}) =>
+      make({ fields: { level }, picks: { ancestry: ["human"], class: [cls], ...picks } }).offers.spells ?? [];
+    // one single-tradition rank 1 spell of each tradition, at 1st level, to its class only; a two-tradition one to both
+    for (const [id, yes, no] of [
+      ["summon-construct", ["wizard"], ["cleric", "bard", "druid"]], // arcane
+      ["harm", ["cleric"], ["wizard", "bard", "druid"]], // divine
+      ["ill-omen", ["bard"], ["wizard", "cleric", "druid"]], // occult
+      ["vanishing-tracks", ["druid"], ["wizard", "cleric", "bard"]], // primal
+      ["bless", ["cleric", "bard"], ["wizard", "druid"]], // divine, occult
+    ]) {
+      for (const cls of yes) assert.ok(offeredTo(cls, 1).includes(id), `${id} to a 1st-level ${cls}`);
+      for (const cls of no) assert.ok(!offeredTo(cls, 1).includes(id), `${id} not to a ${cls}`);
+    }
+    // the level edge, per tradition: a rank 2 spell at 3rd level and not at 2nd; a two-tradition one reaches both
+    for (const [id, classes] of [
+      ["blazing-bolt", ["wizard", "druid"]], // arcane, primal
+      ["share-life", ["cleric"]], // divine
+      ["paranoia", ["bard"]], // occult
+      ["animal-form", ["druid"]], // primal
+    ]) {
+      for (const cls of classes) {
+        assert.ok(offeredTo(cls, 3).includes(id), `${id} to a 3rd-level ${cls}`);
+        assert.ok(!offeredTo(cls, 2).includes(id), `${id} not to a 2nd-level ${cls}`);
+      }
+    }
+    assert.ok(!offeredTo("cleric", 3).includes("paranoia"));
+    // a witch by her patron: phantom pain (occult) through spite, not through winter (primal)
+    assert.ok(offeredTo("witch", 1, { advancement: ["witch-01-patron-spite"] }).includes("phantom-pain"));
+    assert.ok(!offeredTo("witch", 1, { advancement: ["witch-01-patron-winter"] }).includes("phantom-pain"));
+    assert.deepEqual(offeredTo("rogue", 5), []);
+  }
+
   // ── the battle block ──
   const { battle } = definition;
   assert.deepEqual(battle.health, { pool: "hp" });

@@ -6359,6 +6359,27 @@
         "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
       },
       {
+        "id": "casts_arcane_or_divine_or_primal",
+        "label": "Casts arcane, divine or primal spells",
+        "op": "max",
+        "of": [{ "derived": "casts_arcane" }, { "derived": "casts_divine" }, { "derived": "casts_primal" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "casts_arcane_or_occult_or_primal",
+        "label": "Casts arcane, occult or primal spells",
+        "op": "max",
+        "of": [{ "derived": "casts_arcane" }, { "derived": "casts_occult" }, { "derived": "casts_primal" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
+        "id": "casts_occult_or_primal",
+        "label": "Casts occult or primal spells",
+        "op": "max",
+        "of": [{ "derived": "casts_occult" }, { "derived": "casts_primal" }],
+        "hideWhen": { "field": "key_ability", "in": ["str", "dex", "con", "int", "wis", "cha"] }
+      },
+      {
         "id": "has_spells",
         "label": "Has spells to pick",
         "op": "max",
