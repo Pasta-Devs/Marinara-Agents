@@ -94,7 +94,6 @@ import type {
   StanceResult,
   StateUndo,
   Unit,
-  World,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import {
   OWN_OPTION,
@@ -129,6 +128,7 @@ import type { OtomeHaptics } from "../haptics.js";
 import { friendCards, friendsHeard } from "./friends.js";
 import {
   beatMessages,
+  chapterCastText,
   closerMessages,
   confrontationMessages,
   explicitCgAllowed,
@@ -250,8 +250,6 @@ export interface BeatContext {
   cgExplicit?: boolean;
   /** Every love interest, so a speaker's name can be matched to his stage. */
   units: ReadonlyArray<Pick<Unit, "id" | "name">>;
-  /** Existing backgrounds a raw reply may explicitly reuse; never inferred from numbered names or tags. */
-  places?: World["places"];
   state: RunState;
   last: boolean;
   /** The beat must end on one big choice (a stage-5 route chapter's gate). */
@@ -285,31 +283,15 @@ interface BeatBody {
   cg?: Beat["cg"];
 }
 
-/** Validate raw reuse references, then normalize them away instead of saving another identity field. */
-function declaredPlaces(raw: unknown, known: World["places"] = {}) {
+/** The reply's places by name (#2710: matched by name alone; no story prompt lists the saved ones any more). */
+function declaredPlaces(raw: unknown) {
   const declared = new Map<string, { name: string; tags: string }>();
   for (const entry of Array.isArray(raw) ? raw : []) {
     if (!entry || typeof entry !== "object") continue;
     const place = entry as Record<string, unknown>;
     const name = str(place.name, NAME_MAX);
-    const reuse = typeof place.reuse === "string" ? place.reuse.trim() : place.reuse;
-    const hasReuse = Object.hasOwn(place, "reuse") && reuse !== undefined && reuse !== null && reuse !== "";
-    let target = { name, tags: str(place.tags, 600) };
-    if (hasReuse) {
-      if (typeof reuse !== "string" || !Object.hasOwn(known, reuse))
-        return "place reuse must name an existing saved place key from SAVED BACKGROUNDS";
-      if (!name) return "a reused place needs its scene name";
-      const existing = known[reuse]!;
-      target = { name: existing.name, tags: existing.tags.trim() ? existing.tags : target.tags };
-    }
     const key = nameKey(name);
-    const previous = declared.get(key);
-    if (previous && previous.name !== target.name) return "the same place name has conflicting reuse references";
-    if (name && !previous) {
-      declared.set(key, target);
-      // Choice branches inherit the canonical mainline place rather than the raw alias.
-      if (hasReuse && !declared.has(nameKey(target.name))) declared.set(nameKey(target.name), target);
-    }
+    if (name && !declared.has(key)) declared.set(key, { name, tags: str(place.tags, 600) });
   }
   return declared;
 }
@@ -556,8 +538,7 @@ export function normalizeBeatBody(raw: unknown, options: NormalizeOptions): Beat
   if (!raw || typeof raw !== "object") return null;
   const reply = raw as Record<string, unknown>;
   if (!Array.isArray(reply.segments) || !reply.segments.length) return null;
-  const declared = declaredPlaces(reply.places, options.context.places);
-  if (typeof declared === "string") return null;
+  const declared = declaredPlaces(reply.places);
   const used = new Map<string, { name: string; tags: string }>();
   const resolve = (value: unknown) => {
     const key = nameKey(value);
@@ -745,8 +726,6 @@ function lineCount(reply: BeatReply): number {
 /** The reply as a beat body with its choices, or the reason it is refused (the repair turn names it). */
 export function normalizeBeatReply(written: BeatReply, context: BeatContext): NormalizedBeat | string {
   const reply = unmasked(written, context);
-  const places = declaredPlaces(reply.places, context.places);
-  if (typeof places === "string") return places;
   // One thought per love interest on the path with the most of them: the mainline, then in each choice (every one
   // is played) the option that holds the most.
   let counts = new Map<string, number>();
@@ -853,10 +832,6 @@ function wearOf(
 /** P6's segment rules, lent to P12 (S/story/confrontation.ts normalizes each of its lists with them). */
 export function segmentLists(context: BeatContext): SegmentLists {
   return {
-    placesProblem: (raw) => {
-      const places = declaredPlaces(raw, context.places);
-      return typeof places === "string" ? places : "";
-    },
     list: (raw, start) => normalizeBeatBody(raw, { start, context }),
     shown: (text) => (context.cues || context.sounds ? withoutCues(text) || text : text),
     thoughts: (raw, counts) => thoughtProblem(context, raw, counts),
@@ -1234,7 +1209,9 @@ async function generateBeat(
   const recall = (memories: readonly string[] | undefined): Promise<StoryContext> =>
     recallText(deps, runId, {
       job: "narration",
-      cast: [...node.cast, ...friendly],
+      // #2710: everyone in the chapter, as its small memories are, so its recalls are the same for each of its scenes
+      // and go in its cached part (S/prompts.ts beatMessages).
+      cast: everyone,
       ...(pov ? { reader: pov } : {}),
       // #2459: the epilogue is everyone's, as a main chapter is.
       cached: chapter.kind === "main" || chapter.ending ? {} : { li: friendly[0] ?? chapter.li ?? chapter.lead },
@@ -1340,33 +1317,68 @@ async function generateBeat(
     underway: i > 0 || !!replacing,
   });
   const looksNow = (i > 0 && (await beatLooks(deps.store, runId, { key, wardrobe }, i - 1))) || wardrobe.start;
-  const dressedRun = dressRun(withOutfits(run, picking ? await readRun(deps.store, runId) : null), looksNow);
-  const wearers = [
-    { who: ME, name: run.player.name || "the protagonist", person: dressedRun.player },
-    ...present.map((unit) => ({
-      who: unit.id,
-      name: unit.name,
-      person: dressedRun.units.find((entry) => entry.id === unit.id) ?? unit,
-    })),
-  ].map((wearer) => ({ ...wearer, looks: offeredNames(wardrobe, wearer.who, wearer.person) }));
+  const outfitted = withOutfits(run, picking ? await readRun(deps.store, runId) : null);
+  const dressedRun = dressRun(outfitted, looksNow);
+  const wearersIn = (dressed: typeof dressedRun, lis: readonly Unit[]) =>
+    [
+      { who: ME, name: run.player.name || "the protagonist", person: dressed.player },
+      ...lis.map((unit) => ({
+        who: unit.id,
+        name: unit.name,
+        person: dressed.units.find((entry) => entry.id === unit.id) ?? unit,
+      })),
+    ].map((wearer) => ({ ...wearer, looks: offeredNames(wardrobe, wearer.who, wearer.person) }));
+  const wearers = wearersIn(dressedRun, present);
   const changing = wearers.filter((wearer) => wearer.looks.length > 1);
+  const lookName = (own: ReadonlyArray<{ id: string; name: string }>, who: string, worn: typeof looksNow) =>
+    own.find((look) => look.id === lookOf(worn, who))?.name ?? EVERYDAY;
+  // #2710: the chapter's cast is dressed as the chapter opens (its first scene writes it once, below); a node names only
+  // who in it wears another look since.
+  const startRun = dressRun(outfitted, wardrobe.start);
   // His side tells a scene again as it was: nobody changes in it.
   const looks: SceneLooks | undefined = pov
     ? undefined
     : {
         change: anyChange(wardrobe),
-        people: changing.map(({ who, name, looks: own }) => ({
-          name,
-          now: own.find((look) => look.id === lookOf(looksNow, who))?.name ?? EVERYDAY,
-          can: own.map((look) => look.name),
-          underwear: own.find((look) => look.id === costumeItemId("underwear", who))?.name,
-          alternateForm: who === ME ? undefined : own.find((look) => look.id === altFormItemId(who))?.name,
-        })),
+        people: wearersIn(
+          startRun,
+          units.filter((unit) => everyone.includes(unit.id)),
+        )
+          .filter((wearer) => wearer.looks.length > 1)
+          .map(({ who, name, looks: own }) => ({
+            name,
+            now: lookName(own, who, wardrobe.start),
+            can: own.map((look) => look.name),
+            underwear: own.find((look) => look.id === costumeItemId("underwear", who))?.name,
+            alternateForm: who === ME ? undefined : own.find((look) => look.id === altFormItemId(who))?.name,
+          })),
         // A date's love interests choose what they wear for it, in its first scene.
         ...(chapter.kind === "date"
           ? { choosing: changing.filter(({ who }) => who !== ME).map(({ name }) => name) }
           : {}),
+        moved: changing
+          .filter(({ who }) => lookOf(looksNow, who) !== lookOf(wardrobe.start, who))
+          .map(({ who, name, looks: own }) => ({ name, now: lookName(own, who, looksNow) })),
       };
+  const state = pov && chapter.hisSide ? stateAtMoment(run.state, pov, chapter.hisSide) : run.state;
+  // #2710 (the maintainer's, 2026-12-10): every love interest's card and what everyone wears are picked once per
+  // chapter: its first scene writes them and the chapter keeps them (the first save wins), so each of its scenes sends
+  // the same text in its cached part.
+  let cards = chapter.cards;
+  if (cards === undefined) {
+    const written = chapterCastText({
+      world: run.world,
+      player: startRun.player,
+      units: castUnits(startRun),
+      state,
+      chapter,
+      ...(looks ? { looks } : {}),
+    });
+    const saved = await deps.store.updateDoc(runDocTarget("chapter", chapterId(runId, key)), normalizeChapter, (current) =>
+      !current || current.cards !== undefined ? current : { ...current, cards: written },
+    );
+    cards = saved?.cards ?? written;
+  }
   const last = i === chapter.nodes.length - 1;
   const mustChoose =
     chapter.kind === "route" && !!node.gate && !!chapter.stage && stageRow(chapter.stage).gate === "confrontation";
@@ -1375,7 +1387,6 @@ async function generateBeat(
   const context: BeatContext = {
     node,
     units,
-    places: run.world.places,
     state: run.state,
     last,
     mustChoose,
@@ -1402,10 +1413,11 @@ async function generateBeat(
     player: dressedRun.player,
     units: castUnits(dressedRun),
     ...(looks ? { looks } : {}),
-    state: pov && chapter.hisSide ? stateAtMoment(run.state, pov, chapter.hisSide) : run.state,
+    state,
     chapter,
     node,
     storySoFar,
+    cast: cards,
     memory: memory.text,
     recalls: memory.recalls?.text ?? "",
     pool: memory.pool?.text ?? "",

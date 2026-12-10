@@ -1451,6 +1451,11 @@ export interface Chapter {
   /** #2509: the looks its scenes may dress each person in, and what they start in (S/story/scene-looks.ts; hidden). */
   wardrobe?: ChapterWardrobe;
   /**
+   * #2710: its cast as its first scene wrote it (S/prompts.ts chapterCastText: every love interest's scene card and what
+   * everyone wears as it opens), so every scene sends the same text in its cached part (S/story/beats.ts; hidden).
+   */
+  cards?: string;
+  /**
    * #2458: her friends as its first scene told them (by id, with the rank the prompts gave), so every scene sends the
    * same HER FRIENDS block; [] when none came into it (S/story/beats.ts; hidden from the client).
    */
@@ -1731,6 +1736,7 @@ export type ChapterView = Omit<
   | "hisSide"
   | "recalled"
   | "memories"
+  | "cards"
   | "friends"
   | "context"
   | "friendStory"

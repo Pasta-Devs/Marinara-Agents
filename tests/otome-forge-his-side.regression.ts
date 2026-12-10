@@ -532,15 +532,16 @@ test("a gate notes his side in the read's write, once; Read writes it with no ca
     "his thoughts, as many as the scene needs, at any stage",
   );
   const prompt = t.calls.find((call) => isSidePrompt(call.messages))!.messages;
-  const instructions = prompt[1]!.content;
+  // #2710: after the story context and the chapter's own cached part.
+  const instructions = prompt[2]!.content;
   assert.ok(instructions.includes(NO_CHOICES_SENTENCE), "choices stay off");
   assert.ok(!/PLAYER CHOICES|CHOICE EFFECTS/u.test(instructions));
   assert.ok(!instructions.includes("They are a person, not a camera"), "no protagonist thoughts");
   assert.ok(instructions.includes("by Kai only"));
   assert.deepEqual(
     prompt.map((message) => !!message.cacheBreakpoint),
-    [true, ...prompt.slice(1).map(() => false)],
-    "only the story context is a cache write",
+    [true, true, ...prompt.slice(2).map(() => false)],
+    "only the story context and (#2710) the chapter's own part are cache writes",
   );
   const turn = user(prompt);
   assert.ok(
@@ -835,7 +836,7 @@ test("every other chapter's P6 is byte for byte the builder's from before his si
     node: main.nodes[2]!,
     storySoFar: ["Node 1.", "Node 2."],
   });
-  assert.ok(/PLAYER CHOICES/u.test(mainMessages[1]!.content), "the fixture reaches the choice rules");
+  assert.ok(/PLAYER CHOICES/u.test(mainMessages[2]!.content), "the fixture reaches the choice rules");
   // Retaken 2026-11-10: betweenYou's slow burn and affection level lines changed on purpose.
   // Retaken 2026-11-11: the last scene's open-decision rule and the no-assumed-choice rule.
   // Retaken 0.23.0: the affection line reads "of 20" (the bond ranks).

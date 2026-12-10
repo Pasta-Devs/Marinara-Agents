@@ -369,6 +369,8 @@ export function normalizeChapter(data: unknown): Chapter | null {
         .optional(),
       // 0.20.4: its small memories' ids, [] when it has none (S/story/beats.ts).
       memories: z.array(z.string().min(1).max(300)).max(200).optional(),
+      // #2710: its cast as its first scene wrote it (S/prompts.ts chapterCastText).
+      cards: z.string().max(200_000).optional(),
       // #2509: the looks its scenes may dress each person in, and what they start in (S/story/scene-looks.ts).
       wardrobe: z
         .object({
@@ -519,6 +521,7 @@ export function toChapterView(chapter: Chapter): ChapterView {
     friends: _friends,
     context: _context,
     wardrobe: _wardrobe,
+    cards: _cards,
     music,
     friendStory,
     ...rest
