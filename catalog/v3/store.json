@@ -221,7 +221,7 @@
     },
     "persona-stats": {
       "section": "trackers",
-      "tagline": "Hunger, energy and hygiene.",
+      "tagline": "Status bars, pools and outfit.",
       "iconPath": "../../store/icons/persona-stats.webp",
       "bannerPath": "../../store/banners/persona-stats.webp",
       "bannerSmallPath": "../../store/banners/persona-stats-1200.webp"
