@@ -217,8 +217,16 @@ function ownPrompts(
     confrontation: text(
       confrontationMessages({
         ...input,
-        chapter: { kind: "main", number: 2, title: "Rain", lead: li, foil: li === KAI ? MIR : KAI, nodes: [fight] },
-        node: fight,
+        // #2710: the chapter's whole cast rides in its cached part, so this chapter holds its opponent alone.
+        chapter: {
+          kind: "main",
+          number: 2,
+          title: "Rain",
+          lead: li,
+          foil: li === KAI ? MIR : KAI,
+          nodes: [{ ...fight, cast: [li] }],
+        },
+        node: { ...fight, cast: [li] },
         storySoFar: [],
         memory: "",
         li,
@@ -234,9 +242,9 @@ function ownPrompts(
           title: "Rain",
           lead: li,
           foil: li === KAI ? MIR : KAI,
-          nodes: [{ ...fight, kind: "closer" }],
+          nodes: [{ ...fight, kind: "closer", cast: [li] }],
         },
-        node: { ...fight, kind: "closer" },
+        node: { ...fight, kind: "closer", cast: [li] },
         storySoFar: [],
         memory: "",
         li,
@@ -445,7 +453,8 @@ test("the story routes, the Home note and a Messages reply pass each love intere
   const both = find("Narrate node 2 of");
   assert.ok(both, "the lookahead wrote node 2");
   assert.ok(both.includes(MARK[KAI]!) && both.includes(MARK[MIR]!), "a main-chapter scene: each present one's own");
-  assert.ok(!both.includes(MARK[SOL]!), "and never an absent one's");
+  // #2710: chapter 1 brings in every love interest, and its scenes share the whole cast's cards in the cached part.
+  assert.ok(both.includes(MARK[SOL]!), "and the rest of the chapter's, in its cached part");
 
   // P16 and P17 for Kai read his state through ownView: his notebook rides along, never Mireille's.
   await serveNote(t.deps, t.runId, KAI, { debugMode: false });

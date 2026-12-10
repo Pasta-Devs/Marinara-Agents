@@ -1374,8 +1374,10 @@ async function generateBeat(
       chapter,
       ...(looks ? { looks } : {}),
     });
-    const saved = await deps.store.updateDoc(runDocTarget("chapter", chapterId(runId, key)), normalizeChapter, (current) =>
-      !current || current.cards !== undefined ? current : { ...current, cards: written },
+    const saved = await deps.store.updateDoc(
+      runDocTarget("chapter", chapterId(runId, key)),
+      normalizeChapter,
+      (current) => (!current || current.cards !== undefined ? current : { ...current, cards: written }),
     );
     cards = saved?.cards ?? written;
   }

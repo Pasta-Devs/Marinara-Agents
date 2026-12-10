@@ -181,13 +181,14 @@ test("#2509: the scene writer dresses them from the chapter's looks by name; a c
   const scene = (i: number) =>
     t.calls.filter((call) => !isPlanner(call.messages) && nodeOf(call.messages) === i).at(-1)!;
   const first = whole(scene(0).messages);
-  // The rule once, in the instructions every scene of the chapter shares; the lists by name in the scene's own part.
+  // The rule once, in the instructions every scene of the chapter shares (after #2710's chapter part); the lists by
+  // name in the chapter part.
   assert.match(
-    scene(0).messages[1]!.content,
+    scene(0).messages[2]!.content,
     /- wear: everyone in this node who is in other clothes than they wear now/,
   );
   // The shape carries `wear`, so a model that copies it never leaves a change of clothes in the prose alone.
-  assert.match(scene(0).messages[1]!.content, /"place": "\.\.\."\}\], "wear": \{\}\}\n/);
+  assert.match(scene(0).messages[2]!.content, /"place": "\.\.\."\}\], "wear": \{\}\}\n/);
   assert.match(
     first,
     /\nWHAT THEY WEAR\n- Ines, in "everyday" now; their looks: "everyday", "Lantern Dress"\.\n- Kai, in "everyday" now; their looks: "everyday", "Harbour Night"\./,
@@ -441,7 +442,7 @@ test("#2617: the scene writer sees Underwear tagged (underwear) and is told to u
   await t.settle();
   const scene = t.calls.filter((call) => !isPlanner(call.messages) && nodeOf(call.messages) === 0).at(-1)!;
   assert.match(
-    scene.messages[1]!.content,
+    scene.messages[2]!.content,
     /Change clothes only when it makes sense, and when someone undresses in a sex scene, put them in their underwear look\./,
   );
   assert.match(

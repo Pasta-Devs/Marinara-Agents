@@ -5251,7 +5251,9 @@ async function sizedWorld(runKey: string, { summaryWords = 900, story = false } 
 
 /** #2710: the small memories of a chapter's cached part, before its recalls and its cast. */
 function poolOf(part: string): string {
-  const end = part.slice(POOL_HEADING.length).search(/\n\n(?!# Recalled memory: )(?:# |LOVE INTERESTS|WHAT THEY WEAR)/u);
+  const end = part
+    .slice(POOL_HEADING.length)
+    .search(/\n\n(?!# Recalled memory: )(?:# |LOVE INTERESTS|WHAT THEY WEAR)/u);
   return end < 0 ? part : part.slice(0, POOL_HEADING.length + end);
 }
 

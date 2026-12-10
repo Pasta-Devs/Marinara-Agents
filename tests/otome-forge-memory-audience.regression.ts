@@ -3073,8 +3073,9 @@ test("only a prompt a later call continues is marked past its story context, and
     "nothing reads a plan's cache on a connection of its own",
   );
   // A scene's instructions and settled scenes are continued by the next scene; a Confrontation's and a Closer's are not.
-  assert.deepEqual(marks(beatMessages({ ...input, node: nodes[1]! })), [true, true, true, false]);
+  // The chapter part (#2710) is shared by every scene of the chapter, the Confrontation and the Closer included.
+  assert.deepEqual(marks(beatMessages({ ...input, node: nodes[1]! })), [true, true, true, true, false]);
   for (const build of [confrontationMessages, closerMessages]) {
-    assert.deepEqual(marks(build({ ...input, node: nodes[2]!, li: KAI })), [true, false, false, false]);
+    assert.deepEqual(marks(build({ ...input, node: nodes[2]!, li: KAI })), [true, true, false, false, false]);
   }
 });
