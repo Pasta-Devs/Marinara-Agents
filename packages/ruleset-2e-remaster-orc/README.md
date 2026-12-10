@@ -106,8 +106,8 @@ There is no equipment and there are no creatures yet.
 The sheet editor opens on a **Guided** view (beside **All fields**) that makes a character at any
 level from 1 to 20. Its steps are **Ancestry**, **Heritage**, **Ancestry boosts**, **Background**,
 **Class**, **Level**, **Cleric patron** (clerics only), **Class advancement**, **Subclass features**,
-**Attribute boosts**, the feat steps (including **Class feats**), **Spells**, **Domain spells** and
-**Advanced domain spells** (clerics only) and **Skills**. Each step says how many choices it still waits on, and none of
+**Attribute boosts**, the feat steps (including **Class feats**), **Spells**, **Witch hex** (witches
+only), **Domain spells** and **Advanced domain spells** (clerics only) and **Skills**. Each step says how many choices it still waits on, and none of
 them blocks the next.
 
 - **Ancestry boosts** offers the standard boosts and flaw, or two free boosts and no flaw.
@@ -170,9 +170,14 @@ rank the class casts at its level: rank 1 at 1st level, rank 2 at 3rd and one mo
   feats offer their warden spells. Take one spell for each copy of the feat; the step doesn't check
   this. A cleric picks domain spells at **Domain spells** (with Domain Initiate) and **Advanced domain
   spells** (with Advanced Domain), one for each copy of the feat, from the patron's two domains.
+- **A witch's hex.** Every witch picks patron's puppet or phase familiar at **Witch hex**. The step
+  waits on that one pick.
 - **Rituals and other spells.** No step offers a ritual, or a spell of another tradition that a feat
   or the Game Master allows. Add those from the Spells list's own picker. That picker lists every
   spell and checks neither tradition nor rank, so check the spell before you add it.
+- **Sheet size.** The Engine keeps a sheet under 64 KB. A full spellbook of average spells fits, but
+  a sheet with many of the longest spells can reach the limit, and the Engine then refuses the change
+  with a message.
 
 ## Enforced rules and gaps
 

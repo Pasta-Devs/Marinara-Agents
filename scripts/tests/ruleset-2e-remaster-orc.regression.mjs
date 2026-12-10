@@ -577,6 +577,7 @@ try {
       "general_feats_by_level",
       "background_by_level",
       "spells",
+      "witch_hex",
       "domain_spells",
       "advanced_domain_spells",
       "skills",
@@ -5118,6 +5119,8 @@ try {
     );
     // 0.4.0 adds no field; Major Lesson's two copy flags went when its lessons became options
     assert.equal(fields.length, 232);
+    // 0.4.0 adds four steps: Spells, Domain spells, Advanced domain spells and Witch hex
+    assert.equal(definition.sheet.builder.steps.length, 24);
     // the Engine takes ids of 40 characters at most (a generated offer or gate id is cut to fit)
     for (const each of derived) assert.ok(each.id.length <= 40, `derived id ${each.id} is over 40 characters`);
     assert.ok(derived.length <= 650, `${derived.length} derived values, over 0.4.0's 650`);
@@ -5309,7 +5312,7 @@ try {
       for (const spell of source) {
         const entry = entryOf("spells", spell.id);
         assert.equal(entry.filters.kind, "focus", spell.id);
-        assert.equal(entry.filters.step, "spells", spell.id);
+        assert.equal(entry.filters.step, spell.exclusive === "witch_familiar_hex" ? "witch_hex" : "spells", spell.id);
         assert.ok(entry.offeredWhen, `${spell.id} is offered only behind what grants it`);
       }
     }
@@ -5323,7 +5326,7 @@ try {
     const spellRows = (made, name) =>
       made.build.rows.filter((row) => row.list === "spells" && row.values?.name === name).length;
     const held = (made, id) => (made.known?.spells ?? []).includes(id);
-    const offered = (made, id) => (made.offers.spells ?? []).includes(id);
+    const offered = (made, id, step = "spells") => (made.offers[step] ?? []).includes(id);
 
     // a wizard's school grants its school spell: one row, held at the Spells step; another school's is not offered
     const battle = hero("wizard", 1, { advancement: ["wizard-01-school-battle-magic"] });
@@ -5364,16 +5367,25 @@ try {
     assert.equal(spellRows(winter, "Gust of Wind"), 1);
     assert.ok(held(winter, "clinging-ice") && held(winter, "gust-of-wind"));
     assert.ok(!offered(winter, "evil-eye"), "the spite patron's hex cantrip");
-    // patron's puppet and phase familiar: every witch picks one of the two at the Spells step
+    // patron's puppet and phase familiar: every witch picks one of the two at the Witch hex step, which needs one
+    // pick and offers exactly those two; the Spells step no longer offers them, and no other class sees the step
+    const hexStep = definition.sheet.builder.steps.find((step) => step.id === "witch_hex");
+    assert.equal(hexStep.min, 1);
+    assert.equal(hexStep.max, 1);
+    assert.ok(winter.visible.includes("witch_hex"));
+    assert.deepEqual([...winter.offers.witch_hex].sort(), ["patrons-puppet", "phase-familiar"]);
     for (const id of ["patrons-puppet", "phase-familiar"]) {
-      assert.ok(offered(winter, id), id);
-      assert.ok(!offered(plainBard, id), `${id} not to a bard`);
+      assert.ok(!offered(winter, id), `${id} not at the Spells step`);
       assert.equal(entryOf("spells", id).exclusive, "witch_familiar_hex", id);
     }
+    for (const cls of ["bard", "cleric", "druid", "wizard", "fighter", "ranger", "rogue"])
+      assert.ok(!hero(cls, 1).visible.includes("witch_hex"), `no Witch hex step for a ${cls}`);
+    const puppet = hero("witch", 1, { advancement: ["witch-01-patron-winter"], witch_hex: ["patrons-puppet"] });
+    assert.equal(spellRows(puppet, "Patron's Puppet"), 1);
     // one or the other: picking both keeps the later
     const bothHexes = hero("witch", 1, {
       advancement: ["witch-01-patron-winter"],
-      spells: ["patrons-puppet", "phase-familiar"],
+      witch_hex: ["patrons-puppet", "phase-familiar"],
     });
     assert.equal(spellRows(bothHexes, "Phase Familiar"), 1);
     assert.equal(spellRows(bothHexes, "Patron's Puppet"), 0);
@@ -5544,6 +5556,8 @@ try {
       const fighter = leftover("fighter", { witch_patron: patron });
       assert.ok(!fighter.visible.includes("spells"), `fighter with a leftover ${patron} patron has no Spells step`);
       assert.deepEqual(fighter.offers.spells ?? [], [], `fighter + ${patron}`);
+      for (const made of [cleric, fighter])
+        assert.ok(!made.visible.includes("witch_hex"), `a leftover ${patron} patron opens no Witch hex step`);
     }
     const schooled = leftover("cleric", { wizard_school: "battle-magic", bard_muse: "maestro", druid_order: "leaf" });
     assert.deepEqual(
@@ -5555,7 +5569,7 @@ try {
     // a real witch is unchanged: its patron's tradition and hex
     const witch = leftover("witch", {}, { advancement: ["witch-01-patron-winter"] });
     onlyTradition(witch, "primal");
-    assert.ok(witch.offers.spells.includes("clinging-ice") && witch.offers.spells.includes("phase-familiar"));
+    assert.ok(witch.offers.spells.includes("clinging-ice") && witch.offers.witch_hex.includes("phase-familiar"));
     const scriptWitch = leftover("witch", {}, { advancement: ["witch-01-patron-script"] });
     onlyTradition(scriptWitch, "arcane");
     assert.ok(scriptWitch.offers.spells.includes("discern-secrets"));

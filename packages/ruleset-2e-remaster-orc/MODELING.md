@@ -109,8 +109,9 @@ See the [README](README.md) for what the package holds and how to install it.
 
   The rows are spells, not feats, so they never add to the focus pool. A feat that writes a spell gates
   that spell by its own Features row, which costs no field (Rallying Anthem, Untamed Form and Wind Caller
-  keep their existing flags). Patron's puppet and phase familiar are offered to every witch at the Spells
-  step, as one choice: the two share a group, so a later pick replaces the earlier one. Text, not rows: the
+  keep their existing flags). Every witch picks patron's puppet or phase familiar at the **Witch hex**
+  step, which shows for a witch only and waits on one pick. The two share a group, so a later pick
+  replaces the earlier one. Text, not rows: the
   wilds patron's and the elements lesson's familiar spell (a choice from a list the sheet does not hold).
 
   Two kinds of focus spell are picked at the Spells step. **Order Magic** offers the order spells of the

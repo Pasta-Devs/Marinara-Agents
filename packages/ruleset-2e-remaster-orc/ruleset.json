@@ -9057,6 +9057,17 @@
           "when": { "derived": "has_spells" }
         },
         {
+          "$comment": "Every witch picks one of these focus spells; another class never sees the step.",
+          "id": "witch_hex",
+          "label": "Witch hex",
+          "kind": "catalog",
+          "catalog": "spells",
+          "min": 1,
+          "max": 1,
+          "filters": { "kind": "focus", "step": "witch_hex" },
+          "when": { "derived": "is_class_witch" }
+        },
+        {
           "$comment": "A domain spell for each copy of Domain Initiate held, offered for the patron's two domains.",
           "id": "domain_spells",
           "label": "Domain spells",

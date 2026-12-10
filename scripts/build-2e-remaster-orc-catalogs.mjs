@@ -2045,7 +2045,8 @@ function featParts(sourceFeats, context, definition) {
 //
 // Each entry writes one Spells row (name, rank, kind, text). Its filters: kind, traditions (cantrips and spells),
 // rank (cantrips and spells, which the Spells step's upTo caps), focus_rank or ritual_rank (never capped), and step,
-// the builder step that offers it ("spells", "domain_spells", "advanced_domain_spells", or "none" for a ritual).
+// the builder step that offers it ("spells", "domain_spells", "advanced_domain_spells", a choice step such as
+// "witch_hex" for its exclusive group, or "none" for a ritual).
 //
 // Who casts what: casts_<tradition> is the larger of the class flag of each class of that tradition (is_class_<id>)
 // and witch_casts_<tradition>: an enum table on witch_patron, 1 for each patron of that tradition, times
@@ -2073,6 +2074,9 @@ const DOMAIN_STEPS = [
   { id: "domain_spells", label: "Domain spells", feat: "domain-initiate" },
   { id: "advanced_domain_spells", label: "Advanced domain spells", feat: "advanced-domain" },
 ];
+// A choice every member of a class makes once, between the focus spells of one exclusive group, at its own step
+// with one pick required: every witch learns patron's puppet or phase familiar.
+const CHOICE_STEPS = [{ id: "witch_hex", label: "Witch hex", exclusive: "witch_familiar_hex", class: "witch" }];
 
 function checkSpell(file, spell, seen) {
   const where = `spells/${file} entry ${spell?.id}`;
@@ -2412,7 +2416,10 @@ function spellParts(sourceSpells, context, definition, tools) {
           ...(cast ? { traditions: [...traditions].sort(), rank } : {}),
           ...(kind === "focus" ? { focus_rank: rank } : {}),
           ...(kind === "ritual" ? { ritual_rank: rank } : {}),
-          step: gate?.step ?? (kind === "ritual" ? "none" : "spells"),
+          step:
+            CHOICE_STEPS.find((each) => each.exclusive === spell.exclusive)?.id ??
+            gate?.step ??
+            (kind === "ritual" ? "none" : "spells"),
         },
         ...(offeredWhen ? { offeredWhen } : {}),
         ...(spell.exclusive ? { exclusive: spell.exclusive } : {}),
@@ -2447,6 +2454,18 @@ function spellParts(sourceSpells, context, definition, tools) {
       upTo: { filter: "rank", value: { derived: "castable_rank" } },
       when: hasSpells,
     },
+    // a choice step only when its group's spells are there, as a domain step only when a domain spell is
+    ...CHOICE_STEPS.filter((each) => groups[each.exclusive]).map(({ id, label, class: cls }) => ({
+      $comment: `Every ${cls} picks one of these focus spells; another class never sees the step.`,
+      id,
+      label,
+      kind: "catalog",
+      catalog: "spells",
+      min: 1,
+      max: 1,
+      filters: { kind: "focus", step: id },
+      when: isClass(cls),
+    })),
     ...DOMAIN_STEPS.filter((each) => domainSteps.has(each.id)).map(({ id, label, feat }) => {
       if (!flags.has(featField(feat)))
         throw new Error(`the ${label} step reads ${featField(feat)}, which the sheet does not have`);

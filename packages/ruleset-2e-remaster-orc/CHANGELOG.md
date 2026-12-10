@@ -3,7 +3,7 @@
 ## 0.4.0 - 2026-12-09
 
 - A Spells list and catalog: the core book's 25 cantrips, 300 spells, 19 rituals and the 147 focus spells of six of its eight classes.
-- The builder's Spells step offers the cantrips and spells of the class's tradition (a witch's by its patron) up to the rank it casts. A ranger gets warden spells with the warden feats. Clerics pick domain spells at two steps of their own.
+- The builder's Spells step offers the cantrips and spells of the class's tradition (a witch's by its patron) up to the rank it casts. A ranger gets warden spells with the warden feats. Clerics pick domain spells at two steps of their own, and a witch picks its first hex at a Witch hex step.
 - A muse, patron, school, order or feat that gives a focus or innate spell writes it, shown as held. Rituals and other spells are added from the Spells list's own picker, which doesn't check them.
 - A chat moving to version 4 gains the Spells step; run the builder again to get granted spells. A 0.3.0 witch or wizard loses its lesson picks or its Advanced School Spell pick, as each lesson and school is now its own entry, and picks them again once under Class feats.
 

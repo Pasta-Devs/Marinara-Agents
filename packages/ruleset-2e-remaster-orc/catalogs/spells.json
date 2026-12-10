@@ -5228,7 +5228,7 @@
     },
     {
       "exclusive": "witch_familiar_hex",
-      "filters": { "focus_rank": 1, "kind": "focus", "step": "spells" },
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "witch_hex" },
       "id": "patrons-puppet",
       "label": "Patron's Puppet",
       "offeredWhen": { "derived": "is_class_witch" },
@@ -5473,7 +5473,7 @@
     },
     {
       "exclusive": "witch_familiar_hex",
-      "filters": { "focus_rank": 1, "kind": "focus", "step": "spells" },
+      "filters": { "focus_rank": 1, "kind": "focus", "step": "witch_hex" },
       "id": "phase-familiar",
       "label": "Phase Familiar",
       "offeredWhen": { "derived": "is_class_witch" },
