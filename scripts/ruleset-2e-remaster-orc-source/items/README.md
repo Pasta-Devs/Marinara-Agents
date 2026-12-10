@@ -9,7 +9,7 @@ The same rule as the parent README: write every sentence fresh, copy no rules te
 ## Which AoN entries count
 
 - An entry counts when its source is exactly "Player Core" (any position in AoN's `source` list) and it is a remaster entry: it carries `legacy_id`, or it has neither `legacy_id` nor `remaster_id` and its primary source is Player Core. Arbalest (`weapon-432`) is the one such weapon.
-- AoN files the 19 weapons below under another primary source (the Tian Xia book's reprint) while still listing Player Core pages 277 to 280. They carry `legacy_id`, so they count: Spear, Staff, Katar, Bo Staff, Glaive, Starknife, Sword Cane, Kama, Katana, Khakkhara, Kukri, Nunchaku, Sai, Temple Sword, Wakizashi, Heavy Crossbow, Composite Longbow, Shortbow, Shuriken. A search on primary source alone reports 69 weapons and misses them; with them the catalog has 88.
+- AoN files the 19 weapons below under another primary source (the Tian Xia book's reprint) while still listing Player Core pages 277 to 280. They carry `legacy_id`, so they count: Spear, Staff, Katar, Bo Staff, Glaive, Starknife, Sword Cane, Kama, Katana, Khakkhara, Kukri, Nunchaku, Sai, Temple Sword, Wakizashi, Heavy Crossbow, Composite Longbow, Shortbow, Shuriken. A search on primary source alone reports 69 weapons and misses them; with them the catalog has 85.
 - Bola exists twice: `weapon-433` (primary Player Core, no `legacy_id`) and `weapon-331` (the Treasure Vault remaster copy, listing Player Core page 280, carrying `legacy_id`). One Bola is kept, the one with `legacy_id` (`weapon-331`); the other is dropped.
 - Ignored: every legacy Core Rulebook entry (no `remaster_id`); entries whose source is Player Core 2, Treasure Vault only or any other book; variant rows that repeat a base row.
 - AoN lists each variant item as its own document, sharing a numeric stem with a header row that has no price (Lantern, Lock, Manacles, Tent and so on). Header rows are dropped; a variant row is kept when it has a price. Where the first variant repeats the base row (same name and price) the repeat is dropped.
@@ -18,7 +18,7 @@ The same rule as the parent README: write every sentence fresh, copy no rules te
 
 | Catalog (Task 1 name) | Kinds held                                                                    | Count                |
 | --------------------- | ----------------------------------------------------------------------------- | -------------------- |
-| `weapons`             | 20 simple, 59 martial, 4 advanced, 1 unarmed, 4 ammunition lines              | 88                   |
+| `weapons`             | 20 simple, 57 martial, 4 advanced, 4 ammunition lines                         | 85                   |
 | `armor`               | 12 armors, 4 shields                                                          | 16                   |
 | `gear`                | 107 adventuring gear rows (variants included), 8 assistive items, 27 services | 142                  |
 | class kits            | 8 (one per class, Player Core page 268)                                       | 8 starting-gear kits |
@@ -27,6 +27,7 @@ Three item catalogs, so the package would use 10 of the Engine's 12. Every catal
 
 ## Excluded
 
+- Alchemical Bomb (an alchemical item), Shield Bash and Fist (unarmed attacks and shield bashes wait for a combat block): not items a character buys and carries, so left out of the weapons catalog.
 - Unarmored (`armor-1`, the placeholder row for no armor): not an item. No armor worn reads defaults (AC bonus 0, Dexterity cap 99, category 0).
 - Hearing Aid (Magical) (5 gp): a magical item. The plain Hearing Aid (5 sp) is kept.
 - Every alchemical, magic, GM Core, Player Core 2 and Treasure Vault-only item. The seven item-bonus rows (`...-bonus-NNNN`) under the higher-quality toolkit variants are rules tables and are not items.
@@ -105,7 +106,7 @@ The check penalty is not a derived value: each armor item carries `requires` (St
 
 The armor Speed term does not clamp at 5 ft; an ancestry Speed of 25 in -10 ft armor is 15. The book's floor of 5 ft would need one more derived value (a max of 5 and the sum), the 650th; Task 1 may spend it or list the gap in MODELING.md.
 
-## Weapons (88)
+## Weapons (85)
 
 Price is in copper pieces; ammunition prices are per bundle of 10. Bulk: 0.1 is light, 0 negligible.
 
@@ -119,7 +120,6 @@ Price is in copper pieces; ammunition prices are per bundle of 10. Bulk: 0.1 is 
 | Blowgun Darts        | Ammunition | Ranged | Dart     |        |       |         |        |                                                                           | 0.1  | 5 (per 10)  |
 | Bolts                | Ammunition | Ranged | Crossbow |        |       |         |        |                                                                           | 0.1  | 10 (per 10) |
 | Sling Bullets        | Ammunition | Ranged | Sling    |        |       |         |        |                                                                           | 0.1  | 1 (per 10)  |
-| Alchemical Bomb      | Martial    | Ranged | Bomb     | Varies | 1     | 20 ft.  |        |                                                                           | 0.1  | undefined   |
 | Arbalest             | Martial    | Ranged | Crossbow | 1d10 P | 2     | 110 ft. | 1      | Backstabber                                                               | 2    | 800         |
 | Bastard Sword        | Martial    | Melee  | Sword    | 1d8 S  | 1     |         |        | Two-Hand 1d12                                                             | 1    | 400         |
 | Battle Axe           | Martial    | Melee  | Axe      | 1d8 S  | 1     |         |        | Sweep                                                                     | 1    | 100         |
@@ -163,7 +163,6 @@ Price is in copper pieces; ammunition prices are per bundle of 10. Bulk: 0.1 is 
 | Sap                  | Martial    | Melee  | Club     | 1d6 B  | 1     |         |        | Agile, Nonlethal                                                          | 0.1  | 10          |
 | Scimitar             | Martial    | Melee  | Sword    | 1d6 S  | 1     |         |        | Forceful, Sweep                                                           | 1    | 100         |
 | Scythe               | Martial    | Melee  | Polearm  | 1d10 S | 2     |         |        | Deadly d10, Trip                                                          | 2    | 200         |
-| Shield Bash          | Martial    | Melee  | Shield   | 1d4 B  | 1     |         |        |                                                                           | 0    | undefined   |
 | Shield Boss          | Martial    | Melee  | Shield   | 1d6 B  | 1     |         |        | Attached to Shield                                                        | 0    | 50          |
 | Shield Spikes        | Martial    | Melee  | Shield   | 1d6 P  | 1     |         |        | Attached to Shield                                                        | 0    | 50          |
 | Shortbow             | Martial    | Ranged | Bow      | 1d6 P  | 1+    | 60 ft.  | 0      | Deadly d10                                                                | 1    | 300         |
@@ -198,7 +197,6 @@ Price is in copper pieces; ammunition prices are per bundle of 10. Bulk: 0.1 is 
 | Spear                | Simple     | Melee  | Spear    | 1d6 P  | 1     |         |        | Monk, Thrown 20 ft.                                                       | 1    | 10          |
 | Spiked Gauntlet      | Simple     | Melee  | Brawling | 1d4 P  | 1     |         |        | Agile, Free-Hand                                                          | 0.1  | 30          |
 | Staff                | Simple     | Melee  | Club     | 1d4 B  | 1     |         |        | Monk, Two-Hand 1d8                                                        | 1    | 0           |
-| Fist                 | Unarmed    | Melee  | Brawling | 1d4 B  | 1     |         |        | Agile, Finesse, Nonlethal, Unarmed                                        | 0    | undefined   |
 
 ## Armor (12, plus the Unarmored placeholder, not an item)
 
@@ -355,9 +353,7 @@ Barding (animal armor) rows are in the table. AoN gives them armor numbers: Ligh
 | Prosthesis                    | 0    | 50         |       |
 | Wheelchair                    | 2    | 50         |       |
 | Wheelchair (Traveler's Chair) | 3    | 500        |       |
-| Wheel Chair (Chair Storage)   | 0    | 100        |       |
-
-The AoN row "Wheel Chair (Chair Storage)" is written Wheelchair (Chair Storage) here.
+| Wheelchair (Chair Storage)    | 0    | 100        |       |
 
 ## Services (27)
 
